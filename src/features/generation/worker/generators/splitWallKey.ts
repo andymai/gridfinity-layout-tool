@@ -17,8 +17,7 @@ import {
   scaleClearance,
 } from '@/shared/printSettings/connectorScaling';
 import { sketch } from './meshUtils';
-import { taperInsetAt } from './overhang';
-import { taperBandLevels } from './taperedOuter';
+import { taperBandLevels, taperInsetAt } from './overhang';
 import { EPSILON, MIN_FEATURE_HEIGHT, MIN_FEATURE_WIDTH, OVERLAP } from './splitConnectorFrame';
 import type { BinGeometryContext, CutFace } from './splitConnectorFrame';
 

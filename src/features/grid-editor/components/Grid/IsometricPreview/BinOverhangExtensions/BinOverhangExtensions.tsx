@@ -8,18 +8,20 @@
  * baseplate — an explicit "Expand to Fit" overhang exists independently of one.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { BinId } from '@/core/types';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { designEntryFor } from '../LinkedBinMeshes/placement';
 import type { DesignGeometryEntry } from '../LinkedBinMeshes/useDesignGeometries';
 import { buildBinOverhangStrips } from './binOverhangStrips';
 import type { OverhangStrip } from './binOverhangStrips';
+import { overhangStripGeometry } from './overhangStripGeometry';
 
 interface BinOverhangExtensionsProps {
   bins: readonly BinRenderData[];
@@ -40,9 +42,11 @@ export function BinOverhangExtensions({
   drawerDepth,
   designGeometries,
 }: BinOverhangExtensionsProps) {
-  const { baseplate, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const { baseplateParams, heightUnitMm, lowProfileBase, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((s) => ({
-      baseplate: s.layout.baseplateParams,
+      baseplateParams: s.layout.baseplateParams,
+      heightUnitMm: s.layout.heightUnitMm,
+      lowProfileBase: s.layout.lowProfileBase,
       gridUnitMm: s.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(s.layout),
     }))
@@ -51,31 +55,35 @@ export function BinOverhangExtensions({
 
   const strips = useMemo<ColoredStrip[]>(() => {
     return bins.flatMap((bd) => {
-      const bodyBaseMm = designEntryFor(bd, designGeometries)?.bodyBaseMm ?? 0;
       const linkedId = bd.bin.linkedDesignId;
+      // A knife rest finds the entry of its block, whose body is another one.
+      const entry = bd.bin.pairRole === 'rest' ? undefined : designEntryFor(bd, designGeometries);
       return buildBinOverhangStrips(
         {
           id: bd.bin.id,
-          x: bd.x,
-          y: bd.y,
+          placed: bd.bin,
           z: bd.z,
-          width: bd.bin.width,
-          depth: bd.bin.depth,
-          height: bd.height,
-          bodyBase: bodyBaseMm / gridUnitMm,
-          extendToMargin: bd.bin.extendToMargin,
-          overhang: bd.bin.overhang,
+          body: entry?.body ?? {
+            baseMm: 0,
+            heightMm: bd.height * gridUnitMm,
+            wallThicknessMm: DEFAULT_BIN_PARAMS.wallThickness,
+          },
           linkedKind: linkedId === undefined ? undefined : designKinds.get(linkedId),
         },
-        drawerWidth,
-        drawerDepth,
-        baseplate,
-        gridUnitMm,
-        gridUnitMmY
+        {
+          drawer: { width: drawerWidth, depth: drawerDepth },
+          baseplateParams,
+          heightUnitMm,
+          lowProfileBase,
+          gridUnitMm,
+          gridUnitMmY,
+        }
       ).map((s) => ({ ...s, color: bd.color, opacity: bd.opacity }));
     });
   }, [
-    baseplate,
+    baseplateParams,
+    heightUnitMm,
+    lowProfileBase,
     gridUnitMm,
     gridUnitMmY,
     bins,
@@ -90,21 +98,28 @@ export function BinOverhangExtensions({
   return (
     <>
       {strips.map((s) => (
-        <mesh key={s.key} position={s.position as [number, number, number]}>
-          <boxGeometry args={s.size as [number, number, number]} />
-          <meshStandardMaterial
-            color={s.color}
-            roughness={0.4}
-            metalness={0}
-            transparent={s.opacity < 1}
-            opacity={s.opacity}
-            depthWrite={s.opacity === 1}
-            side={THREE.DoubleSide}
-            emissive={s.color}
-            emissiveIntensity={0.15}
-          />
-        </mesh>
+        <OverhangStripMesh key={s.key} strip={s} />
       ))}
     </>
+  );
+}
+
+function OverhangStripMesh({ strip }: { strip: ColoredStrip }) {
+  const geometry = useMemo(() => overhangStripGeometry(strip), [strip]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} position={[...strip.position]}>
+      <meshStandardMaterial
+        color={strip.color}
+        roughness={0.4}
+        metalness={0}
+        transparent={strip.opacity < 1}
+        opacity={strip.opacity}
+        depthWrite={strip.opacity === 1}
+        side={THREE.DoubleSide}
+        emissive={strip.color}
+        emissiveIntensity={0.15}
+      />
+    </mesh>
   );
 }

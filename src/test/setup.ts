@@ -145,6 +145,7 @@ vi.mock('@/i18n', async () => {
     }),
     getStaticTranslation: t,
     getEnglishTranslation: (key: string) => en[key],
+    getEnglishText: t,
     LocaleProvider: ({ children }: { children: unknown }) => children,
     SUPPORTED_LOCALES: [{ code: 'en', nativeName: 'English', englishName: 'English' }],
     isLocale: (value: string) => value === 'en',

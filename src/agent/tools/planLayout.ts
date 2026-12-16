@@ -80,7 +80,7 @@ function binsInPieces(
         depth: bin.depth,
         gridUnitMm: layout.gridUnitMm,
         gridUnitMmY: effectiveGridUnitMmY(layout),
-        overhang: resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) ?? undefined,
+        overhang: resolveBinOverhang(bin, layout) ?? undefined,
       },
       layout.printBedSize,
       layout.printBedDepth

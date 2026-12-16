@@ -15,119 +15,133 @@
  * exception is an overhang with `feet`, whose foot lattice fills the over-tiled
  * margin down to the floor.
  *
+ * A tapered wall reaches its overhang at the rim only. Its strips follow the
+ * lean from `taperInsetAt`, the curve that the export builds.
+ *
  * All axes are in the preview's grid-unit scene space: X/Y match the bin
  * positions, and Z/height are height-units already scaled into that space by
  * `heightToGridScale`. Overhang is converted mm → grid units per axis, via
  * `gridUnitMm` across and `gridUnitMmY` in depth.
  */
 
+import type { DesignBody } from '@/shared/utils/designBody';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
-import type { OverhangConfig, StoredBaseplateParams } from '@/core/types';
+import type { OverhangLayout, OverhangSource } from '@/shared/utils/drawerMargin';
+import {
+  overhangBaseSides,
+  resolveOverhang,
+  taperBandLevels,
+  taperInsetAt,
+} from '@/shared/utils/overhang';
+import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import type { ItemKind } from '@/shared/types/item';
 
-// All coordinates below are in the preview's grid-unit scene space (Z included).
 export interface OverhangStripBin {
   readonly id: string;
-  /** Bottom-left corner (x, y) and layer base (z), grid-unit scene space. */
-  readonly x: number;
-  readonly y: number;
+  /** The bin as the layout places it: its grid-unit X/Y are the scene's, its height is not. */
+  readonly placed: OverhangSource;
+  /** Layer base, grid-unit scene space. */
   readonly z: number;
-  /** Grid-unit footprint. */
-  readonly width: number;
-  readonly depth: number;
-  /** Bin height in grid-unit scene space (height-units × heightToGridScale). */
-  readonly height: number;
-  /**
-   * Height of the drawn body's underside above `z`, scene space: the top of a
-   * socketed bin's feet, 0 for a body that stands on the floor. Omitted = 0.
-   */
-  readonly bodyBase?: number;
-  readonly extendToMargin?: boolean;
-  readonly overhang?: OverhangConfig;
+  /** What is drawn for the bin: its design's body, or the plain box. */
+  readonly body: DesignBody;
   /** Kind of the linked design; absent = parametric bin or unlinked. */
   readonly linkedKind?: ItemKind;
 }
 
+export interface OverhangStripLayout extends OverhangLayout {
+  readonly gridUnitMm: number;
+  /** Y-axis cell pitch (mm). Defaults to `gridUnitMm` for a square grid. */
+  readonly gridUnitMmY?: number;
+}
+
+/** The rectangle a strip fills at one height, grid-unit scene space. */
+export interface StripOutline {
+  readonly z: number;
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+}
+
 export interface OverhangStrip {
   readonly key: string;
-  /** Box center in grid-unit scene space. */
+  /** Center of the strip's bounding box in grid-unit scene space. */
   readonly position: readonly [number, number, number];
-  /** Box size [width, depth, height]. */
+  /** Bounding box size [width, depth, height]. */
   readonly size: readonly [number, number, number];
+  /** From the foot to the rim, with straight walls between them. */
+  readonly outlines: readonly StripOutline[];
 }
 
 /** Slight inset (grid units) into the bin so strip inner faces aren't coincident. */
 const OVERLAP = 0.02;
 
-function box(
-  key: string,
-  x0: number,
-  x1: number,
-  y0: number,
-  y1: number,
-  zc: number,
-  h: number
-): OverhangStrip {
+type Sides = Pick<ResolvedOverhang, 'left' | 'right' | 'front' | 'back'>;
+
+/** How far the body reaches out at one height, in grid units. */
+interface Reach extends Sides {
+  readonly z: number;
+}
+
+function strip(key: string, outlines: readonly StripOutline[]): OverhangStrip {
+  // The rim is the widest: a wall only leans outward on its way up.
+  const foot = outlines[0];
+  const rim = outlines[outlines.length - 1];
   return {
     key,
-    position: [(x0 + x1) / 2, (y0 + y1) / 2, zc],
-    size: [x1 - x0, y1 - y0, h],
+    position: [(rim.x0 + rim.x1) / 2, (rim.y0 + rim.y1) / 2, (foot.z + rim.z) / 2],
+    size: [rim.x1 - rim.x0, rim.y1 - rim.y0, rim.z - foot.z],
+    outlines,
   };
 }
 
 export function buildBinOverhangStrips(
   bin: OverhangStripBin,
-  drawerWidth: number,
-  drawerDepth: number,
-  baseplate: StoredBaseplateParams | undefined,
-  gridUnitMm: number,
-  /** Y-axis cell pitch (mm). Defaults to `gridUnitMm` for a square grid. */
-  gridUnitMmY: number = gridUnitMm
+  layout: OverhangStripLayout
 ): OverhangStrip[] {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm } = layout;
   if (gridUnitMm <= 0 || gridUnitMmY <= 0) return [];
-  const overhang = resolveBinOverhang(
-    {
-      x: bin.x,
-      y: bin.y,
-      width: bin.width,
-      depth: bin.depth,
-      extendToMargin: bin.extendToMargin,
-      overhang: bin.overhang,
-    },
-    { width: drawerWidth, depth: drawerDepth },
-    baseplate,
-    bin.linkedKind
-  );
-  if (!overhang) return [];
+  const config = resolveBinOverhang(bin.placed, layout, bin.linkedKind);
+  if (!config) return [];
+  const overhang = resolveOverhang(config);
   // Scene space is grid units on both axes, so each axis divides by its own
   // pitch: on a 42×21 grid the same mm of depth overhang is twice the fraction
   // of a cell that it would be across the width.
-  const left = Math.max(0, overhang.left) / gridUnitMm;
-  const right = Math.max(0, overhang.right) / gridUnitMm;
-  const front = Math.max(0, overhang.front) / gridUnitMmY;
-  const back = Math.max(0, overhang.back) / gridUnitMmY;
-  if (left + right + front + back <= 0) return [];
+  const reachAt = (z: number, sides: Sides): Reach => ({
+    z,
+    left: sides.left / gridUnitMm,
+    right: sides.right / gridUnitMm,
+    front: sides.front / gridUnitMmY,
+    back: sides.back / gridUnitMmY,
+  });
 
-  const { x, y, width, depth } = bin;
-  const lift = overhang.feet === true ? 0 : Math.max(0, bin.bodyBase ?? 0);
-  const height = bin.height - lift;
-  if (height <= 0) return [];
-  const zc = bin.z + lift + height / 2;
-  // Full extended Y span (incl. any front/back extension) for the side strips.
-  const yFull0 = y - front;
-  const yFull1 = y + depth + back;
+  const { baseMm, heightMm: wallMm, wallThicknessMm } = bin.body;
+  if (wallMm <= 0) return [];
+  const { taper } = overhang;
+  const sidesAt = (mm: number): Sides => {
+    if (!taper) return overhang;
+    const at = (side: keyof Sides): number =>
+      overhang[side] - taperInsetAt(taper, taper[side], mm, wallMm);
+    return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
+  };
+  const bends = taper ? taperBandLevels(taper, wallMm, wallThicknessMm) : [0];
+  const heights = bends[bends.length - 1] < wallMm ? [...bends, wallMm] : bends;
+  const reaches = heights.map((mm) => reachAt(bin.z + (baseMm + mm) / gridUnitMm, sidesAt(mm)));
+  if (overhang.feet && baseMm > 0) reaches.unshift(reachAt(bin.z, overhangBaseSides(overhang)));
 
+  const { x, y, width, depth } = bin.placed;
+  const rim = reaches[reaches.length - 1];
   const strips: OverhangStrip[] = [];
-  if (left > 0) strips.push(box(`${bin.id}-l`, x - left, x + OVERLAP, yFull0, yFull1, zc, height));
-  if (right > 0)
-    strips.push(
-      box(`${bin.id}-r`, x + width - OVERLAP, x + width + right, yFull0, yFull1, zc, height)
-    );
-  // Front/back strips fill only the bin's own width; corners are handled above.
-  if (front > 0) strips.push(box(`${bin.id}-f`, x, x + width, y - front, y + OVERLAP, zc, height));
-  if (back > 0)
-    strips.push(
-      box(`${bin.id}-b`, x, x + width, y + depth - OVERLAP, y + depth + back, zc, height)
-    );
+  const add = (side: keyof Sides, outline: (r: Reach) => Omit<StripOutline, 'z'>): void => {
+    if (rim[side] <= 0) return;
+    const outlines = reaches.map((r) => ({ z: r.z, ...outline(r) }));
+    strips.push(strip(`${bin.id}-${side[0]}`, outlines));
+  };
+  // The side strips take the full extended depth, so front/back fill only the bin's own width.
+  const span = (r: Reach) => ({ y0: y - r.front, y1: y + depth + r.back });
+  add('left', (r) => ({ x0: x - r.left, x1: x + OVERLAP, ...span(r) }));
+  add('right', (r) => ({ x0: x + width - OVERLAP, x1: x + width + r.right, ...span(r) }));
+  add('front', (r) => ({ x0: x, x1: x + width, y0: y - r.front, y1: y + OVERLAP }));
+  add('back', (r) => ({ x0: x, x1: x + width, y0: y + depth - OVERLAP, y1: y + depth + r.back }));
   return strips;
 }

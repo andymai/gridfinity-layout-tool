@@ -25,11 +25,16 @@ import type {
   WallTaperProfile,
   WallTaperSides,
 } from '@/core/types';
-import { CONSTRAINTS } from '@/core/constants';
 import type { ItemKind } from '@/shared/types/item';
 import { isShapedFootprint } from './binShape';
 import { linkedDesignFacts } from './linkedDesignFacts';
-import { clampDraftAngle, draftFlareSides, taperWallHeightMm } from './wallDraft';
+import {
+  clampDraftAngle,
+  draftFlareSides,
+  taperWallHeightMm,
+  withSyncedWallDraft,
+} from './wallDraft';
+import type { DraftWallInputs } from './wallDraft';
 
 /** Per-side padding (mm) a bin could claim on each drawer edge it abuts. */
 export interface MarginSides {
@@ -57,6 +62,14 @@ interface BinRect {
 interface DrawerSize {
   readonly width: number;
   readonly depth: number;
+}
+
+/** What the layout gives a placement's overhang. The units set how high a draft's wall is. */
+export interface OverhangLayout {
+  readonly drawer: DrawerSize;
+  readonly baseplateParams?: StoredBaseplateParams;
+  readonly heightUnitMm: number;
+  readonly lowProfileBase?: boolean;
 }
 
 /**
@@ -113,20 +126,30 @@ export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean 
   return Object.values(abuttingEdges(bin, drawer)).some(Boolean);
 }
 
-/**
- * The wall a placed bin's draft leans over, from its linked design's facts.
- * The layout's low-profile foot is not known here, so this takes the standard
- * socket; the export derives the flare again from the design as it builds it.
- */
-export function placedTaperWallMm(bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>): number {
+/** The wall a placed bin's draft leans over: its linked design's, built in the layout's units. */
+function placedWall(
+  bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,
+  layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>
+): DraftWallInputs {
   const facts =
     bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
-  return taperWallHeightMm({
+  return {
     height: facts?.height ?? bin.height ?? 0,
-    heightUnitMm: facts?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT,
-    base: { style: facts?.flatBase === true ? 'flat' : 'standard' },
+    heightUnitMm: layout.heightUnitMm,
+    base: {
+      style: facts?.flatBase === true ? 'flat' : 'standard',
+      tile: facts?.baseOnly === true,
+      lowProfile: layout.lowProfileBase,
+    },
     extraWallHeightMm: facts?.extraWallMm,
-  });
+  };
+}
+
+export function placedTaperWallMm(
+  bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,
+  layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>
+): number {
+  return taperWallHeightMm(placedWall(bin, layout));
 }
 
 /**
@@ -150,11 +173,12 @@ export function resolveBinMarginOverhang(
     OverhangSource,
     'x' | 'y' | 'width' | 'depth' | 'extendToMargin' | 'marginTaper' | 'linkedDesignId' | 'height'
   >,
-  drawer: DrawerSize,
-  baseplate: StoredBaseplateParams | undefined,
-  linkedKind?: ItemKind
+  layout: OverhangLayout,
+  linkedKind?: ItemKind,
+  wall?: DraftWallInputs
 ): OverhangConfig | null {
   if (!bin.extendToMargin || !designKindExtendsToMargin(linkedKind)) return null;
+  const { drawer, baseplateParams: baseplate } = layout;
   const sides = binMarginSides(bin, drawer, baseplate);
   const feet = baseplate?.overTile ?? false;
   // Flare widens the wall *above* the padding so the bin can reach into
@@ -167,7 +191,7 @@ export function resolveBinMarginOverhang(
   const angle = mt?.profile === 'draft' ? clampDraftAngle(mt.angleDeg ?? 0) : 0;
   const flare =
     mt?.profile === 'draft'
-      ? draftFlareSides(sidesOf(angle), placedTaperWallMm(bin)).left
+      ? draftFlareSides(sidesOf(angle), taperWallHeightMm(wall ?? placedWall(bin, layout))).left
       : Math.max(0, mt?.flare ?? 0);
   const abuts = abuttingEdges(bin, drawer);
   const flareOf = (side: keyof MarginSides): number => (abuts[side] ? flare : 0);
@@ -265,16 +289,21 @@ export function explicitBinOverhang(bin: Pick<OverhangSource, 'overhang'>): Over
  * module boundaries forbid. Returning `null` lets each caller apply its own
  * fallback — and matches the established rule that a resolved placement
  * overhang REPLACES the design's own rather than adding to it.
+ *
+ * A caller that holds the design passes its `wall`: the server has no registry
+ * to find the design's facts in.
  */
 export function resolveBinOverhang(
   bin: OverhangSource,
-  drawer: DrawerSize,
-  baseplate: StoredBaseplateParams | undefined,
-  linkedKind?: ItemKind
+  layout: OverhangLayout,
+  linkedKind?: ItemKind,
+  wall?: DraftWallInputs
 ): OverhangConfig | null {
   // The generator builds no overhang on a custom shape, so none is drawn for one.
   if (isShapedFootprint(bin)) return null;
-  return explicitBinOverhang(bin) ?? resolveBinMarginOverhang(bin, drawer, baseplate, linkedKind);
+  const explicit = explicitBinOverhang(bin);
+  if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind, wall);
+  return withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang;
 }
 
 /**
@@ -284,11 +313,10 @@ export function resolveBinOverhang(
  */
 export function binOverhangSides(
   bin: OverhangSource,
-  drawer: DrawerSize,
-  baseplate: StoredBaseplateParams | undefined,
+  layout: OverhangLayout,
   linkedKind?: ItemKind
 ): MarginSides {
-  const o = resolveBinOverhang(bin, drawer, baseplate, linkedKind);
+  const o = resolveBinOverhang(bin, layout, linkedKind);
   if (!o) return ZERO_SIDES;
   return {
     left: Math.max(0, o.left),

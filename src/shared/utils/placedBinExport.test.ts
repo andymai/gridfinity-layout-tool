@@ -106,6 +106,14 @@ describe('placedBinExport with a draft margin taper', () => {
     expect(params.overhang?.left).toBe(3.67);
   });
 
+  it('keeps the own overhang of a base alone, which has no wall to lean', () => {
+    const overhang = { enabled: true, left: 3, right: 0, front: 0, back: 0, feet: false };
+    const base = { ...DEFAULT_BIN_PARAMS.base, tile: true };
+    const placed = placedBinExport(leaning(), { ...FLAT, base, overhang }, LAYOUT);
+    expect(placed.params.overhang).toEqual(overhang);
+    expect(placed.placeFits).toEqual([]);
+  });
+
   it('leans the design side that faces the drawer wall on a half-turned bin', () => {
     const { params } = placedBinExport(leaning({ halfTurned: true }), FLAT, LAYOUT);
     expect(params.overhang?.taper).toMatchObject({

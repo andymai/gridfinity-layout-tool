@@ -37,7 +37,8 @@ import type { Bin, BinId, DesignId, SlantConfig } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { loadDesign, useCustomBins, type SavedDesign } from '@/features/bin-designer';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { designBody } from '@/shared/utils/designBody';
+import type { DesignBody } from '@/shared/utils/designBody';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { holderMeshHashes, resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
@@ -79,11 +80,8 @@ export interface LinkedDesignMesh {
   /** Design footprint in grid units — detects rotated (w↔d) placement. */
   readonly width: number;
   readonly depth: number;
-  /**
-   * Z (mm, mesh frame) of the body's underside: where an overhang hangs from.
-   * Parametric bins only; a stored or assembled mesh has no body to extend.
-   */
-  readonly bodyBaseMm?: number;
+  /** Parametric bins only; a stored or assembled mesh has no body to extend. */
+  readonly body?: DesignBody;
   /** The units that it was built in. Parametric bins only. */
   readonly units?: LayoutUnits;
 }
@@ -368,7 +366,7 @@ async function resolveDesignMesh(
   const placedFacts = {
     width: params.width,
     depth: params.depth,
-    bodyBaseMm: binDimensions(genParams).floorZ,
+    body: designBody(genParams),
     units: request.units,
   };
   const persisted = await loadPersistedBinMesh(persistKey);
@@ -475,10 +473,10 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
   // new pocket clearance. Non-socket designs re-resolve too but hit the persisted
   // mesh cache (their key is nozzle-invariant), so it stays cheap.
   const nozzleSizeMm = useSettingsStore((state) => state.settings.printSettings.nozzleSizeMm);
-  const { drawer, baseplate } = useLayoutStore(
+  const { drawer, baseplateParams } = useLayoutStore(
     useShallow((state) => ({
       drawer: state.layout.drawer,
-      baseplate: state.layout.baseplateParams,
+      baseplateParams: state.layout.baseplateParams,
     }))
   );
   const units = useLayoutUnits();
@@ -500,7 +498,8 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       // `overhangMm` is parts standing past its plate. `overhangMm` answers
       // "does the design carry one" without loading its params; with none,
       // stripping changes nothing and the bin keeps the shared mesh.
-      const placedOverhang = resolveBinOverhang(bin, drawer, baseplate, ref.kind) !== null;
+      const placedOverhang =
+        resolveBinOverhang(bin, { drawer, baseplateParams, ...units }, ref.kind) !== null;
       const stripOwnOverhang = parametric && ref.overhangMm !== undefined && placedOverhang;
       // As the export builds it: an overhang of the placement's own keeps the
       // bin upright, even a design that leans, and a placed slant faces the
@@ -546,7 +545,7 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       if (!requests.has(captionKey)) requests.set(captionKey, { ...request, caption });
     }
     return { requests, keyByBin, fallbackByBin };
-  }, [bins, registry, nozzleSizeMm, units, drawer, baseplate, captionTick]);
+  }, [bins, registry, nozzleSizeMm, units, drawer, baseplateParams, captionTick]);
 
   useEffect(() => {
     let cancelled = false;

@@ -7,7 +7,7 @@ const SIDES = ['left', 'right', 'front', 'back'] as const;
 const NO_LEAN: WallTaperSides = { left: 0, right: 0, front: 0, back: 0 };
 const DEG = Math.PI / 180;
 
-interface DraftWallInputs {
+export interface DraftWallInputs {
   readonly height: number;
   readonly heightUnitMm: number;
   readonly base: Pick<BinParams['base'], 'style' | 'tile' | 'lowProfile'>;

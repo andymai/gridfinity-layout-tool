@@ -56,9 +56,11 @@ export function BinOverhangExtension({
   showSocketEdge,
   socketEdgeColor,
 }: BinOverhangExtensionProps) {
-  const { baseplate, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const { baseplateParams, heightUnitMm, lowProfileBase, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((s) => ({
-      baseplate: s.layout.baseplateParams,
+      baseplateParams: s.layout.baseplateParams,
+      heightUnitMm: s.layout.heightUnitMm,
+      lowProfileBase: s.layout.lowProfileBase,
       gridUnitMm: s.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(s.layout),
     }))
@@ -68,8 +70,7 @@ export function BinOverhangExtension({
   const linkedId = bin.linkedDesignId;
   const sides = binOverhangSides(
     bin,
-    drawer,
-    baseplate,
+    { drawer, baseplateParams, heightUnitMm, lowProfileBase },
     linkedId === undefined ? undefined : designKinds.get(linkedId)
   );
   // An overhang keeps a bin upright, so a bin reaches past its footprint one

@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useLabsStore } from '@/core/store';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { designScreen, DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreen';
+import * as i18n from '@/i18n';
+import en from '@/i18n/locales/en';
 import { designOnScreen, designScreenOf } from './designScreen';
 
-type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus'>;
+type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus' | 'ui'>;
 
 const NOZZLE = 0.4;
 
@@ -13,6 +17,7 @@ const built = (mesh: Partial<GenerationResult>, over: Partial<ScreenState> = {})
   const live = useDesignerStore.getState();
   return {
     params: live.params,
+    ui: live.ui,
     wasmStatus: 'ready',
     ...over,
     generation: {
@@ -194,5 +199,71 @@ describe('designOnScreen', () => {
     ]);
     expect(designOnScreen(plates, NOZZLE)).toBeUndefined();
     expect(designOnScreen(built({}), NOZZLE)).toBeUndefined();
+  });
+});
+
+function setSlideFlag(enabled: boolean): void {
+  useLabsStore.setState((s) => ({
+    preferences: {
+      ...s.preferences,
+      enabledFeatures: { ...s.preferences.enabledFeatures, sliding_tray: enabled },
+    },
+  }));
+}
+
+describe('the locked list', () => {
+  afterEach(() => {
+    setSlideFlag(false);
+    vi.restoreAllMocks();
+  });
+
+  it('names each control that the panel locks, with its reason in English', () => {
+    setSlideFlag(false);
+    const screen = designScreenOf(built({}), NOZZLE);
+    expect(screen.locked).toEqual([
+      { control: 'knifeRest.enabled', reason: en['binDesigner.knifeRest.needsSlots'] },
+    ]);
+    expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+
+  it('names the slide tray lock only while its labs feature is on', () => {
+    setSlideFlag(true);
+    expect(designScreenOf(built({}), NOZZLE).locked).toContainEqual({
+      control: 'slide.enabled',
+      reason: en['binDesigner.slideTray.unavailable.railBelowFloor'],
+    });
+    setSlideFlag(false);
+    const controls = designScreenOf(built({}), NOZZLE).locked?.map((lock) => lock.control);
+    expect(controls).not.toContain('slide.enabled');
+  });
+
+  it('reads the locks from the settings, whatever the build', () => {
+    const locked = designScreenOf(built({}), NOZZLE).locked;
+    expect(designScreenOf(failed('Fuse failed'), NOZZLE).locked).toEqual(locked);
+    expect(designScreenOf(fresh('loading'), NOZZLE).locked).toEqual(locked);
+  });
+
+  it('keeps the shape control live on a large bin while the shape editor is open', () => {
+    const live = useDesignerStore.getState();
+    const params = { ...live.params, width: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION + 1 };
+    const shape = (shapeEditorOpen: boolean) =>
+      designScreenOf(
+        built({}, { params, ui: { ...live.ui, shapeEditorOpen } }),
+        NOZZLE
+      ).locked?.find((lock) => lock.control === 'cellMask');
+    expect(shape(false)?.reason).toBe(
+      en['binDesigner.size.customShapeNeedsSmallBin'].replace(
+        '{max}',
+        String(DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION)
+      )
+    );
+    expect(shape(true)).toBeUndefined();
+  });
+
+  it('clips a reason to the schema bound', () => {
+    vi.spyOn(i18n, 'getEnglishText').mockReturnValue('x'.repeat(DESIGN_SCREEN_LIMITS.REASON + 50));
+    const screen = designScreenOf(built({}), NOZZLE);
+    expect(screen.locked?.[0]?.reason).toHaveLength(DESIGN_SCREEN_LIMITS.REASON);
+    expect(designScreen.safeParse(screen).success).toBe(true);
   });
 });
