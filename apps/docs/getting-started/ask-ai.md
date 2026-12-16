@@ -109,7 +109,7 @@ On a computer or a tablet, each setting on a design card or a baseplate card can
 
 <Screenshot id="getting-started-ask-ai-design" alt="The bin designer with a Preview badge on the 3D view. The view shows a taller bin with a label tab, and the Proposed change card lists the height and the label tab." spec="Bin designer, desktop 1440 x 900 px, a 2 x 1 bin of 6 units named Marker bin, Ask AI open. Ask for a taller bin with a label tab. Crop from the right edge of the side panel to the right edge of the window, below the header." />
 
-In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer.
+In the bin designer, a <Ui k="binDesigner.preview.proposedBadge" /> badge on the 3D view marks a change that waits for your answer. After you apply a change in the bin designer, Ask AI waits for the 3D preview of the changed bin, for up to one minute. Then it tells you whether the bin built and what the preview warns about, such as a label caption that does not print.
 
 When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocket on one card.
 
