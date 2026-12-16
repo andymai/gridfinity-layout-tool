@@ -146,8 +146,7 @@ export function BottomSheet({ children, title }: BottomSheetProps) {
   // Close on escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // A dialog over the sheet prevents the default of the key that closes it.
-      if (e.key === 'Escape' && isOpen && !e.defaultPrevented) {
+      if (e.key === 'Escape' && isOpen) {
         closeMobilePanel();
       }
     };

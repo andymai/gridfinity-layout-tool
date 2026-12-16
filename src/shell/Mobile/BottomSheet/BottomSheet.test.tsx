@@ -3,6 +3,7 @@ import { render, fireEvent, act } from '@testing-library/react';
 import { BottomSheet } from '@/shell/Mobile/BottomSheet';
 import { useMobileStore } from '@/core/store/mobile';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useKeyboard } from '@/shell/keyboard';
 
 // Mock matchMedia for useResponsive hook
 Object.defineProperty(window, 'matchMedia', {
@@ -374,6 +375,20 @@ describe('BottomSheet', () => {
     );
 
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('closes on Escape beside the app shortcuts, which take the same key', () => {
+    function App() {
+      useKeyboard();
+      return <BottomSheet title="Test Panel">Layers</BottomSheet>;
+    }
+    act(() => useMobileStore.setState({ activeMobilePanel: null }));
+    render(<App />);
+    act(() => useMobileStore.setState({ activeMobilePanel: 'layers' }));
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(useMobileStore.getState().activeMobilePanel).toBeNull();
   });
 
   describe('with a question over it', () => {

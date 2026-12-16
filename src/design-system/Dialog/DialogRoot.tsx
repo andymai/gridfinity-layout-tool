@@ -316,7 +316,6 @@ export function DialogRoot({
         e.preventDefault();
         onClose();
       }
-      // Keeps the app's shortcuts quiet while the dialog is open.
       e.stopPropagation();
     },
     [canDismiss, onClose, dialogId]
