@@ -5,8 +5,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { selectBins, useSelectedBins } from '@/core/store/selectors';
 import { resetAllStores, createTestLayout, createTestBin, expectOk } from '@/test/testUtils';
-import { STAGING_ID } from '@/core/constants';
-import { binId, gridUnits, layerId as toLayerId } from '@/core/types';
+import { binId, gridUnits } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 
 describe('store selectors', () => {

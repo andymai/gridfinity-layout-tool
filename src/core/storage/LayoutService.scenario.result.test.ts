@@ -52,8 +52,6 @@ vi.mock('@/core/storage/librarySync', () => ({
 
 // Import the mocked modules
 import * as backend from '@/core/storage/backend';
-import * as localStorageBackend from '@/core/storage/backends/localStorage';
-import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
 
 describe('Result-based storage functions', () => {
   let defaultLayout: Layout;

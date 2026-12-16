@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { expectOk, expectErr, createTestLayout } from '@/test/testUtils';
+import { createTestLayout } from '@/test/testUtils';
 import { ok } from '@/core/result';
 
 // Mock all dependencies before importing the module under test

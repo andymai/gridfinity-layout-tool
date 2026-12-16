@@ -175,6 +175,14 @@ describe('sameChain', () => {
   });
 });
 
+describe('isBooleanGroup', () => {
+  it('is true for a group that holds shapes and false for one that only holds groups', () => {
+    const cutouts = design();
+    expect(isBooleanGroup(cutouts, 'gA')).toBe(true);
+    expect(isBooleanGroup(cutouts, 'outer')).toBe(false);
+  });
+});
+
 describe('withGroupChain', () => {
   it('omits parentGroups entirely at the top level', () => {
     const wrapped = withGroupChain(cut({ id: 'a', groupId: 'gA' }), ['outer', 'gA']);

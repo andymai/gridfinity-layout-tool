@@ -98,6 +98,28 @@ describe('constrainGroupDelta', () => {
     expect(result).toEqual({ deltaX: 1, deltaY: 0 });
   });
 
+  it('stops at the edge with the arrangement of the group intact', () => {
+    const bins = [testBin('a', 0, 0, 2, 2), testBin('b', 2, 0, 2, 1), testBin('c', 0, 2, 1, 2)];
+    expect(constrainGroupDelta(bins, 100, 100, drawer)).toEqual({ deltaX: 6, deltaY: 6 });
+  });
+
+  it.each([
+    [100, 0],
+    [-100, 0],
+    [0, 100],
+    [0, -100],
+    [100, 100],
+  ])('keeps every bin in the drawer for a move of %s, %s', (dx, dy) => {
+    const bins = [testBin('a', 1, 1, 2, 2), testBin('b', 5, 0, 3, 3)];
+    const { deltaX, deltaY } = constrainGroupDelta(bins, dx, dy, drawer);
+    for (const bin of bins) {
+      expect(bin.x + deltaX).toBeGreaterThanOrEqual(0);
+      expect(bin.y + deltaY).toBeGreaterThanOrEqual(0);
+      expect(bin.x + deltaX + bin.width).toBeLessThanOrEqual(drawer.width);
+      expect(bin.y + deltaY + bin.depth).toBeLessThanOrEqual(drawer.depth);
+    }
+  });
+
   it('constrains diagonally', () => {
     // Bin at (7, 7), size 2x2, in 10x10 drawer
     // Can move right by 1, up by 1

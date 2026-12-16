@@ -6,8 +6,8 @@ import {
   linkedExcessUnits,
   registerLinkedExcessResolver,
 } from '@/shared/utils/collision';
-import type { BlockedZone, Layer } from '@/core/types';
-import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Layer } from '@/core/types';
+import { binId, designId, heightUnits, layerId } from '@/core/types';
 import { createTestBin } from '@/test/testUtils';
 
 const LAYER_1 = layerId('layer1');

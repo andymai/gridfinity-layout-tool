@@ -5,7 +5,7 @@ import {
   formatPieceSize,
   generatePrintList,
 } from '@/features/print-export/utils/split';
-import type { Bin, PrintRow } from '@/core/types';
+import type { Bin } from '@/core/types';
 import { binId, layerId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { DEFAULT_PRINT_SETTINGS, estimateStandardBinFilament } from '@/shared/printSettings';

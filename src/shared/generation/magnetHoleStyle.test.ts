@@ -19,6 +19,17 @@ import {
 const RIBS = { crushRibs: true, chamfer: false };
 const BOTH = { crushRibs: true, chamfer: true };
 
+describe('magnetHoleStyleFrom', () => {
+  it('reads absent flags as off', () => {
+    expect(magnetHoleStyleFrom({})).toEqual(PLAIN_MAGNET_HOLE);
+    expect(magnetHoleStyleFrom({ magnetCrushRibs: true })).toEqual(RIBS);
+    expect(attachmentHoleStyle({ magnetChamfer: true })).toEqual({
+      crushRibs: false,
+      chamfer: true,
+    });
+  });
+});
+
 describe('magnetHoleStyleKey', () => {
   it('is empty for a plain bore so existing cache keys stay byte-identical', () => {
     expect(magnetHoleStyleKey(PLAIN_MAGNET_HOLE)).toBe('');

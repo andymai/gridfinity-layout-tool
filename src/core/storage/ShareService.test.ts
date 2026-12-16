@@ -7,30 +7,20 @@ import {
   clearSharedLayoutFromURL,
   copyToClipboard,
   downloadLayoutAsFile,
-  exportLayoutJSON,
   exportLayoutJSONWithDesigns,
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
 } from '@/core/storage';
 import type { Layout } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
-import {
-  getUserMessage,
-  ok,
-  err,
-  isErr,
-  storageMeshMissing,
-  storageNotFound,
-  unwrap,
-} from '@/core/result';
-import type { Result, ValidationError, ValidationImportError } from '@/core/result';
+import { ok, err, isErr, storageMeshMissing, storageNotFound, unwrap } from '@/core/result';
 import {
   registerDesignStorePort,
   resetDesignStorePort,
   type DesignStorePort,
 } from '@/core/storage/designStorePort';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { expectOk, expectErr, createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
+import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
 
 // Mock clipboard API
@@ -54,15 +44,6 @@ const fakePort: DesignStorePort = {
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,
 };
-
-function expectImportError(result: Result<unknown, ValidationError>): ValidationImportError {
-  const error = expectErr(result);
-  expect(error.code).toBe('VALIDATION_IMPORT_FAILED');
-  if (error.code !== 'VALIDATION_IMPORT_FAILED') {
-    throw new Error(`Expected VALIDATION_IMPORT_FAILED, got ${error.code}`);
-  }
-  return error;
-}
 
 describe('storage-share', () => {
   const createTestLayout = (): Layout =>

@@ -1,18 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchDesignerShare } from './designerShare';
 import { isOk, isErr } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import type { MeshAsset } from '@/shared/generation/meshAsset';
-import { storeMeshAsset } from '@/shared/generation/meshRefs';
 
 // Mock fetch globally
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
-
-vi.mock('@/shared/utils/uuid', () => ({
-  generateLayoutId: () => 'test-uuid-1234',
-}));
 
 describe('fetchDesignerShare', () => {
   beforeEach(() => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { MASK_CELL_SIZE } from '@/shared/utils/cellMask';
+import type { MaskEdgeMm } from './maskEdgeGeometry';
 import { maskEdgesMm } from './maskEdgeGeometry';
 
 const PITCH = 42;
@@ -26,7 +27,34 @@ function filledAt(mask: CellMask, x: number, y: number): boolean {
   return mask.cells[row * mask.cols + col] === 1;
 }
 
+/** The point `mm` along the edge's inward normal from its middle. */
+const step = (e: MaskEdgeMm, mm: number): [number, number] => [
+  e.midX + e.inX * mm,
+  e.midY + e.inY * mm,
+];
+
 describe('maskEdgesMm', () => {
+  it('points every normal at material, on an L-shape', () => {
+    // The reflex corner is the case a naive "interior is inward" rule gets wrong.
+    const mask = maskFrom(['###', '###', '#..', '#..']);
+    for (const e of maskEdgesMm(mask, PITCH, PITCH)) {
+      expect(filledAt(mask, ...step(e, 1))).toBe(true);
+      expect(filledAt(mask, ...step(e, -1))).toBe(false);
+    }
+  });
+
+  it('points a hole’s normals OUTWARD from the hole, into the material', () => {
+    // A hole winds CW, so a rule keyed on "CCW means inward is left" pushes its
+    // band into the void.
+    const mask = maskFrom(['####', '#..#', '#..#', '####']);
+    const holeEdges = maskEdgesMm(mask, PITCH, PITCH).filter((e) => e.loop > 0);
+    expect(holeEdges).toHaveLength(4);
+    for (const e of holeEdges) {
+      expect(filledAt(mask, ...step(e, 1))).toBe(true);
+      expect(filledAt(mask, ...step(e, -1))).toBe(false);
+    }
+  });
+
   it('walks a plain square and centres it on the origin', () => {
     const edges = maskEdgesMm(maskFrom(['##', '##']), PITCH, PITCH);
     expect(edges).toHaveLength(4);

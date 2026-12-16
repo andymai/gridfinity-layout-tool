@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { expectOk, expectErr } from '@/test/testUtils';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import type { LayoutEntry, LayoutLibrary } from '@/core/types';
 import { layoutId, gridUnits, heightUnits } from '@/core/types';

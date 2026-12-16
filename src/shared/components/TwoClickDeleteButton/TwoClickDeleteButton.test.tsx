@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
 import { useTwoClickDelete } from '../TwoClickDeleteButton';
 import { renderHook, act } from '@testing-library/react';
 

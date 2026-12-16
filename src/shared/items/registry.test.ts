@@ -31,6 +31,10 @@ const envelope: ItemEnvelope = {
 };
 
 describe('item descriptor registry', () => {
+  it.each(['bin', 'toolRack', 'importedMesh', 'assembly'] as const)('registers %s', (kind) => {
+    expect(hasItemDescriptor(kind)).toBe(true);
+  });
+
   it('throws on an unregistered kind', () => {
     expect(() => getItemDescriptor('nope' as never)).toThrow(/No item descriptor/);
   });
