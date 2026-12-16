@@ -10,6 +10,8 @@ import {
   migrateFromLegacyStorage,
   getLayoutStorageKey,
 } from '@/core/storage';
+import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
+import { computePreview } from '@/core/storage/preview';
 import { createDefaultLayout } from '@/core/constants';
 import type { Layout, LayoutLibrary } from '@/core/types';
 import { gridUnits, heightUnits, layoutId as toLayoutId } from '@/core/types';
@@ -317,6 +319,45 @@ describe('storage error handling', () => {
       expect(library.entries).toHaveLength(1);
       expect(activeLayout).not.toBeNull();
       expect(activeLayout.name).toBe('Untitled layout');
+    });
+
+    it('keeps the starting layout in localStorage when the database refuses it', async () => {
+      vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('refused'));
+
+      const { library, activeLayout } = await initializeLayoutLibrary();
+
+      expect(library.entries).toHaveLength(1);
+      expect(activeLayout.name).toBe('Untitled layout');
+      expect(localStorageMock.getItem(getLayoutStorageKey(library.activeLayoutId))).not.toBeNull();
+    });
+
+    it('takes the library of another tab when the database refuses its own', async () => {
+      const layoutId = toLayoutId('other-tab');
+      const now = Date.now();
+      const other: LayoutLibrary = {
+        version: '1.0',
+        activeLayoutId: layoutId,
+        settings: {},
+        entries: [
+          {
+            id: layoutId,
+            name: 'Other',
+            createdAt: now,
+            modifiedAt: now,
+            preview: computePreview(defaultLayout),
+          },
+        ],
+      };
+      vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockImplementationOnce(() => {
+        vi.mocked(indexedDBBackend.loadLibraryIndex).mockResolvedValueOnce(other);
+        localStorageMock.setItem(getLayoutStorageKey(layoutId), JSON.stringify(defaultLayout));
+        return Promise.reject(new Error('refused'));
+      });
+
+      const { library } = await initializeLayoutLibrary();
+
+      expect(library.activeLayoutId).toBe(layoutId);
+      expect(indexedDBBackend.saveLibraryIndex).not.toHaveBeenCalled();
     });
 
     it('loads existing library', async () => {

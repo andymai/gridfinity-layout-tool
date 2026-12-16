@@ -153,7 +153,8 @@ export const baseplateAdapter: BaseplateAdapter = {
   async wipe(): Promise<void> {
     await clearDesigns();
     setActiveDesignId(null);
-    rebuildRegistry([]);
+    const emptied = rebuildRegistry([]);
+    if (!isOk(emptied)) throw syncPersistError('rebuildRegistry', 'a wipe', emptied.error);
   },
 
   async applyRemoteDelete(id: string): Promise<void> {

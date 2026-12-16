@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   buildExportCacheKey,
   getCachedExport,
@@ -102,6 +102,18 @@ describe('export cache roundtrip', () => {
     await putCachedExports([{ key: 'late', data: buf(4) }]);
     _resetAppDataCleared();
     expect(await getCachedExport('late')).toBeUndefined();
+  });
+
+  it('writes no export back when one is read during a data clear', async () => {
+    await putCachedExports([{ key: 'read', data: buf(4) }]);
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    beginDataClear(false);
+    expect(await getCachedExport('read')).toBeDefined();
+    await getCachedExport('missing');
+    _resetAppDataCleared();
+    const writes = put.mock.calls.length;
+    put.mockRestore();
+    expect(writes).toBe(0);
   });
 
   it('clears all entries', async () => {

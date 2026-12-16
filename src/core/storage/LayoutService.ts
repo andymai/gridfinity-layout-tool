@@ -438,7 +438,11 @@ async function storeStartingLibrary(
     (error): StorageError => storageUnavailable('indexedDB', error)
   );
   if (isErr(written)) {
-    throw new Error(`Failed to persist layout ${layoutId} during initialization`);
+    const stored = await loadLibraryAsync();
+    if (stored) return stored;
+    // A layout that the database refuses can still go to localStorage.
+    await persistNewLayoutAsync(layoutId, layout, library);
+    return library;
   }
   if (!written.value) return (await loadLibraryAsync()) ?? library;
   notifyLibraryChanged();

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Real storage: IndexedDB (fake-indexeddb), with no mock between the sync
 // adapter and it.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId } from '@/core/types';
 import {
@@ -37,6 +37,14 @@ describe('baseplateAdapter.wipe', () => {
     expect(getActiveDesignId()).toBeNull();
     expect(await baseplateAdapter.list()).toEqual([]);
     expect(loadRegistry()).toEqual([]);
+  });
+
+  it('fails when the list of baseplates cannot be emptied', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await expect(baseplateAdapter.wipe?.()).rejects.toThrow('rebuildRegistry');
+    vi.restoreAllMocks();
   });
 });
 

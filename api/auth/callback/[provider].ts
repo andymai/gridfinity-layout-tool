@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Redis } from 'ioredis';
 import { requireMethod } from '../../_lib/method.js';
 import {
   rateLimited,
@@ -13,10 +14,12 @@ import {
   clearOAuthCookies,
   readOAuthStateCookie,
   readOAuthVerifierCookie,
+  readSessionCookie,
   setSessionCookie,
 } from '../../_lib/cookies.js';
 import {
   createSession,
+  deleteSession,
   generateSessionToken,
   SESSION_TTL_SECONDS,
   type SessionRecord,
@@ -167,10 +170,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     expiresAt: now + SESSION_TTL_SECONDS * 1000,
   };
   await createSession(redis, token, sessionRecord);
+  await endReplacedSession(redis, readSessionCookie(req));
 
   clearOAuthCookies(res);
   setSessionCookie(res, token);
   res.redirect(302, '/');
+}
+
+/**
+ * Only this cookie can prove which session it holds, and the sign-in replaces
+ * it. A sign-out that is repeated later could not end that session any more.
+ */
+async function endReplacedSession(redis: Redis, token: string | null): Promise<void> {
+  if (!token) return;
+  try {
+    await deleteSession(redis, token);
+  } catch (error) {
+    logger.warn('The session that a sign-in replaced was not ended', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 function safeParse(raw: string | null): UserProfileRecord | null {

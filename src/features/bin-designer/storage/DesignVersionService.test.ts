@@ -17,7 +17,7 @@ import { saveDesign, deleteDesign } from './DesignerStorage';
 import { MAX_VERSIONS_PER_DESIGN } from '../types';
 import type { DesignVersionContent, DesignVersionOrigin } from '../types';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
+import { _resetAppDataCleared, beginDataClear, isAppDataCleared } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { designId } from '@/core/types';
 
@@ -192,6 +192,28 @@ describe('DesignVersionService', () => {
       vi.restoreAllMocks();
       expect(closed).toBe(true);
       expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['kept']);
+    });
+
+    it('does not save once more when a clear starts in between', async () => {
+      const transaction = IDBDatabase.prototype.transaction;
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+        this: IDBDatabase,
+        stores,
+        mode,
+        ...rest
+      ) {
+        if (mode === 'readwrite' && !isAppDataCleared()) {
+          beginDataClear(false);
+          throw new DOMException('closing', 'InvalidStateError');
+        }
+        return transaction.call(this, stores, mode, ...rest);
+      });
+      await save('late');
+      const clearStarted = isAppDataCleared();
+      vi.restoreAllMocks();
+      _resetAppDataCleared();
+      expect(clearStarted).toBe(true);
+      expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
     });
 
     it('never evicts a pinned version', async () => {

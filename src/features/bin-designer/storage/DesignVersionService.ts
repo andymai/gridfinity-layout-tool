@@ -107,15 +107,17 @@ export async function createDesignVersion(
       createdAt: new Date().toISOString(),
       origin,
     };
-    if (isAppDataCleared()) return ok({ version: toSummary(version), evicted });
-    await runOnDb(async (db) => {
+    const stored = await runOnDb(async (db) => {
+      if (isAppDataCleared()) return false;
       const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
       await Promise.all([
         ...evicted.map((victim) => tx.store.delete(victim.id)),
         tx.store.put(version),
         tx.done,
       ]);
+      return true;
     });
+    if (!stored) return ok({ version: toSummary(version), evicted });
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {
       announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });

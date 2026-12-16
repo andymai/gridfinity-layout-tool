@@ -113,7 +113,12 @@ export async function getCachedExport(key: string): Promise<ArrayBuffer | undefi
     const entry = (await db.get(STORE, key)) as CacheEntry | undefined;
     if (!entry) return undefined;
     // Touch recency best-effort; don't block or fail the read on it.
-    void db.put(STORE, { ...entry, ts: nextTs() }, key).catch(() => {});
+    void exportDb
+      .run(async (open) => {
+        if (!open || isAppDataCleared()) return;
+        await open.put(STORE, { ...entry, ts: nextTs() }, key);
+      })
+      .catch(() => {});
     return entry.data;
   } catch {
     return undefined;

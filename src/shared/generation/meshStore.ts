@@ -186,7 +186,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
 async function writeUse(hashes: readonly string[], now: number): Promise<void> {
   if (hashes.length === 0 || !hasIndexedDb()) return;
   const restored = await db().run(async (database) => {
-    if (!database) return null;
+    if (!database || isAppDataCleared()) return null;
     // Read and write in one transaction, so another tab's sweep lands wholly
     // before it (the file reads as missing and is stored again) or after it.
     const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');

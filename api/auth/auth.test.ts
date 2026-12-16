@@ -366,6 +366,45 @@ describe('callback/[provider]', () => {
     expect(profile.provider).toBe('github');
   });
 
+  describe('in a browser that holds a session', () => {
+    async function signInAgain(): Promise<MockRes> {
+      mockGitHubProvider.exchangeCode.mockResolvedValueOnce(githubProfile());
+      redisStore.set(
+        'session:old',
+        JSON.stringify({
+          userId: 'u1',
+          provider: 'google',
+          createdAt: 100,
+          expiresAt: Date.now() + 60_000,
+        })
+      );
+      const { default: handler } = await import('./callback/[provider]');
+      const res = makeRes();
+      await handler(
+        makeReq({
+          query: { provider: 'github', code: 'authcode', state: 'S' },
+          cookie: '__Host-gflt_oauth_state=S; __Host-gflt_session=old',
+        }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    }
+
+    it('ends it, because its cookie is gone after this sign-in', async () => {
+      const res = await signInAgain();
+      expect(res._redirect?.url).toBe('/');
+      expect(redisStore.has('session:old')).toBe(false);
+      expect([...redisStore.keys()].filter((k) => k.startsWith('session:'))).toHaveLength(1);
+    });
+
+    it('still signs in when it cannot end it', async () => {
+      mockRedis.del.mockRejectedValueOnce(new Error('offline'));
+      const res = await signInAgain();
+      expect(res._redirect?.url).toBe('/');
+      expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(true);
+    });
+  });
+
   // The id is now random and resolved through a salted identity map, so an
   // existing account is only recognized by that map (or, once, by its legacy
   // profile) — never by re-deriving a hash of the provider subject.

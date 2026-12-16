@@ -28,6 +28,7 @@ import {
   registerDesign,
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
+import { clearAllTagAppearances } from '@/features/bin-designer/store/tagAppearance';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { syncPersistError } from '@/core/sync/adapters/persistError';
@@ -317,7 +318,9 @@ export const designAdapter: DesignAdapter = {
   async wipe(): Promise<void> {
     await clearDesigns();
     setActiveDesignId(null);
-    rebuildRegistry([]);
+    const emptied = rebuildRegistry([]);
+    if (!isOk(emptied)) throw syncPersistError('rebuildRegistry', 'a wipe', emptied.error);
+    clearAllTagAppearances();
   },
 
   async removeUnusedFiles(): Promise<void> {

@@ -252,6 +252,19 @@ describe('a long-open page keeps the files it uses', () => {
     expect(await getMeshFile(hash)).toEqual(bytes);
   });
 
+  it('does not store a removed file again while a data clear runs', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(start);
+    const hash = (await putMeshFile(bytesOf(16))) ?? '';
+    await deleteElsewhere(hash);
+
+    beginDataClear(false);
+    await refreshMeshFileUse(start + 2 * day);
+    _resetAppDataCleared();
+    __resetMeshStoreForTests();
+
+    expect(await hasMeshFile(hash)).toBe(false);
+  });
+
   it('keeps a file another tab sweeps while the refresh is reading it', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(start);
     const bytes = bytesOf(15);

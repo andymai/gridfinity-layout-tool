@@ -67,7 +67,7 @@ sign-in:    /login/[p] → state cookie set → 302 to provider
             → resolve userId via identity map → upsert profile → mint session → 302 /
 
 session:    cookie + KV row, 30-day TTL. Refresh on use is *not* implemented;
-            the cookie is replaced on each new sign-in.
+            each new sign-in replaces the cookie and ends the session it held.
 
 profile:    1-year TTL, refreshed on each successful sign-in. Active users
             keep their profile alive; abandoned accounts age out automatically.
@@ -82,7 +82,8 @@ prune:      Each createSession opportunistically SREMs members of
 
 revocation: POST /logout → DEL session:{token}, SREM users:{uid}:sessions {token}
             → cookie cleared. Idempotent (works even with a stale cookie).
-            A body { userId, signedInAt } ends only that session.
+            A body { userId, signedInAt } ends only that session, leaves the
+            cookie, and answers 503 when Redis cannot tell or delete it.
 
 cascade:    Account deletion (PR 3+) does SMEMBERS users:{uid}:sessions →
             DEL each session:{token}, then drops users:{uid}:* keys.

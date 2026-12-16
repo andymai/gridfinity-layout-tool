@@ -9,6 +9,10 @@ import { isOk } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import {
+  TAG_APPEARANCE_STORAGE_KEY,
+  useTagAppearanceStore,
+} from '@/features/bin-designer/store/tagAppearance';
+import {
   closeDesignerDb,
   getActiveDesignId,
   loadDesign,
@@ -56,6 +60,23 @@ describe('designAdapter.wipe', () => {
     expect(await db.count(DESIGNS_STORE)).toBe(0);
     expect(await db.count(DESIGN_VERSIONS_STORE)).toBe(0);
     expect(loadRegistry()).toEqual([]);
+  });
+
+  it('also removes the look of each tag, which holds the name of the tag', async () => {
+    useTagAppearanceStore.getState().setTagAppearance('Client A', { color: '#f87171' });
+
+    await designAdapter.wipe?.();
+
+    expect(useTagAppearanceStore.getState().appearances).toEqual({});
+    expect(localStorage.getItem(TAG_APPEARANCE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('fails when the list of designs cannot be emptied', async () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await expect(designAdapter.wipe?.()).rejects.toThrow('rebuildRegistry');
+    vi.restoreAllMocks();
   });
 });
 
