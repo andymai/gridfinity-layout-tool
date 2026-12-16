@@ -240,6 +240,21 @@ describe('pocketFindings', () => {
     expect(JSON.stringify(findings)).not.toContain('gone');
   });
 
+  it('names the label sockets that the board skips, as its plan does', () => {
+    const params = design([
+      pocket('a', 10, 10, { label: 'M4', labelMode: 'socket', textAnchor: 'center' }),
+      pocket('b', 60, 10, { label: 'M5', labelMode: 'socket' }),
+    ]);
+    const skipped = pocketFindings(params).find((f) => f.code === 'pocketSocketSkipped');
+    expect(skipped).toEqual({
+      code: 'pocketSocketSkipped',
+      severity: 'warning',
+      count: 1,
+      names: ['M4'],
+    });
+    expect(checkFinding.safeParse(skipped).success).toBe(true);
+  });
+
   it('finds no shortfall on a cut through a socketed base', () => {
     useDesignerStore.getState().setParams({
       ...DEFAULT_BIN_PARAMS,

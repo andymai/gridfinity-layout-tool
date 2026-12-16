@@ -6186,6 +6186,7 @@
   "askAi.finding.pocketThinIsland": "얇은 섬",
   "askAi.finding.pocketOffFloor": "바닥을 벗어난 포켓",
   "askAi.finding.pocketCutShort": "얕게 잘린 포켓",
+  "askAi.finding.pocketSocketSkipped": "라벨 소켓 생략됨",
   "askAi.finding.pocketsUnchecked": "검사하지 않은 포켓",
   "askAi.finding.pocketsTooMany": "검사하기에 너무 많은 포켓",
   "askAi.finding.pocketsTooClose": "너무 가까운 포켓",

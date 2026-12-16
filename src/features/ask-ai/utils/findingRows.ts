@@ -28,6 +28,7 @@ const LABEL_KEYS: Readonly<Record<CheckCode, string>> = {
   pocketThinIsland: 'askAi.finding.pocketThinIsland',
   pocketOffFloor: 'askAi.finding.pocketOffFloor',
   pocketCutShort: 'askAi.finding.pocketCutShort',
+  pocketSocketSkipped: 'askAi.finding.pocketSocketSkipped',
   pocketsUnchecked: 'askAi.finding.pocketsUnchecked',
   pocketsTooMany: 'askAi.finding.pocketsTooMany',
   pocketsTooClose: 'askAi.finding.pocketsTooClose',

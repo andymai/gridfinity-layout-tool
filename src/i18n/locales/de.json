@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Dünne Inseln",
   "askAi.finding.pocketOffFloor": "Tasche über den Boden hinaus",
   "askAi.finding.pocketCutShort": "Tasche zu flach geschnitten",
+  "askAi.finding.pocketSocketSkipped": "Etiketten-Steckplatz ausgelassen",
   "askAi.finding.pocketsUnchecked": "Taschen nicht geprüft",
   "askAi.finding.pocketsTooMany": "Zu viele Taschen zum Prüfen",
   "askAi.finding.pocketsTooClose": "Taschen zu nah beieinander",

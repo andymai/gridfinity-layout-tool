@@ -6186,6 +6186,7 @@
   "askAi.finding.pocketThinIsland": "薄岛",
   "askAi.finding.pocketOffFloor": "凹槽超出底面",
   "askAi.finding.pocketCutShort": "凹槽切得太浅",
+  "askAi.finding.pocketSocketSkipped": "已跳过标签插槽",
   "askAi.finding.pocketsUnchecked": "未检查的凹槽",
   "askAi.finding.pocketsTooMany": "凹槽太多，无法检查",
   "askAi.finding.pocketsTooClose": "凹槽太近",

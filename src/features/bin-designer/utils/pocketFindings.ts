@@ -6,8 +6,9 @@ import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIn
 import { checkPockets, type PrintIssueKind } from '../components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '../types';
 import { isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
-import { cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
+import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 
 const CODES: Readonly<Record<PrintIssueKind, CheckCode>> = {
   merge: 'pocketsMeet',
@@ -42,8 +43,9 @@ const round = (mm: number): number => Math.round(mm * 100) / 100;
 
 /**
  * The cutout editor's own pocket checks of a solid bin's floor, its keep-apart
- * rule, the pockets that its board marks past the floor, and the cuts that the
- * generator stops short, as the workspace counts them. The lid's cutouts stay out.
+ * rule, the pockets that its board marks past the floor, the cuts that the
+ * generator stops short, and the label sockets that its plan skips, as the
+ * workspace counts them. The lid's cutouts stay out.
  */
 export function pocketFindings(params: BinParams): CheckFinding[] {
   return pocketFindingMembers(params).map((one) => one.finding);
@@ -110,6 +112,21 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
         through: false,
       });
     }
+  }
+  const sockets = planCutoutSocketsForParams(
+    params,
+    innerW,
+    innerD,
+    binDimensions(params).wallHeight
+  );
+  for (const skip of sockets.skipped) {
+    found.push({
+      code: 'pocketSocketSkipped',
+      ids: [skip.cutoutId],
+      mm: null,
+      margin: null,
+      through: false,
+    });
   }
   const codes = [...new Set(found.map((f) => f.code))];
   return codes.map((code): MemberedFinding => {

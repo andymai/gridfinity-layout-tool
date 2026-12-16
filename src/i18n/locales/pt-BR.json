@@ -6355,6 +6355,7 @@
   "askAi.finding.pocketThinIsland": "Ilhas finas",
   "askAi.finding.pocketOffFloor": "Encaixe além do fundo",
   "askAi.finding.pocketCutShort": "Encaixe cortado raso",
+  "askAi.finding.pocketSocketSkipped": "Encaixe de etiqueta omitido",
   "askAi.finding.pocketsUnchecked": "Encaixes não verificados",
   "askAi.finding.pocketsTooMany": "Encaixes demais para verificar",
   "askAi.finding.pocketsTooClose": "Encaixes perto demais",

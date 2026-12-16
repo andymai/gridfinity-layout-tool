@@ -118,6 +118,19 @@ describe('contextMessage', () => {
       "When the reader asked, the baseplate tool showed warnings on the open layout's plate."
     );
     expect(plate).toContain('read the baseplate with read_my_baseplate before you answer');
+    const pockets = say('app/designer/cutouts', 'warnings');
+    expect(pockets).toContain(
+      'When the reader asked, the cutout editor showed warnings on the open design.'
+    );
+    expect(pockets).toContain(
+      'read the pockets with read_my_cutouts and the design with read_my_design before you answer'
+    );
+    // The lid's cutouts have no pocket read, so its hint names the design read alone.
+    const lid = say('app/designer/cutouts/lid', 'failedBuild');
+    expect(lid).toContain('the bin designer showed a failed build on the open design');
+    expect(lid).toContain(
+      'When the question may be about it, read the design with read_my_design before you answer.'
+    );
     // The docs door never words it.
     expect(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')

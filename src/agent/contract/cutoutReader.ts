@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cutoutScreen, formatCutoutScreen } from './cutoutScreen';
 
 /**
  * The app door's read of the pockets on the open design's floor: what the
@@ -217,6 +218,8 @@ export const readMyCutoutsData = z
      * bin, or a bin that is not solid, which cuts no pockets.
      */
     missing: z.enum(['notOpen', 'notBin', 'notSolid']).nullable(),
+    // Only while the cutout editor shows the floor. The MCP server has no screen.
+    screen: cutoutScreen.optional(),
   })
   .strict();
 export type ReadMyCutoutsData = z.infer<typeof readMyCutoutsData>;
@@ -367,5 +370,6 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
     lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(formatPocketLine));
   }
+  if (data.screen) lines.push(...formatCutoutScreen(data.screen));
   return lines.join('\n');
 }

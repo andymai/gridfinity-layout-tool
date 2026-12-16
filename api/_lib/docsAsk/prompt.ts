@@ -122,27 +122,43 @@ const APP_RULES =
  * The panel says only that the tool shows a failed build or warnings, and the
  * read gives them under the reader's own choice to share.
  */
-// The pages whose read names what the hint points at.
+// The pages whose read names what the hint points at. The first entry whose page
+// starts the page value wins, so a part of a tool comes before the tool.
+const ONE_READ = 'so trust the read where it differs.';
 const SCREEN_READS: readonly {
   page: string;
   tool: string;
   item: string;
   read: string;
-  gives: string;
+  now: string;
 }[] = [
+  {
+    page: 'app/designer/cutouts/lid',
+    tool: 'the bin designer',
+    item: 'the open design',
+    read: 'read the design with read_my_design',
+    now: `The read gives the design as it is now, ${ONE_READ}`,
+  },
+  {
+    page: 'app/designer/cutouts',
+    tool: 'the cutout editor',
+    item: 'the open design',
+    read: 'read the pockets with read_my_cutouts and the design with read_my_design',
+    now: 'The reads give the pockets and the design as they are now, so trust the reads where they differ.',
+  },
   {
     page: 'app/designer',
     tool: 'the bin designer',
     item: 'the open design',
     read: 'read the design with read_my_design',
-    gives: 'the design',
+    now: `The read gives the design as it is now, ${ONE_READ}`,
   },
   {
     page: 'app/baseplate',
     tool: 'the baseplate tool',
     item: "the open layout's plate",
     read: 'read the baseplate with read_my_baseplate',
-    gives: 'the plate',
+    now: `The read gives the plate as it is now, ${ONE_READ}`,
   },
 ];
 
@@ -152,7 +168,7 @@ function onScreenRules(shown: OnScreen, page: string): string {
   const what = failed ? 'a failed build' : 'warnings';
   const reads = SCREEN_READS.find((one) => page.startsWith(one.page));
   if (reads === undefined) return `When the reader asked, the tool on screen showed ${what}.`;
-  return `When the reader asked, ${reads.tool} showed ${what} on ${reads.item}. When the question may be about ${failed ? 'it' : 'them'}, ${reads.read} before you answer. The read gives ${reads.gives} as it is now, so trust the read where it differs. Do not guess a cause that the read does not give.`;
+  return `When the reader asked, ${reads.tool} showed ${what} on ${reads.item}. When the question may be about ${failed ? 'it' : 'them'}, ${reads.read} before you answer. ${reads.now} Do not guess a cause that the read does not give.`;
 }
 
 const PHOTO_RULES =
