@@ -17,7 +17,7 @@ import {
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId } from '@/core/types';
 import type { Mm } from '@/core/types';
-import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 describe('BaseplateStorage', () => {
@@ -30,13 +30,19 @@ describe('BaseplateStorage', () => {
     });
   });
 
-  it('puts no design back while a data clear runs', async () => {
+  it.each([
+    ['puts no design back during a data clear', true, []],
+    ['stores a design that was saved during a clear that failed', false, ['Late']],
+  ])('%s', async (_title, works, stored) => {
     beginDataClear(false);
+    setTimeout(() => endDataClear(works), 20);
     const late = { name: 'Late', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null };
-    setActiveDesignId(expectOk(await saveDesign(late)).id);
+    const { id } = expectOk(await saveDesign(late));
+    setActiveDesignId(id);
     _resetAppDataCleared();
-    expect(expectOk(await listDesigns())).toEqual([]);
-    expect(getActiveDesignId()).toBeNull();
+    expect(expectOk(await listDesigns()).map((design) => design.name)).toEqual(stored);
+    expect(getActiveDesignId()).toBe(works ? null : id);
+    setActiveDesignId(null);
   });
 
   describe('saveDesign', () => {

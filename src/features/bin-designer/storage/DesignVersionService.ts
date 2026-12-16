@@ -13,7 +13,7 @@
  *    item kinds version their `envelope`/`structure` correctly.
  */
 
-import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignId } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -107,6 +107,7 @@ export async function createDesignVersion(
       createdAt: new Date().toISOString(),
       origin,
     };
+    await clearHereEnded();
     const stored = await runOnDb(async (db) => {
       if (isAppDataCleared()) return false;
       const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
@@ -176,6 +177,7 @@ async function patch(
     // `createdAt` is when the state was captured and never moves.
     const updatedAt = isoStampAfter(existing.updatedAt ?? existing.createdAt);
     const updated: DesignVersion = { ...existing, ...fields, updatedAt };
+    await clearHereEnded();
     if (isAppDataCleared()) return ok(toSummary(updated));
     await db.put(DESIGN_VERSIONS_STORE, updated);
     announce({ type: 'put', id: updated.id, modifiedAt: Date.parse(updatedAt) });

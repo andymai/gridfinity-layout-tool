@@ -1,5 +1,5 @@
 import { generateUUID } from '@/shared/utils/uuid';
-import { ASK_AI_SESSION_KEY_PREFIXES, DATA_CLEAR_KEY } from './storageKeys';
+import { ASK_AI_SESSION_KEY_PREFIXES, DATA_CLEAR_KEY, SEEN_CHATS_CLEAR_KEY } from './storageKeys';
 
 /** After this long, the tab that clears is taken for gone. */
 const LONGEST_CLEAR_MS = 10_000;
@@ -16,6 +16,8 @@ interface ClearSignal {
 let clearing = false;
 let leaving = false;
 let following = false;
+let clearHere: Promise<void> | null = null;
+let settleClearHere = (): void => undefined;
 
 function readSignal(): ClearSignal | null {
   try {
@@ -39,7 +41,26 @@ function signalAtStart(): ClearSignal | null {
   return { ...signal, id: '', chats: signal.chats === signal.id ? '' : signal.chats };
 }
 
+/**
+ * The browser can discard a background tab and keep its sessionStorage. When
+ * that page comes back, a clear that it never followed looks like one from
+ * before it opened, so each tab notes the last clear that it knew. Runs at
+ * import, because the chat stores read sessionStorage as they load.
+ */
+function dropChatsClearedMeanwhile(): void {
+  const chats = own?.chats ?? '';
+  try {
+    const seen = sessionStorage.getItem(SEEN_CHATS_CLEAR_KEY);
+    // Without a note, the chat here is one from /docs, and can be newer.
+    if (seen !== null && seen !== chats) clearChatSession();
+    sessionStorage.setItem(SEEN_CHATS_CLEAR_KEY, chats);
+  } catch {
+    /* sessionStorage may be unavailable */
+  }
+}
+
 let own = signalAtStart();
+dropChatsClearedMeanwhile();
 
 function writeSignal({ id, chats, running }: ClearSignal): void {
   localStorage.setItem(DATA_CLEAR_KEY, `${id} ${chats} ${running ? 'running' : 'done'}`);
@@ -81,6 +102,9 @@ export const isAppDataCleared = (): boolean => clearing || isPageLeaving();
  */
 export function beginDataClear(chats: boolean): void {
   clearing = true;
+  clearHere = new Promise((resolve) => {
+    settleClearHere = resolve;
+  });
   const id = generateUUID();
   signalOtherTabs({ id, chats: chats ? id : (readSignal()?.chats ?? ''), running: true });
 }
@@ -90,26 +114,36 @@ export function endDataClear(leave: boolean): void {
   clearing = leave;
   leaving = leave;
   signalOtherTabs({ id: generateUUID(), chats: readSignal()?.chats ?? '', running: false });
+  settleClearHere();
 }
 
-/** The clear in the other tab also starts this one again. */
+/**
+ * For a save that its caller takes for done, before it asks `isAppDataCleared`:
+ * a clear that fails here leaves the page in use, and the save must then go on.
+ * Nothing that a clear waits for may wait here.
+ */
+export async function clearHereEnded(): Promise<void> {
+  await clearHere;
+}
+
+/** The clear that runs also starts this tab again, unless it fails in this tab. */
 export class ClearRefusedError extends Error {
   override readonly name = 'ClearRefusedError';
 
   constructor() {
-    super('Another tab clears the data');
+    super('Another clear of the data runs');
   }
 }
 
 /**
- * Resolves with the function that gives the turn back, and rejects while
- * another tab clears: its signal has ended the database calls of this page, so
- * a clear here would never settle, and a second signal would end the calls of
- * the first clear. Browsers offer locks on secure origins only.
+ * Resolves with the function that gives the turn back, and rejects while a
+ * clear runs. The signal of one in another tab has ended the database calls of
+ * this page, so a clear here would never settle, and a second signal would end
+ * the calls of the first clear. Browsers offer locks on secure origins only.
  */
 export async function takeTurnToClear(): Promise<() => void> {
   const refuseIfLeaving = (): void => {
-    if (isPageLeaving()) throw new ClearRefusedError();
+    if (isAppDataCleared()) throw new ClearRefusedError();
   };
   if (!('locks' in navigator)) {
     refuseIfLeaving();
@@ -195,5 +229,6 @@ export function followClearsInOtherTabs(): () => void {
 export function _resetAppDataCleared(): void {
   clearing = false;
   leaving = false;
+  settleClearHere();
   own = signalAtStart();
 }

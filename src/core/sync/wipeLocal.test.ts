@@ -14,13 +14,13 @@ import {
   loadMlData,
   saveMlData,
 } from '@/core/storage/backends/indexedDB';
-import { _resetAppDataCleared, isAppDataCleared } from '@/core/storage/dataCleared';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { _resetAppDataCleared, clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
+import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { wipeLocal } from './wipeLocal';
+import { runWipe, wipeLocal } from './wipeLocal';
 
 const NOTHING: SyncAdapter = {
   list: () => Promise.resolve([]),
@@ -157,6 +157,33 @@ describe('wipeLocal', () => {
     await startApp();
     await wipeLocal(adapters);
     expect(isAppDataCleared()).toBe(false);
+  });
+});
+
+describe('runWipe', () => {
+  it('starts after a write ahead of it, which can wait for a clear to end', async () => {
+    const order: string[] = [];
+    const ahead = queueLibraryWrite(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await clearHereEnded();
+      order.push('import');
+    });
+    await Promise.all([ahead, runWipe(() => Promise.resolve(void order.push('wipe')))]);
+    expect(order).toEqual(['import', 'wipe']);
+  });
+
+  it('stores an edit that was saved while it ran, once it has failed', async () => {
+    const { activeLayoutId: id } = await startApp();
+    let saved: Promise<unknown> = Promise.resolve();
+    const wipe = runWipe(() => {
+      const { layout, importLayout } = useLayoutStore.getState();
+      importLayout({ ...layout, name: 'Edited' }, id, 'init');
+      saved = saveOpenLayout().then(expectOk);
+      return Promise.reject(new Error('no database'));
+    });
+    await expect(wipe).rejects.toThrow('no database');
+    await saved;
+    expect((await loadLayoutAsync(id))?.name).toBe('Edited');
   });
 });
 

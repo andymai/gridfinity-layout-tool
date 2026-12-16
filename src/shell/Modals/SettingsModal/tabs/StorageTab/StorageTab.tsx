@@ -3,7 +3,7 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { CONSTRAINTS } from '@/core/constants';
 import { clearAllAppData } from '@/core/storage/clearAppData';
-import { restartApp } from '@/core/storage/dataCleared';
+import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { useStorageInfo } from './useStorageInfo';
@@ -166,7 +166,10 @@ function ClearAllDataButton() {
   const handleConfirm = () => {
     // Await the async clear before restarting to guarantee IDB is empty before
     // the new page load opens the database.
-    void clearAllAppData().then(restartApp, restartApp);
+    // A refused clear must leave the page to the clear that still runs.
+    void clearAllAppData().then(restartApp, (error: unknown) => {
+      if (!(error instanceof ClearRefusedError)) restartApp();
+    });
   };
 
   return (

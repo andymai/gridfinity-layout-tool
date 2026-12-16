@@ -7,6 +7,10 @@ function sessionOf(user: SessionUser): string {
   return `${user.userId}:${user.signedInAt ?? ''}`;
 }
 
+export function isSameSession(a: SessionUser | null, b: SessionUser | null): boolean {
+  return a === null || b === null ? a === b : sessionOf(a) === sessionOf(b);
+}
+
 function store(session: string | null): void {
   try {
     if (session === null) localStorage.removeItem(PENDING_SIGN_OUT_KEY);

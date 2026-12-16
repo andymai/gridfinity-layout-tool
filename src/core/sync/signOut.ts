@@ -1,13 +1,12 @@
-import { runDataClear } from '@/core/storage';
 import { ClearRefusedError, isPageLeaving } from '@/core/storage/dataCleared';
-import { endSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
+import { endSession, isSameSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
 import { countLocalItems } from './localItems';
-import { wipeLocal } from './wipeLocal';
+import { runWipe, wipeLocal } from './wipeLocal';
 import type { SyncAdapters } from './adapters/types';
 
 const SERVER_TIMEOUT_MS = 5_000;
@@ -62,7 +61,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       // Stop the engine FIRST, so no push or flush runs during the wipe, and
       // let a conflict write it had under way land before it.
       await stopEngine();
-      await runDataClear(async () => {
+      await runWipe(async () => {
         noteSignOut(user);
         // Clear outbox before wipeLocal: if clearOutbox throws (IDB failure),
         // wipeLocal hasn't run yet so the engine has nothing to drain. Same
@@ -79,9 +78,11 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
 
     await settledWithin(endSession(user), SERVER_TIMEOUT_MS);
 
-    resetPullState();
-
-    ctx.onAnonymous();
+    // Another tab can sign in while the server answers, and that session stays.
+    if (isSameSession(useSessionStore.getState().user, user)) {
+      resetPullState();
+      ctx.onAnonymous();
+    }
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
   } catch (error: unknown) {
     if (error instanceof ClearRefusedError) return { status: 'interrupted' };

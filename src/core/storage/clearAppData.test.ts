@@ -382,3 +382,15 @@ describe('clearAllAppData', () => {
     });
   });
 });
+
+describe('clearStoredLayouts', () => {
+  it('keeps the layouts in localStorage when the database fails, so the person loses none', async () => {
+    localStorage.setItem('gridfinity-layout-a', '{}');
+    mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+    await expect(clearStoredLayouts()).rejects.toThrow('no database');
+    expect(localStorage.getItem('gridfinity-layout-a')).toBe('{}');
+
+    await clearStoredLayouts();
+    expect(localStorage.getItem('gridfinity-layout-a')).toBeNull();
+  });
+});

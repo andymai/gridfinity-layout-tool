@@ -50,6 +50,9 @@ export const ASK_AI_SESSION_KEY_PREFIXES: readonly string[] = [
   'gridfinity-docs:ask-ai',
 ];
 
+/** In sessionStorage: the last clear of the chats that this tab knew. */
+export const SEEN_CHATS_CLEAR_KEY = 'gridfinity-seen-chats-clear';
+
 /** Label data of an older version, which the next start would move to IndexedDB. */
 export const LEGACY_LABEL_SIZES_KEY = 'gridfinity-ml-label-sizes-v1';
 

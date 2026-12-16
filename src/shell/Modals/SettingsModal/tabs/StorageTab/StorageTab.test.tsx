@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StorageTab } from './StorageTab';
 import type { StorageInfo } from './useStorageInfo';
+import { ClearRefusedError } from '@/core/storage/dataCleared';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -31,6 +32,7 @@ vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
 
 beforeEach(() => {
   restartApp.mockClear();
+  clearAllAppData.mockReset();
   mockUseStorageInfo.mockReturnValue(baseInfo);
 });
 
@@ -44,6 +46,23 @@ describe('StorageTab', () => {
     const button = { name: 'settings.storage.clearAllData' };
     await userEvent.click(screen.getByRole('button', button));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', button));
+    await waitFor(() => expect(restartApp).toHaveBeenCalledOnce());
+  });
+
+  it('leaves the page to the clear that runs when it is confirmed twice', async () => {
+    let finish = (): void => undefined;
+    clearAllAppData
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+      .mockRejectedValueOnce(new ClearRefusedError());
+    render(<StorageTab />);
+    const button = { name: 'settings.storage.clearAllData' };
+    for (let confirmed = 1; confirmed <= 2; confirmed++) {
+      await userEvent.click(screen.getByRole('button', button));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', button));
+      expect(clearAllAppData).toHaveBeenCalledTimes(confirmed);
+    }
+    expect(restartApp).not.toHaveBeenCalled();
+    finish();
     await waitFor(() => expect(restartApp).toHaveBeenCalledOnce());
   });
 

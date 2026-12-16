@@ -136,9 +136,12 @@ async function clearEverything(): Promise<void> {
 /**
  * Removes the layouts, their history and everything kept about them. The next
  * start makes a new library. It looks in localStorage when the database holds
- * none, so an old copy there would come back.
+ * none, so an old copy there would come back. Those copies go last: when the
+ * database fails, the person keeps what is stored.
  */
 export async function clearStoredLayouts(): Promise<void> {
+  await deleteGeometryCaches();
+  await clearIndexedDB();
   clearLabelSizesCache();
   clearSharedWithMe();
   removeLocalStorageKeys(
@@ -148,6 +151,4 @@ export async function clearStoredLayouts(): Promise<void> {
       key === ACTIVE_ID_STORAGE_KEY ||
       key === LEGACY_LABEL_SIZES_KEY
   );
-  await deleteGeometryCaches();
-  await clearIndexedDB();
 }

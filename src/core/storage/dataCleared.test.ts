@@ -162,6 +162,7 @@ describe('a clear in another tab', () => {
     const clearing = tab;
     clearing.beginDataClear(true);
     clearing.endDataClear(true);
+    await loadTab();
     sessionStorage.setItem('gridfinity:ask-ai', '{}');
     clearing.beginDataClear(chats);
     await loadTab();
@@ -170,6 +171,28 @@ describe('a clear in another tab', () => {
     sendStorageEvent();
     expect(replace).toHaveBeenCalled();
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toBe(left);
+    sessionStorage.clear();
+  });
+
+  it.each([
+    ['removes the chats of a tab that the browser had discarded', true, null],
+    ['leaves them when it left the chats', false, '{}'],
+  ])('%s', async (_title, chats, left) => {
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    tab.beginDataClear(chats);
+    tab.endDataClear(true);
+    await loadTab();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBe(left);
+    sessionStorage.clear();
+  });
+
+  it('leaves a chat that started on /docs after it', async () => {
+    tab.beginDataClear(true);
+    tab.endDataClear(true);
+    sessionStorage.clear();
+    sessionStorage.setItem('gridfinity-docs:ask-ai', '{}');
+    await loadTab();
+    expect(sessionStorage.getItem('gridfinity-docs:ask-ai')).toBe('{}');
     sessionStorage.clear();
   });
 
@@ -219,6 +242,11 @@ describe('a clear in this tab', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('is not joined by a second one while it runs', async () => {
+    tab.beginDataClear(false);
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
+  });
+
   it('ends the saves again when the page restarts after it failed', () => {
     tab.beginDataClear(false);
     tab.endDataClear(false);
@@ -255,20 +283,20 @@ describe('a clear while another tab has its turn', () => {
 
   it('is refused, also before the signal of the other one arrives', async () => {
     const giveBack = await other.takeTurnToClear();
-    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
     other.beginDataClear(false);
     other.endDataClear(true);
     giveBack();
     await vi.advanceTimersByTimeAsync(0);
     // This page shows what the other clear removed, and starts again instead.
-    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
   });
 
   it('is refused by the signal alone where there are no locks', async () => {
     vi.stubGlobal('navigator', {});
     await expect(tab.takeTurnToClear()).resolves.toBeTypeOf('function');
     other.beginDataClear(false);
-    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
   });
 
   it('can start once the other one gave its turn back, or kept it for too long', async () => {
@@ -276,7 +304,7 @@ describe('a clear while another tab has its turn', () => {
     giveBack();
     await vi.advanceTimersByTimeAsync(0);
     await tab.takeTurnToClear();
-    await expect(other.takeTurnToClear()).rejects.toThrow('Another tab');
+    await expect(other.takeTurnToClear()).rejects.toThrow('Another clear');
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(other.takeTurnToClear()).resolves.toBeTypeOf('function');
   });

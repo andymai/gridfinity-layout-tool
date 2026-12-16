@@ -257,6 +257,18 @@ describe('runSignOut — when the server does not answer', () => {
     }
   );
 
+  it.each([
+    ['another account', { userId: 'u2' }],
+    ['the same person', { signedInAt: 200 }],
+  ])('leaves the session of %s that signed in meanwhile', async (_title, later) => {
+    apiSignOutMock.mockImplementationOnce(async () => {
+      useSessionStore.setState({ user: { ...user, ...later } });
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(resetPullStateMock).not.toHaveBeenCalled();
+  });
+
   it('notes the sign-out before the wipe removes anything, in case the page goes away', async () => {
     let noted: string | null = null;
     clearOutboxMock.mockImplementationOnce(async () => {

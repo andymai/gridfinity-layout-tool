@@ -5,9 +5,8 @@ import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
 import { createLogger } from '@/core/logger';
-import { runDataClear } from '@/core/storage';
 import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
-import { wipeLocal } from './wipeLocal';
+import { runWipe, wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 const log = createLogger('SyncClaim');
@@ -202,7 +201,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       // what storage lost. The next start claims for whoever is signed in then.
       try {
         await guard.write(() =>
-          runDataClear(async () => {
+          runWipe(async () => {
             // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
             // throws (IDB failure), the prior user's pending pushes survive
             // and would drain under the new account once the engine starts.
