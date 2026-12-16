@@ -410,18 +410,30 @@ describe('customBinRegistry', () => {
         { base: tray },
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
       ];
+      const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];
       for (const design of designs) {
-        const saved = withSyncedLidHeight({ ...DEFAULT_BIN_PARAMS, ...design });
-        const ref = { ...makeRef('d1'), height: saved.height, ...registryHeightFields(saved) };
-        for (const heightUnitMm of [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50]) {
-          for (const lowProfile of [false, true]) {
-            const placed = withSyncedLidHeight({
-              ...saved,
-              heightUnitMm,
-              base: { ...saved.base, lowProfile: lowProfile || undefined },
-            });
-            const layout = { heightUnitMm, lowProfileBase: lowProfile };
-            expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+        for (const savedUnitMm of [3, 7, 22]) {
+          const saved = withSyncedLidHeight({
+            ...DEFAULT_BIN_PARAMS,
+            ...design,
+            heightUnitMm: savedUnitMm,
+          });
+          const ref = {
+            ...makeRef('d1'),
+            height: saved.height,
+            ...registryHeightFields(saved),
+            ...registrySlantFields(saved),
+          };
+          for (const heightUnitMm of units) {
+            for (const lowProfile of [false, true]) {
+              const placed = withSyncedLidHeight({
+                ...saved,
+                heightUnitMm,
+                base: { ...saved.base, lowProfile: lowProfile || undefined },
+              });
+              const layout = { heightUnitMm, lowProfileBase: lowProfile };
+              expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+            }
           }
         }
       }
