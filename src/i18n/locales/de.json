@@ -6335,7 +6335,7 @@
   "askAi.finding.binsInStash": "Bins im Zwischenlager",
   "askAi.finding.binsOverBed": "Bins größer als das Druckbett",
   "askAi.finding.binsSplitForBed": "Bins werden in Teilen gedruckt",
-  "askAi.finding.binSlantMismatch": "Schräglage ragt über andere Schräglage",
+  "askAi.finding.binSlantMismatch": "Schräglage ragt über einen Bin mit anderer oder ohne Schräglage",
   "askAi.finding.binSlantPastDrawer": "Schräglage ragt über die Schublade",
   "askAi.finding.binSlantUnsupported": "Schräge Reihe ohne Endstütze",
   "askAi.finding.binBaseUnsupported": "Unterseite teilweise ohne Auflage",

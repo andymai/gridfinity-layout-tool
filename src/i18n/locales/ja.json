@@ -6166,7 +6166,7 @@
   "askAi.finding.binsInStash": "待機場所のビン",
   "askAi.finding.binsOverBed": "ビンがプリントベッドより大きい",
   "askAi.finding.binsSplitForBed": "ビンを分割して印刷",
-  "askAi.finding.binSlantMismatch": "傾斜が別の傾斜にはみ出している",
+  "askAi.finding.binSlantMismatch": "傾斜が、傾きの異なるビンや傾きのないビンにはみ出している",
   "askAi.finding.binSlantPastDrawer": "傾斜が引き出しの外に出ている",
   "askAi.finding.binSlantUnsupported": "傾斜した列に端のサポートがない",
   "askAi.finding.binBaseUnsupported": "底面の一部が支えられていない",

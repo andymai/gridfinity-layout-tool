@@ -7,6 +7,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import type { Bin, DesignId, Layout } from '@/core/types';
 import { getSlantIssues } from '@/shared/utils/slantRow';
+import { fitsDrawer, tightestFit } from '@/shared/utils/drawerFit';
 import { layoutCeilingFit } from '@/shared/hooks/useDrawerCeiling';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
@@ -305,6 +306,64 @@ describe('the warnings that the grid and the bin panel show', () => {
     );
     expect(named(findings, 'binHeightNonStandard')).toEqual(['Odd']);
     expect(named(findings, 'binSlantSteep')).toEqual(['Steep']);
+  });
+
+  it('marks a measured overflow that a change makes larger as added, and one that it keeps as not', async () => {
+    const measured = { width: 246, depth: 170, height: 40 };
+    const live = createTestLayout({
+      drawer: {
+        width: gridUnits(6),
+        depth: gridUnits(4),
+        height: heightUnits(12),
+        measuredMm: measured,
+      },
+      bins: [at('Tower', 0, 0, { height: heightUnits(6) })],
+    });
+    const check = await adapterOf('layout').loadLayoutCheck?.();
+    if (check === undefined) throw new Error('no change check');
+    const added = (proposed: Layout): Record<string, boolean> =>
+      Object.fromEntries(
+        (check(proposed, live).findings ?? []).map((one) => [one.code, one.added])
+      );
+
+    expect(
+      added({ ...live, bins: [at('Tower', 0, 0, { height: heightUnits(6) }), at('Low', 3, 0)] })
+    ).toMatchObject({
+      gridOverDrawer: false,
+      binOverCeiling: false,
+    });
+    expect(added({ ...live, bins: [at('Tower', 0, 0, { height: heightUnits(7) })] })).toMatchObject(
+      {
+        gridOverDrawer: false,
+        binOverCeiling: true,
+      }
+    );
+    expect(added({ ...live, drawer: { ...live.drawer, width: gridUnits(7) } })).toMatchObject({
+      gridOverDrawer: true,
+      binOverCeiling: false,
+    });
+  });
+
+  it('reads a drawer that no grid fits as the drawer panel does, in either half-grid mode', () => {
+    // Half a unit is 21 mm, and the drawer is 0.03 mm short of it: under the overflow's 0.05 mm noise.
+    const layout = createTestLayout({
+      drawer: {
+        width: gridUnits(0.5),
+        depth: gridUnits(1),
+        height: heightUnits(12),
+        measuredMm: { width: 20.97, depth: 60 },
+      },
+      bins: [],
+    });
+    expect(checkLayoutOnScreen(layout)).toEqual([
+      { code: 'gridOverDrawer', severity: 'problem', key: 'noGridFits' },
+    ]);
+    for (let mm = 15; mm <= 50; mm += 0.01) {
+      const measured = { width: mm, depth: 100 };
+      expect(fitsDrawer(tightestFit(measured, 42, 42, false))).toBe(
+        fitsDrawer(tightestFit(measured, 42, 42, true))
+      );
+    }
   });
 
   it('checks a layout once until the layout or the designs change', () => {

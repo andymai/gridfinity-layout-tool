@@ -6506,7 +6506,7 @@
   "askAi.finding.binsInStash": "Biny v odkladišti",
   "askAi.finding.binsOverBed": "Biny větší než tisková podložka",
   "askAi.finding.binsSplitForBed": "Biny se tisknou po částech",
-  "askAi.finding.binSlantMismatch": "Sklon přečnívá nad jiný sklon",
+  "askAi.finding.binSlantMismatch": "Sklon přečnívá nad bin s jiným sklonem nebo bez sklonu",
   "askAi.finding.binSlantPastDrawer": "Sklon přesahuje zásuvku",
   "askAi.finding.binSlantUnsupported": "Šikmá řada bez koncové opěry",
   "askAi.finding.binBaseUnsupported": "Část spodku bez opory",

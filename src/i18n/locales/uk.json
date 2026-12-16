@@ -6673,7 +6673,7 @@
   "askAi.finding.binsInStash": "Біни у сховку",
   "askAi.finding.binsOverBed": "Біни більші за стіл принтера",
   "askAi.finding.binsSplitForBed": "Біни друкуються частинами",
-  "askAi.finding.binSlantMismatch": "Скіс нависає над іншим скосом",
+  "askAi.finding.binSlantMismatch": "Скіс нависає над біном з іншим скосом або без скосу",
   "askAi.finding.binSlantPastDrawer": "Скіс виходить за шухляду",
   "askAi.finding.binSlantUnsupported": "Похилий ряд без кінцевої опори",
   "askAi.finding.binBaseUnsupported": "Частина основи без опори",

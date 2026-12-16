@@ -7738,7 +7738,7 @@ const en: Record<string, string> = {
   'askAi.finding.binsInStash': 'Bins in the stash',
   'askAi.finding.binsOverBed': 'Bins larger than the print bed',
   'askAi.finding.binsSplitForBed': 'Bins print in pieces',
-  'askAi.finding.binSlantMismatch': 'Slant leans over another slant',
+  'askAi.finding.binSlantMismatch': 'Slant leans over a bin with another slant or none',
   'askAi.finding.binSlantPastDrawer': 'Slant leans past the drawer',
   'askAi.finding.binSlantUnsupported': 'Slanted row has no end support',
   'askAi.finding.binBaseUnsupported': 'Part of the base unsupported',

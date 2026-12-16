@@ -6335,7 +6335,7 @@
   "askAi.finding.binsInStash": "Bin nell’area di attesa",
   "askAi.finding.binsOverBed": "Bin più grandi del piano di stampa",
   "askAi.finding.binsSplitForBed": "Bin stampati a pezzi",
-  "askAi.finding.binSlantMismatch": "Inclinazione sopra un’altra inclinazione",
+  "askAi.finding.binSlantMismatch": "Inclinazione sopra un bin con un’altra inclinazione o senza",
   "askAi.finding.binSlantPastDrawer": "Inclinazione oltre il cassetto",
   "askAi.finding.binSlantUnsupported": "Fila inclinata senza supporto finale",
   "askAi.finding.binBaseUnsupported": "Base in parte non sostenuta",

@@ -6166,7 +6166,7 @@
   "askAi.finding.binsInStash": "보관함에 있는 수납통",
   "askAi.finding.binsOverBed": "출력 베드보다 큰 수납통",
   "askAi.finding.binsSplitForBed": "나누어 출력되는 수납통",
-  "askAi.finding.binSlantMismatch": "경사가 다른 경사 위로 넘어감",
+  "askAi.finding.binSlantMismatch": "경사가 다르게 기울었거나 기울지 않은 수납통 위로 넘어감",
   "askAi.finding.binSlantPastDrawer": "경사가 서랍 밖으로 넘어감",
   "askAi.finding.binSlantUnsupported": "기운 줄에 끝 받침 없음",
   "askAi.finding.binBaseUnsupported": "바닥 일부가 지지되지 않음",

@@ -16,6 +16,7 @@ import { keptWholeDesigns } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { layoutCeilingFit } from '@/shared/hooks/useDrawerCeiling';
 import { subscribeLinkedExcess } from '@/shared/utils/collision';
 import { hasFractionalEdgeMismatch } from '@/shared/utils/fractionalEdge';
+import { fitsDrawer, tightestFit } from '@/shared/utils/drawerFit';
 import { gridOverflowMm } from '@/shared/utils/gridOverflow';
 import { isStandardStackHeight } from '@/shared/utils/heightUnits';
 import { isSteepSlant } from '@/shared/utils/placedSlant';
@@ -46,17 +47,32 @@ const SCREEN_CODES: readonly (readonly [CheckCode, CheckFinding['severity']])[] 
 
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
+// A change that makes an overflow larger reads as added: each member's margin is the overflow, negated.
 function gridOverDrawer(layout: Layout): MemberedFinding[] {
-  const over = gridOverflowMm(
+  const measured = layout.drawer.measuredMm;
+  if (measured === undefined) return [];
+  const pitchY = effectiveGridUnitMmY(layout);
+  const gridMm = {
+    width: layout.drawer.width * layout.gridUnitMm,
+    depth: layout.drawer.depth * pitchY,
+  };
+  // The drawer panel shows this in place of the overflow. The half-grid mode
+  // does not change it: in either mode the smallest grid is half a unit.
+  const noFit = !fitsDrawer(tightestFit(measured, layout.gridUnitMm, pitchY, true));
+  const over = gridOverflowMm(gridMm, measured);
+  if (over === null && !noFit) return [];
+  const most = Math.max(gridMm.width - measured.width, gridMm.depth - measured.depth);
+  return [
     {
-      width: layout.drawer.width * layout.gridUnitMm,
-      depth: layout.drawer.depth * effectiveGridUnitMmY(layout),
+      finding: {
+        code: 'gridOverDrawer',
+        severity: 'problem',
+        ...(over === null ? {} : { mm: tenth(Math.max(over.width, over.depth)) }),
+        ...(noFit ? { key: 'noGridFits' } : {}),
+      },
+      members: [{ id: 'grid', mm: -most }],
     },
-    layout.drawer.measuredMm
-  );
-  if (over === null) return [];
-  const mm = tenth(Math.max(over.width, over.depth));
-  return [{ finding: { code: 'gridOverDrawer', severity: 'problem', mm }, members: [] }];
+  ];
 }
 
 /** The warnings that the editor's panels show, which placement allows. */
@@ -70,7 +86,7 @@ function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): Member
   const slants = getSlantIssues(layout);
   const uneven = getUnevenlySupported(layout.bins, getRestingStack(layout.bins, layout.layers));
   const designs = new Map(registry.map((ref) => [ref.id, ref]));
-  const overCeiling = new Map(
+  const overCeiling = new Map<string, number>(
     (layoutCeilingFit(layout, registry)?.overflowing ?? []).map((one) => [
       one.binId,
       one.overflowMm,
@@ -111,7 +127,13 @@ function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): Member
     ...SCREEN_CODES.flatMap(([code, severity]) => {
       const bins = found.get(code);
       if (bins === undefined) return [];
-      return [finding(code, severity, bins, code === 'binOverCeiling' ? ceilingMm : undefined)];
+      if (code !== 'binOverCeiling') return [finding(code, severity, bins)];
+      const one = finding(code, severity, bins, ceilingMm);
+      const members = one.members.map((member) => ({
+        ...member,
+        mm: -(overCeiling.get(member.id) ?? 0),
+      }));
+      return [{ ...one, members }];
     }),
   ];
 }

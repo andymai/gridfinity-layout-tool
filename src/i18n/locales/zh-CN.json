@@ -6166,7 +6166,7 @@
   "askAi.finding.binsInStash": "暂存区中的收纳盒",
   "askAi.finding.binsOverBed": "收纳盒大于打印床",
   "askAi.finding.binsSplitForBed": "收纳盒分块打印",
-  "askAi.finding.binSlantMismatch": "斜置倾斜到另一斜置上方",
+  "askAi.finding.binSlantMismatch": "斜置倾斜到斜向不同或未斜置的收纳盒上方",
   "askAi.finding.binSlantPastDrawer": "斜置超出抽屉",
   "askAi.finding.binSlantUnsupported": "倾斜的一排没有末端支撑",
   "askAi.finding.binBaseUnsupported": "底部有一部分没有支撑",

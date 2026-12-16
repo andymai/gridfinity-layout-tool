@@ -6673,7 +6673,7 @@
   "askAi.finding.binsInStash": "Biny w przechowalni",
   "askAi.finding.binsOverBed": "Biny większe niż stół drukarki",
   "askAi.finding.binsSplitForBed": "Biny drukowane w częściach",
-  "askAi.finding.binSlantMismatch": "Skos wystaje nad inny skos",
+  "askAi.finding.binSlantMismatch": "Skos wystaje nad bin z innym skosem lub bez skosu",
   "askAi.finding.binSlantPastDrawer": "Skos wychyla się poza szufladę",
   "askAi.finding.binSlantUnsupported": "Pochylony rząd bez podpórki końcowej",
   "askAi.finding.binBaseUnsupported": "Część spodu bez podparcia",

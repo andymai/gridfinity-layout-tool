@@ -6335,7 +6335,7 @@
   "askAi.finding.binsInStash": "Bacs en attente",
   "askAi.finding.binsOverBed": "Bacs plus grands que le plateau",
   "askAi.finding.binsSplitForBed": "Bacs imprimés en morceaux",
-  "askAi.finding.binSlantMismatch": "Inclinaison au-dessus d’une autre",
+  "askAi.finding.binSlantMismatch": "Inclinaison au-dessus d’un bac incliné autrement ou droit",
   "askAi.finding.binSlantPastDrawer": "Inclinaison hors du tiroir",
   "askAi.finding.binSlantUnsupported": "Rangée inclinée sans appui d’extrémité",
   "askAi.finding.binBaseUnsupported": "Base en partie non soutenue",

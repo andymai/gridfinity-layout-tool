@@ -6335,7 +6335,7 @@
   "askAi.finding.binsInStash": "Fack i förrådet",
   "askAi.finding.binsOverBed": "Fack större än byggplattan",
   "askAi.finding.binsSplitForBed": "Fack skrivs ut i delar",
-  "askAi.finding.binSlantMismatch": "Snedställning lutar över en annan",
+  "askAi.finding.binSlantMismatch": "Snedställning lutar över ett fack med annan eller ingen snedställning",
   "askAi.finding.binSlantPastDrawer": "Snedställning lutar ut över lådan",
   "askAi.finding.binSlantUnsupported": "Lutande rad utan ändstöd",
   "askAi.finding.binBaseUnsupported": "En del av botten saknar stöd",

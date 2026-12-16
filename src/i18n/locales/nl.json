@@ -6335,7 +6335,7 @@
   "askAi.finding.binsInStash": "Bakken in de opslag",
   "askAi.finding.binsOverBed": "Bakken groter dan het printbed",
   "askAi.finding.binsSplitForBed": "Bakken worden in delen geprint",
-  "askAi.finding.binSlantMismatch": "Schuinstand helt over een andere",
+  "askAi.finding.binSlantMismatch": "Schuinstand helt over een bak met een andere of geen schuinstand",
   "askAi.finding.binSlantPastDrawer": "Schuinstand helt over de lade",
   "askAi.finding.binSlantUnsupported": "Schuine rij zonder eindsteun",
   "askAi.finding.binBaseUnsupported": "Onderkant deels niet ondersteund",

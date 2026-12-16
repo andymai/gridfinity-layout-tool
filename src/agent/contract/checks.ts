@@ -189,9 +189,11 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'binDesignEdgeMismatch':
         return `${bins(finding.count)} ${verb(finding.count, 'has its', 'have their')} half cell on one edge, but the linked design puts its half-unit foot on the other edge, so the foot does not match where the bin is${names}.`;
       case 'gridOverDrawer':
-        return `The grid is ${finding.mm ?? 'some'} mm larger than the measured drawer, so it does not fit in the drawer.`;
+        return finding.key === 'noGridFits'
+          ? 'No grid fits the measured drawer: one side of the drawer is shorter than the smallest grid, half a grid unit.'
+          : `The grid is ${finding.mm === undefined ? '' : `${finding.mm} mm `}larger than the measured drawer, so it does not fit in the drawer.`;
       case 'binOverCeiling':
-        return `${bins(finding.count)} ${verb(finding.count, 'stands', 'stand')} up to ${finding.mm ?? 'some'} mm above the measured drawer height, so the drawer does not close${names}.`;
+        return `${bins(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} above the measured drawer height, with the clearance that ${verb(finding.count, 'it keeps', 'they keep')} for contents, so the drawer may not close${names}.`;
       case 'binHeightNonStandard':
         return `${bins(finding.count)} ${verb(finding.count, 'has a height', 'have heights')} that ${verb(finding.count, 'is', 'are')} not a whole number of 7 mm units, so ${verb(finding.count, 'it does', 'they do')} not stack with standard bins${names}.`;
       case 'binSlantSteep':
@@ -278,7 +280,7 @@ export function formatChangeFindings(data: ChangeChecks): string {
 
 const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
-    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over another slant or past the drawer or that end a row with no support, bins on other bins that do not carry all of their base, linked bins whose design is deleted, has another size or has its half-unit foot on the other edge, a grid or bins past the measured drawer, heights that do not stack with standard bins, and slants too steep to print',
+    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over a bin with another slant or none, past the drawer, or that end a row with no support, bins on other bins that do not carry all of their base, linked bins whose design is deleted, has another size or has its half-unit foot on the other edge, a grid or bins past the measured drawer, heights that do not stack with standard bins, and slants too steep to print',
   designer:
     "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
   baseplate:
