@@ -23,12 +23,7 @@ import {
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
-import {
-  registryAssemblyFields,
-  registryEdgeFields,
-  renameRegistryEntry,
-  upsertRegistryEntry,
-} from '../store/customBinRegistry';
+import { registerDesign, renameRegistryEntry } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
@@ -69,21 +64,7 @@ async function persistExisting(
   });
   if (!isOk(result)) return false;
   if (structure.kind !== 'assembly') return true;
-  upsertRegistryEntry({
-    id: result.value.id,
-    name: result.value.name,
-    width: envelope.width,
-    depth: envelope.depth,
-    height: assemblyHeightUnits(
-      structure,
-      envelope.heightUnitMm,
-      GRIDFINITY_SPEC.SOCKET_HEIGHT + structure.base.floorThickness,
-      { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
-    ),
-    ...registryEdgeFields({}),
-    ...registryAssemblyFields(envelope, structure),
-    updatedAt: result.value.updatedAt,
-  });
+  registerDesign(result.value);
   return true;
 }
 

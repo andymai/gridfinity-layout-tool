@@ -8,8 +8,7 @@ import type { DesignSummary, PreparedBinParams } from '@/core/storage/designStor
  */
 export async function prepareBinParamsAsIs(params: unknown): Promise<PreparedBinParams | null> {
   if (typeof params !== 'object' || params === null || Array.isArray(params)) return null;
-  const { width, depth, height } = params as Partial<Record<'width' | 'depth' | 'height', number>>;
-  return { params, width: width ?? 1, depth: depth ?? 1, height: height ?? 1 };
+  return { params };
 }
 
 /** `DesignStorePort.listDesignSummaries` for a fake port with no saved designs. */

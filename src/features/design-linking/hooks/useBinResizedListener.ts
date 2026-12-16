@@ -18,17 +18,12 @@ import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import type { BinParams } from '@/features/bin-designer';
 import {
+  registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
   updateDesignParams,
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
@@ -272,22 +267,6 @@ export function useBinResizedListener(): void {
           return;
         }
 
-        const register = (updatedAt: string): void => {
-          upsertRegistryEntry({
-            id: updateResult.value.id,
-            name: updateResult.value.name,
-            width: newDimensions.width,
-            depth: newDimensions.depth,
-            height: newDimensions.height,
-            ...registryEdgeFields(newParams),
-            ...registryHeightFields(newParams),
-            ...registryOverhangFields(newParams),
-            ...registrySplitFields(newParams),
-            ...registrySlantFields(newParams),
-            updatedAt,
-          });
-        };
-
         // Placement reads supports from the registry, which still holds the
         // old size, so the layout may have changed while the design saved.
         // Checked again in the same step as the registry write, nothing can
@@ -298,7 +277,7 @@ export function useBinResizedListener(): void {
             // The new size is what is stored, so the registry has to say so:
             // the layout then reserves the support the export will print, and
             // flags the bin it now covers.
-            register(updateResult.value.updatedAt);
+            registerDesign(updateResult.value);
             addToastRef.current({
               message: tRef.current('designLinking.toast.designUpdateFailed'),
               type: 'error',
@@ -307,7 +286,7 @@ export function useBinResizedListener(): void {
           }
           return;
         }
-        register(updateResult.value.updatedAt);
+        registerDesign(updateResult.value);
 
         // Cascade to sibling bins (other bins linked to the same design)
         const layout = layoutRef.current;

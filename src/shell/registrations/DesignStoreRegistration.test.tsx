@@ -7,9 +7,6 @@ const { fakeAdapter } = vi.hoisted(() => ({
   fakeAdapter: {
     loadDesign: vi.fn(),
     saveDesign: vi.fn(),
-    upsertRegistryEntry: vi.fn(),
-    registryEdgeFields: vi.fn(),
-    registryPlacementFields: vi.fn(),
     prepareBinParams: vi.fn(),
     listDesignSummaries: vi.fn(),
   },

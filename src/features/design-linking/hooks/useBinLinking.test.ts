@@ -39,14 +39,9 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   updateDesignParams: vi.fn(),
 }));
 
-vi.mock('@/features/bin-designer/store/customBinRegistry', () => ({
+vi.mock('@/features/bin-designer/store/customBinRegistry', async (importOriginal) => ({
+  ...(await importOriginal<typeof CustomBinRegistry>()),
   removeRegistryEntry: vi.fn(),
-  upsertRegistryEntry: vi.fn(),
-  registryEdgeFields: vi.fn(() => ({})),
-  registryHeightFields: vi.fn(() => ({})),
-  registryOverhangFields: vi.fn(() => ({})),
-  registrySplitFields: vi.fn(() => ({})),
-  registrySlantFields: vi.fn(() => ({})),
 }));
 
 vi.mock('@/shared/contexts/MutationsContext', () => ({
@@ -829,6 +824,19 @@ describe('useBinLinking', () => {
   });
 
   describe('matchDesignEdgesToDrawer', () => {
+    const HALF_WIDE = { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' as const };
+
+    const storesParams: typeof DesignerStorage.updateDesignParams = async (id, params) =>
+      ok({
+        id,
+        name: 'Design',
+        params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+
     /**
      * A 10.5-wide drawer with its half column on the left (cells start at 0.5)
      * and `design-1` placed at x=0, so the bin's half cell lands at 'start'.
@@ -836,6 +844,7 @@ describe('useBinLinking', () => {
      * the drawer's own fractional slot.
      */
     function withDrawerEdge() {
+      localStorage.clear();
       const stores = setupStores([
         makeBin({
           id: binId('bin-1'),
@@ -855,17 +864,9 @@ describe('useBinLinking', () => {
 
     it('realigns fractional edges to the drawer and clears that axis manual flag', async () => {
       const { mockAddToast } = withDrawerEdge();
-      const mockParams = {
-        width: 1.5,
-        depth: 2,
-        height: 3,
-        fractionalEdgeX: 'end',
-        fractionalEdgeManualX: true,
-      };
+      const mockParams = makeDesignParams({ ...HALF_WIDE, fractionalEdgeManualX: true });
       vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(ok({ params: mockParams } as never));
-      vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
-        ok({ id: 'design-1', name: 'Design', updatedAt: '2026-01-01T00:00:00.000Z' } as never)
-      );
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(storesParams);
 
       const { result } = renderHook(() => useBinLinking());
       await act(async () => {
@@ -877,6 +878,9 @@ describe('useBinLinking', () => {
         expect.objectContaining({ fractionalEdgeX: 'start', fractionalEdgeManualX: false })
       );
       expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+      expect(CustomBinRegistry.loadRegistry()).toMatchObject([
+        { id: 'design-1', width: 1.5, fractionalEdgeX: 'start' },
+      ]);
     });
 
     it('matches the bin the user clicked, not the first placement of the design', async () => {
@@ -901,11 +905,9 @@ describe('useBinLinking', () => {
         layout: { ...layout, drawer: { ...layout.drawer, width: gridUnits(10) } },
       });
       vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
-        ok({ params: { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' } } as never)
+        ok({ params: makeDesignParams(HALF_WIDE) } as never)
       );
-      vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
-        ok({ id: 'design-1', name: 'Design', updatedAt: '2026-01-01T00:00:00.000Z' } as never)
-      );
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(storesParams);
 
       const { result } = renderHook(() => useBinLinking());
       await act(async () => {
@@ -940,11 +942,9 @@ describe('useBinLinking', () => {
         layout: { ...layout, drawer: { ...layout.drawer, width: gridUnits(10) } },
       });
       vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
-        ok({ params: { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' } } as never)
+        ok({ params: makeDesignParams(HALF_WIDE) } as never)
       );
-      vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
-        ok({ id: 'design-1', name: 'Design', updatedAt: '2026-01-01T00:00:00.000Z' } as never)
-      );
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(storesParams);
 
       const { result } = renderHook(() => useBinLinking());
       await act(async () => {
@@ -966,7 +966,7 @@ describe('useBinLinking', () => {
         useLayoutStore.setState({
           layout: { ...l, bins: l.bins.map((b) => ({ ...b, linkedDesignId: undefined })) },
         });
-        return ok({ params: { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' } } as never);
+        return ok({ params: makeDesignParams(HALF_WIDE) } as never);
       });
 
       const { result } = renderHook(() => useBinLinking());
@@ -987,11 +987,9 @@ describe('useBinLinking', () => {
         layout: { ...layout, drawer: { ...layout.drawer, width: gridUnits(10) } },
       });
       vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
-        ok({ params: { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' } } as never)
+        ok({ params: makeDesignParams(HALF_WIDE) } as never)
       );
-      vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
-        ok({ id: 'design-1', name: 'Design', updatedAt: '2026-01-01T00:00:00.000Z' } as never)
-      );
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(storesParams);
 
       const { result } = renderHook(() => useBinLinking());
       await act(async () => {
@@ -1019,7 +1017,7 @@ describe('useBinLinking', () => {
 
     it('shows an error toast when the update fails', async () => {
       const { mockAddToast } = withDrawerEdge();
-      const mockParams = { width: 1.5, depth: 2, height: 3, fractionalEdgeX: 'end' };
+      const mockParams = makeDesignParams(HALF_WIDE);
       vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(ok({ params: mockParams } as never));
       vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
         err(storageUnavailable('indexedDB'))

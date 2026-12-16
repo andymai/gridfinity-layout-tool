@@ -16,14 +16,8 @@ import { isOk } from '@/core/result';
 import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
 import { saveFirstDesign } from '@/features/bin-designer/utils/saveFirstDesign';
 import {
-  upsertRegistryEntry,
+  registerDesign,
   renameRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
 } from '@/features/bin-designer/store/customBinRegistry';
 import { designId } from '@/core/types';
 import { useTranslation } from '@/i18n';
@@ -51,7 +45,6 @@ export function useDesignNameEditor(): DesignNameEditor {
   const designName = useDesignerStore((s) => s.designName);
   const setDesignName = useDesignerStore((s) => s.setDesignName);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
-  const params = useDesignerStore((s) => s.params);
   const itemKind = useDesignerStore((s) => s.itemKind);
   const addToast = useToastStore((s) => s.addToast);
   const t = useTranslation();
@@ -107,27 +100,14 @@ export function useDesignNameEditor(): DesignNameEditor {
     if (currentDesignId) {
       void updateDesignName(designId(currentDesignId), name).then((result) => {
         if (isOk(result)) {
-          upsertRegistryEntry({
-            id: result.value.id,
-            name: result.value.name,
-            width: params.width,
-            depth: params.depth,
-            height: params.height,
-            ...registryEdgeFields(params),
-            ...registryHeightFields(params),
-            ...registryOverhangFields(params),
-            ...registrySplitFields(params),
-            ...registrySlantFields(params),
-            ...registryKnifeRestFields(params),
-            updatedAt: result.value.updatedAt,
-          });
+          registerDesign(result.value);
         }
       });
       return;
     }
 
     void saveFirstDesign(name, t);
-  }, [editNameValue, setDesignName, currentDesignId, itemKind, params, addToast, t]);
+  }, [editNameValue, setDesignName, currentDesignId, itemKind, addToast, t]);
 
   const handleNameKeyDown = useCallback(
     (e: React.KeyboardEvent) => {

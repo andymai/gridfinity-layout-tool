@@ -8,6 +8,7 @@ import type { MeshAsset } from '@/shared/generation/meshAsset';
 import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { Cutout, SavedDesign } from '../types';
+import { loadRegistry } from '../store/customBinRegistry';
 import { closeDesignerDb, saveDesign } from './DesignerStorage';
 import { DESIGNS_STORE, getDb } from './designerDb';
 import { designStoreAdapter } from './designStoreAdapter';
@@ -52,6 +53,7 @@ const asset: MeshAsset = {
 };
 
 beforeEach(async () => {
+  localStorage.clear();
   closeDesignerDb();
   __resetMeshStoreForTests();
   await deleteDb('gridfinity-designer-v1');
@@ -128,41 +130,85 @@ describe('designStoreAdapter.loadDesign', () => {
   });
 });
 
-describe('designStoreAdapter.registryPlacementFields', () => {
-  it('reads params stored before newer fields existed, base and slant both', async () => {
-    const { slide: _slide, ...legacy } = {
+describe('designStoreAdapter.saveDesign', () => {
+  const input = { name: 'Pens', thumbnail: null, exportFileNameConfig: null };
+
+  // The layout reserves a slanted design's end support from these facts.
+  it('registers the design it stores with everything the layout reads', async () => {
+    const slant = { angleDeg: 45, side: 'back' as const, endSupport: true };
+    const params = {
       ...DEFAULT_BIN_PARAMS,
       base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const },
-      slant: { angleDeg: 45, side: 'back' as const, endSupport: true },
+      slant,
+      splitToFitBed: false,
     };
 
-    const fields = await designStoreAdapter.registryPlacementFields(legacy);
+    const saved = unwrap(await designStoreAdapter.saveDesign({ ...input, params }));
 
-    expect(fields.socketless).toBe(true);
-    expect(fields.slant?.config).toEqual({ angleDeg: 45, side: 'back', endSupport: true });
+    expect(loadRegistry()).toMatchObject([
+      {
+        id: saved.id,
+        name: 'Pens',
+        socketless: true,
+        splitToFitBed: false,
+        slant: { config: slant },
+      },
+    ]);
   });
 
-  // A shared layout's restored design writes its entry from these fields alone,
-  // so a design that keeps its bins whole has to say so here.
-  it('carries a design that turns splitting off, and clears one that splits', async () => {
-    const off = await designStoreAdapter.registryPlacementFields({
-      ...DEFAULT_BIN_PARAMS,
-      splitToFitBed: false,
-    });
-    expect(off.splitToFitBed).toBe(false);
+  it('registers an assembly with its kind and rise', async () => {
+    const saved = unwrap(
+      await designStoreAdapter.saveDesign({
+        ...input,
+        kind: 'assembly',
+        envelope: { width: 2, depth: 2, gridUnitMm: 42, heightUnitMm: 7 },
+        structure: {
+          kind: 'assembly',
+          schemaVersion: 1,
+          base: { floorThickness: 2 },
+          mirrorAxis: 'x',
+          parts: [
+            {
+              id: 'p1',
+              type: 'post',
+              params: { diameter: 8, height: 40 },
+              transform: { x: 42, y: 42, seatZ: 0, rotZDeg: 0 },
+              children: [],
+            },
+          ],
+        },
+      })
+    );
 
-    const on = await designStoreAdapter.registryPlacementFields(DEFAULT_BIN_PARAMS);
-    expect('splitToFitBed' in on).toBe(true);
-    expect(on.splitToFitBed).toBeUndefined();
+    expect(loadRegistry()).toMatchObject([
+      {
+        id: saved.id,
+        kind: 'assembly',
+        hasLip: false,
+        socketless: false,
+        // 40mm post + socket + 2mm floor, in 7mm units.
+        height: 7,
+        assembledRiseMm: expect.any(Number),
+      },
+    ]);
+  });
+
+  it('still reports a stored design when registering it throws', async () => {
+    const { cellMask: _mask, base: _base, ...broken } = DEFAULT_BIN_PARAMS;
+
+    const saved = await designStoreAdapter.saveDesign({ ...input, params: broken });
+
+    expect(isErr(saved)).toBe(false);
+    expect(loadRegistry()).toEqual([]);
   });
 });
 
 describe('designStoreAdapter.prepareBinParams', () => {
-  it('migrates params a file brings, with the size the registry records', async () => {
+  it('migrates params a file brings', async () => {
     const { slide: _slide, ...legacy } = { ...DEFAULT_BIN_PARAMS, width: 8, splitToFitBed: false };
     const prepared = await designStoreAdapter.prepareBinParams(legacy);
-    expect(prepared).toMatchObject({ width: 8, depth: DEFAULT_BIN_PARAMS.depth, height: 3 });
     expect(prepared?.params).toMatchObject({
+      width: 8,
       slide: DEFAULT_BIN_PARAMS.slide,
       splitToFitBed: false,
     });

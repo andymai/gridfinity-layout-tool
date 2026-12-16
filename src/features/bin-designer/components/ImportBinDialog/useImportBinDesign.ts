@@ -29,10 +29,7 @@ import type { ImportedMeshStructure } from '@/shared/types/item';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import {
-  registryEdgeFields,
-  upsertRegistryEntry,
-} from '@/features/bin-designer/store/customBinRegistry';
+import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { detectGridFromSize } from '@/features/bin-designer/utils/meshGridDetection';
 import type { DetectedGrid } from '@/features/bin-designer/utils/meshGridDetection';
@@ -207,16 +204,7 @@ export function useImportBinDesign(
       return;
     }
     const design = result.value;
-    upsertRegistryEntry({
-      id: design.id,
-      name: design.name,
-      width: claim.width,
-      depth: claim.depth,
-      height: claim.heightUnits,
-      kind: 'importedMesh',
-      ...registryEdgeFields({}),
-      updatedAt: design.updatedAt,
-    });
+    registerDesign(design);
     useDesignerStore.getState().loadDesign(design);
     trackEvent('stl_bin_import', {
       success: true,

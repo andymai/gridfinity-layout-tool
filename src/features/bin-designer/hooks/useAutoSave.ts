@@ -15,15 +15,7 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
-import {
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
-} from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
   holdUnsavedEdit,
@@ -193,20 +185,7 @@ export function useAutoSave(): void {
           setActiveDesignId(result.value.id);
         }
         // Sync lightweight ref to registry for Layout Planner
-        upsertRegistryEntry({
-          id: result.value.id,
-          name: result.value.name,
-          width: paramsToSave.width,
-          depth: paramsToSave.depth,
-          height: paramsToSave.height,
-          ...registryEdgeFields(paramsToSave),
-          ...registryHeightFields(paramsToSave),
-          ...registryOverhangFields(paramsToSave),
-          ...registrySplitFields(paramsToSave),
-          ...registrySlantFields(paramsToSave),
-          ...registryKnifeRestFields(paramsToSave),
-          updatedAt: result.value.updatedAt,
-        });
+        registerDesign(result.value);
         // Notify design-linking to auto-sync linked bins
         emitSyncEvent({
           type: 'design-saved',

@@ -5,15 +5,7 @@ import { useToastStore } from '@/core/store/toast';
 import { binId } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { saveDesign, setActiveDesignId } from '../storage/DesignerStorage';
-import {
-  registryEdgeFields,
-  registryHeightFields,
-  registryKnifeRestFields,
-  registryOverhangFields,
-  registrySlantFields,
-  registrySplitFields,
-  upsertRegistryEntry,
-} from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
 import type { SavedDesign } from '../types';
 import { captureThumbnail } from './thumbnail';
@@ -54,20 +46,7 @@ export async function saveFirstDesign(
     setActiveDesignId(result.value.id);
     designer.setSaveStatus('saved');
   }
-  upsertRegistryEntry({
-    id: result.value.id,
-    name: result.value.name,
-    width: params.width,
-    depth: params.depth,
-    height: params.height,
-    ...registryEdgeFields(params),
-    ...registryHeightFields(params),
-    ...registryOverhangFields(params),
-    ...registrySplitFields(params),
-    ...registrySlantFields(params),
-    ...registryKnifeRestFields(params),
-    updatedAt: result.value.updatedAt,
-  });
+  registerDesign(result.value);
 
   if (pendingBinLink) {
     const { updateBin } = useLayoutStore.getState();
