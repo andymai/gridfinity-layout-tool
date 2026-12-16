@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
-  canPlaceShifted,
+  canPlaceGroup,
   snapPosition,
   snapGroupDelta,
   snapResizeRect,
   snapDrawRect,
   SNAP_RADIUS,
 } from './snap';
-import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { createTestBin, createTestKnifePair, createTestLayout } from '@/test/testUtils';
+import { registerLinkedExcessResolver } from './collision';
 import type { BinId } from '@/core/types';
-import { binId, gridUnits, heightUnits } from '@/core/types';
+import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { SnapResult } from './snap';
 
 /** Assert non-null and return the value with narrowed type. */
@@ -637,9 +638,9 @@ describe('copies (Alt+drag)', () => {
   const layer = layout.layers[0].id;
 
   it('lets a moved bin overlap the cells it leaves, but not its copy', () => {
-    expect(canPlaceShifted(original, 1, 0, layer, layout, dragged).valid).toBe(true);
-    expect(canPlaceShifted(original, 1, 0, layer, layout, dragged, true).valid).toBe(false);
-    expect(canPlaceShifted(original, 2, 0, layer, layout, dragged, true).valid).toBe(true);
+    expect(canPlaceGroup([original], 1, 0, layer, layout, dragged).valid).toBe(true);
+    expect(canPlaceGroup([original], 1, 0, layer, layout, dragged, true).valid).toBe(false);
+    expect(canPlaceGroup([original], 2, 0, layer, layout, dragged, true).valid).toBe(true);
   });
 
   it('checks the cells of the support that a copied slant brings along', () => {
@@ -651,8 +652,51 @@ describe('copies (Alt+drag)', () => {
     const beside = createTestBin({ id: binId('beside'), x: gridUnits(5), height: heightUnits(6) });
     const bins = { ...layout, bins: [leaning, beside] };
     const ids = new Set<BinId>([leaning.id]);
-    expect(canPlaceShifted(leaning, 4, 0, layer, bins, ids, true).valid).toBe(false);
-    expect(canPlaceShifted(leaning, 4, 3, layer, bins, ids, true).valid).toBe(true);
+    expect(canPlaceGroup([leaning], 4, 0, layer, bins, ids, true).valid).toBe(false);
+    expect(canPlaceGroup([leaning], 4, 3, layer, bins, ids, true).valid).toBe(true);
+  });
+
+  it('checks copies beside each other, as they go down', () => {
+    const upright = createTestBin({
+      id: binId('upright'),
+      height: heightUnits(6),
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+      overhang: { left: 0, right: 0, front: 0, back: 0 },
+    });
+    const beside = createTestBin({ id: binId('beside'), x: gridUnits(1), height: heightUnits(6) });
+    const bins = { ...layout, bins: [upright, beside] };
+    const ids = new Set<BinId>([upright.id, beside.id]);
+    expect(canPlaceGroup([upright], 0, 4, layer, bins, ids, true).valid).toBe(true);
+    expect(canPlaceGroup([upright, beside], 0, 4, layer, bins, ids, true).valid).toBe(false);
+    expect(snapGroupDelta([upright, beside], 0, 4, layer, bins, ids, 0, 1, 1, true)).toBeNull();
+  });
+
+  it('checks a copied rest with its design, which it keeps beside its block', () => {
+    const [block, rest] = createTestKnifePair();
+    const above = { ...layout.layers[0], id: layerId('above') };
+    const over = createTestBin({
+      id: binId('over'),
+      layerId: above.id,
+      x: gridUnits(6),
+      y: rest.y,
+    });
+    const bins = {
+      ...layout,
+      drawer: { ...layout.drawer, height: heightUnits(6) },
+      layers: [...layout.layers, above],
+      bins: [block, rest, over],
+    };
+    const ids = new Set<BinId>([block.id, rest.id]);
+    const copiesFit = (): boolean =>
+      canPlaceGroup([block, rest], 4, 0, layer, bins, ids, true).valid;
+    expect(copiesFit()).toBe(true);
+    registerLinkedExcessResolver((bin) => (bin.linkedDesignId === undefined ? 0 : 1));
+    try {
+      expect(copiesFit()).toBe(false);
+      expect(canPlaceGroup([rest], 4, 0, layer, bins, ids, true).valid).toBe(true);
+    } finally {
+      registerLinkedExcessResolver(null);
+    }
   });
 
   it('snaps a copy off its original', () => {

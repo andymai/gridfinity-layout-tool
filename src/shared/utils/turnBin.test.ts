@@ -43,6 +43,16 @@ describe('turnBin', () => {
     expect(toasts).toEqual([]);
   });
 
+  it('turns halves that each land on the cells of the other', () => {
+    const [block, rest] = createTestKnifePair();
+    const { turned, placed } = turn([block, { ...rest, depth: gridUnits(3) }], 'block');
+    expect(turned).toBe(true);
+    expect(placed).toEqual([
+      [0, 4, 3, 1],
+      [0, 2, 3, 1],
+    ]);
+  });
+
   it('turns neither half where one has no room', () => {
     const pair = createTestKnifePair();
     const inTheWay = createTestBin({ id: binId('other'), x: gridUnits(2), y: gridUnits(4) });

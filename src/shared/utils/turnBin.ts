@@ -90,9 +90,17 @@ function planPairTurn(pair: readonly Bin[], layout: Layout): readonly BinChange[
     pair.map((bin) => ({ bin, to: { ...bin, ...updates.get(bin.id) } })),
     layout
   );
-  const changes = order.flatMap((bin) => {
+  const inOrder = order.flatMap((bin) => {
     const turned = updates.get(bin.id);
     return turned ? [{ id: bin.id, updates: turned }] : [];
   });
-  return landUpdates(changes, layout).lands ? changes : null;
+  // Where each half lands on cells of the other, no order works: the first one
+  // waits in the stash, which holds no cells.
+  const [first, ...others] = inOrder;
+  const throughStash = [
+    { id: first.id, updates: { layerId: STAGING_ID } },
+    ...others,
+    { id: first.id, updates: { ...first.updates, layerId: pair[0].layerId } },
+  ];
+  return [inOrder, throughStash].find((changes) => landUpdates(changes, layout).lands) ?? null;
 }
