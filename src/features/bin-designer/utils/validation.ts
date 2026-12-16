@@ -466,7 +466,9 @@ function losesPockets(params: BinParams): boolean {
   const { fillDepthMm } = cutoutDepthFrame(params);
   return params.cutouts.some(
     (cutout) =>
-      cutout.hidden !== true && (isThroughCut(cutout, params) ? fillDepthMm : deepest) <= 0
+      cutout.hidden !== true &&
+      cutout.shape !== 'text' &&
+      (isThroughCut(cutout, params) ? fillDepthMm : deepest) <= 0
   );
 }
 

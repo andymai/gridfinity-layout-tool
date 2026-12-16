@@ -874,6 +874,8 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams(thin))).toBe('height');
     const through = cutouts.map((cutout) => ({ ...cutout, depthMode: 'through' as const }));
     expect(placedBuildProblem(makeParams({ ...thin, cutouts: through }))).toBeNull();
+    const text = cutouts.map((cutout) => ({ ...cutout, shape: 'text' as const, label: 'M3' }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: text }))).toBeNull();
     const hidden = cutouts.map((cutout) => ({ ...cutout, hidden: true }));
     const unseen = { ...block, heightUnitMm: 3, cutouts: hidden };
     expect(placedBuildProblem(makeParams(unseen))).toBeNull();

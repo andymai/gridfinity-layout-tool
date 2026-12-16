@@ -369,9 +369,9 @@ describe('layoutExportForFiles', () => {
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
     const short = { ...SMALL_BIN, height: 2 };
     const low = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: short }])) as object;
-    expect(firstDesign({ ...file, heightUnitMm: 2 })).not.toBeNull();
-    expect(firstDesign({ ...low, heightUnitMm: 3 })).not.toBeNull();
-    expect(firstDesign({ ...low, heightUnitMm: 2 })).toBeNull();
+    expect(firstDesign({ ...file, heightUnitMm: 3 })).not.toBeNull();
+    expect(firstDesign({ ...low, heightUnitMm: 4 })).not.toBeNull();
+    expect(firstDesign({ ...low, heightUnitMm: 3 })).toBeNull();
   });
 
   it('checks a design the way that each of its bins stands', () => {
