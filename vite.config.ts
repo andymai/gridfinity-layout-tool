@@ -23,6 +23,7 @@ import {
   LLMS_NAVIGATION,
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
+import { skewProtectionFetchOptions } from './scripts/skew-protection';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -351,6 +352,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
@@ -475,6 +477,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'wasm-binaries',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
@@ -499,6 +502,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ml-models',
+              ...skewProtectionFetchOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
