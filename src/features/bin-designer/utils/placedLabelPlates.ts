@@ -7,7 +7,7 @@ import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import { withPlacedCaption } from '@/shared/utils/placedCaption';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 
 export interface PlacedPlate {
   readonly widthU: LabelPlateWidthU;

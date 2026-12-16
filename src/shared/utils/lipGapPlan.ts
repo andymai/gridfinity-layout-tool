@@ -33,7 +33,8 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, HandleConfig, KnifeSpec, LidCompatibilitySide } from '@/shared/types/bin';
+import type { BinParams, HandleConfig, KnifeSpec } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { LID_MIN_RAIL_LENGTH, DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { openSidePolygonExits, openSideWallExits } from '@/shared/utils/cutoutOpenSides';

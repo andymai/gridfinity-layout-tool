@@ -49,7 +49,7 @@ export interface CommunityDesignMetrics {
 
 /**
  * MIRROR: outer-dimension math matches `binDimensions` in
- * `src/features/bin-designer/utils/binDimensions.ts` (api/ cannot import from
+ * `src/shared/utils/binDimensions.ts` (api/ cannot import from
  * src/); the pitch/height defaults and tolerance mirror `GRIDFINITY_SPEC` in
  * `src/shared/printSettings/gridfinityGeometry.ts`. Update both sides together.
  */

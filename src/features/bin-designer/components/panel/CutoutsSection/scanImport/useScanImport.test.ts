@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useScanImport } from './useScanImport';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { ParsedCutoutSpec } from '../svgImport/types';
 import { getRotatedBounds } from '../geometryCore';

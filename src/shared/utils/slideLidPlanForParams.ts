@@ -22,9 +22,13 @@ import {
   type SlideLidPlan,
 } from '@/shared/utils/slideLidPlan';
 import { liningBand, withLiningOpenings } from '@/shared/utils/slideLidLiningOpenings';
-import type { BinParams } from '../types';
-import { isSlideLid, resolveLidPlateThickness, resolveLidSlide } from '../types/lid';
-import { resolveLipTip } from '../types/base';
+import {
+  isSlideLid,
+  resolveLidPlateThickness,
+  resolveLidSlide,
+  resolveLipTip,
+} from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
 import { binDimensions } from './binDimensions';
 import {
   CUTOUT_FILL_STEP_MM,
@@ -37,8 +41,7 @@ import {
  *
  * Returns the `'not-slide'` rejection for any other attachment, so callers can
  * ask unconditionally rather than guarding first. Deliberately does NOT consult
- * `shouldGenerateLid`: that reaches `checkLidCompatibility`, which reaches this,
- * and the interior-relief gate has already been round that loop once.
+ * `shouldGenerateLid`: that reaches `checkLidCompatibility`, which reaches this.
  */
 export function slideLidPlanForParams(params: BinParams): SlideLidPlan {
   if (!isSlideLid(params.lid)) return { geometry: null, rejection: 'not-slide' };

@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
-import { cutoutInterior } from './binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';

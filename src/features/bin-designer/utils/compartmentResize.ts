@@ -21,7 +21,7 @@ import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { compartmentCavityExact } from './compartmentDimensions';
 import type { DividerGeometry } from './dividerAngle';
-import { DIVIDER_OFFSET_MAX_MM, type EligibleDivider } from './compartments';
+import type { EligibleDivider } from './compartments';
 
 export type ResizeAxis = 'width' | 'depth';
 
@@ -187,8 +187,8 @@ export function planCompartmentResize(
     const neighborMm = axis === 'width' ? neighbor.width : neighbor.depth;
     const lowest = Math.min(wall.offsetStart, wall.offsetEnd);
     const highest = Math.max(wall.offsetStart, wall.offsetEnd);
-    const low = Math.max(wall.geometry.offsetMin, -DIVIDER_OFFSET_MAX_MM) - lowest;
-    const high = Math.min(wall.geometry.offsetMax, DIVIDER_OFFSET_MAX_MM) - highest;
+    const low = wall.geometry.offsetMin - lowest;
+    const high = wall.geometry.offsetMax - highest;
     const envelopeMin = far ? currentMm + low : currentMm - high;
     const envelopeMax = far ? currentMm + high : currentMm - low;
     const minMm = Math.max(envelopeMin, Math.min(currentMm, minSize));

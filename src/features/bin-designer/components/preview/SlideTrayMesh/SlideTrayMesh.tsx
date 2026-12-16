@@ -19,7 +19,7 @@ import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 
 /** Solid enough to read as its own printed part, like the stack plate. */
 const BASE_OPACITY = 0.92;

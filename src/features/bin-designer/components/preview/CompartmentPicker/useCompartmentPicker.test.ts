@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_UI_STATE } from '@/features/bin-designer/constants/defaults';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';

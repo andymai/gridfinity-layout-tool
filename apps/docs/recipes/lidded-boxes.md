@@ -8,7 +8,7 @@ questions:
 sources:
   - src/features/bin-designer/types/lid.ts
   - src/features/bin-designer/components/panel/LidSection/
-  - src/features/bin-designer/utils/lidCompatibility.ts
+  - src/shared/utils/lidCompatibility.ts
   - src/features/generation/worker/generators/lidBuilder.ts
   - src/features/bin-designer/types/text.ts
 ---

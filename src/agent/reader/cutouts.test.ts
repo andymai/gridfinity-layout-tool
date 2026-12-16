@@ -4,7 +4,7 @@ import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { binDimensions } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import { MIXED_CUTOUTS } from '@/test/mixedCutouts';

@@ -4,7 +4,6 @@ import { SharedLayoutBanner } from '@/features/cloud-share/components/SharedLayo
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
-import type * as LibraryModule from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
@@ -15,7 +14,6 @@ import { findClassesWithoutCss } from '@/test/tailwindClasses';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
-// Hoisted mock for computePreview - used by both storage and library store re-export
 const { mockComputePreview } = vi.hoisted(() => ({
   mockComputePreview: vi.fn(
     (layout: {
@@ -103,15 +101,6 @@ vi.mock('@/core/storage', () => ({
   getCloudShareIdFromURL: vi.fn(() => null),
   loadSharedWithMe: vi.fn(() => []),
 }));
-
-// Mock the library store's computePreview re-export
-vi.mock('@/core/store/library', async (importOriginal) => {
-  const actual = await importOriginal<typeof LibraryModule>();
-  return {
-    ...actual,
-    computePreview: mockComputePreview,
-  };
-});
 
 vi.mock('@/shared/utils/uuid', () => ({
   generateUUID: vi.fn(() => 'new-uuid-123'),

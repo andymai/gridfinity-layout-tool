@@ -8,7 +8,7 @@ import { isCutoutOffBoard } from '../components/panel/CutoutsSection/offBoardCut
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { nextTopZIndexIn } from '../store/slices/cutoutSliceHelpers';
 import type { BinParams, Cutout } from '../types';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { withFingerCut } from './fingerAccessStep';
 
 /** The pockets after the editor's Add finger access on one of them, or why it places no cut. */

@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo } from 'react';
-import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';

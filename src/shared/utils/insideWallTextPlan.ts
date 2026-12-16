@@ -27,8 +27,8 @@ import {
   lidFillBottomZ,
   overrideKey,
   resolveLidCavityExtraMm,
-  slideLidPlanForParams,
 } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 import { CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from '@/shared/constants/wallBands';

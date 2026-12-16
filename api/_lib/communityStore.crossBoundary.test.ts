@@ -17,7 +17,7 @@ import {
 } from './communityStore.js';
 import { validateDesignerShare } from './designerValidation.js';
 
-import { binDimensions } from '../../src/features/bin-designer/utils/binDimensions.js';
+import { binDimensions } from '../../src/shared/utils/binDimensions.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/shared/constants/bin.js';
 import { GRIDFINITY_SPEC } from '../../src/shared/printSettings/gridfinityGeometry.js';
 import type { BinParams } from '../../src/shared/types/bin.js';

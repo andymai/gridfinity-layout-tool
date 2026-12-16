@@ -6,7 +6,7 @@ import { loadFont, getFont } from 'brepjs/text';
 import { buildWallTextOutline } from './wallTextOutline';
 import { createTypeMeasurer, type GlyphFont, type TypeMeasurer } from '@/shared/utils/typePlan';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import type { BinParams, SurfaceTextConfig } from '@/features/bin-designer/types';
 
 let measurer: TypeMeasurer;
