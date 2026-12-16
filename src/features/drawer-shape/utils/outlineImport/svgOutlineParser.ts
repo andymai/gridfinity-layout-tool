@@ -8,8 +8,6 @@
  * where a point lands.
  */
 
-import { SVGPathData, SVGPathDataTransformer } from 'svg-pathdata';
-import type { SVGCommand } from 'svg-pathdata';
 import { SVGPathData as Cmd } from 'svg-pathdata';
 import type { OutlineVertex } from '@/core/types';
 import type { Result } from '@/core/result';
@@ -22,6 +20,7 @@ import {
   type Matrix,
   type ViewBox,
 } from '@/shared/utils/svg';
+import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
 import { ARC_FLATTEN_TOLERANCE } from '@/shared/utils/drawerOutlineGeometry';
 import type { ImportedLoop, OutlineImportError } from './types';
 import { JOIN_TOLERANCE_MM } from './types';
@@ -151,7 +150,7 @@ interface Contour {
 }
 
 /** One `<path>` sub-contour → vertices, in the SVG's own user units. */
-function contourVertices(commands: readonly SVGCommand[], toleranceUu: number): Contour | null {
+function contourVertices(commands: readonly DrawCommand[], toleranceUu: number): Contour | null {
   const verts: { x: number; y: number; bulge: number }[] = [];
   const push = (x: number, y: number, bulge = 0): void => {
     verts.push({ x, y, bulge });
@@ -215,7 +214,7 @@ function contourVertices(commands: readonly SVGCommand[], toleranceUu: number): 
 
   if (verts.length < 2) return null;
 
-  // `NORMALIZE_HVZ` rewrites `Z` as a line back to the start, so no CLOSE_PATH
+  // `drawCommands` gives `Z` as a line back to the start, so no CLOSE_PATH
   // command survives to read a flag from — closure shows up as a duplicated
   // endpoint instead. Testing the geometry also accepts a contour that comes
   // back to its start without ever writing `Z`.
@@ -326,16 +325,14 @@ export function parseSvgOutline(svgString: string): Result<ImportedLoop[], Outli
     if (el.tagName.toLowerCase() === 'path') {
       const d = el.getAttribute('d');
       if (d === null || d === '') continue;
-      let commands: SVGCommand[];
+      let commands: DrawCommand[];
       try {
-        commands = new SVGPathData(d)
-          .transform(SVGPathDataTransformer.NORMALIZE_HVZ())
-          .toAbs().commands;
+        commands = drawCommands(d);
       } catch {
         continue;
       }
       // Each `M` opens a new sub-contour; a drawer file often holds several.
-      let run: SVGCommand[] = [];
+      let run: DrawCommand[] = [];
       const finish = (): void => {
         if (run.length === 0) return;
         const contour = contourVertices(run, toleranceUu);

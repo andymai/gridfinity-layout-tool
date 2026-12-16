@@ -84,7 +84,7 @@ export function pointsToPathSpec(
  * pops, taking the handle with it and flattening the closing span to a chord.
  * On a four-segment circle that straightens a whole quadrant.
  *
- * The run can hold more than one anchor: `NORMALIZE_HVZ` rewrites `Z` as a line
+ * The run can hold more than one anchor: `drawCommands` gives `Z` as a line
  * back to the start, so the curve's endpoint is followed by a plain corner. The
  * handle belongs to the earliest of them.
  */
