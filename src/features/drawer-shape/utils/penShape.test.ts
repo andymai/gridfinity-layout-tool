@@ -10,7 +10,6 @@ import {
   isClockwise,
   moveVertex,
   rectangleSketch,
-  removeVertex,
   reverseWinding,
   setBulge,
   alignmentGuides,
@@ -197,11 +196,6 @@ describe('editing', () => {
     // The new point sits off the chord, on the arc itself.
     expect(split[1].y).toBeLessThan(0);
   });
-
-  it('removes a vertex but never below a triangle', () => {
-    expect(removeVertex(verts, 0)).toHaveLength(3);
-    expect(removeVertex(rectangleSketch(W, D).slice(0, 3), 0)).toHaveLength(3);
-  });
 });
 
 describe('sketchPathD', () => {
@@ -327,19 +321,9 @@ describe('degenerate and arc-adjacent edits', () => {
     expect(Number.isFinite(h.x) && Number.isFinite(h.y)).toBe(true);
   });
 
-  // The predecessor's bulge described an arc ending at the removed corner. Left
-  // in place it would curve to a different endpoint entirely.
-  it('straightens the segment that spans a removed corner', () => {
-    const bowed = setBulge(rectangleSketch(W, D), 1, 0.5);
-    // Vertex 1 owns the arc; removing vertex 2 makes it span 1 to 3 instead.
-    const after = removeVertex(bowed, 2);
-    expect(after).toHaveLength(3);
-    expect(after[1]).not.toHaveProperty('bulge');
-  });
-
   it('leaves an arc alone when the removed corner is elsewhere', () => {
     const bowed = setBulge(rectangleSketch(W, D), 1, 0.5);
-    expect(removeVertex(bowed, 3)[1].bulge).toBe(0.5);
+    expect(removeVertices(bowed, new Set([3]))[1].bulge).toBe(0.5);
   });
 
   it('straightens every span a multi-delete opens', () => {

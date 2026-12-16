@@ -57,29 +57,3 @@ export function constrainGroupDelta(
     deltaY: clamp(rawDeltaY, maxDeltaDown, maxDeltaUp),
   };
 }
-
-/**
- * Apply a uniform delta to all bins and return their new positions.
- * This preserves the relative arrangement of bins.
- *
- * @param bins - Array of bins being moved
- * @param deltaX - X movement to apply
- * @param deltaY - Y movement to apply
- * @returns Map of bin IDs to their new positions
- */
-export function applyGroupDelta(
-  bins: Bin[],
-  deltaX: number,
-  deltaY: number
-): Map<string, { x: number; y: number }> {
-  const positions = new Map<string, { x: number; y: number }>();
-
-  for (const bin of bins) {
-    positions.set(bin.id, {
-      x: bin.x + deltaX,
-      y: bin.y + deltaY,
-    });
-  }
-
-  return positions;
-}

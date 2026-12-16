@@ -5346,7 +5346,6 @@
   "toast.layoutLimitReached": "Limiet voor layouts bereikt ({max}). Verwijder een layout die je niet meer nodig hebt en probeer het opnieuw.",
   "toast.layoutImported": "\"{name}\" geïmporteerd",
   "toast.layoutNotFound": "Layout niet gevonden",
-  "toast.layoutRecovered": "Layout hersteld uit back-upopslag",
   "toast.layoutRenameFailed": "Hernoemen van layout mislukt",
   "toast.layoutSaveFailed": "Opslaan van layout mislukt",
   "toast.layoutSwitchFailed": "Wisselen van layout mislukt",

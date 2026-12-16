@@ -2,9 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   getBinLocationContext,
   planBinRotation,
-  isBinInStash,
   isBinLocked,
-  isBinOnGrid,
   type BinLocation,
 } from '@/shared/utils/binLocation';
 import type { BinTurnPlan } from '@/shared/utils/rotation';
@@ -341,18 +339,6 @@ describe('binLocation utility', () => {
     });
   });
 
-  describe('isBinInStash', () => {
-    it('returns true for bins in stash', () => {
-      const bin = createTestBin({ layerId: STAGING_ID });
-      expect(isBinInStash(bin)).toBe(true);
-    });
-
-    it('returns false for bins on grid', () => {
-      const bin = createTestBin({ layerId: layerId('layer1') });
-      expect(isBinInStash(bin)).toBe(false);
-    });
-  });
-
   describe('isBinLocked', () => {
     it('reads an absent flag as unlocked', () => {
       expect(isBinLocked(createTestBin())).toBe(false);
@@ -361,18 +347,6 @@ describe('binLocation utility', () => {
     it('returns true only for an explicit lock', () => {
       expect(isBinLocked(createTestBin({ locked: true }))).toBe(true);
       expect(isBinLocked(createTestBin({ locked: false }))).toBe(false);
-    });
-  });
-
-  describe('isBinOnGrid', () => {
-    it('returns true for bins on grid', () => {
-      const bin = createTestBin({ layerId: layerId('layer1') });
-      expect(isBinOnGrid(bin)).toBe(true);
-    });
-
-    it('returns false for bins in stash', () => {
-      const bin = createTestBin({ layerId: STAGING_ID });
-      expect(isBinOnGrid(bin)).toBe(false);
     });
   });
 

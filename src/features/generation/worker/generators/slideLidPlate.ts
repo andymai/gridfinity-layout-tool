@@ -430,7 +430,3 @@ export function buildSlideLidPlate(
 
   return unwrap(clone(placed));
 }
-
-/** Edge treatments the seating tests measure against. */
-export const SLIDE_PLATE_LEAD_IN_MM = LEAD_IN_MM;
-export const SLIDE_PLATE_FOOT_RELIEF_MM = FOOT_RELIEF_MM;

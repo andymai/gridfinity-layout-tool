@@ -12,4 +12,4 @@ export {
 } from './normalize';
 export type { LabelData } from './normalize';
 
-export { conceptDomain, relatedTerms, relatedTermsForQuery, termsInDomain } from './semantics';
+export { conceptDomain, relatedTerms, relatedTermsForQuery } from './semantics';

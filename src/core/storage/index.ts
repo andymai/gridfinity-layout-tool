@@ -22,7 +22,6 @@ export {
   deleteLayoutWithEntry,
   duplicateLayoutEntry,
   switchActiveLayout,
-  updateCloudShare,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';
@@ -40,7 +39,7 @@ export type {
 export { saveLayoutAsync, loadLayoutAsync } from './LayoutService';
 
 // Use these when you need explicit error handling with Result types
-export { loadLayoutResult, deleteLayoutResult } from './LayoutService';
+export { loadLayoutResult } from './LayoutService';
 
 // Use only during app startup when async is not available
 export { saveLayoutSync, loadLayoutSync, deleteLayoutSync } from './LayoutService';
@@ -54,16 +53,13 @@ export {
   reconcileLibraryAsync,
   getLayoutStorageKey,
   getStorageUsage,
-  hasLegacyLayout,
   migrateFromLegacyStorage,
-  migrateFromLegacyStorageResult,
 } from './LayoutService';
 
 export {
   exportLayoutJSON,
   exportLayoutJSONWithDesigns,
   importLayoutJSON,
-  importLayoutResult,
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
   collectLinkedDesigns,
@@ -89,10 +85,8 @@ export type {
 export {
   encodeLayoutForURL,
   decodeLayoutFromURL,
-  decodeLayoutResult,
   generateShareableURL,
   getSharedLayoutFromURL,
-  getSharedLayoutResult,
   PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
   getLayoutLinkFromURL,
@@ -110,16 +104,8 @@ export {
   isMigrationNeeded,
   migrateAllLayoutsToIndexedDB,
   migrateLayoutToIndexedDB,
-  getMigrationStatus,
   clearMigrationFlag,
 } from './migration';
-
-export {
-  migrateLayoutToIndexedDBResult,
-  migrateAllLayoutsToIndexedDBResult,
-  getMigrationStatusResult,
-} from './migration';
-export type { MigrationStats } from './migration';
 
 export {
   createSnapshot,
@@ -134,7 +120,7 @@ export { runLocalStorageMigrations } from './localStorageMigrations';
 
 export { clearAllAppData } from './clearAppData';
 
-export { cleanupLocalStorageBackups, clearCleanupFlag } from './localStorageCleanup';
+export { cleanupLocalStorageBackups } from './localStorageCleanup';
 export type { CleanupStats } from './localStorageCleanup';
 
 export { createDbAccessor } from './backends/openSingleton';

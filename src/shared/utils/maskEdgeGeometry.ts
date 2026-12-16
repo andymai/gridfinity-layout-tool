@@ -50,8 +50,7 @@ export interface MaskEdgeMm {
  * The mm frame matches `maskPolygonEdges.resolvePolygonSideGeometry` and
  * `railPlacementsForPolygon`: the mask spans the FULL grid-unit extent, so
  * these coordinates sit `CLEARANCE / 2` OUTSIDE the bin's real outer face.
- * Callers that need a face rather than the nominal outline have to say so —
- * see {@link insetAlongNormal}.
+ * A caller that needs a face rather than the nominal outline has to inset it.
  *
  * Degenerate (zero-length) edges are dropped rather than returned with a NaN
  * direction; `collapse` in `maskToPolygon` should already have merged them.
@@ -100,35 +99,6 @@ export function maskEdgesMm(
     }
   });
   return out;
-}
-
-/** Move a point `mm` along an edge's inward normal. */
-export function insetAlongNormal(
-  edge: MaskEdgeMm,
-  x: number,
-  y: number,
-  mm: number
-): { readonly x: number; readonly y: number } {
-  return { x: x + edge.inX * mm, y: y + edge.inY * mm };
-}
-
-/**
- * Rotation (degrees about +Z) that maps a feature authored along +X onto this
- * edge, matching the convention `railPlacementsForPolygon` and
- * `railPlacementsForRectangle` already use.
- *
- * Keyed on the OUTWARD normal, not the edge direction — the rectangle path
- * pairs `back` (outward +Y) with 0 and `front` (outward -Y) with 180, so an
- * edge running +X, whose material is above it, is a FRONT wall and takes 180.
- * Reading it off the direction instead inverts every wall, which is a
- * half-turn no bounding box notices.
- *
- * Null for a non-axis-aligned edge, which a mask outline should never produce.
- */
-export function edgeRotationDeg(edge: MaskEdgeMm): number | null {
-  if (edge.dirY === 0) return edge.dirX > 0 ? 180 : 0;
-  if (edge.dirX === 0) return edge.dirY > 0 ? -90 : 90;
-  return null;
 }
 
 /** Cardinal wall a polygon edge can stand in for. */

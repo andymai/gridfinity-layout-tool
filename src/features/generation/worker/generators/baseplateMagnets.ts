@@ -13,7 +13,7 @@
  * face holds a printable wall around the hole (`cellHostsAttachmentHoles`, with
  * the placement itself, in `@/shared/generation/magnetPositions`).
  * PARTIAL over-tile margin tiles are handled by
- * {@link buildPartialCellMagnetHoles}: each gets the corner magnets that
+ * {@link planPartialCellMagnetPockets}: each gets the corner magnets that
  * physically fit, falling back to a single centered magnet for tiles too small
  * for any corner, so the clipped padding tiles aren't left solid.
  */
@@ -178,24 +178,5 @@ export function buildMagnetHoles(
   profileHeight: number = PLATE_PROFILE_HEIGHT
 ): Shape3D[] {
   const plan = planMagnetPockets(gridW, gridD, magnetRadius, cellOpts, cellFilter, anchor, style);
-  return buildMagnetPocketCutters(plan, magnetRadius, magnetDepth, style, profileHeight);
-}
-
-/**
- * Build magnet-hole cutters for partial over-tile margin tiles. Each tile gets
- * the magnets from {@link magnetPositionsForCell}. Called in addition to
- * {@link buildMagnetHoles} so the clipped padding tiles carry magnets instead of
- * solid plastic.
- */
-export function buildPartialCellMagnetHoles(
-  cells: readonly CellInfo[],
-  magnetRadius: number,
-  magnetDepth: number,
-  gridUnitMm: GridUnitInput,
-  anchor: MagnetAnchor = DEFAULT_MAGNET_ANCHOR,
-  style: MagnetHoleStyle = PLAIN_MAGNET_HOLE,
-  profileHeight: number = PLATE_PROFILE_HEIGHT
-): Shape3D[] {
-  const plan = planPartialCellMagnetPockets(cells, magnetRadius, gridUnitMm, anchor, style);
   return buildMagnetPocketCutters(plan, magnetRadius, magnetDepth, style, profileHeight);
 }

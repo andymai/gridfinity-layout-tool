@@ -1,7 +1,7 @@
 // UI & browser hooks
 export { useAutoSave } from './useAutoSave';
 export type { SaveStatus } from './useAutoSave';
-export { useResponsive, prefersTouch } from './useResponsive';
+export { useResponsive } from './useResponsive';
 export type { ResponsiveState, LayoutMode } from './useResponsive';
 export { useCrossTabSync } from './useCrossTabSync';
 export { usePWAUpdate } from './usePWAUpdate';
@@ -39,10 +39,9 @@ export type { SharedWithMeStatus } from './useSharedWithMe';
 // Lifecycle & persistence hooks
 export { useAnalytics } from './useAnalytics';
 export { useStorageMigration } from './useStorageMigration';
-export { useIndexedDBRecovery } from './useIndexedDBRecovery';
 export { useSnapshotAutoSave } from './useSnapshotAutoSave';
 export { useLocalStorageCleanup } from './useLocalStorageCleanup';
-export { useFeatureFlag, isFeatureEnabled } from './useFeatureFlag';
+export { useFeatureFlag } from './useFeatureFlag';
 export { useTabletPanels } from './useTabletPanels';
 export type { TabletPanelsState } from './useTabletPanels';
 

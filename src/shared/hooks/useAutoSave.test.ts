@@ -83,7 +83,6 @@ vi.mock('@/core/storage', () => {
     duplicateLayoutEntry: vi.fn().mockResolvedValue({ ok: true, value: {} }),
     switchActiveLayout: vi.fn().mockResolvedValue({ ok: true, value: {} }),
     renameLayoutEntry: vi.fn(() => ({ ok: true, value: {} })),
-    updateCloudShare: vi.fn(() => ({ ok: true, value: {} })),
     computePreview: vi.fn(() => mockPreview),
   };
 });

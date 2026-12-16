@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useResponsive, prefersTouch } from '@/shared/hooks';
+import { useResponsive } from '@/shared/hooks';
 import { BREAKPOINTS } from '@/core/constants';
 
 function createMatchMediaMock(matches: Record<string, boolean>) {
@@ -376,37 +376,5 @@ describe('useResponsive', () => {
       expect(result.current.isDesktop).toBe(true);
       expect(result.current.layoutMode).toBe('desktop');
     });
-  });
-});
-
-describe('prefersTouch', () => {
-  const originalMatchMedia = window.matchMedia;
-
-  afterEach(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: originalMatchMedia,
-    });
-  });
-
-  it('returns true when pointer: coarse matches', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: () => ({ matches: true }),
-    });
-
-    expect(prefersTouch()).toBe(true);
-  });
-
-  it('returns false when pointer: coarse does not match', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      configurable: true,
-      value: () => ({ matches: false }),
-    });
-
-    expect(prefersTouch()).toBe(false);
   });
 });

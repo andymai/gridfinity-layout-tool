@@ -4,6 +4,7 @@
  * resolves parts with the exact same code.
  */
 import type { ItemEnvelope } from '@/shared/types/item';
+import { rotate2d, type PlacedPart } from '@/shared/types/assemblyPlacement';
 
 export {
   resolvePlacedParts,
@@ -12,7 +13,6 @@ export {
   rotate2d,
   type PlacedPart,
 } from '@/shared/types/assemblyPlacement';
-import { partFootprint, rotate2d, type PlacedPart } from '@/shared/types/assemblyPlacement';
 
 export function baseExtentMm(envelope: ItemEnvelope): { w: number; d: number } {
   return {
@@ -119,15 +119,6 @@ export function alignSnap(
   };
 }
 
-const RING_MARGIN_MM = 8;
-const RING_MIN_RADIUS_MM = 14;
-
 /** Ring height above the part top — the rotation catch plane must sit on the
  *  same plane or the ray intersection skews the angle against the visible ring. */
 export const ROTATION_RING_LIFT_MM = 2;
-
-/** Rotation-gizmo ring radius: clear of the part's footprint, never cramped. */
-export function rotationRingRadiusMm(placed: PlacedPart): number {
-  const footprint = partFootprint(placed.node);
-  return Math.max(RING_MIN_RADIUS_MM, Math.max(footprint.w, footprint.d) / 2 + RING_MARGIN_MM);
-}

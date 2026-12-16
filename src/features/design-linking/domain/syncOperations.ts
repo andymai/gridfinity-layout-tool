@@ -82,11 +82,3 @@ export function formatDimension(value: number): string {
 export function formatDimensions(dims: SyncableDimensions): string {
   return `${formatDimension(dims.width)}×${formatDimension(dims.depth)}×${formatDimension(dims.height)}`;
 }
-
-/**
- * Format a single dimension change for display.
- * Example: "2 → 3" or "2.5 → 3"
- */
-export function formatDimensionChange(from: number, to: number): string {
-  return `${formatDimension(from)} → ${formatDimension(to)}`;
-}

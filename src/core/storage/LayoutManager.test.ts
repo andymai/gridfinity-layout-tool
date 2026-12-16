@@ -12,7 +12,6 @@ import {
   deleteLayoutWithEntry,
   duplicateLayoutEntry,
   switchActiveLayout,
-  updateCloudShare,
   renameLayoutEntry,
 } from '@/core/storage/LayoutManager';
 import { expectOk, expectErr } from '@/test/testUtils';
@@ -796,85 +795,6 @@ describe('switchActiveLayout', () => {
     const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
 
     expectErr(result);
-  });
-});
-
-// === updateCloudShare Tests ===
-
-describe('updateCloudShare', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    resetSaveAsyncMock();
-  });
-
-  it('sets cloud share info on entry', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-    const cloudShare = {
-      id: 'share-id',
-      deleteToken: 'delete-token',
-      sharedAt: Date.now(),
-      permission: 'view' as const,
-    };
-
-    const result = updateCloudShare('layout-1', cloudShare, library);
-
-    const value = expectOk(result);
-    expect(value.entries[0].cloudShare).toEqual(cloudShare);
-  });
-
-  it('clears cloud share info when undefined', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-    library.entries[0].cloudShare = {
-      id: 'old-share',
-      deleteToken: 'old-token',
-      sharedAt: Date.now(),
-      permission: 'view',
-    };
-
-    const result = updateCloudShare('layout-1', undefined, library);
-
-    const value = expectOk(result);
-    expect(value.entries[0].cloudShare).toBeUndefined();
-  });
-
-  it('returns error for non-existent layout', () => {
-    const library = createTestLibrary([createTestEntry('other', 'Other')]);
-
-    const result = updateCloudShare('non-existent', undefined, library);
-
-    expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
-  });
-
-  it('saves library after update', () => {
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-
-    updateCloudShare(
-      'layout-1',
-      { id: 'share', deleteToken: 'token', sharedAt: Date.now(), permission: 'view' },
-      library
-    );
-
-    expect(indexedDBBackend.saveLibraryIndex).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entries: expect.arrayContaining([
-          expect.objectContaining({ cloudShare: expect.any(Object) }),
-        ]),
-      })
-    );
-  });
-
-  it('succeeds even when background library save would fail (fire-and-forget)', () => {
-    vi.mocked(indexedDBBackend.saveLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
-    const library = createTestLibrary([createTestEntry('layout-1', 'Layout 1')]);
-
-    const result = updateCloudShare(
-      'layout-1',
-      { id: 'share', deleteToken: 'token', sharedAt: Date.now(), permission: 'view' },
-      library
-    );
-
-    // Fire-and-forget: sync caller always returns ok
-    expectOk(result);
   });
 });
 

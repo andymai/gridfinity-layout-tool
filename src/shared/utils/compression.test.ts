@@ -5,13 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  compressLayout,
-  decompressLayout,
-  compressString,
-  decompressString,
-  getCompressionRatio,
-} from '@/shared/utils';
+import { compressLayout, decompressLayout, compressString, decompressString } from '@/shared/utils';
 import type { Bin, Layout } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
@@ -194,54 +188,6 @@ describe('compression utilities', () => {
       const corrupted = compressed.slice(0, compressed.length / 2);
       const result = decompressLayout(corrupted);
       expect(result).toBeNull();
-    });
-  });
-
-  describe('getCompressionRatio', () => {
-    it('should return a ratio less than 1 for typical layouts', () => {
-      const layout = createTestLayout();
-      const original = JSON.stringify(layout);
-      const compressed = compressLayout(layout);
-
-      const ratio = getCompressionRatio(original, compressed);
-
-      // Compression should achieve some reduction
-      expect(ratio).toBeLessThan(1);
-      expect(ratio).toBeGreaterThan(0);
-    });
-
-    it('should show better compression for larger layouts', () => {
-      const smallLayout = createTestLayout();
-      const largeLayout = createTestLayout({
-        bins: Array.from({ length: 50 }, (_, i) => ({
-          id: binId(`bin${i}`),
-          layerId: LAYER,
-          x: gridUnits(i % 10),
-          y: gridUnits(Math.floor(i / 10)),
-          width: gridUnits(1),
-          depth: gridUnits(1),
-          height: heightUnits(3),
-          category: CATEGORY,
-          label: `Storage Bin ${i}`,
-          notes: 'Standard storage bin for workshop organization',
-        })),
-      });
-
-      const smallOriginal = JSON.stringify(smallLayout);
-      const smallCompressed = compressLayout(smallLayout);
-      const smallRatio = getCompressionRatio(smallOriginal, smallCompressed);
-
-      const largeOriginal = JSON.stringify(largeLayout);
-      const largeCompressed = compressLayout(largeLayout);
-      const largeRatio = getCompressionRatio(largeOriginal, largeCompressed);
-
-      // Larger layouts typically compress better due to more repetition
-      expect(largeRatio).toBeLessThanOrEqual(smallRatio);
-    });
-
-    it('should return 1 for empty original string', () => {
-      const ratio = getCompressionRatio('', 'anything');
-      expect(ratio).toBe(1);
     });
   });
 });

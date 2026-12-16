@@ -272,13 +272,6 @@ export async function loadMlData<T>(key: string): Promise<T | null> {
 }
 
 /**
- * Delete ML data from IndexedDB.
- */
-export async function deleteMlData(key: string): Promise<void> {
-  const db = await openLayoutDatabase();
-  await db.delete(ML_DATA_STORE, key);
-}
-/**
  * Save shared-with-me entries to IndexedDB.
  */
 export async function saveSharedWithMeEntries(entries: SharedWithMeEntry[]): Promise<void> {

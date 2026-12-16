@@ -36,7 +36,3 @@ export function getHandler(
   }
   return handler as (command: Command) => CommandResult<unknown, DomainEvent>;
 }
-
-export function hasHandler(commandType: string): commandType is CommandType {
-  return commandType in handlerRegistry;
-}

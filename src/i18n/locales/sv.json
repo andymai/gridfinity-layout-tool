@@ -5346,7 +5346,6 @@
   "toast.layoutLimitReached": "Gränsen för layouter är nådd ({max}). Radera en layout du inte längre behöver och försök igen.",
   "toast.layoutImported": "Importerade \"{name}\"",
   "toast.layoutNotFound": "Layout hittades inte",
-  "toast.layoutRecovered": "Layout återställd från säkerhetskopia",
   "toast.layoutRenameFailed": "Det gick inte att byta namn på layout",
   "toast.layoutSaveFailed": "Det gick inte att spara layout",
   "toast.layoutSwitchFailed": "Det gick inte att byta layout",

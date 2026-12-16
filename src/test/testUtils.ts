@@ -628,16 +628,6 @@ export function createStorageMock() {
           return { ok: true, value: { ...library, entries: updatedEntries } };
         }
       ),
-    updateCloudShare: vi
-      .fn()
-      .mockImplementation(
-        (layoutId: string, cloudShare: unknown, library: { entries: Array<{ id: string }> }) => {
-          const updatedEntries = library.entries.map((e: { id: string }) =>
-            e.id === layoutId ? { ...e, cloudShare } : e
-          );
-          return { ok: true, value: { ...library, entries: updatedEntries } };
-        }
-      ),
     computePreview: vi.fn(() => mockPreview),
   };
 }

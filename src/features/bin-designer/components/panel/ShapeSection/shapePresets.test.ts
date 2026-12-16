@@ -1,25 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MASK_CELLS_PER_UNIT, validateMask } from '@/shared/utils/cellMask';
-import {
-  L_PRESET,
-  T_PRESET,
-  U_PRESET,
-  RECTANGLE_PRESET,
-  SHAPE_PRESETS,
-  getPreset,
-  type ShapePreset,
-} from './shapePresets';
-
-describe('RECTANGLE_PRESET', () => {
-  it('is always available', () => {
-    expect(RECTANGLE_PRESET.isAvailable(1, 1)).toBe(true);
-    expect(RECTANGLE_PRESET.isAvailable(10, 10)).toBe(true);
-  });
-
-  it('builds undefined (rectangle fast-path)', () => {
-    expect(RECTANGLE_PRESET.build(3, 3)).toBeUndefined();
-  });
-});
+import { L_PRESET, T_PRESET, U_PRESET, SHAPE_PRESETS, type ShapePreset } from './shapePresets';
 
 describe('L_PRESET', () => {
   it('unavailable for bins smaller than 2×2', () => {
@@ -99,12 +80,6 @@ describe('preset availability + build matrix', () => {
   // `build` returns a mask that passes `validateMask` and matches the
   // bin's half-bin dimensions.
   const matrix: readonly Case[] = [
-    // Rectangle — always available across the full range.
-    { preset: RECTANGLE_PRESET, w: 1, d: 1, available: true },
-    { preset: RECTANGLE_PRESET, w: 1.5, d: 1.5, available: true },
-    { preset: RECTANGLE_PRESET, w: 2, d: 2, available: true },
-    { preset: RECTANGLE_PRESET, w: 5, d: 3, available: true },
-    { preset: RECTANGLE_PRESET, w: 16, d: 16, available: true },
     // L — needs W ≥ 2 and D ≥ 2.
     { preset: L_PRESET, w: 1, d: 1, available: false },
     { preset: L_PRESET, w: 1, d: 3, available: false },
@@ -163,17 +138,5 @@ describe('preset availability + build matrix', () => {
         expect(validateMask(mask!)).toBeNull();
       }
     }
-  });
-});
-
-describe('getPreset', () => {
-  it('looks up by id', () => {
-    expect(getPreset('l').id).toBe('l');
-    expect(getPreset('t').id).toBe('t');
-  });
-
-  it('falls back to rectangle for unknown ids', () => {
-    // @ts-expect-error -- deliberate invalid id for fallback test
-    expect(getPreset('invalid').id).toBe('rectangle');
   });
 });

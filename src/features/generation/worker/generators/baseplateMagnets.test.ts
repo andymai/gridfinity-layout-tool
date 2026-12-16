@@ -4,7 +4,6 @@ import {
   magnetPositionsForCell,
   MAGNET_EDGE_CLEARANCE,
 } from './baseplateMagnets';
-import { MAGNET_OFFSETS } from './generatorConstants';
 import { CLEARANCE, HOLE_OFFSET, FOOT_INSET_BOT } from './generatorTypes';
 import type { CellInfo } from './cellDecomposition';
 
@@ -15,19 +14,26 @@ function cell(widthUnits: number, depthUnits: number, centerX = 0, centerY = 0):
   return { widthUnits, depthUnits, centerX, centerY };
 }
 
+const CORNERS = [
+  [-HOLE_OFFSET, -HOLE_OFFSET],
+  [HOLE_OFFSET, -HOLE_OFFSET],
+  [HOLE_OFFSET, HOLE_OFFSET],
+  [-HOLE_OFFSET, HOLE_OFFSET],
+];
+
 describe('magnetPositionsForCell', () => {
-  it('gives a full 1×1 cell the standard 4 corner positions (unchanged)', () => {
+  it('gives a full 1×1 cell the standard 4 corner positions', () => {
     const positions = magnetPositionsForCell(cell(1, 1), MAGNET_R, GRID, GRID);
     expect(positions).toHaveLength(4);
     expect(new Set(positions.map((p) => `${p[0]},${p[1]}`))).toEqual(
-      new Set(MAGNET_OFFSETS.map(([dx, dy]) => `${dx},${dy}`))
+      new Set(CORNERS.map(([dx, dy]) => `${dx},${dy}`))
     );
   });
 
   it('offsets the 4 corners from a non-origin full cell center', () => {
     const positions = magnetPositionsForCell(cell(1, 1, 50, 20), MAGNET_R, GRID, GRID);
     expect(new Set(positions.map((p) => `${p[0]},${p[1]}`))).toEqual(
-      new Set(MAGNET_OFFSETS.map(([dx, dy]) => `${50 + dx},${20 + dy}`))
+      new Set(CORNERS.map(([dx, dy]) => `${50 + dx},${20 + dy}`))
     );
   });
 

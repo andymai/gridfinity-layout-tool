@@ -12,11 +12,9 @@
  * path for the compartment model.
  */
 
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { CompartmentConfig, DividerOverride } from '../types';
 import { renumberCompartments } from '@/shared/utils/compartmentRemap';
 import {
-  compartmentsAreAdjacent,
   getCompartmentIds,
   getCellsForCompartment,
   isRectangularCompartment,
@@ -148,85 +146,7 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
   return invalid;
 }
 
-// Divider Override Validation
-
-/** Absolute schema bound. The reachable lean is much smaller and bin-dependent
- *  (see `getDividerGeometry`). */
-export const DIVIDER_RAKE_MAX_DEG = 80;
-
-export type DividerOverrideValidationError =
-  | 'unordered-pair'
-  | 'self-pair'
-  | 'unknown-compartment'
-  | 'non-adjacent-compartments'
-  | 'non-rectangular-compartment'
-  | 'offset-not-finite'
-  | 'offset-out-of-bounds'
-  | 'rake-not-finite'
-  | 'rake-out-of-bounds'
-  | 'duplicate-pair';
-
-/**
- * Structural validation for a single `DividerOverride` against a compartment
- * config. Returns `null` if valid, or an error code suitable for displaying
- * a tooltip / rejecting a store mutation.
- *
- * Geometric viability (min compartment area, clearance to other dividers,
- * convexity of resulting wedges) is validated separately at drag-commit
- * time and at generation time — the helpers here are structural only so
- * the validator stays cheap to call from anywhere.
- */
-export function validateDividerOverride(
-  config: CompartmentConfig,
-  override: DividerOverride
-): DividerOverrideValidationError | null {
-  const { compartmentA, compartmentB, offsetStart, offsetEnd, rakeDeg } = override;
-  if (compartmentA === compartmentB) return 'self-pair';
-  if (compartmentA >= compartmentB) return 'unordered-pair';
-  const ids = new Set(config.cells);
-  if (!ids.has(compartmentA) || !ids.has(compartmentB)) return 'unknown-compartment';
-  if (!Number.isFinite(offsetStart) || !Number.isFinite(offsetEnd)) return 'offset-not-finite';
-  if (
-    Math.abs(offsetStart) > DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM ||
-    Math.abs(offsetEnd) > DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM
-  ) {
-    return 'offset-out-of-bounds';
-  }
-  if (rakeDeg !== undefined) {
-    if (!Number.isFinite(rakeDeg)) return 'rake-not-finite';
-    if (Math.abs(rakeDeg) > DIVIDER_RAKE_MAX_DEG) return 'rake-out-of-bounds';
-  }
-  if (!compartmentsAreAdjacent(config, compartmentA, compartmentB)) {
-    return 'non-adjacent-compartments';
-  }
-  if (
-    !isRectangularCompartment(config, compartmentA) ||
-    !isRectangularCompartment(config, compartmentB)
-  ) {
-    return 'non-rectangular-compartment';
-  }
-  return null;
-}
-
-/**
- * Validate a full list of overrides. Catches duplicates (same pair appearing
- * twice) in addition to per-entry structural checks.
- */
-export function validateDividerOverrides(
-  config: CompartmentConfig,
-  overrides: readonly DividerOverride[]
-): { ok: true } | { ok: false; index: number; error: DividerOverrideValidationError } {
-  const seen = new Set<string>();
-  for (let i = 0; i < overrides.length; i++) {
-    const o = overrides[i];
-    const err = validateDividerOverride(config, o);
-    if (err) return { ok: false, index: i, error: err };
-    const key = `${o.compartmentA}|${o.compartmentB}`;
-    if (seen.has(key)) return { ok: false, index: i, error: 'duplicate-pair' };
-    seen.add(key);
-  }
-  return { ok: true };
-}
+// Divider Overrides
 
 /**
  * One row in the panel's "Diagonal dividers" section: a pair of adjacent
@@ -662,19 +582,3 @@ export {
   type WallSegment,
   type CompartmentGrid,
 } from '@/shared/utils/compartmentGeometry';
-
-// Migration from Legacy DividerConfig
-
-/**
- * Convert a legacy DividerConfig (uniform X×Y grid) to CompartmentConfig.
- * A divider config with x=2, y=1 becomes a 3×2 uniform grid.
- */
-export function fromDividerConfig(dividers: {
-  x: number;
-  y: number;
-  thickness: number;
-}): CompartmentConfig {
-  const cols = dividers.x + 1;
-  const rows = dividers.y + 1;
-  return createUniformGrid(cols, rows, dividers.thickness);
-}

@@ -39,18 +39,6 @@ export function createEventMeta(commandMeta: CommandMeta, eventType: DomainEvent
   };
 }
 
-/**
- * Capture previous values from an entity for the fields being updated.
- * Used by update handlers to record what changed.
- */
-export function capturePrevious<T extends object>(existing: T, updates: Partial<T>): Partial<T> {
-  const previous: Partial<T> = {};
-  for (const key of Object.keys(updates) as Array<keyof T>) {
-    (previous as Record<string, unknown>)[key as string] = existing[key];
-  }
-  return previous;
-}
-
 /** Reset version and event counters (for testing) */
 export function resetVersionCounters(): void {
   versionCounters.clear();

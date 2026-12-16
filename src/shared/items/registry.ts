@@ -46,7 +46,3 @@ export function getItemDescriptor(kind: ItemKind): ItemTypeDescriptor {
 export function hasItemDescriptor(kind: ItemKind): boolean {
   return descriptors.has(kind);
 }
-
-export function listItemDescriptors(): readonly ItemTypeDescriptor[] {
-  return [...descriptors.values()];
-}

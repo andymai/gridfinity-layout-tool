@@ -66,7 +66,7 @@ src/core/cqrs/
 ├── handlers/
 │   ├── index.ts          # Registry: designerHandlers + restoreHandlers
 │   │                     #   + v2HandlerOverrides (spread last, wins)
-│   ├── shared.ts         # createEventMeta(), capturePrevious()
+│   ├── shared.ts         # createEventMeta()
 │   ├── designerHandlers.ts # Designer commands (still v1 by design)
 │   └── restoreHandlers.ts  # layout.restore (undo/redo path)
 ├── middleware/

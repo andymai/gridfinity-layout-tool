@@ -143,7 +143,3 @@ export interface CommunityPrintSummary {
   /** Median filament grams across prints that reported it, null when none did. */
   readonly medianFilamentGrams: number | null;
 }
-
-export function communityPrintId(designId: string, authorPublicId: string): string {
-  return `${designId}:${authorPublicId}`;
-}

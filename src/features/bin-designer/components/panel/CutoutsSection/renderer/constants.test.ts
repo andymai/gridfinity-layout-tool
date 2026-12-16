@@ -6,7 +6,6 @@ import {
   ZOOM_STEP,
   FIT_PADDING,
   HANDLE_COLOR,
-  HANDLE_STROKE_COLOR,
   CORNER_HANDLE_SIZE,
   EDGE_HANDLE_WIDTH,
   EDGE_HANDLE_HEIGHT,
@@ -74,10 +73,6 @@ describe('constants', () => {
   describe('color constants', () => {
     it('defines HANDLE_COLOR as amber', () => {
       expect(HANDLE_COLOR).toBe('#fbbf24');
-    });
-
-    it('defines HANDLE_STROKE_COLOR as white', () => {
-      expect(HANDLE_STROKE_COLOR).toBe('#ffffff');
     });
   });
 

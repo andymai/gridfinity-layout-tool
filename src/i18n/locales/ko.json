@@ -5225,7 +5225,6 @@
   "toast.layoutLimitReached": "레이아웃 한도({max})에 도달했습니다. 더 이상 필요 없는 레이아웃을 삭제한 뒤 다시 시도하세요.",
   "toast.layoutImported": "\"{name}\"을(를) 가져왔습니다",
   "toast.layoutNotFound": "레이아웃을 찾을 수 없습니다",
-  "toast.layoutRecovered": "백업 저장소에서 레이아웃을 복구했습니다",
   "toast.layoutRenameFailed": "레이아웃 이름 변경에 실패했습니다",
   "toast.layoutSaveFailed": "레이아웃 저장에 실패했습니다",
   "toast.layoutSwitchFailed": "레이아웃 전환에 실패했습니다",

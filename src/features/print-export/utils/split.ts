@@ -399,35 +399,6 @@ export function generatePrintList(
 }
 
 /**
- * Calculate total pieces across all rows.
- */
-export function getTotalPieces(rows: PrintRow[]): number {
-  return rows.reduce((sum, row) => sum + row.totalPieces, 0);
-}
-
-/**
- * Calculate total bins across all rows.
- */
-export function getTotalBins(rows: PrintRow[]): number {
-  return rows.reduce((sum, row) => sum + row.binCount, 0);
-}
-
-/**
- * Calculate total filament in meters across all rows.
- */
-export function getTotalFilament(rows: PrintRow[]): number {
-  return Math.round(rows.reduce((sum, row) => sum + row.filament, 0) * 10) / 10;
-}
-
-/**
- * Estimate number of spools needed (standard 1kg spool ≈ 330m of PLA).
- */
-export function getSpoolEstimate(totalFilament: number): number {
-  const METERS_PER_SPOOL = 330;
-  return Math.ceil((totalFilament / METERS_PER_SPOOL) * 10) / 10; // Round up to 0.1
-}
-
-/**
  * Generate enhanced print list with cost estimates and area calculations.
  * Extends the base PrintRow with additional computed fields for sorting and display.
  */

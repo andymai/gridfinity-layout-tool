@@ -11,7 +11,7 @@ import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { paramsEqual } from '../utils/paramsEqual';
-import { DEFAULT_BASEPLATE_PARAMS, migrateBaseplateParams } from '@/core/baseplateDefaults';
+import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import type { Result, StorageError } from '@/core/result';
 import {
   ok,
@@ -300,19 +300,6 @@ export function updateDesignThumbnail(
     ...current,
     thumbnail,
   }));
-}
-
-/**
- * Create a new baseplate design with default parameters and save it.
- */
-export async function createNewDesign(
-  name: string = 'Baseplate 1'
-): Promise<Result<SavedBaseplateDesign, StorageError>> {
-  return saveDesign({
-    name,
-    params: { ...DEFAULT_BASEPLATE_PARAMS },
-    thumbnail: null,
-  });
 }
 
 /**

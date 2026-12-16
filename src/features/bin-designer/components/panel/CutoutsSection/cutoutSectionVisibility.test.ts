@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  hasShapeControls,
   hasFitControls,
   hasKnifeControls,
   knifeDepthClamp,
@@ -28,15 +27,6 @@ function c(overrides: Partial<Cutout> = {}): Cutout {
 }
 
 const labels = { clearance: 'Clearance', chamfer: 'Chamfer', none: 'No fit allowance' };
-
-describe('hasShapeControls', () => {
-  it('is true only for polygon and circle', () => {
-    expect(hasShapeControls('polygon')).toBe(true);
-    expect(hasShapeControls('circle')).toBe(true);
-    expect(hasShapeControls('rectangle')).toBe(false);
-    expect(hasShapeControls('slot')).toBe(false);
-  });
-});
 
 describe('hasFitControls', () => {
   it('covers insert shapes, rectangle chamfer, and paths (clearance + chamfer)', () => {

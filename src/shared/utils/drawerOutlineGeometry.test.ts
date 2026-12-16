@@ -13,7 +13,6 @@ import {
   outlineBounds,
   outlineLatticeShift,
   outlineSignedArea,
-  pointInOutline,
 } from './drawerOutlineGeometry';
 
 const U = 42;
@@ -118,14 +117,6 @@ describe('outlineSignedArea', () => {
   it('is positive for CCW loops and matches known areas', () => {
     expect(outlineSignedArea(L_SHAPE)).toBeCloseTo(16 * U * U - 4 * U * U);
     expect(outlineSignedArea(CHAMFER)).toBeCloseTo(16 * U * U - 2 * U * U);
-  });
-});
-
-describe('pointInOutline', () => {
-  it('distinguishes body from notch', () => {
-    expect(pointInOutline(L_SHAPE, U, U)).toBe(true);
-    expect(pointInOutline(L_SHAPE, 3 * U, 3 * U)).toBe(false);
-    expect(pointInOutline(L_SHAPE, 5 * U, U)).toBe(false);
   });
 });
 
