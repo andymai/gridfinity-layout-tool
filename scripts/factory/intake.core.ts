@@ -36,12 +36,15 @@ export const isBot = (login: string): boolean => normalizeLogin(login).endsWith(
 export const ERROR_TRACKER = 'posthog[bot]';
 // PostHog puts its link after the exception text, which a browser controls, so
 // only the last link counts. The path is spelled error-tracking and error_tracking.
+// An issue that a grouping rule collects has the fingerprint custom-rule:<rule id>,
+// URL-encoded in the link.
 const FINGERPRINT_LINK =
-  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/([0-9a-f]{16,})/gm;
+  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/(custom-rule%3[Aa][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})/gm;
 
 export function errorFingerprint(author: string, body: string): string | null {
   if (normalizeLogin(author) !== ERROR_TRACKER) return null;
-  return [...body.matchAll(FINGERPRINT_LINK)].at(-1)?.[1] ?? null;
+  const link = [...body.matchAll(FINGERPRINT_LINK)].at(-1)?.[1];
+  return link === undefined ? null : decodeURIComponent(link);
 }
 
 export type TriageKind = 'report' | 'error';

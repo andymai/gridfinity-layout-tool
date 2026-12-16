@@ -111,6 +111,21 @@ describe('errorFingerprint', () => {
     expect(errorFingerprint('app/posthog', planted)).toBe(FINGERPRINT);
     expect(errorFingerprint('app/posthog', 'An issue with no link.')).toBeNull();
   });
+
+  it('reads the fingerprint of an issue that a grouping rule collects', () => {
+    const rule = '01a04f0e-de6c-0000-5844-411bac7019c5';
+    const spike = `Spike: 15 events in 5 minutes\n\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/custom-rule%3A${rule}?timestamp=x)`;
+    expect(errorFingerprint('app/posthog', spike)).toBe(`custom-rule:${rule}`);
+    expect(
+      shouldTriage(errorReport({ errorFingerprint: `custom-rule:${rule}` }), NOW, config)
+    ).toBe(true);
+    expect(
+      errorFingerprint(
+        'app/posthog',
+        spike.replace(`custom-rule%3A${rule}`, 'custom-rule%3Anot-a-rule')
+      )
+    ).toBeNull();
+  });
 });
 
 describe('shouldTriage', () => {
