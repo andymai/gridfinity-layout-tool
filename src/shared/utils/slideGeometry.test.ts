@@ -190,11 +190,30 @@ describe('resolveSlideGeometry', () => {
       expect(back.yMax).toBeCloseTo(outer, 9);
     });
 
-    it('reaches no further down for the wall it crosses', () => {
-      const g = rim({}, { wallThickness: 1.2 });
-      const thick = rim({}, { wallThickness: 2.4 });
-      expect(sectionBounds(thick.rails[0]).zMin).toBeCloseTo(sectionBounds(g.rails[0]).zMin, 9);
+    it('leaves the outer face just below the rim, whatever the wall and protrusion', () => {
+      const bottomAtOuterFace = (over: Partial<SlideGeometryInput>, protrusion: number) => {
+        const { section } = rim({ railProtrusionMm: protrusion }, over).rails[0];
+        const outer = Math.min(...section.map(([y]) => y));
+        return Math.min(...section.filter(([y]) => y === outer).map(([, z]) => z));
+      };
+      expect(bottomAtOuterFace({ wallThickness: 1.2 }, 2)).toBeCloseTo(
+        rimTrackBaseZ(42, 0, true) - 0.5,
+        9
+      );
+      expect(bottomAtOuterFace({ wallThickness: 2.4 }, 5)).toBeCloseTo(
+        bottomAtOuterFace({ wallThickness: 1.2 }, 2),
+        9
+      );
     });
+
+    it.each([2, 5, 8])(
+      'stays above the underside of a short bin at a %s mm protrusion',
+      (reach) => {
+        const g = rim({ railProtrusionMm: reach }, { wallHeight: 3, hasLip: false });
+        expect(g.rejection).toBeNull();
+        expect(Math.min(...g.rails.map((r) => sectionBounds(r).zMin))).toBeGreaterThan(0);
+      }
+    );
 
     it('stops the bars short of the corner arcs', () => {
       const g = rim();

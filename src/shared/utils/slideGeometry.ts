@@ -133,8 +133,12 @@ export function shelfSection(
  * A `rim` track: a shelf across the wall and out over the opening, with its
  * guide standing on it over the wall. One section, because a guide that meets
  * its shelf along an edge is a shell of its own, which `keepOuterShell` drops
- * from an export while the preview still draws it. The chamfer ends at the
- * inner face: carried on across the wall, it would reach below a short bin.
+ * from an export while the preview still draws it.
+ *
+ * The underside rises from the chamfer's foot at the inner face to just under
+ * the rim at the outer one, because a tapered wall falls away below the rim.
+ * On a short bin the foot stops above the body's underside, where the socket
+ * begins.
  */
 function rimTrackSection(
   xEnd: number,
@@ -143,24 +147,24 @@ function rimTrackSection(
   slide: Pick<SlideConfig, 'railProtrusionMm' | 'railThicknessMm'>,
   shelfTop: number
 ): SlideRailSection {
-  const guideTop = shelfTop + slide.railThicknessMm;
-  const shelf = shelfSection(
-    -xEnd,
-    xEnd,
-    wallY.inner,
-    inward,
-    slide.railProtrusionMm,
-    shelfTop,
-    slide.railThicknessMm,
-    RAIL_FUSION_MARGIN_MM
-  );
+  const { railProtrusionMm: reach, railThicknessMm: thickness } = slide;
+  const tipY = wallY.inner + inward * reach;
+  const tipBottom = shelfTop - thickness;
+  const fullDrop = reach + RAIL_FUSION_MARGIN_MM;
+  const foot = Math.max(RAIL_FUSION_MARGIN_MM, tipBottom - fullDrop);
+  const footY = tipY - (inward * reach * (tipBottom - foot)) / fullDrop;
   return {
-    ...shelf,
+    xMin: -xEnd,
+    xMax: xEnd,
     section: [
-      [wallY.outer, guideTop],
-      [wallY.inner, guideTop],
-      ...shelf.section,
-      [wallY.outer, sectionBounds(shelf).zMin],
+      [wallY.outer, shelfTop + thickness],
+      [wallY.inner, shelfTop + thickness],
+      [wallY.inner, shelfTop],
+      [tipY, shelfTop],
+      [tipY, tipBottom],
+      [footY, foot],
+      ...(foot > tipBottom - fullDrop ? ([[wallY.inner, foot]] as const) : []),
+      [wallY.outer, tipBottom - RAIL_FUSION_MARGIN_MM],
     ],
   };
 }

@@ -86,6 +86,16 @@ function stlBox(data: ArrayBuffer): BoundingBox {
   return boundingBox(stlVertices(data));
 }
 
+/** The box around the vertices at the heights that `keep` picks. */
+function stlBand(data: ArrayBuffer, keep: (z: number) => boolean): BoundingBox {
+  const all = stlVertices(data);
+  const kept: number[] = [];
+  for (let i = 0; i < all.length; i += 3) {
+    if (keep(all[i + 2])) kept.push(all[i], all[i + 1], all[i + 2]);
+  }
+  return boundingBox(Float32Array.from(kept));
+}
+
 async function withStep<T>(data: ArrayBuffer, read: (shape: Shape3D) => T): Promise<T> {
   const result = await importSTEP(new Blob([data]));
   if (!isBrepOk(result)) throw new Error('STEP re-import failed');
@@ -150,6 +160,12 @@ const pullTabRim = (wall: 'front' | 'back'): BinParams => ({
     thickness: 4,
   },
 });
+const shortSpacerRim: BinParams = {
+  ...lipless,
+  height: 1,
+  base: { ...lipless.base, spacer: true },
+  slide: { ...lipless.slide, railProtrusionMm: 2 },
+};
 const shortFlatRim: BinParams = {
   ...lipless,
   height: 2,
@@ -182,20 +198,26 @@ describe('combined export: slide tray as the only extra part', () => {
       const params = pullTabRim(wall);
       const { data } = await exportBin(params, 'stl');
       const above = trayOf(params).restZ + socketHeightMm(params.base.lowProfile) + 1;
-      const vertices = stlVertices(data);
-      const guides = boundingBox(
-        Float32Array.from(
-          Array.from({ length: vertices.length / 3 }, (_, i) => vertices.slice(i * 3, i * 3 + 3))
-            .filter((v) => v[2] > above)
-            .flatMap((v) => [...v])
-        )
-      );
+      const guides = stlBand(data, (z) => z > above);
       const outer = (params.depth * 42 - 0.5) / 2;
       expect(guides.minY).toBeCloseTo(-outer, 1);
       expect(guides.maxY).toBeCloseTo(outer, 1);
     },
     180000
   );
+
+  it('leaves the feet of a short spacer as they are without a track', async () => {
+    const footDepth = async (params: BinParams): Promise<number> => {
+      const { data } = await exportBin(params, 'stl');
+      const feet = stlBand(data, (z) => z < socketHeightMm(false) - 0.1);
+      return feet.maxY - feet.minY;
+    };
+    const withoutTrack = {
+      ...shortSpacerRim,
+      slide: { ...shortSpacerRim.slide, enabled: false },
+    };
+    expect(await footDepth(shortSpacerRim)).toBeCloseTo(await footDepth(withoutTrack), 2);
+  }, 180000);
 
   it('keeps a wide rim track above the underside of a short flat bin', async () => {
     const { data } = await exportBin(shortFlatRim, 'stl');
