@@ -4,9 +4,10 @@ import { useCloudShare } from '@/features/cloud-share/hooks/useCloudShare';
 import { useLibraryStore } from '@/core/store/library';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store/interaction';
-import { createDefaultLayout } from '@/core/constants';
+import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import * as shareApi from '@/core/api/share';
 import * as storage from '@/core/storage';
+import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import {
@@ -78,6 +79,8 @@ describe('useCloudShare', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // An answer that one test queues and does not use would go to the next.
+    vi.mocked(shareApi.createShare).mockReset();
 
     Object.defineProperty(navigator, 'onLine', {
       value: true,
@@ -100,6 +103,10 @@ describe('useCloudShare', () => {
     useInteractionStore.setState({
       announceToScreenReader: mockAnnounce,
     });
+
+    const { setCloudShare, clearCloudShare } = useLibraryStore.getState();
+    setCloudShareSpy.mockImplementation(setCloudShare);
+    clearCloudShareSpy.mockImplementation(clearCloudShare);
   });
 
   afterEach(() => {
@@ -705,6 +712,187 @@ describe('useCloudShare', () => {
     });
   });
 
+  describe('reopening the panel while the server answers', () => {
+    const saved = { id: 's1', deleteToken: 'tok', permission: 'view' as const, sharedAt: 1 };
+    const held = () => useLibraryStore.getState().library.entries[0].cloudShare;
+
+    async function inTwoPanels(
+      first: (hook: ReturnType<typeof useCloudShare>) => Promise<boolean>,
+      second: (hook: ReturnType<typeof useCloudShare>) => Promise<boolean>,
+      answerFirst: () => void
+    ): Promise<ReturnType<typeof useCloudShare>> {
+      const closed = renderHook(() => useCloudShare());
+      let firstDone: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        firstDone = first(closed.result.current);
+      });
+      closed.unmount();
+
+      const reopened = renderHook(() => useCloudShare());
+      let secondDone: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        secondDone = second(reopened.result.current);
+      });
+      await act(async () => {
+        // Lets the second request go first, if nothing holds it back.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        answerFirst();
+        await Promise.all([firstDone, secondDone]);
+      });
+      return reopened.result.current;
+    }
+
+    function sharesTwice(): PromiseWithResolvers<Awaited<ReturnType<typeof shareApi.createShare>>> {
+      const first = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.createShare>>>();
+      vi.mocked(shareApi.createShare)
+        .mockReturnValueOnce(first.promise)
+        .mockResolvedValueOnce(
+          ok({ id: 's2', url: 'https://example.com', deleteToken: 'tok2', permission: 'view' })
+        );
+      return first;
+    }
+    const firstShare = ok({
+      id: 's1',
+      url: 'https://example.com',
+      deleteToken: 'tok',
+      permission: 'view' as const,
+    });
+
+    it('shares once', async () => {
+      const server = sharesTwice();
+
+      const state = await inTwoPanels(
+        (hook) => hook.share('view'),
+        (hook) => hook.share('view'),
+        () => server.resolve(firstShare)
+      );
+
+      expect(shareApi.createShare).toHaveBeenCalledTimes(1);
+      expect(held()).toMatchObject({ id: 's1', deleteToken: 'tok' });
+      expect(state).toMatchObject({ status: 'success', result: { id: 's1' } });
+      expect(storage.copyToClipboard).toHaveBeenLastCalledWith(expect.stringMatching(/\/l\/s1\//));
+    });
+
+    it('gives the one share the permission that was asked for last', async () => {
+      const server = sharesTwice();
+      vi.mocked(shareApi.updatePermission).mockResolvedValue(
+        ok({ id: 's1', url: 'https://example.com', permission: 'edit' })
+      );
+
+      await inTwoPanels(
+        (hook) => hook.share('view'),
+        (hook) => hook.share('edit'),
+        () => server.resolve(firstShare)
+      );
+
+      expect(shareApi.createShare).toHaveBeenCalledTimes(1);
+      expect(shareApi.updatePermission).toHaveBeenCalledWith('s1', 'tok', 'edit');
+      expect(held()).toMatchObject({ id: 's1', deleteToken: 'tok', permission: 'edit' });
+    });
+
+    it('does not bring back a share that was deleted after a permission change', async () => {
+      useLibraryStore.setState({ library: createTestLibrary(saved) });
+      const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.updatePermission>>>();
+      vi.mocked(shareApi.updatePermission).mockReturnValue(server.promise);
+      vi.mocked(shareApi.deleteShare).mockResolvedValue(ok({ success: true, message: '' }));
+
+      await inTwoPanels(
+        (hook) => hook.updatePermission('edit'),
+        (hook) => hook.remove(),
+        () => server.resolve(ok({ id: 's1', url: 'https://example.com', permission: 'edit' }))
+      );
+
+      expect(shareApi.deleteShare).toHaveBeenCalledWith('s1', 'tok');
+      expect(held()).toBeUndefined();
+    });
+
+    it('still runs the next request when the one before it throws', async () => {
+      vi.mocked(shareApi.createShare)
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce(firstShare);
+      const { result } = renderHook(() => useCloudShare());
+
+      await act(async () => {
+        await expect(result.current.share('view')).rejects.toThrow('boom');
+        await result.current.share('view');
+      });
+
+      expect(held()).toMatchObject({ id: 's1' });
+    });
+  });
+
+  // The header button keeps one hook while the open layout changes.
+  describe('switching to another layout', () => {
+    const B = layoutId('layout-b');
+    const shareB = { id: 'sB', deleteToken: 'tokB', permission: 'view' as const, sharedAt: 1 };
+    const answer = ok({
+      id: 'sA',
+      url: 'https://example.com/l/sA',
+      deleteToken: 'tokA',
+      permission: 'view' as const,
+    });
+
+    beforeEach(() => {
+      const library = createTestLibrary();
+      useLibraryStore.setState({
+        library: {
+          ...library,
+          entries: [...library.entries, { ...library.entries[0], id: B, cloudShare: shareB }],
+        },
+      });
+    });
+
+    function openB(): void {
+      useLibraryStore.setState((state) => ({
+        library: { ...state.library, activeLayoutId: B },
+      }));
+      useLayoutStore.setState({
+        layout: { ...createDefaultLayout(), name: 'Layout B' },
+        activeLayoutId: B,
+      });
+    }
+
+    it('leaves the result of the last share behind', async () => {
+      vi.mocked(shareApi.createShare).mockResolvedValue(answer);
+      const { result } = renderHook(() => useCloudShare());
+      await act(async () => {
+        await result.current.share('view');
+      });
+
+      act(openB);
+      expect(result.current).toMatchObject({ status: 'idle', result: null });
+
+      await act(async () => {
+        await result.current.copyUrl();
+      });
+      expect(storage.copyToClipboard).toHaveBeenLastCalledWith(
+        expect.stringMatching(/\/l\/sB\/layout-b$/)
+      );
+    });
+
+    it('does not count the new layout as the shared one when the upload ends', async () => {
+      const trackSnapshot = vi.spyOn(mlTracking, 'trackSnapshot');
+      const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.createShare>>>();
+      vi.mocked(shareApi.createShare).mockReturnValue(server.promise);
+      const { result } = renderHook(() => useCloudShare());
+
+      let done: Promise<boolean> = Promise.resolve(false);
+      await act(async () => {
+        done = result.current.share('view');
+        await vi.waitFor(() => expect(shareApi.createShare).toHaveBeenCalled());
+      });
+      act(openB);
+      await act(async () => {
+        server.resolve(answer);
+        await done;
+      });
+
+      expect(trackSnapshot).not.toHaveBeenCalled();
+      expect(result.current).toMatchObject({ status: 'idle', result: null });
+      expect(useLibraryStore.getState().library.entries[0].cloudShare?.id).toBe('sA');
+    });
+  });
+
   // The phone's layout list shares any saved layout, not only the open one.
   describe('sharing a layout that is not open', () => {
     const OTHER_ID = layoutId('other-layout-id');
@@ -749,6 +937,27 @@ describe('useCloudShare', () => {
       expect(storage.copyToClipboard).toHaveBeenLastCalledWith(
         expect.stringMatching(/\/l\/new\/garage-drawer$/)
       );
+    });
+
+    it('uploads the stored layout while a preview covers it', async () => {
+      await storage.saveLayoutAsync(OTHER_ID, other);
+      useLibraryStore.setState((state) => ({
+        library: { ...state.library, activeLayoutId: OTHER_ID },
+      }));
+      useLayoutStore.setState({
+        layout: { ...createDefaultLayout(), name: 'Preview' },
+        activeLayoutId: SHARED_PREVIEW_ID,
+      });
+      vi.mocked(shareApi.createShare).mockResolvedValue(
+        ok({ id: 'new', url: 'https://example.com/l/new', deleteToken: 'tok', permission: 'view' })
+      );
+      const { result } = renderHook(() => useCloudShare(OTHER_ID));
+
+      await act(async () => {
+        await result.current.share('view');
+      });
+
+      expect(vi.mocked(shareApi.createShare).mock.calls[0][1].name).toBe('Garage drawer');
     });
 
     it('uploads nothing and says why when the layout cannot be read', async () => {

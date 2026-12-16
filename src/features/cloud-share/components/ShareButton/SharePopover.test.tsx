@@ -160,6 +160,9 @@ describe('SharePopover click outside', () => {
 
   beforeEach(() => {
     resetAllStores();
+    useLayoutStore.setState({
+      activeLayoutId: useLibraryStore.getState().library.activeLayoutId,
+    });
     vi.mocked(createShare).mockReset();
     document.body.addEventListener('click', commitBeforeDocumentListener);
   });

@@ -23,6 +23,7 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { slugify } from '@/shared/utils/slug';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
+import { queueShareRequest } from '@/features/cloud-share/utils/shareRequests';
 import type { TFunction } from '@/i18n';
 
 export type CloudShareStatus = 'idle' | 'sharing' | 'updating' | 'deleting' | 'success' | 'error';
@@ -40,10 +41,15 @@ interface CloudShareError {
   retryAfter?: number;
 }
 
-interface CloudShareState {
+interface ShareRequestState {
   status: CloudShareStatus;
   result: CloudShareResult | null;
   error: CloudShareError | null;
+}
+
+const IDLE: ShareRequestState = { status: 'idle', result: null, error: null };
+
+interface CloudShareState extends ShareRequestState {
   existingShare: CloudShareInfo | null;
   hasActiveShare: boolean;
 }
@@ -78,15 +84,18 @@ function shareErrorMessage(err: ApiError | StorageError, t: TFunction): string {
   return getUserMessage(err);
 }
 
+/** The share as it is now. A request before this one may have changed it since the last render. */
+function currentShare(id: LayoutId): CloudShareInfo | null {
+  return useLibraryStore.getState().library.entries.find((e) => e.id === id)?.cloudShare ?? null;
+}
+
 /**
  * Hook for managing cloud share operations for a specific layout.
  * @param layoutId - Optional layout ID (defaults to active layout)
  */
 export function useCloudShare(layoutId?: string): CloudShareState & CloudShareActions {
   const t = useTranslation();
-  const [status, setStatus] = useState<CloudShareStatus>('idle');
-  const [result, setResult] = useState<CloudShareResult | null>(null);
-  const [error, setError] = useState<CloudShareError | null>(null);
+  const [request, setRequest] = useState<(ShareRequestState & { layoutId: LayoutId }) | null>(null);
 
   // Track mount state to prevent state updates after unmount
   const mountedRef = useRef(true);
@@ -107,36 +116,61 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
 
   const { setCloudShare, clearCloudShare } = useMutations();
 
-  const openLayoutName = useLayoutStore((state) => state.layout.name);
+  const { openLayoutId, openLayoutName } = useLayoutStore(
+    useShallow((state) => ({
+      openLayoutId: state.activeLayoutId,
+      openLayoutName: state.layout.name,
+    }))
+  );
   const announceToScreenReader = useInteractionStore((state) => state.announceToScreenReader);
 
   const targetLayoutId: LayoutId = layoutId ? toLayoutId(layoutId) : activeLayoutId;
-  const isTargetOpen = targetLayoutId === activeLayoutId;
+  // The header button keeps one hook while the open layout changes.
+  const { status, result, error } = request?.layoutId === targetLayoutId ? request : IDLE;
 
   const targetEntry = useMemo(
     () => entries.find((e) => e.id === targetLayoutId),
     [entries, targetLayoutId]
   );
   const existingShare = targetEntry?.cloudShare ?? null;
-  const targetName = isTargetOpen ? openLayoutName : (targetEntry?.name ?? '');
+  const targetName = openLayoutId === targetLayoutId ? openLayoutName : (targetEntry?.name ?? '');
 
   // Shares are now permanent, so active share is simply whether one exists
   const hasActiveShare = !!existingShare;
 
+  const start = useCallback(
+    (status: 'sharing' | 'updating' | 'deleting') => {
+      setRequest({ ...IDLE, layoutId: targetLayoutId, status });
+    },
+    [targetLayoutId]
+  );
+
+  const finish = useCallback(
+    (state: Partial<ShareRequestState>) => {
+      setRequest((current) =>
+        current === null || current.layoutId === targetLayoutId
+          ? { ...IDLE, ...state, layoutId: targetLayoutId }
+          : current
+      );
+    },
+    [targetLayoutId]
+  );
+
   const handleSuccess = useCallback(
     (response: ShareResponse) => {
-      setResult({
-        id: response.id,
-        url: response.url,
-        deleteToken: response.deleteToken,
-        permission: response.permission,
+      finish({
+        status: 'success',
+        result: {
+          id: response.id,
+          url: response.url,
+          deleteToken: response.deleteToken,
+          permission: response.permission,
+        },
       });
-
-      setStatus('success');
       announceToScreenReader(t('cloudShare.announce.sharedSuccess'));
 
       // Both describe the open layout.
-      if (isTargetOpen) {
+      if (useLayoutStore.getState().activeLayoutId === targetLayoutId) {
         mlTracking.trackSnapshot('share');
         mlTracking.trackQuality('shared');
       }
@@ -144,18 +178,17 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       // Auto-copy URL
       void copyToClipboard(response.url);
     },
-    [isTargetOpen, announceToScreenReader, t]
+    [targetLayoutId, finish, announceToScreenReader, t]
   );
 
   // The popover and the mobile panel render the error outside any live region,
   // so every error must go through here to reach a screen reader.
   const showError = useCallback(
     (message: string, code: string, retryAfter?: number) => {
-      setError({ message, code, retryAfter });
-      setStatus('error');
+      finish({ status: 'error', error: { message, code, retryAfter } });
       announceToScreenReader(t('cloudShare.announce.shareFailed', { message }));
     },
-    [announceToScreenReader, t]
+    [finish, announceToScreenReader, t]
   );
 
   const handleError = useCallback(
@@ -167,6 +200,67 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     [showError, t]
   );
 
+  const shareUrl = useCallback(
+    (shareId: string) => `${window.location.origin}/l/${shareId}/${slugify(targetName)}`,
+    [targetName]
+  );
+
+  const changePermission = useCallback(
+    async (held: CloudShareInfo, permission: SharePermission): Promise<boolean> => {
+      const result = await updateSharePermission(held.id, held.deleteToken, permission);
+      const isLost =
+        !isOk(result) && ['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code);
+
+      if (isOk(result)) {
+        setCloudShare(targetLayoutId, {
+          ...held,
+          permission: result.value.permission,
+          lastUpdatedAt: Date.now(),
+        });
+      } else if (isLost) {
+        clearCloudShare(targetLayoutId);
+      }
+      if (!mountedRef.current) return false;
+
+      if (isOk(result)) {
+        finish({
+          status: 'success',
+          result: {
+            id: result.value.id,
+            url: result.value.url,
+            deleteToken: held.deleteToken,
+            permission: result.value.permission,
+          },
+        });
+        announceToScreenReader(
+          permission === 'edit'
+            ? t('cloudShare.announce.shareUpdatedEdit')
+            : t('cloudShare.announce.shareUpdatedView')
+        );
+        return true;
+      }
+
+      if (result.error.code === 'API_NOT_FOUND') {
+        showError(t('cloudShare.error.shareWasDeleted'), result.error.code);
+      } else if (result.error.code === 'API_UNAUTHORIZED') {
+        showError(t('cloudShare.error.unableToUpdate'), result.error.code);
+      } else {
+        handleError(result.error);
+      }
+      return false;
+    },
+    [
+      targetLayoutId,
+      setCloudShare,
+      clearCloudShare,
+      finish,
+      handleError,
+      showError,
+      announceToScreenReader,
+      t,
+    ]
+  );
+
   const share = useCallback(
     async (permission: SharePermission = 'view'): Promise<boolean> => {
       if (!navigator.onLine) {
@@ -174,43 +268,55 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         return false;
       }
 
-      setStatus('sharing');
-      setError(null);
+      start('sharing');
 
-      // The store holds only the open layout.
-      const source = isTargetOpen
-        ? ok(useLayoutStore.getState().layout)
-        : await loadLayoutResult(targetLayoutId);
-      const result: Result<ShareResponse, ApiError | StorageError> = isOk(source)
-        ? await createShare(targetLayoutId, source.value, permission, authorName)
-        : source;
+      return queueShareRequest(targetLayoutId, async () => {
+        // A panel that closed during its upload made the share already.
+        const held = currentShare(targetLayoutId);
+        if (held && held.permission !== permission) return changePermission(held, permission);
+        if (held) {
+          if (mountedRef.current) handleSuccess({ ...held, url: shareUrl(held.id) });
+          return mountedRef.current;
+        }
 
-      // Before the mounted check: the delete token exists nowhere else, so a
-      // panel closed during the upload would leave a share nobody can remove.
-      if (isOk(result)) {
-        setCloudShare(targetLayoutId, {
-          id: result.value.id,
-          deleteToken: result.value.deleteToken,
-          sharedAt: Date.now(),
-          permission: result.value.permission,
-        });
-      }
-      if (!mountedRef.current) return false;
+        // The store holds only the open layout.
+        const open = useLayoutStore.getState();
+        const source =
+          open.activeLayoutId === targetLayoutId
+            ? ok(open.layout)
+            : await loadLayoutResult(targetLayoutId);
+        const result: Result<ShareResponse, ApiError | StorageError> = isOk(source)
+          ? await createShare(targetLayoutId, source.value, permission, authorName)
+          : source;
 
-      if (isOk(result)) {
+        // Before the mounted check: the delete token exists nowhere else, so a
+        // panel closed during the upload would leave a share nobody can remove.
+        if (isOk(result)) {
+          setCloudShare(targetLayoutId, {
+            id: result.value.id,
+            deleteToken: result.value.deleteToken,
+            sharedAt: Date.now(),
+            permission: result.value.permission,
+          });
+        }
+        if (!mountedRef.current) return false;
+
+        if (!isOk(result)) {
+          handleError(result.error);
+          return false;
+        }
         handleSuccess(result.value);
         trackEvent('ui.featureUsed', { feature: 'cloud_share' });
         return true;
-      } else {
-        handleError(result.error);
-        return false;
-      }
+      });
     },
     [
       targetLayoutId,
-      isTargetOpen,
       authorName,
       setCloudShare,
+      changePermission,
+      shareUrl,
+      start,
       handleSuccess,
       handleError,
       showError,
@@ -230,65 +336,16 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         return false;
       }
 
-      setStatus('updating');
-      setError(null);
+      start('updating');
 
-      const result = await updateSharePermission(
-        existingShare.id,
-        existingShare.deleteToken,
-        permission
-      );
-      const isLost =
-        !isOk(result) && ['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code);
-
-      if (isOk(result)) {
-        setCloudShare(targetLayoutId, {
-          ...existingShare,
-          permission: result.value.permission,
-          lastUpdatedAt: Date.now(),
-        });
-      } else if (isLost) {
-        clearCloudShare(targetLayoutId);
-      }
-      if (!mountedRef.current) return false;
-
-      if (isOk(result)) {
-        setResult({
-          id: result.value.id,
-          url: result.value.url,
-          deleteToken: existingShare.deleteToken,
-          permission: result.value.permission,
-        });
-
-        setStatus('success');
-        announceToScreenReader(
-          permission === 'edit'
-            ? t('cloudShare.announce.shareUpdatedEdit')
-            : t('cloudShare.announce.shareUpdatedView')
-        );
-        return true;
-      } else {
-        // Handle specific errors
-        if (result.error.code === 'API_NOT_FOUND') {
-          showError(t('cloudShare.error.shareWasDeleted'), result.error.code);
-        } else if (result.error.code === 'API_UNAUTHORIZED') {
-          showError(t('cloudShare.error.unableToUpdate'), result.error.code);
-        } else {
-          handleError(result.error);
-        }
+      return queueShareRequest(targetLayoutId, async () => {
+        const held = currentShare(targetLayoutId);
+        if (held) return changePermission(held, permission);
+        if (mountedRef.current) showError(t('cloudShare.error.noExistingShare'), 'NOT_FOUND');
         return false;
-      }
+      });
     },
-    [
-      existingShare,
-      targetLayoutId,
-      setCloudShare,
-      clearCloudShare,
-      handleError,
-      showError,
-      announceToScreenReader,
-      t,
-    ]
+    [existingShare, targetLayoutId, changePermission, start, showError, t]
   );
 
   const remove = useCallback(async (): Promise<boolean> => {
@@ -301,26 +358,32 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       return false;
     }
 
-    setStatus('deleting');
-    setError(null);
+    start('deleting');
 
-    const result = await deleteShare(existingShare.id, existingShare.deleteToken);
-    const isGone = isOk(result) || result.error.code === 'API_NOT_FOUND';
-    if (isGone) clearCloudShare(targetLayoutId);
-    if (!mountedRef.current) return false;
+    return queueShareRequest(targetLayoutId, async () => {
+      const held = currentShare(targetLayoutId);
+      const result = held ? await deleteShare(held.id, held.deleteToken) : null;
+      const failure =
+        result !== null && !isOk(result) && result.error.code !== 'API_NOT_FOUND'
+          ? result.error
+          : null;
+      if (held && !failure) clearCloudShare(targetLayoutId);
+      if (!mountedRef.current) return false;
 
-    if (!isOk(result) && !isGone) {
-      handleError(result.error);
-      return false;
-    }
-    setStatus('idle');
-    setResult(null);
-    if (isOk(result)) announceToScreenReader(t('cloudShare.announce.deleted'));
-    return true;
+      if (failure) {
+        handleError(failure);
+        return false;
+      }
+      finish(IDLE);
+      if (result !== null && isOk(result)) announceToScreenReader(t('cloudShare.announce.deleted'));
+      return true;
+    });
   }, [
     existingShare,
     targetLayoutId,
     clearCloudShare,
+    start,
+    finish,
     handleError,
     showError,
     announceToScreenReader,
@@ -328,22 +391,18 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   ]);
 
   const copyUrl = useCallback(async (): Promise<boolean> => {
-    // Construct URL using unified /l/{shareId}/{slug} format
     const shareId = result?.id || existingShare?.id;
     if (!shareId) return false;
 
-    const url = `${window.location.origin}/l/${shareId}/${slugify(targetName)}`;
-    const success = await copyToClipboard(url);
+    const success = await copyToClipboard(shareUrl(shareId));
     if (success) {
       announceToScreenReader(t('cloudShare.announce.linkCopied'));
     }
     return success;
-  }, [result, existingShare, targetName, announceToScreenReader, t]);
+  }, [result, existingShare, shareUrl, announceToScreenReader, t]);
 
   const reset = useCallback(() => {
-    setStatus('idle');
-    setResult(null);
-    setError(null);
+    setRequest(null);
   }, []);
 
   return {

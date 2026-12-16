@@ -33,6 +33,7 @@ graph TB
 - `hooks/useOwnedShareSync.ts` — auto-sync owned shares (5s debounce)
 - `hooks/useCloudShareAutoSync.ts` — auto-sync in collab mode (1s debounce)
 - `utils/cloudShare.ts` — fingerprinting and date formatting utilities
+- `utils/shareRequests.ts` — runs the share, permission and delete requests of one layout in turn
 
 ## Permission Model
 
