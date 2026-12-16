@@ -1,0 +1,21 @@
+/** No three import: the thumbnail regenerator reads this before three loads. */
+
+export type CameraPreset = 'front' | 'side' | 'top' | 'isometric';
+
+/** The direction from the target to the eye, not normalized. */
+export const CAMERA_PRESETS: Readonly<Record<CameraPreset, readonly [number, number, number]>> = {
+  front: [0, -1, 0.3],
+  side: [1, 0, 0.3],
+  // A hair off vertical, so that "up" stays defined.
+  top: [0, -0.01, 1],
+  isometric: [0.6, -0.6, 0.5],
+};
+
+/** How much of the viewport a framed object fills. */
+export const FRAME_FILL = 0.65;
+
+/** The perspective distance at which a sphere of `radius` fills the frame. */
+export function sphereFramingDistance(radius: number, fovDegrees: number): number {
+  const halfFovRad = (fovDegrees / 2) * (Math.PI / 180);
+  return radius / Math.sin(halfFovRad) / FRAME_FILL;
+}

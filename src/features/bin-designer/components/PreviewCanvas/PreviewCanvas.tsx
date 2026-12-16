@@ -3,19 +3,18 @@
  * Renders the generated mesh with enhanced lighting, gradient background,
  * smooth camera transitions, auto-framing, dimension lines, and a footprint grid.
  *
- * Camera math, the auto-framing controller, the preset-transition hook, and
- * the SceneLighting component live in `previewCanvasCamera.tsx`. The
+ * Camera math, the auto-framing controller and the preset-transition hook
+ * live in `previewCanvasCamera.tsx`. The
  * overlay components (TouchHint, GeneratingIndicator) live in
  * `previewCanvasOverlays.tsx`.
  */
 
 import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
 import { useShallow } from 'zustand/react/shallow';
-import { PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
   useDisplayedDesigner,
@@ -66,16 +65,12 @@ import {
 } from '../preview';
 import { GradientBackground } from '../preview/GradientBackground';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
+import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { useDesignerKeyboard } from '../../hooks/useDesignerKeyboard';
 import { useDoubleTapReset } from '../../hooks/useDoubleTapReset';
 import { useSplitPreview } from '../../hooks/useSplitPreview';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import {
-  setPreviewCanvas,
-  setPreviewContext,
-  setPreviewViewCamera,
-  clearPreviewCanvas,
-} from '../../utils/thumbnail';
+import { setPreviewCanvas, clearPreviewCanvas } from '../../utils/thumbnail';
 import { describeBin, getStatusAnnouncement } from '../../utils/a11y';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { stackJunctionMm, stackPitchMm } from '@/shared/utils/heightUnits';
@@ -89,12 +84,12 @@ import { useToastStore } from '@/core/store/toast';
 import {
   CameraController,
   usePresetTransition,
-  SceneLighting,
   framingDistance,
   framingCenter,
   CAMERA_FOV,
 } from './previewCanvasCamera';
 import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
+import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
 import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -117,31 +112,6 @@ import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewCo
 
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
 const DEFAULT_COLOR = '#d4d8dc';
-
-/**
- * Canvas `onCreated` fires against R3F's transient default camera, which
- * CameraRig immediately replaces via `makeDefault`. Capturing the camera
- * there leaves the thumbnail pipeline holding a dangling reference, so we
- * resync via `useThree().camera` (which also re-fires on projection swap).
- *
- * Only republish when the active camera is perspective: the thumbnail
- * pipeline reads `camera.fov` for its preset-framing math, which is
- * `undefined` on `OrthographicCamera` and would silently yield NaN-positioned
- * captures (blank PNGs). Drei's `<PerspectiveCamera>` stays mounted across
- * projection toggles, so the last-published reference remains valid while
- * the user is in ortho mode. A capture of the current view draws with the
- * active camera, which `setPreviewViewCamera` keeps.
- */
-function PreviewContextSync() {
-  const { gl, scene, camera } = useThree();
-  useEffect(() => {
-    setPreviewViewCamera(camera);
-    if (camera instanceof PerspectiveCamera) {
-      setPreviewContext(gl, scene, camera);
-    }
-  }, [gl, scene, camera]);
-  return null;
-}
 
 interface PreviewCanvasProps {
   /**

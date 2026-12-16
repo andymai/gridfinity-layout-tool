@@ -1,4 +1,5 @@
-import { SEAT_DEPTH, easeOutCubic } from './supportersSceneGeometry';
+import { easeOutCubic } from '@/shared/utils/easing';
+import { SEAT_DEPTH } from './supportersSceneGeometry';
 
 /** Seconds on the finale before the scene starts; the reward for staying. */
 export const POST_CREDITS_DELAY = 10;

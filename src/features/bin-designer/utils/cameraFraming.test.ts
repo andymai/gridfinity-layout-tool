@@ -3,9 +3,9 @@ import {
   ISOMETRIC_DIRECTION,
   FRONT_DIRECTION,
   SIDE_DIRECTION,
-  FRAME_FILL,
   calculateIdealDistance,
 } from '@/features/bin-designer/utils/cameraFraming';
+import { FRAME_FILL } from '@/shared/utils/cameraPresets';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 
 describe('cameraFraming', () => {

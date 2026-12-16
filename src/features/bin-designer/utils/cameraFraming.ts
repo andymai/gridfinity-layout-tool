@@ -6,6 +6,8 @@
  */
 
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { CAMERA_PRESETS, sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 /**
  * Normalized camera direction as a plain {x,y,z}. Kept three-free (not a
@@ -15,22 +17,15 @@ import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
  */
 export type CameraDirection = Readonly<{ x: number; y: number; z: number }>;
 
-function normalizeDirection(x: number, y: number, z: number): CameraDirection {
+function directionOf(preset: CameraPreset): CameraDirection {
+  const [x, y, z] = CAMERA_PRESETS[preset];
   const len = Math.hypot(x, y, z);
   return { x: x / len, y: y / len, z: z / len };
 }
 
-/** Standard isometric camera direction (matches PreviewCanvas.CAMERA_PRESETS.isometric). */
-export const ISOMETRIC_DIRECTION: CameraDirection = normalizeDirection(0.6, -0.6, 0.5);
-
-/** Matches PreviewCanvas.CAMERA_PRESETS.front. */
-export const FRONT_DIRECTION: CameraDirection = normalizeDirection(0, -1, 0.3);
-
-/** Matches PreviewCanvas.CAMERA_PRESETS.side. */
-export const SIDE_DIRECTION: CameraDirection = normalizeDirection(1, 0, 0.3);
-
-/** How much of the viewport the bin should fill (matches PreviewCanvas.FRAME_FILL) */
-export const FRAME_FILL = 0.65;
+export const ISOMETRIC_DIRECTION = directionOf('isometric');
+export const FRONT_DIRECTION = directionOf('front');
+export const SIDE_DIRECTION = directionOf('side');
 
 /**
  * Calculate ideal camera distance to frame a bin at a given FOV.
@@ -52,11 +47,5 @@ export function calculateIdealDistance(
   const outerD = depth * gridUnitMmY;
   const totalH = height * heightUnitMm;
 
-  const halfW = outerW / 2;
-  const halfD = outerD / 2;
-  const halfH = totalH / 2;
-  const boundingRadius = Math.sqrt(halfW * halfW + halfD * halfD + halfH * halfH);
-
-  const halfFovRad = (fov / 2) * (Math.PI / 180);
-  return (boundingRadius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
+  return sphereFramingDistance(Math.hypot(outerW, outerD, totalH) / 2, fov);
 }
