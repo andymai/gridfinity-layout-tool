@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
-import { DIVIDER_OFFSET_MAX_MM, getEligibleDividers } from './compartments';
+import { getEligibleDividers } from './compartments';
 import { compartmentCavityExact } from './compartmentDimensions';
 import { getDividerGeometry, getInteriorDims } from './dividerAngle';
 import {
@@ -137,7 +138,12 @@ describe('planCompartmentResize', () => {
   });
 
   it('keeps the wall offsets inside the limit that share validation enforces', () => {
-    const wide: BinParams = { ...DEFAULT_BIN_PARAMS, width: 16, depth: 1 };
+    const wide: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: DESIGNER_CONSTRAINTS.MAX_DIMENSION,
+      depth: 1,
+      gridUnitMm: CONSTRAINTS.GRID_UNIT_MM_MAX,
+    };
     const dims = getInteriorDims(wide);
     const pair = grid(2, 1, [0, 1]);
     const walls = getEligibleDividers(pair).map((d) => ({
@@ -148,8 +154,12 @@ describe('planCompartmentResize', () => {
     if (!p) throw new Error('expected a resize plan');
     for (const target of [0, 23, 10_000]) {
       for (const o of resizedDividerOverrides(pair, p, target)) {
-        expect(Math.abs(o.offsetStart)).toBeLessThanOrEqual(DIVIDER_OFFSET_MAX_MM);
-        expect(Math.abs(o.offsetEnd)).toBeLessThanOrEqual(DIVIDER_OFFSET_MAX_MM);
+        expect(Math.abs(o.offsetStart)).toBeLessThanOrEqual(
+          DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM
+        );
+        expect(Math.abs(o.offsetEnd)).toBeLessThanOrEqual(
+          DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM
+        );
       }
     }
   });

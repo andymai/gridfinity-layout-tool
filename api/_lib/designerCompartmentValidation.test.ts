@@ -561,22 +561,24 @@ describe('validateCompartments', () => {
       ).toBe('compartments.dividerOverrides[0] compartments are not adjacent');
     });
 
-    it('rejects offsetStart out of -200..200 range', () => {
+    it('rejects offsetStart past the widest bin', () => {
       expect(
         validateCompartments({
           ...adjacentCells(),
-          dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 9999, offsetEnd: 0 }],
+          dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 3001, offsetEnd: 0 }],
         })
-      ).toBe('compartments.dividerOverrides[0].offsetStart must be -200..200');
+      ).toBe('compartments.dividerOverrides[0].offsetStart must be -3000..3000');
     });
 
-    it('rejects offsetEnd out of range', () => {
+    it('rejects offsetEnd past the widest bin', () => {
       expect(
         validateCompartments({
           ...adjacentCells(),
-          dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: -999 }],
+          dividerOverrides: [
+            { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: -3001 },
+          ],
         })
-      ).toBe('compartments.dividerOverrides[0].offsetEnd must be -200..200');
+      ).toBe('compartments.dividerOverrides[0].offsetEnd must be -3000..3000');
     });
 
     it('rejects duplicate compartment pair in dividerOverrides', () => {

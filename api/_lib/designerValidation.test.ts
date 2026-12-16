@@ -3148,7 +3148,7 @@ describe('cutoutConfig validation (#3697)', () => {
   it('rejects an offset outside the payload bound', () => {
     expect(validateDesignerShare(withConfig({ topOffset: -1 }), 1000).valid).toBe(false);
     expect(
-      validateDesignerShare(withConfig({ topOffset: CONSTRAINTS.MAX_TOP_OFFSET_MM + 1 }), 1000)
+      validateDesignerShare(withConfig({ topOffset: CONSTRAINTS.MAX_WALL_HEIGHT_MM + 1 }), 1000)
         .valid
     ).toBe(false);
   });
