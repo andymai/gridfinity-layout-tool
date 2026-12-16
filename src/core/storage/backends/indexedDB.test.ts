@@ -11,7 +11,6 @@ import {
   closeDatabase,
   saveMlData,
   loadMlData,
-  deleteMlData,
   saveSharedWithMeEntries,
   loadSharedWithMeEntries,
   clearSharedWithMeEntries,
@@ -524,18 +523,6 @@ describe('indexedDB backend', () => {
 
       const loaded = await loadMlData<{ v: number }>('key');
       expect(loaded?.v).toBe(2);
-    });
-
-    it('deletes ML data', async () => {
-      await saveMlData('to-delete', { x: 1 });
-      await deleteMlData('to-delete');
-
-      const loaded = await loadMlData('to-delete');
-      expect(loaded).toBeNull();
-    });
-
-    it('does not throw when deleting non-existent ML data', async () => {
-      await expect(deleteMlData('non-existent')).resolves.not.toThrow();
     });
   });
 

@@ -10,7 +10,6 @@ import type { ExampleTechnique } from '@/shared/types/exampleTechniques';
 import { TECHNIQUE_CONFIG } from '@/shared/types/exampleTechniques';
 import type { BrowseFilters, BrowseSort } from '../../store/browseStore';
 import { hasDimensionConstraints } from '../../store/browseStore';
-import { CATEGORY_LABEL_KEYS } from '../../utils/categoryLabels';
 import { cardDimensionUnits } from '../CommunityCard/cardDims';
 
 export function cardWidthRank(card: CommunityCard): number {
@@ -27,24 +26,12 @@ export function cardHeightRank(card: CommunityCard): number {
 
 export const ALL_TECHNIQUES = Object.keys(TECHNIQUE_CONFIG) as readonly ExampleTechnique[];
 
-export const CATEGORY_ALL = 'all';
-
 const SORT_LABEL_KEYS: Record<CommunityIndexSort, string> = {
   newest: 'community.gallery.sort.newest',
   remixes: 'community.gallery.sort.remixes',
   likes: 'community.gallery.sort.likes',
   prints: 'community.gallery.sort.prints',
 };
-
-export function categoryOptions(t: TFunction): SelectOption[] {
-  return [
-    { id: CATEGORY_ALL, name: t('community.gallery.categoryAll') },
-    ...COMMUNITY_CATEGORIES.map((category) => ({
-      id: category,
-      name: t(CATEGORY_LABEL_KEYS[category]),
-    })),
-  ];
-}
 
 export function sortOptions(t: TFunction): SelectOption[] {
   return COMMUNITY_INDEX_SORTS.map((sort) => ({ id: sort, name: t(SORT_LABEL_KEYS[sort]) }));

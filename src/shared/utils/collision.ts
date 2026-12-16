@@ -1,4 +1,4 @@
-import type { Bin, BlockedZone } from '@/core/types';
+import type { Bin } from '@/core/types';
 import { footprintRects, type Footprint, type FootprintRect } from './binShape';
 
 /**
@@ -72,20 +72,4 @@ export function footprintsOverlap(a: Footprint, b: Footprint): boolean {
   if (a.cellMask === undefined && b.cellMask === undefined) return true;
   const bRects = footprintRects(b);
   return footprintRects(a).some((r) => bRects.some((s) => rectsOverlap(r, s)));
-}
-
-/**
- * Check if a position is within a blocked zone.
- */
-export function isInBlockedZone(
-  x: number,
-  y: number,
-  blockedZones: BlockedZone[]
-): BlockedZone | null {
-  for (const zone of blockedZones) {
-    if (x >= zone.x && x < zone.x + zone.width && y >= zone.y && y < zone.y + zone.depth) {
-      return zone;
-    }
-  }
-  return null;
 }

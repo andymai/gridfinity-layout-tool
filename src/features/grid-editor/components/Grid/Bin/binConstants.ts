@@ -1,5 +1,3 @@
-export const LONG_PRESS_DURATION = 500; // ms
-export const DOUBLE_TAP_THRESHOLD = 300; // ms
 export const WARNING_ICON = '\u26A0'; // Unicode warning sign
 
 export const ICON_PATHS = {

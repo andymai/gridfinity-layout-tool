@@ -66,7 +66,6 @@ export const FIT_PADDING = 0.08;
 /** Colors — match app theme (amber accent on dark surface) */
 export const ACCENT_COLOR_HEX = '#f59e0b'; // --color-accent
 export const HANDLE_COLOR = '#fbbf24';
-export const HANDLE_STROKE_COLOR = '#ffffff';
 /** Off-board warning frame — red to stay distinct from the amber selection. */
 export const OFF_BOARD_COLOR = '#ef4444'; // --color-error
 /**

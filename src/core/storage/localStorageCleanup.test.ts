@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanupLocalStorageBackups, clearCleanupFlag } from './localStorageCleanup';
+import { cleanupLocalStorageBackups } from './localStorageCleanup';
 import { createDefaultLayout } from '@/core/constants';
 
 vi.mock('./backends/localStorage', () => ({
@@ -20,7 +20,6 @@ const DUMMY_LAYOUT = { ...createDefaultLayout(), name: 'Test', version: '1.0' };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  clearCleanupFlag();
   // Clear any leftover localStorage state
   window.localStorage.clear();
 });
@@ -149,15 +148,5 @@ describe('cleanupLocalStorageBackups', () => {
 
     // Verify loadLayout was called with the prefixed key
     expect(indexedDBBackend.loadLayout).toHaveBeenCalledWith('gridfinity-layout-layout-1');
-  });
-});
-
-describe('clearCleanupFlag', () => {
-  it('clears the cleanup flag', () => {
-    window.localStorage.setItem('gridfinity-localstorage-cleaned', 'true');
-
-    clearCleanupFlag();
-
-    expect(window.localStorage.getItem('gridfinity-localstorage-cleaned')).toBeNull();
   });
 });

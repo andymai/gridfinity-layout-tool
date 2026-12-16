@@ -92,11 +92,3 @@ export function planBinRotation(bin: Bin, layout: Layout): BinTurnPlan {
 export function isBinLocked(bin: Pick<Bin, 'locked'>): boolean {
   return bin.locked === true;
 }
-
-export function isBinInStash(bin: Bin): boolean {
-  return bin.layerId === STAGING_ID;
-}
-
-export function isBinOnGrid(bin: Bin): boolean {
-  return bin.layerId !== STAGING_ID;
-}

@@ -41,7 +41,7 @@ The parent `useInteraction` hook:
 | ------------------------------ | --------------------------------------------------------------------- |
 | `types.ts`                     | `InteractionContext`, `ModeHandlers<T>`, start arg types              |
 | `interaction.ts`               | `capturePointer()`, `calculateResizeRect()`, `mapInteractionToHint()` |
-| `selection.ts`                 | `getSelectionBounds()`, `constrainGroupDelta()`, `applyGroupDelta()`  |
+| `selection.ts`                 | `getSelectionBounds()`, `constrainGroupDelta()`                       |
 | `useDrawInteraction.ts`        | Draw (single bin) + paint (fill area with uniform bins)               |
 | `useDragInteraction.ts`        | Move, duplicate (Alt), swap (Shift), drop targets (trash/staging)     |
 | `useResizeInteraction.ts`      | 8-direction handle resize, multi-bin proportional                     |

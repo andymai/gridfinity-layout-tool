@@ -20,25 +20,6 @@ export interface HalfGridConstraintResult {
 }
 
 /**
- * Check if a layout has any bins with fractional dimensions (0.5 unit increments).
- * Ignores bins in the staging area since they're not on the grid.
- *
- * @param bins - Array of bins to check
- * @returns True if any bin has fractional x, y, width, or depth
- *
- * @example
- * ```ts
- * const hasFractional = hasFractionalBins(layout.bins);
- * if (hasFractional) {
- *   console.log('Cannot disable half-bin mode');
- * }
- * ```
- */
-export function hasFractionalBins(bins: Bin[]): boolean {
-  return getGridBins(bins).some((bin) => hasFractionalDimensions(bin));
-}
-
-/**
  * Get IDs of all bins with fractional dimensions on the grid.
  * Excludes bins in staging area.
  *

@@ -63,6 +63,3 @@ export const DEFAULT_SETTINGS: SpaceMouseSettings = {
 
 export const SENSITIVITY_RANGE = { min: 0.1, max: 5, step: 0.1 } as const;
 export const SPEED_RANGE = { min: 0, max: 3, step: 0.05 } as const;
-
-/** 3Dconnexion (0x256f) and the Logitech-era vendor id (0x046d) its pucks use. */
-export const SPACEMOUSE_VENDOR_IDS = [0x256f, 0x046d] as const;

@@ -277,10 +277,6 @@ function axisLatticeShift(bboxMin: number, bboxMax: number, axis: OutlineLattice
   return shift === 0 ? 0 : shift;
 }
 
-export function pointInOutline(outline: DrawerOutline, x: number, y: number): boolean {
-  return pointInPolygon({ x, y }, flattenOutline(outline));
-}
-
 function distanceToSegment(a: OutlinePoint, b: OutlinePoint, x: number, y: number): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;

@@ -25,17 +25,12 @@ export {
   computeRotatedBounds,
   boardPositionRange,
   clampToBoardAxis,
-  clampPosition,
-  getEffectiveWidth,
-  getEffectiveDepth,
 } from './geometryCore';
 export {
   MIN_CUTOUT_SIZE,
   calculateCutoutResize,
   constrainGroupDrag,
   resizeAnchor,
-  clampCornerRadius,
-  getResizeCursor,
   type StartRect,
 } from './geometryResize';
 export {

@@ -5,8 +5,6 @@
  * This module provides helper functions for creating appropriately-sized quads.
  */
 
-import * as THREE from 'three';
-
 /** Vertex shader shared by all SDF shape materials */
 export const sdfVertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -164,36 +162,3 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
     if (gl_FragColor.a < 0.01) discard;
   }
 `;
-
-/** Create an SDF ShaderMaterial for cutout shapes */
-export function createSDFMaterial(options: {
-  width: number;
-  depth: number;
-  cornerRadius: number;
-  shapeType: 0 | 1;
-  fillColor: THREE.Vector4;
-  strokeColor: THREE.Vector4;
-  strokeWidth: number;
-}): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: sdfVertexShader,
-    fragmentShader: sdfFragmentShader,
-    uniforms: {
-      u_size: { value: new THREE.Vector2(options.width, options.depth) },
-      u_cornerRadius: { value: options.cornerRadius },
-      u_fillColor: { value: options.fillColor },
-      u_strokeColor: { value: options.strokeColor },
-      u_strokeWidth: { value: options.strokeWidth },
-      u_shapeType: { value: options.shapeType },
-    },
-    transparent: true,
-    depthTest: false,
-    side: THREE.DoubleSide,
-  });
-}
-
-/** Convert a CSS color string + opacity to a THREE.Vector4 */
-export function cssColorToVec4(cssColor: string, opacity: number): THREE.Vector4 {
-  const color = new THREE.Color(cssColor);
-  return new THREE.Vector4(color.r, color.g, color.b, opacity);
-}

@@ -32,8 +32,6 @@ export type {
 
 // Domain (pure functions)
 export {
-  // Linking rules
-  dimensionsMatch,
   dimensionsFitAllowingRotation,
   compareDimensions,
   checkSyncEligibility,
@@ -45,21 +43,11 @@ export {
   createBinSyncUpdate,
   formatDimension,
   formatDimensions,
-  formatDimensionChange,
-  // Linkage queries
-  getLinkedDesignId,
-  isLinked,
-  isLinkedTo,
   getBinsLinkedToDesign,
-  getBinIdsLinkedToDesign,
-  hasLinkedBins,
-  countLinkedBins,
   getLinkedDesignIds,
   getLinkedBins,
   binMatchesDesign,
   differsFromDesign,
-  getBinsWithDimensionMismatch,
-  buildLinkedBinsSummary,
   resolveLinkedDesign,
   linkedDesignExists,
 } from './domain';
@@ -67,7 +55,7 @@ export {
 // Store
 export { useLinkingStore } from './store';
 
-export { useBinLinking, useLinkedDesign, useLinkedBins } from './hooks';
+export { useBinLinking, useLinkedDesign } from './hooks';
 export { useBento } from './hooks/useBento';
 
 export {

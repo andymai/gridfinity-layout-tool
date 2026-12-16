@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CutoutShapeControls } from './CutoutShapeControls';
-import { hasShapeControls } from './cutoutSectionVisibility';
 import type { Cutout } from '@/features/bin-designer/types';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -28,17 +27,6 @@ function renderControls(cutout: Cutout) {
     <CutoutShapeControls cutout={cutout} maxWidth={100} maxDepth={100} onUpdate={vi.fn()} />
   );
 }
-
-describe('hasShapeControls', () => {
-  it('is true only for polygon, circle and trapezoid', () => {
-    expect(hasShapeControls('polygon')).toBe(true);
-    expect(hasShapeControls('circle')).toBe(true);
-    expect(hasShapeControls('trapezoid')).toBe(true);
-    expect(hasShapeControls('rectangle')).toBe(false);
-    expect(hasShapeControls('slot')).toBe(false);
-    expect(hasShapeControls('path')).toBe(false);
-  });
-});
 
 describe('CutoutShapeControls', () => {
   it('shows sides, across-flats and a preset menu for a polygon', () => {

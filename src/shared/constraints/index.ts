@@ -12,9 +12,6 @@ export type {
   ConstraintRule,
   ImplicationRule,
   FeatureManifest,
-  ConstraintGraph,
-  GraphNode,
-  GraphEdge,
 } from './types';
 
 export { FEATURE_MANIFESTS } from './features';
@@ -28,10 +25,3 @@ export {
   getAllFeatureStatuses,
   isFeatureActive,
 } from './engine';
-
-// Validation (generation layer)
-export { validateConstraints } from './validation';
-export type { ConstraintValidationError } from './validation';
-
-// DevTools
-export { buildConstraintGraph, toGraphviz } from './devtools';

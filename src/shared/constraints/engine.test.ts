@@ -17,7 +17,6 @@ import {
   isFeatureActive,
 } from './engine';
 import { CONSTRAINT_RULES } from './rules';
-import { validateConstraints } from './validation';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 
 // =============================================================================
@@ -627,29 +626,6 @@ describe('implication rules', () => {
 // =============================================================================
 // Validation
 // =============================================================================
-
-describe('validateConstraints', () => {
-  it('passes for default params', () => {
-    const result = validateConstraints(makeParams());
-    expect(result.ok).toBe(true);
-  });
-
-  it('passes for valid magnet configuration', () => {
-    const params = makeParams({
-      base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet' },
-    });
-    const result = validateConstraints(params);
-    expect(result.ok).toBe(true);
-  });
-
-  it('passes for half sockets + magnet (magnets on original cell layout)', () => {
-    const params = makeParams({
-      base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet', halfSockets: true },
-    });
-    const result = validateConstraints(params);
-    expect(result.ok).toBe(true);
-  });
-});
 
 // =============================================================================
 // =============================================================================

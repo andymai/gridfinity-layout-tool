@@ -47,7 +47,7 @@ graph TB
 | Hook                      | Purpose                                                          |
 | ------------------------- | ---------------------------------------------------------------- |
 | `useAnalytics.ts`         | Engaged-session tracking via visibilitychange                    |
-| `useFeatureFlag.ts`       | Reactive flag check + non-reactive `isFeatureEnabled()`          |
+| `useFeatureFlag.ts`       | Reactive flag check                                              |
 | `useStorageMigration.ts`  | One-time localStorage → IndexedDB migration (idle, non-blocking) |
 | `useTabletPanels.ts`      | Tablet overlay panel open/close with auto-collapse on mode entry |
 | `use3DPreviewKeyboard.ts` | `V` toggle, Space expand, Escape close                           |

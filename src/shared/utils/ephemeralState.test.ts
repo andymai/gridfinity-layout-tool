@@ -3,8 +3,6 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   saveEphemeralState,
   loadEphemeralState,
-  hasEphemeralState,
-  clearEphemeralState,
   type EphemeralState,
 } from '@/shared/utils/ephemeralState';
 
@@ -187,44 +185,6 @@ describe('ephemeralState', () => {
       loadEphemeralState();
 
       expect(sessionStorageMock.removeItem).toHaveBeenCalledWith('gridfinity-ephemeral-state-v1');
-    });
-  });
-
-  describe('hasEphemeralState', () => {
-    it('returns false when no state exists', () => {
-      expect(hasEphemeralState()).toBe(false);
-    });
-
-    it('returns true when state exists', () => {
-      saveEphemeralState(validState);
-      expect(hasEphemeralState()).toBe(true);
-    });
-
-    it('handles storage errors gracefully', () => {
-      sessionStorageMock.getItem.mockImplementationOnce(() => {
-        throw new Error('Storage error');
-      });
-
-      expect(hasEphemeralState()).toBe(false);
-    });
-  });
-
-  describe('clearEphemeralState', () => {
-    it('removes state from sessionStorage', () => {
-      saveEphemeralState(validState);
-      sessionStorageMock.removeItem.mockClear();
-
-      clearEphemeralState();
-
-      expect(sessionStorageMock.removeItem).toHaveBeenCalledWith('gridfinity-ephemeral-state-v1');
-    });
-
-    it('handles storage errors gracefully', () => {
-      sessionStorageMock.removeItem.mockImplementationOnce(() => {
-        throw new Error('Storage error');
-      });
-
-      expect(() => clearEphemeralState()).not.toThrow();
     });
   });
 

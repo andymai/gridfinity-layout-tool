@@ -37,14 +37,6 @@ function setCleanupFlag(): void {
   }
 }
 
-function removeCleanupFlag(): void {
-  try {
-    window.localStorage.removeItem(CLEANUP_FLAG_KEY);
-  } catch {
-    // Best-effort
-  }
-}
-
 function getLocalStorageValue(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -117,11 +109,4 @@ export async function cleanupLocalStorageBackups(): Promise<CleanupStats | null>
   }
 
   return stats;
-}
-
-/**
- * Clear the cleanup flag (for testing or re-running cleanup).
- */
-export function clearCleanupFlag(): void {
-  removeCleanupFlag();
 }
