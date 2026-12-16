@@ -2,9 +2,9 @@
 /**
  * Scenario tests for slotted bins with stacking lip when split.
  *
- * Verifies that the separately-built lip in split bins gets cut at slot
- * positions, so removable dividers can slide in from the top without being
- * blocked by the lip's inner overhang.
+ * Verifies that a split bin's lip is cut at the slot positions, so removable
+ * dividers can slide in from the top without being blocked by the lip's inner
+ * overhang.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -120,8 +120,6 @@ describe('slotted bin split with stacking lip (#1652)', () => {
 });
 
 describe('slotted bin split with stacking lip + wall thickness extremes', () => {
-  // Regression: at certain wall thicknesses (e.g. 1.6mm) the body+lip fuse
-  // could crash. The split fix should remain stable across thicknesses.
   for (const wallThickness of [0.95, 1.6, 2.0]) {
     it(`slotted split with wall thickness ${wallThickness}mm completes without error`, () => {
       const generateSplitPreview = getGenerateSplitPreview();

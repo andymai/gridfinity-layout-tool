@@ -110,12 +110,8 @@ describe('split preview per-stage breakdown', () => {
       const cy = cutPlanes(spanY, rowsCut);
       const total = colsCut * rowsCut;
 
-      // Mirrors splitSolidIntoPieces: the lip solid is left out of the body
-      // (it is built and fused per piece instead). Via `omitLipSolid` rather
-      // than a lipless copy of the params, or this profiles a bin whose every
-      // rim-anchored feature sits somewhere else.
       const fullGen = timeMedian(() => {
-        getGenerateBin()(params, undefined, true, undefined, undefined, params.base.stackingLip);
+        getGenerateBin()(params, undefined, true);
       });
 
       // Each pool worker's round-robin share (worker 0 gets the most pieces, so

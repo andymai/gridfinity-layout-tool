@@ -82,11 +82,7 @@ function resolveBaseOffsetZ(params: BinParams): number {
 }
 
 /** Derive all dimensions from bin parameters. */
-export function deriveDimensions(
-  params: BinParams,
-  _forExport: boolean,
-  omitLipSolid = false
-): BinDimensions {
+export function deriveDimensions(params: BinParams, _forExport: boolean): BinDimensions {
   // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- fallback for legacy BinParams without heightUnitMm
   const heightUnit = params.heightUnitMm ?? HEIGHT_UNIT;
   const totalHeight = params.height * heightUnit;
@@ -242,11 +238,6 @@ export function deriveDimensions(
   const maxDimension = Math.max(params.width * gridUnitX, params.depth * gridUnitY);
 
   const hasLip = params.base.stackingLip;
-  // A bin with no lip has no lip solid to omit. Normalized here rather than
-  // trusted from the caller so the returned dimensions can never say
-  // `hasLip: false, omitLipSolid: true`, and so a lipless bin cannot be given
-  // two shell-cache keys for one shape.
-  const omitsLipSolid = omitLipSolid && hasLip;
   // Resolved once here so the cache key and the builders cannot disagree about
   // which finish this shell carries.
   const lipTip = resolveLipTip(params.base);
@@ -470,11 +461,6 @@ export function deriveDimensions(
       (params.magnetAnchor ?? DEFAULT_MAGNET_ANCHOR) !== DEFAULT_MAGNET_ANCHOR
         ? [`anchor:${params.magnetAnchor}`]
         : []),
-      // The one thing `omitLipSolid` changes is this shell, so it must not
-      // share a cache entry with the lipped shell it is otherwise identical to.
-      // Appended only when set, so every ordinary bin keeps a byte-identical
-      // key.
-      ...(omitsLipSolid ? ['nolipsolid'] : []),
       // The lip's peak finish is cut into the lip before it is fused, so it is
       // part of THIS shell and not of any later feature. Without the segment a
       // bin switched from sharp to round reuses the sharp body and the setting
@@ -544,7 +530,6 @@ export function deriveDimensions(
     interiorHeight,
     maxDimension,
     shellKey,
-    omitLipSolid: omitsLipSolid,
     withMagnet,
     withScrew,
     cornerHolesOnly,
@@ -561,8 +546,7 @@ export function createInitialContext(
   onProgress?: ProgressFn,
   forExport = false,
   signal?: AbortSignal,
-  perfCollector?: PerfCollector,
-  omitLipSolid = false
+  perfCollector?: PerfCollector
 ): PipelineContext {
   // The store keeps floored and through depths current, but a params object can
   // reach the worker without passing through it; resolving here makes the mode,
@@ -570,7 +554,7 @@ export function createInitialContext(
   const resolved = withResolvedCutoutDepths(params);
   return {
     params: resolved,
-    dimensions: deriveDimensions(resolved, forExport, omitLipSolid),
+    dimensions: deriveDimensions(resolved, forExport),
     forExport,
     signal,
     onProgress,

@@ -2,7 +2,7 @@
  * Split bin operations — cutting, tessellating, and exporting bin pieces.
  *
  * Handles splitting a full bin solid into grid-aligned pieces via boolean
- * intersection, with optional stacking lip separation and split connectors.
+ * intersection, with split connectors.
  */
 
 import { translate, mesh, meshEdges, exportSTEP, getKernelCapabilities } from 'brepjs';

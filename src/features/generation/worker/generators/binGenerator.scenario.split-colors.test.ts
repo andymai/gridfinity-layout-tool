@@ -3,9 +3,7 @@
  * A split piece carries the same face tags as the region of the unsplit bin it
  * came from, so a multi-color design keeps its colors after the split.
  *
- * Two places can lose them. The lip is built separately for a split and fused
- * onto each piece, so it carries no LIP tag unless one is stamped on it. The
- * cut faces come from an untagged cutting box, so they must read as body
+ * The cut faces come from an untagged cutting box, so they must read as body
  * rather than borrow the lip or socket tag of a neighbouring face.
  */
 import { describe, it, expect, beforeAll } from 'vitest';

@@ -2,11 +2,8 @@
 /**
  * Scenario tests for wall cutouts on split bins with a stacking lip.
  *
- * Verifies that wall cutouts also remove material from the separately-built
- * stacking lip in split bins. Without the fix, the lip is generated fresh
- * via buildTopShape() and never receives the wall-cutout cuts, so the lip's
- * rim stays intact above each cutout — leaving an unsupported overhang where
- * the wall opening should pass cleanly through the lip too.
+ * Verifies that a wall cutout passes through the lip of a split bin too, and
+ * leaves no rim over the opening.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
