@@ -201,8 +201,11 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       const releaseEventLog = holdEventLog();
       try {
         await guard.write(() => outboxClearAll());
-        await guard.write(() => wipeLocal(ctx.adapters, local));
-        await guard.write(() => clearEventLogBestEffort());
+        // One write, so that a cancel during the wipe cannot leave the log.
+        await guard.write(async () => {
+          await wipeLocal(ctx.adapters, local);
+          await clearEventLogBestEffort();
+        });
       } finally {
         releaseEventLog();
       }

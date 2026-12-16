@@ -55,16 +55,22 @@ export function holdEventLog(): () => void {
   };
 }
 
-/** Hears of clears in other tabs, whose retries would fill the shared log again. */
+/**
+ * Hears of a wipe in another tab. This tab still shows what was wiped, so its
+ * retries and edits would fill the shared log again until it reloads.
+ */
 export function joinClearsChannel(): () => void {
   try {
     const channel = new BroadcastChannel('gridfinity-event-log-cleared');
+    let release: (() => void) | null = null;
     channel.onmessage = () => {
       generation += 1;
+      release ??= holdEventLog();
     };
     clearsChannel = channel;
     return () => {
       channel.close();
+      release?.();
       if (clearsChannel === channel) clearsChannel = null;
     };
   } catch {

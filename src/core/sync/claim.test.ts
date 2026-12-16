@@ -592,6 +592,21 @@ describe('runClaim — account-mismatch guard', () => {
     expect(isEventLogHeld()).toBe(false);
   });
 
+  it('empties the log even when the claim is cancelled during the discard', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+    let cancelling: Promise<void> | undefined;
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      cancelling = cancelClaims();
+    });
+
+    const claim = runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(await claim).toEqual({ status: 'cancelled' });
+    await cancelling;
+    expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
+  });
+
   it('discard also clears the outbox so prior-user pushes do not drain under the new account', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });

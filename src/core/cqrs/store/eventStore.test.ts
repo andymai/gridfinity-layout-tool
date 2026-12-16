@@ -197,6 +197,17 @@ describe('an edit from before a wipe', () => {
     expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
   });
 
+  it('is not made in a tab that still shows what another tab wiped', async () => {
+    const generation = eventLogGeneration();
+    const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
+    otherTab.postMessage('cleared');
+    await vi.waitFor(() => expect(eventLogGeneration()).toBeGreaterThan(generation));
+    otherTab.close();
+
+    await eventStore.append([makeEvent('evt_still_open')]);
+    expect(await eventStore.count()).toBe(0);
+  });
+
   it('is announced to the other tabs', async () => {
     const otherTab = new BroadcastChannel('gridfinity-event-log-cleared');
     const heard = new Promise((resolve) => {
