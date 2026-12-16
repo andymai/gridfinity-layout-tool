@@ -101,7 +101,6 @@ export type BuildFeatureId = keyof typeof FEATURES;
 
 const FEATURE_IDS = Object.keys(FEATURES) as readonly BuildFeatureId[];
 
-/** A setting that a diagnosis turns off: a whole feature, or one pocket that it hides. */
 export type BuildCulprit =
   | { readonly kind: 'feature'; readonly id: BuildFeatureId }
   | { readonly kind: 'pocket'; readonly id: string };

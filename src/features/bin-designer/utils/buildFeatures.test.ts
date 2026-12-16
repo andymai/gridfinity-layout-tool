@@ -17,7 +17,6 @@ import type { BuildFeatureId } from './buildFeatures';
 
 const base = DEFAULT_BIN_PARAMS;
 
-// One design per feature with only that feature on. A Record, so a new feature fails the type check here.
 const ON: Record<BuildFeatureId, Partial<BinParams>> = {
   lid: { lid: { ...base.lid, enabled: true } },
   slide: { slide: { ...base.slide, enabled: true } },
