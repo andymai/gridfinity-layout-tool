@@ -129,7 +129,7 @@ function formatStackPrintBlocked(finding: CheckFinding): string {
     finding.mm === undefined ? 'the build height' : `the ${finding.mm} mm build height`;
   switch (finding.key) {
     case 'singlePlate':
-      return 'Vertical stack (stackPrint) is on, but the baseplate is one plate, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of it.';
+      return 'Vertical stack (stackPrint) is on, but no two plates of the baseplate are the same, so there is nothing to stack. More complete sets (stackPrint.copies) stack copies of them.';
     case 'incompatibleFootprints':
       return 'Vertical stack (stackPrint) is on, but no plate can rest safely on another with the current margins and outlines, so each plate prints as its own file.';
     case 'buildHeightCapped':
@@ -243,7 +243,8 @@ const COVERS: Readonly<Record<CheckMode, string>> = {
     'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, and bins in the stash',
   designer:
     "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, and pockets closer than the bin's keep-apart gap",
-  baseplate: 'pieces larger than the print bed, and a plate larger than the measured drawer',
+  baseplate:
+    "pieces larger than the print bed, a plate larger than the measured drawer, and the baseplate panel's warnings: padding that the drawer's shape ignores, a vertical stack that stacks nothing or does not print, snap clips on a plate too thin for them, seams too short for a key or clip, and underside magnets deeper than the plate holds",
 };
 
 const POCKET_CODES: ReadonlySet<CheckCode> = new Set([

@@ -9,6 +9,7 @@ import { formatReadMyBaseplate, myBaseplateData } from './designReader';
 
 const screen = (overrides: Partial<BaseplateScreen>): BaseplateScreen => ({
   build: 'built',
+  proposal: false,
   failure: null,
   findings: [],
   ...overrides,
@@ -24,11 +25,19 @@ describe('formatBaseplateScreen', () => {
   });
 
   it('words a failed build with its message, and an engine that did not load as no setting', () => {
-    const failed = screen({ build: 'failed', failure: { message: 'Fuse failed', engine: false } });
+    const failure = { message: 'Fuse failed', engine: false, earlierPlate: false };
+    const failed = screen({ build: 'failed', failure });
     expect(formatBaseplateScreen(failed)[1]).toBe(
       '- The build failed with the message "Fuse failed".'
     );
-    const engine = screen({ build: 'failed', failure: { message: 'No engine.', engine: true } });
+    const kept = screen({ build: 'failed', failure: { ...failure, earlierPlate: true } });
+    expect(formatBaseplateScreen(kept)[1]).toBe(
+      '- The build failed with the message "Fuse failed". The plate on screen is from an earlier build.'
+    );
+    const engine = screen({
+      build: 'failed',
+      failure: { message: 'No engine.', engine: true, earlierPlate: false },
+    });
     expect(formatBaseplateScreen(engine)[1]).toContain('so no setting causes it');
   });
 
@@ -36,8 +45,12 @@ describe('formatBaseplateScreen', () => {
     expect(formatBaseplateScreen(screen({ build: 'building' }))[1]).toBe(
       '- A build of the current settings runs.'
     );
-    expect(formatBaseplateScreen(screen({ build: 'proposal' }))[1]).toContain(
-      'previews a proposed change that the reader has not applied'
+    const proposal = formatBaseplateScreen(screen({ proposal: true }));
+    expect(proposal[1]).toContain('previews a proposed change that the reader has not applied');
+    expect(proposal[2]).toBe('- The panel shows no warnings for these settings.');
+    const failure = { message: 'Fuse failed', engine: false, earlierPlate: false };
+    expect(formatBaseplateScreen(screen({ proposal: true, build: 'failed', failure }))[2]).toBe(
+      '- The proposed change\'s build failed with the message "Fuse failed".'
     );
   });
 

@@ -45,6 +45,7 @@ const settingsOf = (layout: Layout): StoredBaseplateParams =>
 const plateOf = (layout: Layout): BaseplatePlate => ({
   params: settingsOf(layout),
   gridShift: { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 },
+  lowProfileBase: layout.lowProfileBase === true,
 });
 
 const shiftContextOf = (layout: Layout): DrawerShiftContext => ({
@@ -129,7 +130,11 @@ export function prepareBaseplateCall(call: BrowserCall, check?: BaseplateCheck):
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
   const live = plateOf(open.layout);
-  const proposed = { params: prepared.params, gridShift: prepared.shift ?? live.gridShift };
+  const proposed: BaseplatePlate = {
+    params: prepared.params,
+    gridShift: prepared.shift ?? live.gridShift,
+    lowProfileBase: prepared.lowProfileBase ?? live.lowProfileBase,
+  };
   const data: BaseplateCallData = {
     ...empty,
     changes: prepared.changes,

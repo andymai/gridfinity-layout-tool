@@ -22,6 +22,7 @@ function page(overrides: Partial<Page> = {}): Page {
     previewParams: null,
     previewGridShift: null,
     previewLowProfile: null,
+    keptFailure: null,
     ...overrides,
   };
 }
@@ -31,7 +32,7 @@ const warned: CheckFinding = { code: 'paddingIgnored', severity: 'warning' };
 describe('baseplateScreenOf', () => {
   it('reads a complete build as the current settings, with the findings', () => {
     const screen = baseplateScreenOf(page(), [warned]);
-    expect(screen).toEqual({ build: 'built', failure: null, findings: [warned] });
+    expect(screen).toEqual({ build: 'built', proposal: false, failure: null, findings: [warned] });
     expect(baseplateScreen.safeParse(screen).success).toBe(true);
   });
 
@@ -49,7 +50,11 @@ describe('baseplateScreenOf', () => {
       []
     );
     expect(failed.build).toBe('failed');
-    expect(failed.failure).toEqual({ message: 'x'.repeat(300), engine: false });
+    expect(failed.failure).toEqual({
+      message: 'x'.repeat(300),
+      engine: false,
+      earlierPlate: false,
+    });
     expect(baseplateScreen.safeParse(failed).success).toBe(true);
     const bare = page({ generation: { status: 'error', mesh: null, epoch: 3 } });
     expect(baseplateScreenOf(bare, [])).toMatchObject({ build: 'failed', failure: null });
@@ -65,20 +70,43 @@ describe('baseplateScreenOf', () => {
     }
   });
 
-  it('reads a preview of a proposal as one, whatever its build does', () => {
+  it('marks a preview of a proposal, and keeps the state of its build', () => {
     const shown = [
       { previewParams: DEFAULT_BASEPLATE_PARAMS },
       { previewGridShift: { x: 3, y: 0 } },
       { previewLowProfile: true },
     ];
     for (const preview of shown) {
-      const failing = { generation: { status: 'error' as const, mesh: mesh('No'), epoch: 3 } };
-      expect(baseplateScreenOf(page({ ...preview, ...failing }), [warned])).toEqual({
-        build: 'proposal',
+      expect(baseplateScreenOf(page(preview), [warned])).toEqual({
+        build: 'built',
+        proposal: true,
         failure: null,
         findings: [warned],
       });
+      const failing = { generation: { status: 'error' as const, mesh: mesh('No'), epoch: 3 } };
+      expect(baseplateScreenOf(page({ ...preview, ...failing }), [warned])).toEqual({
+        build: 'failed',
+        proposal: true,
+        failure: { message: 'No', engine: false, earlierPlate: false },
+        findings: [warned],
+      });
     }
+  });
+
+  it('reads a build that failed behind a plate the page kept as failed, not as built', () => {
+    const screen = baseplateScreenOf(page({ keptFailure: 'Fuse failed' }), []);
+    expect(screen).toEqual({
+      build: 'failed',
+      proposal: false,
+      failure: { message: 'Fuse failed', engine: false, earlierPlate: true },
+      findings: [],
+    });
+    expect(baseplateScreen.safeParse(screen).success).toBe(true);
+    expect(baseplateOnScreen(screen)).toBe('failedBuild');
+    const running = { generation: { status: 'generating' as const, mesh: null, epoch: 4 } };
+    expect(baseplateScreenOf(page({ ...running, keptFailure: 'Fuse failed' }), []).build).toBe(
+      'building'
+    );
   });
 });
 
@@ -110,7 +138,7 @@ describe('plateWarningFinding', () => {
       { code: 'seamsWithoutConnector', severity: 'warning' },
       { code: 'mountMagnetsTooDeep', severity: 'warning', mm: 2.8 },
     ]);
-    const screen = { build: 'built', failure: null, findings };
+    const screen = { build: 'built', proposal: false, failure: null, findings };
     expect(baseplateScreen.safeParse(screen).success).toBe(true);
   });
 });

@@ -504,7 +504,7 @@ describe('the design and baseplate reads', () => {
     }
     const [plain] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
     expect(plain.data).toMatchObject({ baseplate: { layout: 'Desk' } });
-    const screen = { build: 'building' as const, failure: null, findings: [] };
+    const screen = { build: 'building' as const, proposal: false, failure: null, findings: [] };
     const [shown] = await prepareCalls(
       [{ id: 'b', name: 'read_my_baseplate', input: {} }],
       t,

@@ -5,17 +5,17 @@ import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
 
 export const baseplateScreen = z
   .object({
-    /**
-     * built: the preview shows the layout's settings. building: a build of them
-     * runs. proposal: the page previews a change from Ask AI that the reader has
-     * not applied, so the plate on screen is not of these settings.
-     */
-    build: z.enum(['built', 'building', 'failed', 'proposal']),
+    /** The build of the plate on screen: the layout's settings, or the proposal's when `proposal`. */
+    build: z.enum(['built', 'building', 'failed']),
+    /** The page previews a change from Ask AI that the reader has not applied. */
+    proposal: z.boolean(),
     failure: z
       .object({
         message: z.string().max(DESIGN_SCREEN_LIMITS.MESSAGE),
         /** The 3D engine did not load, so no setting causes the failure. */
         engine: z.boolean(),
+        /** The page kept an earlier plate on screen after the failure. */
+        earlierPlate: z.boolean(),
       })
       .strict()
       .nullable(),
@@ -27,18 +27,25 @@ export type BaseplateScreen = z.infer<typeof baseplateScreen>;
 
 export function formatBaseplateScreen(screen: BaseplateScreen): string[] {
   const lines = ['What the baseplate tool shows now:'];
+  const subject = screen.proposal ? "The proposed change's build" : 'The build';
+  if (screen.proposal) {
+    lines.push(
+      '- The plate on screen previews a proposed change that the reader has not applied. The warnings below are of the settings above.'
+    );
+  }
   if (screen.build === 'failed') {
     const { failure } = screen;
     const message = failure === null ? '' : ` with the message ${JSON.stringify(failure.message)}`;
     const cause = failure?.engine ? ' The 3D engine did not load, so no setting causes it.' : '';
-    lines.push(`- The build failed${message}.${cause}`);
+    const kept = failure?.earlierPlate ? ' The plate on screen is from an earlier build.' : '';
+    lines.push(`- ${subject} failed${message}.${cause}${kept}`);
   } else if (screen.build === 'building') {
-    lines.push('- A build of the current settings runs.');
-  } else if (screen.build === 'proposal') {
     lines.push(
-      '- The plate on screen previews a proposed change that the reader has not applied. The lines below are of the settings above.'
+      screen.proposal
+        ? "- The proposed change's build runs."
+        : '- A build of the current settings runs.'
     );
-  } else {
+  } else if (!screen.proposal) {
     lines.push('- The preview shows the current settings.');
   }
   lines.push(...screen.findings.map(formatCheckFinding));

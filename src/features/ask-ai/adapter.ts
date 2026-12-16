@@ -16,6 +16,8 @@ import type { Layout, StoredBaseplateParams } from '@/core/types';
 export interface BaseplatePlate {
   readonly params: StoredBaseplateParams;
   readonly gridShift: { readonly x: number; readonly y: number };
+  /** A layout setting, not a plate one, so a change that turns it on must carry it to the checks. */
+  readonly lowProfileBase: boolean;
 }
 
 /** The tool on screen has nothing that its checks can run on, such as a tool rack or a shared layout. */

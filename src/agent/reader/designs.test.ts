@@ -1,3 +1,4 @@
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk, ok } from '@/core/result';
@@ -449,7 +450,8 @@ describe('the design reads', () => {
   it('adds what the baseplate tool shows, only when the source gives it', async () => {
     const screen = {
       build: 'failed' as const,
-      failure: { message: 'Fuse failed', engine: false },
+      proposal: false,
+      failure: { message: 'Fuse failed', engine: false, earlierPlate: false },
       findings: [{ code: 'paddingIgnored' as const, severity: 'warning' as const }],
     };
     const shown = await runDesignReaderTool(
@@ -468,6 +470,30 @@ describe('the design reads', () => {
       if (!isOk(plain)) throw new Error('read failed');
       expect(readMyBaseplateData.parse(plain.value).baseplate).not.toHaveProperty('screen');
     }
+  });
+
+  it('reads the screen with the settings, before the split', async () => {
+    const before: BaseplateScreen = {
+      build: 'built',
+      proposal: false,
+      failure: null,
+      findings: [],
+    };
+    let shown = before;
+    const run = await runDesignReaderTool(
+      {
+        ...source(null),
+        baseplateScreen: () => shown,
+        plateSplit: () => {
+          shown = { ...before, build: 'building' as const };
+          return Promise.resolve(null);
+        },
+      },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(run)) throw new Error('read failed');
+    expect(readMyBaseplateData.parse(run.value).baseplate?.screen).toEqual(before);
   });
 
   it('adds the split of the source, and reads on without one when it fails', async () => {

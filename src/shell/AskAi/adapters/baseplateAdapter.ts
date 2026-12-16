@@ -33,26 +33,30 @@ type StoredBaseplateParams = NonNullable<Layout['baseplateParams']>;
 
 /**
  * The baseplate page's checks, on the layout's own settings even while a
- * preview shows others, or on `params` and `gridShift` when given: pieces past
- * the print bed, and a plate past the measured drawer.
+ * preview shows others, or on `params`, `gridShift` and `lowProfileBase` when
+ * given: pieces past the print bed, a plate past the measured drawer, and the
+ * panel's warnings.
  */
 export function checkBaseplate(
   params?: StoredBaseplateParams,
-  gridShift?: BaseplatePlate['gridShift']
+  gridShift?: BaseplatePlate['gridShift'],
+  lowProfileBase?: boolean
 ): CheckFinding[] {
-  return checkBaseplateMembers(params, gridShift).map((one) => one.finding);
+  return checkBaseplateMembers(params, gridShift, lowProfileBase).map((one) => one.finding);
 }
 
 /** {@link checkBaseplate} with the label of each piece past the print bed. */
 export function checkBaseplateMembers(
   params?: StoredBaseplateParams,
-  gridShift?: BaseplatePlate['gridShift']
+  gridShift?: BaseplatePlate['gridShift'],
+  lowProfileBase?: boolean
 ): MemberedFinding[] {
   const findings: MemberedFinding[] = [];
   const { activeLayoutId, layout: live } = useLayoutStore.getState();
   if (!isRealLayoutId(activeLayoutId)) return findings;
   const layout: Layout = {
     ...live,
+    lowProfileBase: (lowProfileBase ?? live.lowProfileBase === true) ? true : undefined,
     baseplateParams: params ?? live.baseplateParams,
     drawer:
       gridShift === undefined
@@ -143,9 +147,12 @@ export const baseplateAdapter: AskAiAdapter = {
   },
   clearPreview: () => setBaseplatePreview(null),
   checkChange: (after, before) => {
-    const found = checkBaseplateMembers(after.params, after.gridShift);
+    const found = checkBaseplateMembers(after.params, after.gridShift, after.lowProfileBase);
     const added = new Set(
-      addedFindings(checkBaseplateMembers(before.params, before.gridShift), found)
+      addedFindings(
+        checkBaseplateMembers(before.params, before.gridShift, before.lowProfileBase),
+        found
+      )
     );
     return {
       findings: found

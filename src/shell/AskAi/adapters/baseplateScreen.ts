@@ -49,29 +49,44 @@ const ENGINE_FAILURES: Partial<Record<PageState['wasmStatus'], string>> = {
 export function baseplateScreenOf(
   page: Pick<
     PageState,
-    'wasmStatus' | 'generation' | 'previewParams' | 'previewGridShift' | 'previewLowProfile'
+    | 'wasmStatus'
+    | 'generation'
+    | 'keptFailure'
+    | 'previewParams'
+    | 'previewGridShift'
+    | 'previewLowProfile'
   >,
   findings: readonly CheckFinding[]
 ): BaseplateScreen {
   const listed = [...findings];
+  const proposal = isPreviewShowing(page);
   const engine = ENGINE_FAILURES[page.wasmStatus];
   if (engine !== undefined) {
-    return { build: 'failed', failure: { message: engine, engine: true }, findings: listed };
-  }
-  if (isPreviewShowing(page)) return { build: 'proposal', failure: null, findings: listed };
-  const { status, mesh } = page.generation;
-  if (status === 'error') {
-    const message = mesh?.error ?? null;
     return {
       build: 'failed',
-      failure:
-        message === null
-          ? null
-          : { message: message.slice(0, DESIGN_SCREEN_LIMITS.MESSAGE), engine: false },
+      proposal,
+      failure: { message: engine, engine: true, earlierPlate: false },
       findings: listed,
     };
   }
-  return { build: status === 'complete' ? 'built' : 'building', failure: null, findings: listed };
+  const { status, mesh } = page.generation;
+  const failedWith = (message: string | null, earlierPlate: boolean): BaseplateScreen => ({
+    build: 'failed',
+    proposal,
+    failure:
+      message === null
+        ? null
+        : { message: message.slice(0, DESIGN_SCREEN_LIMITS.MESSAGE), engine: false, earlierPlate },
+    findings: listed,
+  });
+  if (status === 'error') return failedWith(mesh?.error ?? null, false);
+  if (status === 'complete' && page.keptFailure !== null) return failedWith(page.keptFailure, true);
+  return {
+    build: status === 'complete' ? 'built' : 'building',
+    proposal,
+    failure: null,
+    findings: listed,
+  };
 }
 
 /** The hint for a question from the baseplate page: a failed build first, then any finding. */

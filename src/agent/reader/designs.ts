@@ -72,13 +72,14 @@ export interface DesignReaderSource {
 
 async function readBaseplate(source: DesignReaderSource, layout: Layout): Promise<MyBaseplateData> {
   const plate = summarizeBaseplate(layout);
+  // With the settings, before the wait, so an edit meanwhile cannot pair them with newer warnings.
+  const screen = source.baseplateScreen?.() ?? null;
   let split: PlateSplit | null = null;
   try {
     split = (await source.plateSplit?.(layout)) ?? null;
   } catch {
     // A split that fails leaves the rest of the read.
   }
-  const screen = source.baseplateScreen?.() ?? null;
   return {
     ...plate,
     ...(split === null ? {} : { split }),

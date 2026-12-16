@@ -62,16 +62,24 @@ describe('baseplate calls', () => {
     const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
     expect((prepared.data as BaseplateCallData).findings).toEqual([found]);
     expect(check).toHaveBeenLastCalledWith(
-      { params: { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true }, gridShift: { x: 0, y: 0 } },
-      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
+      {
+        params: { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true },
+        gridShift: { x: 0, y: 0 },
+        lowProfileBase: false,
+      },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 }, lowProfileBase: false }
     );
     const applied = vi.fn<BaseplateCheck>(() => ({ findings: [{ ...found, added: false }] }));
     const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), applied);
     expect(result).toEqual({ outcome: 'applied', findings: [{ ...found, added: false }] });
     expect(applied).toHaveBeenCalledTimes(1);
     expect(applied).toHaveBeenLastCalledWith(
-      { params: useLayoutStore.getState().layout.baseplateParams, gridShift: { x: 0, y: 0 } },
-      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } }
+      {
+        params: useLayoutStore.getState().layout.baseplateParams,
+        gridShift: { x: 0, y: 0 },
+        lowProfileBase: false,
+      },
+      { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 }, lowProfileBase: false }
     );
     expect(applied.mock.calls[0]?.[0].params).toMatchObject({ magnetHoles: true });
   });
@@ -194,8 +202,13 @@ describe('baseplate calls', () => {
       const proposed = {
         params: { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: 10.5 },
         gridShift: { x: -44, y: 0 },
+        lowProfileBase: false,
       };
-      const live = { params: DEFAULT_BASEPLATE_PARAMS, gridShift: { x: 0, y: 0 } };
+      const live = {
+        params: DEFAULT_BASEPLATE_PARAMS,
+        gridShift: { x: 0, y: 0 },
+        lowProfileBase: false,
+      };
       expect(check).toHaveBeenLastCalledWith(proposed, live);
       check.mockClear();
       await applyBaseplateCall(prepared, recorded(), check);
@@ -336,6 +349,18 @@ describe('baseplate calls', () => {
       useHistoryStore.getState().undo();
       expect(layout().lowProfileBase).toBeUndefined();
       expect(layout().baseplateParams?.magnetHoles).toBe(false);
+    });
+
+    it('checks the proposed Low-profile base at the card, and the applied one at Apply', async () => {
+      const check = vi.fn<BaseplateCheck>(() => ({ findings: [] }));
+      const prepared = prepareBaseplateCall(call([{ path: 'lowProfileBase', value: true }]), check);
+      expect(check.mock.calls.at(-1)?.map((plate) => plate.lowProfileBase)).toEqual([true, false]);
+      check.mockClear();
+      await applyBaseplateCall(prepared, recorded(), check);
+      expect(check.mock.calls.at(-1)?.map((plate) => plate.lowProfileBase)).toEqual([true, false]);
+      check.mockClear();
+      prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), check);
+      expect(check.mock.calls.at(-1)?.map((plate) => plate.lowProfileBase)).toEqual([true, true]);
     });
 
     it('turns it off, and skips a write that changes nothing', async () => {

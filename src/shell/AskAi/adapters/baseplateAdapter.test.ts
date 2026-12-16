@@ -34,9 +34,10 @@ const ARROW: DrawerOutline = {
   authoring: { kind: 'pen' },
 };
 
-const plate = (params: StoredBaseplateParams, x = 0): BaseplatePlate => ({
+const plate = (params: StoredBaseplateParams, x = 0, lowProfileBase = false): BaseplatePlate => ({
   params,
   gridShift: { x, y: 0 },
+  lowProfileBase,
 });
 
 beforeEach(() => {
@@ -206,13 +207,42 @@ describe('the baseplate adapter', () => {
     ).toMatchObject({ findings: expect.arrayContaining([{ ...tooDeep, added: true }]) });
   });
 
+  it('checks each side of a change on its own Low-profile base', () => {
+    const magnets = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      mountMagnets: { enabled: true, diameter: mm(6.5), depth: mm(2.5) },
+    };
+    const codes = (result: ReturnType<NonNullable<typeof baseplateAdapter.checkChange>>) =>
+      'findings' in result
+        ? result.findings.map((finding) => `${finding.code}:${String(finding.added)}`)
+        : [];
+    expect(checkBaseplate(magnets).map((finding) => finding.code)).not.toContain(
+      'mountMagnetsTooDeep'
+    );
+    const turnedOn = baseplateAdapter.checkChange?.(
+      plate(magnets, 0, true),
+      plate(magnets, 0, false)
+    );
+    expect(turnedOn && codes(turnedOn)).toContain('mountMagnetsTooDeep:true');
+    const turnedOff = baseplateAdapter.checkChange?.(
+      plate(magnets, 0, false),
+      plate(magnets, 0, true)
+    );
+    expect(turnedOff && codes(turnedOff)).not.toContain('mountMagnetsTooDeep:false');
+  });
+
   it('reads what the baseplate page shows, with the checks of the live settings, and gives its hint', () => {
     useBaseplatePageStore.setState({
       wasmStatus: 'ready',
       generation: { status: 'complete', mesh: null, epoch: 2 },
     });
     const screen = baseplateAdapter.baseplateScreen?.();
-    expect(screen).toEqual({ build: 'built', failure: null, findings: checkBaseplate() });
+    expect(screen).toEqual({
+      build: 'built',
+      proposal: false,
+      failure: null,
+      findings: checkBaseplate(),
+    });
     expect(screen?.findings.map((finding) => finding.code)).toEqual(['plateOverDrawer']);
     expect(baseplateAdapter.onScreen?.()).toBe('warnings');
     const failed = { error: 'Fuse failed', vertices: null, normals: null, indices: null };

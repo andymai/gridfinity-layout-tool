@@ -445,7 +445,7 @@ export function useBaseplateGeneration(): void {
         if (previewVisible) {
           // Preview is already usable — keep it visible, surface a non-blocking
           // toast instead of replacing the canvas with a red error overlay.
-          setGenerationStatus('complete');
+          useBaseplatePageStore.getState().keepPlateAfterFailure(message);
           useToastStore
             .getState()
             .addToast(getStaticTranslation('baseplate.brepFinalizeFailed'), 'error');
