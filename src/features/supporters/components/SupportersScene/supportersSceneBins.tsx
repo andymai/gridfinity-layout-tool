@@ -24,9 +24,9 @@ import {
   SEAT_DEPTH,
   easeInOutCubic,
   easeOutBack,
-  easeOutCubic,
   type BakedGeometry,
 } from './supportersSceneGeometry';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 const DROP_SECONDS = 0.6;
 /** Longest wait before a bin joins the cascade when the finale fills the plate at once. */

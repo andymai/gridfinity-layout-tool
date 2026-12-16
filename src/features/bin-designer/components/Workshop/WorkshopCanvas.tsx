@@ -10,8 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { PerspectiveCamera } from 'three';
+import { Canvas } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewcube } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useShallow } from 'zustand/react/shallow';
@@ -26,12 +25,7 @@ import {
 import '@/shared/webgl/configureTroikaText';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 import { useTranslation } from '@/i18n';
-import {
-  clearPreviewCanvas,
-  setPreviewCanvas,
-  setPreviewContext,
-  setPreviewViewCamera,
-} from '@/features/bin-designer/utils/thumbnail';
+import { clearPreviewCanvas, setPreviewCanvas } from '@/features/bin-designer/utils/thumbnail';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
 import { usePresetTransition } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import type { Projection } from '@/shared/components/preview/CameraRig';
@@ -43,20 +37,9 @@ import { WorkshopViewBar } from './WorkshopViewBar';
 import { WorkshopSelectionToolbar } from './WorkshopSelectionToolbar';
 import { WorkshopHoverTip, type HoverTipTarget } from './WorkshopHoverTip';
 import { WorkshopContextMenu, type WorkshopMenuState } from './WorkshopContextMenu';
+import { PreviewContextSync } from '@/features/bin-designer/components/PreviewCanvas/PreviewContextSync';
 
 const noop = (): void => undefined;
-
-/** Registers this canvas with the thumbnail pipeline (see PreviewContextSync). */
-function WorkshopContextSync() {
-  const { gl, scene, camera } = useThree();
-  useEffect(() => {
-    setPreviewViewCamera(camera);
-    if (camera instanceof PerspectiveCamera) {
-      setPreviewContext(gl, scene, camera);
-    }
-  }, [gl, scene, camera]);
-  return null;
-}
 
 /**
  * Corner view cube. Lives in GizmoHelper's portal scene, so the thumbnail
@@ -272,7 +255,7 @@ export function WorkshopCanvas() {
             }
           }}
         >
-          <WorkshopContextSync />
+          <PreviewContextSync />
           <WebGLContextLossGuard />
           <SpaceMouseController />
           <WorkshopScene

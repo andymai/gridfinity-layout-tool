@@ -11,6 +11,7 @@ import { useLikeToggle } from '../../hooks/useLikeToggle';
 import { CommunitySignInPrompt } from '../SignInPrompt';
 import { FEATURE_REASON_KEYS } from '../../utils/featureReasonLabels';
 import { formatCardDims } from './cardDims';
+import { PlaceholderGlyph } from './PlaceholderGlyph';
 
 export interface CommunityCardProps {
   card: CommunityCardData;
@@ -80,25 +81,6 @@ export function RemixGlyph() {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M4 4v5h5M20 20v-5h-5M4 9a8 8 0 0114-3M20 15a8 8 0 01-14 3"
-      />
-    </svg>
-  );
-}
-
-function PlaceholderGlyph() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-8 w-8 text-content-disabled"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"
       />
     </svg>
   );

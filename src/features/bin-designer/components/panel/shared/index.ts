@@ -1,6 +1,7 @@
 export { ShapePicker } from './ShapePicker';
 export { SideSelector, type Side, type SideState } from './SideSelector';
 export { StepperField } from './StepperField';
+export { ClampedStepperField } from './ClampedStepperField';
 export { SegmentGrid } from './SegmentGrid';
 export { InfoDot, LabelInfo } from '@/shared/components/InfoDot';
 export { LinkIcon } from './icons';

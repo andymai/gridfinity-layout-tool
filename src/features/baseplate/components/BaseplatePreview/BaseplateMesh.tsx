@@ -10,7 +10,7 @@ import {
   desaturateColor,
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
-import { easeOutCubic } from './cameraUtils';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 /** Duration of geometry crossfade in milliseconds. */
 const CROSSFADE_MS = 300;

@@ -12,9 +12,11 @@ import { useThree, useFrame } from '@react-three/fiber';
 import { Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
-import type { CameraPreset, Projection } from '../preview';
+import { CAMERA_PRESETS, sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { easeOutCubic } from '@/shared/utils/easing';
+import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
 import { binFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 import type { FramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
@@ -25,75 +27,20 @@ function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
   ortho.updateProjectionMatrix();
 }
 
-/** Eye-position directions per preset; scaled by distance at apply time. */
-const CAMERA_PRESETS: Record<CameraPreset, [number, number, number]> = {
-  front: [0, -1, 0.3],
-  side: [1, 0, 0.3],
-  top: [0, -0.01, 1],
-  isometric: [0.6, -0.6, 0.5],
-};
-
 /** Animation duration for camera transitions (ms) */
 const TRANSITION_DURATION = 500;
 /** Animation duration for auto-framing (ms) */
 const AUTO_FRAME_DURATION = 300;
-/** Margin factor: how much of the viewport the bin should fill */
-const FRAME_FILL = 0.65;
 /** Minimum change in distance to trigger auto-frame animation */
 export const REFRAME_THRESHOLD = 0.1; // 10% change
 /** Perspective FOV (degrees) used for framing math — shared by CameraController and usePresetTransition */
 export const CAMERA_FOV = 45;
 
-/**
- * Calculate ideal camera distance to frame a bin of the given dimensions.
- * Uses perspective camera FOV geometry to ensure the bin fills ~65% of viewport.
- */
-export function calculateIdealDistance(
-  width: number,
-  depth: number,
-  height: number,
-  fov: number,
-  gridUnitMm: number,
-  heightUnitMm: number,
-  // Y-axis pitch for non-square grids; defaults to the X pitch (square).
-  gridUnitMmY: number = gridUnitMm
-): number {
-  const outerW = width * gridUnitMm;
-  const outerD = depth * gridUnitMmY;
-  const totalH = height * heightUnitMm;
-
-  // Bounding sphere radius (from center of bin)
-  const halfW = outerW / 2;
-  const halfD = outerD / 2;
-  const halfH = totalH / 2;
-  const boundingRadius = Math.sqrt(halfW * halfW + halfD * halfD + halfH * halfH);
-
-  // Distance = radius / sin(halfFov) * marginFactor
-  const halfFovRad = (fov / 2) * (Math.PI / 180);
-  return (boundingRadius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
-}
-
-/**
- * Calculate the bin's center point in 3D space (for camera target).
- * Mesh is centered at (0, 0) in XY, base at Z=0 — only height affects the target.
- */
-export function calculateBinCenter(
-  _width: number,
-  _depth: number,
-  height: number,
-  heightUnitMm: number
-): Vector3 {
-  const totalH = height * heightUnitMm;
-  return new Vector3(0, 0, totalH / 2);
-}
-
 export function framingDistance({ min, max }: FramingBox, fov: number): number {
   const halfW = (max[0] - min[0]) / 2;
   const halfD = (max[1] - min[1]) / 2;
   const halfH = (max[2] - min[2]) / 2;
-  const boundingRadius = Math.sqrt(halfW * halfW + halfD * halfD + halfH * halfH);
-  const halfFovRad = (fov / 2) * (Math.PI / 180);
-  return (boundingRadius / Math.sin(halfFovRad)) * (1 / FRAME_FILL);
+  return sphereFramingDistance(Math.hypot(halfW, halfD, halfH), fov);
 }
 
 export function framingCenter({ min, max }: FramingBox): Vector3 {
@@ -343,7 +290,7 @@ export function CameraController({
     if (posAnim) {
       const elapsed = performance.now() - posAnim.startTime;
       const progress = Math.min(elapsed / posAnim.duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = easeOutCubic(progress);
 
       camera.position.lerpVectors(posAnim.startPos, posAnim.targetPos, eased);
       camera.lookAt(binCenter);
@@ -359,7 +306,7 @@ export function CameraController({
     if (zoomAnim && camera instanceof OrthographicCamera) {
       const elapsed = performance.now() - zoomAnim.startTime;
       const progress = Math.min(elapsed / zoomAnim.duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = easeOutCubic(progress);
 
       setOrthoZoom(camera, zoomAnim.startZoom + (zoomAnim.targetZoom - zoomAnim.startZoom) * eased);
       invalidate();
@@ -427,7 +374,7 @@ export function usePresetTransition(
         const elapsed = performance.now() - startTime;
         const progress = Math.min(elapsed / TRANSITION_DURATION, 1);
         // Ease-out cubic for natural deceleration
-        const eased = 1 - Math.pow(1 - progress, 3);
+        const eased = easeOutCubic(progress);
 
         // Interpolate in spherical coordinates for smooth arc
         const currentSpherical = new Spherical(
@@ -477,16 +424,4 @@ export function usePresetTransition(
   }, []);
 
   return setCameraPreset;
-}
-
-/** Inner component for theme-aware lighting (hooks must be called inside Canvas). */
-export function SceneLighting() {
-  const colors = useThreeColors();
-  return (
-    <>
-      <hemisphereLight args={['#ffffff', colors.groundBounce, 0.65]} />
-      <directionalLight position={[-50, 60, 80]} intensity={0.85} color="#fff8f0" />
-      <directionalLight position={[40, -40, 30]} intensity={0.15} color="#e0e8ff" />
-    </>
-  );
 }

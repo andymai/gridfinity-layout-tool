@@ -4,7 +4,7 @@ import { FILAMENT_COLORS } from '@/core/constants';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useTranslation } from '@/i18n';
 import type { SplitViewMode } from '../../store/baseplatePageStore';
-import type { CameraPreset } from './cameraUtils';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import {
   IconReset,

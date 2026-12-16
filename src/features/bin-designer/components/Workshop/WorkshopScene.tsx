@@ -4,7 +4,7 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { Group, Vector3 } from 'three';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import { CameraRig, type Projection } from '@/shared/components/preview/CameraRig';
-import { SceneLighting } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
+import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import type { ItemEnvelope } from '@/shared/types/item';

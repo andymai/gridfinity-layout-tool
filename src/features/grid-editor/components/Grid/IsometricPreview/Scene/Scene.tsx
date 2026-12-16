@@ -21,6 +21,7 @@ import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { FractionalEdge } from '@/core/types';
+import { easeOutCubic } from '@/shared/utils/easing';
 
 /** Outside-of-hook helper to keep the react-hooks immutability rule satisfied. */
 function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
@@ -95,7 +96,7 @@ function applyBinFrame(
   if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
   const step = () => {
     const progress = duration === 0 ? 1 : Math.min((Date.now() - startTime) / duration, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased = easeOutCubic(progress);
     controls.target.copy(startTarget).addScaledVector(shift, eased);
     camera.position.copy(startPosition).addScaledVector(shift, eased);
     if (zoomTo !== null && camera instanceof OrthographicCamera) {
@@ -304,7 +305,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
             const progress = Math.min(elapsed / duration, 1);
 
             // Smooth ease-out cubic for natural deceleration
-            const eased = 1 - Math.pow(1 - progress, 3);
+            const eased = easeOutCubic(progress);
 
             // Interpolate in spherical coordinates for smooth arc
             const currentSpherical = new Spherical(

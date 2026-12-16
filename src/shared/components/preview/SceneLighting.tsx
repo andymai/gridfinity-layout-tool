@@ -1,6 +1,6 @@
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 
-/** Three-point lighting matching the bin designer (must be inside Canvas). */
+/** The lights of every single-object preview. Must be inside a Canvas. */
 export function SceneLighting() {
   const colors = useThreeColors();
   return (

@@ -8,14 +8,13 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
-import { Button, Stepper } from '@/design-system';
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { bridgeManager } from '@/shared/generation/bridge';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { stlTo3MF } from '@/shared/generation/stlTo3mf';
 import type { GridfinityItem } from '@/shared/types/item';
-import { clamp } from '@/shared/utils/math';
 import { DESIGNER_CONSTRAINTS, maxBinSide } from '@/features/bin-designer/constants/gridfinity';
 import {
   MAX_IMPORTED_MESH_HEIGHT_UNITS,
@@ -24,35 +23,7 @@ import {
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
-import { Hint } from '../shared';
-
-interface FieldProps {
-  readonly label: string;
-  readonly value: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly onChange: (value: number) => void;
-}
-
-function NumberField({ label, value, min, max, step, onChange }: FieldProps) {
-  return (
-    <div>
-      <span className="mb-1 block text-xs text-content-tertiary">{label}</span>
-      <Stepper
-        value={value}
-        onChange={(v) => onChange(clamp(v, min, max))}
-        onStep={(delta) => onChange(clamp(value + delta * step, min, max))}
-        min={min}
-        max={max}
-        step={step}
-        size="md"
-        fullWidth
-        aria-label={label}
-      />
-    </div>
-  );
-}
+import { ClampedStepperField, Hint } from '../shared';
 
 export function ImportedMeshPanel() {
   const t = useTranslation();
@@ -133,7 +104,7 @@ export function ImportedMeshPanel() {
             </PanelSection>
             <PanelSection>
               <div className="grid grid-cols-2 gap-3">
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.importBin.widthUnits')}
                   value={envelope.width}
                   min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
@@ -141,7 +112,7 @@ export function ImportedMeshPanel() {
                   step={DESIGNER_CONSTRAINTS.DIMENSION_STEP}
                   onChange={(width) => updateEnvelope({ width })}
                 />
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.importBin.depthUnits')}
                   value={envelope.depth}
                   min={DESIGNER_CONSTRAINTS.MIN_DIMENSION}
@@ -151,7 +122,7 @@ export function ImportedMeshPanel() {
                 />
               </div>
               <div className="mt-3">
-                <NumberField
+                <ClampedStepperField
                   label={t('binDesigner.importBin.heightUnits')}
                   value={structure.heightUnits}
                   min={1}

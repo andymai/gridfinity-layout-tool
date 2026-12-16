@@ -29,8 +29,7 @@ import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorCho
 import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { SizesToggle } from './SizesToggle';
-
-export type CameraPreset = 'front' | 'side' | 'top' | 'isometric';
+import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 /** View mode for split bin preview */
 export type SplitViewMode = 'assembled' | 'exploded';
