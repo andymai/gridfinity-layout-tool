@@ -28,7 +28,7 @@ import {
   wallLabelSlotsLockFrom,
   wallPatternLock,
 } from '@/features/bin-designer/utils/controlLocks';
-import { slottedWalls } from '@/shared/utils/slotMath';
+import { slottedHasDividers, slottedWalls } from '@/shared/utils/slotMath';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { assessDividerPatternFit } from '@/features/bin-designer/utils/dividerPatternFit';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
@@ -97,10 +97,7 @@ export function useWallsSection() {
   const patternDisabledReason = wallPatternLock(params, t);
 
   // Partial note for UI hint when some (but not all) walls are slotted
-  const someWallsSlotted = useMemo(() => {
-    if (params.style !== 'slotted') return false;
-    return params.slotConfig.x.enabled || params.slotConfig.y.enabled;
-  }, [params.style, params.slotConfig.x.enabled, params.slotConfig.y.enabled]);
+  const someWallsSlotted = params.style === 'slotted' && slottedHasDividers(params.slotConfig);
 
   const patternPartialNote = useMemo(() => {
     if (someWallsSlotted && patternStatus.available)

@@ -192,6 +192,8 @@ export function GhostDividerPieces() {
   const shouldShow =
     style === 'slotted' &&
     wallThickness >= MIN_WALL_FOR_SLOTS &&
+    // The pieces below are evenly spaced. `GhostAuthoredDividers` maps a custom grid's.
+    slotConfig.layout !== 'custom' &&
     (slotConfig.x.enabled || slotConfig.y.enabled);
 
   // ── Sync preview color from PreviewCanvas via localStorage + custom event ─

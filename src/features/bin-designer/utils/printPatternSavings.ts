@@ -10,6 +10,7 @@ import {
 } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
+import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
@@ -67,16 +68,13 @@ export function computeWallPatternReduction(
   const innerW = outerW - 2 * wallThickness;
   const innerD = outerD - 2 * wallThickness;
 
-  // Patterned wall spans: slot-free walls (front/back seat y-axis dividers,
-  // left/right seat x-axis) intersected with the per-side selection.
   const sides = resolveWallPatternSides(params.wallPattern);
-  const yFree = params.style !== 'slotted' || !params.slotConfig.y.enabled;
-  const xFree = params.style !== 'slotted' || !params.slotConfig.x.enabled;
+  const free = getSlotFreeWalls(params);
   const spans = [
-    yFree && sides.front ? innerW : 0,
-    yFree && sides.back ? innerW : 0,
-    xFree && sides.left ? innerD : 0,
-    xFree && sides.right ? innerD : 0,
+    free.front && sides.front ? innerW : 0,
+    free.back && sides.back ? innerW : 0,
+    free.left && sides.left ? innerD : 0,
+    free.right && sides.right ? innerD : 0,
   ];
 
   // Must match wallPatterns.ts constants (cross-feature import not allowed)
