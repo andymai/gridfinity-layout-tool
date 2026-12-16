@@ -857,6 +857,18 @@ describe('placedBuildProblem', () => {
       expect(placedBuildProblem(makeParams({ ...strip, pullTab }))).toBe('compartments');
     });
 
+    it('takes narrow cells in compartments wide enough to cut from the body', () => {
+      const pair = { ...columns(4), cells: [0, 0, 1, 1] };
+      const merged = { width: 2, depth: 2, gridUnitMm: 8, compartments: pair };
+      expect(placedBuildProblem(makeParams(merged))).toBeNull();
+      // A divider that stops short is a wall on the floor, which needs wider cells.
+      const short = { ...merged, compartments: { ...pair, dividerHeight: 5 } };
+      expect(placedBuildProblem(makeParams(short))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...merged, extraWallHeightMm: 4 }))).toBe(
+        'compartments'
+      );
+    });
+
     it('takes a grid that gives the bin no dividers', () => {
       const small = { width: 1, gridUnitMm: 8, compartments: columns(4) };
       const merged = { ...columns(4), cells: [0, 0, 0, 0] };

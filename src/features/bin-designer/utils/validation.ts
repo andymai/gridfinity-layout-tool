@@ -18,7 +18,9 @@ import {
 } from '../constants';
 import { binDimensions, cutoutInterior } from './binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { collarHeightMm } from '@/shared/utils/labelTabPlan';
+import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
@@ -462,13 +464,21 @@ function asksForDividers(params: BinParams): boolean {
  */
 export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
   if (params.base.tile === true) return null;
+  const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
   if (!params.base.solid) {
     const { innerW, innerD } = cutoutInterior(params);
     if (innerW <= 0 || innerD <= 0) return 'compartments';
-    if (asksForDividers(params) && !dividersFit(params.compartments, innerW, innerD)) {
-      return 'compartments';
-    }
+    const interior = {
+      innerW,
+      innerD,
+      interiorHeight: computeInteriorHeight(
+        wallMm,
+        params.base.stackingLip,
+        GRIDFINITY.LIP_SMALL_TAPER
+      ),
+      collarHeight: collarHeightMm(params),
+    };
+    if (asksForDividers(params) && !compartmentsCanBeBuilt(params, interior)) return 'compartments';
   }
-  const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
   return wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ? 'height' : null;
 }

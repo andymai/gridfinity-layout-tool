@@ -344,6 +344,27 @@ describe('layoutExportForFiles', () => {
     expect(at(wide)).not.toBeNull();
   });
 
+  it('takes a bin that reaches into the drawer margin far enough for its compartments', () => {
+    const split = {
+      ...SMALL_BIN,
+      compartments: { ...SMALL_BIN.compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
+    };
+    const wide = { enabled: true, left: 4, right: 4, front: 0, back: 0 };
+    const layoutWith = (bins: readonly Bin[]) => ({
+      ...createTestLayout({
+        drawer: { width: gridUnits(3), depth: gridUnits(1), height: heightUnits(6) },
+        gridUnitMm: mm(10),
+        bins: [...bins],
+      }),
+      linkedDesigns: [{ id: 'd1', name: 'Split', params: split }],
+    });
+    const plain = createTestBin({ x: gridUnits(1), linkedDesignId: designId('d1') });
+    const reaching = createTestBin({ overhang: wide, linkedDesignId: designId('d1') });
+    expect(firstDesign(layoutWith([reaching]))).not.toBeNull();
+    expect(firstDesign(layoutWith([plain]))).toBeNull();
+    expect(firstDesign(layoutWith([reaching, plain]))).toBeNull();
+  });
+
   it("refuses a bin too short for its base at the layout's height unit", () => {
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
     const short = { ...SMALL_BIN, height: 2 };

@@ -25,7 +25,7 @@ import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, dividerFootDrift, overrideKey } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { BOX_CORNER_RADIUS, CLEARANCE, capSectionRadius } from './generatorConstants';
-import { cavityCorners } from './compartmentCavities';
+import { cavityCorners } from '@/shared/utils/compartmentCavities';
 import { maskOuterLoopAtInset } from './maskPolygon';
 
 export interface FilletPt {

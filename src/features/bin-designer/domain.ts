@@ -1,4 +1,5 @@
 import { CONSTRAINTS } from '@/core/constants';
+import type { Bin, DesignId, Layout } from '@/core/types';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
@@ -33,12 +34,9 @@ import { placedBuildProblem } from './utils/validation';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
-import {
-  layoutUnitsKey,
-  unitsForPlacement,
-  withLayoutUnits,
-} from '@/shared/generation/layoutUnits';
+import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LayoutUnits } from '@/shared/generation/layoutUnits';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
@@ -409,10 +407,16 @@ const explained = (problem: ReturnType<typeof RULES.check>): string | null =>
 const rulesProblem = (params: Settings): string | null =>
   explained(RULES.limits(params) ?? RULES.check(params));
 
-/** Why a design that passes the designer's rules cannot be built where a bin stands. */
-function placedProblem(params: BinParams): string | null {
-  const limit = explained(RULES.limits(params as unknown as Settings));
+/**
+ * Why a design that passes the designer's rules cannot be built where a bin
+ * stands. Its limits leave out the drawer margin, which a bin can reach into
+ * by more than the designer lets a design overhang.
+ */
+function placedProblem(design: BinParams, bin: Bin, layout: Layout): string | null {
+  const units = unitsForPlacement(layout, bin, design);
+  const limit = explained(RULES.limits(withLayoutUnits(design, units) as unknown as Settings));
   if (limit !== null) return limit;
+  const { params } = placedBinExport(bin, design, layout);
   const problem = placedBuildProblem(params);
   switch (problem) {
     case null:
@@ -493,19 +497,12 @@ export function countLabelPlates<Id extends string>(
  * can be built the way that each of its bins stands: a design that the rules
  * allow in its own units can have compartments too small for those.
  */
-export function linkedDesignsForFiles<Id extends string>(
+export function linkedDesignsForFiles(
   linkedDesigns: unknown,
-  layout: LayoutUnits & {
-    readonly bins: readonly {
-      readonly linkedDesignId?: Id;
-      readonly width: number;
-      readonly depth: number;
-      readonly pairRole?: string;
-    }[];
-  }
-): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
+  layout: Layout
+): { id: DesignId; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
   const entries: unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
-  const binsOf = new Map<Id, (typeof layout.bins)[number][]>();
+  const binsOf = new Map<DesignId, Bin[]>();
   for (const bin of layout.bins) {
     if (bin.linkedDesignId === undefined) continue;
     const linked = binsOf.get(bin.linkedDesignId);
@@ -536,18 +533,10 @@ export function linkedDesignsForFiles<Id extends string>(
     );
     if (!read.ok) return { id, read: err({ label, reason: read.error.reason }) };
     const params = withLayoutUnits(read.value.params, layout);
-    const unitSets = new Map(
-      bins
-        .filter((bin) => bin.pairRole !== 'rest')
-        .map((bin) => {
-          const units = unitsForPlacement(layout, bin, params);
-          return [layoutUnitsKey(units), units] as const;
-        })
-    );
-    const problem =
-      [...unitSets.values()]
-        .map((units) => placedProblem(withLayoutUnits(params, units)))
-        .find((found) => found !== null) ?? null;
+    let problem: string | null = null;
+    for (const bin of bins) {
+      if (bin.pairRole !== 'rest') problem ??= placedProblem(params, bin, layout);
+    }
     return {
       id,
       read:

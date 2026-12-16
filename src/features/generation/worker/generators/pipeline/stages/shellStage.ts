@@ -39,10 +39,12 @@ import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
 import {
-  buildCompartmentCavityDrawings,
-  buildCompartmentsCacheKey,
   compartmentsAreRectangular,
   hasMultipleCompartments,
+} from '@/shared/utils/compartmentCavities';
+import {
+  buildCompartmentCavityDrawings,
+  buildCompartmentsCacheKey,
 } from '../../compartmentBuilder';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
