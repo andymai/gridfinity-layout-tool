@@ -14,6 +14,7 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
+import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
 import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
 import {
   binLipTopWorldZ,
@@ -276,17 +277,14 @@ async function renderThumbnail(
       document.documentElement.dataset.theme === 'light' ? THREE_COLORS.light : THREE_COLORS.dark;
     scene.background = new THREE.Color(palette.gradientTop);
 
-    // 3-point lighting matching PreviewCanvas
-    const hemiLight = new THREE.HemisphereLight('#ffffff', palette.groundBounce, 0.65);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight('#fff8f0', 0.85);
-    keyLight.position.set(-50, 60, 80);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#e0e8ff', 0.15);
-    fillLight.position.set(40, -40, 30);
-    scene.add(fillLight);
+    scene.add(
+      new THREE.HemisphereLight(SKY_LIGHT.color, palette.groundBounce, SKY_LIGHT.intensity)
+    );
+    for (const { color: lightColor, intensity, position } of [KEY_LIGHT, FILL_LIGHT]) {
+      const light = new THREE.DirectionalLight(lightColor, intensity);
+      light.position.fromArray(position);
+      scene.add(light);
+    }
 
     // Bin mesh with PBR material matching BinMesh component
     const material = new THREE.MeshStandardMaterial({
