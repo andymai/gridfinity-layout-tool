@@ -311,10 +311,8 @@ export const drawerUpdateSchema = z
   })
   .partial();
 
-/** drawer.setOutline */
 export const drawerSetOutlineSchema = z.object({ outline: drawerOutlineSchema.nullable() });
 
-/** layout.applyChangeSet */
 export const layoutApplyChangeSetSchema = z.object({ changeSet: changeSetSchema });
 
 /** layout.setName */
