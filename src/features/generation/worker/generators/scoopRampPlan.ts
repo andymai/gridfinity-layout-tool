@@ -17,7 +17,7 @@ import {
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import type { ScoopPlacement } from '@/shared/utils/scoopCalculations';
-import { findCompartmentBounds } from '@/shared/utils/compartmentCavities';
+import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { LIP_SMALL_TAPER } from './generatorConstants';
 import { taperInsetAt } from './overhang';
 import type { ResolvedTaper } from './overhang';
@@ -90,7 +90,7 @@ export function planScoopRamps(
     // crosses the notch into a neighbour.
     if (!isRectangularCompartment(params.compartments, compId)) continue;
 
-    const bounds = findCompartmentBounds(compId, cols, rows, cells);
+    const bounds = getCompartmentBounds(params.compartments, compId);
     if (!bounds) continue;
 
     // Ramps assume a rectangular floor. A wall moved straight keeps one, just

@@ -9,7 +9,7 @@ import {
 import { isRecord } from '@/shared/utils/isRecord';
 import combinationWrenchTable from '@/shared/toolSets/tables/combinationWrench.json';
 import { labelPart, pocketPart, type ToolSetPart } from '@/shared/types/toolSet';
-import { toolSetOf, withoutPart } from '../utils/toolSetMembership';
+import { innermost, toolSetOf, withoutPart } from '../utils/toolSetMembership';
 
 /** Matches the group-name map's ceiling, since both are keyed by group id. */
 export const MAX_CUTOUT_TOOL_SETS = MAX_CUTOUT_GROUP_NAMES;
@@ -93,13 +93,6 @@ function cleanPart(part: unknown): boolean {
   );
 }
 
-/** The innermost id in a cutout's chain that `isSet` accepts, or null. */
-function innermostOf(c: Cutout, isSet: (id: string) => boolean): string | null {
-  const chain = c.parentGroups ?? [];
-  for (let i = chain.length - 1; i >= 0; i--) if (isSet(chain[i])) return chain[i];
-  return null;
-}
-
 /**
  * The parts of a loaded design, made consistent with its recipes. Ownership is
  * read from the saved recipes, so a set whose recipe this load drops
@@ -120,7 +113,7 @@ export function migrateToolSetParts(
   rawSets: unknown
 ): Cutout[] {
   const saved = isRecord(rawSets) ? rawSets : {};
-  const savedOwner = (c: Cutout): string | null => innermostOf(c, (id) => Object.hasOwn(saved, id));
+  const savedOwner = (c: Cutout): string | null => innermost(c, (id) => Object.hasOwn(saved, id));
   const live = (id: string | null): boolean =>
     id !== null && sets !== undefined && Object.hasOwn(sets, id);
   const stray = (c: Cutout): boolean => {

@@ -12,7 +12,7 @@
 
 import { GenerationBridge } from './GenerationBridge';
 import type { KernelName } from './types';
-import { useLabsStore } from '@/core/store/labs';
+import { resolveKernel } from './resolveKernel';
 
 /** How long to keep the bridge alive after the last consumer releases (ms) */
 const IDLE_TIMEOUT_MS = 30_000;
@@ -226,16 +226,6 @@ export class BridgeManager {
 }
 
 export const bridgeManager = new BridgeManager();
-
-/**
- * Pick the geometry kernel from labs flags. occt-wasm is the default engine;
- * `brepkit_kernel` opts into the alternative Rust-native kernel.
- */
-function resolveKernel(): KernelName {
-  const labs = useLabsStore.getState();
-  if (labs.isFeatureEnabled('brepkit_kernel')) return 'brepkit';
-  return 'occt-wasm';
-}
 
 /**
  * The kernel the exact bridge would load right now. Exposed so callers can

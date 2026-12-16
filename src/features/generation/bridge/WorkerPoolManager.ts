@@ -12,8 +12,7 @@
  */
 
 import { WorkerPool } from './WorkerPool';
-import type { KernelName } from './types';
-import { useLabsStore } from '@/core/store/labs';
+import { resolveKernel } from './resolveKernel';
 
 /** How long to keep the pool alive after the last consumer releases (ms) */
 const IDLE_TIMEOUT_MS = 30_000;
@@ -99,13 +98,3 @@ export class WorkerPoolManager {
 }
 
 export const workerPoolManager = new WorkerPoolManager();
-
-/**
- * Pick the geometry kernel from labs flags. Mirrors `BridgeManager.resolveKernel`;
- * occt-wasm is the default, `brepkit_kernel` opts into the alternative kernel.
- */
-function resolveKernel(): KernelName {
-  const labs = useLabsStore.getState();
-  if (labs.isFeatureEnabled('brepkit_kernel')) return 'brepkit';
-  return 'occt-wasm';
-}

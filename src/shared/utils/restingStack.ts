@@ -115,7 +115,7 @@ function tallestOf(resolved: ReadonlyMap<BinId, RestingBin>): number {
   return tallest;
 }
 
-function cellKeys(bin: Bin): string[] {
+export function cellKeys(bin: Bin): string[] {
   const keys: string[] = [];
   for (let x = Math.floor(bin.x); x < Math.ceil(bin.x + bin.width); x++) {
     for (let y = Math.floor(bin.y); y < Math.ceil(bin.y + bin.depth); y++) keys.push(`${x},${y}`);

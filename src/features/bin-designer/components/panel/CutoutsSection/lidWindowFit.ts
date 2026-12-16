@@ -27,6 +27,7 @@ import type { LidCutoutKeepout, LidCutoutWindow } from '@/shared/utils/lidCutout
 import { getCutoutOutline } from './cutoutOutline';
 import { translateCutout } from './cutoutHelpers';
 import { getRotatedBounds, type Bounds } from './geometryCore';
+import { totalArea } from './maskFit';
 
 /** Tolerance (mm) for a flush edge, matching `OFF_BOARD_EPSILON`. */
 const EPSILON = 0.01;
@@ -168,23 +169,11 @@ export function cutoutFitsInLidWindow(
   }
 }
 
-/** Net covered area of a multipolygon (shoelace; holes come back negative). */
-function totalArea(polygons: MultiPolygon): number {
-  let area = 0;
-  for (const polygon of polygons) {
-    for (const ring of polygon) {
-      for (let i = 0, n = ring.length; i < n; i++) {
-        const [x1, y1] = ring[i];
-        const [x2, y2] = ring[(i + 1) % n];
-        area += (x1 * y2 - x2 * y1) / 2;
-      }
-    }
-  }
-  return area;
-}
-
-/** Shift bringing `[min,max]` inside `[0,extent]`; pin the min edge when oversized. */
-function fitAxis(min: number, max: number, extent: number): number {
+/** Shift to bring [min,max] inside [0,extent]; pin the min edge when oversized. */
+export function fitAxis(min: number, max: number, extent: number): number {
+  // Still larger than the board after any shrink (a path, a mesh, an array
+  // whose pitch alone overspans) — both edges can't fit, so anchor the min
+  // edge to the origin and let the build clip the overhang on the far side.
   if (max - min > extent) return -min;
   if (min < 0) return -min;
   if (max > extent) return extent - max;

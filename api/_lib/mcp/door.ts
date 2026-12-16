@@ -26,6 +26,7 @@ import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight } from './telemetry.js';
+import { bodyBytes } from '../bodyBytes.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
@@ -73,10 +74,6 @@ export function refuse(
 // Vercel buffers and parses the body before this runs, under its own 4.5 MB
 // cap. The SDK's work scales with the parsed message, so that is what counts:
 // padding that parses away costs nothing past this point.
-function bodyBytes(req: VercelRequest): number {
-  const declared = Number(req.headers['content-length'] ?? 0);
-  return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
-}
 
 // One JSON body for each request: a function has no stream to hold open, and
 // the tools send no progress.
