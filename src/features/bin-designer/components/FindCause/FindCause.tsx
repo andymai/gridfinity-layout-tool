@@ -13,8 +13,9 @@ const BUTTON_CLASS =
   'inline-flex items-center rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition-colors hover:bg-surface-hover hover:text-content';
 
 interface FindCauseProps {
-  /** Tests build without the 3D engine. */
   readonly tryBuild?: TryBuild;
+  /** An export's search shows its own text when the export builds now. */
+  readonly source?: 'preview' | 'export';
 }
 
 function useCulpritName(culprit: BuildCulprit | null): string {
@@ -30,7 +31,7 @@ function useCulpritName(culprit: BuildCulprit | null): string {
   });
 }
 
-export function FindCause({ tryBuild }: FindCauseProps) {
+export function FindCause({ tryBuild, source = 'preview' }: FindCauseProps) {
   const t = useTranslation();
   const { state, start, stop, fix } = useFindCause(tryBuild);
   const culprit =
@@ -71,9 +72,11 @@ export function FindCause({ tryBuild }: FindCauseProps) {
 
   if (culprit === null) {
     const kind = state.cause.kind === 'culprit' ? 'none' : state.cause.kind;
-    return (
-      <p className="mt-2 text-xs text-content-secondary">{t(`binDesigner.findCause.${kind}`)}</p>
-    );
+    const text =
+      kind === 'builds' && source === 'export'
+        ? t('binDesigner.findCause.exportBuilds')
+        : t(`binDesigner.findCause.${kind}`);
+    return <p className="mt-2 text-xs text-content-secondary">{text}</p>;
   }
 
   return (

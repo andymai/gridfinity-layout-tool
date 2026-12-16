@@ -2258,6 +2258,8 @@
   "binDesigner.findCause.base": "Контейнер усе ще не створюється, коли ця перевірка вимикає всі функції, які може. Причина в іншому параметрі, наприклад у розмірі, стінках або перегородках.",
   "binDesigner.findCause.none": "Контейнер усе ще не створюється, коли ця перевірка вимикає функції по одній. З усіма вимкненими він створюється.",
   "binDesigner.findCause.failed": "Не вдалося виконати перевірку.",
+  "binDesigner.findCause.exportFailed": "Не вдалося експортувати цей контейнер.",
+  "binDesigner.findCause.exportBuilds": "Тепер експорт працює. Завантажте контейнер ще раз.",
   "binDesigner.revertedToWorking": "Повернуто до останньої робочої конфігурації",
   "binDesigner.rowEngravedTextAriaLabel": "Текст підпису для рядка {n}",
   "binDesigner.rowNumberLabel": "Рядок {n}",

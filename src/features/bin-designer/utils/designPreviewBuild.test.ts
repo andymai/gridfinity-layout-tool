@@ -102,7 +102,7 @@ describe('buildDesignPreview', () => {
     expect(onError).toHaveBeenCalledWith('BRep failed', {
       error,
       kernel: 'occt-wasm',
-      draft: false,
+      stage: 'exact',
     });
   });
 
@@ -132,7 +132,7 @@ describe('buildDesignPreview', () => {
     expect(onError).toHaveBeenCalledWith('Manifold failed', {
       error,
       kernel: 'manifold',
-      draft: true,
+      stage: 'draft',
     });
     expect(fake.bridge.generateImmediate).not.toHaveBeenCalled();
   });
@@ -159,7 +159,7 @@ describe('tryPreviewBuild', () => {
     fake.bridge.generateImmediate.mockRejectedValue(error);
     expect(await tryPreviewBuild(DEFAULT_BIN_PARAMS, signal())).toEqual({
       built: false,
-      failure: { error, kernel: 'occt-wasm', draft: false },
+      failure: { error, kernel: 'occt-wasm', stage: 'exact' },
     });
   });
 

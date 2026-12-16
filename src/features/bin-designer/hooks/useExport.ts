@@ -27,10 +27,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
-import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
+import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
 import { getActiveBridge, getActiveKernel, bridgeManager } from '@/shared/generation/bridge';
-import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
@@ -38,11 +37,9 @@ import { getErrorCauses, getErrorCode } from '@/shared/utils/errors';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
 import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates';
 import type { FaceGroupData } from '@/shared/types/generation';
-import { binCompanions } from '@/features/bin-designer/utils/binParts';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
@@ -51,7 +48,10 @@ import {
   buildReportIssueUrl,
   buildSplit3MFPieces,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
-import { runSplitBinExport } from '@/features/bin-designer/utils/splitBinExport';
+import { splitBinExport, wholeBinExport } from '@/features/bin-designer/utils/binExportJobs';
+import { causeSearchFits, exportTrial } from '@/features/bin-designer/utils/exportTrial';
+import type { FailedExport } from '@/features/bin-designer/utils/exportTrial';
+import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
 import {
@@ -119,6 +119,15 @@ interface UseExportReturn {
     config: ExportFileNameConfig,
     designName?: string
   ) => Promise<boolean>;
+  /** Set while the worker refused the last export of the settings that are live now. */
+  readonly findCause: ExportCauseSearch | null;
+}
+
+export interface ExportCauseSearch {
+  /** Builds that export again, for the cause search. */
+  readonly trial: TryBuild;
+  readonly format: ExportFileFormat;
+  readonly split: boolean;
 }
 
 /** Args of the most recent export click — replayed when the engine becomes ready. */
@@ -149,6 +158,7 @@ export function useExport(): UseExportReturn {
   const isExporting = isExportingBin;
   // 0–1 export progress for the determinate progress bar (worker-reported).
   const [exportProgress, setExportProgress] = useState(0);
+  const [failedExport, setFailedExport] = useState<FailedExport | null>(null);
 
   // Track engine readiness via bridgeManager subscription. `subscribe()` fires
   // synchronously with the current state, so the initial value is correct.
@@ -252,6 +262,7 @@ export function useExport(): UseExportReturn {
     ) => {
       const error = err instanceof Error ? err : new Error(String(err));
       const errorCode = getErrorCode(error) ?? 'UNKNOWN';
+      if (causeSearchFits(err)) setFailedExport({ params, split: isSplit, format });
 
       trackBinExportFailure({
         ...buildExportTelemetry(format, durationMs, retryCount, restartCount, isSplit),
@@ -367,29 +378,20 @@ export function useExport(): UseExportReturn {
 
       setIsExportingBin(true);
       setExportProgress(0);
+      setFailedExport(null);
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
 
       try {
         const fileName = generateFileName(params, format, config, designName);
-        // Scale a socket bin's pocket to the live nozzle at export (transient —
-        // never persisted into the design). No-op for non-socket bins.
-        const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
-        const exportParams = withSocketNozzle(params, nozzle);
-        const bedFit = wholeBinPartsBedFit(params, nozzle, printBedSize, printBedDepth);
-        const exportOptions = { bedFit, onProgress: setExportProgress };
-        // Worker exports BREP only as 'stl' or 'step'; 3MF is packaged on the
-        // main thread from the STL output.
-        const workerFormat = format === 'step' ? 'step' : 'stl';
+        const exportBin = wholeBinExport(params, format, { printBedSize, printBedDepth });
         const exportResult = await exportWithResilience(
           () => {
-            const bridge = getActiveBridge();
-            if (!bridge) throw new Error('Bridge not available');
             // Reset per attempt so a resilience retry restarts the bar at 0
             // rather than jumping backwards from where the failed attempt left off.
             setExportProgress(0);
-            return bridge.exportCombined(exportParams, workerFormat, exportOptions);
+            return exportBin(setExportProgress);
           },
           {
             onAttempt: (attempts) => {
@@ -486,45 +488,21 @@ export function useExport(): UseExportReturn {
       }
 
       setIsExportingBin(true);
+      setFailedExport(null);
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
 
       try {
-        const { cutPlanesX, cutPlanesY, totalPieceCount } = binSplitCuts(
-          params,
-          chunkLimit,
-          useSettingsStore.getState().settings.splitMode
-        );
-        const connectorConfig = {
-          ...(params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG),
-          nozzleSizeMm: useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
-        };
-        // Scale a socket bin's pocket to the same nozzle the connectors use
-        // (transient — never persisted). No-op for non-socket bins.
-        const splitParams = withSocketNozzle(params, connectorConfig.nozzleSizeMm);
-        const printBed = { widthMm: printBedSize, depthMm: printBedDepth ?? printBedSize };
-
-        // Wrap the split-export call in resilience. The pool/bridge fallback
-        // is encapsulated in `runSplitBinExport`; resilience treats the whole
-        // thing as a single retryable operation.
-        const splitExport = await exportWithResilience(
-          () =>
-            runSplitBinExport(
-              splitParams,
-              cutPlanesX,
-              cutPlanesY,
-              totalPieceCount,
-              connectorConfig,
-              format
-            ),
-          {
-            onAttempt: (attempts) => {
-              retryCount = attempts.retryCount;
-              restartCount = attempts.restartCount;
-            },
-          }
-        );
+        const split = splitBinExport(params, format, { printBedSize, printBedDepth });
+        // The pool/bridge fallback is inside `runSplitBinExport`, so resilience
+        // retries the whole split as one operation.
+        const splitExport = await exportWithResilience(split.pieces, {
+          onAttempt: (attempts) => {
+            retryCount = attempts.retryCount;
+            restartCount = attempts.restartCount;
+          },
+        });
         retryCount = splitExport.retryCount;
         restartCount = splitExport.restartCount;
         const result = splitExport.result;
@@ -534,33 +512,18 @@ export function useExport(): UseExportReturn {
           ''
         );
 
-        // Collect non-bin companion pieces (dividers, lid) — split export
-        // produces only bin pieces, so any extras come from a parallel
-        // combined export. `separatePieces` matters under STEP: the default
-        // compound assembly bundles the bin in with its companions, and the
-        // body is already covered by the split pieces.
         const companionPieces: { data: ArrayBuffer; label: string }[] = [];
         let lidFaceGroups: readonly FaceGroupData[] | undefined;
-        if (binCompanions(params).length > 0) {
+        if (split.companions) {
           // Companion retries roll into the totals, on top of what the split
           // export itself already spent.
           const splitAttempts = { retryCount, restartCount };
-          const combined = await exportWithResilience(
-            () => {
-              const bridge = getActiveBridge();
-              if (!bridge) throw new Error('Bridge not available');
-              return bridge.exportCombined(splitParams, format === 'step' ? 'step' : 'stl', {
-                separatePieces: format === 'step',
-                bedFit: { printBed, nozzleSizeMm: connectorConfig.nozzleSizeMm },
-              });
+          const combined = await exportWithResilience(split.companions, {
+            onAttempt: (attempts) => {
+              retryCount = splitAttempts.retryCount + attempts.retryCount;
+              restartCount = splitAttempts.restartCount + attempts.restartCount;
             },
-            {
-              onAttempt: (attempts) => {
-                retryCount = splitAttempts.retryCount + attempts.retryCount;
-                restartCount = splitAttempts.restartCount + attempts.restartCount;
-              },
-            }
-          );
+          });
           retryCount = splitAttempts.retryCount + combined.retryCount;
           restartCount = splitAttempts.restartCount + combined.restartCount;
           for (const piece of combined.result.pieces) {
@@ -625,7 +588,6 @@ export function useExport(): UseExportReturn {
     },
     [
       params,
-      chunkLimit,
       printBedSize,
       printBedDepth,
       engineReady,
@@ -645,6 +607,18 @@ export function useExport(): UseExportReturn {
     downloadSplitRef.current = downloadSplit;
   });
 
+  const findCause = useMemo(
+    (): ExportCauseSearch | null =>
+      failedExport?.params === params
+        ? {
+            trial: exportTrial(failedExport, { printBedSize, printBedDepth }),
+            format: failedExport.format,
+            split: failedExport.split,
+          }
+        : null,
+    [failedExport, params, printBedSize, printBedDepth]
+  );
+
   return {
     isExporting,
     isExportingBin,
@@ -659,5 +633,6 @@ export function useExport(): UseExportReturn {
     keptWhole: bedFit.keptWhole,
     splitPieceCount,
     downloadSplit,
+    findCause,
   };
 }
