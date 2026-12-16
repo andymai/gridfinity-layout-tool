@@ -488,6 +488,31 @@ describe('useGridResize', () => {
       expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
     });
 
+    it('follows the pointer back to the start size after the cell size changes mid-drag', () => {
+      const { width } = useLayoutStore.getState().layout.drawer;
+      const { result, rerender } = renderHook(
+        ({ cellSize }) => useGridResize({ cellSize, gap: 2 }),
+        { initialProps: { cellSize: 32 } }
+      );
+      moveWidth(result, -2);
+      rerender({ cellSize: 34 });
+      act(() => void document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0 })));
+
+      expect(useInteractionStore.getState().drawerSizePreview?.width).toBe(width);
+    });
+
+    it('drops the drag when the browser cancels the pointer', () => {
+      const { result } = setup();
+      const before = useLayoutStore.getState().layout;
+      moveWidth(result, -1);
+      act(() => void document.dispatchEvent(new PointerEvent('pointercancel')));
+
+      expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
+      expect(result.current.resizeDirection).toBeNull();
+      expect(result.current.pendingResize).toBeNull();
+      expect(useLayoutStore.getState().layout).toBe(before);
+    });
+
     it('clears the previewed size when the grid unmounts mid-drag', () => {
       const { result, unmount } = setup();
       moveWidth(result, -2);

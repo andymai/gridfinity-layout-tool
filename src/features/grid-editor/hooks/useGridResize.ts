@@ -113,6 +113,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
 
   useEffect(() => {
     if (!resizeDirection || !resizeStart) return;
+    let asked: { width: number; depth: number } | null = null;
 
     const handlePointerMove = (e: PointerEvent) => {
       const dx = e.clientX - resizeStart.x;
@@ -123,14 +124,24 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       // Depth increases downward on screen, so a positive dy deepens the drawer.
       const along = (start: number, cells: number): number =>
         clamp(start + cells, 1, CONSTRAINTS.GRID_MAX);
+      const next = {
+        width:
+          resizeDirection === 'depth'
+            ? resizeStart.width
+            : along(resizeStart.width, Math.round(dx / cellStep)),
+        depth:
+          resizeDirection === 'width'
+            ? resizeStart.depth
+            : along(resizeStart.depth, Math.round(dy / cellStepY)),
+      };
+      // Resolving a size checks every placed bin, so only a new size is resolved.
+      if (next.width === asked?.width && next.depth === asked.depth) return;
+      asked = next;
+
       const { layout } = useLayoutStore.getState();
       const { changes } = resolveDrawerUpdate(layout, {
-        ...(resizeDirection !== 'depth' && {
-          width: along(resizeStart.width, Math.round(dx / cellStep)),
-        }),
-        ...(resizeDirection !== 'width' && {
-          depth: along(resizeStart.depth, Math.round(dy / cellStepY)),
-        }),
+        ...(resizeDirection !== 'depth' && { width: next.width }),
+        ...(resizeDirection !== 'width' && { depth: next.depth }),
       });
       const { width = layout.drawer.width, depth = layout.drawer.depth } = changes;
       const shown = useInteractionStore.getState().drawerSizePreview ?? layout.drawer;
@@ -150,12 +161,18 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       }
     };
 
-    const handlePointerUp = () => {
+    const endDrag = () => {
       releaseCapture();
+      setDrawerSizePreview(null);
+      setResizeDirection(null);
+      setResizeStart(null);
+    };
+
+    const handlePointerUp = () => {
       const size = useInteractionStore.getState().drawerSizePreview;
       const { layout } = useLayoutStore.getState();
       const { drawer: before } = layout;
-      setDrawerSizePreview(null);
+      endDrag();
       if (size && (size.width !== before.width || size.depth !== before.depth)) {
         const { displacedBinIds } = resolveDrawerUpdate(layout, size);
         if (displacedBinIds.length > 0) {
@@ -169,15 +186,15 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
           mlTracking.trackDrawerResize(before, { ...size, height: before.height }, 0);
         }
       }
-      setResizeDirection(null);
-      setResizeStart(null);
     };
 
     document.addEventListener('pointermove', handlePointerMove);
     document.addEventListener('pointerup', handlePointerUp);
+    document.addEventListener('pointercancel', endDrag);
     return () => {
       document.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointercancel', endDrag);
       releaseCapture();
     };
   }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, setDrawerSizePreview, updateDrawer]);

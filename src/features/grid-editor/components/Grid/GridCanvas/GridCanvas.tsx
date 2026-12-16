@@ -96,9 +96,9 @@ export function GridCanvas({
 }: GridCanvasProps) {
   const t = useTranslation();
   const drawer = useShownDrawer();
-  const { bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const { placedBins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      bins: state.layout.bins,
+      placedBins: state.layout.bins,
       layers: state.layout.layers,
       categories: state.layout.categories,
       gridUnitMm: state.layout.gridUnitMm,
@@ -124,6 +124,17 @@ export function GridCanvas({
   const hasProposedGrid = useProposedBins((state) => state.proposal?.grid !== undefined);
 
   const paintSize = useInteractionStore((state) => state.paintSize);
+  const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
+
+  // CSS Grid counts a negative row from the far end and places row 0 itself, so
+  // a bin past the dragged edge would show on the wrong cells.
+  const bins = useMemo(
+    () =>
+      resizingDrawer
+        ? placedBins.filter((b) => b.x + b.width <= drawer.width && b.y + b.depth <= drawer.depth)
+        : placedBins,
+    [placedBins, resizingDrawer, drawer.width, drawer.depth]
+  );
 
   const { getGridCoords } = useGridCoords(gridRef);
 
