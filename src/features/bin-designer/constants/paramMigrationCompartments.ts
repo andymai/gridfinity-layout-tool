@@ -117,6 +117,12 @@ export function migrateCompartmentTexts(config: CompartmentConfig): CompartmentC
   };
 }
 
+function isGridSize(count: number): boolean {
+  return (
+    Number.isInteger(count) && count >= 1 && count <= DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID
+  );
+}
+
 function joinsNeighbours(config: CompartmentConfig, tilt: unknown): tilt is DividerOverride {
   if (typeof tilt !== 'object' || tilt === null) return false;
   const { compartmentA, compartmentB } = tilt as DividerOverride;
@@ -130,6 +136,8 @@ function joinsNeighbours(config: CompartmentConfig, tilt: unknown): tilt is Divi
  */
 export function migrateStaleCompartmentData(config: CompartmentConfig): CompartmentConfig {
   const { cols, rows, dividerOverrides } = config;
+  // A proposed change comes here before its limits are checked.
+  if (!isGridSize(cols) || !isGridSize(rows)) return config;
   // Not `cells.length`: a proposed change arrives with its new size and the old cells.
   const max = cols * rows;
   const trimmed = Object.fromEntries(

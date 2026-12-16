@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateCompartments } from '../../../../api/_lib/designerCompartmentValidation';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { migrateStaleCompartmentData } from '@/features/bin-designer/constants/paramMigrationCompartments';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
@@ -72,6 +73,11 @@ describe('the server takes the compartments after every change of the grid', () 
     const { compartments } = migrateParams({ ...PARAMS, compartments: saved });
     expect(validateCompartments(compartments)).toBeNull();
     expect(compartments.compartmentTexts).toEqual(['a']);
+  });
+
+  it('does not scan a grid that is out of range, as a proposal can ask for', () => {
+    const huge = { ...FULL, cols: 1e8, rows: 1e8, compartmentTexts: ['a'] };
+    expect(migrateStaleCompartmentData(huge)).toBe(huge);
   });
 
   it('leaves a design that the server takes as it is saved', () => {
