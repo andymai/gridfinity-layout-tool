@@ -28,6 +28,7 @@ import { binItemsSchema } from '../../../validation/binItems';
 import { slantSchema } from '../../../validation/slant';
 import { binCellMaskSchema } from '../../../validation/binCellMask';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { linkedCellMask } from '@/shared/utils/linkedDesignFacts';
 
 /** Explicit per-placement overhang (mm). `null` clears it (inspector Reset). */
@@ -167,14 +168,15 @@ function linkedShape(
   layout: Layout
 ): BinCellMask | null | undefined {
   if (setsShape) return undefined;
-  const design = 'linkedDesignId' in changes ? changes.linkedDesignId : existing.linkedDesignId;
+  const changed: Bin = { ...existing, ...changes };
   const resizes = 'width' in changes || 'depth' in changes;
-  if (design === undefined || (changes.linkedDesignId === undefined && !resizes)) return undefined;
-  const known = linkedCellMask(design);
+  if (!sizedByLinkedDesign(changed)) return undefined;
+  if (changes.linkedDesignId === undefined && !resizes) return undefined;
+  const known = linkedCellMask(changed.linkedDesignId);
   if (known === undefined) return undefined;
   const shape = wellFormedCellMask(known) ?? null;
   if (sameCellMask(shape, existing.cellMask)) return undefined;
-  const next: Bin = { ...existing, ...changes, cellMask: shape ?? undefined };
+  const next: Bin = { ...changed, cellMask: shape ?? undefined };
   if (next.layerId === STAGING_ID) return shape;
   return canPlaceBin(placement(next), next.layerId, layout, existing.id).valid ? shape : undefined;
 }

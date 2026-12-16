@@ -218,6 +218,14 @@ describe('v2 bin.add', () => {
       expect(result.value.event.payload.bin.cellMask).toEqual(L);
     });
 
+    it('keeps the rest beside a shaped knife block a rectangle', () => {
+      registerLinkedSlantResolver((id) => (id === designId('d_l') ? { cellMask: L } : undefined));
+      const rest = { ...linked, pairId: 'p_1', pairRole: 'rest' as const };
+      const result = addBin.handle(rest, { aggregate: makeLayout() });
+      expect(isOk(result) && result.value.event.payload.bin.cellMask).toBeUndefined();
+      expect(isOk(addBin.handle(rest, { aggregate: makeLayout({ bins: [inNotch] }) }))).toBe(false);
+    });
+
     it('takes the full rectangle for a design that the registry does not know', () => {
       registerLinkedSlantResolver(() => undefined);
       expect(addBin.handle(linked, { aggregate: makeLayout({ bins: [inNotch] }) }).ok).toBe(false);
