@@ -22,6 +22,7 @@ export {
   useFormatting,
   getStaticTranslation,
   getEnglishTranslation,
+  getEnglishText,
 } from './context';
 export type { TFunction } from './context';
 export { detectBrowserLocale } from './detection';

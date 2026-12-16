@@ -1,3 +1,4 @@
+import type { LockedControl } from '@/agent/contract/lockedControls';
 import { isFractional } from '@/core/constants';
 import type { TFunction } from '@/i18n';
 import { getFeatureStatus } from '@/shared/constraints';
@@ -483,7 +484,7 @@ export const splitAlignmentLock = (params: BinParams, t: TFunction): Lock =>
 
 /** A control that the panel greys out, named by the setting that it writes, with the panel's reason. */
 export interface ControlLock {
-  readonly control: string;
+  readonly control: LockedControl;
   readonly reason: string;
 }
 
@@ -497,7 +498,7 @@ export interface ControlLock {
  */
 export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts): ControlLock[] {
   const locks: ControlLock[] = [];
-  const add = (control: string, reason: Lock): void => {
+  const add = (control: LockedControl, reason: Lock): void => {
     if (reason !== undefined) locks.push({ control, reason });
   };
   const base = params.base;
@@ -548,8 +549,8 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('surfaceText.floorText', floorTextLock(params, t));
 
   add('scoop.enabled', footprint ?? scoopLock(params, t));
-  add('handles', handlesLock(params, t));
-  add('wallCutouts', wallCutoutsLock(params, t));
+  add('handles.enabled', handlesLock(params, t));
+  add('walls.enabled', wallCutoutsLock(params, t));
   add('interiorFilletMm', interiorFilletLock(params, t));
 
   add('knifeRest.enabled', knifeRestLockFrom(knifeRestProbe(params), t));
@@ -557,7 +558,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('cellMask', customShapeLock(params, t, facts.shapeEditorOpen));
   add('slide.enabled', slideTrayLockFrom(slideTrayProbe(params), t));
   const overhang = overhangLock(params, t);
-  add('overhang', overhang);
+  add('overhang.enabled', overhang);
   if (overhangEnabled(params.overhang) && overhang === undefined) {
     add('overhang.feet', overhangFeetLock(params, t));
   }

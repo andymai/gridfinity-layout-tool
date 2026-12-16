@@ -151,6 +151,18 @@ export function getEnglishTranslation(key: string): string | undefined {
   return _loadedEn ? lookupKey(_loadedEn, key) : undefined;
 }
 
+/** {@link getStaticTranslation} in English whatever the locale, for text that the model reads. */
+export const getEnglishText: TFunction = (key, vars) => {
+  const count = pluralCount(vars?.count);
+  const template =
+    (_loadedEn &&
+      ((count !== undefined ? lookupPlural(_loadedEn, 'en', key, count) : undefined) ??
+        lookupKey(_loadedEn, key) ??
+        lookupKey(_loadedEn, `${key}_other`))) ??
+    key;
+  return interpolate(template, vars);
+};
+
 /**
  * Cache for the full English translations (loaded lazily).
  * Used by getStaticTranslation and as fallback in t().
