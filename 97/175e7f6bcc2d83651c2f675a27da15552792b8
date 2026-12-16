@@ -1,0 +1,21 @@
+scripts/factory/intake.core.ts
+  s_37d1e98be2413d::t_b9dacd7ad52165 42
+scripts/factory/intake.core.test.ts
+  s_37d1e98be2413d::t_b9dacd7ad52165 128-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "97175e7f6bcc2d83651c2f675a27da15552792b8",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
