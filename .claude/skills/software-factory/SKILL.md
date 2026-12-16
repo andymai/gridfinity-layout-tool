@@ -53,7 +53,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 - Intake skips bots other than PostHog with an error link, issues with a factory label or `needs-design`, and reports that a maintainer already answers.
 - The agent (Sonnet) reads the report and a map of the skills. It has no tools, no repository settings, and no MCP servers, because the App posts its answer in public. The post step refuses a session that had a tool. It renders the answer with GitHub's Markdown API and rejects a mention, an image, or a link outside the repository. A rejected answer goes to the run log, and the report gets another triage, at most 3 in all.
-- A spec becomes a task issue by the App, with `factory:proposed`. It never queues by itself: a maintainer's 👍 or the `factory:queued` label queues it. Its PR closes the task and the report.
+- A spec becomes a task issue by the App. A spec from a person's report gets `factory:proposed`, and a maintainer's 👍 queues it. A spec from an error report gets `factory:queued`. Its PR closes the task and the report.
 - Otherwise, the reporter gets one question (`factory:asked`, triaged again after a reply), or a maintainer gets a request for a decision (`factory:triaged`).
 - An error report has no reporter to ask. Its triage writes a spec, asks a maintainer, or closes it as noise (`factory:noise`, not planned). The dispatcher closes a later open issue for the same error fingerprint as a duplicate, with no run.
 

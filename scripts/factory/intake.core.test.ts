@@ -10,6 +10,7 @@ import {
   awaitsApproval,
   buildTriagePrompt,
   composeSpecBody,
+  specLabel,
   hasReporterReplyAfter,
   intakeSource,
   isBot,
@@ -91,7 +92,7 @@ const errorReport = (overrides: Partial<IssueSummary> = {}): IssueSummary =>
 
 describe('intakeSource', () => {
   it('reads the marker only at the start of an issue by the App', () => {
-    const body = composeSpecBody(SPEC, 7);
+    const body = composeSpecBody(SPEC, 7, 'report');
     expect(intakeSource('daiku-kun[bot]', body, config.bot)).toBe(7);
     expect(intakeSource('app/daiku-kun', body, config.bot)).toBe(7);
     expect(intakeSource('stranger', body, config.bot)).toBeNull();
@@ -505,15 +506,30 @@ describe('renderedProblem', () => {
   });
 });
 
+describe('specLabel', () => {
+  it("queues a spec from an error report, and keeps a person's report for a 👍", () => {
+    expect(specLabel('error')).toBe(LABEL.queued);
+    expect(specLabel('report')).toBe(LABEL.proposed);
+    expect(composeSpecBody(SPEC, 7, 'error')).toContain('The factory queued it.');
+    expect(composeSpecBody(SPEC, 7, 'error')).not.toContain('👍');
+    expect(composeSpecBody(SPEC, 7, 'report')).toContain(
+      'A maintainer queues it with a 👍 reaction.'
+    );
+    expect(intakeSource('daiku-kun[bot]', composeSpecBody(SPEC, 7, 'error'), config.bot)).toBe(7);
+  });
+});
+
 describe('postedText', () => {
   it('gives the whole spec body, or the question or reason alone', () => {
-    expect(postedText({ status: 'spec', title: 't', body: SPEC }, 7)).toBe(
-      composeSpecBody(SPEC, 7)
+    expect(postedText({ status: 'spec', title: 't', body: SPEC }, 7, 'report')).toBe(
+      composeSpecBody(SPEC, 7, 'report')
     );
-    expect(postedText({ status: 'question', question: 'Which?' }, 7)).toBe('Which?');
-    expect(postedText({ status: 'decision', reason: 'Limits.' }, 7)).toBe('Limits.');
-    expect(postedText({ status: 'noise', reason: 'An extension.' }, 7)).toBe('An extension.');
-    expect(postedText({ status: 'invalid', reason: 'x' }, 7)).toBeNull();
+    expect(postedText({ status: 'question', question: 'Which?' }, 7, 'report')).toBe('Which?');
+    expect(postedText({ status: 'decision', reason: 'Limits.' }, 7, 'report')).toBe('Limits.');
+    expect(postedText({ status: 'noise', reason: 'An extension.' }, 7, 'report')).toBe(
+      'An extension.'
+    );
+    expect(postedText({ status: 'invalid', reason: 'x' }, 7, 'report')).toBeNull();
   });
 });
 

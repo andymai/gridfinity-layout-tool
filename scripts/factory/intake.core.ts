@@ -52,6 +52,11 @@ export type TriageKind = 'report' | 'error';
 export const triageKind = (issue: IssueSummary): TriageKind =>
   issue.errorFingerprint === null ? 'report' : 'error';
 
+// A person's report can ask for any change, so its spec waits for a
+// maintainer's 👍. An error report asks only that an error stop.
+export const specLabel = (kind: TriageKind): string =>
+  kind === 'error' ? LABEL.queued : LABEL.proposed;
+
 /** PostHog can file one error more than once. The oldest open issue keeps it. */
 export function duplicateOf(issue: IssueSummary, open: readonly IssueSummary[]): number | null {
   if (issue.errorFingerprint === null) return null;
@@ -429,8 +434,10 @@ export function parseTriage(
   return { status: 'decision', reason: body };
 }
 
-export function composeSpecBody(spec: string, source: number): string {
-  return `<!-- factory-intake:source=${source} -->\n${spec.trim()}\n\n---\n\n<sub>The factory wrote this task from #${source}. A maintainer queues it with a 👍 reaction.</sub>\n`;
+export function composeSpecBody(spec: string, source: number, kind: TriageKind): string {
+  const start =
+    kind === 'error' ? 'The factory queued it.' : 'A maintainer queues it with a 👍 reaction.';
+  return `<!-- factory-intake:source=${source} -->\n${spec.trim()}\n\n---\n\n<sub>The factory wrote this task from #${source}. ${start}</sub>\n`;
 }
 
 /**
@@ -438,10 +445,10 @@ export function composeSpecBody(spec: string, source: number): string {
  * reason goes in its own paragraphs after the App's sentence, so GitHub
  * renders it the same as it does alone.
  */
-export function postedText(result: TriageResult, source: number): string | null {
+export function postedText(result: TriageResult, source: number, kind: TriageKind): string | null {
   switch (result.status) {
     case 'spec':
-      return composeSpecBody(result.body, source);
+      return composeSpecBody(result.body, source, kind);
     case 'question':
       return result.question;
     case 'decision':
