@@ -15,9 +15,9 @@ import {
   deleteShare,
   type ShareResponse,
 } from '@/core/api/share';
-import { isOk, getUserMessage } from '@/core/result';
-import type { ApiError, StorageMeshMissingError } from '@/core/result';
-import { copyToClipboard } from '@/core/storage';
+import { isOk, ok, getUserMessage } from '@/core/result';
+import type { ApiError, StorageError } from '@/core/result';
+import { copyToClipboard, loadLayoutResult } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { slugify } from '@/shared/utils/slug';
@@ -68,7 +68,7 @@ const BLOCKED_FIELD_KEYS = new Map<string, string>([
   ['authorName', 'cloudShare.error.blockedAuthorName'],
 ]);
 
-function shareErrorMessage(err: ApiError | StorageMeshMissingError, t: TFunction): string {
+function shareErrorMessage(err: ApiError | StorageError, t: TFunction): string {
   if (err.code === 'STORAGE_MESH_MISSING') return t('toast.meshFileMissing');
   if (err.code === 'API_CONTENT_BLOCKED') {
     const field = err.blockedFields?.[0];
@@ -107,15 +107,18 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
 
   const { setCloudShare, clearCloudShare } = useMutations();
 
-  const layout = useLayoutStore((state) => state.layout);
+  const openLayoutName = useLayoutStore((state) => state.layout.name);
   const announceToScreenReader = useInteractionStore((state) => state.announceToScreenReader);
 
   const targetLayoutId: LayoutId = layoutId ? toLayoutId(layoutId) : activeLayoutId;
+  const isTargetOpen = targetLayoutId === activeLayoutId;
 
-  const existingShare = useMemo(() => {
-    const entry = entries.find((e) => e.id === targetLayoutId);
-    return entry?.cloudShare ?? null;
-  }, [entries, targetLayoutId]);
+  const targetEntry = useMemo(
+    () => entries.find((e) => e.id === targetLayoutId),
+    [entries, targetLayoutId]
+  );
+  const existingShare = targetEntry?.cloudShare ?? null;
+  const targetName = isTargetOpen ? openLayoutName : (targetEntry?.name ?? '');
 
   // Shares are now permanent, so active share is simply whether one exists
   const hasActiveShare = !!existingShare;
@@ -142,14 +145,16 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       setStatus('success');
       announceToScreenReader(t('cloudShare.announce.sharedSuccess'));
 
-      // Track for ML telemetry (share is high-quality signal)
-      mlTracking.trackSnapshot('share');
-      mlTracking.trackQuality('shared');
+      // Both describe the open layout.
+      if (isTargetOpen) {
+        mlTracking.trackSnapshot('share');
+        mlTracking.trackQuality('shared');
+      }
 
       // Auto-copy URL
       void copyToClipboard(response.url);
     },
-    [targetLayoutId, setCloudShare, announceToScreenReader, t]
+    [targetLayoutId, isTargetOpen, setCloudShare, announceToScreenReader, t]
   );
 
   // The popover and the mobile panel render the error outside any live region,
@@ -164,7 +169,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   );
 
   const handleError = useCallback(
-    (err: ApiError | StorageMeshMissingError) => {
+    (err: ApiError | StorageError) => {
       const message = shareErrorMessage(err, t);
       trackEvent('ui.shareFailed', { layoutId: '', error: `${err.code}: ${message}` });
       showError(message, err.code, 'retryAfter' in err ? err.retryAfter : undefined);
@@ -182,7 +187,17 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       setStatus('sharing');
       setError(null);
 
-      const result = await createShare(targetLayoutId, layout, permission, authorName);
+      // The store holds only the open layout.
+      const source = isTargetOpen
+        ? ok(useLayoutStore.getState().layout)
+        : await loadLayoutResult(targetLayoutId);
+      if (!mountedRef.current) return false;
+      if (!isOk(source)) {
+        handleError(source.error);
+        return false;
+      }
+
+      const result = await createShare(targetLayoutId, source.value, permission, authorName);
 
       // Prevent state updates if component unmounted during async operation
       if (!mountedRef.current) return false;
@@ -196,7 +211,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         return false;
       }
     },
-    [targetLayoutId, layout, authorName, handleSuccess, handleError, showError, t]
+    [targetLayoutId, isTargetOpen, authorName, handleSuccess, handleError, showError, t]
   );
 
   const updatePermissionAction = useCallback(
@@ -322,13 +337,13 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     const shareId = result?.id || existingShare?.id;
     if (!shareId) return false;
 
-    const url = `${window.location.origin}/l/${shareId}/${slugify(layout.name)}`;
+    const url = `${window.location.origin}/l/${shareId}/${slugify(targetName)}`;
     const success = await copyToClipboard(url);
     if (success) {
       announceToScreenReader(t('cloudShare.announce.linkCopied'));
     }
     return success;
-  }, [result, existingShare, layout.name, announceToScreenReader, t]);
+  }, [result, existingShare, targetName, announceToScreenReader, t]);
 
   const reset = useCallback(() => {
     setStatus('idle');

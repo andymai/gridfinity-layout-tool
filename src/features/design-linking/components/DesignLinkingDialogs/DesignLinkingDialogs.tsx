@@ -4,7 +4,7 @@
  * Renders all dialogs that are controlled by the linking store.
  * Each dialog uses createPortal to render to document.body.
  * Also mounts event listeners for bidirectional design-bin auto-sync.
- * Include this component once in your app (e.g., in App.tsx).
+ * Mount it once, in App.tsx: a second mount repeats every sync.
  */
 
 import { SyncDimensionsDialog } from '../Dialogs/SyncDimensionsDialog';

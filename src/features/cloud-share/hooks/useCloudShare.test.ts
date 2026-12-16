@@ -671,12 +671,64 @@ describe('useCloudShare', () => {
     });
   });
 
-  describe('layout-specific sharing', () => {
-    it('accepts optional layoutId parameter', () => {
-      const { result } = renderHook(() => useCloudShare('custom-layout-id'));
+  // The phone's layout list shares any saved layout, not only the open one.
+  describe('sharing a layout that is not open', () => {
+    const OTHER_ID = layoutId('other-layout-id');
+    const other = { ...createDefaultLayout(), name: 'Garage drawer' };
 
-      // Hook should work with custom layout ID
-      expect(result.current.status).toBe('idle');
+    beforeEach(() => {
+      const library = createTestLibrary();
+      useLibraryStore.setState({
+        library: {
+          ...library,
+          entries: [
+            ...library.entries,
+            { ...library.entries[0], id: OTHER_ID, name: 'Garage drawer' },
+          ],
+        },
+      });
+    });
+
+    it('uploads the stored layout, and leaves the open one out of it', async () => {
+      await storage.saveLayoutAsync(OTHER_ID, other);
+      vi.mocked(shareApi.createShare).mockResolvedValue(
+        ok({ id: 'new', url: 'https://example.com/l/new', deleteToken: 'tok', permission: 'view' })
+      );
+      const { result } = renderHook(() => useCloudShare(OTHER_ID));
+
+      await act(async () => {
+        await result.current.share('view');
+      });
+
+      expect(shareApi.createShare).toHaveBeenCalledTimes(1);
+      const [id, uploaded] = vi.mocked(shareApi.createShare).mock.calls[0];
+      expect(id).toBe(OTHER_ID);
+      expect(uploaded.name).toBe('Garage drawer');
+      expect(setCloudShareSpy).toHaveBeenCalledWith(
+        OTHER_ID,
+        expect.objectContaining({ id: 'new' })
+      );
+
+      await act(async () => {
+        await result.current.copyUrl();
+      });
+      expect(storage.copyToClipboard).toHaveBeenLastCalledWith(
+        expect.stringMatching(/\/l\/new\/garage-drawer$/)
+      );
+    });
+
+    it('uploads nothing and says why when the layout cannot be read', async () => {
+      await storage.deleteLayoutResult(OTHER_ID);
+      const { result } = renderHook(() => useCloudShare(OTHER_ID));
+
+      let success: boolean | undefined;
+      await act(async () => {
+        success = await result.current.share('view');
+      });
+
+      expect(success).toBe(false);
+      expect(shareApi.createShare).not.toHaveBeenCalled();
+      expect(result.current.error?.code).toBe('STORAGE_NOT_FOUND');
     });
   });
 });
