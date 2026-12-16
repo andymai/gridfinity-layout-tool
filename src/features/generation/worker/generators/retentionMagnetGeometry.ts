@@ -137,15 +137,11 @@ export function retentionMagnetPlacementsFor(
  * callers can pass the resolved inputs they already hold.
  */
 export function retentionInterfaceZ(
-  inputs: Pick<
-    LidInputs,
-    'retentionMagnetDepth' | 'cavityExtraMm' | 'leastDepthAddedMm' | 'heightUnitMm'
-  >
+  inputs: Pick<LidInputs, 'retentionMagnetDepth' | 'cavityExtraMm' | 'heightUnitMm'>
 ): number {
   return lidRetentionInterfaceZ(
     inputs.heightUnitMm,
     inputs.cavityExtraMm,
-    inputs.leastDepthAddedMm,
     inputs.retentionMagnetDepth
   );
 }
@@ -166,9 +162,19 @@ export function retentionInterfaceZ(
  * a lid-side error.
  */
 export function retentionBossFaceZ(
-  inputs: Parameters<typeof retentionInterfaceZ>[0] & Pick<LidInputs, 'mateRelief'>
+  inputs: Pick<LidInputs, 'retentionMagnetDepth' | 'cavityExtraMm' | 'heightUnitMm' | 'mateRelief'>
 ): number {
   return retentionInterfaceZ(inputs) + inputs.mateRelief * Math.SQRT2;
+}
+
+/**
+ * Where the bosses of a lid or a tray base are built. A nesting tray is anchored
+ * to the bed and never settles, so its bosses stay on the nominal plane.
+ */
+export function builtBossFaceZ(
+  inputs: Parameters<typeof retentionBossFaceZ>[0] & Pick<LidInputs, 'floorAtBed'>
+): number {
+  return inputs.floorAtBed ? retentionInterfaceZ(inputs) : retentionBossFaceZ(inputs);
 }
 
 /**

@@ -459,8 +459,10 @@ describe('customBinRegistry', () => {
       }
     });
 
-    it('round-trips the skirt of a tray base through storage', () => {
-      const tray = { trayExtraHeightMm: 0, nestingMagnetMm: 2 };
+    it.each([
+      { trayExtraHeightMm: 0, nestingMagnetMm: 2 },
+      { trayExtraHeightMm: 4, raisedTrayMagnetMm: 6 },
+    ])('round-trips the skirt of a tray base through storage: %o', (tray) => {
       localStorage.setItem(
         'gridfinity-custom-bins-v1',
         JSON.stringify([{ ...makeRef('d1'), assembledRiseMm: 30, ...tray }])

@@ -10,7 +10,11 @@ import { lidSeatedZOffset, lidZOffset, worstSeatInterference } from './__kernel-
 import { assertWatertight, boundingBox, meshVolume } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
-import { DEFAULT_TRAY_BOTTOM, LID_MATE_CLEARANCE_MAX_MM } from '@/shared/types/bin';
+import {
+  DEFAULT_TRAY_BOTTOM,
+  LID_MAGNET_DEPTH_MAX_MM,
+  LID_MATE_CLEARANCE_MAX_MM,
+} from '@/shared/types/bin';
 import type { BinParams, LidAttachment, TrayAttachment } from '@/shared/types/bin';
 
 beforeAll(async () => {
@@ -77,10 +81,45 @@ it.each([...LOW_UNITS, 6])(
   120_000
 );
 
+it.each([0, 1, 4])(
+  'a lid with deep magnets and %s mm of extra height seats under a 3 mm unit',
+  async (extraHeightMm) => {
+    const params = liddedBin(3, 'magnetic');
+    const retentionMagnet = { ...params.lid.retentionMagnet, depth: LID_MAGNET_DEPTH_MAX_MM };
+    const deep = { ...params, lid: { ...params.lid, retentionMagnet, extraHeightMm } };
+    const { bin, lid } = await matedPair(deep);
+    assertWatertight(lid, 'deep magnet lid');
+    expect(worstSeatInterference(bin, lid, lidSeatedZOffset(deep)).mm).toBeLessThan(0.05);
+  },
+  120_000
+);
+
 describe.each([
   ['raised', false],
   ['nesting', true],
 ] as const)('a %s tray base', (_name, floorAtBed) => {
+  it.each([3, 5, 7])(
+    'stands on the bed with its deepest magnets, under a %s mm unit',
+    (heightUnitMm) => {
+      const { lid, base } = DEFAULT_BIN_PARAMS;
+      const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic' as const, floorAtBed };
+      const retentionMagnet = { ...lid.retentionMagnet, depth: LID_MAGNET_DEPTH_MAX_MM };
+      const params: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        height: 6,
+        heightUnitMm,
+        base: { ...base, style: 'lid', stackingLip: true, trayBottom },
+        lid: { ...lid, enabled: false, retentionMagnet },
+      };
+      const { minZ, maxZ } = boundingBox(getGenerateBin()(params, undefined, true).vertices);
+      expect(minZ).toBeCloseTo(0, 2);
+      expect(maxZ).toBeCloseTo(assembledHeight(params).totalMm, 1);
+    },
+    120_000
+  );
+
   it.each(
     LOW_UNITS.flatMap((unit) =>
       (['friction', 'clickRails', 'magnetic'] as const).map(

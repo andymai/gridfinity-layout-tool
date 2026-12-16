@@ -121,6 +121,8 @@ export interface CustomBinRef {
   readonly trayExtraHeightMm?: number;
   /** The magnet depth of a nesting base that holds magnets. Its skirt holds them. */
   readonly nestingMagnetMm?: number;
+  /** The same of a raised tray base, whose bosses end a little higher. */
+  readonly raisedTrayMagnetMm?: number;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -240,15 +242,15 @@ function seatedLidFacts(params: AssembledHeightSource): SeatedLidFacts {
 
 function traySkirtFacts(
   params: AssembledHeightSource
-): Pick<CustomBinRef, 'trayExtraHeightMm' | 'nestingMagnetMm'> {
+): Pick<CustomBinRef, 'trayExtraHeightMm' | 'nestingMagnetMm' | 'raisedTrayMagnetMm'> {
   if (params.base.style !== 'lid') return {};
   const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
-  const magnets =
-    tray.floorAtBed && tray.attachment === 'magnetic' && !isPartialMask(params.cellMask);
-  return {
-    trayExtraHeightMm: tray.extraHeightMm,
-    ...(magnets ? { nestingMagnetMm: tray.retentionMagnet.depth } : {}),
-  };
+  const { extraHeightMm: trayExtraHeightMm, retentionMagnet } = tray;
+  if (tray.attachment !== 'magnetic' || isPartialMask(params.cellMask))
+    return { trayExtraHeightMm };
+  return tray.floorAtBed
+    ? { trayExtraHeightMm, nestingMagnetMm: retentionMagnet.depth }
+    : { trayExtraHeightMm, raisedTrayMagnetMm: retentionMagnet.depth };
 }
 
 /** What a linked bin adds to the drawer's height. */
@@ -262,6 +264,7 @@ export function registryHeightFields(
   | 'seatedLid'
   | 'trayExtraHeightMm'
   | 'nestingMagnetMm'
+  | 'raisedTrayMagnetMm'
   | 'socketless'
   | 'hasLip'
 > {
@@ -484,6 +487,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     seatedLid,
     trayExtraHeightMm,
     nestingMagnetMm,
+    raisedTrayMagnetMm,
     socketless,
     hasLip,
     knifeRest,
@@ -540,6 +544,9 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       ? { trayExtraHeightMm }
       : {}),
     ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
+    ...(typeof raisedTrayMagnetMm === 'number' && raisedTrayMagnetMm > 0
+      ? { raisedTrayMagnetMm }
+      : {}),
     ...(() => {
       const facts = parseSeatedLid(seatedLid);
       return facts ? { seatedLid: facts } : {};

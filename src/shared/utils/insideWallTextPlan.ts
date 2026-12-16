@@ -18,13 +18,18 @@
 import type { BinParams, WallTextSide } from '@/shared/types/bin';
 import {
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
+  LID_FIT_CLEARANCE,
   buildOverrideLookup,
   dividerFootDrift,
   findPairAwareRuns,
   isSlideLid,
+  lidAnchorZ,
+  lidFillBottomZ,
   overrideKey,
+  resolveLidCavityExtraMm,
 } from '@/shared/types/bin';
 import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
+import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 import { CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from '@/shared/constants/wallBands';
 import { LID_KEEPOUT_CLEARANCE } from '@/shared/constants/lidKeepout';
@@ -100,7 +105,17 @@ function lidBandBelowWallTopMm(params: BinParams, side: WallTextSide): number {
   // A hinged lid's detent is a click rail on the catch wall alone.
   const hinge = planHingeLid(params).geometry;
   if (hinge?.catchMode === 'detent' && hinge.detentFits && hinge.catchSide === side) band = ring;
-  // A fill plug never seats as deep as the support under the lip.
+  // A fill plug seats inside the mouth, below the lip on deep magnets.
+  const fillBottom = lidFillBottomZ(params);
+  if (fillBottom !== null) {
+    const anchor = lidAnchorZ(
+      params.heightUnitMm,
+      LID_FIT_CLEARANCE,
+      resolveLidCavityExtraMm(params)
+    );
+    const plugDepth = anchor - fillBottom - GRIDFINITY_SPEC.LIP_HEIGHT;
+    band = Math.max(band, plugDepth + LID_KEEPOUT_CLEARANCE);
+  }
   return band;
 }
 

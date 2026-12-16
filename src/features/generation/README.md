@@ -193,7 +193,7 @@ Resolution runs on the main thread so the panel and the worker cannot disagree.
 `resolveLidInputs` (`src/shared/utils/lidInputs.ts`) turns params into `LidInputs`,
 reading `resolveLidPlateThickness`, `resolveLidCavityExtraMm` and
 `retentionSeatPlanes()` for the magnet interface
-(`interfaceZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - (cavityExtraMm - leastDepthAddedMm)`). `lidAnchorZ`
+(`interfaceZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - cavityExtraMm`). `lidAnchorZ`
 places the seated lid; `DEFAULT_LID_CONFIG` and `attachment === 'clickRails'` gate which
 builders run. Polygon bins go through `resolvePolygonSideGeometry` and `polygonLipGaps`.
 Grip relief reads `gripPlacements` and `grip.binDip`, and `splitRailsAroundGrip` keeps a

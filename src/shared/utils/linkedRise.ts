@@ -27,6 +27,7 @@ export interface SavedRise {
   readonly seatedLid?: SeatedLidFacts;
   readonly trayExtraHeightMm?: number;
   readonly nestingMagnetMm?: number;
+  readonly raisedTrayMagnetMm?: number;
   readonly slant?: Pick<DesignSlantFacts, 'heightUnitMm'>;
 }
 
@@ -61,10 +62,13 @@ function lidAboveRimMm(source: AssembledHeightSource): number {
 }
 
 function traySkirtMm(ref: SavedRise, heightUnitMm: number): number {
-  const { trayExtraHeightMm, nestingMagnetMm } = ref;
+  const { trayExtraHeightMm, nestingMagnetMm, raisedTrayMagnetMm } = ref;
   if (trayExtraHeightMm === undefined && nestingMagnetMm === undefined) return 0;
-  const { retentionMagnet } = DEFAULT_LID_CONFIG;
-  const nested = nestingMagnetMm !== undefined;
+  const magnetMm = nestingMagnetMm ?? raisedTrayMagnetMm;
+  const retentionMagnet = {
+    ...DEFAULT_LID_CONFIG.retentionMagnet,
+    ...(magnetMm === undefined ? {} : { depth: magnetMm }),
+  };
   return assembledHeight({
     height: 0,
     heightUnitMm,
@@ -75,15 +79,13 @@ function traySkirtMm(ref: SavedRise, heightUnitMm: number): number {
       magnetDepth: 0,
       trayBottom: {
         ...DEFAULT_TRAY_BOTTOM,
-        attachment: nested ? 'magnetic' : 'friction',
-        floorAtBed: nested,
+        attachment: magnetMm === undefined ? 'friction' : 'magnetic',
+        floorAtBed: nestingMagnetMm !== undefined,
         extraHeightMm: trayExtraHeightMm ?? 0,
+        retentionMagnet,
       },
     },
-    lid: {
-      ...DEFAULT_LID_CONFIG,
-      retentionMagnet: { ...retentionMagnet, depth: nestingMagnetMm ?? retentionMagnet.depth },
-    },
+    lid: { ...DEFAULT_LID_CONFIG, retentionMagnet },
   }).totalMm;
 }
 

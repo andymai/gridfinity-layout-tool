@@ -48,11 +48,9 @@ import {
   hasBinLipDip,
   lidGripModeAllowed,
   builtExtraHeightMm,
-  leastDepthAddedMm,
   LID_MAGNET_DEPTH_MAX_MM,
   lidAnchorZ,
   lidRetentionInterfaceZ,
-  lidWallBottomZ,
   resolveLidCavityExtraMm,
   type LidConfig,
 } from './lid';
@@ -94,26 +92,23 @@ describe('a lid under a short height unit', () => {
     expect(resolveLidCavityExtraMm(lidded(3, { attachment: 'slide' }))).toBe(0);
   });
 
-  it('ends the magnet bosses on the skirt, not below it', () => {
-    for (let unit = 3; unit <= 7; unit += 0.5) {
-      const p = lidded(unit, { attachment: 'magnetic' });
-      const extra = resolveLidCavityExtraMm(p);
-      const { depth } = DEFAULT_LID_CONFIG.retentionMagnet;
-      expect(lidRetentionInterfaceZ(unit, extra, leastDepthAddedMm(p), depth)).toBe(
-        lidWallBottomZ(unit, LID_FIT_CLEARANCE, extra)
-      );
+  it.each([3, 4, 5, 6, 7])(
+    'keeps the magnets at one height in the bin, whatever the extra height, at %s mm',
+    (unit) => {
+      for (const depth of [DEFAULT_LID_CONFIG.retentionMagnet.depth, LID_MAGNET_DEPTH_MAX_MM]) {
+        const belowLip = (extraHeightMm: number): number => {
+          const extra = resolveLidCavityExtraMm(
+            lidded(unit, { attachment: 'magnetic', extraHeightMm })
+          );
+          const anchor = lidAnchorZ(unit, LID_FIT_CLEARANCE, extra);
+          return anchor - lidRetentionInterfaceZ(unit, extra, depth);
+        };
+        for (const extraHeightMm of [0, 1, 2, 4]) {
+          expect(belowLip(extraHeightMm)).toBeCloseTo(belowLip(10), 9);
+        }
+      }
     }
-  });
-
-  it('keeps the magnet plane of a lid whose own extra height is deep enough', () => {
-    const p = lidded(3, { attachment: 'magnetic', extraHeightMm: 10 });
-    const extra = resolveLidCavityExtraMm(p);
-    const deep = LID_MAGNET_DEPTH_MAX_MM;
-    expect(lidRetentionInterfaceZ(3, extra, leastDepthAddedMm(p), deep)).toBeCloseTo(
-      -(LID_TOP_THICKNESS_BASE + deep + extra),
-      9
-    );
-  });
+  );
 });
 
 describe('DEFAULT_LID_CONFIG', () => {

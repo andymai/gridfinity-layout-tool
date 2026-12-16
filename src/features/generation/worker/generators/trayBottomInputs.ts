@@ -25,7 +25,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { hasAnyClickRail } from './lidClickRail';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { LidInputs } from '@/shared/utils/lidInputs';
-import { retentionInterfaceZ } from './retentionMagnetGeometry';
+import { builtBossFaceZ } from './retentionMagnetGeometry';
 
 /**
  * `BinParams` shaped so `resolveLidInputs` reads the tray's mating config.
@@ -66,12 +66,10 @@ function trayBottomParams(params: BinParams): BinParams {
  * must be lifted for Z=0 to remain the absolute bottom.
  *
  * `wallBottomZ` alone is not enough: click rails hang below the mating wall,
- * and leaving them out sinks the model 3.75mm under the print bed. Retention
- * bosses land ON that line rather than past it, so a magnetic joint's lowest
- * point is still the skirt — see `trayBottomSkirtDepth` in the shared
- * lid module for the deep-magnet exception it does not cover.
+ * and leaving them out sinks the model 3.75mm under the print bed. So do the
+ * bosses of a deep magnet, or of any magnet under a short height unit.
  */
-export function trayBottomSkirtDepth(inputs: LidInputs, floorAtBed = false): number {
+export function trayBottomSkirtDepth(inputs: LidInputs): number {
   // LID_FIT_CLEARANCE, not `inputs.fitClearance`: the magnetic relief is
   // XY-only, and `resolveLidInputs` derives `wallBottomZ` from the base value
   // for the same reason. Feeding the relieved value here would lift the seated
@@ -82,9 +80,7 @@ export function trayBottomSkirtDepth(inputs: LidInputs, floorAtBed = false): num
     inputs.cavityExtraMm,
     hasAnyClickRail(inputs.clickRails)
   );
-  return floorAtBed && inputs.retentionMagnets
-    ? Math.max(skirt, -retentionInterfaceZ(inputs))
-    : skirt;
+  return inputs.retentionMagnets ? Math.max(skirt, -builtBossFaceZ(inputs)) : skirt;
 }
 
 export function resolveTrayBottomInputs(params: BinParams): LidInputs {

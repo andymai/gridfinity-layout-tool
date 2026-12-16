@@ -26,8 +26,8 @@ import {
   resolveTrayBottomConfig,
   LID_FIT_CLEARANCE,
   resolveLidCavityExtraMm,
+  resolveLidMateRelief,
   trayBottomSkirtDepth,
-  leastDepthAddedMm,
   lidRetentionInterfaceZ,
 } from '@/shared/types/bin';
 import type { BaseConfig, BinParams, LidConfig, OverhangConfig } from '@/shared/types/bin';
@@ -136,17 +136,15 @@ function trayFloorZ(
     trayBottom.attachment === 'clickRails' &&
       (rails.front || rails.back || rails.left || rails.right)
   );
-  return trayBottom.floorAtBed && trayBottom.attachment === 'magnetic' && !isPartialMask(cellMask)
-    ? Math.max(
-        skirt,
-        -lidRetentionInterfaceZ(
-          heightUnitMm,
-          cavityExtraMm,
-          leastDepthAddedMm(joint),
-          trayBottom.retentionMagnet.depth
-        )
-      )
-    : skirt;
+  if (trayBottom.attachment !== 'magnetic' || isPartialMask(cellMask)) return skirt;
+  // The worker's `builtBossFaceZ`.
+  const settle = trayBottom.floorAtBed ? 0 : resolveLidMateRelief(joint) * Math.SQRT2;
+  const nominalZ = lidRetentionInterfaceZ(
+    heightUnitMm,
+    cavityExtraMm,
+    trayBottom.retentionMagnet.depth
+  );
+  return Math.max(skirt, -(nominalZ + settle));
 }
 
 export function binDimensions(params: BinParams): BinDimensions {

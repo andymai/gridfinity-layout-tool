@@ -914,11 +914,6 @@ export function builtExtraHeightMm(params: HingeAxisSource): number {
   return Math.max(params.lid.extraHeightMm, LID_MIN_DEPTH_MM - params.heightUnitMm);
 }
 
-/** The part of {@link builtExtraHeightMm} (mm) that the design did not ask for. */
-export function leastDepthAddedMm(params: HingeAxisSource): number {
-  return builtExtraHeightMm(params) - params.lid.extraHeightMm;
-}
-
 /**
  * Total cavity depth (mm) added below the standard one-grid-unit lid — the
  * {@link builtExtraHeightMm} PLUS however much the floor plate grew past its 0.8mm
@@ -1740,9 +1735,7 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
  * 1. The pocket must fit under the floor plate — {@link LID_TOP_THICKNESS_BASE}
  *    of ceiling plus the magnet's own depth. The boss hangs from the cavity
  *    BOTTOM, so `extraCavityMm` lengthens the pillar rather than lifting the
- *    magnet, and a deeper lid still meets the same bin. The part of it that only
- *    makes up for a short height unit does not count: it would push the boss
- *    past the skirt.
+ *    magnet, and a deeper lid still meets the same bin.
  * 2. `lidWallBottomZ` — the bottom of the part's own mating skirt. The bin's pad
  *    is not a free-standing post: it welds into the interior walls, so its
  *    footprint reaches back OUT under that skirt ({@link LID_MAGNET_LIP_CLEARANCE}
@@ -1767,11 +1760,9 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
 export function lidRetentionInterfaceZ(
   heightUnitMm: number,
   extraCavityMm: number,
-  leastDepthMm: number,
   magnetDepth: number
 ): number {
-  const pocketFitZ =
-    -(LID_TOP_THICKNESS_BASE + magnetDepth) - Math.max(0, extraCavityMm - leastDepthMm);
+  const pocketFitZ = -(LID_TOP_THICKNESS_BASE + magnetDepth) - extraCavityMm;
   const skirtBottomZ = lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, extraCavityMm);
   return Math.min(pocketFitZ, skirtBottomZ);
 }
@@ -1783,14 +1774,9 @@ export function lidRetentionInterfaceZ(
  *
  * `wallBottomZ` alone is not enough: click rails hang below the mating wall, and
  * omitting them sinks the model under the print bed. Retention bosses normally
- * need no term — {@link lidRetentionInterfaceZ} lands them ON the wall line for
- * exactly this reason.
- *
- * The exception is a magnet deep enough that the pocket-fit bound wins, i.e.
- * `LID_TOP_THICKNESS_BASE + depth > -wallBottomZ` (~5mm on a stock 7mm joint).
- * Such a tray's bosses hang below the bed by the difference, unchanged from
- * and tracked separately — it is a property of the depth knob, not
- * of the seating plane, and the lid (which is not lifted) never shows it.
+ * end on the wall line ({@link lidRetentionInterfaceZ}), but a deep magnet or a
+ * short height unit takes them past it, so both callers lift a magnetic tray by
+ * the deeper of the two.
  *
  * Shared by the worker's `deriveDimensions` and the preview's `binDimensions`
  * so the two cannot disagree about where a tray's floor is.
@@ -1982,12 +1968,7 @@ export function lidFillBottomZ(params: LidGeometrySource): number | null {
   // and a lipless bin never reaches here.
   const edgeZ =
     params.lid.attachment === 'magnetic' && !isPartialMask(params.cellMask)
-      ? lidRetentionInterfaceZ(
-          heightUnitMm,
-          cavityExtra,
-          leastDepthAddedMm(params),
-          params.lid.retentionMagnet.depth
-        )
+      ? lidRetentionInterfaceZ(heightUnitMm, cavityExtra, params.lid.retentionMagnet.depth)
       : lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtra);
   return edgeZ + resolveLidMateRelief(params) * Math.SQRT2;
 }
