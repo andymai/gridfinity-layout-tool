@@ -27,6 +27,7 @@ import {
   getReceptacleDepth,
   resolveCompartmentDividerHeight,
   resolveCrossDividerMode,
+  slottedHasDividers,
   tabEngagement,
 } from '@/shared/utils/slotMath';
 import {
@@ -36,7 +37,9 @@ import {
 } from '@/shared/constants/wallBands';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import { wallPatternElementMetrics } from '@/shared/generation/wallPatternMetrics';
 
@@ -168,8 +171,7 @@ function resolveSlottedBand(
   border: number
 ): ResolvedBand | null {
   const { slotConfig, dividerPieces } = params;
-  if (dividerPieces.thickness <= 0) return null;
-  if (!slotConfig.x.enabled && !slotConfig.y.enabled) return null;
+  if (dividerPieces.thickness <= 0 || !slottedHasDividers(slotConfig)) return null;
 
   const { slotDepth } = getEffectiveSlotDimensions(
     params.wallThickness,
@@ -185,6 +187,20 @@ function resolveSlottedBand(
     dividerSeatZ(params.wallThickness, params.base.style, dividerGrooveDepth(params))
   );
   const usable = (length: number, endTab: number): number => length - 2 * (endTab + border);
+  const bandHeight = height - TOP_KEEP_OUT - BOTTOM_SOLID_SKIRT;
+
+  if (slotConfig.layout === 'custom' && slotConfig.customGrid) {
+    const pieces = computeAuthoredDividers(
+      deriveWallSegments(slotConfig.customGrid, innerW, innerD),
+      innerW,
+      innerD,
+      dividerPieces.thickness,
+      slotDepth,
+      clearance
+    );
+    // The worker holds the full tab depth at both ends, abutting ones too.
+    return { bandHeight, spans: pieces.map((piece) => usable(piece.length, tab)) };
+  }
 
   const spans: number[] = [];
   if (slotConfig.x.enabled) {
@@ -195,10 +211,7 @@ function resolveSlottedBand(
   }
   spans.push(...insertModeShortSpans(params, innerW, innerD, slotDepth, tab, usable));
 
-  return {
-    bandHeight: height - TOP_KEEP_OUT - BOTTOM_SOLID_SKIRT,
-    spans,
-  };
+  return { bandHeight, spans };
 }
 
 /**

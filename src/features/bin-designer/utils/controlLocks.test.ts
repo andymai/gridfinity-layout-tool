@@ -288,6 +288,24 @@ describe('controlLocks', () => {
     const solid = bin({ ...L_SHAPE, style: 'solid', base: base({ solid: true }) });
     expect(dividerPatternLock(solid, t)).toBe('binDesigner.walls.pattern.dividers.notSolid');
   });
+
+  it('asks a custom divider grid for its dividers, not the two directions', () => {
+    const custom = (cells: number[], on: boolean): BinParams =>
+      bin({
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: on, pitch: 20 },
+          y: { enabled: on, pitch: 20 },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells },
+        },
+      });
+    expect(dividerPatternLock(custom([0, 1], false), t)).toBeUndefined();
+    expect(dividerPatternLock(custom([0, 0], true), t)).toBe(
+      'binDesigner.walls.pattern.dividers.noSlots'
+    );
+  });
 });
 
 describe('footLatticeLocks', () => {

@@ -145,6 +145,23 @@ describe('GhostDividerPieces', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('renders none of the evenly spaced pieces for a custom grid', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        style: 'slotted',
+        slotConfig: {
+          ...DEFAULT_BIN_PARAMS.slotConfig,
+          x: { enabled: true, pitch: 20 },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      },
+    });
+    const { container } = render(<GhostDividerPieces />);
+    expect(container.firstChild).toBeNull();
+  });
+
   it('renders when style is slotted and X slots enabled', () => {
     useDesignerStore.setState({
       params: {
