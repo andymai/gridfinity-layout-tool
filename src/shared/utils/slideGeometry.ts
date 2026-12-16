@@ -391,7 +391,7 @@ function besideTray(
   trayWidth: number,
   restZ: number
 ): 'tray-too-wide' | 'tray-meets-divider' | null {
-  const { dividers, wallCornerMm, dividerCornerMm } = input.trayRoom;
+  const { dividers, wallCornerMm, dividerCornerMm, cornerBehindDividerMm } = input.trayRoom;
   const before = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
   const clears = (beside: number, corner: number): boolean =>
     beside >= 0 &&
@@ -408,6 +408,7 @@ function besideTray(
     const divider = Math.min(...nearest[side]);
     if (divider < wall) {
       if (!clears(divider - trayWidth / 2, dividerCornerMm)) return 'tray-meets-divider';
+      if (!clears(wall - trayWidth / 2, cornerBehindDividerMm)) return 'tray-too-wide';
     } else if (!clears(wall - trayWidth / 2, wallCornerMm)) {
       return 'tray-too-wide';
     }

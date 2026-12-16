@@ -15,13 +15,19 @@ import {
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
 import { dividerJogs } from '@/shared/utils/dividerJogs';
-import { hasShiftedDivider, interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
+import {
+  builtFloorRaises,
+  hasShiftedDivider,
+  interiorFilletBuilt,
+} from '@/shared/utils/insideWallFloor';
 import {
   INTERIOR_FILLET_FACE_RESERVE_MM,
+  INTERIOR_FILLET_HEADROOM_MM,
+  MIN_BUILT_FILLET_MM,
   interiorFilletRadiusMm,
   narrowestCavitySpansMm,
 } from '@/shared/utils/interiorFillet';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { resolveBinFloorMm, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 
 /** Where a divider stands across the bin beside the tray, in mm from the middle of the cavity. */
 export interface DividerSpan {
@@ -35,6 +41,12 @@ export interface TrayRoom {
   readonly wallCornerMm: number;
   /** How round they are where a divider meets a wall: sharp, unless a fillet is built. */
   readonly dividerCornerMm: number;
+  /**
+   * How round the bin's own corners stay behind a divider that is a wall of its
+   * own. 0 where each compartment is cut by itself, and the corners are none of
+   * the middle one's.
+   */
+  readonly cornerBehindDividerMm: number;
 }
 
 type Point = readonly [x: number, y: number];
@@ -144,16 +156,26 @@ function dividerSpans(
 
 /**
  * The most that an interior fillet rounds the corners of the compartment in the
- * middle: half that compartment's narrowest span. A shifted divider can put any
- * compartment there.
+ * middle: half that compartment's narrowest span, or nothing where its floor is
+ * too close to the top of the fillet. A shifted divider can put any compartment
+ * there.
  */
-function filletCornerMm(params: BinParams, interior: CompartmentInterior): number {
+function filletCornerMm(params: BinParams, interior: CompartmentInterior, topMm: number): number {
+  if (!interiorFilletBuilt(params)) return 0;
   const { cols, cells } = params.compartments;
+  const floorMm = resolveBinFloorMm(params);
+  const raises = builtFloorRaises(params, floorMm, interior.interiorHeight);
   const spans = narrowestCavitySpansMm(params, interior, 'out');
-  const span = hasShiftedDivider(params)
-    ? Math.max(...spans.values())
-    : (spans.get(cells[Math.floor(cols / 2)]) ?? Infinity);
-  return Math.min(interiorFilletRadiusMm(params), (span - INTERIOR_FILLET_FACE_RESERVE_MM) / 2);
+  const inTheMiddle = hasShiftedDivider(params) ? [...spans.keys()] : [cells[Math.floor(cols / 2)]];
+  const rounded = inTheMiddle.filter(
+    (id) =>
+      topMm - floorMm - (raises.get(id) ?? 0) - INTERIOR_FILLET_HEADROOM_MM >= MIN_BUILT_FILLET_MM
+  );
+  const span = Math.max(0, ...rounded.map((id) => spans.get(id) ?? Infinity));
+  return Math.min(
+    interiorFilletRadiusMm(params),
+    Math.max(0, (span - INTERIOR_FILLET_FACE_RESERVE_MM) / 2)
+  );
 }
 
 /** The tray's heights are measured as `interiorHeight` is. */
@@ -168,14 +190,22 @@ export function resolveTrayRoom(
   const dividerTop = divided
     ? resolveCompartmentDividerHeight(params.compartments.dividerHeight, interior.interiorHeight)
     : Infinity;
-  if (dividerTop <= tray.restZ) return { dividers: [], wallCornerMm: shellMm, dividerCornerMm: 0 };
+  const open = {
+    dividers: [],
+    wallCornerMm: shellMm,
+    dividerCornerMm: 0,
+    cornerBehindDividerMm: shellMm,
+  };
+  if (dividerTop <= tray.restZ) return open;
   const dividers = divided
     ? dividerSpans(params, interior, {
         low: Math.max(0, dividerTop - tray.topZ),
         high: dividerTop - tray.restZ,
       })
     : [];
-  if (!interiorFilletBuilt(params)) return { dividers, wallCornerMm: shellMm, dividerCornerMm: 0 };
-  const roundMm = Math.max(shellMm, filletCornerMm(params, interior));
-  return { dividers, wallCornerMm: roundMm, dividerCornerMm: roundMm };
+  const cornerBehindDividerMm = compartmentsBakeIntoShell(params, interior) ? 0 : shellMm;
+  const filletMm = filletCornerMm(params, interior, Math.min(dividerTop, interior.interiorHeight));
+  if (filletMm === 0) return { ...open, dividers, cornerBehindDividerMm };
+  const roundMm = Math.max(shellMm, filletMm);
+  return { dividers, wallCornerMm: roundMm, dividerCornerMm: roundMm, cornerBehindDividerMm };
 }

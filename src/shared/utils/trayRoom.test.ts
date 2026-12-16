@@ -183,6 +183,25 @@ describe('the corners beside a tray', () => {
     });
   });
 
+  it('leave a fillet out that has no room above a raised floor', () => {
+    const cells = [0, 1, 1, 1, 1, 1];
+    const raisedTo = (floorRaises: Array<number | null>) =>
+      corners(
+        { cols: 6, rows: 1, cells, dividerHeight: 21, floorRaises },
+        { interiorFilletMm: 10 }
+      );
+    expect(raisedTo([null, 19])).toEqual([shell, 0]);
+    expect(raisedTo([null, 5])).toEqual([10, 10]);
+    expect(raisedTo([19, null])).toEqual([10, 10]);
+  });
+
+  it('stay behind a divider that is added to the bin, and not behind one that is left standing', () => {
+    const behind = (dividerHeight?: number) =>
+      roomOf({ ...THREE_COLUMNS, dividerHeight }).cornerBehindDividerMm;
+    expect(behind(35)).toEqual(shell);
+    expect(behind()).toBe(0);
+  });
+
   it('leave a fillet out that ends below the tray', () => {
     const low = { ...THREE_COLUMNS, dividerHeight: TRAY.restZ };
     expect(corners(low, { interiorFilletMm: 8 })).toEqual([shell, 0]);

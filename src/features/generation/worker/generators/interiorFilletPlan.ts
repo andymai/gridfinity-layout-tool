@@ -23,6 +23,7 @@
 import {
   INTERIOR_FILLET_FACE_RESERVE_MM,
   INTERIOR_FILLET_HEADROOM_MM,
+  MIN_BUILT_FILLET_MM,
 } from '@/shared/utils/interiorFillet';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, dividerFootDrift, overrideKey } from '@/shared/types/bin';
@@ -82,9 +83,6 @@ export interface InteriorFilletInput {
   /** Grid pitch the shell was built with; a custom shape's outline scales by it. */
   readonly pitch: { readonly x: number; readonly y: number };
 }
-
-/** Below this a compartment keeps its sharp junctions. */
-export const MIN_BUILT_FILLET_MM = 0.3;
 
 /**
  * How far the corner radius always stays above the floor radius. Equal radii

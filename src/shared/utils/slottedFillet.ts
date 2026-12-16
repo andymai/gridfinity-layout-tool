@@ -17,6 +17,7 @@ import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import {
   INTERIOR_FILLET_FACE_RESERVE_MM,
   INTERIOR_FILLET_HEADROOM_MM,
+  MIN_BUILT_FILLET_MM,
   interiorFilletRadiusMm,
 } from '@/shared/utils/interiorFillet';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
@@ -38,7 +39,6 @@ const PIECE_CORNER_RESERVE_MM = 0.2;
 // The interior fillet plan's own clamps (`interiorFilletPlan.finishPlan`),
 // which a slotted bin's one rectangular cavity reduces to.
 const CORNER_OVER_FLOOR_MM = 0.1;
-const MIN_BUILT_FILLET_MM = 0.3;
 
 /** The design fields the slotted fillet reads. */
 export type SlottedFilletParams = Pick<

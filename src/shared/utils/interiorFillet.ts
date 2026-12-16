@@ -27,6 +27,9 @@ export function defaultInteriorFilletMm(wallThickness: number): number {
 /** Headroom the fillet keeps between itself and the top of the walls it climbs. */
 export const INTERIOR_FILLET_HEADROOM_MM = 0.5;
 
+/** Below this a compartment keeps its sharp junctions. */
+export const MIN_BUILT_FILLET_MM = 0.3;
+
 /** Flat left between two fillets that would otherwise meet on one face. */
 export const INTERIOR_FILLET_FACE_RESERVE_MM = 0.2;
 

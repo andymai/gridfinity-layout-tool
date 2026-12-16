@@ -33,7 +33,12 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     thickenedMm: NOT_THICKENED,
     floorMm: 1.2,
     floorCutMm: 0,
-    trayRoom: { dividers: [], wallCornerMm: 2.55, dividerCornerMm: 0 },
+    trayRoom: {
+      dividers: [],
+      wallCornerMm: 2.55,
+      dividerCornerMm: 0,
+      cornerBehindDividerMm: 2.55,
+    },
     taper: null,
     wallHeight: 42,
     collarHeight: 0,
@@ -227,7 +232,12 @@ describe('resolveSlideGeometry', () => {
       expect(wide(2.5)).toBeNull();
       expect(wide(3)).toBe('tray-too-wide');
       // 83.75 mm of tray in the middle of walls 84.6 mm apart, which lean in by half a millimetre.
-      const square = { dividers: [], wallCornerMm: 0, dividerCornerMm: 0 };
+      const square = {
+        dividers: [],
+        wallCornerMm: 0,
+        dividerCornerMm: 0,
+        cornerBehindDividerMm: 0,
+      };
       const snug = { innerW: 84.6, hasLip: false, trayRoom: square };
       expect(wide(2, snug)).toBeNull();
       expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1 }) })).toBe('tray-too-wide');
@@ -248,7 +258,12 @@ describe('resolveSlideGeometry', () => {
       const between = (from: number, to: number, dividerCornerMm = 0) =>
         resolveSlideGeometry(
           input(slide, {
-            trayRoom: { dividers: [{ from, to }], wallCornerMm: 2.55, dividerCornerMm },
+            trayRoom: {
+              dividers: [{ from, to }],
+              wallCornerMm: 2.55,
+              dividerCornerMm,
+              cornerBehindDividerMm: 0,
+            },
           })
         ).rejection;
       // The tray reaches 41.875 mm to each side, 0.25 mm behind the front wall.
@@ -260,6 +275,30 @@ describe('resolveSlideGeometry', () => {
       // Corners of 8 mm radius need 6.02 mm beside the tray.
       expect(between(47.6, 48.8, 8)).toBe('tray-meets-divider');
       expect(between(47.9, 49.1, 8)).toBeNull();
+    });
+
+    it('rejects a tray that meets a round corner behind a divider added beside it', () => {
+      // 1.3 mm beside the tray, where a corner of 2.55 mm radius takes 1.45 mm.
+      const beside = (cornerBehindDividerMm: number) =>
+        resolveSlideGeometry(
+          input(
+            { railMount: 'interior', trayWidthUnits: 2 },
+            {
+              innerW: 83.75 + 2.6,
+              trayRoom: {
+                dividers: [
+                  { from: -43.175, to: -41.975 },
+                  { from: 41.975, to: 43.175 },
+                ],
+                wallCornerMm: 2.55,
+                dividerCornerMm: 0,
+                cornerBehindDividerMm,
+              },
+            }
+          )
+        ).rejection;
+      expect(beside(2.55)).toBe('tray-too-wide');
+      expect(beside(0)).toBeNull();
     });
 
     it('rejects a bin too shallow for the ledges to leave a floor', () => {

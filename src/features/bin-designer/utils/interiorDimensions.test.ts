@@ -107,6 +107,40 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(innerW - standsIn, 6);
   });
 
+  describe('with raised compartments', () => {
+    const sides = { left: 10, right: 0, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides };
+    const raised = (cells: number[], floorRaises: Array<number | null>): BinParams =>
+      withBase(
+        { style: 'flat', stackingLip: false },
+        {
+          height: 4,
+          overhang: { ...sides, taper },
+          compartments: { cols: cells.length, rows: 1, thickness: 1.2, cells, floorRaises },
+        }
+      );
+    const inside = (params: BinParams) => {
+      const size = binInteriorDimensions(params);
+      const { innerW, floorThickness, wallTopZ } = createInitialContext(params).dimensions;
+      const standsIn = (raise: number): number => 10 - floorThickness - raise;
+      return { size, innerW, standsIn, heightMm: wallTopZ - floorThickness };
+    };
+
+    it('measures from the floor that the only one has', () => {
+      const { size, innerW, standsIn, heightMm } = inside(raised([0], [6]));
+      expect(size?.widthMm).toBeCloseTo(innerW - standsIn(6), 6);
+      expect(size?.heightMm).toBeCloseTo(heightMm - 6, 6);
+    });
+
+    it('measures each wall at the lowest one along it, and the height from the lowest of all', () => {
+      const beside = inside(raised([0, 1], [6, null]));
+      expect(beside.size?.widthMm).toBeCloseTo(beside.innerW - beside.standsIn(6), 6);
+      expect(beside.size?.heightMm).toBeCloseTo(beside.heightMm, 6);
+      const away = inside(raised([0, 1], [null, 6]));
+      expect(away.size?.widthMm).toBeCloseTo(away.innerW - away.standsIn(0), 6);
+    });
+  });
+
   it("measures a nesting body above the mouth that cuts through the body's floor", () => {
     const sides = { left: 3, right: 3, front: 0, back: 0 };
     const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides };
