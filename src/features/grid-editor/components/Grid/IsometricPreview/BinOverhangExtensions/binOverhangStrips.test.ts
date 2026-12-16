@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildBinOverhangStrips } from './binOverhangStrips';
 import type { OverhangStrip, OverhangStripBin, OverhangStripLayout } from './binOverhangStrips';
 import type { OverhangSource } from '@/shared/utils/drawerMargin';
+import { resolveOverhang, taperBandLevels } from '@/shared/utils/overhang';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
@@ -234,13 +235,25 @@ describe('buildBinOverhangStrips — a leaning wall', () => {
     ]);
   });
 
-  it('curves a fillet out past the straight line of a chamfer', () => {
+  it('takes a tall fillet through the sections that the export lofts', () => {
     const [s] = buildBinOverhangStrips(
-      bin(taper({ profile: 'fillet' })),
+      bin(taper({ profile: 'fillet', bandHeight: 70, flare: 20 })),
       inLayout(baseplate({ paddingLeft: mm(PAD) }))
     );
-    const half = s.outlines.find((o) => Math.abs(o.z * GRID - 7) < 1e-6);
-    expect(half && -half.x0 * GRID).toBeGreaterThan(23 + 0.5);
+    const resolved = resolveOverhang({
+      left: PAD + 20,
+      right: 0,
+      front: 0,
+      back: 0,
+      taper: { profile: 'fillet', bandHeight: 70, left: 20, right: 0, front: 0, back: 0 },
+    }).taper;
+    const levels = resolved ? taperBandLevels(resolved, 84, 1.2) : [];
+    expect(levels.length).toBeGreaterThan(10);
+    expect(s.outlines.map((o) => (o.z * GRID).toFixed(2))).toEqual(
+      [...levels, 84].map((z) => z.toFixed(2))
+    );
+    const halfway = s.outlines.find((o) => Math.abs(o.z * GRID - 35) < 1e-6);
+    expect(halfway && -halfway.x0 * GRID).toBeCloseTo(PAD + 20 * Math.sqrt(0.75), 2);
   });
 
   it('draws a draft on an edge with no padding, from nothing at its foot', () => {

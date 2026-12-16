@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExtendToMarginToggle } from './ExtendToMarginToggle';
 import { createTestBin } from '@/test/testUtils';
@@ -192,16 +193,18 @@ describe('ExtendToMarginToggle', () => {
     });
   });
 
-  it("lets the taper rise to the bin's height in the layout's units", () => {
+  it.each([
+    [6, 10, '60'],
+    [24, 50, String(DESIGNER_CONSTRAINTS.MAX_TAPER_BAND)],
+  ])('lets the taper of a %iu bin at %i mm rise to %s mm', (height, unitMm, max) => {
     const bin = edgeBin({
-      height: heightUnits(6),
+      height: heightUnits(height),
       extendToMargin: true,
       marginTaper: { profile: 'chamfer', bandHeight: 6, enabled: true, flare: 3 },
     });
-    render(
-      <ExtendToMarginToggle bin={bin} layout={inLayout(baseplate({ paddingLeft: mm(3) }), 10)} />
-    );
-    expect(screen.getByRole('slider', { name: /taper height/i })).toHaveAttribute('max', '60');
+    const layout = inLayout(baseplate({ paddingLeft: mm(3) }), unitMm);
+    render(<ExtendToMarginToggle bin={bin} layout={layout} />);
+    expect(screen.getByRole('slider', { name: /taper height/i })).toHaveAttribute('max', max);
   });
 
   describe('on a drawer edge with no padding', () => {

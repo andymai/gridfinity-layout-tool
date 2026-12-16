@@ -24,10 +24,16 @@
  * `gridUnitMm` across and `gridUnitMmY` in depth.
  */
 
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import type { OverhangLayout, OverhangSource } from '@/shared/utils/drawerMargin';
-import { overhangBaseSides, resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
-import type { ResolvedOverhang, ResolvedTaper } from '@/shared/utils/overhang';
+import {
+  overhangBaseSides,
+  resolveOverhang,
+  taperBandLevels,
+  taperInsetAt,
+} from '@/shared/utils/overhang';
+import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import type { ItemKind } from '@/shared/types/item';
 
 export interface OverhangStripBin {
@@ -36,7 +42,7 @@ export interface OverhangStripBin {
   readonly placed: OverhangSource;
   /** Layer base, grid-unit scene space. */
   readonly z: number;
-  /** Bin height in grid-unit scene space (height-units × heightToGridScale). */
+  /** Height of the drawn body's top above `z`, scene space, its stacking lip left out. */
   readonly height: number;
   /**
    * Height of the drawn body's underside above `z`, scene space: the top of a
@@ -75,20 +81,11 @@ export interface OverhangStrip {
 /** Slight inset (grid units) into the bin so strip inner faces aren't coincident. */
 const OVERLAP = 0.02;
 
-const FILLET_STEPS = 8;
-
 type Sides = Pick<ResolvedOverhang, 'left' | 'right' | 'front' | 'back'>;
 
 /** How far the body reaches out at one height, in grid units. */
 interface Reach extends Sides {
   readonly z: number;
-}
-
-/** Heights (mm above the body's underside) where a tapered wall changes direction. */
-function taperHeights(taper: ResolvedTaper, wallMm: number): number[] {
-  const band = Math.min(taper.bandHeight, wallMm);
-  const steps = taper.profile === 'fillet' ? FILLET_STEPS : 1;
-  return Array.from({ length: steps + 1 }, (_, i) => (band * i) / steps);
 }
 
 function strip(key: string, outlines: readonly StripOutline[]): OverhangStrip {
@@ -133,7 +130,7 @@ export function buildBinOverhangStrips(
       overhang[side] - taperInsetAt(taper, taper[side], mm, wallMm);
     return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
   };
-  const bends = taper ? taperHeights(taper, wallMm) : [0];
+  const bends = taper ? taperBandLevels(taper, wallMm, DEFAULT_BIN_PARAMS.wallThickness) : [0];
   const heights = bends[bends.length - 1] < wallMm ? [...bends, wallMm] : bends;
   const reaches = heights.map((mm) => reachAt(bin.z + bodyBase + mm / gridUnitMm, sidesAt(mm)));
   if (overhang.feet && bodyBase > 0) reaches.unshift(reachAt(bin.z, overhangBaseSides(overhang)));

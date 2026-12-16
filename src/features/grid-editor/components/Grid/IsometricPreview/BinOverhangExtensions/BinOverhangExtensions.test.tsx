@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import * as THREE from 'three';
 import { resetAllStores } from '@/test/testUtils';
 import { BinOverhangExtensions } from './BinOverhangExtensions';
 import { useLayoutStore } from '@/core/store';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
@@ -55,6 +56,8 @@ const edgeBin = (o: Partial<Bin> = {}) =>
   });
 
 describe('BinOverhangExtensions', () => {
+  afterEach(() => registerLinkedSlantResolver(null));
+
   beforeEach(() => {
     resetAllStores();
     localStorage.clear();
@@ -139,6 +142,31 @@ describe('BinOverhangExtensions', () => {
     );
     const center = container.querySelector('mesh')?.getAttribute('position')?.split(',');
     expect(Number(center?.[2])).toBeCloseTo((4.2 / 42 + 2) / 2, 5);
+  });
+
+  it("takes the strip up to the top of its design's collar, and only beside its mesh", () => {
+    registerLinkedSlantResolver(() => ({ extraWallMm: 10.5 }));
+    const bin = edgeBin({ extendToMargin: true, linkedDesignId: designId('d1') });
+    const entry: DesignGeometryEntry = {
+      sig: 'd1:t1',
+      geometry: new THREE.BufferGeometry(),
+      width: 1,
+      depth: 1,
+      bodyBaseMm: 0,
+    };
+    const centerZ = (geometries: Map<BinId, DesignGeometryEntry>): number => {
+      const { container } = render(
+        <BinOverhangExtensions
+          bins={[renderData(bin)]}
+          drawerWidth={5}
+          drawerDepth={4}
+          designGeometries={geometries}
+        />
+      );
+      return Number(container.querySelector('mesh')?.getAttribute('position')?.split(',')[2]);
+    };
+    expect(centerZ(new Map([[bin.id, entry]]))).toBeCloseTo((2 + 0.25) / 2, 5);
+    expect(centerZ(new Map())).toBeCloseTo(1, 5);
   });
 
   it('draws a wall that leans past a drawer edge with no padding', () => {

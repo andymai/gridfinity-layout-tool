@@ -78,7 +78,10 @@ export function ExtendToMarginToggle({
 
   const marginTaper = bin.marginTaper;
   const taperOn = marginTaper?.enabled === true && (padded || bin.extendToMargin === true);
-  const maxBand = Math.max(TAPER_BAND_STEP, Math.round(bin.height * layout.heightUnitMm));
+  const maxBand = Math.min(
+    DESIGNER_CONSTRAINTS.MAX_TAPER_BAND,
+    Math.max(TAPER_BAND_STEP, Math.round(bin.height * layout.heightUnitMm))
+  );
   const isDraft = marginTaper?.profile === 'draft';
   const wallMm = placedTaperWallMm(bin, layout);
   const lean = marginTaper?.angleDeg ?? 0;
