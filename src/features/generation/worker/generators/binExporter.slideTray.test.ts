@@ -234,6 +234,37 @@ const throughJog = movedDivider(
   { offset: 32 }
 );
 
+// The divider would meet the tray only in front of it and behind it.
+const besideAngledDivider: BinParams = {
+  ...underLeaningDivider,
+  slide: { ...underLeaningDivider.slide, clearanceMm: 1.5, railProtrusionMm: 3 },
+  compartments: {
+    ...columns([0, 1]),
+    dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -9.9, offsetEnd: -50.5 }],
+  },
+};
+const besideAddedAngledDivider: BinParams = {
+  ...besideAngledDivider,
+  compartments: { ...besideAngledDivider.compartments, dividerHeight: 30 },
+};
+// An angled divider between two rows goes past its cells by a part of its thickness.
+const pastAngledRow: BinParams = {
+  ...underLeaningDivider,
+  overhang: { enabled: true, left: 0, right: 3, front: 0, back: 0, feet: false },
+  slide: { ...underLeaningDivider.slide, trayWidthUnits: 1 },
+  compartments: {
+    ...columns([0, 1, 1, 2, 1, 1]),
+    cols: 3,
+    rows: 2,
+    thickness: 2,
+    dividerOverrides: [
+      { compartmentA: 0, compartmentB: 1, offsetStart: -2, offsetEnd: -2 },
+      { compartmentA: 1, compartmentB: 2, offsetStart: -2, offsetEnd: -2 },
+      { compartmentA: 0, compartmentB: 2, offsetStart: -10, offsetEnd: 10 },
+    ],
+  },
+};
+
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
 const lipless = scenarioParams('rim track without a stacking lip');
@@ -380,6 +411,8 @@ describe('combined export: slide tray as the only extra part', () => {
     ['interior under a leaning divider', underLeaningDivider],
     ['interior under a shifted and leaning divider', underShiftedLean],
     ['interior beside the fillet of a moved divider', besideMovedFillet],
+    ['interior beside an angled divider', besideAngledDivider],
+    ['interior beside an angled divider that ends below the rim', besideAddedAngledDivider],
     ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',
@@ -405,14 +438,15 @@ describe('combined export: slide tray as the only extra part', () => {
 
 describe('an interior tray that the bin has no room for', () => {
   const twoRows: BinParams['compartments'] = { ...columns([0, 1]), cols: 1, rows: 2 };
-  it.each<[string, BinParams]>([
-    ['a divider through the middle', { ...narrowTray, compartments: columns([0, 1]) }],
-    ['a divider along the tray', { ...narrowTray, compartments: twoRows }],
-    ['the round corner beside a divider', { ...besideDivider, interiorFilletMm: 9 }],
-    ['the wall that joins a moved divider to the next', throughJog],
+  it.each<[string, BinParams, number]>([
+    ['a divider through the middle', { ...narrowTray, compartments: columns([0, 1]) }, 50],
+    ['a divider along the tray', { ...narrowTray, compartments: twoRows }, 50],
+    ['the round corner beside a divider', { ...besideDivider, interiorFilletMm: 9 }, 50],
+    ['the wall that joins a moved divider to the next', throughJog, 50],
+    ['the end of an angled divider between two rows', pastAngledRow, 0.1],
   ])(
     'is refused for %s, which it would cut into',
-    async (_what, params) => {
+    async (_what, params, overlap) => {
       expect(resolveSlideGeometry(slideInputForParams(params)).rejection).toBe(
         'tray-meets-divider'
       );
@@ -425,7 +459,7 @@ describe('an interior tray that the bin has no room for', () => {
       const bin = getLastSolid();
       if (!bin) throw new Error('exportBin left no solid');
       try {
-        expect(overlapMm3(bin, tray)).toBeGreaterThan(50);
+        expect(overlapMm3(bin, tray)).toBeGreaterThan(overlap);
       } finally {
         tray.delete();
       }

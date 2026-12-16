@@ -5,6 +5,7 @@ import { resolveTrayRoom } from './trayRoom';
 
 const INTERIOR = { innerW: 120, innerD: 80, interiorHeight: 40, collarHeight: 0 };
 const TRAY = { restZ: 20, topZ: 30 };
+const CLEARANCE = DEFAULT_BIN_PARAMS.slide.clearanceMm;
 
 function roomOf(
   compartments: Partial<BinParams['compartments']> = {},
@@ -57,7 +58,49 @@ describe('the dividers beside a tray', () => {
       });
     expect(shifted(-5, -5)).toEqual(close([-25.6, -24.4]));
     const half = 0.6 * Math.hypot(1, 12 / 80);
-    expect(shifted(-6, 6)).toEqual(close([-26 - half, -14 + half]));
+    const reach = (12 / 80) * (40 - CLEARANCE);
+    expect(shifted(-6, 6)).toEqual(close([-20 - reach - half, -20 + reach + half]));
+  });
+
+  it('end square to themselves where they are added to the bin', () => {
+    // It leaves the middle before the tray's back edge, so one corner of its end counts.
+    const dividers = spansOf({
+      cols: 3,
+      rows: 2,
+      cells: [0, 1, 1, 2, 2, 2],
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -10, offsetEnd: 10 }],
+    });
+    const length = Math.hypot(20, 40);
+    expect(dividers[0][1]).toBeCloseTo(-10 + (0.6 * 40) / length, 6);
+  });
+
+  it('reach past their cells between two rows that are angled', () => {
+    const [row] = spansOf({
+      cols: 1,
+      rows: 2,
+      cells: [0, 1],
+      dividerHeight: 35,
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -20, offsetEnd: 20 }],
+    });
+    const past = (0.6 * 40) / Math.hypot(40, 120);
+    expect(row).toEqual(close([-60 - past, 60 + past])[0]);
+  });
+
+  it('are left out where they stand in front of the tray or behind it', () => {
+    const low = { offsetStart: -39.5, offsetEnd: -39.5 };
+    const behind = (clearanceMm: number) =>
+      spansOf(
+        {
+          cols: 1,
+          rows: 2,
+          cells: [0, 1],
+          dividerHeight: 35,
+          dividerOverrides: [{ compartmentA: 0, compartmentB: 1, ...low }],
+        },
+        { slide: { ...DEFAULT_BIN_PARAMS.slide, clearanceMm } }
+      );
+    expect(behind(0.5)).toHaveLength(1);
+    expect(behind(1.5)).toEqual([]);
   });
 
   it('take the walls in that join a shifted divider to the ones at its ends', () => {
