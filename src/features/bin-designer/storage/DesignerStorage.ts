@@ -712,6 +712,7 @@ export function getActiveDesignId(): DesignId | null {
  * Pass null to clear the active design.
  */
 export function setActiveDesignId(id: DesignId | null): void {
+  if (id !== null && isAppDataCleared()) return;
   try {
     if (id === null) {
       localStorage.removeItem(ACTIVE_DESIGN_KEY);

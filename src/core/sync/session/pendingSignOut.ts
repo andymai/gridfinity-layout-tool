@@ -1,3 +1,4 @@
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { PENDING_SIGN_OUT_KEY } from '@/core/storage/storageKeys';
 import { signOut, type SessionUser } from './sessionApi';
 
@@ -52,7 +53,8 @@ export async function endSession(user: SessionUser | null): Promise<void> {
 /** `user` as the server names them, or null when they already signed out here. */
 export function unlessSignedOut(user: SessionUser | null): SessionUser | null {
   const pending = read();
-  if (pending === null) return user;
+  // A wipe that still runs can fail, and then the person stays signed in.
+  if (pending === null || isAppDataCleared()) return user;
   if (user === null || sessionOf(user) !== pending) {
     store(null);
     return user;

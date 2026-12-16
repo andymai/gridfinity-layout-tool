@@ -127,6 +127,12 @@ describe('clearAllAppData', () => {
       await clearAllAppData();
       expect(localStorage.getItem('gflt-pending-sign-out')).toBe('u1:100');
     });
+
+    it('keeps the account that the designs it leaves belong to', async () => {
+      localStorage.setItem('gflt-last-signed-in-user', 'u1');
+      await clearAllAppData();
+      expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+    });
   });
 
   describe('event log', () => {

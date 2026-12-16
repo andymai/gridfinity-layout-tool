@@ -56,6 +56,14 @@ describe('DesignVersionService', () => {
     expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
   });
 
+  it('renames no version while a data clear runs', async () => {
+    const { version } = await save('before');
+    beginDataClear(false);
+    await renameDesignVersion(version.id, 'late');
+    _resetAppDataCleared();
+    expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['before']);
+  });
+
   describe('create and list', () => {
     it('stores a version and returns it without the compressed body', async () => {
       const { version, evicted } = await save('0.2 mm — tight');

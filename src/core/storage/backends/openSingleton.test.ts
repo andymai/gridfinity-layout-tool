@@ -117,6 +117,18 @@ describe('createDbAccessor', () => {
       expect(settled).not.toHaveBeenCalled();
     });
 
+    it('gives no result that a caller could note in localStorage', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const settled = vi.fn();
+      const write = accessor.run(async (db) => {
+        await db.put('things', 'early', 'key');
+        endDataClear(true);
+      });
+      void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(settled).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['without a database', { onUnavailable: () => null }],
       ['with an error', {}],

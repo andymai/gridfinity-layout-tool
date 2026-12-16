@@ -32,9 +32,11 @@ describe('BaseplateStorage', () => {
 
   it('puts no design back while a data clear runs', async () => {
     beginDataClear(false);
-    await saveDesign({ name: 'Late', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null });
+    const late = { name: 'Late', params: DEFAULT_BASEPLATE_PARAMS, thumbnail: null };
+    setActiveDesignId(expectOk(await saveDesign(late)).id);
     _resetAppDataCleared();
     expect(expectOk(await listDesigns())).toEqual([]);
+    expect(getActiveDesignId()).toBeNull();
   });
 
   describe('saveDesign', () => {

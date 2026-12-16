@@ -3,7 +3,12 @@
 // adapter and it.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { closeBaseplateDb } from '@/features/baseplate/storage/BaseplateStorage';
+import { baseplateDesignId } from '@/core/types';
+import {
+  closeBaseplateDb,
+  getActiveDesignId,
+  setActiveDesignId,
+} from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry } from '@/features/baseplate/store/baseplateRegistry';
 import { baseplateAdapter } from './baseplateAdapter';
 
@@ -25,9 +30,11 @@ describe('baseplateAdapter.wipe', () => {
       modifiedAt: 1,
     });
     expect(loadRegistry()).toHaveLength(1);
+    setActiveDesignId(baseplateDesignId('baseplate_1_remote'));
 
     await baseplateAdapter.wipe?.();
 
+    expect(getActiveDesignId()).toBeNull();
     expect(await baseplateAdapter.list()).toEqual([]);
     expect(loadRegistry()).toEqual([]);
   });

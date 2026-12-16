@@ -218,6 +218,13 @@ describe('a clear in this tab', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(replace).not.toHaveBeenCalled();
   });
+
+  it('ends the saves again when the page restarts after it failed', () => {
+    tab.beginDataClear(false);
+    tab.endDataClear(false);
+    tab.restartApp();
+    expect(tab.isAppDataCleared()).toBe(true);
+  });
 });
 
 describe('a clear while another tab has its turn', () => {

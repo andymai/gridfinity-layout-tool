@@ -174,6 +174,7 @@ async function patch(
     // `createdAt` is when the state was captured and never moves.
     const updatedAt = isoStampAfter(existing.updatedAt ?? existing.createdAt);
     const updated: DesignVersion = { ...existing, ...fields, updatedAt };
+    if (isAppDataCleared()) return ok(toSummary(updated));
     await db.put(DESIGN_VERSIONS_STORE, updated);
     announce({ type: 'put', id: updated.id, modifiedAt: Date.parse(updatedAt) });
     return ok(toSummary(updated));

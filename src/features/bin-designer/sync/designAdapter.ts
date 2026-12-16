@@ -20,6 +20,7 @@ import {
   listDesigns,
   loadDesign,
   saveDesign,
+  setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
@@ -315,6 +316,7 @@ export const designAdapter: DesignAdapter = {
 
   async wipe(): Promise<void> {
     await clearDesigns();
+    setActiveDesignId(null);
     rebuildRegistry([]);
   },
 

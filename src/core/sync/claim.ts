@@ -6,12 +6,11 @@ import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
 import { createLogger } from '@/core/logger';
 import { runDataClear } from '@/core/storage';
+import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
 import { wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 const log = createLogger('SyncClaim');
-
-const LAST_USER_KEY = 'gflt-last-signed-in-user';
 
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
@@ -406,7 +405,7 @@ async function fetchEnvelope(kind: SyncKind, id: string): Promise<ItemFetchRespo
 function readLastSignedInUserId(): string | null {
   if (typeof localStorage === 'undefined') return null;
   try {
-    return localStorage.getItem(LAST_USER_KEY);
+    return localStorage.getItem(LAST_SIGNED_IN_USER_KEY);
   } catch {
     return null;
   }
@@ -415,7 +414,7 @@ function readLastSignedInUserId(): string | null {
 export function persistLastSignedInUserId(userId: string): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(LAST_USER_KEY, userId);
+    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
   } catch {
     /* private mode / quota — silent. The mismatch guard becomes
        permissive in this case (no last user → silent claim). */
@@ -425,7 +424,7 @@ export function persistLastSignedInUserId(userId: string): void {
 export function clearLastSignedInUserId(): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.removeItem(LAST_USER_KEY);
+    localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
   } catch {
     /* same caveat as persist */
   }

@@ -8,7 +8,12 @@ import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
-import { closeDesignerDb, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  closeDesignerDb,
+  getActiveDesignId,
+  loadDesign,
+  setActiveDesignId,
+} from '@/features/bin-designer/storage/DesignerStorage';
 import {
   DESIGNS_STORE,
   DESIGN_VERSIONS_STORE,
@@ -43,8 +48,11 @@ describe('designAdapter.wipe', () => {
     await db.put(DESIGN_VERSIONS_STORE, { id: 'v1', designId: 'unreadable', content: '?' });
     expect((await designAdapter.list()).map((item) => item.id)).toEqual(['synced']);
 
+    setActiveDesignId(designId('synced'));
+
     await designAdapter.wipe?.();
 
+    expect(getActiveDesignId()).toBeNull();
     expect(await db.count(DESIGNS_STORE)).toBe(0);
     expect(await db.count(DESIGN_VERSIONS_STORE)).toBe(0);
     expect(loadRegistry()).toEqual([]);

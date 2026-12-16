@@ -13,6 +13,8 @@
  * Preserves:
  * - gridfinity-settings-v1 (user preferences)
  * - A sign-out that the server has not confirmed yet
+ * - Designs, baseplates and the cutout library, with the account they belong to:
+ *   without it, the next person to sign in gets them in their account
  */
 
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
@@ -26,6 +28,7 @@ import {
   LAYOUT_KEY_PREFIX,
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
+  LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
   DATA_CLEAR_KEY,
   LEGACY_LABEL_SIZES_KEY,
@@ -67,7 +70,12 @@ function removeLocalStorageKeys(matches: (key: string) => boolean): void {
 }
 
 /** Keys that should be preserved during a full data clear. */
-const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY, PENDING_SIGN_OUT_KEY, DATA_CLEAR_KEY]);
+const PRESERVED_KEYS = new Set([
+  SETTINGS_STORAGE_KEY,
+  LAST_SIGNED_IN_USER_KEY,
+  PENDING_SIGN_OUT_KEY,
+  DATA_CLEAR_KEY,
+]);
 
 /**
  * Runs `clear` while every other tab stands still, so none of them can put back

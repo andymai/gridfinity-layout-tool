@@ -16,6 +16,9 @@ export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
 /** Names a session that the person ended here and the server has not confirmed. */
 export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 
+/** Names the account that the synced items on this device belong to. */
+export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
+
 /** Tells the other tabs that a wipe of this browser runs, or has ended. */
 export const DATA_CLEAR_KEY = 'gridfinity-data-cleared';
 

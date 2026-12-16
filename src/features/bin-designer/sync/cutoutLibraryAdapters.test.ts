@@ -6,7 +6,9 @@ import {
   createFolder,
   createItem,
   getItem,
+  getThumbnail,
   listFolders,
+  putThumbnail,
 } from '@/features/bin-designer/library/CutoutLibraryService';
 import { __resetForTests, subscribe } from '@/features/bin-designer/library/libraryEvents';
 import type { CutoutLibraryContent } from '@/features/bin-designer/library/libraryTypes';
@@ -34,6 +36,7 @@ const content: CutoutLibraryContent = {
 
 describe('cutout library sync adapters', () => {
   beforeEach(async () => {
+    vi.restoreAllMocks();
     closeLibraryDb();
     __resetForTests();
     await new Promise<void>((resolve, reject) => {
@@ -41,6 +44,26 @@ describe('cutout library sync adapters', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error('could not delete the test database'));
     });
+  });
+
+  it.each([
+    ['items', cutoutItemAdapter],
+    ['folders', cutoutFolderAdapter],
+  ])('empties the library in a wipe of the %s', async (_kind, adapter) => {
+    const folder = expectOk(await createFolder('Tools', null));
+    const item = expectOk(await createItem({ name: 'Tape', folderId: folder.id, content }));
+    await putThumbnail(item, 'data:,tape');
+    await adapter.wipe?.();
+    expect(await cutoutItemAdapter.list()).toEqual([]);
+    expect(await cutoutFolderAdapter.list()).toEqual([]);
+    expect(await getThumbnail(item)).toBeNull();
+  });
+
+  it('does not take a library that will not open for a wiped one', async () => {
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    await expect(cutoutItemAdapter.wipe?.()).rejects.toThrow();
   });
 
   it('sends an item as its name, folder, creation time and content, stamped with its edit time', async () => {

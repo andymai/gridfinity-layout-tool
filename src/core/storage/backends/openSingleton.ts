@@ -345,7 +345,9 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   ): Promise<T> {
     const transactions: AnyTransaction[] = [];
     try {
-      return await operation(viewOf(connection, transactions));
+      const result = await operation(viewOf(connection, transactions));
+      // A caller can note a result in localStorage, which the clear has emptied.
+      return isPageLeaving() ? await new Promise<T>(() => undefined) : result;
     } catch (error: unknown) {
       // A caller can answer a failure by saving somewhere else.
       if (isPageLeaving()) return new Promise(() => undefined);

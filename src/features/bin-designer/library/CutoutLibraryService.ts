@@ -336,6 +336,17 @@ export async function deleteFolder(id: string): Promise<Result<void, StorageErro
   return ok(undefined);
 }
 
+/** Rejects when the library does not open, which the lists show as an empty one. */
+export async function clearLibrary(): Promise<void> {
+  await runOnLibraryDb(async (db) => {
+    if (!db) throw new Error('The cutout library did not open');
+    const stores = [ITEMS_STORE, FOLDERS_STORE, THUMBNAILS_STORE];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((name) => tx.objectStore(name).clear()), tx.done]);
+  });
+  notifyChanged();
+}
+
 // ── Writes pulled from the cloud: silent ───────────────────────────────────
 
 export async function putRemoteItem(item: CutoutLibraryItem): Promise<void> {

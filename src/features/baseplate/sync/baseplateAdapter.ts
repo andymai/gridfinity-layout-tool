@@ -14,6 +14,7 @@ import {
   listDesigns,
   loadDesign,
   saveDesign,
+  setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import {
   rebuildRegistry,
@@ -151,6 +152,7 @@ export const baseplateAdapter: BaseplateAdapter = {
 
   async wipe(): Promise<void> {
     await clearDesigns();
+    setActiveDesignId(null);
     rebuildRegistry([]);
   },
 

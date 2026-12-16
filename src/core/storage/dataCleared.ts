@@ -143,8 +143,13 @@ export function clearChatSession(): void {
   }
 }
 
-/** The address of an open layout holds its name, so a reload is not enough after a wipe. */
+/**
+ * The address of an open layout holds its name, so a reload is not enough after
+ * a wipe. A clear that failed has put this page back in use, so this ends it
+ * again: a question about unsaved changes could otherwise stop the restart.
+ */
 export function restartApp(): void {
+  leaving = true;
   window.location.replace('/');
 }
 

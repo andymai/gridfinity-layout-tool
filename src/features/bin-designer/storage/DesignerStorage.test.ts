@@ -70,9 +70,11 @@ describe('DesignerStorage', () => {
   it('puts no design back while a data clear runs', async () => {
     beginDataClear(false);
     const late = { name: 'Late', params: DEFAULT_BIN_PARAMS, thumbnail: null };
-    await saveDesign({ ...late, exportFileNameConfig: null });
+    const { id } = expectOk(await saveDesign({ ...late, exportFileNameConfig: null }));
+    setActiveDesignId(id);
     _resetAppDataCleared();
     expect(expectOk(await listDesigns())).toEqual([]);
+    expect(getActiveDesignId()).toBeNull();
   });
 
   describe('saveDesign', () => {
