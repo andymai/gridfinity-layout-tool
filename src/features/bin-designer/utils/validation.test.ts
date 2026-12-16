@@ -6,9 +6,11 @@ import {
   maxCompartmentsForInner,
   placedBuildProblem,
 } from '@/features/bin-designer/utils/validation';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
+import type { CellMask } from '@/shared/utils/cellMask';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { expectOk, expectErr } from '@/test/testUtils';
 
@@ -814,7 +816,7 @@ describe('placedBuildProblem', () => {
     const spacer = { base: base({ spacer: true }), height: 1 };
     expect(placedBuildProblem(makeParams(spacer))).toBeNull();
     expect(placedBuildProblem(makeParams({ ...spacer, heightUnitMm: 3 }))).toBe('height');
-    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 3 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 4 }))).toBeNull();
     expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 1 }))).toBe('height');
   });
 
@@ -836,6 +838,45 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams(flat))).toBeNull();
     const halves = { ...narrow, base: base({ solid: true, halfSockets: true }) };
     expect(placedBuildProblem(makeParams(halves))).toBeNull();
+  });
+
+  it('refuses a custom shape whose only cells are too narrow for a foot', () => {
+    const strip = { width: 1.5, height: 4, base: base({ solid: true }) };
+    const cellMask: CellMask = { cols: 3, rows: 2, cells: [0, 0, 1, 0, 0, 1] };
+    expect(placedBuildProblem(makeParams({ ...strip, gridUnitMm: 15 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...strip, cellMask, gridUnitMm: 15 }))).toBe('feet');
+    expect(placedBuildProblem(makeParams({ ...strip, cellMask, gridUnitMm: 16 }))).toBeNull();
+  });
+
+  it('refuses a wall no higher than the floor inside it', () => {
+    const low = { height: 2, heightUnitMm: 3, base: base({ stackingLip: false }) };
+    expect(placedBuildProblem(makeParams(low))).toBe('height');
+    expect(placedBuildProblem(makeParams({ ...low, extraWallHeightMm: 2 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...low, heightUnitMm: 4 }))).toBeNull();
+    const solid = { ...low, base: base({ stackingLip: false, solid: true }) };
+    expect(placedBuildProblem(makeParams(solid))).toBeNull();
+  });
+
+  it('refuses an open floor only where it would stand above the wall', () => {
+    const lite = { height: 2, base: base({ lightweight: true, lightweightMode: 'interior' }) };
+    expect(placedBuildProblem(makeParams({ ...lite, heightUnitMm: 3 }))).toBe('height');
+    expect(placedBuildProblem(makeParams({ ...lite, heightUnitMm: 3.5 }))).toBeNull();
+  });
+
+  it('refuses pockets that have no fill left to be cut from', () => {
+    const cutouts = [createDefaultCutout('c1', 'circle', 5, 5, 10, 10)];
+    const cutoutConfig = { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: 20 };
+    const block = { height: 6, base: base({ solid: true }), cutoutConfig, cutouts };
+    expect(placedBuildProblem(makeParams(block))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...block, heightUnitMm: 3 }))).toBe('height');
+    // 0.5 mm of fill: less than the floor a pocket keeps under it, but enough for a through cut.
+    const thin = { ...block, heightUnitMm: 25.25 / 6 };
+    expect(placedBuildProblem(makeParams(thin))).toBe('height');
+    const through = cutouts.map((cutout) => ({ ...cutout, depthMode: 'through' as const }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: through }))).toBeNull();
+    const hidden = cutouts.map((cutout) => ({ ...cutout, hidden: true }));
+    const unseen = { ...block, heightUnitMm: 3, cutouts: hidden };
+    expect(placedBuildProblem(makeParams(unseen))).toBeNull();
   });
 
   describe('dividers', () => {

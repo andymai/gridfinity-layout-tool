@@ -21,9 +21,11 @@ import { binDimensions, cutoutInterior } from './binDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
@@ -459,11 +461,30 @@ function asksForDividers(params: BinParams): boolean {
   );
 }
 
+function losesPockets(params: BinParams): boolean {
+  const deepest = maxPocketDepthMm(params);
+  const { fillDepthMm } = cutoutDepthFrame(params);
+  return params.cutouts.some(
+    (cutout) =>
+      cutout.hidden !== true && (isThroughCut(cutout, params) ? fillDepthMm : deepest) <= 0
+  );
+}
+
+/** Whether the floor slab takes up the wall, or stands above it and makes the part taller. */
+function isFilledByFloor(params: BinParams, wallMm: number): boolean {
+  const { base } = params;
+  // The designer offers a spacer down to MIN_BODY_WALL_MM.
+  if (base.spacer && !isSocketlessBase(base.style)) return false;
+  const roomMm = wallMm + collarHeightMm(params) - resolveBinFloorMm(params);
+  // An open floor needs no room above it.
+  return isLiteFloorOpen(params) ? roomMm < -EPSILON : roomMm <= EPSILON;
+}
+
 /**
  * Why a design cannot be built as a layout places it, or null. The worker throws
  * on a bin with no feet, and refuses neither of the others: it builds a bin with
- * no dividers, or a solid one, for small compartments, and one taller than its
- * place in the layout for a low height.
+ * no dividers, or a solid one, for small compartments, and for a low height one
+ * taller than its place in the layout or without its pockets.
  */
 export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
   if (!isSocketlessBase(params.base.style) && tooNarrowForFeet(params)) return 'feet';
@@ -484,5 +505,8 @@ export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null
     };
     if (asksForDividers(params) && !compartmentsCanBeBuilt(params, interior)) return 'compartments';
   }
-  return wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ? 'height' : null;
+  const tooShort =
+    wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ||
+    (params.base.solid ? losesPockets(params) : isFilledByFloor(params, wallMm));
+  return tooShort ? 'height' : null;
 }

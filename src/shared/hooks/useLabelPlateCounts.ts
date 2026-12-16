@@ -80,7 +80,6 @@ interface CacheEntry {
   readonly infos: Map<string, DesignLabelInfo>;
 }
 const labelInfoCache = new Map<DesignId, CacheEntry>();
-/** The callbacks to run when each load settles. */
 const inFlight = new Map<string, Set<() => void>>();
 
 function cachedInfo({ id, updatedAt }: LabelRequest, key: string): DesignLabelInfo | undefined {

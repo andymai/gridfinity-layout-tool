@@ -4,7 +4,7 @@ import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { createTestBin } from '@/test/testUtils';
-import { countBinExports, placedBinExport } from './placedBinExport';
+import { countBinExports, placedBinExport, placementKey } from './placedBinExport';
 import type { PlacementLayout } from './placedBinExport';
 
 const LAYOUT: PlacementLayout = {
@@ -114,5 +114,25 @@ describe('placedBinExport with a draft margin taper', () => {
       angleDeg: { left: 0, right: 5, front: 0, back: 0 },
     });
     expect(params.overhang?.right).toBe(3.67);
+  });
+
+  it('ships two leans as two files, though both reach the flare limit as designed', () => {
+    const design: BinParams = { ...FLAT, heightUnitMm: 10 };
+    const taper = (angleDeg: number): Bin['overhang'] => ({
+      left: 42,
+      right: 0,
+      front: 0,
+      back: 0,
+      taper: {
+        ...{ profile: 'draft', bandHeight: 0, enabled: true },
+        ...{ left: 42, right: 0, front: 0, back: 0 },
+        angleDeg: { left: angleDeg, right: 0, front: 0, back: 0 },
+      },
+    });
+    const bins = [40, 45].map((deg) => at(1, 'd1', { overhang: taper(deg) }));
+    const flares = bins.map((bin) => placedBinExport(bin, design, LAYOUT).params.overhang?.left);
+    expect(flares).toEqual([35.24, 42]);
+    expect(countBinExports(bins, () => design, LAYOUT)).toBe(2);
+    expect(placementKey(bins[0], LAYOUT)).not.toBe(placementKey(bins[1], LAYOUT));
   });
 });

@@ -55,8 +55,9 @@ export function placedBinExport(
   // ships one file for all its bins.
   const caption = params === slanted ? null : placementCaption(bin.label);
   const turned = units !== layout;
-  // The caption is free text, so it comes last.
-  const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang)}|${placedSlantKey(placed)}|${
+  // The synced overhang: two leans that the flare limit makes alike at the design's
+  // own height unit can differ at the layout's. The caption is free text, so it comes last.
+  const key = `${bin.linkedDesignId ?? ''}|${overhangKey(overhang && params.overhang)}|${placedSlantKey(placed)}|${
     turned ? 'turned' : ''
   }${caption === null ? '' : `|${caption}`}`;
   const placeFits: PlaceFit[] = [
@@ -77,6 +78,7 @@ export function placementKey(bin: Bin, layout: PlacementLayout): string {
     layoutUnitsKey(layout),
     `${bin.width}x${bin.depth}${bin.halfTurned === true ? ':half' : ''}`,
     overhangKey(overhang),
+    draftKey(overhang),
     placedSlantKey(bin.slant),
   ].join('|');
 }
@@ -104,6 +106,12 @@ function placedSlantKey(slant: Bin['slant']): string {
   return slant ? `${slant.angleDeg}:${slant.side}:${slant.endSupport === true ? 's' : ''}` : '';
 }
 
-function overhangKey(overhang: OverhangConfig | null): string {
+/** The leans themselves, as the flare they give follows from the design's wall. */
+function draftKey(overhang: OverhangConfig | null): string {
+  const lean = overhang?.taper?.profile === 'draft' ? overhang.taper.angleDeg : undefined;
+  return lean ? [lean.left, lean.right, lean.front, lean.back].join(',') : '';
+}
+
+function overhangKey(overhang: OverhangConfig | null | undefined): string {
   return resolvedOverhangKey(resolveOverhang(overhang ?? undefined));
 }

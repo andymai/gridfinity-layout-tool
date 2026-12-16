@@ -166,6 +166,15 @@ describe('grid pitch range', () => {
           expect(builds(p), JSON.stringify({ gridUnitMm, width, base })).toBe(!tooNarrowForFeet(p));
         }
       }
+      const strip: BinParams = {
+        ...params(gridUnitMm, false),
+        width: 1.5,
+        depth: 1,
+        gridUnitMmY: undefined,
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+        cellMask: { cols: 3, rows: 2, cells: [0, 0, 1, 0, 0, 1] },
+      };
+      expect(builds(strip), `strip at ${gridUnitMm}`).toBe(!tooNarrowForFeet(strip));
     }
   });
 
