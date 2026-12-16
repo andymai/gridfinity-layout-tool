@@ -48,10 +48,6 @@ function getSnapshot(): CustomBinRef[] {
 /**
  * Provide the current list of available custom bin designs from the registry.
  *
- * Uses useSyncExternalStore for safe external data access. Automatically
- * updates when the registry changes via upsertRegistryEntry, removeRegistryEntry,
- * or rebuildRegistry.
- *
  * @returns An array of `CustomBinRef` representing available custom bin designs.
  */
 export function useCustomBins(): CustomBinRef[] {

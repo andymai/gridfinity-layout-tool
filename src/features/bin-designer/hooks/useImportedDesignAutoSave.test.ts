@@ -6,6 +6,7 @@ import { designId } from '@/core/types';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import type { SavedDesign } from '../types';
 import { useDesignerStore } from '../store';
+import { loadRegistry } from '../store/customBinRegistry';
 
 const loadDesignMock = vi.fn();
 const saveDesignMock = vi.fn();
@@ -15,15 +16,6 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   saveDesign: (...args: unknown[]) => saveDesignMock(...args),
   updateDesignThumbnail: (...args: unknown[]) => updateDesignThumbnailMock(...args),
 }));
-
-const upsertRegistryEntryMock = vi.fn();
-vi.mock('../store/customBinRegistry', async (importOriginal) => {
-  const original = await importOriginal<object>();
-  return {
-    ...original,
-    upsertRegistryEntry: (ref: unknown) => upsertRegistryEntryMock(ref),
-  };
-});
 
 const captureThumbnailMock = vi.fn();
 vi.mock('../utils/thumbnail', () => ({
@@ -72,6 +64,7 @@ function setStoreState(overrides: Record<string, unknown> = {}): void {
 describe('useImportedDesignAutoSave', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     loadDesignMock.mockResolvedValue(ok(savedRecord));
     saveDesignMock.mockResolvedValue(ok(savedRecord));
     updateDesignThumbnailMock.mockResolvedValue(ok(savedRecord));
@@ -117,6 +110,7 @@ describe('useImportedDesignAutoSave', () => {
   });
 
   it('debounce-saves a footprint edit, merging over the loaded record', async () => {
+    saveDesignMock.mockImplementationOnce(async (design: SavedDesign) => ok(design));
     const { rerender } = renderHook(() => useImportedDesignAutoSave());
     act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
     rerender();
@@ -131,9 +125,7 @@ describe('useImportedDesignAutoSave', () => {
         structure: expect.objectContaining({ heightUnits: 4 }),
       })
     );
-    expect(upsertRegistryEntryMock).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'd1', kind: 'importedMesh' })
-    );
+    expect(loadRegistry()).toMatchObject([{ id: 'd1', kind: 'importedMesh', height: 4 }]);
   });
 
   it('captures the thumbnail once after the first completed generation', async () => {

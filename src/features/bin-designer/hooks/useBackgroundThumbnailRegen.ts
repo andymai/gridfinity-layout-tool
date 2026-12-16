@@ -6,7 +6,7 @@
  * bumped designs only get their thumbnail on the user's *next* modal open —
  * which is exactly when they notice it's missing. The same pass registers any
  * stored Workshop assembly or imported mesh that has no registry entry, and
- * brings every entry's slant facts up to its design.
+ * brings every entry up to its design.
  *
  * Coordination contract:
  *  - **Sync**: signed-in users wait for the sync store to leave `'syncing'`
@@ -33,13 +33,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useDesignerStore } from '../store';
 import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
-import {
-  loadRegistry,
-  upsertRegistryEntry,
-  registryItemEntry,
-  registryParamsEntry,
-  refreshRegistrySlants,
-} from '../store/customBinRegistry';
+import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { THUMBNAIL_VERSION } from '../types';
@@ -130,8 +124,7 @@ function registerUnlistedItems(designs: readonly SavedDesign[]): void {
   const registered = new Set(loadRegistry().map((ref) => ref.id));
   for (const design of designs) {
     if (registered.has(design.id)) continue;
-    const entry = registryItemEntry(design);
-    if (entry) upsertRegistryEntry(entry);
+    if (!design.params) registerDesign(design);
   }
 }
 
@@ -231,8 +224,7 @@ async function runBatch(
       }
 
       regenerated += 1;
-      const entry = registryParamsEntry(writeResult.value);
-      if (entry) upsertRegistryEntry(entry);
+      registerDesign(writeResult.value);
       updateThumbnailCache(design.id, thumbnail);
 
       // Yield to the event loop between designs so user input doesn't pile up.
@@ -280,14 +272,14 @@ export function useBackgroundThumbnailRegen(
         if (!isOk(listResult)) return;
 
         registerUnlistedItems(listResult.value);
-        // An entry written before it carried slant facts reads as an upright
-        // design on default units, so the layout reserves no end support for
-        // a design that leans, and previews its overhung placements leaning.
-        const refreshed = refreshRegistrySlants(
+        // An entry from an older app version lacks the facts added since: with
+        // no slant facts, the layout reserves no end support for a design that
+        // leans.
+        const refreshed = refreshRegistryEntries(
           listResult.value.flatMap((d) => (d.params ? [{ id: d.id, params: d.params }] : []))
         );
         if (isErr(refreshed)) {
-          logger.warn('Registry slant refresh failed', { code: refreshed.error.code });
+          logger.warn('Registry refresh failed', { code: refreshed.error.code });
         }
 
         const stale = listResult.value.filter(needsRegen);

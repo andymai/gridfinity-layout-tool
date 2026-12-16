@@ -30,18 +30,10 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
-import {
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
-} from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
 import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
-import type { BinParams, SavedDesign } from '../types';
+import type { SavedDesign } from '../types';
 
 /**
  * Check if URL has createFrom=bin params (handled by useCreateFromBin).
@@ -99,7 +91,7 @@ export function useDesignerInit(): DesignerInit {
     (design: SavedDesign) => {
       loadDesign(design);
       setActiveDesignId(design.id);
-      if (isBinDesign(design)) syncToRegistry(design);
+      if (isBinDesign(design)) registerDesign(design);
     },
     [loadDesign]
   );
@@ -178,7 +170,7 @@ export function useDesignerInit(): DesignerInit {
           // Only set the ID, params are already reset by newDesign()
           setCurrentDesignId(design.id);
           setActiveDesignId(design.id);
-          if (isBinDesign(design)) syncToRegistry(design);
+          if (isBinDesign(design)) registerDesign(design);
         } else if (unopenedSession.current !== null) {
           // The new bin cannot save either, so Retry comes back for it.
           markRestoreFailed(state.designSession);
@@ -220,21 +212,4 @@ export function useDesignerInit(): DesignerInit {
     retrying,
     retry,
   };
-}
-
-function syncToRegistry(design: SavedDesign & { params: BinParams }): void {
-  upsertRegistryEntry({
-    id: design.id,
-    name: design.name,
-    width: design.params.width,
-    depth: design.params.depth,
-    height: design.params.height,
-    ...registryEdgeFields(design.params),
-    ...registryHeightFields(design.params),
-    ...registryOverhangFields(design.params),
-    ...registrySplitFields(design.params),
-    ...registrySlantFields(design.params),
-    ...registryKnifeRestFields(design.params),
-    updatedAt: design.updatedAt,
-  });
 }

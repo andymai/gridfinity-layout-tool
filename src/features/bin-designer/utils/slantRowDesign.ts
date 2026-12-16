@@ -6,17 +6,7 @@ import type { SlantRowDesignSpec } from '@/shared/utils/slantRowDesign';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { loadDesign, saveDesign } from '../storage';
 import { DEFAULT_FOOT_LATTICE, type FootLattice } from '../types/base';
-import {
-  loadRegistry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryKnifeRestFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  upsertRegistryEntry,
-  type CustomBinRef,
-} from '../store/customBinRegistry';
+import { registerDesign, loadRegistry, type CustomBinRef } from '../store/customBinRegistry';
 
 const EPS = 1e-6;
 
@@ -97,19 +87,6 @@ export async function ensureSlantRowDesign(spec: SlantRowDesignSpec): Promise<De
   if (!isOk(saved)) return null;
   // Placement reads the row's slant from the registry, so a design it cannot
   // find would leave every bin but the leading one upright.
-  const registered = upsertRegistryEntry({
-    id: saved.value.id,
-    name: saved.value.name,
-    width: params.width,
-    depth: params.depth,
-    height: params.height,
-    ...registryEdgeFields(params),
-    ...registryHeightFields(params),
-    ...registryOverhangFields(params),
-    ...registrySplitFields(params),
-    ...registryKnifeRestFields(params),
-    ...registrySlantFields(params),
-    updatedAt: saved.value.updatedAt,
-  });
+  const registered = registerDesign(saved.value);
   return isOk(registered) ? saved.value.id : null;
 }

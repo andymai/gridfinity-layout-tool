@@ -14,7 +14,7 @@ import type { SavedDesign } from '../types';
 import { THUMBNAIL_VERSION } from '../types';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
-import { upsertRegistryEntry, registryParamsEntry } from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { isOk } from '@/core/result';
 
@@ -73,8 +73,7 @@ export function useThumbnailRegeneration(
           // Mark as successfully processed
           processedRef.current.add(design.id);
 
-          const entry = registryParamsEntry(result.value);
-          if (entry) upsertRegistryEntry(entry);
+          registerDesign(result.value);
 
           // Update in-memory thumbnail cache
           updateThumbnailCache(design.id, thumbnail);

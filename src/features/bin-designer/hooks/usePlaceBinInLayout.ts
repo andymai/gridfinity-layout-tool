@@ -26,18 +26,8 @@ import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { dispatchSyntheticPopstate, isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import { trackDesignHandoff } from '@/shared/analytics/posthog/handoffEvents';
-import {
-  loadRegistry,
-  upsertRegistryEntry,
-  registryAssemblyFields,
-  registryEdgeFields,
-  registryHeightFields,
-  registryKnifeRestFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-} from '@/features/bin-designer/store/customBinRegistry';
-import { designFootprint, isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { designFootprint } from '@/features/bin-designer/utils/designKind';
 import type { SavedDesign } from '@/features/bin-designer/types';
 
 function gridStep(): number {
@@ -45,58 +35,13 @@ function gridStep(): number {
 }
 
 /**
- * A design can exist in IndexedDB without a registry entry (only the mounted
- * Designer page's save hooks register). Register it, so a placed bin links to
- * an id the planner can resolve.
- */
-function registerPlaceableDesign(design: SavedDesign): void {
-  const { width, depth, height } = designFootprint(design);
-  if (isBinDesign(design)) {
-    upsertRegistryEntry({
-      id: design.id,
-      name: design.name,
-      width,
-      depth,
-      height,
-      ...registryEdgeFields(design.params),
-      ...registryHeightFields(design.params),
-      ...registryKnifeRestFields(design.params),
-      ...registryOverhangFields(design.params),
-      ...registrySplitFields(design.params),
-      ...registrySlantFields(design.params),
-      updatedAt: design.updatedAt,
-    });
-  } else if (design.structure?.kind === 'importedMesh') {
-    upsertRegistryEntry({
-      id: design.id,
-      name: design.name,
-      width,
-      depth,
-      height,
-      kind: 'importedMesh',
-      ...registryEdgeFields({}),
-      updatedAt: design.updatedAt,
-    });
-  } else if (design.structure?.kind === 'assembly' && design.envelope) {
-    upsertRegistryEntry({
-      id: design.id,
-      name: design.name,
-      width,
-      depth,
-      height,
-      ...registryEdgeFields({}),
-      ...registryAssemblyFields(design.envelope, design.structure),
-      updatedAt: design.updatedAt,
-    });
-  }
-}
-
-/**
  * Open the Layout Planner with `design` queued for placement as a linked bin.
  */
 export function navigateToPlaceInLayout(design: SavedDesign): void {
   const { width, depth, height } = designFootprint(design);
-  registerPlaceableDesign(design);
+  // A design can be stored without an entry, and the planner cannot resolve a
+  // placed bin's link to one.
+  registerDesign(design);
   const url = new URL(window.location.origin);
   url.searchParams.set('placeBin', `${width}x${depth}x${height}`);
   url.searchParams.set('binName', design.name);
@@ -209,7 +154,7 @@ export function startTrayPlacement(
   t: TFunction,
   options?: { readonly drag?: boolean }
 ): boolean {
-  registerPlaceableDesign(design);
+  registerDesign(design);
   const footprint = designFootprint(design);
   const ref = loadRegistry().find((r) => r.id === design.id);
   const width = ref?.width ?? footprint.width;

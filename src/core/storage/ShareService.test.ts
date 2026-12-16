@@ -50,14 +50,10 @@ const originalDocument = global.document;
 // replacing the old direct DesignerStorage / customBinRegistry mocks.
 const mockLoadDesign = vi.fn();
 const mockSaveDesign = vi.fn();
-const mockUpsertRegistryEntry = vi.fn();
 
 const fakePort: DesignStorePort = {
   loadDesign: (...args: unknown[]) => mockLoadDesign(...args),
   saveDesign: (...args: unknown[]) => mockSaveDesign(...args),
-  upsertRegistryEntry: (...args: unknown[]) => mockUpsertRegistryEntry(...args),
-  registryEdgeFields: async () => ({}),
-  registryPlacementFields: async () => ({}),
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,
 };
@@ -873,29 +869,6 @@ describe('storage-share', () => {
       });
     });
 
-    it('finishes the restore when registering a saved design fails', async () => {
-      const layout = createTestLayout();
-      const json = JSON.stringify({
-        ...layout,
-        linkedDesigns: [
-          { id: 'a', name: 'A', params: { ...DEFAULT_BIN_PARAMS } },
-          { id: 'b', name: 'B', params: { ...DEFAULT_BIN_PARAMS } },
-        ],
-      });
-      mockSaveDesign.mockImplementation((input: { name: string }) =>
-        Promise.resolve(ok({ id: `new-${input.name}`, name: input.name, updatedAt: 'now' }))
-      );
-      registerDesignStorePort({
-        ...fakePort,
-        registryPlacementFields: () => Promise.reject(new Error('registry unavailable')),
-      });
-
-      const result = await restoreEmbeddedDesigns(json, layout);
-
-      expect(result.importedDesignCount).toBe(2);
-      expect(mockSaveDesign).toHaveBeenCalledTimes(2);
-    });
-
     it('saves an embedded assembly through the port with its structure', async () => {
       const layout = createTestLayout();
       layout.bins[0].linkedDesignId = designId('old-asm-id');
@@ -1137,7 +1110,7 @@ describe('storage-share', () => {
       ],
     });
 
-    it('persists a travelling assembly and registers it with its rise fields', async () => {
+    it('persists a travelling assembly', async () => {
       mockSaveDesign.mockResolvedValue(savedAs('design_shared_asm'));
 
       const result = await restoreSharedDesigns(SHARE_ID, layoutLinkedTo('remote-asm-1'), [
@@ -1155,16 +1128,6 @@ describe('storage-share', () => {
           kind: 'assembly',
           envelope: expect.objectContaining({ width: 2, depth: 2 }),
           structure: expect.objectContaining({ kind: 'assembly' }),
-        })
-      );
-      expect(mockUpsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'assembly',
-          hasLip: false,
-          socketless: false,
-          // 40mm post + socket + 2mm floor, in 7mm units.
-          height: 7,
-          assembledRiseMm: expect.any(Number),
         })
       );
       expect(result.layout.bins[0].linkedDesignId).toBe('design_shared_asm');
@@ -1204,38 +1167,6 @@ describe('storage-share', () => {
 
       expect(result.layout.bins[0].linkedDesignId).toBe('design_shared_deadbeef');
       expect(result.layout.bins[1]?.linkedDesignId).toBeUndefined();
-    });
-
-    it('registers each design so the planner and 3D preview can resolve it', async () => {
-      mockSaveDesign.mockResolvedValue(savedAs('design_shared_deadbeef'));
-
-      await restoreSharedDesigns(SHARE_ID, layoutLinkedTo('remote-design-1'), [
-        { id: 'remote-design-1', name: 'Socket Tray', params: { ...DEFAULT_BIN_PARAMS } },
-      ]);
-
-      expect(mockUpsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'design_shared_deadbeef', name: 'Socket Tray' })
-      );
-    });
-
-    // The layout reserves a slanted design's end support from these facts.
-    it('registers how a design stands and leans with it', async () => {
-      mockSaveDesign.mockResolvedValue(savedAs('design_shared_deadbeef'));
-      const slant = { config: { angleDeg: 45, side: 'back' as const, endSupport: true } };
-      const port: DesignStorePort = {
-        ...fakePort,
-        registryPlacementFields: async () => ({ slant, socketless: true }),
-      };
-      registerDesignStorePort(port);
-
-      await restoreSharedDesigns(SHARE_ID, layoutLinkedTo('remote-design-1'), [
-        { id: 'remote-design-1', name: 'Pens', params: { ...DEFAULT_BIN_PARAMS } },
-      ]);
-
-      expect(mockUpsertRegistryEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ slant, socketless: true })
-      );
-      registerDesignStorePort(fakePort);
     });
 
     // Unlike a one-shot file import, a share link is re-fetched on every visit.
@@ -1398,7 +1329,6 @@ describe('storage-share', () => {
       expect(result.layout).toBe(layout);
       expect(result.designIds).toEqual({});
       expect(mockSaveDesign).not.toHaveBeenCalled();
-      expect(mockUpsertRegistryEntry).not.toHaveBeenCalled();
     });
   });
 });
