@@ -1,4 +1,3 @@
-// Real storage end to end: an archive of every layout, read back in.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
