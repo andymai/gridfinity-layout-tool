@@ -1,0 +1,60 @@
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_37d1e98be2413d::t_cf7356281dd26e 10,311-324,328-367
+  s_37d1e98be2413d::t_cdf7d89355fad9 325-327
+  s_37d1e98be2413d::t_e9bba334a469fc 368
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6676
+src/agent/contract/checks.ts
+  s_37d1e98be2413d::t_0b0d05506b5e37 192-194,196,283
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6676
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/shell/AskAi/adapters/layoutCheck.ts
+  s_37d1e98be2413d::t_e00ef68f7cc863 19,50,52-65,67-73,75,89,130-136
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_0b0d05506b5e37 7741
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6509
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6338
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6169
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6169
+src/agent/contract/checks.test.ts
+  s_37d1e98be2413d::t_cf7356281dd26e 122-123,125-130,132-135
+  s_37d1e98be2413d::t_f21b384d32a71e 124,131
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_c89b6e3bfa7e8b 6169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "824befa3ff992842c4ed6a0d16eb4cc6916ac29e",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
