@@ -54,7 +54,7 @@ pnpm run check:i18n:interpolation && pnpm run check:i18n:unused
 
 Each failure prints a distinct `❌` line naming exact keys/files/lines. Pre-commit runs checks 1–3 always and the unused check only when `src/i18n/` files are staged (`.husky/pre-commit`); the CI quality job runs each with continue-on-error and aggregates, so read the whole log — there may be several failures at once. After changing `context.tsx`/`detection.ts`: `pnpm run test:run src/i18n`.
 
-For the other pre-commit gates (boundaries, design-system, exhaustiveness, missing-tests), see the quality-gates skill. For where strings live inside a feature slice, see the feature-slices skill.
+For the other pre-commit gates (boundaries, design-system, missing-tests), see the quality-gates skill. For where strings live inside a feature slice, see the feature-slices skill.
 
 ## Traps
 

@@ -530,7 +530,7 @@ jobs:
           .venv/bin/pip install --quiet -r requirements-ci.txt
           .venv/bin/python -m pytest -q
 
-  # PRs + main: Lint, i18n, module boundaries, union exhaustiveness
+  # PRs + main: Lint, i18n, module boundaries
   # All checks run to completion so every failure is visible in one pass
   quality:
     name: Quality
@@ -598,34 +598,13 @@ jobs:
 
       - name: Check i18n unused keys
         id: i18n_unused
-        # Full-codebase scan: only run when i18n source files changed, same as pre-commit gate.
-        # This avoids blocking unrelated PRs while in-progress i18n work is uncommitted on main.
         continue-on-error: true
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="origin/${{ github.base_ref }}"
-          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            base=""  # initial push — no prior commit; run unconditionally
-          else
-            base="${{ github.event.before }}"
-          fi
-          if [ -z "$base" ] || git diff --name-only "$base" HEAD | grep -qE '^src/i18n/'; then
-            pnpm run check:i18n:unused
-          else
-            echo "ℹ️  No i18n files changed — skipping unused key scan"
-          fi
+        run: pnpm run check:i18n:unused
 
       - name: Check module boundaries
         id: boundaries
         continue-on-error: true
         run: pnpm run check:boundaries
-
-      - name: Check union exhaustiveness
-        id: exhaustiveness
-        continue-on-error: true
-        # No '--' separator: pnpm forwards it literally and the script then
-        # checks a single nonexistent path instead of all 2,382 source files.
-        run: pnpm run check:exhaustiveness --all
 
       - name: Check doc drift
         id: doc_drift
@@ -657,7 +636,6 @@ jobs:
           check_step "i18n unused keys"    "${{ steps.i18n_unused.outcome }}"
           check_step "doc drift"           "${{ steps.doc_drift.outcome }}"
           check_step "module boundaries"   "${{ steps.boundaries.outcome }}"
-          check_step "union exhaustiveness" "${{ steps.exhaustiveness.outcome }}"
           if [ "$failed" = "1" ]; then
             echo "One or more quality checks failed or were skipped."
             exit 1

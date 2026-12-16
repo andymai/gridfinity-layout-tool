@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Write and run tests — Vitest three-project routing (unit/dom/generators), src/test/ utilities (resetAllStores, createTestLayout, expectOk), real-WASM geometry scenario tests and triangleCount snapshot updates, __kernel-tests__ profile config, Playwright e2e/smoke/visual, benchmarks. Load for "document is not defined", "Cannot pass deleted object", tests passing alone but failing in the full run, flaky e2e, coverage-threshold failures, or updating scenario snapshots.
+description: Write and run tests — Vitest project routing (unit/dom/generators), src/test/ utilities (resetAllStores, createTestLayout, expectOk), real-WASM geometry scenario tests and triangleCount snapshot updates, __kernel-tests__ profile config, Playwright e2e/smoke/visual, benchmarks. Load for "document is not defined", "Cannot pass deleted object", tests passing alone but failing in the full run, flaky e2e, coverage-threshold failures, or updating scenario snapshots.
 ---
 
 # Testing
@@ -14,13 +14,15 @@ description: Write and run tests — Vitest three-project routing (unit/dom/gene
 
 ## Mental model
 
-1. **Routing is glob-based.** `vitest.config.ts` defines three inline projects (there is no `vitest.workspace.ts`); a test's file path decides its project. A `// @vitest-environment jsdom` docblock does switch the environment for one file, but it does NOT load the dom project's setup files (`src/test/setup-dom.ts`: jest-dom matchers, RTL auto-cleanup, WebGL context stub) — the test runs subtly broken. Never fix env errors with a docblock; place the file to match `domIncludes` instead.
+1. **Routing is glob-based.** `vitest.config.ts` defines five inline projects (there is no `vitest.workspace.ts`); a test's file path decides its project. A `// @vitest-environment jsdom` docblock does switch the environment for one file, but it does NOT load the dom project's setup files (`src/test/setup-dom.ts`: jest-dom matchers, RTL auto-cleanup, WebGL context stub) — the test runs subtly broken. Never fix env errors with a docblock; place the file to match `domIncludes` instead.
 
    | project      | env                   | claims                                                                                                                                                                                        |
    | ------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `dom`        | jsdom                 | all `src/**/*.test.tsx`; `.test.ts` under `src/shared/{components,help,hooks,webgl}/`, `src/features/**/{components,hooks}/`, `src/design-system/`, `src/shell/` (the `domIncludes` constant) |
    | `generators` | node + real occt-wasm | `src/features/generation/worker/generators/**/*.test.ts`                                                                                                                                      |
    | `unit`       | node                  | everything else (stores, `api/`, `scripts/`, `packages/`)                                                                                                                                     |
+
+   `generators-heavy` takes the slow generator files (`heavyGeneratorIncludes`), and `integration` the ones that need a Redis (`integrationIncludes`).
 
    The `unit` project excludes `domIncludes`/`generatorIncludes` via shared constants at the top of `vitest.config.ts` — extend those constants, never hand-edit one project's list, or tests run twice.
 
@@ -79,7 +81,7 @@ Deeper docs: `src/test/README.md` and `e2e/README.md`. The enforced coverage num
 | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `pnpm run test:run <path-substring>`                                                                                         | one file/pattern; `-t "name"` for one test, `-u` to update snapshots                                              |
 | `pnpm exec vitest run --project unit` (or `dom`, `generators`)                                                               | one workspace project                                                                                             |
-| `pnpm run test:coverage`                                                                                                     | full run with thresholds 76/68/74/75 — only meaningful as a full run                                              |
+| `pnpm run test:coverage`                                                                                                     | full run with the thresholds — only meaningful as a full run                                                      |
 | `pnpm run test:affected`                                                                                                     | vitest `related` on staged files (falls back to full suite above 15 files), no coverage                           |
 | `pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/<name>`                                             | kernel diagnostic/parity tests — only way they run                                                                |
 | `pnpm run test:visual` / `pnpm run test:visual:update`                                                                       | design-system `*.visual.tsx` snapshots (`playwright-ct.config.ts`, chromium only)                                 |

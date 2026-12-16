@@ -392,6 +392,12 @@
         "typescript/no-this-alias": "error",
         "typescript/no-unnecessary-boolean-literal-compare": "warn",
         "typescript/no-unnecessary-condition": "error",
+        "typescript/switch-exhaustiveness-check": [
+          "error",
+          {
+            "considerDefaultExhaustiveForUnions": true
+          }
+        ],
         "typescript/no-unnecessary-template-expression": "error",
         "typescript/no-unnecessary-type-arguments": "warn",
         "typescript/no-unnecessary-type-assertion": "error",

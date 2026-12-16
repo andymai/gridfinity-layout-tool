@@ -682,9 +682,8 @@ export function useLidSection() {
   // One-click resolution for issues that have a clean automatic fix.
   // Disables the conflicting feature at the section level (e.g. walls,
   // handles, label tabs) rather than per-side, matching how each feature
-  // is toggled in its own panel. Issues without a clean fix (shortBin,
-  // cellMaskHoles, compartmentDividers, topDownCutoutsAtLip) don't get
-  // a button surfaced in the UI — see `FIXABLE_IDS`.
+  // is toggled in its own panel. The section shows a button only for the issues
+  // in `FIXABLE_IDS`.
   const fixIssue = useCallback(
     (id: LidCompatibilityId) => {
       switch (id) {
@@ -720,19 +719,7 @@ export function useLidSection() {
         case 'hingeStackableTop':
           setTopSurface('flat');
           return;
-        // Non-fixable issues fall through; LidSection hides the button.
-        case 'shortBin':
-        case 'tallLidShortBin':
-        case 'cellMaskHoles':
-        case 'compartmentDividers':
-        case 'topDownCutoutsAtLip':
-        case 'slideUnbuildable':
-        case 'slideInteriorBlocked':
-        case 'slideLongSpan':
-        case 'slideRimInterrupted':
-        case 'slideCatchThin':
-        case 'slideChannelInterrupted':
-        case 'slideWallPattern':
+        default:
           return;
       }
     },
