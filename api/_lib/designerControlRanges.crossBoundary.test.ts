@@ -106,6 +106,7 @@ describe('the farthest value of a control whose range grows with the bin', () =>
 });
 
 interface NumberField {
+  /** Where the design has the number. `*` is an entry of a list that the design leaves out. */
   readonly path: string;
   readonly schema: Json;
 }
@@ -113,6 +114,43 @@ interface NumberField {
 const schema = JSON.parse(
   readFileSync(join(process.cwd(), 'public/schema/bin-design.schema.json'), 'utf8')
 ) as { $defs: Record<string, Json> };
+
+const CUTOUT: Json = {
+  id: 'pocket',
+  shape: 'rectangle',
+  x: 0,
+  y: 0,
+  width: 20,
+  depth: 20,
+  cutDepth: 5,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  groupId: null,
+  openSides: [{ side: 'left', widthMm: 5 }],
+  split: { a: { x: 0, y: 5 }, b: { x: 20, y: 5 }, cutDepth: 3 },
+  array: { mode: 'grid', cols: 2, rows: 1, pitchX: 30, pitchY: 30 },
+};
+
+const OUTLINE: Json = {
+  ...CUTOUT,
+  id: 'outline',
+  shape: 'path',
+  openSides: undefined,
+  split: undefined,
+  path: [
+    { x: 0, y: 0, handleIn: { dx: 1, dy: 1 }, handleOut: { dx: 1, dy: 1 } },
+    { x: 20, y: 0 },
+    { x: 20, y: 20 },
+  ],
+  holes: [
+    [
+      { x: 5, y: 5 },
+      { x: 8, y: 5 },
+      { x: 8, y: 8 },
+    ],
+  ],
+};
 
 /** A design that carries each optional part, so a probe of one field meets no other refusal. */
 const FULL_DESIGN: Json = {
@@ -125,8 +163,25 @@ const FULL_DESIGN: Json = {
     thickness: 1.2,
     cells: [0, 1],
     dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0 }],
+    labelPlateWidths: [1],
+    floorRaises: [0],
+    stash: [{ w: 1, h: 1 }],
   },
   cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, spacing: DEFAULT_CUTOUT_SPACING },
+  cutouts: [CUTOUT, OUTLINE],
+  cutoutToolSets: {
+    set: {
+      family: 'hexKey',
+      units: 'metric',
+      sizes: ['5'],
+      style: 'flat',
+      clearanceMm: 0.5,
+      labelSizeMm: 5,
+    },
+  },
+  inserts: [{ ...CUTOUT, openSides: undefined, split: undefined, array: undefined }],
+  lid: { ...DEFAULT_BIN_PARAMS.lid, cutouts: [CUTOUT, OUTLINE] },
+  surfaceText: { wallStyles: { front: {} } },
   knifeRest: { enabled: true, style: 'companion' },
   wallLabelSlots: {
     enabled: true,
@@ -140,17 +195,15 @@ const FULL_DESIGN: Json = {
   },
 };
 
-// Limits that depend on another field, which a range cannot state.
-const DEPENDS_ON_ANOTHER_FIELD = new Set([
-  'height', // a base-only bin may be lower than other bins
-  'label.height', // more than the shelf's depth
-  'compartments.cols', // with `cells`
-  'compartments.rows',
-  'compartments.dividerOverrides.0.compartmentA', // with `cells`
-  'compartments.dividerOverrides.0.compartmentB',
-  'cellMask.cols', // with `cells`
-  'cellMask.rows',
-]);
+/** Numbers that no range can state: each must agree with another part of the design. */
+const AGREES_WITH_ANOTHER_FIELD = [
+  /^height$/, // a base-only bin may be lower than other bins
+  /^label\.height$/, // more than the shelf's depth
+  /^(compartments|cellMask|slotConfig\.customGrid)\.(cols|rows|cells\.\*)$/,
+  /^compartments\.(drawnUnitCells|backgroundIds)\.\*$/, // compartment ids
+  /^compartments\.dividerOverrides\.\*\.compartment[AB]$/,
+  /^meshAssets\./, // measured from the mesh; importedMeshValidation tests them
+];
 
 function numberFields(
   node: Json,
@@ -164,27 +217,29 @@ function numberFields(
       ? []
       : numberFields(schema.$defs[name] ?? {}, path, value, [...seen, name]);
   }
+  const types = [node.type].flat();
   const own =
-    (node.type === 'number' || node.type === 'integer') && node.enum === undefined
+    (types.includes('number') || types.includes('integer')) && node.enum === undefined
       ? [{ path, schema: node }]
       : [];
-  const properties = Object.entries((node.properties ?? {}) as Record<string, Json>).flatMap(
-    ([key, child]) =>
-      numberFields(
-        child,
-        path === '' ? key : `${path}.${key}`,
-        (value as Json | undefined)?.[key],
-        seen
-      )
+  const child = (schemaNode: unknown, key: string): NumberField[] =>
+    numberFields(
+      schemaNode as Json,
+      path === '' ? key : `${path}.${key}`,
+      (value as Json | null | undefined)?.[key],
+      seen
+    );
+  const properties = Object.entries(node.properties ?? {}).flatMap(([key, of]) => child(of, key));
+  // The keys of a list or a map come from the design; with none, `*` stands for them.
+  const named = Object.keys(node.properties ?? {});
+  const keys = Object.keys(value ?? {}).filter((key) => !named.includes(key));
+  const entries = [node.items, node.additionalProperties]
+    .filter((of) => typeof of === 'object')
+    .flatMap((of) => (keys.length > 0 ? keys : ['*']).flatMap((key) => child(of, key)));
+  const options = [node.anyOf, node.oneOf, node.allOf].flatMap((of) =>
+    ((of ?? []) as Json[]).flatMap((option) => numberFields(option, path, value, seen))
   );
-  const items =
-    Array.isArray(value) && value.length > 0 && typeof value[0] === 'object'
-      ? numberFields((node.items ?? {}) as Json, `${path}.0`, value[0], seen)
-      : [];
-  const options = (['anyOf', 'oneOf', 'allOf'] as const).flatMap((key) =>
-    ((node[key] ?? []) as Json[]).flatMap((option) => numberFields(option, path, value, seen))
-  );
-  return [...own, ...properties, ...items, ...options];
+  return [...own, ...properties, ...entries, ...options];
 }
 
 function withValue(path: string, value: number): Json {
@@ -212,14 +267,24 @@ function extremes({ schema: field }: NumberField): readonly [number, number] {
   ];
 }
 
+const placeOf = (path: string): string => path.replace(/\.\d+/g, '.*');
+
 describe('a number that the published schema permits', () => {
-  const fields = numberFields(schema.$defs.BinParams, '', FULL_DESIGN).filter(
-    (field) => !DEPENDS_ON_ANOTHER_FIELD.has(field.path)
-  );
+  // One field for each place in the schema, at an entry that the design has if there is one.
+  const places = new Map<string, NumberField>();
+  for (const field of numberFields(schema.$defs.BinParams, '', FULL_DESIGN)) {
+    const place = placeOf(field.path);
+    if (AGREES_WITH_ANOTHER_FIELD.some((rule) => rule.test(place))) continue;
+    if (places.get(place)?.path.includes('*') !== false) places.set(place, field);
+  }
+  const fields = [...places.values()];
 
   it('starts from a design that the server accepts', () => {
     expect(refusal(FULL_DESIGN)).toBeNull();
-    expect(fields.length).toBeGreaterThan(150);
+  });
+
+  it('has an entry in each list that holds numbers', () => {
+    expect(fields.filter(({ path }) => path.includes('*'))).toEqual([]);
   });
 
   it.each(fields)('is accepted in $path', (field) => {

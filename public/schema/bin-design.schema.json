@@ -594,7 +594,7 @@
         "labelPlateWidths": {
           "type": "array",
           "items": {
-            "type": ["number", "null"]
+            "enum": [1, 2, 3, null]
           },
           "description": "Per-compartment label plate width in grid units."
         },
@@ -1763,25 +1763,32 @@
         },
         "x": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 200,
           "description": "X in mm from the bin interior's left edge."
         },
         "y": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 200,
           "description": "Y in mm from the bin interior's front edge."
         },
         "width": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.1,
+          "maximum": 200,
           "description": "Width in mm, or diameter for circle and hexagon."
         },
         "depth": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.1,
+          "maximum": 200,
           "description": "Depth in mm. Ignored for circle and hexagon."
         },
         "cutDepth": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.1,
+          "maximum": 50,
           "description": "How deep the cavity goes in mm."
         },
         "rotation": {
@@ -1791,6 +1798,7 @@
         "cornerRadius": {
           "type": "number",
           "minimum": 0,
+          "maximum": 50,
           "description": "Corner radius in mm for 'rounded-rect'."
         },
         "label": {
@@ -2155,7 +2163,12 @@
         },
         "heightMm": {
           "type": ["number", "null"],
-          "minimum": 0,
+          "minimum": 0.8,
+          "maximum": 10,
+          "x-constant": {
+            "minimum": "LID_GRIP_HEIGHT_MIN_MM",
+            "maximum": "LID_GRIP_HEIGHT_MAX_MM"
+          },
           "description": "Grip height in mm. null means auto: the grip mode picks its own height."
         },
         "binDip": {
@@ -2844,11 +2857,19 @@
         "w": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 12,
+          "x-constant": {
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID"
+          },
           "description": "Width in compartment cells."
         },
         "h": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 12,
+          "x-constant": {
+            "maximum": "DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID"
+          },
           "description": "Height in compartment cells."
         },
         "cells": {
@@ -3318,11 +3339,19 @@
         "cornerRadiusTop": {
           "type": ["number", "null"],
           "minimum": 0,
+          "maximum": 25,
+          "x-constant": {
+            "maximum": "MAX_CUTOUT_CORNER_RADIUS"
+          },
           "description": "Default shoulder round-over in mm. null means square, which is what every design saved before this control had."
         },
         "cornerRadiusBottom": {
           "type": ["number", "null"],
           "minimum": 0,
+          "maximum": 25,
+          "x-constant": {
+            "maximum": "MAX_CUTOUT_CORNER_RADIUS"
+          },
           "description": "Default bottom fillet in mm. null means the automatic 15%-of-span rule. A scoop ignores it."
         },
         "front": {
@@ -3384,11 +3413,19 @@
         "cornerRadiusTop": {
           "type": ["number", "null"],
           "minimum": 0,
+          "maximum": 25,
+          "x-constant": {
+            "maximum": "MAX_CUTOUT_CORNER_RADIUS"
+          },
           "description": "Shoulder round-over in mm. null defers to WallConfig.cornerRadiusTop."
         },
         "cornerRadiusBottom": {
           "type": ["number", "null"],
           "minimum": 0,
+          "maximum": 25,
+          "x-constant": {
+            "maximum": "MAX_CUTOUT_CORNER_RADIUS"
+          },
           "description": "Bottom fillet in mm. null defers to WallConfig.cornerRadiusBottom. A scoop ignores it."
         }
       }

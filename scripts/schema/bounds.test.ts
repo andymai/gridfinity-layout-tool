@@ -66,6 +66,7 @@ import {
   BIN_STYLES,
 } from '@/features/bin-designer/types/base';
 import { MAX_MASK_DIMENSION } from '@/shared/utils/cellMask';
+import { MAX_CUTOUT_CORNER_RADIUS } from '@/shared/utils/wallCutoutPosition';
 import { SCOOP_SIDES } from '@/shared/utils/scoopCalculations';
 import { PULL_TAB_WALLS } from '@/shared/utils/pullTabPlan';
 import { PULL_TAB_CENTER_AXES } from '@/shared/utils/pullTabCenterPlan';
@@ -132,6 +133,8 @@ import {
   LID_MAGNET_EDGE_COUNT_MIN,
   LID_GRIP_COVERAGE_MAX,
   LID_GRIP_COVERAGE_MIN,
+  LID_GRIP_HEIGHT_MAX_MM,
+  LID_GRIP_HEIGHT_MIN_MM,
   LID_HINGE_FIT_MAX_MM,
   LID_HINGE_FIT_MIN_MM,
   LID_SLIDE_CLEARANCE_MAX_MM,
@@ -276,6 +279,8 @@ const SOURCES: Record<string, unknown> = {
   LABEL_PLATE_FIT_OFFSET_MIN,
   LID_GRIP_COVERAGE_MAX,
   LID_GRIP_COVERAGE_MIN,
+  LID_GRIP_HEIGHT_MAX_MM,
+  LID_GRIP_HEIGHT_MIN_MM,
   LID_HINGE_FIT_MAX_MM,
   LID_HINGE_FIT_MIN_MM,
   LID_SLIDE_CLEARANCE_MAX_MM,
@@ -301,6 +306,7 @@ const SOURCES: Record<string, unknown> = {
   MAX_CUTOUT_LEAN_DEG,
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
+  MAX_CUTOUT_CORNER_RADIUS,
   MAX_MASK_DIMENSION,
   MAX_POLYGON_SIDES,
   MAX_TRAPEZOID_TAPER,
