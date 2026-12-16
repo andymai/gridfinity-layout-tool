@@ -68,13 +68,26 @@ const mockRedis = {
   }),
   hkeys: vi.fn(async (k: string) => Array.from(redisHashes.get(k)?.keys() ?? [])),
   hscan: vi.fn(async (k: string) => ['0', Array.from(redisHashes.get(k) ?? new Map()).flat()]),
-  // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   defineCommand: vi.fn(),
+  // Emulates the print count script; communityPrintStore.integration.test.ts runs the real one.
+  communityPrintCountSync: vi.fn(
+    async (printsKey: string, designKey: string, indexKey: string, designId: string) => {
+      const count = redisZsets.get(printsKey)?.size ?? 0;
+      if (redisHashes.has(designKey)) {
+        redisHashes.get(designKey)?.set('prints', String(count));
+        if (redisZsets.get(indexKey)?.has(designId)) {
+          redisZsets.get(indexKey)?.set(designId, count);
+        }
+      }
+      return count;
+    }
+  ),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
     return redisZsets.delete(indexKey) ? 1 : 0;
   }),
+  // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   meshRelease: vi.fn(
     async (meshes: string, _usage: string, holders: string, hash: string, holder: string) => {
       redisHashes.get(meshes)?.delete(hash);
@@ -792,10 +805,7 @@ describe('DELETE /api/sync/account', () => {
       expect(redisSets.has('community:printReported:user-1')).toBe(false);
     });
 
-    // The community cascade DELs the cards for designs this user published
-    // before the print purge runs. syncCommunityPrintCount HSETs the card, and
-    // HSET creates the key — so resyncing unconditionally resurrected the just
-    // deleted design as a malformed, never-expiring hash holding only `prints`.
+    // The community cascade removes the card before the prints of the user go.
     it('does not resurrect the card of a design the user published and printed', async () => {
       const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       const author = String(deriveAuthorPublicId('user-1'));

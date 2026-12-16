@@ -8,7 +8,6 @@ import {
   readCommunityPrint,
   readCommunityPrints,
   summarizeCommunityPrints,
-  syncCommunityPrintCount,
   writeCommunityPrint,
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
@@ -59,9 +58,8 @@ function createRedis(pipeline: ReturnType<typeof createPipeline>) {
   const hgetall = vi.fn(async (): Promise<Record<string, string>> => ({}));
   const zcard = vi.fn(async () => 0);
   const zrevrange = vi.fn(async () => [] as string[]);
-  const exists = vi.fn(async () => 1);
-  const redis = { hset, hgetall, zcard, zrevrange, exists, pipeline: vi.fn(() => pipeline) };
-  return { redis: redis as unknown as Redis, hset, hgetall, zcard, zrevrange, exists };
+  const redis = { hset, hgetall, zcard, zrevrange, pipeline: vi.fn(() => pipeline) };
+  return { redis: redis as unknown as Redis, hset, hgetall, zcard, zrevrange };
 }
 
 function print(overrides: Partial<CommunityPrintRecord> = {}): CommunityPrintRecord {
@@ -354,41 +352,6 @@ describe('listCommunityPrinterIds', () => {
     await listCommunityPrinterIds(redis, DESIGN_ID, 24, 24);
 
     expect(zrevrange).toHaveBeenCalledWith(`community:prints:${DESIGN_ID}`, 24, 47);
-  });
-});
-
-describe('syncCommunityPrintCount', () => {
-  it('recomputes from ZCARD and mirrors onto the card hash and index', async () => {
-    const pipeline = createPipeline();
-    const { redis, zcard } = createRedis(pipeline);
-    zcard.mockResolvedValue(7);
-
-    expect(await syncCommunityPrintCount(redis, DESIGN_ID)).toBe(7);
-    expect(pipeline.calls).toEqual([
-      { command: 'hset', args: [`community:design:${DESIGN_ID}`, { prints: '7' }] },
-      // XX so a print can never re-add a moderated design to the gallery index.
-      { command: 'zadd', args: ['community:index:prints', 'XX', 7, DESIGN_ID] },
-    ]);
-  });
-
-  it('counts the prints of a design that is gone without writing a card', async () => {
-    const pipeline = createPipeline();
-    const { redis, zcard, exists } = createRedis(pipeline);
-    zcard.mockResolvedValue(2);
-    exists.mockResolvedValue(0);
-
-    expect(await syncCommunityPrintCount(redis, DESIGN_ID)).toBe(2);
-    expect(pipeline.calls).toEqual([]);
-  });
-
-  it('throws when an index command reports an error', async () => {
-    const pipeline = createPipeline([
-      [null, 1],
-      [new Error('WRONGTYPE'), null],
-    ]);
-    const { redis } = createRedis(pipeline);
-
-    await expect(syncCommunityPrintCount(redis, DESIGN_ID)).rejects.toThrow('WRONGTYPE');
   });
 });
 

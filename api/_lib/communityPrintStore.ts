@@ -271,9 +271,28 @@ async function execPrintPipeline(pipeline: ChainableCommander, context: string):
   }
 }
 
+// One script, because a print can outlive its design: a design deleted between
+// the check and the HSET would come back as a hash with only `prints` in it.
+const SYNC_PRINT_COUNT = `
+local count = redis.call('ZCARD', KEYS[1])
+if redis.call('EXISTS', KEYS[2]) == 1 then
+  redis.call('HSET', KEYS[2], 'prints', count)
+  redis.call('ZADD', KEYS[3], 'XX', count, ARGV[1])
+end
+return count`;
+
+interface PrintCountRedis extends Redis {
+  communityPrintCountSync(
+    printsKey: string,
+    designKey: string,
+    indexKey: string,
+    designId: string
+  ): Promise<number>;
+}
+
 /**
  * Re-derive the design's print count from the ZSET and mirror it onto the card
- * hash and the prints sort index.
+ * hash and the prints sort index. Writes nothing when the card is gone.
  *
  * Recomputed from ZCARD rather than incremented, so an edit (which must not
  * change the count), a retried delete, or a moderation hide all converge on the
@@ -284,18 +303,18 @@ async function execPrintPipeline(pipeline: ChainableCommander, context: string):
  * must not resurrect it into the gallery.
  */
 export async function syncCommunityPrintCount(redis: Redis, designId: string): Promise<number> {
-  const count = await redis.zcard(communityPrintsKey(designId));
-  // A print can outlive its design, and HSET would bring the card back as a
-  // hash with nothing but `prints` in it.
-  if ((await redis.exists(communityDesignKey(designId))) !== 1) return count;
-  const pipeline = redis.pipeline();
-  pipeline.hset(communityDesignKey(designId), { prints: String(count) });
-  pipeline.zadd(communityPrintsIndexKey(), 'XX', count, designId);
-  await execPrintPipeline(pipeline, 'Community print count sync failed');
-  return count;
+  const client = redis as PrintCountRedis;
+  if (typeof client.communityPrintCountSync !== 'function') {
+    client.defineCommand('communityPrintCountSync', { numberOfKeys: 3, lua: SYNC_PRINT_COUNT });
+  }
+  return client.communityPrintCountSync(
+    communityPrintsKey(designId),
+    communityDesignKey(designId),
+    communityPrintsIndexKey(),
+    designId
+  );
 }
 
-/** Every blob a print owns. */
 export function communityPrintAssetUrls(
   print: Pick<CommunityPrintRecord, 'photos' | 'photoThumbs'>
 ): string[] {

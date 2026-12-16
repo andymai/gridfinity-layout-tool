@@ -142,6 +142,21 @@ class FakeRedis {
     return removed;
   }
 
+  // Emulates the print count script; communityPrintStore.integration.test.ts runs the real one.
+  async communityPrintCountSync(
+    printsKey: string,
+    designKey: string,
+    indexKey: string,
+    designId: string
+  ): Promise<number> {
+    const count = await this.zcard(printsKey);
+    if ((await this.exists(designKey)) === 1) {
+      await this.hset(designKey, { prints: count });
+      await this.zadd(indexKey, 'XX', count, designId);
+    }
+    return count;
+  }
+
   pipeline() {
     const ops: Array<() => Promise<unknown>> = [];
     const pipe = {
