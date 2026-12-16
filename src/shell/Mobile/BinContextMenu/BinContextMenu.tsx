@@ -10,7 +10,10 @@ import {
 import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
-import { planBinRotation, getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
+import { copySources } from '@/shared/utils/binCopy';
+import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
+import { expandPairIds } from '@/shared/utils/binPairs';
+import { turnBin } from '@/shared/utils/turnBin';
 import {
   ContextMenuContainer,
   ContextMenuItem,
@@ -56,7 +59,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const { deleteBin, moveBinToStaging, moveBinFromStaging, duplicateBin, updateBin } =
+  const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const toggleMobilePanel = useMobileStore((state) => state.toggleMobilePanel);
@@ -71,21 +74,26 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
 
   const handleDelete = () => {
     // Track deletion BEFORE executing (need bin data)
-    mlTracking.trackBinsDeletion([bin], 'context_menu');
+    const deleteIds = expandPairIds(new Set([bin.id]), layout.bins);
+    mlTracking.trackBinsDeletion(
+      layout.bins.filter((b) => deleteIds.has(b.id)),
+      'context_menu'
+    );
 
-    batch(() => deleteBin(bin.id));
+    batch(() => deleteBins([...deleteIds]));
     setSelectedBins([]);
     onClose();
   };
 
   const handleToStaging = () => {
-    batch(() => moveBinToStaging(bin.id));
+    batch(() => moveBinsToStaging([...expandPairIds(new Set([bin.id]), layout.bins)]));
     onClose();
   };
 
   const handleDuplicate = () => {
     batch(() => {
-      const result = duplicateBin(bin.id);
+      const [source] = copySources([bin.id], layout.bins);
+      const result = duplicateBin(source);
       if (isOk(result)) {
         // Track for ML telemetry
         const newBin = findBinById(useLayoutStore.getState().layout, result.value);
@@ -112,21 +120,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   };
 
   const handleRotate = () => {
-    const plan = planBinRotation(bin, layout);
-    if (!plan.valid) {
-      addToast(t(plan.messageKey), 'error');
-      onClose();
-      return;
-    }
-
-    const turned = batch(() => isOk(updateBin(bin.id, plan.updates)));
-
-    if (turned && plan.movedTo) {
-      addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');
-    } else if (turned && plan.halfTurnedInPlace) {
-      addToast(t('toast.binHalfTurned'), 'info');
-    }
-
+    turnBin(bin, { layout, updateBin, addToast, t });
     onClose();
   };
 

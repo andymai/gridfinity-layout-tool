@@ -10,6 +10,7 @@ import { canPlaceBin } from '@/shared/utils/validation';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { quarterTurnCandidate, quarterTurnUpdates } from '@/shared/utils/rotation';
 import { expandPairIds } from '@/shared/utils/binPairs';
+import { planLayerMove } from '@/shared/utils/layerMove';
 import { STAGING_ID } from '@/core/constants';
 import type { CategoryId, LayerId, HeightUnits } from '@/core/types';
 import { batch } from '@/core/cqrs';
@@ -182,42 +183,19 @@ export function useSelectionActions() {
 
   const moveToLayer = useCallback(
     (targetLayerId: LayerId) => {
-      const selected = getSelectedBins();
-      if (selected.length === 0) return;
-
       const targetLayer = layout.layers.find((l) => l.id === targetLayerId);
       if (!targetLayer) return;
 
-      // Only move bins not already on the target layer
-      const candidates = selected.filter((b) => b.layerId !== targetLayerId);
-      if (candidates.length === 0) return;
+      const { moving, blocked } = planLayerMove(selectedBinIds, targetLayerId, layout);
+      const total = moving.length + blocked.length;
+      if (total === 0) return;
 
-      const excludeIds = new Set(selectedBinIds);
-      const movable = candidates.filter((bin) => {
-        const validation = canPlaceBin(
-          {
-            x: bin.x,
-            y: bin.y,
-            width: bin.width,
-            depth: bin.depth,
-            height: bin.height,
-            clearanceHeight: bin.clearanceHeight,
-            linkedDesignId: bin.linkedDesignId,
-          },
-          targetLayerId,
-          layout,
-          bin.id,
-          excludeIds
-        );
-        return validation.valid;
-      });
-
-      if (movable.length === 0) {
+      if (moving.length === 0) {
         addToast({
           message: t('toast.moveToLayerPartial', {
             moved: 0,
-            total: candidates.length,
-            skipped: candidates.length,
+            total,
+            skipped: total,
             name: targetLayer.name,
           }),
           type: 'info',
@@ -226,24 +204,21 @@ export function useSelectionActions() {
         return;
       }
 
-      // Counted rather than assumed: the pre-filter and the command can
-      // disagree, and reporting `movable.length` is how a rejected write ended
-      // up announced as a successful move.
       let moved = 0;
       batch(() => {
-        for (const bin of movable) {
+        for (const bin of moving) {
           if (isOk(updateBin(bin.id, { layerId: targetLayerId }))) moved += 1;
         }
       });
 
       clearSelection();
 
-      const notMoved = candidates.length - moved;
+      const notMoved = total - moved;
       if (notMoved > 0) {
         addToast({
           message: t('toast.moveToLayerPartial', {
             moved,
-            total: candidates.length,
+            total,
             skipped: notMoved,
             name: targetLayer.name,
           }),
@@ -261,7 +236,7 @@ export function useSelectionActions() {
         });
       }
     },
-    [getSelectedBins, selectedBinIds, layout, updateBin, clearSelection, addToast, t]
+    [selectedBinIds, layout, updateBin, clearSelection, addToast, t]
   );
 
   const moveToStash = useCallback(() => {

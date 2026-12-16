@@ -7,8 +7,8 @@
  * `WallPatternType` forces a matching entry here at compile time.
  *
  * To add a new pattern:
- * 1. Create a calculator implementing StampPatternCalculator (or, for complex
- *    tiled motifs, MotifPatternCalculator).
+ * 1. Create a calculator implementing StampPatternCalculator or
+ *    WrappedLatticeCalculator.
  * 2. Add an entry to PATTERN_REGISTRY with its factory function.
  * 3. Update the WallPatternType union in types/index.ts.
  */

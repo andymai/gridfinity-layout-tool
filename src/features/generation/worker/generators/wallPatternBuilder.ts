@@ -544,8 +544,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
   if (!patternResult) return { shapes: patternCutTargets, keys: patternCutKeys };
 
   // patternResult.calculator is a StampPatternCalculator: getPatternDescriptors
-  // filters motif/wrapped-lattice patterns out of this pipeline (they build via
-  // motifBuilder / kumikoWrapBuilder).
+  // filters wrapped-lattice patterns out (they build via kumikoWrapBuilder).
   const { descriptors: wallDescriptors, calculator, patternHeight } = patternResult;
   const cutDepth = params.wallThickness * 4;
   const halfDepth = cutDepth / 2;

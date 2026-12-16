@@ -8,13 +8,9 @@
 export type {
   PatternCalculator,
   StampPatternCalculator,
-  MotifPatternCalculator,
   PatternCenter,
   PatternGridConfig,
   ShapeDescriptor,
-  MotifCell,
-  MotifPath,
-  MotifMode,
   WrappedLatticeCalculator,
 } from './types';
 export { isStampCalculator, isWrappedLatticeCalculator, shapeDescriptorKey } from './types';

@@ -10,6 +10,8 @@ import type {
   ResizeHandle,
   ValidationResult,
 } from '@/core/types';
+import { gridUnits } from '@/core/types';
+import { placeCopies } from './binCopy';
 import { canPlaceBin } from './validation';
 import { spiralOffsets } from './position';
 import { calculateResizeRect } from './resize';
@@ -187,36 +189,38 @@ export function snapPosition(
 }
 
 /**
- * Whether `bin` fits shifted by (dx, dy). A copy (Alt+drag) is a new bin that
- * leaves its original in place, so its check leaves no bin out, the same as the
- * `bin.add` that places it.
+ * Whether bins all fit shifted by (dx, dy). Copies (Alt+drag) are new bins that
+ * leave their originals in place, so their check leaves no bin out.
  */
-export function canPlaceShifted(
-  bin: Bin,
+export function canPlaceGroup(
+  bins: readonly Bin[],
   dx: number,
   dy: number,
   layerId: LayerId,
   layout: Layout,
   excludeBinIds: Set<BinId>,
-  asCopy = false
+  asCopies = false
 ): ValidationResult {
-  const rect = {
-    x: (bin.x + dx) as GridUnits,
-    y: (bin.y + dy) as GridUnits,
-    width: bin.width,
-    depth: bin.depth,
-    height: bin.height,
-    clearanceHeight: bin.clearanceHeight,
-  };
-  return asCopy
-    ? canPlaceBin(rect, layerId, layout)
-    : canPlaceBin(
-        { ...rect, linkedDesignId: bin.linkedDesignId },
-        layerId,
-        layout,
-        bin.id,
-        excludeBinIds
-      );
+  if (asCopies) return placeCopies(bins, dx, dy, layerId, layout);
+  for (const bin of bins) {
+    const placed = canPlaceBin(
+      {
+        x: gridUnits(bin.x + dx),
+        y: gridUnits(bin.y + dy),
+        width: bin.width,
+        depth: bin.depth,
+        height: bin.height,
+        clearanceHeight: bin.clearanceHeight,
+        linkedDesignId: bin.linkedDesignId,
+      },
+      layerId,
+      layout,
+      bin.id,
+      excludeBinIds
+    );
+    if (!placed.valid) return placed;
+  }
+  return { valid: true };
 }
 
 /**
@@ -246,21 +250,14 @@ export function snapGroupDelta(
   step: number,
   asCopies = false
 ): SnapResult | null {
-  // Helper to check if all bins are valid at a given delta
-  const allValid = (dx: number, dy: number): boolean => {
-    for (const bin of draggedBins) {
-      const newX = bin.x + dx;
-      const newY = bin.y + dy;
-      // Quick bounds check
-      if (newX < 0 || newY < 0) return false;
-      if (newX + bin.width > layout.drawer.width) return false;
-      if (newY + bin.depth > layout.drawer.depth) return false;
-      if (!canPlaceShifted(bin, dx, dy, layerId, layout, excludeBinIds, asCopies).valid) {
-        return false;
-      }
-    }
-    return true;
-  };
+  const allValid = (dx: number, dy: number): boolean =>
+    draggedBins.every(
+      (bin) =>
+        bin.x + dx >= 0 &&
+        bin.y + dy >= 0 &&
+        bin.x + dx + bin.width <= layout.drawer.width &&
+        bin.y + dy + bin.depth <= layout.drawer.depth
+    ) && canPlaceGroup(draggedBins, dx, dy, layerId, layout, excludeBinIds, asCopies).valid;
 
   // Try the requested delta first
   if (allValid(requestedDeltaX, requestedDeltaY)) {

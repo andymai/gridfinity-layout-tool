@@ -16,6 +16,7 @@ import type { Bin, BinId, GridUnits, LayerId } from '@/core/types';
 import { binId as toBinId, gridUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { binDuplicateSchema } from '@/core/cqrs/validation/schemas';
+import { binCopyFields } from '@/shared/utils/binCopy';
 
 interface Placement {
   layerId: LayerId;
@@ -96,13 +97,8 @@ export const duplicateBin = defineCommand({
             y: gridUnits(0),
           });
 
-    // The size lock marks one placement as settled, so it doesn't ride along to
-    // a copy the user is most likely about to resize. Pairing stays behind
-    // too: copying one half must not mint a third member of the pair.
-    const { locked: _locked, pairId: _pairId, pairRole: _pairRole, ...copyable } = source;
-
     const newBin: Bin = {
-      ...copyable,
+      ...binCopyFields(source),
       id: generateBinId(),
       layerId: placement.layerId,
       x: placement.x,
