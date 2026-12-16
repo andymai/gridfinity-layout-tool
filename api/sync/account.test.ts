@@ -82,6 +82,34 @@ const mockRedis = {
       return count;
     }
   ),
+  // Emulates the removal script; communityRemoval.integration.test.ts runs the real one.
+  communityDesignRemove: vi.fn(async (numberOfKeys: number, ...rest: string[]) => {
+    const [card, likes, reports, reasons, children, remixIndex, ...references] = rest.slice(
+      0,
+      numberOfKeys
+    );
+    const [id, likedPrefix, reportedPrefix, cardPrefix, ...credited] = rest.slice(numberOfKeys);
+    const existed = redisHashes.has(card);
+    for (const user of redisSets.get(likes) ?? []) await mockRedis.srem(likedPrefix + user, id);
+    for (const user of redisSets.get(reports) ?? []) {
+      await mockRedis.srem(reportedPrefix + user, id);
+    }
+    await mockRedis.del(card, likes, reports, reasons, children);
+    for (const key of references) {
+      await mockRedis.zrem(key, id);
+      await mockRedis.srem(key, id);
+    }
+    for (const creditedId of existed ? credited : []) {
+      const creditedCard = redisHashes.get(cardPrefix + creditedId);
+      if (!creditedCard) continue;
+      const remixes = Math.max(0, Number(creditedCard.get('remixes') ?? '0') - 1);
+      creditedCard.set('remixes', String(remixes));
+      if (creditedCard.get('status') === 'live') {
+        await mockRedis.zadd(remixIndex, remixes, creditedId);
+      }
+    }
+    return existed ? 1 : 0;
+  }),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);

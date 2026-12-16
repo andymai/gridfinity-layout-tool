@@ -29,6 +29,7 @@ export function cardFromRecord(record: CommunityDesignRecord): CommunityCardMeta
     thumbnailUrl: record.thumbnails[0] ?? '',
     isRemix: record.lineage !== null,
     parentId: record.lineage?.parentId ?? '',
+    rootId: record.lineage?.rootId ?? '',
     featured: record.featured,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

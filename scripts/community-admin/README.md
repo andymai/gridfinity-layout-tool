@@ -80,7 +80,7 @@ pnpm community-admin restore abc123DEF456
 ### `purge <id> --yes`
 
 Hard-delete: the design JSON blob, every known thumbnail, and the mesh GLB,
-plus every Redis key that references the design. The Redis part is
+plus its card, likes, reports and index entries in Redis. The Redis part is
 `removeCommunityDesignState` in `api/_lib/communityRemoval.ts`, which the
 app's own delete and the account deletion also use.
 

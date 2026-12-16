@@ -1,8 +1,10 @@
 import type { Redis } from 'ioredis';
 import {
+  COMMUNITY_INDEX_SORTS,
   communityAuthorKey,
   communityChildrenKey,
   communityDesignKey,
+  communityIndexKey,
   communityLikedKey,
   communityLikesKey,
   communityPublishedKey,
@@ -10,20 +12,37 @@ import {
   communityReportReasonKey,
   communityReportsKey,
 } from './redisKeys.js';
-import {
-  adjustRemixCredit,
-  removeFromCommunityIndexes,
-  type CommunityDesignRecord,
-} from './communityStore.js';
-import { logger } from './logger.js';
+import { CREDIT_REMIX_LUA, creditedByRemix, type CommunityDesignRecord } from './communityStore.js';
+
+// One script: a removal that stops part way would lose the sets that name the
+// reverse entries. The card decides the credit, so a second run credits nobody.
+const REMOVE_DESIGN_LUA = `${CREDIT_REMIX_LUA}
+local id = ARGV[1]
+local existed = redis.call('EXISTS', KEYS[1])
+for _, user in ipairs(redis.call('SMEMBERS', KEYS[2])) do
+  redis.call('SREM', ARGV[2] .. user, id)
+end
+for _, user in ipairs(redis.call('SMEMBERS', KEYS[3])) do
+  redis.call('SREM', ARGV[3] .. user, id)
+end
+redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[4], KEYS[5])
+for i = 7, 6 + ${COMMUNITY_INDEX_SORTS.length} do redis.call('ZREM', KEYS[i], id) end
+for i = 7 + ${COMMUNITY_INDEX_SORTS.length}, #KEYS do redis.call('SREM', KEYS[i], id) end
+if existed == 1 then
+  for i = 5, #ARGV do creditRemix(ARGV[4] .. ARGV[i], KEYS[6], ARGV[i], -1) end
+end
+return existed`;
+
+interface RemovalRedis extends Redis {
+  communityDesignRemove(numberOfKeys: number, ...keysAndArgs: string[]): Promise<number>;
+}
 
 /**
  * Remove a design from Redis: its card, its sets, every other account's
  * reference to it, and its credit on the designs it remixes.
  *
  * `record` is null when an earlier try already deleted the blob; the card then
- * stands in for it. Run one removal at a time: crediting a parent whose own
- * removal is in flight can bring its card back.
+ * stands in for it.
  *
  * `ownerUserId` is null for an admin. The record holds only the one-way
  * `authorPublicId`, so the owner's quota slot then stays taken.
@@ -34,45 +53,38 @@ export async function removeCommunityDesignState(
   record: CommunityDesignRecord | null,
   ownerUserId: string | null
 ): Promise<void> {
+  const client = redis as RemovalRedis;
+  if (typeof client.communityDesignRemove !== 'function') {
+    client.defineCommand('communityDesignRemove', { lua: REMOVE_DESIGN_LUA });
+  }
+
   const card: Partial<Record<string, string>> = record
     ? {}
     : await redis.hgetall(communityDesignKey(id));
   const authorPublicId = record?.authorPublicId || card.authorPublicId;
   const parentId = record?.lineage?.parentId || card.parentId;
+  const rootId = record?.lineage?.rootId || card.rootId || parentId;
 
-  const likers = await redis.smembers(communityLikesKey(id));
-  const reporters = await redis.smembers(communityReportsKey(id));
-  await removeFromCommunityIndexes(redis, id);
-
-  const pipeline = redis.pipeline();
-  pipeline.del(
+  const keys = [
     communityDesignKey(id),
     communityLikesKey(id),
     communityReportsKey(id),
     communityReportReasonKey(id),
-    communityChildrenKey(id)
+    communityChildrenKey(id),
+    communityIndexKey('remixes'),
+    ...COMMUNITY_INDEX_SORTS.map(communityIndexKey),
+    ...(authorPublicId ? [communityAuthorKey(authorPublicId)] : []),
+    ...(ownerUserId !== null ? [communityPublishedKey(ownerUserId)] : []),
+    // Designs that remix this one keep their lineage snapshots.
+    ...(parentId ? [communityChildrenKey(parentId)] : []),
+  ];
+  await client.communityDesignRemove(
+    keys.length,
+    ...keys,
+    id,
+    communityLikedKey(''),
+    communityReportedKey(''),
+    communityDesignKey(''),
+    ...(parentId && rootId ? creditedByRemix(parentId, rootId) : [])
   );
-  if (authorPublicId) pipeline.srem(communityAuthorKey(authorPublicId), id);
-  if (ownerUserId !== null) pipeline.srem(communityPublishedKey(ownerUserId), id);
-  // Designs that remix this one keep their lineage snapshots.
-  if (parentId) pipeline.srem(communityChildrenKey(parentId), id);
-  for (const liker of likers) pipeline.srem(communityLikedKey(liker), id);
-  for (const reporter of reporters) pipeline.srem(communityReportedKey(reporter), id);
-  const results = await pipeline.exec();
-  if (results === null) {
-    throw new Error('Community design removal failed: redis connection lost');
-  }
-  for (const [pipelineError] of results) {
-    if (pipelineError) throw pipelineError;
-  }
-
-  if (!parentId) return;
-  // The card has no root id, so a removal without the record credits the parent only.
-  const rootId = record?.lineage?.rootId ?? parentId;
-  await adjustRemixCredit(redis, parentId, rootId, -1).catch((error: unknown) => {
-    logger.warn('Community design removal: remix credit decrement failed', {
-      id,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  });
 }

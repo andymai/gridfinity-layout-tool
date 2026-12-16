@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   deleteBlob: vi.fn(),
   readCommunityDesignBlob: vi.fn(),
   readCommunityCards: vi.fn(),
+  removeCommunityDesignState: vi.fn(),
   connect: vi.fn(),
   loggerError: vi.fn(),
 }));
@@ -24,6 +25,10 @@ vi.mock('../../../api/_lib/communityStore.js', async (importOriginal) => {
   };
 });
 
+vi.mock('../../../api/_lib/communityRemoval.js', () => ({
+  removeCommunityDesignState: mocks.removeCommunityDesignState,
+}));
+
 vi.mock('../../../api/_lib/logger.js', () => ({
   logger: { error: mocks.loggerError, warn: vi.fn(), info: vi.fn() },
 }));
@@ -34,42 +39,6 @@ vi.mock('../lib/redis.js', () => ({
 
 const { purge } = await import('../commands/purge.js');
 const { communityDesignBlobPath } = await import('../../../api/_lib/communityStore.js');
-
-interface PipelineCommand {
-  op: string;
-  args: unknown[];
-}
-
-function createFakeRedis(likerIds: string[], reporterIds: string[] = []) {
-  const commands: PipelineCommand[] = [];
-  const pipeline = {
-    del: (...args: unknown[]) => {
-      commands.push({ op: 'del', args });
-      return pipeline;
-    },
-    zrem: (...args: unknown[]) => {
-      commands.push({ op: 'zrem', args });
-      return pipeline;
-    },
-    srem: (...args: unknown[]) => {
-      commands.push({ op: 'srem', args });
-      return pipeline;
-    },
-    exec: vi.fn(async () => commands.map(() => [null, 1])),
-  };
-  const redis = {
-    smembers: vi.fn(async (key: string) =>
-      key.startsWith('community:likes:') ? likerIds : reporterIds
-    ),
-    exists: vi.fn(async () => 1),
-    hincrby: vi.fn(async () => 0),
-    hget: vi.fn(async () => 'live'),
-    zadd: vi.fn(async () => 1),
-    pipeline: () => pipeline,
-    quit: vi.fn(async () => undefined),
-  };
-  return { redis, commands };
-}
 
 function baseArgs(positional: string[], yes = true): Args {
   return { command: 'purge', positional, json: false, yes, help: false, reason: null };
@@ -127,8 +96,11 @@ const CARD: CommunityCardRecord = {
   exports: 0,
 };
 
+const redis = { quit: vi.fn(async () => undefined) };
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.connect.mockReturnValue(redis);
   vi.stubEnv('TOKEN_SALT', 'test-salt');
 });
 
@@ -142,8 +114,6 @@ describe('purge command', () => {
   it('404s when neither the blob nor the card resolve', async () => {
     mocks.readCommunityDesignBlob.mockResolvedValue(null);
     mocks.readCommunityCards.mockResolvedValue([null]);
-    const { redis } = createFakeRedis([]);
-    mocks.connect.mockReturnValue(redis);
 
     const code = await purge(baseArgs(['abc123DEF456']));
 
@@ -152,12 +122,10 @@ describe('purge command', () => {
     expect(redis.quit).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes every blob, cascades likes, and removes every trace from redis', async () => {
+  it('deletes every blob, then the redis state, as an admin', async () => {
     mocks.readCommunityDesignBlob.mockResolvedValue(RECORD);
     mocks.readCommunityCards.mockResolvedValue([CARD]);
     mocks.deleteBlob.mockResolvedValue(undefined);
-    const { redis, commands } = createFakeRedis(['liker-1', 'liker-2'], ['reporter-1']);
-    mocks.connect.mockReturnValue(redis);
 
     const code = await purge(baseArgs(['abc123DEF456']));
 
@@ -177,50 +145,12 @@ describe('purge command', () => {
       'https://blob.example/community/meshes/abc123DEF456-1.glb'
     );
 
-    // A15: the reason-tally hash is purged too, not orphaned.
-    expect(commands).toContainEqual({
-      op: 'del',
-      args: [
-        'community:design:abc123DEF456',
-        'community:likes:abc123DEF456',
-        'community:reports:abc123DEF456',
-        'community:reportReasons:abc123DEF456',
-        'community:children:abc123DEF456',
-      ],
-    });
-    expect(commands).toContainEqual({
-      op: 'zrem',
-      args: ['community:index:newest', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'zrem',
-      args: ['community:index:remixes', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'zrem',
-      args: ['community:index:likes', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'srem',
-      args: ['community:author:author-pub-id', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'srem',
-      args: ['community:children:parent123ABC', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'srem',
-      args: ['community:liked:liker-1', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'srem',
-      args: ['community:liked:liker-2', 'abc123DEF456'],
-    });
-    expect(commands).toContainEqual({
-      op: 'srem',
-      args: ['community:reported:reporter-1', 'abc123DEF456'],
-    });
-    expect(redis.hincrby).toHaveBeenCalledWith('community:design:parent123ABC', 'remixes', -1);
+    expect(mocks.removeCommunityDesignState).toHaveBeenCalledWith(
+      redis,
+      'abc123DEF456',
+      RECORD,
+      null
+    );
   });
 
   it('continues the rest of the cleanup on a per-blob failure but fails loud (non-zero exit)', async () => {
@@ -229,8 +159,6 @@ describe('purge command', () => {
     mocks.deleteBlob
       .mockRejectedValueOnce(new Error('blob store unavailable'))
       .mockResolvedValue(undefined);
-    const { redis, commands } = createFakeRedis([]);
-    mocks.connect.mockReturnValue(redis);
 
     const code = await purge(baseArgs(['abc123DEF456']));
 
@@ -240,10 +168,7 @@ describe('purge command', () => {
     expect(code).toBe(1);
     expect(mocks.loggerError).toHaveBeenCalledTimes(1);
     expect(mocks.deleteBlob).toHaveBeenCalledTimes(4);
-    expect(commands).toContainEqual({
-      op: 'del',
-      args: expect.arrayContaining(['community:design:abc123DEF456']) as unknown,
-    });
+    expect(mocks.removeCommunityDesignState).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a malformed id before touching redis or blob storage', async () => {

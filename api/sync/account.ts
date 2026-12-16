@@ -138,19 +138,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     );
 
     await Promise.all(
-      publishedIds.flatMap((id, i) => {
+      publishedIds.map(async (id, i) => {
         const record = records[i];
         const assetUrls = record ? [...record.thumbnails, record.meshUrl] : [];
-        return [
+        await Promise.all([
           deleteBlobSafe(communityDesignBlobPath(id), userId),
           ...assetUrls.map((url) => deleteBlobSafe(url, userId)),
-        ];
+        ]);
+        await removeCommunityDesignState(redis, id, record, userId);
       })
     );
-
-    for (const [i, id] of publishedIds.entries()) {
-      await removeCommunityDesignState(redis, id, records[i], userId);
-    }
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
     for (const likedId of likedIds) {
