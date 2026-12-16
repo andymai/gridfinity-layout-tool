@@ -3864,7 +3864,6 @@
   "gridUnitInput.unlinkAriaLabel": "Avlänka X- och Y-rutnätsenheter",
   "gridUnitInput.xAriaLabel": "Rutnätsenhet X",
   "gridUnitInput.yAriaLabel": "Rutnätsenhet Y",
-  "halfBinBlocked.cancelAriaLabel": "Avbryt och behåll halvrutsläget aktiverat",
   "halfBinBlocked.confirm": "Flytta till förråd och stäng av",
   "halfBinBlocked.errorFallback": "Ett fel uppstod när fack flyttades",
   "halfBinBlocked.message": "Vissa fack använder bråkmått. Ändra storlek eller radera dessa fack innan du inaktiverar halvrutsläget.",

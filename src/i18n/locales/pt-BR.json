@@ -3864,7 +3864,6 @@
   "gridUnitInput.unlinkAriaLabel": "Desvincular unidades de grade X e Y",
   "gridUnitInput.xAriaLabel": "Unidade de grade X",
   "gridUnitInput.yAriaLabel": "Unidade de grade Y",
-  "halfBinBlocked.cancelAriaLabel": "Cancelar e manter o modo meia grade ativado",
   "halfBinBlocked.confirm": "Mover para a reserva e desativar",
   "halfBinBlocked.errorFallback": "Ocorreu um erro ao mover os bins",
   "halfBinBlocked.message": "Alguns bins usam dimensões fracionárias. Redimensione ou exclua esses bins antes de desabilitar o modo meia grade.",

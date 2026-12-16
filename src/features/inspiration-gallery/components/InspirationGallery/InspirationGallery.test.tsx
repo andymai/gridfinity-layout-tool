@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { InspirationGallery } from '.';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useMobileStore } from '@/core/store/mobile';
 import { useToastStore } from '@/core/store/toast';
 import type { InspirationLayout } from '../../types';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 vi.mock('@/shared/hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -203,29 +205,34 @@ vi.mock('../LayoutCard', () => ({
   ),
 }));
 
-vi.mock('../LayoutPreviewOverlay', () => ({
-  LayoutPreviewOverlay: ({
-    layout,
-    onClose,
-    onUseLayout,
-    isImporting,
-  }: {
-    layout: InspirationLayout;
-    onClose: () => void;
-    onUseLayout: () => void;
-    isImporting: boolean;
-  }) => (
-    <div data-testid="preview-overlay">
-      <div data-testid="preview-layout-name">{layout.name}</div>
-      <button onClick={onClose} data-testid="preview-close">
-        Close
-      </button>
-      <button onClick={onUseLayout} disabled={isImporting} data-testid="preview-use">
-        {isImporting ? 'Importing...' : 'Use Layout'}
-      </button>
-    </div>
-  ),
-}));
+vi.mock('../LayoutPreviewOverlay', async () => {
+  const { Dialog } = await import('@/design-system');
+  return {
+    LayoutPreviewOverlay: ({
+      layout,
+      onClose,
+      onUseLayout,
+      isImporting,
+    }: {
+      layout: InspirationLayout;
+      onClose: () => void;
+      onUseLayout: () => void;
+      isImporting: boolean;
+    }) => (
+      <Dialog.Root open onClose={onClose} aria-label="Preview">
+        <div data-testid="preview-overlay">
+          <div data-testid="preview-layout-name">{layout.name}</div>
+          <button onClick={onClose} data-testid="preview-close">
+            Back
+          </button>
+          <button onClick={onUseLayout} disabled={isImporting} data-testid="preview-use">
+            {isImporting ? 'Importing...' : 'Use Layout'}
+          </button>
+        </div>
+      </Dialog.Root>
+    ),
+  };
+});
 
 // Spy on store methods
 const mockAnnounceToScreenReader = vi.fn();
@@ -316,7 +323,6 @@ describe('InspirationGallery', () => {
 
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'inspiration-gallery-title');
     });
   });
 
@@ -368,13 +374,9 @@ describe('InspirationGallery', () => {
   describe('modal behavior', () => {
     it('calls onClose when backdrop is clicked', () => {
       const onClose = vi.fn();
-      const { container } = render(<InspirationGallery isOpen={true} onClose={onClose} />);
+      render(<InspirationGallery isOpen={true} onClose={onClose} />);
 
-      // Click the backdrop (first fixed div)
-      const backdrop = container.querySelector('.fixed.inset-0.bg-black\\/50');
-      if (backdrop) {
-        fireEvent.click(backdrop);
-      }
+      fireEvent.click(screen.getByTestId('dialog-overlay'));
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -434,24 +436,19 @@ describe('InspirationGallery', () => {
       });
     });
 
-    it('closes preview with Escape key (before closing gallery)', async () => {
-      render(<InspirationGallery {...defaultProps} />);
-
-      // Open preview
+    it('closes only the preview on the first Escape', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<InspirationGallery isOpen onClose={onClose} />);
       fireEvent.click(screen.getByTestId('layout-card-workshop-1'));
-      await waitFor(() => {
-        expect(screen.getByTestId('preview-overlay')).toBeInTheDocument();
-      });
+      await screen.findByTestId('preview-overlay');
 
-      // Press Escape - should close preview, not gallery
-      fireEvent.keyDown(document, { key: 'Escape' });
+      await user.keyboard('{Escape}');
+      expect(screen.queryByTestId('preview-overlay')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
 
-      await waitFor(() => {
-        expect(screen.queryByTestId('preview-overlay')).not.toBeInTheDocument();
-      });
-
-      // Gallery should still be open
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('closes preview when close button is clicked', async () => {
@@ -638,5 +635,11 @@ describe('InspirationGallery', () => {
         expect(mockTrackEvent).toHaveBeenCalledWith('ui.templateApplied', expect.any(Object));
       });
     });
+  });
+
+  it('holds the keyboard', async () => {
+    const onClose = vi.fn();
+    render(<InspirationGallery isOpen={true} onClose={onClose} />);
+    await expectModalHoldsKeyboard(onClose);
   });
 });

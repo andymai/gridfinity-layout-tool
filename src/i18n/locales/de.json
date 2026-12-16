@@ -3864,7 +3864,6 @@
   "gridUnitInput.unlinkAriaLabel": "X- und Y-Rastereinheiten trennen",
   "gridUnitInput.xAriaLabel": "Rastereinheit X",
   "gridUnitInput.yAriaLabel": "Rastereinheit Y",
-  "halfBinBlocked.cancelAriaLabel": "Abbrechen und Halb-Raster-Modus aktiviert lassen",
   "halfBinBlocked.confirm": "In Ablage verschieben und ausschalten",
   "halfBinBlocked.errorFallback": "Beim Verschieben der Bins ist ein Fehler aufgetreten",
   "halfBinBlocked.message": "Einige Bins verwenden gebrochene Abmessungen. Ändern Sie die Größe oder löschen Sie diese Bins, bevor Sie den Halb-Raster-Modus deaktivieren.",

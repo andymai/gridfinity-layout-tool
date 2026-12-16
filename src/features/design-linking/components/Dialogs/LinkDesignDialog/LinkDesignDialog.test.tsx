@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { LinkDesignDialog } from './LinkDesignDialog';
 import { resetAllStores } from '@/test/testUtils';
 import { useLinkingStore } from '../../../store';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 const mockListDesigns = vi.fn();
 
@@ -100,7 +101,7 @@ describe('LinkDesignDialog', () => {
     expect(screen.getByText('designLinking.linkDialog.loading')).toBeInTheDocument();
   });
 
-  it('displays footprint dimensions in header', () => {
+  it('displays the footprint dimensions', () => {
     vi.mocked(useLinkingStore).mockReturnValue({
       pendingLinkDesign: {
         binId: 'bin-1',
@@ -278,5 +279,20 @@ describe('LinkDesignDialog', () => {
     expect(screen.getByText('binDesigner.itemKind.assembly')).toBeInTheDocument();
     expect(screen.queryByText('Wrong Footprint Mesh')).not.toBeInTheDocument();
     expect(screen.queryByText('Tool Rack')).not.toBeInTheDocument();
+  });
+
+  it('holds the keyboard', async () => {
+    const hide = vi.fn();
+    vi.mocked(useLinkingStore).mockReturnValue({
+      pendingLinkDesign: {
+        binId: 'bin-1',
+        footprint: { width: 2, depth: 3 },
+        binHeight: 5,
+      },
+      hideLinkDesignDialog: hide,
+    });
+
+    render(<LinkDesignDialog />);
+    await expectModalHoldsKeyboard(hide);
   });
 });

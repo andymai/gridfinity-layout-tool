@@ -96,7 +96,7 @@ test.describe('Print Modal', () => {
     await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
 
     // Click on the overlay (outside the modal content)
-    await page.locator('.print-modal-overlay').click({ position: { x: 10, y: 10 } });
+    await page.getByTestId('dialog-overlay').click({ position: { x: 10, y: 10 } });
 
     // Modal should be gone
     await expect(page.locator('h2:has-text("Print Layout")')).not.toBeVisible();

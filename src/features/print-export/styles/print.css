@@ -7,11 +7,6 @@
    PRINT MEDIA QUERIES
    =========================================== */
 @media print {
-  /* Hide elements that shouldn't print */
-  .no-print {
-    display: none !important;
-  }
-
   /* Page defaults - orientation is set dynamically via PrintModal's injected <style> */
   /* @page { size: portrait/landscape; margin: 0.5in; } is injected at runtime */
 
@@ -41,14 +36,6 @@
     overflow: visible !important;
     background: white !important;
     color: black !important;
-  }
-
-  /* Hide modal overlay and controls when printing */
-  .print-modal-overlay,
-  .print-modal-controls,
-  .print-modal-header,
-  .print-modal-footer {
-    display: none !important;
   }
 
   /* Show only the print layout content */

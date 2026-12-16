@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { DeleteBaseplateWarningDialog } from './DeleteBaseplateWarningDialog';
+import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
 describe('DeleteBaseplateWarningDialog', () => {
   beforeEach(() => {
@@ -17,7 +18,7 @@ describe('DeleteBaseplateWarningDialog', () => {
         onCancel={vi.fn()}
       />
     );
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('renders the design name and the current-layout note when the layout uses it', () => {
@@ -30,7 +31,7 @@ describe('DeleteBaseplateWarningDialog', () => {
         onCancel={vi.fn()}
       />
     );
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('My Baseplate')).toBeInTheDocument();
     expect(screen.getByText('Used by the current layout')).toBeInTheDocument();
   });
@@ -78,7 +79,7 @@ describe('DeleteBaseplateWarningDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on Escape from a focused child despite the container stopPropagation', () => {
+  it('holds the keyboard', async () => {
     const onCancel = vi.fn();
     render(
       <DeleteBaseplateWarningDialog
@@ -89,16 +90,6 @@ describe('DeleteBaseplateWarningDialog', () => {
         onCancel={onCancel}
       />
     );
-    // Dispatch a native event on the focused child so it propagates through the
-    // container's stopPropagation. Only a capture-phase document listener fires
-    // before that stop; a bubble-phase one would be starved (see the container's
-    // onKeyDown). fireEvent.keyDown wouldn't exercise this — it invokes React
-    // handlers directly rather than dispatching through the DOM.
-    act(() => {
-      screen
-        .getByText('Cancel')
-        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    await expectModalHoldsKeyboard(onCancel);
   });
 });

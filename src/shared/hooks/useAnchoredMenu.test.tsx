@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Dialog } from '@/design-system';
 import { useAnchoredMenu } from './useAnchoredMenu';
 
 function Harness({ onClose, onPick }: { onClose?: () => void; onPick?: () => void }) {
@@ -17,6 +19,7 @@ function Harness({ onClose, onPick }: { onClose?: () => void; onPick?: () => voi
           </button>
         </div>
       )}
+      <button onClick={withClose(() => onPick?.())}>direct</button>
       <span data-testid="outside">outside</span>
     </div>
   );
@@ -115,6 +118,30 @@ describe('useAnchoredMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it.each([false, true])('closes on Tab and gives the focus back (shift: %s)', (shiftKey) => {
+    render(<Harness />);
+    const button = screen.getByRole('button', { name: 'more' });
+    fireEvent.click(button);
+    const item = screen.getByRole('menuitem');
+    item.focus();
+
+    expect(fireEvent.keyDown(item, { key: 'Tab', shiftKey })).toBe(false);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('leaves the focus on a button outside the menu that runs an action', async () => {
+    const onPick = vi.fn();
+    render(<Harness onPick={onPick} />);
+    const direct = screen.getByRole('button', { name: 'direct' });
+
+    await userEvent.click(direct);
+
+    expect(onPick).toHaveBeenCalledOnce();
+    expect(direct).toHaveFocus();
+  });
+
   it('toggles closed from the button and reports it', () => {
     const onClose = vi.fn();
     render(<Harness onClose={onClose} />);
@@ -124,5 +151,49 @@ describe('useAnchoredMenu', () => {
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('gives the focus back to the button after an item and on Escape', async () => {
+    const user = userEvent.setup();
+    const focusedByPick = vi.fn(() => document.activeElement);
+    render(<Harness onPick={focusedByPick} />);
+    const button = screen.getByRole('button', { name: 'more' });
+
+    await user.click(button);
+    await user.click(screen.getByRole('menuitem'));
+    expect(focusedByPick).toHaveReturnedWith(button);
+    expect(button).toHaveFocus();
+
+    await user.click(button);
+    await waitFor(() => expect(screen.getByRole('menuitem')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it('leaves the focus where a click outside puts it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Harness />
+        <input aria-label="field" />
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: 'more' }));
+    await user.click(screen.getByRole('textbox'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('opens above the dialog that holds its button', () => {
+    render(
+      <Dialog.Root open onClose={vi.fn()} aria-label="Library">
+        <Harness />
+      </Dialog.Root>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
+    expect(Number(screen.getByRole('menu').style.zIndex)).toBeGreaterThan(
+      Number(screen.getByRole('dialog').style.zIndex)
+    );
   });
 });
