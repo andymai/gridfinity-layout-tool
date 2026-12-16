@@ -1,19 +1,27 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore, type RefObject } from 'react';
 
-const dialogStack: string[] = [];
+interface StackEntry {
+  readonly id: string;
+  /** Takes the keys pressed while nothing has the focus. */
+  readonly content: HTMLElement | null;
+}
+
+const dialogStack: StackEntry[] = [];
 const dialogStackListeners = new Set<() => void>();
 
 function emitDialogStackChange() {
   dialogStackListeners.forEach((listener) => listener());
 }
 
+const stackIndex = (id: string): number => dialogStack.findIndex((entry) => entry.id === id);
+
 /**
  * Registers a dialog as the new topmost entry of the module-level stack.
  * Exposed so non-Dialog overlays (e.g. BottomSheet) can participate.
  */
-export function registerDialog(id: string): void {
-  if (!dialogStack.includes(id)) {
-    dialogStack.push(id);
+export function registerDialog(id: string, content: HTMLElement | null = null): void {
+  if (!dialogStack.some((entry) => entry.id === id)) {
+    dialogStack.push({ id, content });
     emitDialogStackChange();
   }
 }
@@ -22,7 +30,7 @@ export function registerDialog(id: string): void {
  * Removes a dialog from the module-level stack.
  */
 export function unregisterDialog(id: string): void {
-  const index = dialogStack.indexOf(id);
+  const index = stackIndex(id);
   if (index !== -1) {
     dialogStack.splice(index, 1);
     emitDialogStackChange();
@@ -33,7 +41,25 @@ export function unregisterDialog(id: string): void {
  * Whether the given dialog is the topmost open dialog.
  */
 export function isTopmostDialog(id: string): boolean {
-  return dialogStack[dialogStack.length - 1] === id;
+  return dialogStack.at(-1)?.id === id;
+}
+
+/**
+ * The focus falls to the body when the focused element goes away, as a deleted
+ * row does. A key pressed there goes to the dialog as if the focus had never
+ * left it, so each handler that looks at the target still sees a dialog.
+ */
+function giveStrayKeyToDialog(e: KeyboardEvent): void {
+  const content = dialogStack.at(-1)?.content;
+  if (!content || e.target !== document.body) return;
+  e.stopImmediatePropagation();
+  content.focus();
+  if (!content.dispatchEvent(new KeyboardEvent(e.type, e))) e.preventDefault();
+}
+
+// On import, to run before the capture listeners that components add to the window.
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', giveStrayKeyToDialog, true);
 }
 
 function subscribeToDialogStack(listener: () => void): () => void {
@@ -45,17 +71,22 @@ function subscribeToDialogStack(listener: () => void): () => void {
  * Registers in the dialog stack while `active`, and returns the live stack
  * position. `depth` drives z-index layering; `isTopmost` gates Escape and
  * focus-trap behavior so nested dialogs don't fight over keyboard input.
+ * `contentRef` gets the keys that are pressed while nothing has the focus.
  */
-export function useDialogStack(id: string, active: boolean): { depth: number; isTopmost: boolean } {
+export function useDialogStack(
+  id: string,
+  active: boolean,
+  contentRef?: RefObject<HTMLElement | null>
+): { depth: number; isTopmost: boolean } {
   // useLayoutEffect so depth/isTopmost are correct on first paint when
   // multiple dialogs mount open together.
   useLayoutEffect(() => {
     if (!active) return;
-    registerDialog(id);
+    registerDialog(id, contentRef?.current);
     return () => unregisterDialog(id);
-  }, [id, active]);
+  }, [id, active, contentRef]);
 
-  const index = useSyncExternalStore(subscribeToDialogStack, () => dialogStack.indexOf(id));
+  const index = useSyncExternalStore(subscribeToDialogStack, () => stackIndex(id));
   const stackSize = useSyncExternalStore(subscribeToDialogStack, () => dialogStack.length);
 
   return {

@@ -2233,7 +2233,6 @@ const en: Record<string, string> = {
     '{count} bin has a half-unit size or position. To turn off half-grid mode, move it to the stash.',
   'halfBinBlocked.stashMessage_other':
     '{count} bins have a half-unit size or position. To turn off half-grid mode, move them to the stash.',
-  'halfBinBlocked.cancelAriaLabel': 'Cancel and keep half-grid mode enabled',
   'halfBinBlocked.confirm': 'Move to stash and turn off',
   'halfBinBlocked.errorFallback': 'An error occurred while moving bins',
 

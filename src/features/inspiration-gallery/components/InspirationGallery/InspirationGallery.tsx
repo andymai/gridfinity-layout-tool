@@ -19,7 +19,7 @@ import type { InspirationLayout, InspirationTheme } from '../../types';
 import { ThemeFilterPills } from '../ThemeFilterPills';
 import { LayoutCard } from '../LayoutCard';
 import { LayoutPreviewOverlay } from '../LayoutPreviewOverlay';
-import { Button, IconButton, Slider, XIcon } from '@/design-system';
+import { Button, Dialog, IconButton, Slider, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 
 interface InspirationGalleryProps {
@@ -53,7 +53,6 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
   const [focusedCardIndex, setFocusedCardIndex] = useState(-1);
   // Initialize grid columns from responsive viewport (user can adjust via slider)
   const [gridColumns, setGridColumns] = useState(() => getGridColumns(viewportWidth));
-  const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const hasTrackedCloseRef = useRef(false);
@@ -74,6 +73,7 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
     },
     [onClose]
   );
+  const dismiss = () => handleCloseGallery(templateApplied ? 'applied_template' : 'dismissed');
 
   // Filter by theme
   const filteredLayouts = getLayoutsByTheme(selectedTheme);
@@ -88,60 +88,12 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
     return counts;
   }, []);
 
-  // Handle escape key
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (previewLayout) {
-          setPreviewLayout(null);
-        } else {
-          handleCloseGallery(templateApplied ? 'applied_template' : 'dismissed');
-        }
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleCloseGallery, previewLayout, templateApplied]);
-
-  // Focus trap
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Tab' && modalRef.current) {
-        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
-        );
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Focus close button on mount and track gallery open
-  useEffect(() => {
-    closeButtonRef.current?.focus();
     announceToScreenReader(
       `Inspiration Gallery opened. ${INSPIRATION_LAYOUTS.length} layouts available. Use Tab to navigate.`
     );
     trackGalleryOpened(INSPIRATION_LAYOUTS.length);
   }, [announceToScreenReader]);
-
-  // Lock body scroll
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, []);
 
   const handleThemeChange = useCallback(
     (theme: InspirationTheme | 'all') => {
@@ -261,159 +213,128 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
     : { gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` };
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 z-50 animate-fade-in"
-        onClick={() => handleCloseGallery(templateApplied ? 'applied_template' : 'dismissed')}
-        aria-hidden="true"
-      />
-
-      {/* Modal */}
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="inspiration-gallery-title"
-        className={`
-          fixed z-50 bg-surface-elevated flex flex-col animate-scale-in
-          ${
-            isMobile
-              ? 'inset-x-0 bottom-0 rounded-t-2xl max-h-[85dvh]'
-              : 'inset-4 md:inset-8 lg:inset-12 xl:inset-16 rounded-xl max-h-[90vh]'
-          }
-        `}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        tabIndex={-1}
-      >
-        {/* Header */}
-        <div className="shrink-0 border-b border-stroke-subtle">
-          {isMobile && (
-            <div className="absolute left-1/2 -translate-x-1/2 top-2 w-10 h-1 rounded-full bg-content-disabled" />
-          )}
-          {/* Title row */}
-          <div className="flex items-center justify-between px-4 pt-3 pb-2">
-            <div>
-              <h2 id="inspiration-gallery-title" className="text-lg font-semibold text-content">
-                {t('gallery.title')}
-              </h2>
-              <p className="text-sm text-content-secondary">
-                {t('gallery.seeWhatSPossibleThenMakeItYours')}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {/* Grid size slider (desktop only) */}
-              {!isMobile && (
-                <div className="flex items-center gap-1.5">
-                  <svg
-                    className="w-4 h-4 text-content-tertiary"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-                    />
-                  </svg>
-                  <Slider
-                    min={3}
-                    max={8}
-                    value={gridColumns}
-                    onChange={setGridColumns}
-                    className="w-16"
-                    aria-label={t('gallery.gridColumns')}
+    <Dialog.Root
+      open
+      onClose={dismiss}
+      initialFocus={closeButtonRef}
+      mobilePresentation="sheet"
+      aria-label={t('gallery.title')}
+      className="max-w-none max-md:max-h-[85dvh] md:h-[min(90vh,calc(100vh-4rem))] md:w-[calc(100vw-4rem)] lg:w-[calc(100vw-6rem)] xl:w-[calc(100vw-8rem)]"
+    >
+      {/* Header */}
+      <div className="shrink-0 border-b border-stroke-subtle">
+        {/* Title row */}
+        <div className="flex items-center justify-between px-4 pt-3 pb-2">
+          <div>
+            <h2 className="text-lg font-semibold text-content">{t('gallery.title')}</h2>
+            <p className="text-sm text-content-secondary">
+              {t('gallery.seeWhatSPossibleThenMakeItYours')}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {/* Grid size slider (desktop only) */}
+            {!isMobile && (
+              <div className="flex items-center gap-1.5">
+                <svg
+                  className="w-4 h-4 text-content-tertiary"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
                   />
-                </div>
-              )}
-              <IconButton
-                ref={closeButtonRef}
-                onClick={() =>
-                  handleCloseGallery(templateApplied ? 'applied_template' : 'dismissed')
-                }
-                aria-label={t('common.close')}
-              >
-                <XIcon className="w-5 h-5" />
-              </IconButton>
-            </div>
-          </div>
-          {/* Filter row */}
-          <div className="px-4 pb-2 overflow-x-auto">
-            <ThemeFilterPills
-              selectedTheme={selectedTheme}
-              onThemeChange={handleThemeChange}
-              themeCounts={themeCounts}
-            />
-          </div>
-        </div>
-
-        {/* Layout grid */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin p-3 md:p-4">
-          <div
-            ref={gridRef}
-            className={`grid ${isMobile ? 'grid-cols-2' : ''} gap-3 md:gap-4`}
-            style={gridStyle}
-            onKeyDown={handleGridKeyDown}
-            role="grid"
-            tabIndex={0}
-            aria-label={t('gallery.layoutGallery')}
-          >
-            {filteredLayouts.map((layout, index) => (
-              <LayoutCard
-                key={layout.id}
-                layout={layout}
-                onClick={() => handleSelectLayout(layout)}
-                index={index}
-                tabIndex={
-                  (focusedCardIndex === -1 && index === 0) || focusedCardIndex === index ? 0 : -1
-                }
-                onFocus={() => setFocusedCardIndex(index)}
-              />
-            ))}
-          </div>
-
-          {/* Empty state */}
-          {filteredLayouts.length === 0 && (
-            <div className="text-center py-12">
-              <svg
-                className="w-12 h-12 mx-auto text-content-disabled mb-3"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
+                </svg>
+                <Slider
+                  min={3}
+                  max={8}
+                  value={gridColumns}
+                  onChange={setGridColumns}
+                  className="w-16"
+                  aria-label={t('gallery.gridColumns')}
                 />
-              </svg>
-              <p className="text-content-secondary mb-2">{t('gallery.empty')}</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSelectedTheme('all')}
-                className="px-0 text-accent hover:bg-transparent hover:underline"
-              >
-                {t('gallery.browseAllLayouts')}
-              </Button>
-            </div>
-          )}
+              </div>
+            )}
+            <IconButton ref={closeButtonRef} onClick={dismiss} aria-label={t('common.close')}>
+              <XIcon className="w-5 h-5" />
+            </IconButton>
+          </div>
+        </div>
+        {/* Filter row */}
+        <div className="px-4 pb-2 overflow-x-auto">
+          <ThemeFilterPills
+            selectedTheme={selectedTheme}
+            onThemeChange={handleThemeChange}
+            themeCounts={themeCounts}
+          />
+        </div>
+      </div>
+
+      {/* Layout grid */}
+      <div className="flex-1 overflow-y-auto scrollbar-thin p-3 md:p-4">
+        <div
+          ref={gridRef}
+          className={`grid ${isMobile ? 'grid-cols-2' : ''} gap-3 md:gap-4`}
+          style={gridStyle}
+          onKeyDown={handleGridKeyDown}
+          role="grid"
+          tabIndex={0}
+          aria-label={t('gallery.layoutGallery')}
+        >
+          {filteredLayouts.map((layout, index) => (
+            <LayoutCard
+              key={layout.id}
+              layout={layout}
+              onClick={() => handleSelectLayout(layout)}
+              index={index}
+              tabIndex={
+                (focusedCardIndex === -1 && index === 0) || focusedCardIndex === index ? 0 : -1
+              }
+              onFocus={() => setFocusedCardIndex(index)}
+            />
+          ))}
         </div>
 
-        {/* Footer with count */}
-        <div className="px-3 py-1.5 border-t border-stroke-subtle text-xs text-content-tertiary shrink-0">
-          {selectedTheme !== 'all'
-            ? t('gallery.layoutsInTheme', {
-                count: filteredLayouts.length,
-                theme: t(THEME_CONFIG[selectedTheme].labelKey),
-              })
-            : t('gallery.layoutCount', { count: filteredLayouts.length })}
-        </div>
+        {/* Empty state */}
+        {filteredLayouts.length === 0 && (
+          <div className="text-center py-12">
+            <svg
+              className="w-12 h-12 mx-auto text-content-disabled mb-3"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
+              />
+            </svg>
+            <p className="text-content-secondary mb-2">{t('gallery.empty')}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedTheme('all')}
+              className="px-0 text-accent hover:bg-transparent hover:underline"
+            >
+              {t('gallery.browseAllLayouts')}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Footer with count */}
+      <div className="px-3 py-1.5 border-t border-stroke-subtle text-xs text-content-tertiary shrink-0">
+        {selectedTheme !== 'all'
+          ? t('gallery.layoutsInTheme', {
+              count: filteredLayouts.length,
+              theme: t(THEME_CONFIG[selectedTheme].labelKey),
+            })
+          : t('gallery.layoutCount', { count: filteredLayouts.length })}
       </div>
 
       {/* Preview overlay */}
@@ -426,6 +347,6 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
           isImporting={isImporting}
         />
       )}
-    </>
+    </Dialog.Root>
   );
 }

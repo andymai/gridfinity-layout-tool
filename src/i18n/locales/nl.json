@@ -3864,7 +3864,6 @@
   "gridUnitInput.unlinkAriaLabel": "X- en Y-rastereenheden ontkoppelen",
   "gridUnitInput.xAriaLabel": "Rastereenheid X",
   "gridUnitInput.yAriaLabel": "Rastereenheid Y",
-  "halfBinBlocked.cancelAriaLabel": "Annuleren en half-rastermodus ingeschakeld houden",
   "halfBinBlocked.confirm": "Naar opslag verplaatsen en uitschakelen",
   "halfBinBlocked.errorFallback": "Er is een fout opgetreden bij het verplaatsen van de bins",
   "halfBinBlocked.message": "Sommige bins gebruiken fractionele afmetingen. Wijzig het formaat of verwijder deze bins voordat je de half-rastermodus uitschakelt.",

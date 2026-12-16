@@ -13,6 +13,9 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+// jsdom has no checkVisibility.
+const isVisible = (el: HTMLElement): boolean => !('checkVisibility' in el) || el.checkVisibility();
+
 /**
  * Traps Tab focus inside `containerRef` while active and applies initial
  * focus on activation. Listens on the container (not document) so nested
@@ -36,22 +39,28 @@ export function useFocusTrap(
     if (!container) return;
 
     const getFocusableElements = () => {
-      return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector));
+      return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+        (el) => el.tabIndex >= 0 && isVisible(el)
+      );
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
 
       const focusable = getFocusableElements();
-      if (focusable.length === 0) return;
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const { activeElement } = document;
 
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (activeElement === first || activeElement === container)) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && activeElement === last) {
         e.preventDefault();
         first.focus();
       }

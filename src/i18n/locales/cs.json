@@ -3936,7 +3936,6 @@
   "gridUnitInput.unlinkAriaLabel": "Rozpojit jednotky mřížky X a Y",
   "gridUnitInput.xAriaLabel": "Jednotka mřížky X",
   "gridUnitInput.yAriaLabel": "Jednotka mřížky Y",
-  "halfBinBlocked.cancelAriaLabel": "Zrušit a ponechat režim poloviční mřížky zapnutý",
   "halfBinBlocked.confirm": "Přesunout do Stash a vypnout",
   "halfBinBlocked.errorFallback": "Při přesouvání binů nastala chyba",
   "halfBinBlocked.message": "Některé biny používají zlomkové rozměry. Před vypnutím režimu poloviční mřížky jim změň velikost nebo je smaž.",
