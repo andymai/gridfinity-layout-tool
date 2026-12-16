@@ -236,7 +236,6 @@ export async function importArchive(
   let skipped = 0;
   const errors: string[] = [];
   let currentLibrary = library;
-  // Layouts that share a design share its one copy after the import too.
   const storedDesigns = new Map<string, DesignId>();
 
   // Pre-check: how many slots are available?
