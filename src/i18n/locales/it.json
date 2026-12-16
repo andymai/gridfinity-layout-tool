@@ -3869,7 +3869,6 @@
   "gridUnitInput.unlinkAriaLabel": "Scollega le unità griglia X e Y",
   "gridUnitInput.xAriaLabel": "Unità griglia X",
   "gridUnitInput.yAriaLabel": "Unità griglia Y",
-  "halfBinBlocked.cancelAriaLabel": "Annulla e mantieni attiva la modalità mezza griglia",
   "halfBinBlocked.confirm": "Sposta nell'area di sosta e disattiva",
   "halfBinBlocked.errorFallback": "Si è verificato un errore durante lo spostamento dei bin",
   "halfBinBlocked.message": "Alcuni bin usano dimensioni frazionarie. Ridimensiona o elimina questi bin prima di disattivare la modalità mezza griglia.",

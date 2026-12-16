@@ -3869,7 +3869,6 @@
   "gridUnitInput.unlinkAriaLabel": "Koble fra X- og Y-rutenettenheter",
   "gridUnitInput.xAriaLabel": "Rutenettenhet X",
   "gridUnitInput.yAriaLabel": "Rutenettenhet Y",
-  "halfBinBlocked.cancelAriaLabel": "Avbryt og behold halv-rutemodus aktivert",
   "halfBinBlocked.confirm": "Flytt til oppbevaring og slå av",
   "halfBinBlocked.errorFallback": "En feil oppstod under flytting av bins",
   "halfBinBlocked.message": "Noen bins bruker fraksjonelle dimensjoner. Endre størrelse eller slett disse bins før du deaktiverer halv-rutemodus.",

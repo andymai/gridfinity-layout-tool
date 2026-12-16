@@ -50,6 +50,11 @@ export interface ConfirmDialogProps {
   busy?: boolean;
 
   /**
+   * Extra content between the message and the error line.
+   */
+  children?: ReactNode;
+
+  /**
    * Error line rendered below the message.
    */
   error?: string;
@@ -104,6 +109,7 @@ export function ConfirmDialog({
   cancelText = 'Cancel',
   destructive = false,
   busy = false,
+  children,
   error,
   icon,
   onConfirm,
@@ -111,8 +117,11 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <DialogRoot open={isOpen} onClose={onCancel} size="md" dismissable={!busy}>
+      {/* No close button: Cancel does the same, so focus opens on the safe
+          action and nothing here needs a label of its own. */}
       <DialogHeader
         title={title}
+        showCloseButton={false}
         leading={
           icon ? (
             <div
@@ -129,6 +138,7 @@ export function ConfirmDialog({
       />
       <DialogBody>
         <p className="text-sm text-content-secondary">{message}</p>
+        {children}
         {error && (
           <Alert intent="error" className="mt-3">
             {error}

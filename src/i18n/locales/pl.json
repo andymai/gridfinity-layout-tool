@@ -4013,7 +4013,6 @@
   "gridUnitInput.unlinkAriaLabel": "Rozłącz jednostki siatki X i Y",
   "gridUnitInput.xAriaLabel": "Jednostka siatki X",
   "gridUnitInput.yAriaLabel": "Jednostka siatki Y",
-  "halfBinBlocked.cancelAriaLabel": "Anuluj i zachowaj włączony tryb półsiatki",
   "halfBinBlocked.confirm": "Przenieś do Stash i wyłącz",
   "halfBinBlocked.errorFallback": "Wystąpił błąd podczas przenoszenia binów",
   "halfBinBlocked.message": "Niektóre biny używają wymiarów ułamkowych. Zmień rozmiar lub usuń te biny przed wyłączeniem trybu półsiatki.",

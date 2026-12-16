@@ -3869,7 +3869,6 @@
   "gridUnitInput.unlinkAriaLabel": "Délier les unités de grille X et Y",
   "gridUnitInput.xAriaLabel": "Unité de grille X",
   "gridUnitInput.yAriaLabel": "Unité de grille Y",
-  "halfBinBlocked.cancelAriaLabel": "Annuler et garder le mode demi-grille activé",
   "halfBinBlocked.confirm": "Déplacer vers la réserve et désactiver",
   "halfBinBlocked.errorFallback": "Une erreur s'est produite lors du déplacement des bins",
   "halfBinBlocked.message": "Certains bins utilisent des dimensions fractionnaires. Redimensionner ou supprimer ces bins avant de désactiver le mode demi-grille.",

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useRef } from 'react';
 import { Dialog, ConfirmDialog } from './Dialog';
@@ -407,6 +408,33 @@ describe('Dialog', () => {
       fireEvent.keyDown(screen.getByLabelText('Field'), { key: 'a' });
       expect(documentSpy).not.toHaveBeenCalled();
       document.removeEventListener('keydown', documentSpy);
+    });
+
+    it('takes the keyboard back when the focused element goes away', async () => {
+      const user = userEvent.setup();
+      const onWindowKey = vi.fn();
+      const onClose = vi.fn();
+      window.addEventListener('keydown', onWindowKey);
+      const { rerender } = render(
+        <Dialog.Root open onClose={onClose} aria-label="List">
+          <button>Row</button>
+        </Dialog.Root>
+      );
+      expect(screen.getByRole('button', { name: 'Row' })).toHaveFocus();
+      rerender(
+        <Dialog.Root open onClose={onClose} aria-label="List">
+          <p>Empty</p>
+        </Dialog.Root>
+      );
+      expect(document.body).toHaveFocus();
+
+      await user.keyboard('d');
+      window.removeEventListener('keydown', onWindowKey);
+      expect(onWindowKey).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog')).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it('lets keydown propagate when containKeyboard is false', () => {
@@ -900,6 +928,36 @@ describe('ConfirmDialog', () => {
       />
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it('opens with the focus on Cancel', () => {
+    render(
+      <ConfirmDialog
+        isOpen={true}
+        title="Test"
+        message="Test"
+        destructive
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('renders children between the message and the error', () => {
+    render(
+      <ConfirmDialog
+        isOpen={true}
+        title="Test"
+        message="The message"
+        error="The error"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      >
+        <p>The item</p>
+      </ConfirmDialog>
+    );
+    expect(screen.getByRole('dialog').textContent).toMatch(/The message.*The item.*The error/);
   });
 
   it('disables both buttons and shows busy state when busy', () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
+import { layerAboveDialog } from '@/design-system';
 import { useMenuKeyboardNav } from './useMenuKeyboardNav';
 
 interface UseAnchoredMenuOptions {
@@ -31,7 +32,12 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
     onCloseRef.current?.();
   }, []);
 
-  const onMenuKeyDown = useMenuKeyboardNav({ isOpen, menuRef, onClose: close });
+  const closeToButton = useCallback(() => {
+    menuButtonRef.current?.focus();
+    close();
+  }, [close]);
+
+  const onMenuKeyDown = useMenuKeyboardNav({ isOpen, menuRef, onClose: closeToButton });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,6 +69,7 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
         const openAbove = spaceBelowPx < MIN_SPACE_BELOW_PX;
         setMenuStyle({
           position: 'fixed',
+          zIndex: layerAboveDialog(button),
           right: window.innerWidth - rect.right,
           // Clamps content taller than the available side regardless of cause
           // (a longer-language label set, a deep menu, a short viewport) so the
@@ -82,6 +89,8 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
   const withClose = useCallback(
     (action: () => void) => (e: ReactMouseEvent) => {
       e.stopPropagation();
+      // First, so a field or a dialog that the action opens can take it over.
+      menuButtonRef.current?.focus();
       action();
       close();
     },

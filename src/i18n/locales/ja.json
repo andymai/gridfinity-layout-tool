@@ -3797,7 +3797,6 @@
   "gridUnitInput.unlinkAriaLabel": "XとYのグリッドユニットの連動を解除",
   "gridUnitInput.xAriaLabel": "グリッドユニット X",
   "gridUnitInput.yAriaLabel": "グリッドユニット Y",
-  "halfBinBlocked.cancelAriaLabel": "キャンセルしてハーフグリッドモードを維持",
   "halfBinBlocked.confirm": "ステージングに移動してオフにする",
   "halfBinBlocked.errorFallback": "ビンの移動中にエラーが発生しました",
   "halfBinBlocked.message": "一部のビンが端数寸法を使用しています。ハーフグリッドモードを無効化する前にこれらのビンをサイズ変更または削除してください。",

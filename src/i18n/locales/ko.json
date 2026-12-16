@@ -3797,7 +3797,6 @@
   "gridUnitInput.unlinkAriaLabel": "X와 Y 그리드 단위 연결 해제",
   "gridUnitInput.xAriaLabel": "그리드 단위 X",
   "gridUnitInput.yAriaLabel": "그리드 단위 Y",
-  "halfBinBlocked.cancelAriaLabel": "취소하고 하프 그리드 모드 유지",
   "halfBinBlocked.confirm": "임시 보관함으로 옮기고 끄기",
   "halfBinBlocked.errorFallback": "수납통을 이동하는 중 오류가 발생했습니다",
   "halfBinBlocked.message": "일부 수납통이 분수 치수를 사용합니다. 하프 그리드 모드를 끄기 전에 이 수납통들의 크기를 조절하거나 삭제하세요.",

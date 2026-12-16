@@ -20,8 +20,8 @@ async function openGallery(page: Page): Promise<Locator> {
   const galleryButton = sidebar.locator('button', { hasText: 'Inspiration Gallery' });
   await galleryButton.click();
 
-  // Wait for the gallery dialog to appear (has specific aria-labelledby)
-  const dialog = page.locator('[role="dialog"][aria-labelledby="inspiration-gallery-title"]');
+  // Wait for the gallery dialog to appear
+  const dialog = page.getByRole('dialog', { name: 'Inspiration Gallery' });
   await expect(dialog).toBeVisible({ timeout: 5000 });
   return dialog;
 }
@@ -30,14 +30,14 @@ async function openGallery(page: Page): Promise<Locator> {
  * Helper to get the gallery dialog locator
  */
 function getGalleryDialog(page: Page): Locator {
-  return page.locator('[role="dialog"][aria-labelledby="inspiration-gallery-title"]');
+  return page.getByRole('dialog', { name: 'Inspiration Gallery' });
 }
 
 /**
  * Helper to get the preview overlay locator (appears when clicking a card)
  */
 function getPreviewOverlay(page: Page): Locator {
-  return page.locator('[role="dialog"][aria-labelledby="preview-title"]');
+  return page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Back' }) });
 }
 
 /**
@@ -192,7 +192,7 @@ test.describe('Inspiration Gallery', () => {
       const firstCard = dialog.locator('[data-layout-card]').first();
       await firstCard.click();
 
-      // Preview overlay should open (separate dialog with aria-labelledby="preview-title")
+      // Preview overlay should open as a separate dialog
       const preview = getPreviewOverlay(page);
       await expect(preview).toBeVisible({ timeout: 5000 });
 
@@ -363,8 +363,7 @@ test.describe('Inspiration Gallery', () => {
       // Dialog should have aria-modal
       await expect(dialog).toHaveAttribute('aria-modal', 'true');
 
-      // Should have aria-labelledby pointing to title
-      await expect(dialog).toHaveAttribute('aria-labelledby', 'inspiration-gallery-title');
+      await expect(dialog).toHaveAccessibleName('Inspiration gallery');
     });
 
     test('traps focus within modal', async ({ page }) => {

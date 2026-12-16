@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../cn';
+import { layerAboveDialog } from '../Dialog/layerAboveDialog';
 import { interactiveTransition } from '../variants';
 
 export interface ComboboxOption {
@@ -151,11 +152,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   useLayoutEffect(() => {
     if (!open) return;
-    // Portaled to the body, the list would sit under a modal dialog holding the
-    // field, so it stacks one above that dialog instead.
-    const host = wrapperRef.current?.closest<HTMLElement>('[aria-modal="true"]');
-    const hostLayer = host ? Number.parseInt(getComputedStyle(host).zIndex, 10) : Number.NaN;
-    setLayer(Number.isFinite(hostLayer) ? hostLayer + 1 : undefined);
+    setLayer(layerAboveDialog(wrapperRef.current));
     const update = () => {
       const r = wrapperRef.current?.getBoundingClientRect();
       if (r) setRect(placeList(r, window.innerHeight));
