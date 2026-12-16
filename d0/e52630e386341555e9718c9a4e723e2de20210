@@ -1,0 +1,25 @@
+src/features/bin-designer/utils/findBuildCause.ts
+  s_37d1e98be2413d::t_606391df82430a 66
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_37d1e98be2413d::t_606391df82430a 391-392,394-405
+  s_37d1e98be2413d::t_6be3ca60bec98e 4
+  s_37d1e98be2413d::t_c5cae683750b9b 390,393
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_37d1e98be2413d::t_606391df82430a 498
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0e52630e386341555e9718c9a4e723e2de20210",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
