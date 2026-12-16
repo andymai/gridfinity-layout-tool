@@ -2,6 +2,7 @@ import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
 import { useLabsStore } from '@/core/store';
 import type { DesignScreen, DesignWarning, LockedControlData } from '@/agent/contract/designScreen';
 import type { OnScreen } from '@/agent/contract/onScreen';
+import { isEffectiveTile } from '@/features/bin-designer/types/base';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { controlLocks } from '@/features/bin-designer/utils/controlLocks';
 import { getEnglishText } from '@/i18n';
@@ -18,7 +19,9 @@ function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): De
   if (mesh === null) return [];
   // One warning of each other kind at most, so they come before the caption list that the cap cuts.
   const warnings: DesignWarning[] = [];
-  const pending = mesh.pendingCutouts ?? [];
+  // The worker cuts STL imprints only into a solid body (`dimensions.solid`), so elsewhere no file brings them.
+  const imprints = state.params.base.solid || isEffectiveTile(state.params.base);
+  const pending = imprints ? (mesh.pendingCutouts ?? []) : [];
   if (pending.length > 0) {
     // Cut as read_my_cutouts cuts them, so the two reads name a pocket alike.
     const ids = pending.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64));

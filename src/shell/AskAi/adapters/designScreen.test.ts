@@ -49,6 +49,13 @@ const fresh = (wasmStatus: ScreenState['wasmStatus']): ScreenState => {
   return { ...state, generation: { ...state.generation, status: 'idle', builtEpoch: -1 } };
 };
 
+// The worker cuts STL imprints only into a solid body.
+const withBase = (base: Partial<ScreenState['params']['base']>): Partial<ScreenState> => {
+  const { params } = useDesignerStore.getState();
+  return { params: { ...params, base: { ...params.base, ...base } } };
+};
+const solid = withBase({ solid: true });
+
 describe('designScreenOf', () => {
   it('reads a current build with no warnings as built', () => {
     const screen = designScreenOf(built({}), NOZZLE);
@@ -133,7 +140,10 @@ describe('designScreenOf', () => {
   it('names the STL imprint pockets that a build leaves out for a missing file, first and capped', () => {
     const ids = Array.from({ length: DESIGN_SCREEN_LIMITS.POCKET_IDS + 2 }, (_, i) => `m${i}`);
     const screen = designScreenOf(
-      built({ pendingCutouts: ids, labelTextOverflow: [{ scope: 'compartment', index: 0 }] }),
+      built(
+        { pendingCutouts: ids, labelTextOverflow: [{ scope: 'compartment', index: 0 }] },
+        solid
+      ),
       NOZZLE
     );
     expect(screen.warnings[0]).toEqual({
@@ -147,11 +157,20 @@ describe('designScreenOf', () => {
 
   it('cuts a long pocket id as read_my_cutouts does, so the read still passes its schema', () => {
     const long = 'p'.repeat(70);
-    const screen = designScreenOf(built({ pendingCutouts: [long] }), NOZZLE);
+    const screen = designScreenOf(built({ pendingCutouts: [long] }, solid), NOZZLE);
     expect(screen.warnings).toEqual([
       { code: 'meshFilesPending', ids: [long.slice(0, 64)], total: 1 },
     ]);
     expect(designScreen.safeParse(screen).success).toBe(true);
+  });
+
+  it('names pending pockets only on a body that cuts STL imprints, as a base-only tile does', () => {
+    const pending = { pendingCutouts: ['m1'] };
+    const tile = designScreenOf(built(pending, withBase({ tile: true })), NOZZLE);
+    expect(tile.warnings).toEqual([{ code: 'meshFilesPending', ids: ['m1'], total: 1 }]);
+    const flatTile = withBase({ tile: true, style: 'flat' });
+    expect(designScreenOf(built(pending, flatTile), NOZZLE).warnings).toEqual([]);
+    expect(designScreenOf(built(pending, withBase({ solid: false })), NOZZLE).warnings).toEqual([]);
   });
 
   it('names a label plate as the host of a dropped caption in socket mode', () => {
@@ -222,7 +241,7 @@ describe('designOnScreen', () => {
       { code: 'platesNotPreviewed', shown: 0, total: 3 },
     ]);
     expect(designOnScreen(plates, NOZZLE)).toBeUndefined();
-    expect(designOnScreen(built({ pendingCutouts: ['m1'] }), NOZZLE)).toBeUndefined();
+    expect(designOnScreen(built({ pendingCutouts: ['m1'] }, solid), NOZZLE)).toBeUndefined();
     expect(designOnScreen(built({}), NOZZLE)).toBeUndefined();
   });
 });

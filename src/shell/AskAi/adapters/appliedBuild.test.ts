@@ -72,7 +72,8 @@ describe('the build after a design Apply', () => {
   });
 
   it('names a pocket that the build leaves out until its model file arrives', async () => {
-    building();
+    const { params } = useDesignerStore.getState();
+    building({ params: { ...params, base: { ...params.base, solid: true } } });
     markWritten('c');
     const wait = waitForAppliedBuild('c', live);
     lands('complete', mesh({ pendingCutouts: ['m1'] }));
