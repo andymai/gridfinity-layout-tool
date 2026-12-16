@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { generateId } from '@/core/constants';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { isLabelPrinterId, isTapeLength } from '../utils/labelMedia';
 import type { LabelPrinterId, TapeLength } from '../utils/labelMedia';
@@ -76,6 +77,15 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
+const labelStorage = {
+  getItem: (name: string) => localStorage.getItem(name),
+  setItem: (name: string, value: string) => {
+    // Every save writes the whole list, also the part that a wipe has removed.
+    if (!isAppDataCleared()) localStorage.setItem(name, value);
+  },
+  removeItem: (name: string) => localStorage.removeItem(name),
+};
+
 export const useLabelListStore = create<LabelListState>()(
   persist(
     (set, get) => ({
@@ -116,7 +126,7 @@ export const useLabelListStore = create<LabelListState>()(
     {
       name: LABEL_LIST_STORAGE_KEY,
       storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? localStorage : noopStorage
+        typeof localStorage !== 'undefined' ? labelStorage : noopStorage
       ),
       partialize: (state) => ({
         entries: state.entries,

@@ -251,15 +251,15 @@ describe('the start of the app', () => {
     expect(restartApp).not.toHaveBeenCalled();
   });
 
-  it('goes on without a wipe that fails, and does not try it on later work', async () => {
+  it('keeps the app closed while the wipe fails, and tries again', async () => {
     await startApp();
     noteWipe();
     logged.wipe.mockRejectedValueOnce(new Error('no database'));
-    await finishPendingWipe(withDesigns);
-    expect(pending()).toBeNull();
+    await expect(finishPendingWipe(withDesigns)).rejects.toThrow('no database');
     expect(restartApp).not.toHaveBeenCalled();
-    expect(isAppDataCleared()).toBe(false);
-    expect(await getAllLayoutIds()).toHaveLength(1);
+    await finishPendingWipe(withDesigns);
+    expect(restartApp).toHaveBeenCalledOnce();
+    expect(pending()).toBeNull();
   });
 
   it('gives two tabs that start at once the same library', async () => {

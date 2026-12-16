@@ -1,4 +1,3 @@
-import { createLogger } from '@/core/logger';
 import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
 import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
 import { PENDING_WIPE_KEY } from '@/core/storage/storageKeys';
@@ -6,8 +5,6 @@ import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { clearAll as clearOutbox } from './outbox';
 import type { SyncAdapters, SyncKind } from './adapters/types';
-
-const log = createLogger('Wipe');
 
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
@@ -40,7 +37,11 @@ function isWipePending(): boolean {
   }
 }
 
-/** Finishes a wipe that an earlier page did not. Runs before the app reads any layout. */
+/**
+ * Finishes a wipe that an earlier page did not. Runs before the app reads any
+ * layout, and the app must not open after it fails: somebody else can sit here
+ * by now, and what they make would go with the next try.
+ */
 export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
   if (!isWipePending()) return;
   try {
@@ -49,9 +50,9 @@ export async function finishPendingWipe(adapters: SyncAdapters): Promise<void> {
   } catch (error: unknown) {
     // Another tab clears, and then starts this one again.
     if (error instanceof ClearRefusedError) return;
-    log.warn('A wipe that was cut short could not be finished', { error: String(error) });
-    // At a later start, it could remove what the next person made.
-    withdrawWipe();
+    throw new Error(`The data of the last sign-out could not be removed: ${String(error)}`, {
+      cause: error,
+    });
   }
 }
 

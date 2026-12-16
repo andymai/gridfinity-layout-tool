@@ -1,3 +1,4 @@
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { COMMUNITY_NAME_STORAGE_KEY } from '@/core/storage/storageKeys';
 
 /** Mirrors COMMUNITY_AUTHOR_NAME_MAX_LENGTH in api/_lib/communityValidation.ts. */
@@ -14,6 +15,7 @@ export function loadDisplayName(): string {
 }
 
 export function saveDisplayName(name: string): void {
+  if (isAppDataCleared()) return;
   try {
     const trimmed = name.trim().slice(0, DISPLAY_NAME_MAX_LENGTH);
     if (trimmed === '') {

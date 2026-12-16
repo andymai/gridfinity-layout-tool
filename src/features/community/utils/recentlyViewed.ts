@@ -1,3 +1,4 @@
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { RECENTLY_VIEWED_STORAGE_KEY } from '@/core/storage/storageKeys';
 
 export const RECENTLY_VIEWED_CAP = 50;
@@ -33,6 +34,7 @@ export function loadRecentlyViewedIds(): string[] {
 }
 
 export function recordRecentlyViewed(id: string): void {
+  if (isAppDataCleared()) return;
   try {
     const existing = loadRecentlyViewed().filter((entry) => entry.id !== id);
     const next = [{ id, viewedAt: Date.now() }, ...existing].slice(0, RECENTLY_VIEWED_CAP);
