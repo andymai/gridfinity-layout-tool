@@ -156,6 +156,15 @@ const snugInterior: BinParams = {
   slide: { ...shortInterior.slide, trayWidthUnits: 2 },
 };
 
+// The fillet asks for more than the cavity can round, so its corners stop short of the tray.
+const filletedInterior: BinParams = {
+  ...shortInterior,
+  width: 2,
+  depth: 0.5,
+  interiorFilletMm: 15,
+  slide: { ...shortInterior.slide, trayWidthUnits: 1.5 },
+};
+
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
 const lipless = scenarioParams('rim track without a stacking lip');
@@ -295,6 +304,7 @@ describe('combined export: slide tray as the only extra part', () => {
     ['rim', rim],
     ['overhung interior', overhung],
     ['snug interior', snugInterior],
+    ['filleted interior', filletedInterior],
     ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',

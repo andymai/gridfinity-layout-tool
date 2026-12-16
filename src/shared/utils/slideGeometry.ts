@@ -31,7 +31,11 @@
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 import { isNestingBase } from '@/shared/types/bin';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
-import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
+import {
+  INTERIOR_FILLET_FACE_RESERVE_MM,
+  interiorFilletRadiusMm,
+} from '@/shared/utils/interiorFillet';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
@@ -236,7 +240,7 @@ export interface SlideGeometryInput {
   readonly floorMm: number;
   /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
   readonly floorCutMm: number;
-  /** How round the cavity's upright corners are, in mm. */
+  /** How round the cavity's upright corners are beside a tray, in mm. */
   readonly cavityCornerMm: number;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
@@ -313,6 +317,18 @@ export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: 
 }
 
 /**
+ * A fillet rounds the corners of a bin with dividers only up to their top, and
+ * a tray rests above that. In an open cavity, two corners share one wall.
+ */
+function trayCavityCornerMm(params: BinParams, narrowestWallMm: number): number {
+  const shell = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);
+  const divided = new Set(params.compartments.cells).size > 1;
+  if (divided || !interiorFilletBuilt(params)) return shell;
+  const most = (narrowestWallMm - INTERIOR_FILLET_FACE_RESERVE_MM) / 2;
+  return Math.max(shell, Math.min(interiorFilletRadiusMm(params), most));
+}
+
+/**
  * Resolver input from bin params plus resolved dimensions.
  *
  * Shared by the rail builder and the wall-pattern keep-out so the band the
@@ -345,11 +361,7 @@ export function slideInputFromDims(
     thickenedMm: pullTabWallInset(params),
     floorMm,
     floorCutMm: isNestingBase(params.base) ? floorMm : 0,
-    cavityCornerMm: Math.max(
-      BOX_CORNER_RADIUS - params.wallThickness,
-      interiorFilletRadiusMm(params),
-      0
-    ),
+    cavityCornerMm: trayCavityCornerMm(params, Math.min(dim.innerW, dim.innerD)),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,

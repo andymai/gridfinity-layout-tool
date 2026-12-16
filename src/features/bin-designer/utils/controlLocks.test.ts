@@ -333,6 +333,15 @@ describe('slideTrayLock', () => {
     expect(locked(slotted(true))['slide.enabled']).toBeUndefined();
   });
 
+  it('locks the switch of a base-only bin, which has nothing to slide a tray in', () => {
+    const tile = bin({
+      height: 6,
+      base: base({ tile: true }),
+      slide: { ...DEFAULT_BIN_PARAMS.slide, railMount: 'rim' },
+    });
+    expect(slideTrayLock(tile, t)).toBe('binDesigner.slideTray.unavailable.noCavity');
+  });
+
   const leaning = {
     left: 0,
     right: 0,

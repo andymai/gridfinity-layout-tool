@@ -14,7 +14,11 @@ import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DetachableFeetParams } from '@/shared/utils/detachableFeetPlan';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
-import { INTERIOR_FILLET_HEADROOM_MM, interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import {
+  INTERIOR_FILLET_FACE_RESERVE_MM,
+  INTERIOR_FILLET_HEADROOM_MM,
+  interiorFilletRadiusMm,
+} from '@/shared/utils/interiorFillet';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import {
   calculateDividerHeight,
@@ -34,7 +38,6 @@ const PIECE_CORNER_RESERVE_MM = 0.2;
 // The interior fillet plan's own clamps (`interiorFilletPlan.finishPlan`),
 // which a slotted bin's one rectangular cavity reduces to.
 const CORNER_OVER_FLOOR_MM = 0.1;
-const FACE_RESERVE_MM = 0.2;
 const MIN_BUILT_FILLET_MM = 0.3;
 
 /** The design fields the slotted fillet reads. */
@@ -180,11 +183,14 @@ export function slottedFilletRadiusMm(params: SlottedFilletParams, cavity: Slott
   );
   const side = Math.min(cavity.innerW, cavity.innerD);
   const cavityR = Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0);
-  const cornerRadius = Math.min(Math.max(requested, cavityR), (side - FACE_RESERVE_MM) / 2);
+  const cornerRadius = Math.min(
+    Math.max(requested, cavityR),
+    (side - INTERIOR_FILLET_FACE_RESERVE_MM) / 2
+  );
   const radius = Math.min(
     requested,
     cornerRadius - CORNER_OVER_FLOOR_MM,
-    side / 2 - FACE_RESERVE_MM / 2,
+    side / 2 - INTERIOR_FILLET_FACE_RESERVE_MM / 2,
     interiorHeight - resolveBinFloorMm(params) - INTERIOR_FILLET_HEADROOM_MM
   );
   return radius >= MIN_BUILT_FILLET_MM ? radius : 0;

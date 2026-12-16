@@ -4,6 +4,7 @@ import {
   interiorRailCeiling,
   rimTrackBaseZ,
   sectionBounds,
+  slideInputFromDims,
 } from './slideGeometry';
 import type { SlideGeometryInput } from './slideGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -13,7 +14,8 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 
 const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
 const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
-import type { SlideConfig } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import type { BinParams, SlideConfig } from '@/shared/types/bin';
 import type { ResolvedTaper } from '@/shared/utils/overhang';
 
 const NOT_THICKENED = { front: 0, back: 0, left: 0, right: 0 };
@@ -47,6 +49,39 @@ function chamferOf(
 ): ResolvedTaper {
   return { profile: 'chamfer', bandHeight, front: 0, back: 0, left: 0, right: 0, ...sides };
 }
+
+describe('slideInputFromDims', () => {
+  const corner = (over: Partial<BinParams>, innerD = 81.1) =>
+    slideInputFromDims(
+      { ...DEFAULT_BIN_PARAMS, ...over },
+      {
+        innerW: 81.1,
+        innerD,
+        wallHeight: 37,
+        collarHeight: 0,
+        hasLip: true,
+        gridUnitMmX: 42,
+        isSlotted: false,
+        solid: false,
+      },
+      false
+    ).cavityCornerMm;
+
+  it('rounds the corners of the cavity as the fillet is built, not as it is asked for', () => {
+    expect(corner({})).toBeCloseTo(2.55, 9);
+    expect(corner({ interiorFilletMm: 1 })).toBeCloseTo(2.55, 9);
+    expect(corner({ interiorFilletMm: 8 })).toBe(8);
+    expect(corner({ interiorFilletMm: 15 }, 18.1)).toBeCloseTo(8.95, 9);
+  });
+
+  it('leaves a fillet out that ends below the tray, or is not built', () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+    expect(corner({ interiorFilletMm: 8, compartments })).toBeCloseTo(2.55, 9);
+    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
+    const nesting = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const, trayBottom };
+    expect(corner({ interiorFilletMm: 8, base: nesting })).toBeCloseTo(2.55, 9);
+  });
+});
 
 describe('interiorRailCeiling', () => {
   it('keeps a rail clear of the lip taper on a lipped bin', () => {

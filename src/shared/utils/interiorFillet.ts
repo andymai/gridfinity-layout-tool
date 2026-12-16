@@ -27,6 +27,9 @@ export function defaultInteriorFilletMm(wallThickness: number): number {
 /** Headroom the fillet keeps between itself and the top of the walls it climbs. */
 export const INTERIOR_FILLET_HEADROOM_MM = 0.5;
 
+/** Flat left between two fillets that would otherwise meet on one face. */
+export const INTERIOR_FILLET_FACE_RESERVE_MM = 0.2;
+
 /** The radius a design asks for, or 0 when it has no fillet. */
 export function interiorFilletRadiusMm(params: Pick<BinParams, 'interiorFilletMm'>): number {
   const r = params.interiorFilletMm;
