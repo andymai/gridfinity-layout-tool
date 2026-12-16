@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useUnitsFold } from './useUnitsFold';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
@@ -76,7 +77,7 @@ describe('useUnitsFold', () => {
     expect(useLayoutStore.getState().layout.gridUnitMmY).toBe(200);
   });
 
-  it('handleHeightUnitChange updates the layout store', () => {
+  it('handleHeightUnitChange updates the layout store, as a step that undo takes back', () => {
     const { result } = renderHook(() => useUnitsFold());
 
     act(() => {
@@ -85,6 +86,9 @@ describe('useUnitsFold', () => {
 
     expect(useLayoutStore.getState().layout.heightUnitMm).toBe(10);
     expect(result.current.nonStandard).toBe(true);
+
+    act(() => useHistoryStore.getState().undo());
+    expect(result.current.heightUnitMm).toBe(7);
   });
 
   it('treats a Y pitch equal to the standard X as standard', () => {

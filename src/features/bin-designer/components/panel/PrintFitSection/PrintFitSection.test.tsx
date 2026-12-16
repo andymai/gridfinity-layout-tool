@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { PrintFitSection } from './PrintFitSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
@@ -46,6 +47,9 @@ describe('PrintFitSection', () => {
     expect(useLayoutStore.getState().layout.printBedSize).toBe(180);
     expect(useSettingsStore.getState().settings.defaultPrintBedSize).toBe(256);
     expect(screen.getByText('Fits a 180 × 180 mm bed')).toBeInTheDocument();
+
+    act(() => useHistoryStore.getState().undo());
+    expect(screen.getByText('Fits a 256 × 256 mm bed')).toBeInTheDocument();
   });
 
   it('shows the nozzle size from the print settings', () => {

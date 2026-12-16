@@ -37,7 +37,8 @@ const PLACEHOLDER_LAYOUT: Layout = {
 /**
  * Layout store — the single source of truth for the active layout's data model.
  * Edits go through the command bus (`useMutations`), which the undo steps and
- * the events come from; the store itself only loads a layout and holds it.
+ * the events come from. The exceptions are the baseplate page's own writes,
+ * which make no undo step.
  */
 export const useLayoutStore = create<LayoutState>()(
   immer((set) => {
