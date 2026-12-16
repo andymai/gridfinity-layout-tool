@@ -55,6 +55,9 @@ describe('withSlot', () => {
 });
 
 describe('remapSlots', () => {
+  const isText = (value: unknown): value is string => typeof value === 'string';
+  const isPositive = (value: unknown): value is number => typeof value === 'number' && value > 0;
+
   it('follows each entry to the new id of its compartment, with null for a new one', () => {
     const remap = new Map([
       [0, 0],
@@ -62,7 +65,12 @@ describe('remapSlots', () => {
       [4, 2],
       [2, 3],
     ]);
-    expect(remapSlots(['bolt', null, 'nut', 'washer'], remap)).toEqual(['bolt', null, null, 'nut']);
+    expect(remapSlots(['bolt', null, 'nut', 'washer'], remap, isText)).toEqual([
+      'bolt',
+      null,
+      null,
+      'nut',
+    ]);
   });
 
   it('drops the entry of a compartment that is gone', () => {
@@ -70,13 +78,13 @@ describe('remapSlots', () => {
       [0, 0],
       [3, 1],
     ]);
-    expect(remapSlots([1, 2, 3, 2], remap)).toEqual([1, 2]);
+    expect(remapSlots([1, 2, 3, 2], remap, isPositive)).toEqual([1, 2]);
   });
 
   it('gives undefined when no entry is left', () => {
-    expect(remapSlots([null, null, 2], new Map([[0, 0]]))).toBeUndefined();
-    expect(remapSlots([0], new Map([[0, 0]]), (value) => value > 0)).toBeUndefined();
-    expect(remapSlots(undefined, new Map([[0, 0]]))).toBeUndefined();
+    expect(remapSlots([null, null, 2], new Map([[0, 0]]), isPositive)).toBeUndefined();
+    expect(remapSlots([0], new Map([[0, 0]]), isPositive)).toBeUndefined();
+    expect(remapSlots(undefined, new Map([[0, 0]]), isPositive)).toBeUndefined();
   });
 });
 
@@ -91,6 +99,19 @@ describe('regridCompartments', () => {
       compartmentTexts: ['a', ''],
     });
     expect(droppedCount).toBe(2);
+  });
+
+  it('keeps both labels when an L wraps round the corner of its neighbour', () => {
+    const wrapped: CompartmentConfig = {
+      ...SETTINGS,
+      cols: 2,
+      rows: 2,
+      cells: [0, 1, 1, 1],
+      compartmentTexts: ['front', 'L'],
+    };
+    const { compartments, droppedCount } = regridCompartments(wrapped, 2, 2);
+    expect(compartments.compartmentTexts).toEqual(['front', 'L', '', '']);
+    expect(droppedCount).toBe(0);
   });
 });
 
@@ -143,17 +164,21 @@ describe('renumberCompartments', () => {
     });
   });
 
-  it('drops an unknown colour scope and an empty colour from an imported file', () => {
-    const { config } = renumberCompartments(
-      {
-        ...SETTINGS,
-        compartmentColors: ['', null, null],
-        compartmentColorScopes: ['ceiling' as 'floor', 'floor', null],
-      },
-      [...SETTINGS.cells]
-    );
-    expect(config.compartmentColors).toBeUndefined();
+  it('drops the entries that an imported file holds in the wrong type', () => {
+    const imported = {
+      ...SETTINGS,
+      labelPlateWidths: ['36', 24, null],
+      labelIcons: [7, 'nut', null],
+      compartmentColors: ['', 5, '#333333'],
+      compartmentColorScopes: ['ceiling', 'floor', 1],
+      floorRaises: ['4', -1, 6],
+    } as unknown as CompartmentConfig;
+    const { config } = renumberCompartments(imported, [...SETTINGS.cells]);
+    expect(config.labelPlateWidths).toEqual([null, 24, null]);
+    expect(config.labelIcons).toEqual([null, 'nut', null]);
+    expect(config.compartmentColors).toEqual([null, null, '#333333']);
     expect(config.compartmentColorScopes).toEqual([null, 'floor', null]);
+    expect(config.floorRaises).toEqual([null, null, 6]);
   });
 
   it('drops the tilt between two compartments that no longer touch', () => {

@@ -11,11 +11,14 @@ import type { CompartmentColorScope, CompartmentConfig, DividerOverride } from '
 import {
   compartmentsAreAdjacent,
   isRectangularCompartment,
-  getCompartmentBounds,
   getCompartmentIds,
 } from './compartmentGrid';
 
-/** A new field does not compile until it is listed here, and then in `renumberCompartments`. */
+/**
+ * How a field names compartments: `slots` has one entry for each, by id, and
+ * `ids` holds ids. A new field does not compile until it is listed here, and
+ * then in `renumberCompartments`.
+ */
 const NAMES_COMPARTMENTS = {
   cols: false,
   rows: false,
@@ -24,41 +27,33 @@ const NAMES_COMPARTMENTS = {
   stash: false,
   dividerHeight: false,
   mergeBackground: false,
-  compartmentTexts: true,
-  labelPlateWidths: true,
-  labelIcons: true,
-  compartmentColors: true,
-  compartmentColorScopes: true,
-  floorRaises: true,
-  dividerOverrides: true,
-  drawnUnitCells: true,
-  backgroundIds: true,
-} as const satisfies Record<keyof CompartmentConfig, boolean>;
+  compartmentTexts: 'slots',
+  labelPlateWidths: 'slots',
+  labelIcons: 'slots',
+  compartmentColors: 'slots',
+  compartmentColorScopes: 'slots',
+  floorRaises: 'slots',
+  dividerOverrides: 'ids',
+  drawnUnitCells: 'ids',
+  backgroundIds: 'ids',
+} as const satisfies Record<keyof CompartmentConfig, 'slots' | 'ids' | false>;
 
-const COLOR_SCOPES: ReadonlySet<string> = new Set<CompartmentColorScope>([
-  'floor',
-  'floorAndWalls',
-]);
-
-type CompartmentDataField = {
-  [K in keyof CompartmentConfig]-?: (typeof NAMES_COMPARTMENTS)[K] extends true ? K : never;
+type FieldsOf<Kind> = {
+  [K in keyof CompartmentConfig]-?: (typeof NAMES_COMPARTMENTS)[K] extends Kind ? K : never;
 }[keyof CompartmentConfig];
+type CompartmentDataField = FieldsOf<'slots' | 'ids'>;
 
-const DATA_FIELDS = (Object.keys(NAMES_COMPARTMENTS) as (keyof CompartmentConfig)[]).filter(
-  (key): key is CompartmentDataField => NAMES_COMPARTMENTS[key]
+const FIELDS = Object.keys(NAMES_COMPARTMENTS) as (keyof CompartmentConfig)[];
+
+const DATA_FIELDS = FIELDS.filter(
+  (key): key is CompartmentDataField => NAMES_COMPARTMENTS[key] !== false
 );
 
 const IS_DATA_FIELD: ReadonlySet<string> = new Set(DATA_FIELDS);
 
-/** The fields with one entry for each compartment, by id. */
-export const SLOT_FIELDS = [
-  'compartmentTexts',
-  'labelPlateWidths',
-  'labelIcons',
-  'compartmentColors',
-  'compartmentColorScopes',
-  'floorRaises',
-] as const satisfies readonly CompartmentDataField[];
+export const SLOT_FIELDS = FIELDS.filter(
+  (key): key is FieldsOf<'slots'> => NAMES_COMPARTMENTS[key] === 'slots'
+);
 
 export function hasCompartmentData(config: CompartmentConfig): boolean {
   return DATA_FIELDS.some((field) => config[field] !== undefined);
@@ -147,16 +142,19 @@ export function remapCompartmentTexts(
  * Reindex entries that are null where a compartment has none. An entry whose
  * compartment is gone drops, and a new id starts at null. Undefined when no
  * entry is left, as the saved form is.
+ *
+ * `isSet` gets `unknown` because an imported file can hold any value here, and
+ * the server refuses the design for one of the wrong type.
  */
 export function remapSlots<T>(
   oldSlots: readonly (T | null)[] | undefined,
   remap: ReadonlyMap<number, number>,
-  isSet: (value: T) => boolean = () => true
+  isSet: (value: unknown) => value is T
 ): (T | null)[] | undefined {
   let out: (T | null)[] | undefined;
   for (const [oldId, newId] of remap) {
-    const value = oldSlots?.[oldId] ?? null;
-    if (value === null || !isSet(value)) continue;
+    const value: unknown = oldSlots?.[oldId];
+    if (!isSet(value)) continue;
     out ??= new Array<T | null>(Math.max(...remap.values()) + 1).fill(null);
     out[newId] = value;
   }
@@ -168,12 +166,11 @@ export function remapSlots<T>(
  * change. `setCompartmentGrid` regenerates a fresh uniform grid, so the new
  * IDs can't be remapped from the old ones (CLAUDE.md gotcha #6 — there is no
  * `oldId → newId` correspondence). Instead we anchor each old compartment at its
- * lowest cell in data coordinates (`minCol`, `minRow`) and carry its label to
- * the new uniform cell at that same position — the one spatial mapping that's
- * unambiguous. Row 0 is the visual BOTTOM (the grid renders `flex-col-reverse`),
- * so `minRow` is the compartment's visual bottom; for the common single-cell
- * case `minRow === maxRow` so it doesn't matter. (Display numbering instead
- * anchors at the visual TOP — see `getCompartmentReadingOrder`,.)
+ * first cell, the leftmost of its lowest row, and carry its label to the new
+ * uniform cell at that same position. The anchor is a cell that the compartment
+ * owns, not the corner of its bounds: an L shares that corner with the
+ * compartment it wraps round. (Display numbering instead anchors at the visual
+ * TOP — see `getCompartmentReadingOrder`.)
  *
  * Labels whose anchor falls outside the new (smaller) grid have nowhere to land
  * and are dropped; `droppedCount` reports how many non-empty labels were lost so
@@ -194,10 +191,11 @@ export function carryCompartmentTextsByPosition(
   for (const id of getCompartmentIds(oldConfig)) {
     const label = oldTexts[id];
     if (typeof label !== 'string' || label.length === 0) continue;
-    const bounds = getCompartmentBounds(oldConfig, id);
-    if (!bounds) continue;
-    if (bounds.minCol < newCols && bounds.minRow < newRows) {
-      texts[bounds.minRow * newCols + bounds.minCol] = label;
+    const anchor = oldConfig.cells.indexOf(id);
+    const col = anchor % oldConfig.cols;
+    const row = Math.floor(anchor / oldConfig.cols);
+    if (col < newCols && row < newRows) {
+      texts[row * newCols + col] = label;
     } else {
       droppedCount++;
     }
@@ -318,10 +316,12 @@ export function remapDividerOverrides(
   return out;
 }
 
-/** An imported file can hold any value here. */
-function isColorScope(scope: CompartmentColorScope): boolean {
-  return COLOR_SCOPES.has(scope);
-}
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+const isRaise = (value: unknown): value is number => isNumber(value) && value > 0;
+const isIcon = (value: unknown): value is string => typeof value === 'string';
+const isColor = (value: unknown): value is string => isIcon(value) && value !== '';
+const isColorScope = (value: unknown): value is CompartmentColorScope =>
+  value === 'floor' || value === 'floorAndWalls';
 
 /**
  * Renumber `cells` contiguously and carry every field that names compartments
@@ -346,11 +346,11 @@ export function renumberCompartments(
   const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
     compartmentTexts:
       config.compartmentTexts && remapCompartmentTexts(config.compartmentTexts, remap),
-    labelPlateWidths: remapSlots(config.labelPlateWidths, remap),
-    labelIcons: remapSlots(config.labelIcons, remap),
-    compartmentColors: remapSlots(config.compartmentColors, remap, (color) => color !== ''),
+    labelPlateWidths: remapSlots(config.labelPlateWidths, remap, isNumber),
+    labelIcons: remapSlots(config.labelIcons, remap, isIcon),
+    compartmentColors: remapSlots(config.compartmentColors, remap, isColor),
     compartmentColorScopes: remapSlots(config.compartmentColorScopes, remap, isColorScope),
-    floorRaises: remapSlots(config.floorRaises, remap, (raise) => raise > 0),
+    floorRaises: remapSlots(config.floorRaises, remap, isRaise),
     dividerOverrides: tilts && tilts.length > 0 ? tilts : undefined,
     drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
     backgroundIds: remapBackgroundIds(backgroundIds, remap),

@@ -38,7 +38,7 @@ Read `src/features/bin-designer/README.md` first — it covers the store/worker/
 
 1. Write the pure version in `src/features/bin-designer/utils/compartments.ts`: mutate a copy of `cells`, then ALWAYS finish with `renumberCompartments`, as `mergeCells` / `splitCompartment` do there. Add the edit to `compartmentRules.crossBoundary.test.ts`, which runs each one through the server's check.
 2. Mirror it as a store action in `paramSlice/`. Note: `paramSlice` inlines the algorithm rather than calling the pure utils — a behavior change must land in BOTH copies or store and model diverge.
-3. If the mutation changes grid DIMENSIONS there is no valid remap: use `carryCompartmentTextsByPosition` and drop `dividerOverrides`, returning a dropped count for the UI warning — copy `setCompartmentGrid` (#2337). Beware: it also returns 0 when `validateCompartmentSizes` rejects the grid (nothing mutated), so 0 does not mean "success".
+3. If the mutation changes grid DIMENSIONS there is no valid remap: use `regridCompartments`, which carries the labels by position, drops the rest, and returns a dropped count for the UI warning — as `setCompartmentGrid` does (#2337). Beware: it also returns 0 when `validateCompartmentSizes` rejects the grid (nothing mutated), so 0 does not mean "success".
 4. Add tests in `utils/compartments.test.ts` and a scenario in `store/designer.scenario.compartments.test.ts` asserting texts/overrides land on the right compartments.
 
 ### Change a designer constraint
