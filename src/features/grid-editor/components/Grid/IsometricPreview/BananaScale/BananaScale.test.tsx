@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
+import { useGLTF } from '@react-three/drei';
 import { resetAllStores } from '@/test/testUtils';
 import type { ReactNode } from 'react';
 import { BananaScale } from './BananaScale';
@@ -43,7 +44,7 @@ vi.mock('@react-three/drei', () => ({
   ),
   useGLTF: Object.assign(
     vi.fn(() => ({ scene: { name: 'banana' }, nodes: {}, materials: {} })),
-    { preload: vi.fn() }
+    { preload: vi.fn(), clear: vi.fn() }
   ),
 }));
 
@@ -155,5 +156,88 @@ describe('BananaScale', () => {
   it('renders with different grid unit sizes', () => {
     const { container } = render(<BananaScale drawerDepth={8} gridUnitMm={50} />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not preload the banana model when the module is imported', async () => {
+    vi.resetModules();
+    const drei = await import('@react-three/drei');
+    vi.mocked(drei.useGLTF.preload).mockClear();
+
+    await import('@/features/grid-editor/components/Grid/IsometricPreview/BananaScale/BananaScale');
+
+    expect(drei.useGLTF.preload).not.toHaveBeenCalled();
+  });
+
+  describe('when the model is unavailable', () => {
+    let consoleError: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      consoleError.mockRestore();
+      vi.mocked(useGLTF).mockReset();
+      vi.mocked(useGLTF).mockImplementation(
+        () =>
+          ({ scene: { name: 'banana' }, nodes: {}, materials: {} }) as unknown as ReturnType<
+            typeof useGLTF
+          >
+      );
+    });
+
+    it('keeps a sibling on screen when useGLTF throws an error', () => {
+      vi.mocked(useGLTF).mockImplementation(() => {
+        throw new Error('network down');
+      });
+
+      const { getByTestId, queryByTestId } = render(
+        <>
+          <BananaScale drawerDepth={8} gridUnitMm={42} />
+          <div data-testid="sibling" />
+        </>
+      );
+
+      expect(getByTestId('sibling')).toBeTruthy();
+      expect(queryByTestId('clone')).toBeNull();
+      expect(queryByTestId('r3f-text')).toBeNull();
+    });
+
+    it('keeps a sibling on screen while the model loads', () => {
+      vi.mocked(useGLTF).mockImplementation(() => {
+        // oxlint-disable-next-line @typescript-eslint/only-throw-error -- Suspense suspends on a thrown promise
+        throw new Promise<never>(() => undefined);
+      });
+
+      const { getByTestId, queryByTestId } = render(
+        <>
+          <BananaScale drawerDepth={8} gridUnitMm={42} />
+          <div data-testid="sibling" />
+        </>
+      );
+
+      expect(getByTestId('sibling')).toBeTruthy();
+      expect(queryByTestId('clone')).toBeNull();
+    });
+
+    it('clears the failed load so turning the banana on again requests it again', () => {
+      vi.mocked(useGLTF).mockImplementation(() => {
+        throw new Error('network down');
+      });
+      const first = render(<BananaScale drawerDepth={8} gridUnitMm={42} />);
+
+      expect(useGLTF.clear).toHaveBeenCalledWith('/models/banana.glb');
+      first.unmount();
+
+      vi.mocked(useGLTF).mockImplementation(
+        () =>
+          ({ scene: { name: 'banana' }, nodes: {}, materials: {} }) as unknown as ReturnType<
+            typeof useGLTF
+          >
+      );
+      const { getByTestId } = render(<BananaScale drawerDepth={8} gridUnitMm={42} />);
+
+      expect(getByTestId('clone')).toBeTruthy();
+    });
   });
 });
