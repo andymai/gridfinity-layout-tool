@@ -1,0 +1,46 @@
+src/features/bin-designer/utils/binExportJobs.ts
+  s_37d1e98be2413d::t_53cd992d1f0141 9,52-55
+  s_37d1e98be2413d::t_7f02f78c8bdf1a 56-57
+src/features/bin-designer/utils/exportTrial.ts
+  s_37d1e98be2413d::t_53cd992d1f0141 7,31-32,40
+  s_37d1e98be2413d::t_d1630babb71c6f 43-44
+  s_37d1e98be2413d::t_5a2d4a6b1599e4 41,45,50,56
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_37d1e98be2413d::t_53cd992d1f0141 102,143-144,146-147
+  s_37d1e98be2413d::t_8dfe00bffaad8c 145
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_37d1e98be2413d::t_18d3f4d4c76f7a 19,36,113,157,289,300-309
+  s_37d1e98be2413d::t_34929bdb9dac7e 310-311
+src/features/bin-designer/hooks/useExport.ts
+  s_37d1e98be2413d::t_53cd992d1f0141 122-130,610-611,613-615,617,636
+  s_37d1e98be2413d::t_0ac845ea71d3ea 616
+src/features/bin-designer/utils/exportTrial.test.ts
+  s_37d1e98be2413d::t_d509f44bcac441 176-179
+  s_37d1e98be2413d::t_18d3f4d4c76f7a 31-32,34,107-115,128,140,152-165,185
+  s_37d1e98be2413d::t_301badc9189b82 166-167
+src/features/bin-designer/hooks/useExport.test.ts
+  s_37d1e98be2413d::t_18d3f4d4c76f7a 944,948,957,968,980,992,1004,1006
+src/features/bin-designer/utils/binExportJobs.test.ts
+  s_37d1e98be2413d::t_155bdb2918363c 25,31,67-71
+  s_37d1e98be2413d::t_af11525995c7e0 123-124
+  s_37d1e98be2413d::t_d509f44bcac441 72-75
+  s_37d1e98be2413d::t_9d83698382df46 122,125-126
+  s_37d1e98be2413d::t_f02b68b655a7cd 1-24,26-30,32-33,36-66,76-121,127-131
+  s_37d1e98be2413d::t_00adfe3ee74d3e 34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21b4587f3f6ccc7c4c360d1b5cff5b38781d428a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
