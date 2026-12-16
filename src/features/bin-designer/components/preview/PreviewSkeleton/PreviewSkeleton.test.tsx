@@ -176,4 +176,18 @@ describe('PreviewSkeleton', () => {
     );
     expect(screen.queryByLabelText(/Revert/)).not.toBeInTheDocument();
   });
+
+  it('shows the cause search only under a build that failed in a working engine', () => {
+    const cause = <button type="button">Find it</button>;
+    const { rerender } = render(
+      <PreviewSkeleton wasmStatus="ready" generationStatus="error" findCause={cause} />
+    );
+    expect(screen.getByRole('button', { name: 'Find it' })).toBeInTheDocument();
+    rerender(<PreviewSkeleton wasmStatus="error" generationStatus="error" findCause={cause} />);
+    expect(screen.queryByRole('button', { name: 'Find it' })).not.toBeInTheDocument();
+    rerender(
+      <PreviewSkeleton wasmStatus="ready" generationStatus="generating" findCause={cause} />
+    );
+    expect(screen.queryByRole('button', { name: 'Find it' })).not.toBeInTheDocument();
+  });
 });
