@@ -13,7 +13,7 @@ sources:
   - src/features/generation/worker/generators/slideLidPlate.ts
   - src/features/bin-designer/components/panel/HingeControls/
   - src/features/bin-designer/components/panel/LidGripControls/
-  - src/features/bin-designer/utils/lidCompatibility.ts
+  - src/shared/utils/lidCompatibility.ts
   - src/shared/utils/lidInteriorRelief.ts
   - src/shared/utils/hingeLidPlan.ts
   - src/shared/utils/lipGapPlan.ts

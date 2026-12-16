@@ -145,7 +145,7 @@ async function interior(s: DocsSession): Promise<{ innerW: number; innerD: numbe
       '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+      '/src/shared/utils/binDimensions.ts' satisfies string
     )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     return { innerW, innerD };
