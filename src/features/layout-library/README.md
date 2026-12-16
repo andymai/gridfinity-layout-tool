@@ -7,7 +7,7 @@ graph TB
     LMM[LayoutManagerModal] -->|Tab| LL[LayoutList] & IV[ImportView]
     LL -->|ViewMode: grid| LGI[LayoutGridItem]
     LL -->|ViewMode: list| LLI[LayoutListItem]
-    LL --> NLC[NewLayoutCard] & VMT[ViewModeToggle]
+    LL --> VMT[ViewModeToggle]
     LGI & LLI --> LA[LayoutActions]
     LA -->|CRUD| Storage[saveLayoutWithMetadata / deleteLayoutWithEntry]
     Storage --> IDB[(IndexedDB)] & LS[(localStorage)]
@@ -24,7 +24,6 @@ graph TB
 - `components/LayoutManagerModal/LayoutListItem.tsx` — list view row
 - `components/LayoutManagerModal/LayoutActions.tsx` — action menu (download/copy link/rename/duplicate/suggest name/delete)
 - `components/LayoutManagerModal/ImportView.tsx` — JSON import UI
-- `components/LayoutManagerModal/NewLayoutCard.tsx` — "Create New" card
 - `components/LayoutManagerModal/ViewModeToggle.tsx` — grid/list toggle
 - `components/LayoutManagerModal/FolderTree.tsx` — folder rail beside the list: every layout, then nested folders, inline rename, two-click delete, a draft row for a new folder under the selection
 - `components/LayoutManagerModal/FolderBreadcrumb.tsx`, `FolderPickList.tsx`, `MoveToFolderDialog.tsx` — the path above the list, the indented destination list, and the move dialog; the mobile Layouts panel reuses the first two

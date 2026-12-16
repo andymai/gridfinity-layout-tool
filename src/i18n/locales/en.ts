@@ -1063,7 +1063,6 @@ const en: Record<string, string> = {
   'layouts.folders.movedToRoot': 'Moved out of its folder',
   'layouts.folders.expand': 'Expand',
   'layouts.folders.collapse': 'Collapse',
-  'layouts.createNewLayoutHint': 'Start with a blank canvas',
   'layouts.shareLayout': 'Share layout',
   'layouts.searchPlaceholder': 'Search layouts...',
   'layouts.layoutNamePlaceholder': 'Layout name',
@@ -3705,14 +3704,6 @@ const en: Record<string, string> = {
   'binDesigner.splitConnectorNozzleNoticeShort': 'Connectors sized for a {nozzle}mm nozzle.',
   'binDesigner.splitAssembled': 'Assembled',
   'binDesigner.splitExploded': 'Exploded',
-  'binDesigner.cutouts.instructions':
-    'Draw rectangles, circles, and custom pen paths as tool-shaped recesses in the solid bin top.',
-  'binDesigner.cutouts.taperBandHint':
-    'Hatched edge: a cutout that reaches the floor is trimmed here so the flared wall stays solid.',
-  'binDesigner.cutouts.taperBandHintShort':
-    'Hatched edge: cutouts that reach the floor are trimmed here.',
-  'binDesigner.cutouts.instructionsWorkspaceHint':
-    'Open the full editor for precise control, rulers, and alignment tools.',
   'binDesigner.cutouts.pointerTool': 'Select',
   'binDesigner.cutouts.addRectangle': 'Rectangle',
   'binDesigner.cutouts.addCircle': 'Circle',
@@ -4114,7 +4105,6 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.arrange.sendBackward': 'Send backward',
   'binDesigner.cutouts.arrange.bringToFront': 'Bring to front',
   'binDesigner.cutouts.arrange.sendToBack': 'Send to back',
-  'binDesigner.cutouts.nSelected': '{count} cutouts selected',
   'binDesigner.cutouts.summary_one': '{count} cutout',
   'binDesigner.cutouts.summary_other': '{count} cutouts',
   'binDesigner.cutouts.paste': 'Paste',
