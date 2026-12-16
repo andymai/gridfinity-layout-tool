@@ -141,17 +141,28 @@ describe('buildLayoutManifest', () => {
     expect(withSkips).toContain('2 linked designs skipped (could not be loaded)');
   });
 
-  it('names the places of the bins that the grid makes too small to build', () => {
+  it('names the places of the bins that the layout makes too small to build', () => {
     const skipped = { unlinkedBins: 0, nonBinDesigns: 0, missingDesigns: 0 };
     const positions = [
       { x: 3, y: 0 },
       { x: 4, y: 2 },
     ];
     const manifest = buildLayoutManifest(
-      base({ skipped: { ...skipped, unbuildable: [{ designName: 'Box', positions }] } })
+      base({
+        skipped: {
+          ...skipped,
+          unbuildable: [
+            { designName: 'Box', problem: 'compartments', positions },
+            { designName: 'Riser', problem: 'height', positions: [{ x: 1, y: 1 }] },
+          ],
+        },
+      })
     );
     expect(manifest).toContain(
       "2 bins of Box skipped (the compartments are too small on this layout's grid): grid (3, 0), (4, 2)."
+    );
+    expect(manifest).toContain(
+      "1 bin of Riser skipped (too short for a base at this layout's height unit): grid (1, 1)."
     );
   });
 

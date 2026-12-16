@@ -4,6 +4,7 @@ import {
   computeMinCellSize,
   validateCompartmentSizes,
   maxCompartmentsForInner,
+  placedBuildProblem,
 } from '@/features/bin-designer/utils/validation';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
@@ -799,5 +800,33 @@ describe('validator surfaces the suggested-cap in the error message', () => {
     const result = validateCompartmentSizes(1, 1, 1.2, 12, 1, 1.2);
     const error = expectErr(result);
     expect(error.message).toContain('up to 6 columns');
+  });
+});
+
+describe('placedBuildProblem', () => {
+  const base = (overrides: Partial<BinParams['base']>): BinParams['base'] => ({
+    ...DEFAULT_BIN_PARAMS.base,
+    ...overrides,
+  });
+
+  it('refuses a body that does not clear its socket', () => {
+    const spacer = { base: base({ spacer: true }), height: 1 };
+    expect(placedBuildProblem(makeParams(spacer))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...spacer, heightUnitMm: 3 }))).toBe('height');
+    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 3 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 1 }))).toBe('height');
+  });
+
+  it('takes any height for a base with no socket and for a base-only bin', () => {
+    const flat = { base: base({ style: 'flat' }), height: 2, heightUnitMm: 1 };
+    expect(placedBuildProblem(makeParams(flat))).toBeNull();
+    const tile = { base: base({ tile: true }), height: 1, heightUnitMm: 1 };
+    expect(placedBuildProblem(makeParams(tile))).toBeNull();
+  });
+
+  it('refuses compartments under the smallest cell', () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 4, cells: [0, 1, 2, 3] };
+    const small = { width: 1, gridUnitMm: 8, compartments };
+    expect(placedBuildProblem(makeParams(small))).toBe('compartments');
   });
 });

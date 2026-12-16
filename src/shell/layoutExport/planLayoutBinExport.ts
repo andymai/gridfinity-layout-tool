@@ -14,8 +14,10 @@ import { generateFileName, placedFileName } from '@/features/bin-designer/utils/
 // Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibility';
-import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
-import { isErr } from '@/core/result';
+import {
+  placedBuildProblem,
+  type PlacedBuildProblem,
+} from '@/features/bin-designer/utils/validation';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
@@ -241,7 +243,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   // than exported wrong — and,, rather than thrown on, which took
   // the entire ZIP down over one bin.
   const imprintStepSkipped = new Set<DesignId>();
-  const unbuildable = new Map<DesignId, Bin[]>();
+  const unbuildable = new Map<string, { id: DesignId; problem: PlacedBuildProblem; bins: Bin[] }>();
   for (const b of bins) {
     if (b.linkedDesignId === undefined) continue;
     // The rest half of a knife-block pair is not its own part: the block's
@@ -255,9 +257,12 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       continue;
     }
     const { params, caption, placeFits, key } = placedBinExport(b, design.params, layout);
-    // The worker builds such a bin with no dividers at all.
-    if (isErr(validateParamsCompartments(params))) {
-      unbuildable.set(b.linkedDesignId, [...(unbuildable.get(b.linkedDesignId) ?? []), b]);
+    const problem = placedBuildProblem(params);
+    if (problem !== null) {
+      const id = b.linkedDesignId;
+      const skipped = unbuildable.get(`${problem}:${id}`);
+      if (skipped) skipped.bins.push(b);
+      else unbuildable.set(`${problem}:${id}`, { id, problem, bins: [b] });
       continue;
     }
     const existing = groups.get(key);
@@ -487,14 +492,17 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       unlinkedBins,
       nonBinDesigns,
       missingDesigns,
-      unbuildable: [...unbuildable].map(([id, skipped]) => ({
+      unbuildable: [...unbuildable.values()].map(({ id, problem, bins: skipped }) => ({
         designName: designById.get(id)?.name ?? '',
+        problem,
         positions: skipped.map(({ x, y }) => ({ x, y })),
       })),
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
     },
-    unbuildableBinIds: new Set([...unbuildable.values()].flat().map((bin) => bin.id)),
+    unbuildableBinIds: new Set(
+      [...unbuildable.values()].flatMap((skipped) => skipped.bins.map((bin) => bin.id))
+    ),
     totals: { filamentGrams: totalGrams, printTimeMinutes: totalMinutes },
   };
 }

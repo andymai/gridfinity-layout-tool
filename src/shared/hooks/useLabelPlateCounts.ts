@@ -16,6 +16,7 @@ import {
   binDimensions,
   cutoutInterior,
   loadDesign,
+  placedBuildProblem,
   useCustomBins,
   type SavedDesign,
 } from '@/features/bin-designer';
@@ -127,6 +128,7 @@ function computeLabelInfo(
 ): DesignLabelInfo {
   if (!design.params) return INERT_INFO;
   const params = withLayoutUnits(design.params, units);
+  if (placedBuildProblem(params) !== null) return INERT_INFO;
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
   // Expanded interior, matching the worker's socket frame (see
   // `useCutoutSocketPlan`).

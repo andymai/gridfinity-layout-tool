@@ -29,6 +29,7 @@ import { colorSafeFormat } from './utils/multiColorDesign';
 import { linkedParams } from './utils/linkedParams';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
+import { placedBuildProblem } from './utils/validation';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
@@ -411,6 +412,12 @@ function rulesProblem(params: Settings): string | null {
   return problem.path === null ? problem.reason : `${problem.path}: ${problem.reason}`;
 }
 
+function placedProblem(params: BinParams): string | null {
+  const problem = rulesProblem(params as unknown as Settings);
+  if (problem !== null || placedBuildProblem(params) !== 'height') return problem;
+  return `height: At the layout's height unit of ${params.heightUnitMm} mm, the bin is too short for its base.`;
+}
+
 export function designForFiles(
   json: string
 ): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {
@@ -528,7 +535,7 @@ export function linkedDesignsForFiles<Id extends string>(
     );
     const problem =
       [...unitSets.values()]
-        .map((units) => rulesProblem(withLayoutUnits(params, units) as unknown as Settings))
+        .map((units) => placedProblem(withLayoutUnits(params, units)))
         .find((found) => found !== null) ?? null;
     return {
       id,

@@ -267,7 +267,7 @@ describe('planLayoutBinExport', () => {
       const plan = planOn(42, 8, four, [asDesigned, turned]);
       expect(plan.exportable.map((e) => e.params.gridUnitMm)).toEqual([42]);
       expect(plan.skipped.unbuildable).toEqual([
-        { designName: 'Long', positions: [{ x: 3, y: 0 }] },
+        { designName: 'Long', problem: 'compartments', positions: [{ x: 3, y: 0 }] },
       ]);
       expect(plan.unbuildableBinIds).toEqual(new Set([turned.id]));
     });

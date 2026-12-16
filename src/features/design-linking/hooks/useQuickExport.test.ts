@@ -22,9 +22,9 @@ vi.mock('@/features/bin-designer', async () => ({
   placedFileName: (
     await vi.importActual<typeof FileNaming>('@/features/bin-designer/utils/fileNaming')
   ).placedFileName,
-  validateParamsCompartments: (
+  placedBuildProblem: (
     await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
-  ).validateParamsCompartments,
+  ).placedBuildProblem,
 }));
 
 vi.mock('@/shared/generation/bridge', () => ({
@@ -87,6 +87,15 @@ describe('useQuickExport', () => {
     const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 4, cells: [0, 1, 2, 3] };
     vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 1, depth: 1, compartments })));
     useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(8) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error']);
+  });
+
+  it('exports nothing where the height unit makes the bin too short for its base', async () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, spacer: true };
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ height: 1, base })));
+    useLayoutStore.setState({ layout: createTestLayout({ heightUnitMm: mm(3) }) });
     await runExport();
     expect(exportCombined).not.toHaveBeenCalled();
     expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error']);

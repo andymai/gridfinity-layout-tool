@@ -7,6 +7,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
 import type * as BinDimensionsModule from '@/features/bin-designer/utils/binDimensions';
+import type * as Validation from '@/features/bin-designer/utils/validation';
 import { useLabelPlateCounts, clearLabelPlateCountCache } from '@/shared/hooks/useLabelPlateCounts';
 import {
   binDimensions,
@@ -18,7 +19,10 @@ import {
   type BinParams,
 } from '@/features/bin-designer';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
+  placedBuildProblem: (
+    await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
+  ).placedBuildProblem,
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
   binDimensions: vi.fn(() => ({ innerW: 100, innerD: 80 })),
@@ -179,6 +183,24 @@ describe('useLabelPlateCounts', () => {
 
     await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(result.current.get(BIN)?.plateSet ?? null).toBeNull());
+  });
+
+  it('counts no plates for a bin that the layout grid makes too small to build', async () => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(
+      ok(
+        makeSocketDesign({
+          compartments: { cols: 1, rows: 4, cells: [0, 1, 2, 3], thickness: 1.2 },
+        })
+      )
+    );
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMmY: mm(8) }) });
+
+    const bins = [createTestBin({ linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLabelPlateCounts(bins));
+
+    await waitFor(() => expect(result.current.get(BIN)).toBeDefined());
+    expect(result.current.get(BIN)).toMatchObject({ plateSet: null, tabsWithoutText: false });
   });
 
   it('omits designs that fail to load', async () => {

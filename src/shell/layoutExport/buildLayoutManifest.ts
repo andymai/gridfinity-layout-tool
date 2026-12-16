@@ -6,6 +6,7 @@
  * pointer to the baseplate print guide. Pure: all data is passed in.
  */
 
+import type { PlacedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import type { PlaceFit } from '@/shared/utils/placedBinExport';
@@ -66,9 +67,10 @@ export interface ManifestSkipped {
   readonly nonBinDesigns: number;
   /** Linked design ids that failed to load (deleted/stale). */
   readonly missingDesigns: number;
-  /** Bins whose compartments come out too small to build on this layout's grid, by design. */
+  /** Bins that cannot be built in this layout's units, by design. */
   readonly unbuildable?: readonly {
     readonly designName: string;
+    readonly problem: PlacedBuildProblem;
     readonly positions: readonly GridPosition[];
   }[];
   /** Imported-mesh designs skipped under STEP (a mesh has no BREP solid). */
@@ -139,6 +141,11 @@ function plural(count: number, word: string): string {
 /** Cap on listed positions — beyond this the list stops being readable, and the
  *  remainder is stated rather than silently dropped. */
 const MAX_LISTED_POSITIONS = 6;
+
+const UNBUILDABLE_REASONS: Readonly<Record<PlacedBuildProblem, string>> = {
+  compartments: "the compartments are too small on this layout's grid",
+  height: "too short for a base at this layout's height unit",
+};
 
 const PLACE_FIT_TEXT: Readonly<Record<PlaceFit, string>> = {
   extended: 'extended to fit',
@@ -345,9 +352,9 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       `  ${skipped.missingDesigns} linked ${plural(skipped.missingDesigns, 'design')} skipped (could not be loaded).`
     );
   }
-  for (const { designName, positions } of skipped.unbuildable ?? []) {
+  for (const { designName, problem, positions } of skipped.unbuildable ?? []) {
     skippedLines.push(
-      `  ${positions.length} ${plural(positions.length, 'bin')} of ${designName} skipped (the compartments are too small on this layout's grid): ${positionList(positions)}.`
+      `  ${positions.length} ${plural(positions.length, 'bin')} of ${designName} skipped (${UNBUILDABLE_REASONS[problem]}): ${positionList(positions)}.`
     );
   }
   if (skipped.meshDesignsStepSkipped !== undefined && skipped.meshDesignsStepSkipped > 0) {

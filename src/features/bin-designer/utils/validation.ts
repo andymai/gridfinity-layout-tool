@@ -5,7 +5,7 @@
  */
 
 import type { Result } from '@/core/result';
-import { ok, err } from '@/core/result';
+import { ok, err, isErr } from '@/core/result';
 import type { BinParams } from '../types';
 import {
   DESIGNER_CONSTRAINTS,
@@ -18,6 +18,7 @@ import {
 } from '../constants';
 import { binDimensions } from './binDimensions';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
 /** Tolerance for floating-point step comparisons */
 const EPSILON = 1e-10;
@@ -438,4 +439,18 @@ export function validateParamsCompartments(
     params.gridUnitMm,
     params.gridUnitMmY
   );
+}
+
+export type PlacedBuildProblem = 'compartments' | 'height';
+
+/**
+ * Why a design cannot be built as a layout places it, or null. The worker does
+ * not refuse either case: it builds a bin with no dividers for the first, and
+ * one taller than its place in the layout for the second.
+ */
+export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
+  if (isErr(validateParamsCompartments(params))) return 'compartments';
+  if (params.base.tile === true) return null;
+  const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
+  return wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ? 'height' : null;
 }

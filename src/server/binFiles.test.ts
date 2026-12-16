@@ -321,6 +321,15 @@ describe('layoutExportForFiles', () => {
     expect(firstDesign({ ...file, gridUnitMm: 8 })).toBeNull();
   });
 
+  it("refuses a bin too short for its base at the layout's height unit", () => {
+    const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
+    const short = { ...SMALL_BIN, height: 2 };
+    const low = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: short }])) as object;
+    expect(firstDesign({ ...file, heightUnitMm: 2 })).not.toBeNull();
+    expect(firstDesign({ ...low, heightUnitMm: 3 })).not.toBeNull();
+    expect(firstDesign({ ...low, heightUnitMm: 2 })).toBeNull();
+  });
+
   it('checks a design the way that each of its bins stands', () => {
     const long = {
       ...SMALL_BIN,

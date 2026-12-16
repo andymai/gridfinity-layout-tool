@@ -20,11 +20,11 @@ import {
   generateFileName,
   loadDesign,
   placedFileName,
-  validateParamsCompartments,
+  placedBuildProblem,
 } from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useSettingsStore, useToastStore } from '@/core/store';
-import { isErr, isOk } from '@/core/result';
+import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 
 interface UseQuickExportReturn {
@@ -70,8 +70,7 @@ export function useQuickExport(): UseQuickExportReturn {
             : null;
         if (!design.params && !assembly) return;
         const placed = design.params && placedBinExport(bin, design.params, layout);
-        // The worker builds such a bin with no dividers at all.
-        if (placed && isErr(validateParamsCompartments(placed.params))) {
+        if (placed && placedBuildProblem(placed.params) !== null) {
           addToast({
             message: t('designLinking.toast.exportFailed'),
             type: 'error',
