@@ -84,6 +84,8 @@ export function useInlineEdit({
       if (e.key === 'Enter') {
         handleFinish();
       } else if (e.key === 'Escape') {
+        // Tells a dialog around the field that this Escape is spent.
+        e.preventDefault();
         revertedRef.current = true;
         setIsEditing(false);
         setEditingValue(initialValue);

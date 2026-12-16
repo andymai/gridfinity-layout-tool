@@ -7,6 +7,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { binId, designId, layoutId } from '@/core/types';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLinkingStore } from '@/features/design-linking/store';
+import en from '@/i18n/locales/en';
 
 const originalWidth = window.innerWidth;
 
@@ -68,9 +69,10 @@ describe('App design-linking dialogs', () => {
           .showDeleteWarning(designId('d1'), 'Tray', [binId('b1')], vi.fn(), vi.fn());
       });
 
-      await screen.findByRole('alertdialog', {}, { timeout: 15_000 });
+      const warning = { name: en['designLinking.deleteWarning.title'] };
+      await screen.findByRole('dialog', warning, { timeout: 15_000 });
       await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-      expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+      expect(screen.getAllByRole('dialog', warning)).toHaveLength(1);
     },
     30_000
   );

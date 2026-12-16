@@ -3792,7 +3792,6 @@
   "gridUnitInput.unlinkAriaLabel": "取消联动 X 和 Y 网格单位",
   "gridUnitInput.xAriaLabel": "网格单位 X",
   "gridUnitInput.yAriaLabel": "网格单位 Y",
-  "halfBinBlocked.cancelAriaLabel": "取消并保持半网格模式启用",
   "halfBinBlocked.confirm": "移入暂存区并关闭",
   "halfBinBlocked.errorFallback": "移动收纳盒时发生错误",
   "halfBinBlocked.message": "部分收纳盒使用了分数尺寸。请在停用半网格模式前调整这些收纳盒的尺寸或将其删除。",

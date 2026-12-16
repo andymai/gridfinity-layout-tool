@@ -15,7 +15,7 @@ import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
-import { Button, IconButton, Input, XIcon } from '@/design-system';
+import { Button, Dialog, Input } from '@/design-system';
 import type { Layout } from '@/core/types';
 
 interface ShareModalProps {
@@ -93,19 +93,9 @@ function ShareModalBody({ layout, onClose }: { layout: Layout; onClose: () => vo
   // Compute shareURL from layout (memoized to avoid recomputing on every render)
   const shareURL = useMemo(() => generateShareableURL(layout), [layout]);
 
-  // Track modal open and handle escape key
   useEffect(() => {
     trackEvent('ui.modalOpen', { modal: 'share' });
-
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [onClose]);
+  }, []);
 
   const handleCopyURL = async () => {
     const success = await copyToClipboard(shareURL);
@@ -146,38 +136,9 @@ function ShareModalBody({ layout, onClose }: { layout: Layout; onClose: () => vo
   const jsonText = exportLayoutJSON(layout);
 
   return (
-    <div
-      className="fixed inset-0 bg-overlay-dark flex items-center justify-center z-50"
-      onClick={onClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onClose();
-      }}
-      role="presentation"
-    >
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
-      <div
-        className="bg-surface-elevated rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-modal-title"
-        tabIndex={-1}
-      >
-        <div className="flex justify-between items-center mb-6">
-          <h2 id="share-modal-title" className="text-page font-semibold text-content">
-            {t('share.title')}
-          </h2>
-          <IconButton
-            onClick={onClose}
-            touchTarget={false}
-            className="-m-2 text-content-tertiary hover:text-content"
-            aria-label={t('common.close')}
-          >
-            <XIcon size="md" />
-          </IconButton>
-        </div>
-
+    <Dialog.Root open onClose={onClose} size="2xl" className="max-h-[80vh]">
+      <Dialog.Header title={t('share.title')} closeAriaLabel={t('common.close')} />
+      <Dialog.Body>
         {/* Tab selector */}
         <div className="flex gap-1 mb-4 bg-surface rounded-lg p-1" role="tablist">
           {SHARE_TABS.map((tab) => (
@@ -276,7 +237,7 @@ function ShareModalBody({ layout, onClose }: { layout: Layout; onClose: () => vo
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog.Body>
+    </Dialog.Root>
   );
 }

@@ -4008,7 +4008,6 @@
   "gridUnitInput.unlinkAriaLabel": "Розв’язати одиниці сітки X та Y",
   "gridUnitInput.xAriaLabel": "Одиниця сітки X",
   "gridUnitInput.yAriaLabel": "Одиниця сітки Y",
-  "halfBinBlocked.cancelAriaLabel": "Скасувати та залишити напівсітковий режим увімкненим",
   "halfBinBlocked.confirm": "Перемістити до сховку й вимкнути",
   "halfBinBlocked.errorFallback": "Сталася помилка під час переміщення бінів",
   "halfBinBlocked.message": "Деякі біни мають дробові розміри. Змініть їх розмір або видаліть, перш ніж вимикати напівсітковий режим.",

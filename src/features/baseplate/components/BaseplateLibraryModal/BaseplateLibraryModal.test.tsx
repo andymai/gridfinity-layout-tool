@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { err, ok } from '@/core/result';
 import { baseplateDesignId } from '@/core/types';
 import { BaseplateLibraryModal } from './BaseplateLibraryModal';
+import userEvent from '@testing-library/user-event';
 
 const designs = [
   {
@@ -164,7 +165,9 @@ describe('BaseplateLibraryModal', () => {
     fireEvent.click(screen.getByText('common.delete'));
 
     // Warning dialog notes the active layout uses the design being deleted.
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'baseplate.library.deleteWarning.title' })
+    ).toBeInTheDocument();
     expect(screen.getByText('baseplate.library.deleteWarning.usedByCurrent')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('baseplate.library.deleteWarning.confirm'));
@@ -183,12 +186,53 @@ describe('BaseplateLibraryModal', () => {
     await screen.findByText('One');
     fireEvent.click(screen.getAllByRole('button', { name: /moreActions/ })[0]);
     fireEvent.click(screen.getByText('common.delete'));
-    const warning = await screen.findByRole('alertdialog');
-    const backdrop = warning.parentElement;
+    const name = 'baseplate.library.deleteWarning.title';
+    await screen.findByRole('dialog', { name });
+    const backdrop = screen.getAllByTestId('dialog-overlay').at(-1);
     if (!backdrop) throw new Error('expected the warning backdrop');
     fireEvent.click(backdrop);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog', { name })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes the delete warning only on the first Escape', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<BaseplateLibraryModal isOpen onClose={onClose} />);
+    await screen.findByText('One');
+    fireEvent.click(screen.getAllByRole('button', { name: /moreActions/ })[0]);
+    fireEvent.click(screen.getByText('common.delete'));
+    const name = 'baseplate.library.deleteWarning.title';
+    await screen.findByRole('dialog', { name });
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up a rename on Escape and stays open', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<BaseplateLibraryModal isOpen onClose={onClose} />);
+    await screen.findByText('One');
+    fireEvent.click(screen.getAllByRole('button', { name: /moreActions/ })[0]);
+    fireEvent.click(screen.getByText('common.rename'));
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('opens a card menu above the library', async () => {
+    render(<BaseplateLibraryModal isOpen onClose={vi.fn()} />);
+    await screen.findByText('One');
+    fireEvent.click(screen.getAllByRole('button', { name: /moreActions/ })[0]);
+    expect(Number(screen.getByRole('menu').style.zIndex)).toBeGreaterThan(
+      Number(screen.getByRole('dialog').style.zIndex)
+    );
   });
 
   it('leaves Enter on a card’s menu button to the button', async () => {
