@@ -1012,14 +1012,15 @@ describe('LidSection size readout for a sliding lid', () => {
     ).toBeInTheDocument();
   });
 
-  it('adds the finger catch to the height', () => {
-    const params = slideParams('catch');
+  it('adds the finger catch to the height, as high as the lip finish leaves it', () => {
+    const catchParams = slideParams('catch');
+    const params: BinParams = {
+      ...catchParams,
+      base: { ...catchParams.base, lipTip: 'round' },
+    };
     useDesignerStore.setState({ params, ui: { ...DEFAULT_UI_STATE } });
     render(<LidSection />);
-    const { geometry } = slideLidPlanForParams(params);
-    if (!geometry) throw new Error('expected slide geometry');
-    const height = (geometry.plate.thicknessMm + geometry.plate.pullReachMm).toFixed(1);
-    expect(screen.getByText(new RegExp(`× ${height} mm$`))).toBeInTheDocument();
+    expect(screen.getByText(/× 9\.1 mm$/)).toBeInTheDocument();
   });
 });
 

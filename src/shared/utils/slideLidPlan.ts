@@ -635,7 +635,10 @@ export interface SlideLidSize {
   readonly heightMm: number;
 }
 
-/** Outer size of the plate with its pull: a tab reaches past the edge, a catch stands above it. */
+/**
+ * Outer size of the plate with its pull. A catch is measured on its section, as
+ * `pullReachMm` is the sharp peak, which a lip finish cuts back.
+ */
 export function slideLidSize({
   entrySide,
   plate,
@@ -645,7 +648,7 @@ export function slideLidSize({
   return {
     widthMm: alongX ? lengthMm : plate.spanMm,
     depthMm: alongX ? plate.spanMm : lengthMm,
-    heightMm: plate.thicknessMm + (plate.pull === 'catch' ? plate.pullReachMm : 0),
+    heightMm: plate.thicknessMm + Math.max(0, ...(plate.catchSection ?? []).map(([, z]) => z)),
   };
 }
 

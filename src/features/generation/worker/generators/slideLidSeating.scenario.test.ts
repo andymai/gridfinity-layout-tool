@@ -868,12 +868,20 @@ describe('the size of the plate', () => {
     await initBrepjs();
   }, 120000);
 
-  it.each(
-    LID_SLIDE_PULLS.flatMap((pull) => (['right', 'back'] as const).map((side) => ({ pull, side })))
-  )(
-    'is the size of the solid with a $pull on the $side',
-    async ({ pull, side }) => {
-      const params = slideParams({}, { pull, entrySide: side });
+  it.each([
+    ...LID_SLIDE_PULLS.flatMap((pull) =>
+      (['right', 'back'] as const).map((side) => ({ pull, side, lipTip: 'sharp' as const }))
+    ),
+    ...(['flat', 'round', 'chamfer'] as const).map((lipTip) => ({
+      pull: 'catch' as const,
+      side: 'right' as const,
+      lipTip,
+    })),
+  ])(
+    'is the size of the solid with a $pull on the $side and a $lipTip lip',
+    async ({ pull, side, lipTip }) => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, lipTip };
+      const params = slideParams({ base }, { pull, entrySide: side });
       const { geometry } = slideLidPlanForParams(params);
       if (!geometry) throw new Error('expected slide geometry');
       const { generateLid } = await import('./lidOrchestrator');
