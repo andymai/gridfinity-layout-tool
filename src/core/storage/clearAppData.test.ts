@@ -145,6 +145,14 @@ describe('clearAllAppData', () => {
       expect(await logged()).toBe(0);
     });
 
+    it('removes an edit that another tab logs before it hears of the clear', async () => {
+      mockClearIndexedDB.mockImplementationOnce(async () => {
+        await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+      });
+      await clearAllAppData();
+      expect(await logged()).toBe(0);
+    });
+
     it('keeps edits out of the log until the app reloads', async () => {
       await clearAllAppData();
       await eventStore.append([

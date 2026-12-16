@@ -13,6 +13,8 @@ export const EVENTS_STORE = 'events';
 export const eventDb = createDbAccessor({
   name: 'gridfinity-events-db',
   version: 1,
+  // The last step of a wipe clears the log once more, after every tab has stopped.
+  answersAfterClear: true,
   upgrade(db) {
     if (!db.objectStoreNames.contains(EVENTS_STORE)) {
       const store = db.createObjectStore(EVENTS_STORE, { keyPath: 'meta.id' });

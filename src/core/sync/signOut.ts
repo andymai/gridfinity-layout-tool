@@ -1,4 +1,4 @@
-import { announceDataCleared } from '@/core/storage/dataCleared';
+import { finishDataClear } from '@/core/storage';
 import { endSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
@@ -64,11 +64,11 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       await flushOutboxBestEffort();
     }
 
-    const ended = endSession(useSessionStore.getState().user);
+    const ended = settledWithin(endSession(useSessionStore.getState().user), SERVER_TIMEOUT_MS);
     // After `endSession` has noted the sign-out: a tab that starts again before
     // the server confirms it would otherwise pull the account back.
-    if (choice === 'wipe') announceDataCleared();
-    await settledWithin(ended, SERVER_TIMEOUT_MS);
+    if (choice === 'wipe') await finishDataClear();
+    await ended;
 
     resetPullState();
 

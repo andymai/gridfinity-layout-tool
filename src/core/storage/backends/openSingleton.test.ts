@@ -101,6 +101,20 @@ describe('createDbAccessor', () => {
       _resetAppDataCleared();
       expect(await accessor.run((db) => db.count('things'))).toBe(0);
     });
+
+    it('keeps answering for an owner that stops its own writes', async () => {
+      const accessor = createDbAccessor({
+        name: nextDbName(),
+        version: 1,
+        upgrade: withStore,
+        answersAfterClear: true,
+      });
+      await accessor.run((db) => db.put('things', 'early', 'key'));
+      announceDataCleared();
+
+      await accessor.run((db) => db.clear('things'));
+      expect(await accessor.run((db) => db.count('things'))).toBe(0);
+    });
   });
 
   it('runs the upgrade callback and caches the connection', async () => {

@@ -9,7 +9,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { connectEventStoreToBus, eventStore } from './eventStore';
-import { clearEventLog, holdEventLog } from './eventDb';
+import { clearEventLog, holdEventLog, eventDb } from './eventDb';
 import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
 import { eventBus } from '../bus/eventBus';
 import { _resetAppDataCleared, markAppDataCleared } from '@/core/storage/dataCleared';
@@ -198,6 +198,14 @@ describe('an edit from before a wipe', () => {
   it('is not made in a tab that still shows what another tab wiped', async () => {
     markAppDataCleared();
     await eventStore.append([makeEvent('evt_still_open')]);
+    expect(await eventStore.count()).toBe(0);
+  });
+
+  it('is not written when the wipe comes while its database opens', async () => {
+    eventDb.close();
+    const written = eventStore.append([makeEvent('evt_opening')]);
+    markAppDataCleared();
+    await written;
     expect(await eventStore.count()).toBe(0);
   });
 

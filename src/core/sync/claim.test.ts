@@ -590,6 +590,9 @@ describe('runClaim — account-mismatch guard', () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+    });
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     _resetAppDataCleared();

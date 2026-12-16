@@ -161,6 +161,7 @@ function makeReq(opts: {
   cookie?: string;
   fetchSite?: string;
   xRequestedWith?: string;
+  body?: unknown;
 }): VercelRequest {
   const headers: Record<string, string> = {};
   if (opts.cookie) headers.cookie = opts.cookie;
@@ -170,6 +171,7 @@ function makeReq(opts: {
     method: opts.method ?? 'GET',
     query: opts.query ?? {},
     headers,
+    body: opts.body,
   } as unknown as VercelRequest;
 }
 
@@ -500,6 +502,61 @@ describe('logout', () => {
     );
     expect(res._status).toBe(204);
     expect(redisStore.has('session:tok')).toBe(false);
+  });
+
+  describe('for one named session', () => {
+    async function logOut(body: unknown): Promise<MockRes> {
+      redisStore.set(
+        'session:tok',
+        JSON.stringify({
+          userId: 'u1',
+          provider: 'google',
+          createdAt: 200,
+          expiresAt: Date.now() + 60_000,
+        })
+      );
+      const { default: handler } = await import('./logout');
+      const res = makeRes();
+      await handler(
+        makeReq({
+          method: 'POST',
+          fetchSite: 'same-origin',
+          xRequestedWith: 'gflt',
+          cookie: '__Host-gflt_session=tok',
+          body,
+        }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    }
+
+    it.each([
+      ['ends it', { userId: 'u1', signedInAt: 200 }],
+      ['ends it when the app does not know when it began', { userId: 'u1' }],
+    ])('%s', async (_title, body) => {
+      const res = await logOut(body);
+      expect(res._status).toBe(204);
+      expect(redisStore.has('session:tok')).toBe(false);
+      expect(setCookies(res).some((c) => c.includes('Max-Age=0'))).toBe(true);
+    });
+
+    it.each([
+      ['a later one of the same person', { userId: 'u1', signedInAt: 100 }],
+      ['one of another person', { userId: 'u2', signedInAt: 200 }],
+    ])('leaves %s alone', async (_title, body) => {
+      const res = await logOut(body);
+      expect(res._status).toBe(204);
+      expect(redisStore.has('session:tok')).toBe(true);
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it('keeps the cookie when it cannot tell whose session it is', async () => {
+      mockRedis.get.mockRejectedValueOnce(new Error('offline'));
+      const res = await logOut({ userId: 'u1', signedInAt: 200 });
+      expect(res._status).toBe(503);
+      expect(redisStore.has('session:tok')).toBe(true);
+      expect(setCookies(res)).toEqual([]);
+    });
   });
 });
 

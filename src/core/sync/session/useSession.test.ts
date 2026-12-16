@@ -318,6 +318,37 @@ describe('account changes', () => {
     expect(useSessionStore.getState().status).toBe('anonymous');
   });
 
+  it('does not finish an earlier sign-out on an answer that a sign-in overtook', async () => {
+    localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+    const answers: ((res: Response) => void)[] = [];
+    const fetchSpy = vi.fn(
+      (_url: string) =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        })
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+    const me = (signedInAt: number): Response =>
+      new Response(
+        JSON.stringify({
+          authenticated: true,
+          user: { userId: 'u1', provider: 'google', email: 'a@x', signedInAt },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+
+    const early = useSessionStore.getState().refresh();
+    const signedIn = useSessionStore.getState().applyRemoteState('authenticated');
+    answers[0](me(100));
+    await early;
+    answers[1](me(200));
+    await signedIn;
+
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', '/api/auth/me']);
+    expect(useSessionStore.getState().user?.signedInAt).toBe(200);
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+  });
+
   it("keeps a stale 401 from signing out another tab's sign-in while its user loads", async () => {
     useSessionStore.setState({
       status: 'authenticated',

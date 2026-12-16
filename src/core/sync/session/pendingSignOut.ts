@@ -42,6 +42,10 @@ export async function unlessSignedOut(user: SessionUser | null): Promise<Session
     store(null);
     return user;
   }
-  await endSession(user).catch(() => undefined);
+  // `user` can be an old answer: another tab may have signed in since.
+  await signOut(user).then(
+    () => store(null),
+    () => undefined
+  );
   return null;
 }

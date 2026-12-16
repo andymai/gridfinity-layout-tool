@@ -98,7 +98,17 @@ export async function clearAllAppData(): Promise<void> {
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
   await clearIndexedDB();
+  await finishDataClear();
+}
+
+/**
+ * The last step of every wipe, after which the caller must leave the page.
+ * Another tab logs edits until it hears of the wipe, so the log is cleared
+ * after the announcement, also when it was cleared before.
+ */
+export async function finishDataClear(): Promise<void> {
   announceDataCleared();
+  await clearEventLogBestEffort();
 }
 
 /**

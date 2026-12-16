@@ -82,6 +82,7 @@ prune:      Each createSession opportunistically SREMs members of
 
 revocation: POST /logout → DEL session:{token}, SREM users:{uid}:sessions {token}
             → cookie cleared. Idempotent (works even with a stale cookie).
+            A body { userId, signedInAt } ends only that session.
 
 cascade:    Account deletion (PR 3+) does SMEMBERS users:{uid}:sessions →
             DEL each session:{token}, then drops users:{uid}:* keys.

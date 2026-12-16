@@ -44,7 +44,7 @@ export function markAppDataCleared(): void {
 
 /**
  * Ends every save in this tab and sends the other tabs to a new start, because
- * each one still holds what storage lost. The caller must leave this page.
+ * each one still holds what storage lost. A wipe calls `finishDataClear`.
  */
 export function announceDataCleared(): void {
   leaving = true;

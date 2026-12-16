@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const signOutMock = vi.fn<() => Promise<void>>();
-vi.mock('./sessionApi', () => ({ signOut: () => signOutMock() }));
+const signOutMock = vi.fn<(only?: SessionUser) => Promise<void>>();
+vi.mock('./sessionApi', () => ({ signOut: (only?: SessionUser) => signOutMock(only) }));
 
 import { endSession, unlessSignedOut } from './pendingSignOut';
 import type { SessionUser } from './sessionApi';
@@ -31,6 +31,8 @@ describe('a sign-out that failed on the server', () => {
   it('is finished by the next check, which gives no user', async () => {
     expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledTimes(2);
+    // The answer can be old, and the cookie then belongs to a newer sign-in.
+    expect(signOutMock).toHaveBeenLastCalledWith(USER);
     expect(await unlessSignedOut(null)).toBeNull();
     expect(signOutMock).toHaveBeenCalledTimes(2);
   });

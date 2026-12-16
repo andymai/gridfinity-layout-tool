@@ -15,6 +15,7 @@ import type {
   DesignVersionAdapter,
   FolderAdapter,
 } from './adapters/types';
+import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import { commandId, correlationId, eventId } from '@/core/cqrs/types';
 import { layoutId } from '@/core/types';
@@ -171,6 +172,15 @@ describe('runSignOut — wipe path', () => {
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     await logEdit('until_the_page_goes');
     _resetAppDataCleared();
+    expect(await eventStore.count()).toBe(0);
+  });
+
+  it('removes an edit that another tab logs before it hears of the wipe', async () => {
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(await eventStore.count()).toBe(0);
   });
 

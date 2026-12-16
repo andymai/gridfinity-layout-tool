@@ -17,7 +17,7 @@
  *   (`db.get`, `db.put`, ...) or a `run()` operation that fails that way runs
  *   once more on a new connection, and the outcome is reported once.
  * - A page whose data was cleared gets no connection any more, and its calls
- *   never settle: its late writes would bring the data back, and an error
+ *   never settle (unless `answersAfterClear` is set): its late writes would bring the data back, and an error
  *   would only show in a page that is going away.
  * - No transaction's `done` promise becomes an unhandled rejection. idb makes
  *   one for every transaction whether or not anyone awaits it.
@@ -49,6 +49,11 @@ export interface DbAccessorOptions {
    * `get()` opens a new connection.
    */
   readonly closeOnVersionChange?: boolean;
+  /**
+   * Keep answering on a page whose data was cleared. The owner must then stop
+   * its own late writes.
+   */
+  readonly answersAfterClear?: boolean;
 }
 
 export interface DbAccessor<TDb extends IDBPDatabase | null = IDBPDatabase> {
@@ -186,7 +191,9 @@ export function createDbAccessor(
 ): DbAccessor<IDBPDatabase | null>;
 export function createDbAccessor(options: DbAccessorOptions): DbAccessor;
 export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDatabase | null> {
-  const { name, version, upgrade, onUnavailable, closeOnVersionChange } = options;
+  const { name, version, upgrade, onUnavailable, closeOnVersionChange, answersAfterClear } =
+    options;
+  const isClosedForGood = (): boolean => !answersAfterClear && isPageLeaving();
 
   let instance: IDBPDatabase | null = null;
   let pending: Promise<IDBPDatabase | null> | null = null;
@@ -235,7 +242,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   }
 
   function getConnection(): Promise<IDBPDatabase | null> {
-    if (isPageLeaving()) return new Promise(() => undefined);
+    if (isClosedForGood()) return new Promise(() => undefined);
     if (instance) return Promise.resolve(instance);
     if (unavailable) return Promise.resolve(null);
     if (pending) return pending;
@@ -344,7 +351,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     connection: IDBPDatabase,
     operation: (db: IDBPDatabase) => Promise<T>
   ): Promise<T> {
-    if (isPageLeaving()) return new Promise(() => undefined);
+    if (isClosedForGood()) return new Promise(() => undefined);
     try {
       return await attempt(connection, operation);
     } catch (first: unknown) {

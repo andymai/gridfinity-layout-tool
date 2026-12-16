@@ -88,7 +88,9 @@ async function refreshFromServer(): Promise<{
 } | null> {
   const refresh = ++refreshes;
   try {
-    const user = await unlessSignedOut(await getMe());
+    const answer = await getMe();
+    if (refresh !== refreshes) return null;
+    const user = await unlessSignedOut(answer);
     if (refresh !== refreshes) return null;
     return user
       ? { state: { status: 'authenticated', user }, broadcastType: 'authenticated' }

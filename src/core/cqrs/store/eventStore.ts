@@ -73,7 +73,8 @@ function createEventStore(): EventStore {
       const generation = eventLogGeneration();
 
       await eventDb.run(async (db) => {
-        if (generation !== eventLogGeneration()) return;
+        // Both again: the connection can take its time, and a wiped page keeps this one.
+        if (generation !== eventLogGeneration() || isAppDataCleared()) return;
         const tx = db.transaction(EVENTS_STORE, 'readwrite');
         const store = tx.store;
 
