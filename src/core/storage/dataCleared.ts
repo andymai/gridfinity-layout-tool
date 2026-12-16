@@ -76,6 +76,34 @@ export function endDataClear(leave: boolean): void {
   signalOtherTabs(own?.chats ?? '', false);
 }
 
+/**
+ * Resolves with the function that gives the turn back, and rejects while
+ * another tab clears: its signal has ended the database calls of this page, so
+ * a clear here would never settle, and a second signal would end the calls of
+ * the first clear. Browsers offer locks on secure origins only.
+ */
+export async function takeTurnToClear(): Promise<() => void> {
+  const refuseIfLeaving = (): void => {
+    if (isPageLeaving()) throw new Error('Another tab clears the data');
+  };
+  if (!('locks' in navigator)) {
+    refuseIfLeaving();
+    return () => undefined;
+  }
+  return new Promise((resolve, reject) => {
+    navigator.locks
+      .request(DATA_CLEAR_KEY, { ifAvailable: true }, async (lock) => {
+        if (!lock) throw new Error('Another tab clears the data');
+        refuseIfLeaving();
+        await new Promise<void>((release) => {
+          setTimeout(release, LONGEST_CLEAR_MS);
+          resolve(release);
+        });
+      })
+      .catch(reject);
+  });
+}
+
 /** A restart keeps sessionStorage, so the open chat of this tab would come back. */
 export function clearChatSession(): void {
   try {

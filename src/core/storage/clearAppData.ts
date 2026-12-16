@@ -30,7 +30,7 @@ import {
   LEGACY_LABEL_SIZES_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
-import { beginDataClear, clearChatSession, endDataClear } from './dataCleared';
+import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
 import { createLogger } from '@/core/logger';
 
@@ -75,6 +75,7 @@ export async function runDataClear(
   clear: () => Promise<void>,
   { everything = false }: { readonly everything?: boolean } = {}
 ): Promise<void> {
+  const giveTurnBack = await takeTurnToClear();
   beginDataClear(everything);
   let leave = everything;
   try {
@@ -87,6 +88,7 @@ export async function runDataClear(
       log.warn('The event log was not cleared', { error: String(error) });
     });
     endDataClear(leave);
+    giveTurnBack();
   }
 }
 

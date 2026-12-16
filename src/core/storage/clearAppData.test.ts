@@ -273,15 +273,18 @@ describe('clearAllAppData', () => {
       expect(Object.keys(sessionStorage)).toEqual(['gridfinity-other']);
     });
 
-    it('marks the data as cleared from its start, and until the page reloads', async () => {
+    it('marks the data as cleared before it removes any, and until the page reloads', async () => {
       vi.resetModules();
       const fresh = await import('./clearAppData');
       const { isAppDataCleared } = await import('./dataCleared');
       expect(isAppDataCleared()).toBe(false);
 
-      const done = fresh.clearAllAppData();
-      expect(isAppDataCleared()).toBe(true);
-      await done;
+      let whileClearing = false;
+      mockClearIndexedDB.mockImplementationOnce(async () => {
+        whileClearing = isAppDataCleared();
+      });
+      await fresh.clearAllAppData();
+      expect(whileClearing).toBe(true);
       expect(isAppDataCleared()).toBe(true);
     });
 

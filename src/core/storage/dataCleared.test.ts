@@ -159,3 +159,58 @@ describe('a clear in this tab', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 });
+
+describe('a clear while another tab has its turn', () => {
+  let other: typeof DataCleared;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    let held = false;
+    const request = async (
+      _name: string,
+      _options: LockOptions,
+      run: (lock: object | null) => Promise<void>
+    ): Promise<void> => {
+      if (held) return run(null);
+      held = true;
+      await run({}).finally(() => {
+        held = false;
+      });
+    };
+    vi.stubGlobal('navigator', { locks: { request } });
+    other = tab;
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is refused, also before the signal of the other one arrives', async () => {
+    const giveBack = await other.takeTurnToClear();
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+    other.beginDataClear(false);
+    other.endDataClear(true);
+    giveBack();
+    await vi.advanceTimersByTimeAsync(0);
+    // This page shows what the other clear removed, and starts again instead.
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+  });
+
+  it('is refused by the signal alone where there are no locks', async () => {
+    vi.stubGlobal('navigator', {});
+    await expect(tab.takeTurnToClear()).resolves.toBeTypeOf('function');
+    other.beginDataClear(false);
+    await expect(tab.takeTurnToClear()).rejects.toThrow('Another tab');
+  });
+
+  it('can start once the other one gave its turn back, or kept it for too long', async () => {
+    const giveBack = await other.takeTurnToClear();
+    giveBack();
+    await vi.advanceTimersByTimeAsync(0);
+    await tab.takeTurnToClear();
+    await expect(other.takeTurnToClear()).rejects.toThrow('Another tab');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(other.takeTurnToClear()).resolves.toBeTypeOf('function');
+  });
+});

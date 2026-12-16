@@ -293,6 +293,19 @@ describe('runSignOut — when the server does not answer', () => {
     expect(pending()).toBe('u1:100');
   });
 
+  it('keeps the session and the data when another tab clears at the same time', async () => {
+    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
+      run(null);
+    vi.stubGlobal('navigator', { locks: { request } });
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('Another tab');
+    vi.unstubAllGlobals();
+    expect(pending()).toBeNull();
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+  });
+
   it('keeps every page and the session when the wipe fails', async () => {
     layouts.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
     await expect(
