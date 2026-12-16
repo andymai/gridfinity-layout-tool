@@ -93,7 +93,6 @@ export async function createDesignVersion(
 ): Promise<Result<CreateVersionResult, StorageError>> {
   try {
     const body = await storeHolderMeshes(content);
-    const db = await getDb();
     const existing = await readAll(designId);
 
     const overBy = Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1);
@@ -109,12 +108,14 @@ export async function createDesignVersion(
       origin,
     };
     if (isAppDataCleared()) return ok({ version: toSummary(version), evicted });
-    const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
-    await Promise.all([
-      ...evicted.map((victim) => tx.store.delete(victim.id)),
-      tx.store.put(version),
-      tx.done,
-    ]);
+    await runOnDb(async (db) => {
+      const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
+      await Promise.all([
+        ...evicted.map((victim) => tx.store.delete(victim.id)),
+        tx.store.put(version),
+        tx.done,
+      ]);
+    });
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {
       announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });

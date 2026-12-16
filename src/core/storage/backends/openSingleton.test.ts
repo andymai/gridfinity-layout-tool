@@ -117,21 +117,30 @@ describe('createDbAccessor', () => {
       expect(settled).not.toHaveBeenCalled();
     });
 
-    it('does not send a write elsewhere when its database opens too late', async () => {
-      const operation = vi.fn(async () => undefined);
-      const accessor = createDbAccessor({
-        name: nextDbName(),
-        version: 1,
-        upgrade: () => {
-          endDataClear(true);
-          throw new Error('no database');
-        },
-        onUnavailable: () => null,
-      });
-      void accessor.run(operation);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(operation).not.toHaveBeenCalled();
-    });
+    it.each([
+      ['without a database', { onUnavailable: () => null }],
+      ['with an error', {}],
+    ])(
+      'does not send a write elsewhere when its database opens too late, %s',
+      async (_t, options) => {
+        const settled = vi.fn();
+        const operation = vi.fn(async () => undefined);
+        const accessor = createDbAccessor({
+          name: nextDbName(),
+          version: 1,
+          upgrade: () => {
+            endDataClear(true);
+            throw new Error('no database');
+          },
+          ...options,
+        });
+        void accessor.run(operation).then(settled, settled);
+        void accessor.get().then(settled, settled);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(operation).not.toHaveBeenCalled();
+        expect(settled).not.toHaveBeenCalled();
+      }
+    );
   });
 
   it('runs the upgrade callback and caches the connection', async () => {

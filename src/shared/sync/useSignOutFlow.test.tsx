@@ -36,7 +36,11 @@ describe('useSignOutFlow', () => {
     expect(restartApp).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['kept', 'cancelled'] as const)('keeps the page when the data was %s', async (status) => {
+  it.each([
+    ['was kept', 'kept'],
+    ['was kept, and the session too', 'cancelled'],
+    ['goes in another tab, which then starts this one again', 'interrupted'],
+  ] as const)('keeps the page when the data %s', async (_title, status) => {
     vi.mocked(runSignOut).mockResolvedValue({ status });
     const { result } = renderHook(() => useSignOutFlow());
     await result.current.signOut();

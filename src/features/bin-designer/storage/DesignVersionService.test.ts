@@ -165,6 +165,27 @@ describe('DesignVersionService', () => {
       expect(names).not.toContain('too late');
     });
 
+    it('saves once more when the browser closes the connection during the save', async () => {
+      const transaction = IDBDatabase.prototype.transaction;
+      let closed = false;
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+        this: IDBDatabase,
+        stores,
+        mode,
+        ...rest
+      ) {
+        if (mode === 'readwrite' && !closed) {
+          closed = true;
+          throw new DOMException('closing', 'InvalidStateError');
+        }
+        return transaction.call(this, stores, mode, ...rest);
+      });
+      await save('kept');
+      vi.restoreAllMocks();
+      expect(closed).toBe(true);
+      expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['kept']);
+    });
+
     it('never evicts a pinned version', async () => {
       const { version: first } = await save('pin me');
       expectOk(await setDesignVersionPinned(first.id, true));

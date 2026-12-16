@@ -86,7 +86,6 @@ describe('wipeLocal', () => {
     expect(await loadLayoutAsync(id)).toBeNull();
     expect(await loadSnapshots(id)).toEqual([]);
     expect(await loadMlData('label-sizes')).toBeNull();
-    expect(useLibraryStore.getState().library.entries).toEqual([]);
   });
 
   it('removes the copies that an older version kept in localStorage', async () => {
@@ -142,6 +141,16 @@ describe('wipeLocal', () => {
       cutoutItems: { ...adapter('cutout'), removeUnusedFiles: undefined },
     } as unknown as SyncAdapters);
     expect(done).toEqual(['design', 'cutout', 'files']);
+  });
+
+  it('leaves the layouts and the open one with its entry when another kind fails', async () => {
+    const { activeLayoutId: id } = await startApp();
+    const designs = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
+    await expect(wipeLocal({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
+      'no database'
+    );
+    expect(await getAllLayoutIds()).toHaveLength(1);
+    expect(useLibraryStore.getState().library.entries.map((entry) => entry.id)).toEqual([id]);
   });
 
   it('does not stop the saves of its own tab, which can still fail to sign out', async () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk } from '@/test/testUtils';
 import { isErr } from '@/core/result';
 import { MAX_LIBRARY_FOLDER_DEPTH } from './libraryTypes';
@@ -46,6 +47,19 @@ describe('CutoutLibraryService', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error('could not delete the test database'));
     });
+  });
+
+  it('puts nothing back while a data clear runs', async () => {
+    const item = expectOk(await createItem({ name: 'Wrench', folderId: null, content }));
+    await deleteItem(item.id);
+    beginDataClear(false);
+    await createItem({ name: 'Late', folderId: null, content });
+    await createFolder('Late', null);
+    await putThumbnail(item, 'data:,late');
+    _resetAppDataCleared();
+    expect(await listItems()).toEqual([]);
+    expect(await listFolders()).toEqual([]);
+    expect(await getThumbnail(item)).toBeNull();
   });
 
   it('saves an item, announces it, and lists it by name', async () => {

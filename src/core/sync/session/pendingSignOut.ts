@@ -43,7 +43,8 @@ export function withdrawSignOut(user: SessionUser | null): void {
 }
 
 export async function endSession(user: SessionUser | null): Promise<void> {
-  noteSignOut(user);
+  // A note of another session is of a newer sign-out, in another tab.
+  if (read() === null) noteSignOut(user);
   await signOut(user ?? undefined);
   withdrawSignOut(user);
 }

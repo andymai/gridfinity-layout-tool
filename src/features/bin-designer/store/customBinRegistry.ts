@@ -19,6 +19,7 @@ import type { Result } from '@/core/result';
 import type { StorageError } from '@/core/result/errors';
 import { isOk, ok } from '@/core/result';
 import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import {
   assembledHeight,
   hasSeatedLid,
@@ -664,6 +665,9 @@ export function loadRegistry(): CustomBinRef[] {
  * @param refs - The list of `CustomBinRef` objects to store as the full registry
  */
 function saveRegistry(refs: CustomBinRef[]): Result<void, StorageError> {
+  // Only a clear empties the list, and a save that ends during it must not fill
+  // the list again.
+  if (refs.length > 0 && isAppDataCleared()) return ok(undefined);
   return saveToLocalStorage(REGISTRY_KEY, refs);
 }
 

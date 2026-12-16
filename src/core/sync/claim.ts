@@ -215,7 +215,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
           })
         );
       } catch (error: unknown) {
-        if (guard.cancelled) throw error;
+        if (error instanceof ClaimCancelled) throw error;
         log.warn('The discard failed', { error: String(error) });
         return { status: 'discard-failed' };
       }

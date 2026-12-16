@@ -9,6 +9,9 @@ import {
   getAllLayoutIds,
   clearAllData,
   closeDatabase,
+  loadLibraryIndex,
+  saveLayoutAndIndex,
+  saveLibraryIndex,
   saveMlData,
   saveSnapshot,
   getSnapshotsByLayoutId,
@@ -17,8 +20,8 @@ import {
   loadSharedWithMeEntries,
   clearSharedWithMeEntries,
 } from '@/core/storage/backends/indexedDB';
-import type { Bin, Layout, SharedWithMeEntry } from '@/core/types';
-import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import type { Bin, Layout, LayoutLibrary, SharedWithMeEntry } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 
@@ -62,6 +65,26 @@ describe('indexedDB backend', () => {
     });
     _resetAppDataCleared();
     expect(await getSnapshotsByLayoutId('a')).toEqual([]);
+  });
+
+  it('puts no layout, library or label data back while a data clear runs', async () => {
+    const layout = createTestLayout({ name: 'Late' });
+    const library: LayoutLibrary = {
+      version: '1.0',
+      activeLayoutId: layoutId('late'),
+      settings: {},
+      entries: [],
+    };
+    beginDataClear(false);
+    await saveLayout('late', layout);
+    await saveLibraryIndex(library);
+    await saveMlData('label-sizes', { screws: ['1x1'] });
+    // As if it had written, because the page is about to start again.
+    expect(await saveLayoutAndIndex('late', layout, () => library)).toBe(library);
+    _resetAppDataCleared();
+    expect(await getAllLayoutIds()).toEqual([]);
+    expect(await loadLibraryIndex()).toBeNull();
+    expect(await loadMlData('label-sizes')).toBeNull();
   });
 
   describe('isIndexedDBAvailable', () => {

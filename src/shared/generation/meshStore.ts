@@ -20,6 +20,7 @@
 import type { IDBPDatabase } from 'idb';
 import { createDbAccessor } from '@/core/storage';
 import type { DbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { createLogger } from '@/core/logger';
 import { sha256Hex } from './sha256';
 
@@ -152,7 +153,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
   try {
     const hash = await sha256Hex(bytes);
     const arrived = await db().run(async (database) => {
-      if (!database) return null;
+      if (!database || isAppDataCleared()) return null;
       const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
       const files = tx.objectStore(FILES_STORE);
       const isNew = (await files.getKey(hash)) === undefined;
@@ -303,7 +304,7 @@ export async function removeUnreferencedMeshFiles(referenced: ReadonlySet<string
 async function deleteUnusedSince(time: number, referenced: ReadonlySet<string>): Promise<string[]> {
   if (!hasIndexedDb()) return [];
   const doomed = await db().run(async (database) => {
-    if (!database) return [];
+    if (!database) throw new Error('The mesh file store did not open');
     const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
     const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
     const hashes = metas

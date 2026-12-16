@@ -8,7 +8,7 @@ const LONGEST_CLEAR_MS = 10_000;
 interface ClearSignal {
   /** New when a clear starts and again when it ends. */
   readonly id: string;
-  /** New with each clear that also removes the chats. */
+  /** The first id of the latest clear that also removed the chats. */
   readonly chats: string;
   readonly running: boolean;
 }
@@ -35,7 +35,8 @@ function readSignal(): ClearSignal | null {
  */
 function signalAtStart(): ClearSignal | null {
   const signal = readSignal();
-  return signal?.running ? null : signal;
+  if (!signal?.running) return signal;
+  return { ...signal, id: '', chats: signal.chats === signal.id ? '' : signal.chats };
 }
 
 let own = signalAtStart();
@@ -44,8 +45,7 @@ function writeSignal({ id, chats, running }: ClearSignal): void {
   localStorage.setItem(DATA_CLEAR_KEY, `${id} ${chats} ${running ? 'running' : 'done'}`);
 }
 
-function signalOtherTabs(chats: string, running: boolean): void {
-  const signal = { id: generateUUID(), chats, running };
+function signalOtherTabs(signal: ClearSignal): void {
   try {
     writeSignal(signal);
     own = signal;
@@ -81,14 +81,15 @@ export const isAppDataCleared = (): boolean => clearing || isPageLeaving();
  */
 export function beginDataClear(chats: boolean): void {
   clearing = true;
-  signalOtherTabs(chats ? generateUUID() : (readSignal()?.chats ?? ''), true);
+  const id = generateUUID();
+  signalOtherTabs({ id, chats: chats ? id : (readSignal()?.chats ?? ''), running: true });
 }
 
 /** Lets the other tabs start again. `leave` ends the database calls here too. */
 export function endDataClear(leave: boolean): void {
   clearing = leave;
   leaving = leave;
-  signalOtherTabs(readSignal()?.chats ?? '', false);
+  signalOtherTabs({ id: generateUUID(), chats: readSignal()?.chats ?? '', running: false });
 }
 
 /** The clear in the other tab also starts this one again. */

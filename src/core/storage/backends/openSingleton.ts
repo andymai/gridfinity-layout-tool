@@ -231,6 +231,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         },
       });
     } catch (error: unknown) {
+      if (isPageLeaving()) return new Promise(() => undefined);
       if (!onUnavailable) throw error;
       if (openedAt === generation) unavailable = true;
       return onUnavailable(error);

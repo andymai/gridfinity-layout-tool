@@ -86,6 +86,12 @@ it.each([
   expect(pending()).toBe('u2:100');
 });
 
+it('leaves the note of a newer sign-out that came before its request', async () => {
+  noteSignOut({ ...USER, userId: 'u2' });
+  await endSession(USER);
+  expect(pending()).toBe('u2:100');
+});
+
 it('is withdrawn when the sign-out stops before it reaches the server', () => {
   noteSignOut(USER);
   withdrawSignOut({ ...USER, userId: 'u2' });

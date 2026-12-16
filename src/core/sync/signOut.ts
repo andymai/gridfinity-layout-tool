@@ -24,7 +24,12 @@ interface SignOutContext {
   onAnonymous: () => void;
 }
 
-export type SignOutResult = { status: 'kept' } | { status: 'wiped' } | { status: 'cancelled' };
+export type SignOutResult =
+  | { status: 'kept' }
+  | { status: 'wiped' }
+  | { status: 'cancelled' }
+  /** Another tab clears the data, and then starts this one again. */
+  | { status: 'interrupted' };
 
 /**
  * Explicit sign-out triggered from the user menu. Distinct from the
@@ -45,18 +50,20 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
   const { user } = useSessionStore.getState();
-  // First, because a clear, also one from another tab, can start this page again
-  // at any wait below. That start must not find the session in use.
-  noteSignOut(user);
+  // A clear in another tab can start this page again at any wait below. After
+  // "keep", that start must not find the session in use. After "wipe", it must:
+  // the other clear can leave designs here, so the person has to wipe again.
+  if (choice === 'keep') noteSignOut(user);
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
-    if (isPageLeaving()) return { status: 'wiped' };
+    if (isPageLeaving()) return { status: 'interrupted' };
 
     if (choice === 'wipe') {
       // Stop the engine FIRST, so no push or flush runs during the wipe, and
       // let a conflict write it had under way land before it.
       await stopEngine();
       await runDataClear(async () => {
+        noteSignOut(user);
         // Clear outbox before wipeLocal: if clearOutbox throws (IDB failure),
         // wipeLocal hasn't run yet so the engine has nothing to drain. Same
         // safety order as claim.ts's discard path.
@@ -77,11 +84,11 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
     ctx.onAnonymous();
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
   } catch (error: unknown) {
-    // The other tab's clear removes the same data, and the next start ends the
-    // session, from the note.
-    if (error instanceof ClearRefusedError) return { status: 'wiped' };
+    if (error instanceof ClearRefusedError) return { status: 'interrupted' };
     withdrawSignOut(user);
-    if (choice === 'wipe') startEngine(ctx.adapters);
+    // Another account's claim starts the engine itself, after it has asked.
+    const sameUser = useSessionStore.getState().user?.userId === user?.userId;
+    if (choice === 'wipe' && sameUser) startEngine(ctx.adapters);
     throw error;
   } finally {
     pulls?.release();

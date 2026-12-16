@@ -155,15 +155,22 @@ describe('a clear in another tab', () => {
     sessionStorage.clear();
   });
 
-  it('removes the chats of a tab that loads again meanwhile', async () => {
-    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+  it.each([
+    ['removes the chats of a tab that loads again meanwhile', true, null],
+    ['leaves them when only an earlier clear removed the chats', false, '{}'],
+  ])('%s', async (_title, chats, left) => {
     const clearing = tab;
     clearing.beginDataClear(true);
+    clearing.endDataClear(true);
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    clearing.beginDataClear(chats);
     await loadTab();
     stop = tab.followClearsInOtherTabs();
     clearing.endDataClear(true);
     sendStorageEvent();
-    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
+    expect(replace).toHaveBeenCalled();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBe(left);
+    sessionStorage.clear();
   });
 
   it('does not block a page that nothing would start again', () => {

@@ -6,6 +6,7 @@
 
 import type { Result, StorageError } from '@/core/result';
 import { err, ok, storageUnavailable } from '@/core/result';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import { FOLDERS_STORE, ITEMS_STORE, getLibraryDb, runOnLibraryDb } from './cutoutLibraryDb';
@@ -49,7 +50,7 @@ export async function importFolderTree(
 
     return await runOnLibraryDb(
       async (db): Promise<Result<ImportedTree, StorageError | LibraryLimitError>> => {
-        if (!db) return err(storageUnavailable('indexedDB'));
+        if (!db || isAppDataCleared()) return err(storageUnavailable('indexedDB'));
         const tx = db.transaction([ITEMS_STORE, FOLDERS_STORE], 'readwrite');
         const itemStore = tx.objectStore(ITEMS_STORE);
         const folderStore = tx.objectStore(FOLDERS_STORE);
