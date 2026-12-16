@@ -18,15 +18,7 @@ import { isFractional, STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { binId } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
-import {
-  upsertRegistryEntry,
-  registryEdgeFields,
-  registryHeightFields,
-  registryOverhangFields,
-  registrySplitFields,
-  registrySlantFields,
-  registryKnifeRestFields,
-} from '@/features/bin-designer/store/customBinRegistry';
+import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
@@ -252,20 +244,7 @@ export function useCreateFromBin(): void {
         useDesignerStore.getState().setNeedsThumbnailUpdate(true);
 
         // Sync to custom bin registry for layout planner palette
-        upsertRegistryEntry({
-          id: design.id,
-          name: design.name,
-          width: binParams.width,
-          depth: binParams.depth,
-          height: binParams.height,
-          ...registryEdgeFields(binParams),
-          ...registryHeightFields(binParams),
-          ...registryOverhangFields(binParams),
-          ...registrySplitFields(binParams),
-          ...registrySlantFields(binParams),
-          ...registryKnifeRestFields(binParams),
-          updatedAt: design.updatedAt,
-        });
+        registerDesign(design);
 
         const linkResult = updateBin(binId(urlParams.linkBin), {
           linkedDesignId: design.id,

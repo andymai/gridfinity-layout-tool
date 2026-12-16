@@ -9,13 +9,46 @@ import { restoreEmbeddedDesigns } from '@/core/storage';
 import { designId } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import type { BinParams } from '@/features/bin-designer/types';
+import { loadRegistry, registryParamsEntry } from '@/features/bin-designer/store/customBinRegistry';
 import {
   closeDesignerDb,
   listDesigns,
   loadDesign,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import '@/shell/registrations/DesignStoreRegistration';
+
+const KNIFE_BLOCK: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 6,
+  depth: 1,
+  height: 8,
+  base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+  cutouts: [
+    {
+      id: 'k1',
+      shape: 'knifeSlot',
+      x: 20,
+      y: 16,
+      width: 215,
+      depth: 3.8,
+      cutDepth: 51,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+      knife: {
+        bladeLengthMm: 205,
+        heelHeightMm: 47,
+        spineThicknessMm: 2.3,
+        handleWidthMm: 23,
+        handleHeightMm: 23,
+        openEnd: 'end',
+      },
+    },
+  ],
+  knifeRest: { enabled: true },
+};
 
 function deleteDb(name: string): Promise<void> {
   return new Promise((resolve) => {
@@ -95,5 +128,75 @@ describe('a layout file that carries its designs', () => {
     const stored = await listDesigns();
     expect(stored.ok && stored.value.map((d) => d.name)).toEqual(['Good']);
     expect(loadRegistry().map((r) => [r.name, r.splitToFitBed])).toEqual([['Good', false]]);
+  });
+
+  // The layout deletes a paired rest whose block names none, and the print-bed
+  // check reads the overhang from the entry.
+  it('registers the same entry that the designer would, overhang and knife rest included', async () => {
+    const layout = createTestLayout({
+      bins: [
+        createTestBin({ linkedDesignId: designId('block') }),
+        createTestBin({ linkedDesignId: designId('wide') }),
+      ],
+    });
+    const json = JSON.stringify({
+      ...layout,
+      linkedDesigns: [
+        { id: 'block', name: 'Knife block', params: KNIFE_BLOCK },
+        {
+          id: 'wide',
+          name: 'Wide',
+          params: { ...DEFAULT_BIN_PARAMS, overhang: { left: 10, right: 0, front: 0, back: 5 } },
+        },
+      ],
+    });
+
+    await restoreEmbeddedDesigns(json, layout);
+
+    const entries = loadRegistry();
+    expect(entries.find((r) => r.name === 'Knife block')?.knifeRest).toBeDefined();
+    expect(entries.find((r) => r.name === 'Wide')?.overhangMm).toEqual({
+      left: 10,
+      right: 0,
+      front: 0,
+      back: 5,
+    });
+    const stored = await listDesigns();
+    if (!stored.ok) throw new Error('not listed');
+    for (const design of stored.value) {
+      expect(entries.find((r) => r.id === design.id)).toMatchObject(
+        JSON.parse(JSON.stringify(registryParamsEntry(design)))
+      );
+    }
+  });
+
+  it('registers a Workshop design it saves', async () => {
+    const layout = createTestLayout({
+      bins: [createTestBin({ linkedDesignId: designId('holder') })],
+    });
+    const json = JSON.stringify({
+      ...layout,
+      linkedDesigns: [
+        {
+          id: 'holder',
+          name: 'Holder',
+          kind: 'assembly',
+          envelope: { width: 4, depth: 2, height: 3, gridUnitMm: 42, heightUnitMm: 7 },
+          structure: {
+            kind: 'assembly',
+            schemaVersion: 1,
+            base: { floorThickness: 2 },
+            mirrorAxis: 'x',
+            parts: [],
+          },
+        },
+      ],
+    });
+
+    const { layout: restored } = await restoreEmbeddedDesigns(json, layout);
+
+    expect(loadRegistry()).toMatchObject([
+      { id: restored.bins[0].linkedDesignId, name: 'Holder', kind: 'assembly', width: 4, depth: 2 },
+    ]);
   });
 });

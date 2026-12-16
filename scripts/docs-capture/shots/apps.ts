@@ -186,9 +186,8 @@ export async function partBox(s: DocsSession): Promise<Rect> {
 
 /**
  * Off camera: saves a bin design to the library on the open page, its params
- * merged into the defaults, and returns its id. The layout finds a design
- * through the library index, so it goes in there too; without it, a linked
- * bin waits on the thumbnail pass to index the design.
+ * merged into the defaults, and returns its id. The store port also lists it in
+ * the registry, where the layout finds a linked bin's design.
  */
 export async function saveLibraryDesign(
   s: DocsSession,
@@ -203,9 +202,6 @@ export async function saveLibraryDesign(
       )) as {
         getDesignStorePort: () => {
           saveDesign(input: object): Promise<Saved>;
-          registryEdgeFields(params: unknown): Promise<object>;
-          registryPlacementFields(params: unknown): Promise<object>;
-          upsertRegistryEntry(entry: object): Promise<{ ok: boolean }>;
         } | null;
       };
       const { DEFAULT_BIN_PARAMS } = (await import(
@@ -229,17 +225,6 @@ export async function saveLibraryDesign(
         exportFileNameConfig: null,
       });
       if (!res.ok || !res.value) throw new Error(`could not save design ${n}`);
-      const indexed = await port.upsertRegistryEntry({
-        id: res.value.id,
-        name: res.value.name,
-        width: params.width,
-        depth: params.depth,
-        height: params.height,
-        ...(await port.registryEdgeFields(params)),
-        ...(await port.registryPlacementFields(params)),
-        updatedAt: res.value.updatedAt,
-      });
-      if (!indexed.ok) throw new Error(`could not index design ${n}`);
       return res.value.id;
     },
     [name, params] as const

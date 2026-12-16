@@ -112,7 +112,10 @@ updates:
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    # '/' covers .github/workflows only, not the composite action.
+    directories:
+      - '/'
+      - '/.github/actions/setup-pnpm'
     schedule:
       interval: 'weekly'
       day: 'monday'

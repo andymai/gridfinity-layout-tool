@@ -21,7 +21,7 @@ import {
   updateDesignThumbnail,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
-import { registryEdgeFields, upsertRegistryEntry } from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
@@ -42,16 +42,7 @@ async function persistFootprint(
   });
   if (!isOk(result)) return false;
   if (structure.kind !== 'importedMesh') return true;
-  upsertRegistryEntry({
-    id: result.value.id,
-    name: result.value.name,
-    width: envelope.width,
-    depth: envelope.depth,
-    height: structure.heightUnits,
-    kind: 'importedMesh',
-    ...registryEdgeFields({}),
-    updatedAt: result.value.updatedAt,
-  });
+  registerDesign(result.value);
   return true;
 }
 

@@ -16,9 +16,6 @@ const saveDesign = vi.fn();
 const port: DesignStorePort = {
   loadDesign: vi.fn(),
   saveDesign,
-  upsertRegistryEntry: vi.fn(),
-  registryEdgeFields: async () => ({}),
-  registryPlacementFields: async () => ({}),
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,
 };

@@ -14,8 +14,8 @@ import {
   registryOverhangFields,
   registrySlantFields,
   registrySplitFields,
-  refreshRegistrySlant,
-  refreshRegistrySlants,
+  refreshRegistryEntries,
+  registerDesign,
   registryParamsEntry,
   subscribeToRegistry,
   type CustomBinRef,
@@ -37,6 +37,10 @@ function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
     height: 3,
     updatedAt: '2026-01-22T00:00:00.000Z',
   };
+}
+
+function refreshOne(id: string, params: BinParams): ReturnType<typeof refreshRegistryEntries> {
+  return refreshRegistryEntries([{ id, params }]);
 }
 
 describe('customBinRegistry', () => {
@@ -190,6 +194,30 @@ describe('customBinRegistry', () => {
     });
   });
 
+  describe('registerDesign', () => {
+    const saved = {
+      id: designId('d1'),
+      name: 'Tray',
+      updatedAt: '2026-11-12T00:00:00.000Z',
+    };
+
+    it('replaces the entry, so a fact the design lost is gone', () => {
+      const overhang = { left: 10, right: 0, front: 0, back: 0, enabled: true };
+      registerDesign({ ...saved, params: { ...DEFAULT_BIN_PARAMS, overhang } });
+      expect(loadRegistry()[0]?.overhangMm?.left).toBe(10);
+
+      registerDesign({ ...saved, name: 'Renamed', params: DEFAULT_BIN_PARAMS });
+      expect(loadRegistry()).toHaveLength(1);
+      expect(loadRegistry()[0]?.name).toBe('Renamed');
+      expect(loadRegistry()[0]?.overhangMm).toBeUndefined();
+    });
+
+    it('writes nothing for a design with neither params nor a structure', () => {
+      expect(isOk(registerDesign(saved))).toBe(true);
+      expect(loadRegistry()).toEqual([]);
+    });
+  });
+
   describe('renameRegistryEntry', () => {
     it('changes the name and keeps every other field as stored', () => {
       const stored: CustomBinRef = {
@@ -277,15 +305,6 @@ describe('customBinRegistry', () => {
       expect(registryEdgeFields({ cellMask: FULL }).cellMask).toBeUndefined();
     });
 
-    it('keeps the shape through storage and a writer that omits it, and clears it on a re-save', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), ...registryEdgeFields({ cellMask: L }) });
-      upsertRegistryEntry(makeRef('d1', 'Renamed'));
-      expect(loadRegistry()[0]?.cellMask).toEqual(L);
-
-      upsertRegistryEntry({ ...makeRef('d1'), ...registryEdgeFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.cellMask).toBeUndefined();
-    });
-
     it('drops a stored shape that is not a well-formed custom shape', () => {
       for (const cellMask of [FULL, { cols: 4, rows: 4, cells: [1, 0] }, 'L']) {
         localStorage.setItem(
@@ -298,37 +317,12 @@ describe('customBinRegistry', () => {
 
     it('takes the shape from the stored design at startup', () => {
       upsertRegistryEntry(makeRef('d1'));
-      refreshRegistrySlant('d1', { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: L });
+      refreshOne('d1', { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: L });
       expect(loadRegistry()[0]?.cellMask).toEqual(L);
     });
   });
 
   describe('geometry metadata', () => {
-    // Thirteen call sites upsert this registry and most carry only a name or a
-    // thumbnail. An upsert replaces the whole entry, so before the carry-forward
-    // an autosave erased the assembled rise on the very next designer edit and
-    // every linked bin silently fell back to plain-bin height.
-    it('keeps the assembled rise when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), assembledRiseMm: 64.3, socketless: false });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      const stored = loadRegistry()[0];
-      expect(stored?.name).toBe('Renamed');
-      expect(stored?.assembledRiseMm).toBe(64.3);
-      expect(stored?.socketless).toBe(false);
-    });
-
-    // The designer header renames any kind with a bin-shaped entry that has no
-    // `kind`; dropping it would make a Workshop design read as a parametric bin.
-    it('keeps the design kind when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), kind: 'assembly' });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      const stored = loadRegistry()[0];
-      expect(stored?.name).toBe('Renamed');
-      expect(stored?.kind).toBe('assembly');
-    });
-
     it('takes a fresh kind when the writer supplies one', () => {
       upsertRegistryEntry({ ...makeRef('d1'), kind: 'toolRack' });
       upsertRegistryEntry({ ...makeRef('d1'), kind: 'assembly' });
@@ -570,26 +564,6 @@ describe('customBinRegistry', () => {
       expect(fields.overhangMm).toBeUndefined();
     });
 
-    it('keeps the overhang when an update omits it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-
-      expect(loadRegistry()[0]?.overhangMm).toEqual(OVER);
-    });
-
-    // The projector writes an explicit `undefined` for a design that lost its
-    // overhang, which has to CLEAR the field — the carry-forward tests key
-    // presence, not value, for exactly this.
-    it('clears the overhang when a re-save removed it', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
-      upsertRegistryEntry({
-        ...makeRef('d1'),
-        ...registryOverhangFields(DEFAULT_BIN_PARAMS),
-      });
-
-      expect(loadRegistry()[0]?.overhangMm).toBeUndefined();
-    });
-
     it('takes a fresh overhang when the writer supplies one', () => {
       upsertRegistryEntry({ ...makeRef('d1'), overhangMm: OVER });
       upsertRegistryEntry({ ...makeRef('d1'), overhangMm: { ...OVER, left: 10 } });
@@ -619,21 +593,6 @@ describe('customBinRegistry', () => {
       expect(registrySplitFields(OFF).splitToFitBed).toBe(false);
     });
 
-    it('writes an explicit undefined for a design that splits', () => {
-      const fields = registrySplitFields(DEFAULT_BIN_PARAMS);
-      expect('splitToFitBed' in fields).toBe(true);
-      expect(fields.splitToFitBed).toBeUndefined();
-    });
-
-    it('keeps the switch when an update omits it, and clears it on a re-save', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(OFF) });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-      expect(loadRegistry()[0]?.splitToFitBed).toBe(false);
-
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.splitToFitBed).toBeUndefined();
-    });
-
     it.each([true, 'no', 0, null])('drops a stored %j', (stored) => {
       localStorage.setItem(
         'gridfinity-custom-bins-v1',
@@ -659,9 +618,9 @@ describe('customBinRegistry', () => {
     // A sync pull refreshes a known entry from the pulled params alone.
     it('refreshes the switch from a pulled design', () => {
       upsertRegistryEntry(makeRef('d1'));
-      refreshRegistrySlant('d1', OFF);
+      refreshOne('d1', OFF);
       expect(loadRegistry()[0]?.splitToFitBed).toBe(false);
-      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
+      refreshOne('d1', DEFAULT_BIN_PARAMS);
       expect(loadRegistry()[0]?.splitToFitBed).toBeUndefined();
     });
   });
@@ -683,11 +642,8 @@ describe('customBinRegistry', () => {
       expect(fields.splitMode).toBeUndefined();
     });
 
-    it('round-trips through storage, keeps the mode when an update omits it, and clears it on a re-save', () => {
+    it('round-trips through storage, and clears the mode on a re-save', () => {
       upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(GRID) });
-      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
-      expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
       expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
 
@@ -720,10 +676,10 @@ describe('customBinRegistry', () => {
 
     it('refreshes the facts and mode from a pulled design', () => {
       upsertRegistryEntry(makeRef('d1'));
-      refreshRegistrySlant('d1', GRID);
+      refreshOne('d1', GRID);
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
       expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
-      refreshRegistrySlant('d1', {
+      refreshOne('d1', {
         ...DEFAULT_BIN_PARAMS,
         base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
       });
@@ -757,28 +713,13 @@ describe('customBinRegistry', () => {
       expect(fields).toEqual({ slant: { blocked: true } });
     });
 
-    it('writes an explicit undefined for an upright design with nothing to record', () => {
-      const fields = registrySlantFields(DEFAULT_BIN_PARAMS);
-      expect('slant' in fields).toBe(true);
-      expect(fields.slant).toBeUndefined();
-    });
-
-    it('keeps the facts when an update omits them, and clears them on a re-save', () => {
-      upsertRegistryEntry({ ...makeRef('d1'), slant: { config: SLANT } });
-      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
-      expect(loadRegistry()[0]?.slant).toEqual({ config: SLANT });
-
-      upsertRegistryEntry({ ...makeRef('d1'), ...registrySlantFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.slant).toBeUndefined();
-    });
-
     it('refreshes the slant facts of a known entry, and leaves unknown designs out', () => {
       upsertRegistryEntry({ ...makeRef('d1'), slant: { blocked: true } });
-      refreshRegistrySlant('d1', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
+      refreshOne('d1', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
       expect(loadRegistry()[0]?.slant).toEqual({ config: SLANT });
-      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
+      refreshOne('d1', DEFAULT_BIN_PARAMS);
       expect(loadRegistry()[0]?.slant).toBeUndefined();
-      refreshRegistrySlant('unknown', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
+      refreshOne('unknown', { ...DEFAULT_BIN_PARAMS, slant: SLANT });
       expect(loadRegistry()).toHaveLength(1);
     });
 
@@ -817,7 +758,7 @@ describe('customBinRegistry', () => {
         { id: 'unknown', params: leaning },
       ];
 
-      refreshRegistrySlants(designs);
+      refreshRegistryEntries(designs);
       expect(notified).toHaveBeenCalledTimes(1);
       expect(loadRegistry().map((r) => [r.id, r.slant])).toEqual([
         ['d1', { config: SLANT }],
@@ -825,7 +766,7 @@ describe('customBinRegistry', () => {
         ['d3', undefined],
       ]);
 
-      refreshRegistrySlants(designs);
+      refreshRegistryEntries(designs);
       expect(notified).toHaveBeenCalledTimes(1);
       unsubscribe();
     });
@@ -843,7 +784,7 @@ describe('customBinRegistry', () => {
         base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const },
         slant: SLANT,
       };
-      expect(isOk(refreshRegistrySlant('d1', legacy as BinParams))).toBe(true);
+      expect(isOk(refreshOne('d1', legacy as BinParams))).toBe(true);
       expect(loadRegistry()[0]).toMatchObject({
         name: 'Test Bin',
         width: 1.5,
