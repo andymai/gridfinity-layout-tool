@@ -6,6 +6,10 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/co
 import { LID_TOP_THICKNESS_MAX_MM } from '@/features/bin-designer/types';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import { slideLidPlanForParams } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { resolveLidInputs } from '@/shared/utils/lidInputs';
+import type { LidInputs } from '@/shared/utils/lidInputs';
+import { lidRails } from '@/shared/utils/lidRailPlan';
+import type { BinParams } from '@/features/bin-designer/types';
 import en from '@/i18n/locales/en';
 
 function resetStore(overrides: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
@@ -1016,5 +1020,70 @@ describe('LidSection size readout for a sliding lid', () => {
     if (!geometry) throw new Error('expected slide geometry');
     const height = (geometry.plate.thicknessMm + geometry.plate.pullReachMm).toFixed(1);
     expect(screen.getByText(new RegExp(`× ${height} mm$`))).toBeInTheDocument();
+  });
+});
+
+describe('LidSection readouts against the lid that the worker builds', () => {
+  const show = (overrides: Partial<BinParams>): LidInputs => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: 3,
+      depth: 2,
+      height: 6,
+      ...overrides,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, ...overrides.lid },
+    };
+    resetStore(params);
+    render(<LidSection />);
+    return resolveLidInputs(params);
+  };
+  const size = (w: number, d: number): RegExp => new RegExp(`^${w.toFixed(1)} × ${d.toFixed(1)} ×`);
+
+  it('grows with the overhang of the bin', () => {
+    const inputs = show({ overhang: { left: 5, right: 0, front: 0, back: 3, feet: false } });
+    expect(inputs.lidOuterW).toBeCloseTo(130.5);
+    expect(screen.getByText(size(130.5, 86.5))).toBeInTheDocument();
+  });
+
+  it.each(['right', 'back'] as const)(
+    'gives the plate of a lid that slides in from the %s',
+    (side) => {
+      const { slide } = show({
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'slide',
+          slide: { ...DEFAULT_LID_SLIDE_CONFIG, entrySide: side },
+        },
+      });
+      if (!slide) throw new Error('expected slide geometry');
+      const { lengthMm, spanMm } = slide.plate;
+      const expected = side === 'right' ? size(lengthMm, spanMm) : size(spanMm, lengthMm);
+      expect(screen.getByText(expected)).toBeInTheDocument();
+    }
+  );
+
+  it('counts the rails that a dipped grip splits', () => {
+    const lid = {
+      ...DEFAULT_BIN_PARAMS.lid,
+      enabled: true,
+      attachment: 'clickRails' as const,
+      clickRailCoverage: 100,
+      grip: {
+        ...DEFAULT_BIN_PARAMS.lid.grip,
+        mode: 'chamfer' as const,
+        sides: { front: true, back: true, left: false, right: false },
+        coverage: 30,
+        binDip: true,
+      },
+    };
+    const lengths = lidRails(show({ lid })).map((rail) => rail.length.toFixed(0));
+    expect(lengths).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Fine tuning' }));
+    const readout = screen.getByText(/^Rails: /).textContent;
+    for (const length of new Set(lengths)) {
+      const count = lengths.filter((other) => other === length).length;
+      expect(readout).toContain(`${count} × ${length} mm`);
+    }
   });
 });

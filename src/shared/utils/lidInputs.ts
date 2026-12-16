@@ -47,7 +47,7 @@ import {
 } from '@/shared/types/bin';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
-import { resolveOverhang, overhangExpansion, hasOverhang } from './overhang';
+import { lidOuterFootprint } from './lidOuterFootprint';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { LidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';
@@ -523,24 +523,10 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const cavityExtra = resolveLidCavityExtraMm(params);
   const gripActive = hasLidGrip(params);
 
-  // Overhang grows the bin's outer body + stacking lip outward (and shifts it
-  // when the two opposite sides differ). The lid wraps that expanded body, so
-  // its outer footprint must grow in lockstep — otherwise the lid is sized to
-  // the nominal footprint and won't seat over the overhang. Polygon bins
-  // suppress overhang (matching boxBuilder), so the lid does too.
-  const overhang = resolveOverhang(params.overhang);
-  const expansion = !cellMask && hasOverhang(overhang) ? overhangExpansion(overhang) : null;
-  const addW = expansion?.addW ?? 0;
-  const addD = expansion?.addD ?? 0;
-  const outerOffsetX = expansion?.offsetX ?? 0;
-  const outerOffsetY = expansion?.offsetY ?? 0;
-
-  // Lid outer footprint: `bin*42 - 2*Clearance` per side, plus the overhang
-  // expansion. The lid uses its OWN corner radius (`LID_CORNER_RADIUS = 4mm`),
-  // NOT the bin's `BOX_CORNER_RADIUS` (3.75mm) — using the bin value shifts
-  // rails, shrinks walls, and breaks lip fit.
-  const lidOuterW = params.width * gridUnitMm - 2 * fitClearance + addW;
-  const lidOuterD = params.depth * gridUnitMmY - 2 * fitClearance + addD;
+  const outer = lidOuterFootprint(params);
+  // The lid uses its OWN corner radius (`LID_CORNER_RADIUS = 4mm`), NOT the
+  // bin's `BOX_CORNER_RADIUS` (3.75mm) — using the bin value shifts rails,
+  // shrinks walls, and breaks lip fit.
   // lidCornerR and cavityInset are the same expression: both are the lid's
   // effective corner radius after clearance. `cavityInset` names the semantic
   // role (inner-face distance from outer perimeter); `lidCornerR` is used by
@@ -557,8 +543,8 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const gripDepthMm = gripActive ? resolveLidGripDepth(params).depthMm : 0;
 
   return {
-    lidOuterW,
-    lidOuterD,
+    lidOuterW: outer.widthMm,
+    lidOuterD: outer.depthMm,
     lidCornerR,
     fitClearance,
     binWallThickness: params.wallThickness,
@@ -665,9 +651,9 @@ export function resolveLidInputs(params: BinParams): LidInputs {
     cutouts: resolveLidCutoutInputs(params),
     fill,
     slide,
-    outerOffsetX,
-    overhangAddW: addW,
-    overhangAddD: addD,
-    outerOffsetY,
+    outerOffsetX: outer.offsetX,
+    overhangAddW: outer.addW,
+    overhangAddD: outer.addD,
+    outerOffsetY: outer.offsetY,
   };
 }

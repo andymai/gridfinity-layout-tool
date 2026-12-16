@@ -312,6 +312,11 @@ export function railPlacements(inputs: LidInputs): RailPlacement[] {
   return inputs.cellMask ? railPlacementsForPolygon(inputs) : railPlacementsForRectangle(inputs);
 }
 
+/** The rails that the lid gets: every wall's run, less what a grip relief takes out. */
+export function lidRails(inputs: LidInputs): RailPlacement[] {
+  return splitRailsAroundGrip(railPlacements(inputs), inputs);
+}
+
 export interface BinDipRailEffect {
   /** The dip would shorten or remove a rail, whether or not it is on yet. */
   readonly eases: boolean;
