@@ -146,7 +146,7 @@ export function validateCompartmentGrid(config: CompartmentConfig): number[] {
   return invalid;
 }
 
-// Divider Override Validation
+// Divider Overrides
 
 /** Maximum absolute offset in mm for a single divider endpoint. Generous —
  *  the worker will additionally clip the divider to the bin interior at

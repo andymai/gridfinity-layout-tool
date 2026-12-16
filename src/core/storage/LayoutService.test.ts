@@ -9,6 +9,7 @@ import {
 import type { Layout } from '@/core/types';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
+import { createTestBin } from '@/test/testUtils';
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
@@ -114,20 +115,14 @@ describe('storage', () => {
 
     it('keeps what each bin holds', () => {
       const items = [{ id: 'i1', name: 'M3 screws', qty: 40 }];
-      const json = JSON.stringify({
+      const json = exportLayoutJSON({
         ...defaultLayout,
         bins: [
-          {
-            id: 'holder',
-            x: 0,
-            y: 0,
-            width: 1,
-            depth: 1,
-            height: 3,
+          createTestBin({
             layerId: defaultLayout.layers[0].id,
             category: defaultLayout.categories[0].id,
             items,
-          },
+          }),
         ],
       });
 

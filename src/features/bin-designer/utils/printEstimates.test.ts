@@ -407,6 +407,16 @@ describe('printEstimates', () => {
       expect(removal(1.2) / 1.2).toBeCloseTo(9024, -2);
     });
 
+    it('removes less material as the struts thicken', () => {
+      const volumeWith = (webThickness?: number): number =>
+        estimatePrint({
+          ...DEFAULT_BIN_PARAMS,
+          height: 6,
+          wallPattern: { enabled: true, pattern: 'honeycomb' as const, webThickness },
+        }).volumeMm3;
+      expect(volumeWith(2.4)).toBeGreaterThan(volumeWith());
+    });
+
     it('honeycomb walls have no effect on short bins', () => {
       const params: BinParams = { ...DEFAULT_BIN_PARAMS, height: 1 };
       const standard = estimatePrint(params);
