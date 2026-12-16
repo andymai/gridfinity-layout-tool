@@ -34,6 +34,7 @@ Use exactly these headings, in this order. They match `.github/ISSUE_TEMPLATE/ag
 - **Acceptance criteria:** `- [ ]` items that are true or false. Name the test that must exist.
 - **Scenario:** the user's steps and what they see after each step.
 - **Out of scope:** the related changes that the worker must not make.
+- **Skill files:** do not ask for a change to a file under `.claude/skills/`, because the worker's sandbox denies it. When the task makes the text of a skill wrong, name that skill under Out of scope, and correct it in a separate PR after the task merges.
 - **Context:** files, skills, and related issues. List each assumption that you made instead of a question.
 - Ask Andy a question only when the answer changes the result and the code cannot settle it.
 
