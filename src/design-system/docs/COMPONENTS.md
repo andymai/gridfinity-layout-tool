@@ -511,85 +511,22 @@ const [menu, setMenu] = useState({ open: false, x: 0, y: 0 });
 
 ---
 
-## ToastContainer
-
-Container for toast notifications.
-
-### Props
-
-| Prop        | Type                                                | Default          | Description       |
-| ----------- | --------------------------------------------------- | ---------------- | ----------------- |
-| `toasts`    | `ToastData[]`                                       | **required**     | Toasts to display |
-| `onDismiss` | `(id: string) => void`                              | **required**     | Dismiss handler   |
-| `position`  | `'top-center' \| 'bottom-right' \| 'bottom-center'` | `'bottom-right'` | Screen position   |
-
-### ToastData
-
-```typescript
-interface ToastData {
-  id: string;
-  type: 'success' | 'error' | 'info';
-  message: string;
-  duration?: number; // ms, 0 = no auto-dismiss
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-}
-```
-
-### Examples
-
-```tsx
-// Setup
-const [toasts, setToasts] = useState<ToastData[]>([]);
-
-const addToast = (toast: Omit<ToastData, 'id'>) => {
-  setToasts((t) => [...t, { ...toast, id: crypto.randomUUID() }]);
-};
-
-const removeToast = (id: string) => {
-  setToasts((t) => t.filter((toast) => toast.id !== id));
-};
-
-// Render
-<ToastContainer toasts={toasts} onDismiss={removeToast} />;
-
-// Usage
-addToast({ type: 'success', message: 'Saved!' });
-
-addToast({
-  type: 'info',
-  message: 'Item deleted',
-  action: { label: 'Undo', onClick: undoDelete },
-});
-
-addToast({
-  type: 'error',
-  message: 'Failed to save',
-  duration: 0, // No auto-dismiss
-});
-```
-
----
-
 ## Spinner
 
 Loading indicator.
 
 ### Props
 
-| Prop    | Type                   | Default     | Description         |
-| ------- | ---------------------- | ----------- | ------------------- |
-| `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`      | Size variant        |
-| `label` | `string`               | `'Loading'` | Screen reader label |
+| Prop    | Type                   | Default | Description                                                 |
+| ------- | ---------------------- | ------- | ----------------------------------------------------------- |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `'md'`  | Size variant                                                |
+| `label` | `string`               | none    | Translated screen reader label; hidden from them without it |
 
 ### Examples
 
 ```tsx
-<Spinner />
-<Spinner size="lg" label="Saving changes" />
-<Button disabled><Spinner size="sm" /> Loading...</Button>
+<Spinner size="lg" label={t('common.loading')} />
+<p role="status"><Spinner size="sm" /> {t('scan.processing')}</p>
 ```
 
 ---

@@ -156,7 +156,7 @@ export function SupporterPanel({
             watches it swap under them a moment later. */}
         {!settled ? (
           <div className="flex justify-center py-8">
-            <Spinner />
+            <Spinner label={t('common.loading')} />
           </div>
         ) : isSupporter ? (
           <div className="flex flex-col gap-4">

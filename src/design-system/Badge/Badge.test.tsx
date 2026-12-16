@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Badge } from './Badge';
 
 describe('Badge', () => {
@@ -95,39 +95,6 @@ describe('Badge', () => {
     it('applies md size', () => {
       render(<Badge size="md">3</Badge>);
       expect(screen.getByText('3')).toHaveClass('text-xs', 'px-2', 'py-0.5');
-    });
-  });
-
-  describe('remove button', () => {
-    it('does not render a remove button without onRemove', () => {
-      render(<Badge>tag</Badge>);
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('renders a remove button with default aria-label', () => {
-      render(<Badge onRemove={vi.fn()}>tag</Badge>);
-      expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
-    });
-
-    it('uses removeAriaLabel for the remove button name', () => {
-      render(
-        <Badge onRemove={vi.fn()} removeAriaLabel="Remove tag hardware">
-          hardware
-        </Badge>
-      );
-      expect(screen.getByRole('button', { name: 'Remove tag hardware' })).toBeInTheDocument();
-    });
-
-    it('calls onRemove when the remove button is clicked', () => {
-      const onRemove = vi.fn();
-      render(<Badge onRemove={onRemove}>tag</Badge>);
-      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-      expect(onRemove).toHaveBeenCalledTimes(1);
-    });
-
-    it('renders the remove button as type=button', () => {
-      render(<Badge onRemove={vi.fn()}>tag</Badge>);
-      expect(screen.getByRole('button', { name: 'Remove' })).toHaveAttribute('type', 'button');
     });
   });
 

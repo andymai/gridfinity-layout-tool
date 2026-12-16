@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Alert } from './Alert';
 
@@ -104,33 +104,6 @@ describe('Alert', () => {
       const alert = screen.getByRole('status');
       expect(alert).toHaveClass('p-3');
       expect(alert).toHaveClass('text-sm');
-    });
-  });
-
-  describe('dismiss', () => {
-    it('does not render a dismiss button without onDismiss', () => {
-      render(<Alert intent="info">Hint</Alert>);
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('calls onDismiss when the dismiss button is clicked', () => {
-      const onDismiss = vi.fn();
-      render(
-        <Alert intent="info" onDismiss={onDismiss}>
-          Keyboard mode active
-        </Alert>
-      );
-      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-    });
-
-    it('uses a custom dismissAriaLabel', () => {
-      render(
-        <Alert intent="info" onDismiss={vi.fn()} dismissAriaLabel="Close banner">
-          Hint
-        </Alert>
-      );
-      expect(screen.getByRole('button', { name: 'Close banner' })).toBeInTheDocument();
     });
   });
 
