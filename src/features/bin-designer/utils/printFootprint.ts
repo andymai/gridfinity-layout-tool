@@ -1,9 +1,10 @@
 /**
- * The outline a socketless bin's shell is priced on: a rounded rectangle, or a
+ * The outline a bin's shell is priced on: a rounded rectangle, or a
  * custom shape's mask outline, mirroring how the body builder draws each.
  */
 
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { safeSectionRect, type TaperProfile } from '@/shared/generation/generatorConstants';
 import { maskToPolygon, type CellMask, type MaskLoop } from '@/shared/utils/cellMask';
 
 /** The body builder's corner-radius cap, as a fraction of the shorter side. */
@@ -22,14 +23,6 @@ export interface ShellFootprint {
   readonly section: (inset: number, radius: number) => number;
   /** The same without the holes: the outline a tray's lid wraps. */
   readonly outerSection: (inset: number, radius: number) => number;
-  /** Outer loop length at the clearance outline. */
-  readonly outerPerimeter: number;
-  /** Every loop's length at the clearance outline: the lip rings the holes too. */
-  readonly lipPerimeter: number;
-  /** Net corner turns over four, which is one fewer per hole. */
-  readonly turning: number;
-  /** The box radius as the outline actually rounds it, after any cap or clamp. */
-  readonly cornerRadius: number;
   /** Straight runs a click rail may take, each before its corner allowance. */
   readonly railEdges: ReadonlyArray<{ readonly side: RailSide; readonly length: number }>;
   /** A custom shape, which the lid builder gives no relief, magnets or overhang. */
@@ -40,6 +33,73 @@ export function roundedRectArea(w: number, d: number, r: number): number {
   return Math.max(0, w) * Math.max(0, d) - (4 - Math.PI) * r * r;
 }
 
+/**
+ * Volume (mm³) of an outline swept down a taper profile, `to` a depth below its
+ * top face. Simpson is exact here: the section is quadratic in an inset that
+ * runs straight between the profile's points.
+ */
+export function sweptVolume(
+  section: (inset: number) => number,
+  profile: TaperProfile,
+  to = Infinity
+): number {
+  let volume = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const [top, insetAtTop] = profile[i - 1];
+    const [end, insetAtEnd] = profile[i];
+    const bottom = Math.min(end, to);
+    if (bottom <= top) continue;
+    const insetAtBottom = insetAtTop + ((insetAtEnd - insetAtTop) * (bottom - top)) / (end - top);
+    const middle = section((insetAtTop + insetAtBottom) / 2);
+    volume += ((bottom - top) / 6) * (section(insetAtTop) + 4 * middle + section(insetAtBottom));
+  }
+  return volume;
+}
+
+export interface LoftSection {
+  readonly width: number;
+  readonly depth: number;
+  readonly radius: number;
+}
+
+/**
+ * Volume (mm³) of a foot profile as the worker lofts it, `to` a depth below its
+ * top face: ruled between the profile's sections, each clamped first to a size
+ * that can be built. `area` measures one section.
+ */
+export function footLoftVolume(
+  w: number,
+  d: number,
+  radius: number,
+  profile: TaperProfile,
+  area: (section: LoftSection) => number = ({ width, depth, radius: r }) =>
+    roundedRectArea(width, depth, r),
+  to = Infinity
+): number {
+  const sections = profile.map(([, inset]) =>
+    safeSectionRect(w - 2 * inset, d - 2 * inset, radius - inset)
+  );
+  let volume = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const [top] = profile[i - 1];
+    const [end] = profile[i];
+    const bottom = Math.min(end, to);
+    if (bottom <= top) continue;
+    const a = sections[i - 1];
+    const b = sections[i];
+    const at = (z: number): number => {
+      const t = (z - top) / (end - top);
+      return area({
+        width: a.width + (b.width - a.width) * t,
+        depth: a.depth + (b.depth - a.depth) * t,
+        radius: a.radius + (b.radius - a.radius) * t,
+      });
+    };
+    volume += ((bottom - top) / 6) * (at(top) + 4 * at((top + bottom) / 2) + at(bottom));
+  }
+  return volume;
+}
+
 export function rectFootprint(outerW: number, outerD: number): ShellFootprint {
   const section = (inset: number, radius: number): number => {
     const w = outerW - 2 * inset;
@@ -47,15 +107,9 @@ export function rectFootprint(outerW: number, outerD: number): ShellFootprint {
     const r = Math.max(0, Math.min(radius, SECTION_RADIUS_FRACTION * Math.min(w, d)));
     return Math.max(0, roundedRectArea(w, d, r));
   };
-  const perimeter = 2 * (outerW + outerD);
-  const box = GRIDFINITY.BOX_CORNER_RADIUS;
   return {
     section,
     outerSection: section,
-    outerPerimeter: perimeter,
-    lipPerimeter: perimeter,
-    turning: 1,
-    cornerRadius: Math.max(0, Math.min(box, SECTION_RADIUS_FRACTION * Math.min(outerW, outerD))),
     railEdges: [
       { side: 'front', length: outerW },
       { side: 'back', length: outerW },
@@ -156,14 +210,9 @@ export function maskFootprint(mask: CellMask, unitX: number, unitY: number): She
     if (side) railEdges.push({ side, length: outer.lengths[i] });
   }
 
-  const outerPerimeter = outer.perimeter - 8 * clearance;
   return {
     section,
     outerSection,
-    outerPerimeter,
-    lipPerimeter: holes.reduce((s, h) => s + h.perimeter + 8 * clearance, outerPerimeter),
-    turning: 1 - holes.length,
-    cornerRadius: offsetLoopRadius(outer, clearance, box),
     railEdges,
     polygon: true,
   };
