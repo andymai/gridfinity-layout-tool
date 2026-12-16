@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
-import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { binId, designId, gridUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createDefaultLayout } from '@/core/constants';
@@ -101,13 +101,7 @@ function makeBinDesign(params: Partial<BinParams> = {}): SavedDesign {
   return {
     id: D1,
     name: 'Test Design',
-    params: {
-      width: 2,
-      depth: 1,
-      label: { enabled: false },
-      base: {},
-      ...params,
-    } as unknown as BinParams,
+    params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 1, overhang: undefined, ...params },
     thumbnail: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -188,6 +182,7 @@ function makeAssemblyDesign(): SavedDesign {
 describe('useLinkedDesignMeshes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     clearLinkedDesignMeshCache();
     mockActiveKernel = 'occt-wasm';
     mockUseCustomBins.mockReturnValue([]);
@@ -364,6 +359,24 @@ describe('useLinkedDesignMeshes', () => {
   // the bridge's params cache is shared across callers, so one can alias in.
   // Baking plate buffers into every cross-session cache entry would inflate it
   // for geometry the layout never renders.
+  it("builds in the layout's units, and again when they change", async () => {
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(50) }) });
+
+    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(result.current.get(B1)).toBeDefined());
+    expect(generateImmediate.mock.calls[0][0]).toMatchObject({ gridUnitMm: 50, heightUnitMm: 7 });
+
+    const taller = createTestLayout({ gridUnitMm: mm(50), heightUnitMm: mm(10) });
+    act(() => useLayoutStore.setState({ layout: taller }));
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(2));
+    expect(generateImmediate.mock.calls[1][0]).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10 });
+  });
+
   it('strips label plates before persisting a generated mesh', async () => {
     const mesh = { ...makeMesh(), labelPlates: { plates: [], omittedCount: 0 } };
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);

@@ -7,7 +7,7 @@
  * (no bridge, no IndexedDB) so the orchestration hook stays a thin shell.
  */
 
-import type { Bin, DesignId, Drawer, MagnetAnchor, StoredBaseplateParams } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
@@ -39,6 +39,7 @@ import { dedupeFileNames } from './dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 
 /** A linked design id resolved against storage; `design` is null when it failed to load. */
 export interface LoadedDesign {
@@ -216,29 +217,15 @@ export interface LayoutBinExportInput {
   readonly format: ExportFileFormat;
   readonly fileNameConfig: ExportFileNameConfig;
   readonly printSettings: PrintSettings;
-  readonly drawer: Pick<Drawer, 'width' | 'depth'>;
-  readonly baseplate: StoredBaseplateParams | undefined;
+  readonly layout: PlacementLayout;
   /** Decides which bins have to ship as several pieces. */
   readonly printBed: PrintBedSize;
-  readonly magnetAnchor?: MagnetAnchor;
-  readonly lowProfileBase?: boolean;
   /** How a bin is cut when its design does not choose (`UserSettings.splitMode`). Absent = equal. */
   readonly appSplitMode?: SplitMode;
 }
 
 export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExportPlan {
-  const {
-    bins,
-    loaded,
-    format,
-    fileNameConfig,
-    printSettings,
-    drawer,
-    baseplate,
-    printBed,
-    magnetAnchor,
-    lowProfileBase,
-  } = input;
+  const { bins, loaded, format, fileNameConfig, printSettings, layout, printBed } = input;
   const unlinkedBins = bins.filter((b) => b.linkedDesignId === undefined).length;
 
   // Design-level skip tally + lookups of usable designs. Imported-mesh
@@ -305,12 +292,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       imprintStepSkipped.add(b.linkedDesignId);
       continue;
     }
-    const { params, overhang, caption, key } = placedBinExport(b, design.params, {
-      drawer,
-      baseplate,
-      magnetAnchor,
-      lowProfileBase,
-    });
+    const { params, overhang, caption, key } = placedBinExport(b, design.params, layout);
     const existing = groups.get(key);
     if (existing) {
       existing.quantity++;

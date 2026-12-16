@@ -17,7 +17,7 @@ import { FEATURE_MANIFESTS, getFeatureStatus, resolveConstraints } from '@/share
 import type { FeatureKey } from '@/shared/constraints';
 import type { BinParams, BodyTypeMemory, ClearedBodySetting } from '@/features/bin-designer/types';
 import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
+import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { isOk } from '@/core/result';
 import { bodyTypeParams, deriveBodyType } from './bodyType';
 import type { BodyType } from './bodyType';

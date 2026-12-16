@@ -229,7 +229,7 @@ export function layoutExportForFiles(
   );
   const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
   const binFiles = countLayoutBinFiles(layout, paramsOf);
-  const labelPlates = countLabelPlates(layout.bins, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
+  const labelPlates = countLabelPlates(layout, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
   const tooLarge = layoutFileTooLarge({ binFiles, labelPlates });
   if (tooLarge !== null) return err({ reason: tooLarge });
   return ok({ layout, loaded, binFiles });

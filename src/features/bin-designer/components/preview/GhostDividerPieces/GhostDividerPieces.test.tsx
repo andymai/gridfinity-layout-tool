@@ -1,3 +1,4 @@
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
@@ -7,7 +8,6 @@ import { calculateSlotPositions, dividerInterior } from '@/shared/utils/slotMath
 import { GhostDividerPieces } from './GhostDividerPieces';
 import { referencePieceGeometry } from './referencePieceOutline';
 import { resolveDividerFilletSeat } from '@/shared/utils/slottedFillet';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 
 vi.mock('./referencePieceOutline', () => ({
   referencePieceGeometry: vi.fn(() => ({

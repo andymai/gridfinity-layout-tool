@@ -14,8 +14,8 @@
  * survive a bump from 3 to 4 height units.
  */
 
-import type { BinParams } from '@/features/bin-designer/types';
-import { baseWallHeight } from './binDimensions';
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
+import type { BinParams } from '@/shared/types/bin';
 
 /**
  * Thinnest fill the generator can be asked for.

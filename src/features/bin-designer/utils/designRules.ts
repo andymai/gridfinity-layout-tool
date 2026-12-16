@@ -19,7 +19,7 @@ import {
   validateBinParams,
   validateCompartmentSizes,
 } from '@/features/bin-designer/utils/validation';
-import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
 import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';

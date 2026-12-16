@@ -1,6 +1,7 @@
-import type { Bin, DesignId, Layout } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { countBinExports } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 
 /**
  * The most bin files that one layout print file link makes. One GET makes
@@ -18,17 +19,10 @@ export function linkedDesignIds<Id extends string>(
 }
 
 export function countLayoutBinFiles(
-  layout: Pick<Layout, 'drawer' | 'baseplateParams' | 'magnetAnchor' | 'lowProfileBase'> & {
-    readonly bins: readonly Bin[];
-  },
+  layout: PlacementLayout & { readonly bins: readonly Bin[] },
   paramsOf: (id: DesignId) => BinParams | null
 ): number {
-  return countBinExports(layout.bins, paramsOf, {
-    drawer: layout.drawer,
-    baseplate: layout.baseplateParams,
-    magnetAnchor: layout.magnetAnchor,
-    lowProfileBase: layout.lowProfileBase,
-  });
+  return countBinExports(layout.bins, paramsOf, layout);
 }
 
 export function layoutFileTooLarge(work: {

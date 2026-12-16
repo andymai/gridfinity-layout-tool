@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { designId, gridUnits, heightUnits } from '@/core/types';
+import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { createTestBin } from '@/test/testUtils';
 import { countBinExports, placedBinExport } from './placedBinExport';
+import type { PlacementLayout } from './placedBinExport';
 
-const CONTEXT = { drawer: { width: gridUnits(5), depth: gridUnits(4) }, baseplate: undefined };
+const LAYOUT: PlacementLayout = {
+  drawer: { width: gridUnits(5), depth: gridUnits(4) },
+  gridUnitMm: mm(42),
+  heightUnitMm: mm(7),
+};
 const SOCKET: BinParams = {
   ...DEFAULT_BIN_PARAMS,
   width: 1,
@@ -29,12 +34,12 @@ describe('countBinExports', () => {
 
   it('counts one file for the bins of a design that print alike', () => {
     const bins = [at(0, 'a', { label: 'Screws' }), at(1, 'a', { label: 'Bolts' })];
-    expect(countBinExports(bins, paramsOf({ a: SOCKET }), CONTEXT)).toBe(1);
+    expect(countBinExports(bins, paramsOf({ a: SOCKET }), LAYOUT)).toBe(1);
   });
 
   it('counts a file for each caption that reaches the mesh', () => {
     const bins = [at(0, 'a', { label: 'Screws' }), at(1, 'a', { label: 'Bolts' })];
-    expect(countBinExports(bins, paramsOf({ a: TEXT }), CONTEXT)).toBe(2);
+    expect(countBinExports(bins, paramsOf({ a: TEXT }), LAYOUT)).toBe(2);
   });
 
   it('leaves out unlinked bins, missing designs and the rest half of a pair', () => {
@@ -44,7 +49,7 @@ describe('countBinExports', () => {
       at(2, 'a'),
       at(3, 'a', { pairRole: 'rest', label: 'Other' }),
     ];
-    expect(countBinExports(bins, paramsOf({ a: TEXT }), CONTEXT)).toBe(1);
+    expect(countBinExports(bins, paramsOf({ a: TEXT }), LAYOUT)).toBe(1);
   });
 });
 
@@ -66,7 +71,7 @@ describe('placedBinExport with a draft margin taper', () => {
     });
 
   it('leans the wall the bin abuts over the wall the design builds', () => {
-    const { params } = placedBinExport(leaning(), FLAT, CONTEXT);
+    const { params } = placedBinExport(leaning(), FLAT, LAYOUT);
     expect(params.overhang?.taper).toMatchObject({
       profile: 'draft',
       left: 3.67,
@@ -77,7 +82,7 @@ describe('placedBinExport with a draft margin taper', () => {
   });
 
   it('leans the design side that faces the drawer wall on a half-turned bin', () => {
-    const { params } = placedBinExport(leaning({ halfTurned: true }), FLAT, CONTEXT);
+    const { params } = placedBinExport(leaning({ halfTurned: true }), FLAT, LAYOUT);
     expect(params.overhang?.taper).toMatchObject({
       left: 0,
       right: 3.67,

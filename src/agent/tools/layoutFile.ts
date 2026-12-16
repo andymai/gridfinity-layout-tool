@@ -61,7 +61,7 @@ async function layoutFileLink(
   const count = countLayoutBinFiles(layout, paramsOf);
   const tooLarge = layoutFileTooLarge({
     binFiles: count,
-    labelPlates: countLabelPlates(layout.bins, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm),
+    labelPlates: countLabelPlates(layout, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm),
   });
   if (tooLarge !== null) {
     return {

@@ -15,7 +15,7 @@
  */
 
 import type { LabelSheetMode } from '@/core/store';
-import type { Bin } from '@/core/types';
+import type { Layout } from '@/core/types';
 import type { FeatureColorConfig, TextStyleDefaults } from '@/shared/types/bin';
 // Deep import (not the barrel): this code only runs inside the lazy
 // layout-export chunk (same rationale as planLayoutBinExport's deep imports).
@@ -23,6 +23,8 @@ import { placedLabelPlates } from '@/features/bin-designer/utils/placedLabelPlat
 import { labelPlateColorKey } from '@/features/bin-designer/utils/labelPlateColors';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { withLayoutUnits } from '@/shared/generation/layoutUnits';
+import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 /** A plate to pack: the plates of one design share a text size group. */
@@ -171,13 +173,12 @@ interface PendingGroup {
 }
 
 export function planLabelPlateExport(
-  bins: Bin[],
+  layout: LayoutUnits & Pick<Layout, 'bins' | 'printBedSize' | 'printBedDepth'>,
   loaded: readonly LoadedDesign[],
-  bedWidthMm: number,
-  bedDepthMm: number,
   nozzleSizeMm: number,
   options: LabelPlatePlanOptions
 ): LabelPlateExportPlan {
+  const { bins, printBedSize: bedWidthMm, printBedDepth: bedDepthMm = bedWidthMm } = layout;
   const designById = new Map(
     loaded.filter((l) => l.design?.params).map((l) => [l.id, l.design] as const)
   );
@@ -192,7 +193,7 @@ export function planLabelPlateExport(
     if (linkedBins.length === 0) continue;
 
     const expanded = placedLabelPlates(
-      params,
+      withLayoutUnits(params, layout),
       design.name,
       linkedBins.map((b) => b.label),
       nozzleSizeMm

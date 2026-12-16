@@ -10,6 +10,7 @@
  * This avoids expensive mesh-based volume integration.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   isNestingBase,
@@ -28,7 +29,6 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { baseWallHeight } from './binDimensions';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {

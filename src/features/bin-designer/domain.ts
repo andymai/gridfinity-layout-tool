@@ -32,6 +32,8 @@ import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
+import { withLayoutUnits } from '@/shared/generation/layoutUnits';
+import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import { placedLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
@@ -435,31 +437,35 @@ export interface LinkedDesignRefusal {
 }
 
 /**
- * The design behind each id, from a layout file's `linkedDesigns`, read as
- * `designForFiles` reads a design file.
- */
-/**
  * How many label plates the layout export makes for the bins, before its bed-fit check
  * drops a plate that no sheet holds.
  */
 export function countLabelPlates<Id extends string>(
-  bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[],
+  layout: LayoutUnits & {
+    readonly bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[];
+  },
   paramsOf: (id: Id) => BinParams | null,
   nozzleSizeMm: number
 ): number {
   const labels = new Map<Id, string[]>();
-  for (const { linkedDesignId, label } of bins) {
+  for (const { linkedDesignId, label } of layout.bins) {
     if (linkedDesignId !== undefined)
       labels.set(linkedDesignId, [...(labels.get(linkedDesignId) ?? []), label]);
   }
   let count = 0;
   for (const [id, binLabels] of labels) {
     const params = paramsOf(id);
-    if (params !== null) count += placedLabelPlates(params, '', binLabels, nozzleSizeMm).length;
+    if (params === null) continue;
+    const placed = withLayoutUnits(params, layout);
+    count += placedLabelPlates(placed, '', binLabels, nozzleSizeMm).length;
   }
   return count;
 }
 
+/**
+ * The design behind each id, from a layout file's `linkedDesigns`, read as
+ * `designForFiles` reads a design file.
+ */
 export function linkedDesignsForFiles<Id extends string>(
   linkedDesigns: unknown,
   ids: readonly Id[]

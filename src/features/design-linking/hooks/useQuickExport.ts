@@ -6,16 +6,15 @@
  */
 
 import { useCallback, useState } from 'react';
-import type { DesignId } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import { bridgeManager } from '@/shared/generation/bridge';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
-import { withPlacedTabCaption } from '@/shared/utils/placedCaption';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { useLayoutStore } from '@/core/store/layout';
 import { generateFileName, loadDesign } from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
@@ -26,8 +25,8 @@ import { useTranslation } from '@/i18n';
 interface UseQuickExportReturn {
   /** Whether an export is currently in progress */
   readonly isExporting: boolean;
-  /** Export a design to STL as the bin labeled `binLabel` prints it, and trigger download */
-  readonly exportToSTL: (id: DesignId, designName: string, binLabel: string) => Promise<void>;
+  /** Export a design to STL as `bin` prints it, and trigger download */
+  readonly exportToSTL: (id: DesignId, designName: string, bin: Bin) => Promise<void>;
 }
 
 /**
@@ -40,13 +39,13 @@ export function useQuickExport(): UseQuickExportReturn {
   const [isExporting, setIsExporting] = useState(false);
 
   const exportToSTL = useCallback(
-    async (id: DesignId, designName: string, binLabel: string) => {
+    async (id: DesignId, designName: string, bin: Bin) => {
       primeExportFolder();
       if (isExporting) return;
 
       setIsExporting(true);
       // Read before any await: the export must match the settings it began under.
-      const { lowProfileBase, printBedSize, printBedDepth } = useLayoutStore.getState().layout;
+      const { layout } = useLayoutStore.getState();
       const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
       try {
@@ -71,14 +70,18 @@ export function useQuickExport(): UseQuickExportReturn {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
           if (design.params) {
-            // Exported from the layout, so the layout's foot profile and the
-            // bin's own label apply. Combined, so the lid, dividers and
-            // detachable feet ship with the body as they do from the designer.
+            // Combined, so the lid, dividers and detachable feet ship with the
+            // body as they do from the designer.
             const params = withSocketNozzle(
-              withPlacedTabCaption(withLowProfileBase(design.params, lowProfileBase), binLabel),
+              placedBinExport(bin, design.params, layout).params,
               nozzleSizeMm
             );
-            const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, printBedSize, printBedDepth);
+            const bedFit = wholeBinPartsBedFit(
+              params,
+              nozzleSizeMm,
+              layout.printBedSize,
+              layout.printBedDepth
+            );
             pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
             fileName = generateFileName(
               design.params,

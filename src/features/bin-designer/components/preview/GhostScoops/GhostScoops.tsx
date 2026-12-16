@@ -8,12 +8,9 @@
  * Position math mirrors binGenerator.ts buildScoopRamps.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
-import {
-  baseFloorZ,
-  baseWallHeight,
-  cutoutInterior,
-} from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import * as THREE from 'three';
 import { useGhostMeshMaterial } from '../useGhostMeshMaterial';
 import { useShallow } from 'zustand/react/shallow';

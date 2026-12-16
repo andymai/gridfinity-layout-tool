@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { unzipSync } from 'fflate';
-import { designId } from '@/core/types';
+import { designId, mm } from '@/core/types';
+import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
-import { useSettingsStore } from '@/core/store';
-import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { bridgeManager, type CombinedExportResult } from '@/shared/generation/bridge';
 import { triggerDownload } from '@/shared/generation/exportUtils';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 import type * as ExportUtils from '@/shared/generation/exportUtils';
 import { useQuickExport } from './useQuickExport';
 
@@ -61,19 +63,23 @@ describe('useQuickExport', () => {
     >);
   });
 
-  async function runExport(label = 'Box'): Promise<void> {
+  async function runExport(bin: Partial<Bin> = {}): Promise<void> {
     const { result } = renderHook(() => useQuickExport());
-    await act(() => result.current.exportToSTL(D1, 'Box', label));
+    await act(() =>
+      result.current.exportToSTL(D1, 'Box', createTestBin({ linkedDesignId: D1, ...bin }))
+    );
   }
 
-  async function exportedParams(label: string): Promise<BinParams> {
-    await runExport(label);
+  async function exportedParams(bin: Partial<Bin> = {}): Promise<BinParams> {
+    await runExport(bin);
     return exportCombined.mock.calls[0][0];
   }
 
   it('prints the bin label in a blank single caption', async () => {
     vi.mocked(loadDesign).mockResolvedValue(ok(design()));
-    expect((await exportedParams('Screws')).compartments.compartmentTexts).toEqual(['Screws']);
+    expect((await exportedParams({ label: 'Screws' })).compartments.compartmentTexts).toEqual([
+      'Screws',
+    ]);
   });
 
   it('keeps the design caption when it has its own', async () => {
@@ -84,7 +90,9 @@ describe('useQuickExport', () => {
         })
       )
     );
-    expect((await exportedParams('Screws')).compartments.compartmentTexts).toEqual(['HARDWARE']);
+    expect((await exportedParams({ label: 'Screws' })).compartments.compartmentTexts).toEqual([
+      'HARDWARE',
+    ]);
   });
 
   it('downloads a lone body as a plain STL', async () => {
@@ -120,6 +128,23 @@ describe('useQuickExport', () => {
     vi.mocked(loadDesign).mockResolvedValue(
       ok(design({ label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket' } }))
     );
-    expect((await exportedParams('Box')).nozzleSizeMm).toBe(0.6);
+    expect((await exportedParams()).nozzleSizeMm).toBe(0.6);
+  });
+
+  it('gives the bin the file that the layout export gives it', async () => {
+    const layout = createTestLayout({ gridUnitMm: mm(50), heightUnitMm: mm(10) });
+    useLayoutStore.setState({ layout });
+    const saved = design();
+    vi.mocked(loadDesign).mockResolvedValue(ok(saved));
+    const bin: Partial<Bin> = {
+      linkedDesignId: D1,
+      overhang: { left: 4, right: 0, front: 0, back: 0, feet: false },
+    };
+
+    const params = await exportedParams(bin);
+
+    expect(params).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10, overhang: { left: 4 } });
+    if (!saved.params) throw new Error('expected a parametric design');
+    expect(params).toEqual(placedBinExport(createTestBin(bin), saved.params, layout).params);
   });
 });

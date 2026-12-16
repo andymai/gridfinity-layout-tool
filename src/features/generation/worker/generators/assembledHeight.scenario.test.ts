@@ -27,7 +27,7 @@ import {
   resolveLidCavityExtraMm,
 } from '@/features/bin-designer/types/lid';
 import type { BinParams, LidConfig } from '@/features/bin-designer/types';
-import { withSyncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 
 beforeAll(async () => {
   await initBrepjs();

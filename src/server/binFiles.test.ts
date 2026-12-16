@@ -320,7 +320,11 @@ describe('layoutExportForFiles', () => {
 
   it('refuses a layout whose label plates pass the limit, with one bin file for all', () => {
     // Socket plates repeat for each placed bin, stashed ones too, but the bins share a file.
-    const perBin = countLabelPlates([{ linkedDesignId: 'd1', label: '' }], () => SOCKET_BIN, 0.4);
+    const perBin = countLabelPlates(
+      createTestLayout({ bins: [createTestBin({ linkedDesignId: designId('d1') })] }),
+      () => SOCKET_BIN,
+      0.4
+    );
     expect(perBin).toBeGreaterThan(1);
     const count = Math.floor(LAYOUT_FILE_LABEL_PLATES_MAX / perBin) + 1;
     const stashed = Array.from({ length: count }, () =>

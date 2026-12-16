@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { designId, gridUnits } from '@/core/types';
-import type { Bin } from '@/core/types';
-import { createTestBin } from '@/test/testUtils';
+import { designId, gridUnits, mm } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { SavedDesign, BinParams } from '@/features/bin-designer';
 import { LABEL_PLATE_HEIGHT_MM, labelPlateWidthMm } from '@/shared/constants/labelPlates';
@@ -11,6 +11,8 @@ import { STAGING_ID } from '@/core/constants';
 import type { LoadedDesign } from './planLayoutBinExport';
 
 const BED = 256;
+const layoutOf = (bins: Bin[], bedMm = BED): Layout =>
+  createTestLayout({ bins, printBedSize: mm(bedMm) });
 const MIXED = { sheets: 'mixed', withColors: true } as const;
 
 function socketDesign(id: string, name: string, params: Partial<BinParams> = {}): SavedDesign {
@@ -52,7 +54,7 @@ describe('planLabelPlateExport', () => {
         }),
       },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')]), loaded, 0.4, MIXED);
     expect(plan.groups).toHaveLength(0);
     expect(plan.totalPlates).toBe(0);
   });
@@ -73,7 +75,7 @@ describe('planLabelPlateExport', () => {
         }),
       },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')]), loaded, 0.4, MIXED);
     expect(plan.groups[0].designs[0].manifestPlates).toHaveLength(2);
     const icons = plan.groups[0].designs[0].manifestPlates.map((p) => p.icon).sort();
     expect(icons).toEqual(['bolt', 'nut']);
@@ -93,7 +95,7 @@ describe('planLabelPlateExport', () => {
     const loaded: LoadedDesign[] = [
       { id: designId('d1'), design: socketDesign('d1', 'Colored', coloredParams) },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')]), loaded, 0.4, MIXED);
     expect(plan.groups).toHaveLength(1);
     expect(plan.groups[0].featureColors?.enabled).toBe(true);
     expect(plan.groups[0].featureColors?.labelTab).toBe('#112233');
@@ -106,7 +108,7 @@ describe('planLabelPlateExport', () => {
       { ...linkedBin('d1'), id: createTestBin({ x: gridUnits(3) }).id, x: gridUnits(3) },
     ];
 
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(4);
     expect(plan.groups).toHaveLength(1);
     expect(plan.groups[0].designs[0].manifestPlates).toEqual(
@@ -135,7 +137,7 @@ describe('planLabelPlateExport', () => {
         }),
       },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')]), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(4);
     expect(plan.groups[0].designs[0].manifestPlates).toEqual(
       expect.arrayContaining([
@@ -162,7 +164,7 @@ describe('planLabelPlateExport', () => {
         }),
       },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')]), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(2);
   });
 
@@ -190,7 +192,7 @@ describe('planLabelPlateExport', () => {
       },
     ];
 
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(2);
     expect(plan.groups[0].designs[0].manifestPlates).toEqual(
       expect.arrayContaining([
@@ -213,7 +215,7 @@ describe('planLabelPlateExport', () => {
       { ...linkedBin('d1', { label: ' ' }), x: gridUnits(4) },
     ];
 
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(3);
     expect(
       plan.groups[0].designs[0].manifestPlates.map((p) => [p.text, p.quantity]).sort()
@@ -238,7 +240,7 @@ describe('planLabelPlateExport', () => {
       { ...linkedBin('d1', { label: 'Bolts' }), x: gridUnits(2) },
     ];
 
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     expect(plan.groups[0].designs[0].manifestPlates).toEqual([
       expect.objectContaining({ text: 'M3', quantity: 2 }),
     ]);
@@ -252,7 +254,7 @@ describe('planLabelPlateExport', () => {
       x: gridUnits(i),
     }));
 
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     const sheets = plan.groups[0].sheets;
     expect(sheets.length).toBeGreaterThan(0);
     const placed = sheets.flat();
@@ -273,7 +275,7 @@ describe('planLabelPlateExport', () => {
     }));
 
     // Tiny 60mm bed: one 1U plate per row, few rows per sheet.
-    const plan = planLabelPlateExport(bins, loaded, 60, 60, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins, 60), loaded, 0.4, MIXED);
     expect(plan.groups[0].sheets.length).toBeGreaterThan(1);
     const placed = plan.groups[0].sheets.flat();
     expect(placed).toHaveLength(20);
@@ -296,11 +298,22 @@ describe('planLabelPlateExport', () => {
         }),
       },
     ];
-    const plan = planLabelPlateExport([linkedBin('d1')], loaded, 60, 60, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf([linkedBin('d1')], 60), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBe(0);
     expect(plan.groups).toHaveLength(1);
     expect(plan.groups[0].sheets).toHaveLength(0);
     expect(plan.groups[0].designs[0].oversizedCount).toBe(1);
+  });
+
+  it("sizes the plates for sockets at the layout's grid pitch", () => {
+    const loaded: LoadedDesign[] = [{ id: designId('d1'), design: socketDesign('d1', 'Wide') }];
+    const layout = layoutOf([linkedBin('d1')]);
+    const widths = (gridUnitMm: number): number[] =>
+      planLabelPlateExport({ ...layout, gridUnitMm: mm(gridUnitMm) }, loaded, 0.4, MIXED)
+        .groups.flatMap((group) => group.sheets.flat())
+        .map((plate) => plate.widthU);
+    expect(widths(42)).toEqual([1, 1]);
+    expect(widths(90)).toEqual([2, 2]);
   });
 
   it('plans as many plates as countLabelPlates counts', () => {
@@ -324,9 +337,11 @@ describe('planLabelPlateExport', () => {
     const params = new Map(
       loaded.flatMap((l) => (l.design ? [[l.id, l.design.params] as const] : []))
     );
-    const plan = planLabelPlateExport(bins, loaded, BED, BED, 0.4, MIXED);
+    const plan = planLabelPlateExport(layoutOf(bins), loaded, 0.4, MIXED);
     expect(plan.totalPlates).toBeGreaterThan(2);
-    expect(countLabelPlates(bins, (id) => params.get(id) ?? null, 0.4)).toBe(plan.totalPlates);
+    expect(countLabelPlates(layoutOf(bins), (id) => params.get(id) ?? null, 0.4)).toBe(
+      plan.totalPlates
+    );
   });
 });
 
@@ -336,11 +351,11 @@ describe('planLabelPlateExport sheet sharing', () => {
 
   function plan(
     designs: readonly SavedDesign[],
-    options: Parameters<typeof planLabelPlateExport>[5] = MIXED
+    options: Parameters<typeof planLabelPlateExport>[3] = MIXED
   ) {
     const loaded: LoadedDesign[] = designs.map((d) => ({ id: d.id, design: d }));
     const bins = designs.map((d) => linkedBin(d.id));
-    return planLabelPlateExport(bins, loaded, BED, BED, 0.4, options);
+    return planLabelPlateExport(layoutOf(bins), loaded, 0.4, options);
   }
 
   it('puts designs with one text style on shared sheets, each with its own text size', () => {
@@ -357,7 +372,7 @@ describe('planLabelPlateExport sheet sharing', () => {
     const designs = [socketDesign('d1', 'Screws'), socketDesign('d2', 'Bits')];
     const loaded: LoadedDesign[] = designs.map((d) => ({ id: d.id, design: d }));
     const bins = designs.flatMap((d) => [linkedBin(d.id), linkedBin(d.id)]);
-    const { groups } = planLabelPlateExport(bins, loaded, 60, 60, 0.4, MIXED);
+    const { groups } = planLabelPlateExport(layoutOf(bins, 60), loaded, 0.4, MIXED);
 
     expect(groups[0].sheets.length).toBeGreaterThan(1);
     expect(groups[0].textSizeCaptions).toEqual({

@@ -135,14 +135,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     fileNameConfig: innerConfig,
     printSettings,
     appSplitMode: request.splitMode,
-    drawer: layout.drawer,
-    baseplate: layout.baseplateParams,
+    layout,
     printBed: {
       widthMm: layout.printBedSize,
       depthMm: layout.printBedDepth ?? layout.printBedSize,
     },
-    magnetAnchor: layout.magnetAnchor,
-    lowProfileBase: layout.lowProfileBase,
   });
 
   // Phase 1 — bins. The bridge emits STL/STEP only; 3MF + companion parts
@@ -299,14 +296,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // Phase 1.7 — swappable label plates for socket-mode designs:
   // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
-  const platePlan = planLabelPlateExport(
-    bins,
-    [...loaded],
-    layout.printBedSize,
-    layout.printBedDepth ?? layout.printBedSize,
-    printSettings.nozzleSizeMm,
-    { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
-  );
+  const platePlan = planLabelPlateExport(layout, loaded, printSettings.nozzleSizeMm, {
+    sheets: request.labelSheets ?? 'mixed',
+    withColors: projectMode,
+  });
   const labelFiles: ZipBinaryFile[] = [];
   const manifestLabels: ManifestLabelGroup[] = [];
   if (platePlan.groups.length > 0) {

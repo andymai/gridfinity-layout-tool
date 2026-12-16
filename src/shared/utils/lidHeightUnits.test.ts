@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import type { BinParams } from '@/features/bin-designer/types';
-import {
-  LID_TOP_THICKNESS_STEP_MM,
-  type LidAttachment,
-  type LidConfig,
-} from '@/features/bin-designer/types/lid';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { LID_TOP_THICKNESS_STEP_MM, type LidAttachment, type LidConfig } from '@/shared/types/bin';
 import { assembledHeight, lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import {
   extraHeightForLidUnits,
@@ -13,7 +9,7 @@ import {
   lidUnitsCovering,
   syncedLidHeight,
   withSyncedLidHeight,
-} from './lidHeightUnits';
+} from '@/shared/utils/lidHeightUnits';
 
 function params(lid: Partial<LidConfig>, overrides: Partial<BinParams> = {}): BinParams {
   return {
