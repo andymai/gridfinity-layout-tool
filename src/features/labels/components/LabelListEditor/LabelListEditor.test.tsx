@@ -11,8 +11,8 @@ import { LabelListEditor } from './LabelListEditor';
 let measurer: TypeMeasurer;
 const initial = useLabelListStore.getState();
 
-beforeAll(async () => {
-  measurer = await loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer([LABEL_NAME_FONT, LABEL_DETAIL_FONT]);
 });
 
 beforeEach(() => {

@@ -226,7 +226,7 @@ line splitting and wrapping, tracking, size resolution, the cap-height datum, op
 centering, flush-to-margin. The worker's `textBuilder` turns it into solids,
 `wallTextPlan` chooses which clear region of a wall hosts it, the panel's specimen draws
 it, and the designer's ghost overlay draws it in 3D. Font access arrives through an
-injected `TypeMeasurer` (opentype via `brepjs/text`), which is what lets the main thread
+injected `TypeMeasurer` (opentype), which is what lets the main thread
 run the same solver the kernel does.
 
 An inside-face caption (`surfaceText.wallFaces`) takes its regions from
