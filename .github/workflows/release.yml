@@ -75,7 +75,7 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       # Third-party action — pinned to commit SHA (Dependabot will keep it current).
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5
         id: release
         with:
           config-file: release-please-config.json

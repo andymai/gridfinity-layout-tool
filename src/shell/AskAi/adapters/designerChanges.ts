@@ -40,8 +40,7 @@ import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
 import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
 import { factsOf, placementPlan, sizeOf } from './designPlacement';
 import type { Size } from './designPlacement';
-import { getEnglishTranslation } from '@/i18n';
-import type { TFunction } from '@/i18n';
+import { getEnglishText } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
@@ -58,15 +57,10 @@ function sharedLive(): boolean {
     .isCollaborative;
 }
 
-// The designer's checks word their errors for the reader; the model reads them in English.
-const english: TFunction = (key, vars) =>
-  (getEnglishTranslation(key) ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(vars?.[name] ?? '')
-  );
-
 export const DESIGN_RULES = designRules({
   defaults: () => defaultsForNewDesign() as unknown as Settings,
-  t: english,
+  // The designer's checks word their errors for the reader; the model reads them in English.
+  t: getEnglishText,
 });
 
 const refusal = (path: string | null, reason: string): ProposeDesignChangesData => ({

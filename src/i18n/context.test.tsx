@@ -12,6 +12,7 @@ import {
   useCurrentLocale,
   useFormatting,
   getStaticTranslation,
+  getEnglishText,
   _setLoadedEn,
   _resetActiveTranslations,
 } from '@/i18n/context';
@@ -72,6 +73,35 @@ describe('getStaticTranslation under a loaded locale', () => {
 
     await waitFor(() => expect(result.current('common.save')).not.toBe('Save'));
     expect(getStaticTranslation('common.save')).toBe(result.current('common.save'));
+  });
+});
+
+describe('getEnglishText', () => {
+  afterEach(() => {
+    _resetActiveTranslations();
+    _setLoadedEn(en);
+  });
+
+  it('picks the plural form and fills the variables', () => {
+    expect(getEnglishText('toast.binsDeleted', { count: 1 })).toBe('Deleted 1 bin');
+    expect(getEnglishText('toast.binsDeleted', { count: 5 })).toBe('Deleted 5 bins');
+    expect(getEnglishText('date.daysAgo', { days: 3 })).toBe('3d ago');
+    expect(getEnglishText('toast.binsDeleted')).toBe('Deleted {count} bins');
+  });
+
+  it('stays in English under a loaded locale', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider initialLocale="de">{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useTranslation(), { wrapper });
+
+    await waitFor(() => expect(result.current('common.save')).not.toBe('Save'));
+    expect(getEnglishText('common.save')).toBe('Save');
+  });
+
+  it('gives the key before English loads', () => {
+    _setLoadedEn(null);
+    expect(getEnglishText('common.save')).toBe('common.save');
   });
 });
 

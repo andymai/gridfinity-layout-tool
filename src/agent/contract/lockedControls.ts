@@ -1,0 +1,48 @@
+/**
+ * The bin designer controls that its panel can lock, each named by the setting
+ * that it writes. Apart from the read's schema, so the designer loads it without zod.
+ */
+export const LOCKED_CONTROLS = [
+  'base.magnet',
+  'base.magnetChamfer',
+  'base.screw',
+  'base.feet',
+  'base.halfSockets',
+  'base.footLatticeX',
+  'base.footLatticeY',
+  'base.lightweight',
+  'floorPattern.enabled',
+  'base.stackingLip',
+  'base.rimFillet',
+  'base.lipNotches',
+  'interior.standard',
+  'interior.bento',
+  'interior.slotted',
+  'interior.solid',
+  'cutouts',
+  'label.enabled',
+  'label.mode.socket',
+  'wallPattern.enabled',
+  'wallPattern.dividers',
+  'wallLabelSlots.enabled',
+  'surfaceText.walls',
+  'surfaceText.lidText',
+  'surfaceText.floorText',
+  'scoop.enabled',
+  'handles.enabled',
+  'walls.enabled',
+  'interiorFilletMm',
+  'knifeRest.enabled',
+  'pullTab.enabled',
+  'cellMask',
+  'slide.enabled',
+  'overhang.enabled',
+  'overhang.feet',
+  'slant',
+  'lid.enabled',
+  'lid.cutouts',
+  'lid.relieveInterior',
+  'splitConnectors.enabled',
+] as const;
+
+export type LockedControl = (typeof LOCKED_CONTROLS)[number];

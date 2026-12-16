@@ -54,7 +54,7 @@ describe('controlLocks', () => {
     expect(locks['interior.solid']).toBeUndefined();
     expect(locks['label.enabled']).toBe('binDesigner.shape.custom.unavailable');
     expect(locks['scoop.enabled']).toBe('binDesigner.shape.custom.unavailable');
-    expect(locks.overhang).toBe('binDesigner.shape.custom.unavailable');
+    expect(locks['overhang.enabled']).toBe('binDesigner.shape.custom.unavailable');
     expect(locks['surfaceText.walls']).toBe('binDesigner.walls.text.disabledPolygon');
     // The lid text section mounts only with a lid.
     expect(locks['surfaceText.lidText']).toBeUndefined();
@@ -163,7 +163,7 @@ describe('controlLocks', () => {
     const off = bin({ base: feet, overhang: { ...sides, left: 5, enabled: false } });
     expect(locked(off)['overhang.feet']).toBeUndefined();
     const shaped = locked(bin({ ...L_SHAPE, base: feet, overhang: { ...sides, enabled: true } }));
-    expect(shaped.overhang).toBe('binDesigner.shape.custom.unavailable');
+    expect(shaped['overhang.enabled']).toBe('binDesigner.shape.custom.unavailable');
     expect(shaped['overhang.feet']).toBeUndefined();
   });
 
