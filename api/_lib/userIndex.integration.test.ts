@@ -108,6 +108,29 @@ describe.skipIf(!REDIS_TEST_URL)('user index scripts (real Redis)', () => {
     expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(LIVE);
   });
 
+  // The manifest answers 304 up to and including the time that a client has.
+  it('raises the time of the index with each write, also one that lands late', async () => {
+    let polled = 0;
+    const read = redis.hgetall.bind(redis);
+    const spy = vi.spyOn(redis, 'hgetall').mockImplementationOnce(async (key) => {
+      const found = await read(key);
+      await upsertEntry(redis, 'u1', 'layouts', 'faster', NEXT);
+      polled = await getIndexUpdatedAt(redis, 'u1');
+      return found;
+    });
+    await upsertEntry(redis, 'u1', 'layouts', ID, LIVE);
+    spy.mockRestore();
+    expect(polled).toBeGreaterThan(0);
+
+    const late = await getIndexUpdatedAt(redis, 'u1');
+    expect(late).toBeGreaterThan(polled);
+
+    const ahead = Date.now() + 60_000;
+    await redis.set(userIndexUpdatedAtKey('u1'), String(ahead));
+    expect(await write(LIVE)).toBe(true);
+    expect(await getIndexUpdatedAt(redis, 'u1')).toBe(ahead + 1);
+  });
+
   it('gives one of many writes at the same moment the sweep, for an hour', async () => {
     const spy = vi.spyOn(redis, 'hgetall');
     await Promise.all(

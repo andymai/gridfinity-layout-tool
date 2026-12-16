@@ -75,9 +75,11 @@ function makePipelineMock(
       queue.push(() => [null, hdelKey(k, field)]);
       return pipe;
     },
-    // The sweep script alone: an id goes while its entry is still the one given.
+    // One argument is the time of the index. Pairs are the sweep: an id goes
+    // while its entry is still the one given.
     eval: (_lua: string, _keyCount: number, k: string, ...pairs: string[]) => {
       queue.push(() => {
+        if (pairs.length === 1) return [null, setKey(k, pairs[0])];
         for (let i = 0; i < pairs.length; i += 2) {
           if (hgetKey(k, pairs[i]) === pairs[i + 1]) hdelKey(k, pairs[i]);
         }
