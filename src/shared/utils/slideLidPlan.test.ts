@@ -7,7 +7,7 @@
  * nothing overhangs — none of which needs a kernel. The kernel tests
  * (`__kernel-tests__/slideLidSeating.ts`) then check that the built solids
  * actually assemble; asserting the arithmetic against a second copy of itself
- * would not be verification (CLAUDE.md gotcha #14).
+ * would not be verification.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -273,7 +273,7 @@ describe('resolveSlideLidPlan', () => {
       // The support reaches LIP_TAPER_WIDTH (2.6mm) below the lip's own base
       // plane, which is the wall top. A retainer
       // fused inside that band would back-fill the taper a foot has to seat in,
-      // and no mesh check would show it (CLAUDE.md gotcha #10).
+      // and no mesh check would show it.
       const recessed = slidePlateTopBelowWallTopMm('recessed', 0.25, true);
       const flush = slidePlateTopBelowWallTopMm('flush', 0.25, true);
       expect(recessed - flush).toBeCloseTo(2.6, 9);
@@ -629,7 +629,7 @@ describe('resolveSlideLidPlan', () => {
 
 describe('the stored config stays absent until it says something', () => {
   // `communityParamsFingerprint` hashes the whole params object and keys both
-  // the duplicate guard and the moderation tombstone (CLAUDE.md gotcha #13a), so
+  // the duplicate guard and the moderation tombstone, so
   // a field that were always present would re-hash every design already
   // published and stop old takedowns matching a re-publish. The example-design
   // fingerprint drift test is what catches a regression here in practice; this

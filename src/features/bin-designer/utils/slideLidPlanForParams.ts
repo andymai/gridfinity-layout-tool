@@ -34,8 +34,7 @@ import { CUTOUT_FILL_STEP_MM, cutoutWallHeightMm, maxCutoutTopOffsetMm } from '.
  * Returns the `'not-slide'` rejection for any other attachment, so callers can
  * ask unconditionally rather than guarding first. Deliberately does NOT consult
  * `shouldGenerateLid`: that reaches `checkLidCompatibility`, which reaches this,
- * and the interior-relief gate has already been round that loop once
- * (CLAUDE.md gotcha #18).
+ * and the interior-relief gate has already been round that loop once.
  */
 export function slideLidPlanForParams(params: BinParams): SlideLidPlan {
   if (!isSlideLid(params.lid)) return { geometry: null, rejection: 'not-slide' };

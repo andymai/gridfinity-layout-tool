@@ -141,7 +141,7 @@ export function snapKnifeRotation(rotation: number): number {
 /**
  * The solid fill surface's height above the print bottom (= the baseplate
  * seat both the block and its rest stand on). `height × heightUnitMm` already
- * spans the base socket (gotcha #14), so the fill top is simply that total
+ * spans the base socket, so the fill top is simply that total
  * minus the global top offset.
  */
 export function knifeBlockTopZMm(params: {

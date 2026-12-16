@@ -5,8 +5,8 @@
  * cannot import it) because three things now have to agree on where a tab
  * ends up: the builder that cuts it, the lid's click rails that must not run
  * into it, and the panel warnings that explain why a rail went missing.
- * Re-deriving the placement in each of those is exactly the drift CLAUDE.md
- * gotcha #9 warns about, so they all read this plan instead.
+ * Re-deriving the placement in each of those would let them drift
+ * apart, so they all read this plan instead.
  */
 
 import type {

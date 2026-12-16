@@ -275,7 +275,7 @@ export interface DesignerUIState {
   readonly labelFocusCompartmentId: number | null;
   /**
    * Drawn compartment selected in the Bento workspace, by compartment id.
-   * IDs renumber on every mutation (gotcha #6): actions return the
+   * IDs renumber on every mutation: actions return the
    * post-normalization id and the workspace re-selects from that return
    * value; consumers must treat an id that is no longer drawn as null.
    */

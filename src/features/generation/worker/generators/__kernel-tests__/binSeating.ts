@@ -4,7 +4,7 @@
  * The bin and the plate are separate solids, so nothing about either mesh says
  * the bin will not sit in it: both are watertight, both have plausible triangle
  * counts, and every bounding-box assertion passes while the feet rest on the
- * ridges between pockets (CLAUDE.md gotcha #15). Mating the two and probing
+ * ridges between pockets. Mating the two and probing
  * inside the assembly is the only way to see it.
  *
  * The measurement is deliberately free of any seat-plane arithmetic. The foot

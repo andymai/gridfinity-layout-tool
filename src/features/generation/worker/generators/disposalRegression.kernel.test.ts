@@ -5,17 +5,15 @@
  * in pipeline stages, onEvict in LRU caches) keeps WASM handle counts bounded
  * and prevents shapes from leaking to the FinalizationRegistry (GC safety net).
  *
- * Requires real brepjs WASM — excluded from default CI via __kernel-tests__ path.
- *
- * Run:
- *   pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/disposalRegression
+ * The diagnostics need a garbage collector to call, so they skip without one:
+ *   NODE_OPTIONS=--expose-gc pnpm exec vitest run --project=generators disposalRegression
  */
 // @vitest-environment node
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { getDisposalStats, resetDisposalStats } from 'brepjs';
-import { initBrepjs, getGenerateBin } from './wasmInit';
-import { buildParams } from './scenarioTypes';
-import { clearAllCaches } from '../shapeCache';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
+import { clearAllCaches } from './shapeCache';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
 beforeAll(async () => {

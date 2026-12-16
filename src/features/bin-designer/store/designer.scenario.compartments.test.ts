@@ -889,7 +889,7 @@ describe('DesignerStore - compartment actions', () => {
       expect(useDesignerStore.getState().history.past.length).toBe(beforeHistoryLength);
     });
 
-    it('remaps overrides in lockstep through a merge (gotcha #6)', () => {
+    it('remaps overrides in lockstep through a merge', () => {
       const { setCompartmentGrid, setCompartmentPlateWidth, mergeCells } =
         useDesignerStore.getState();
       setCompartmentGrid(2, 1);
@@ -946,7 +946,7 @@ describe('DesignerStore - compartment actions', () => {
       expect(useDesignerStore.getState().history.past.length).toBe(beforeHistoryLength);
     });
 
-    it('remaps icons in lockstep through a merge (gotcha #6)', () => {
+    it('remaps icons in lockstep through a merge', () => {
       const { setCompartmentGrid, setCompartmentPlateIcon, mergeCells } =
         useDesignerStore.getState();
       setCompartmentGrid(2, 1);

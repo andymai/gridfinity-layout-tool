@@ -127,7 +127,7 @@ function sweptY(
   // `+90` about X maps (x, y, z) → (x, −z, y): the drawing's vertical becomes
   // +Z and the extrusion runs toward −Y. A `-90` would invert the vertical and
   // build every chamfer on the wrong face — invisible on a symmetric profile,
-  // and these are not symmetric (CLAUDE.md gotcha #12).
+  // and these are not symmetric.
   const upright = scope.register(rotate(slab, 90, { axis: [1, 0, 0] }));
   return scope.register(translate(upright, [0, yMax, 0]));
 }

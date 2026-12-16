@@ -348,7 +348,7 @@ async function handleUpsert(
   // 'new' slots so a reorder-plus-add edit keeps the intended sequence.
   //
   // Both lists are built in this one pass, from the same entry, so they cannot
-  // drift out of step — the failure mode gotcha 6 warns about. A kept slot
+  // drift out of step. A kept slot
   // carries its existing thumb forward by looking the photo up in the previous
   // record; '' where there is none, which is every photo uploaded before this
   // field existed.

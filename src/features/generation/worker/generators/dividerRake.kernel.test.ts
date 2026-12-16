@@ -11,14 +11,11 @@
  *    volume check cannot separate from a wall that is simply shorter.
  *  - the foot lands where the plan says it does. `sketchOnPlane('YZ', …)` is
  *    the frame the section is drawn in, and a wrong axis mapping or a negated
- *    origin (CLAUDE.md gotcha #12) leans the wall the wrong way or into the
+ *    origin leans the wall the wrong way or into the
  *    wrong axis while leaving a clean solid behind.
- *
- * Run:
- *   pnpm exec vitest run --config vitest.profile.config.ts dividerRake --reporter=verbose
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { initBrepjs, getKernelName } from './wasmInit';
+import { initBrepjs, getKernelName } from './__kernel-tests__/wasmInit';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
 
@@ -128,7 +125,7 @@ function projectionRange({ vertices }: Mesh, n: readonly [number, number, number
 
 async function meshWalls(params: BinParams): Promise<Mesh> {
   const { mesh } = await import('brepjs');
-  const { buildCompartmentWalls } = await import('../compartmentBuilder');
+  const { buildCompartmentWalls } = await import('./compartmentBuilder');
   const walls = buildCompartmentWalls(params, INNER_W, INNER_D, WALL_HEIGHT);
   if (!walls) throw new Error('expected divider walls');
   try {

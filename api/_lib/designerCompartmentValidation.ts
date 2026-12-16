@@ -419,9 +419,9 @@ export function validateCompartments(compartments: unknown): string | null {
   // Optional off-grid stash (Bento workspace). Entries are free-floating
   // footprints with an optional label. MAX_STASH_ENTRIES is the server half
   // of the cap contract — the client refuses to stash past it, so an honest
-  // payload is never rejected here (gotcha 13b). The label field name must
+  // payload is never rejected here. The label field name must
   // stay `label`: `collectDesignText` moderates object properties by their
-  // own key and 'label' is already in TEXT_BEARING_KEYS (gotcha 13c).
+  // own key and 'label' is already in TEXT_BEARING_KEYS.
   if (compartments.stash !== undefined) {
     if (!Array.isArray(compartments.stash)) {
       return 'compartments.stash must be an array';

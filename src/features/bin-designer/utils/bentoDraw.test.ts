@@ -402,7 +402,7 @@ describe('bentoDraw', () => {
       expect(cleared.cells).toEqual(grid().cells);
     });
 
-    // Gotcha 6's grid-reset half: the rebuilt grid regenerates ids from
+    // The rebuilt grid regenerates ids from
     // scratch, so a kept colour entry paints an unrelated background cell.
     it('drops colours with the compartments they painted', () => {
       const { config, id } = draw(grid(), 0, 0, 2, 2);
@@ -437,7 +437,7 @@ describe('bentoDraw', () => {
     it('does not leak a colour onto an unrelated compartment when ids renumber', () => {
       // Two drawn compartments; colour only the second. After removing the
       // FIRST, ids shift down — a colour left at its old index would land on
-      // whatever compartment inherited that number (CLAUDE.md gotcha #6).
+      // whatever compartment inherited that number.
       const first = drawCompartment(grid(), { col: 0, row: 0, w: 1, h: 1 });
       if (!first) throw new Error('unreachable');
       const second = drawCompartment(first.config, { col: 3, row: 2, w: 1, h: 1 });

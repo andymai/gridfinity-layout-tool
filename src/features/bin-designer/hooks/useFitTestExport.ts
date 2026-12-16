@@ -9,7 +9,7 @@
  * An oversize card comes back as pieces and is packaged as a ZIP, matching how
  * a split bin downloads. The archive extension follows the piece format rather
  * than being assumed, because a `.stl`-named archive of STEP bytes downloads
- * perfectly happily (gotcha #20).
+ * perfectly happily.
  */
 
 import { exportWithResilience } from '../utils/exportWithResilience';

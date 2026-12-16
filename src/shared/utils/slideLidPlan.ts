@@ -58,8 +58,8 @@
  * plane. {@link SlideLidGeometry.rotationDeg} maps that onto the wall the user
  * actually chose. One section-building code path, one rotation, and no chance
  * of an axis being handled backwards in three places out of four — which is
- * also why the builder can stay on the `sketchOnPlane('YZ', …)` idiom
- * CLAUDE.md gotcha #12 recommends.
+ * also why the builder can stay on the `sketchOnPlane('YZ', …)`
+ * idiom.
  *
  * Origin is the CAVITY's centre, not the bin's: the channel hangs off the
  * cavity walls, and under asymmetric overhang the two are not the same point.
@@ -463,7 +463,7 @@ export interface SlideLidGeometry {
    * against. Its top is the retainer's top plane, deliberately NOT the wall
    * top: on the recessed placement everything above that belongs to the
    * stacking lip, and a cutter reaching into the lip's angled support would
-   * back-fill the taper a foot has to seat in (CLAUDE.md gotcha #10).
+   * back-fill the taper a foot has to seat in.
    */
   readonly travelEnvelope: SlideLidBox;
   readonly plate: SlideLidPlate;
@@ -664,8 +664,7 @@ export function slideLidSize({
  * `recessed` drops the whole joint clear of the lip's angled support, which
  * reaches `LIP_TAPER_WIDTH` below the lip's own base plane. A retainer fused
  * inside that band would either back-fill the taper or come out thinner than
- * asked for, and neither is visible to a bounding-box or watertight check
- * (CLAUDE.md gotcha #10).
+ * asked for, and neither is visible to a bounding-box or watertight check.
  *
  * On a bin with no lip the two placements coincide, which is correct rather
  * than an error: there is nothing above the rim to get out of the way of.
