@@ -1,6 +1,7 @@
 import type { LockedControl } from '@/agent/contract/lockedControls';
 import { isFractional } from '@/core/constants';
 import type { TFunction } from '@/i18n';
+import { SLIDE_CONSTRAINTS } from '@/features/bin-designer/types/slide';
 import { getFeatureStatus } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
 import {
@@ -398,23 +399,31 @@ export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =
     ? t(SLIDE_REJECTION[geometry.rejection])
     : undefined;
 
-/**
- * The tray's own settings solve these, and they show only while the tray is on,
- * so a locked switch would leave no way to them.
- */
-const SOLVED_BY_TRAY_SETTINGS: ReadonlySet<SlideRejection | null> = new Set([
-  'rail-below-floor',
-  'tray-too-wide',
-]);
+/** The settings that leave the tray the most room. Both ends of the clearance can be the way out. */
+const ROOMIEST_TRAYS = (['interior', 'rim'] as const).flatMap((railMount) =>
+  [SLIDE_CONSTRAINTS.MIN_CLEARANCE_MM, SLIDE_CONSTRAINTS.MAX_CLEARANCE_MM].map((clearanceMm) => ({
+    railMount,
+    clearanceMm,
+    railDropMm: SLIDE_CONSTRAINTS.MIN_RAIL_DROP_MM,
+    trayWidthUnits: SLIDE_CONSTRAINTS.MIN_TRAY_WIDTH_UNITS,
+  }))
+);
 
-/** A tray that is on stays live, so it can be turned off. */
+/**
+ * Locks the switch only where no setting of the tray helps. Those settings show
+ * only while the tray is on, so a locked switch would leave no way to them. A
+ * tray that is on stays live, so it can be turned off.
+ */
 export function slideTrayLock(
   params: BinParams,
   t: TFunction,
   geometry: SlideGeometry = slideTrayProbe(params)
 ): Lock {
-  if (params.slide.enabled || SOLVED_BY_TRAY_SETTINGS.has(geometry.rejection)) return undefined;
-  return slideTrayLockFrom(geometry, t);
+  if (params.slide.enabled || geometry.rejection === null) return undefined;
+  const settingsHelp = ROOMIEST_TRAYS.some(
+    (tray) => slideTrayProbe({ ...params, slide: { ...params.slide, ...tray } }).tray !== null
+  );
+  return settingsHelp ? undefined : slideTrayLockFrom(geometry, t);
 }
 
 export const overhangLock = customShapeGate;

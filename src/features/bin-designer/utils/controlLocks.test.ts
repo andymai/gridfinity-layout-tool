@@ -333,13 +333,23 @@ describe('slideTrayLock', () => {
     expect(locked(slotted(true))['slide.enabled']).toBeUndefined();
   });
 
-  it('stays open where a setting of the tray is the way out', () => {
-    const low = bin();
-    const narrow = bin({ width: 1, height: 6 });
-    expect(slideTrayProbe(low).rejection).toBe('rail-below-floor');
-    expect(slideTrayProbe(narrow).rejection).toBe('tray-too-wide');
-    expect(slideTrayLock(low, t)).toBeUndefined();
-    expect(slideTrayLock(narrow, t)).toBeUndefined();
+  const leaning = {
+    left: 0,
+    right: 0,
+    front: 5,
+    back: 0,
+    taper: { profile: 'chamfer', bandHeight: 25, left: 0, right: 0, front: 5, back: 0 },
+  } as const;
+
+  it.each([
+    ['rail-below-floor', bin(), { railDropMm: 0 }],
+    ['tray-too-wide', bin({ width: 1, height: 6 }), { trayWidthUnits: 0.5 }],
+    ['wall-tapers', bin({ height: 6, overhang: leaning }), { railDropMm: 0 }],
+  ] as const)('stays open where a setting of the tray solves %s', (rejection, params, way) => {
+    expect(slideTrayProbe(params).rejection).toBe(rejection);
+    expect(slideTrayLock(params, t)).toBeUndefined();
+    const solved = slideTrayProbe({ ...params, slide: { ...params.slide, ...way } });
+    expect(solved.tray).not.toBeNull();
   });
 });
 
