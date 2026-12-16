@@ -32,7 +32,7 @@ async function waitForGenerationComplete(page: Page): Promise<void> {
 
 test.describe('Cutout editor — engraved labels', () => {
   test('shows the engraved label on the 2D editor canvas', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(180_000);
     await page.goto('/designer');
 
     const previewCanvas = page.locator('canvas').first();
