@@ -324,7 +324,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       redis:
-        image: redis:7-alpine
+        # Not Docker Hub: it refuses anonymous pulls from the shared
+        # hosted-runner addresses (429, or "authentication required").
+        image: public.ecr.aws/docker/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
