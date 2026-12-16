@@ -3581,6 +3581,8 @@
   "designLinking.toast.dimensionsMatch": "Le dimensioni corrispondono già",
   "designLinking.toast.edgeMatched": "Bordo a mezza unità adattato alla disposizione",
   "designLinking.toast.exportFailed": "Esportazione del design del bin non riuscita",
+  "designLinking.toast.exportTooShort": "Non esportato: con l’unità altezza di questo layout il bin è troppo basso per la sua base",
+  "designLinking.toast.exportTooSmall": "Non esportato: con l’unità griglia di questo layout gli scomparti sono troppo piccoli",
   "designLinking.toast.exported": "Esportato \"{name}\"",
   "designLinking.toast.failedToLoad": "Caricamento del design non riuscito",
   "designLinking.toast.linked": "Collegato a \"{name}\"",

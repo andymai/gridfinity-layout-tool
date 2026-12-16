@@ -30,6 +30,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { linkedRiseMm } from '@/shared/utils/linkedRise';
+import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 
 function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
@@ -389,6 +390,17 @@ describe('customBinRegistry', () => {
     it("gives a design's rise in another height unit", () => {
       const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
       const tray = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const };
+      const trays = (['friction', 'clickRails', 'magnetic'] as const).flatMap((attachment) =>
+        [false, true].flatMap((floorAtBed) =>
+          [2, 6].map((depth) => ({
+            ...DEFAULT_TRAY_BOTTOM,
+            attachment,
+            floorAtBed,
+            extraHeightMm: 3,
+            retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, depth },
+          }))
+        )
+      );
       const designs: Partial<BinParams>[] = [
         {},
         { extraWallHeightMm: 5 },
@@ -408,6 +420,14 @@ describe('customBinRegistry', () => {
         { lid: { ...lid, attachment: 'hinge', heightUnits: 1 } },
         { lid, pullTab: { ...resolvePullTab(undefined), enabled: true, height: 30 } },
         { base: tray },
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom } })),
+        ...trays.flatMap((trayBottom) =>
+          [1, 3.2, 8].map((depth) => ({
+            base: { ...tray, trayBottom },
+            lid: { ...lid, enabled: false, retentionMagnet: { ...lid.retentionMagnet, depth } },
+          }))
+        ),
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom }, lid })),
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
       ];
       const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];

@@ -829,4 +829,13 @@ describe('placedBuildProblem', () => {
     const small = { width: 1, gridUnitMm: 8, compartments };
     expect(placedBuildProblem(makeParams(small))).toBe('compartments');
   });
+
+  it('refuses a hollow bin whose walls leave no cavity', () => {
+    const tiny = { width: 1, depth: 1, gridUnitMm: 2, wallThickness: 1.2 };
+    expect(placedBuildProblem(makeParams(tiny))).toBe('compartments');
+    expect(placedBuildProblem(makeParams({ ...tiny, gridUnitMm: 20 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...tiny, base: base({ solid: true }) }))).toBeNull();
+    const overhang = { left: 2, right: 2, front: 2, back: 2 };
+    expect(placedBuildProblem(makeParams({ ...tiny, overhang }))).toBeNull();
+  });
 });

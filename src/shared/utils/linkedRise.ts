@@ -4,7 +4,7 @@ import {
   assembledHeight,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
-import { DEFAULT_LID_CONFIG } from '@/shared/types/bin';
+import { DEFAULT_LID_CONFIG, DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import { withSyncedLidHeight } from './lidHeightUnits';
 
 /** The settings that tell how far a seated lid stands above the rim, in any height unit. */
@@ -25,6 +25,7 @@ export interface SavedRise {
   readonly lowProfileRiseDeltaMm?: number;
   readonly riseHeightUnits?: number;
   readonly seatedLid?: SeatedLidFacts;
+  readonly nestingMagnetMm?: number;
   readonly slant?: Pick<DesignSlantFacts, 'heightUnitMm'>;
 }
 
@@ -58,11 +59,28 @@ function lidAboveRimMm(source: AssembledHeightSource): number {
   return assembledHeight(source).totalMm - assembledHeight(open).totalMm;
 }
 
+function nestingSkirtMm(magnetMm: number, heightUnitMm: number): number {
+  const { retentionMagnet } = DEFAULT_LID_CONFIG;
+  return assembledHeight({
+    height: 0,
+    heightUnitMm,
+    wallThickness: 0,
+    base: {
+      style: 'lid',
+      stackingLip: false,
+      magnetDepth: 0,
+      trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', floorAtBed: true },
+    },
+    lid: { ...DEFAULT_LID_CONFIG, retentionMagnet: { ...retentionMagnet, depth: magnetMm } },
+  }).totalMm;
+}
+
 /**
  * How far a placed design stands above what it lands on, in mm, or undefined
  * for an entry with no rise. Saved in the design's own height unit, and printed
  * in the layout's. The body grows evenly with the unit. A lid does not: it can
- * sink below the rim, and a hinged one thickens in steps.
+ * sink below the rim, and a hinged one thickens in steps. Nor does the skirt of
+ * a nesting base with magnets, which is never shallower than their pockets.
  */
 export function linkedRiseMm(
   ref: SavedRise,
@@ -72,7 +90,13 @@ export function linkedRiseMm(
   const savedUnitMm = ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
   const low = layout.lowProfileBase === true;
   const grownMm = (ref.riseHeightUnits ?? ref.height) * (layout.heightUnitMm - savedUnitMm);
-  const riseMm = ref.assembledRiseMm + grownMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0);
+  const skirtGrownMm =
+    ref.nestingMagnetMm === undefined
+      ? 0
+      : nestingSkirtMm(ref.nestingMagnetMm, layout.heightUnitMm) -
+        nestingSkirtMm(ref.nestingMagnetMm, savedUnitMm);
+  const riseMm =
+    ref.assembledRiseMm + grownMm + skirtGrownMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0);
   if (ref.seatedLid === undefined) return riseMm;
   const saved = bodyUnderLid(ref.seatedLid, savedUnitMm, low);
   const placed = withSyncedLidHeight(bodyUnderLid(ref.seatedLid, layout.heightUnitMm, low));

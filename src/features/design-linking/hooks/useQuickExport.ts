@@ -70,11 +70,16 @@ export function useQuickExport(): UseQuickExportReturn {
             : null;
         if (!design.params && !assembly) return;
         const placed = design.params && placedBinExport(bin, design.params, layout);
-        if (placed && placedBuildProblem(placed.params) !== null) {
+        const problem = placed ? placedBuildProblem(placed.params) : null;
+        if (problem !== null) {
           addToast({
-            message: t('designLinking.toast.exportFailed'),
+            message: t(
+              problem === 'height'
+                ? 'designLinking.toast.exportTooShort'
+                : 'designLinking.toast.exportTooSmall'
+            ),
             type: 'error',
-            duration: 4000,
+            duration: 6000,
           });
           return;
         }

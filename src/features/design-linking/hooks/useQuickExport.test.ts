@@ -58,6 +58,8 @@ function piece(label: string, byte = 0): CombinedExportResult['pieces'][number] 
   return { data: new Uint8Array([byte, byte, byte, byte]).buffer, label };
 }
 
+const toastMessages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
+
 describe('useQuickExport', () => {
   const exportCombined = vi.fn<
     (params: BinParams, format: string) => Promise<CombinedExportResult>
@@ -89,7 +91,9 @@ describe('useQuickExport', () => {
     useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(8) }) });
     await runExport();
     expect(exportCombined).not.toHaveBeenCalled();
-    expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error']);
+    expect(toastMessages()).toEqual([
+      "Not exported: the compartments are too small at this layout's grid unit",
+    ]);
   });
 
   it('exports nothing where the height unit makes the bin too short for its base', async () => {
@@ -98,7 +102,9 @@ describe('useQuickExport', () => {
     useLayoutStore.setState({ layout: createTestLayout({ heightUnitMm: mm(3) }) });
     await runExport();
     expect(exportCombined).not.toHaveBeenCalled();
-    expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error']);
+    expect(toastMessages()).toEqual([
+      "Not exported: the bin is too short for its base at this layout's height unit",
+    ]);
   });
 
   it('prints the bin label in a blank single caption', async () => {

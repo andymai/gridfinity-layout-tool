@@ -17,6 +17,7 @@ import {
   minHeightUnits,
 } from '../constants';
 import { binDimensions } from './binDimensions';
+import { resolveOverhang } from '@/shared/utils/overhang';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
@@ -443,14 +444,21 @@ export function validateParamsCompartments(
 
 export type PlacedBuildProblem = 'compartments' | 'height';
 
+function hasCavity(params: BinParams): boolean {
+  const { innerW, innerD } = binDimensions(params);
+  const { left, right, front, back } = resolveOverhang(params.overhang);
+  return innerW + left + right > 0 && innerD + front + back > 0;
+}
+
 /**
  * Why a design cannot be built as a layout places it, or null. The worker does
- * not refuse either case: it builds a bin with no dividers for the first, and
- * one taller than its place in the layout for the second.
+ * not refuse either case: it builds a bin with no dividers, or a solid one, for
+ * the first, and one taller than its place in the layout for the second.
  */
 export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
   if (isErr(validateParamsCompartments(params))) return 'compartments';
   if (params.base.tile === true) return null;
+  if (!params.base.solid && !hasCavity(params)) return 'compartments';
   const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
   return wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ? 'height' : null;
 }
