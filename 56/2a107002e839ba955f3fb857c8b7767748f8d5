@@ -1,0 +1,49 @@
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37d1e98be2413d::t_3a6f4b18edd6aa 56,165
+src/i18n/context.tsx
+  s_37d1e98be2413d::t_34c3a543021dab 154-165
+src/shell/AskAi/adapters/designerChanges.ts
+  s_37d1e98be2413d::t_06af494434aa9f 43,62-63
+src/test/setup.ts
+  s_37d1e98be2413d::t_cd93296602e576 148
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_57b98f54293c39 5-7,10-11,63-66,68,91-104,111
+  s_37d1e98be2413d::t_47c8baf156bbed 2
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_47c8baf156bbed 250-253
+  s_37d1e98be2413d::t_e398df822b2e7d 1-3,8-9,12,20,204-249,254-268
+  s_37d1e98be2413d::t_9db497b342f1b1 269
+src/i18n/context.test.tsx
+  s_37d1e98be2413d::t_868044688790cb 79-107
+  s_37d1e98be2413d::t_c4a4c601325913 15
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_9ef9d80fad9fbf 178
+src/agent/contract/designScreen.test.ts
+  s_37d1e98be2413d::t_780a29a0ba9405 1-72
+src/features/bin-designer/utils/controlLocks.ts
+  s_37d1e98be2413d::t_3a6f4b18edd6aa 1,487,501,552-553,561
+src/agent/contract/designScreen.ts
+  s_37d1e98be2413d::t_dca9756916d936 4-5,52-60,77-81,118-141,161
+src/i18n/index.ts
+  s_37d1e98be2413d::t_e07eef80b6471b 25
+src/agent/contract/lockedControls.ts
+  s_37d1e98be2413d::t_2dead3898d650d 1-48
+src/agent/contract/designScreenLimits.ts
+  s_37d1e98be2413d::t_0db90b765f5741 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "562a107002e839ba955f3fb857c8b7767748f8d5",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
