@@ -141,7 +141,7 @@ describe('wasmInstantiator', () => {
         )
       );
       const onProgress = vi.fn();
-      const { loadOcctWasm } = await import('./wasmInstantiator');
+      const { loadOcctWasm } = await import('@/features/generation/worker/wasmInstantiator');
 
       await loadOcctWasm(onProgress);
 
