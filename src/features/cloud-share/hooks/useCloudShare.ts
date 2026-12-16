@@ -125,16 +125,6 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
 
   const handleSuccess = useCallback(
     (response: ShareResponse) => {
-      const shareInfo: CloudShareInfo = {
-        id: response.id,
-        deleteToken: response.deleteToken,
-        sharedAt: Date.now(),
-        permission: response.permission,
-      };
-
-      // Save to library
-      setCloudShare(targetLayoutId, shareInfo);
-
       setResult({
         id: response.id,
         url: response.url,
@@ -154,7 +144,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       // Auto-copy URL
       void copyToClipboard(response.url);
     },
-    [targetLayoutId, isTargetOpen, setCloudShare, announceToScreenReader, t]
+    [isTargetOpen, announceToScreenReader, t]
   );
 
   // The popover and the mobile panel render the error outside any live region,
@@ -195,7 +185,16 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         ? await createShare(targetLayoutId, source.value, permission, authorName)
         : source;
 
-      // Prevent state updates if component unmounted during async operation
+      // Before the mounted check: the delete token exists nowhere else, so a
+      // panel closed during the upload would leave a share nobody can remove.
+      if (isOk(result)) {
+        setCloudShare(targetLayoutId, {
+          id: result.value.id,
+          deleteToken: result.value.deleteToken,
+          sharedAt: Date.now(),
+          permission: result.value.permission,
+        });
+      }
       if (!mountedRef.current) return false;
 
       if (isOk(result)) {
@@ -207,7 +206,16 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         return false;
       }
     },
-    [targetLayoutId, isTargetOpen, authorName, handleSuccess, handleError, showError, t]
+    [
+      targetLayoutId,
+      isTargetOpen,
+      authorName,
+      setCloudShare,
+      handleSuccess,
+      handleError,
+      showError,
+      t,
+    ]
   );
 
   const updatePermissionAction = useCallback(
@@ -230,19 +238,21 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         existingShare.deleteToken,
         permission
       );
-
-      // Prevent state updates if component unmounted during async operation
-      if (!mountedRef.current) return false;
+      const isLost =
+        !isOk(result) && ['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code);
 
       if (isOk(result)) {
-        // Update local share info with new permission
-        const shareInfo: CloudShareInfo = {
+        setCloudShare(targetLayoutId, {
           ...existingShare,
           permission: result.value.permission,
           lastUpdatedAt: Date.now(),
-        };
-        setCloudShare(targetLayoutId, shareInfo);
+        });
+      } else if (isLost) {
+        clearCloudShare(targetLayoutId);
+      }
+      if (!mountedRef.current) return false;
 
+      if (isOk(result)) {
         setResult({
           id: result.value.id,
           url: result.value.url,
@@ -260,10 +270,8 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       } else {
         // Handle specific errors
         if (result.error.code === 'API_NOT_FOUND') {
-          clearCloudShare(targetLayoutId);
           showError(t('cloudShare.error.shareWasDeleted'), result.error.code);
         } else if (result.error.code === 'API_UNAUTHORIZED') {
-          clearCloudShare(targetLayoutId);
           showError(t('cloudShare.error.unableToUpdate'), result.error.code);
         } else {
           handleError(result.error);
@@ -297,27 +305,18 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     setError(null);
 
     const result = await deleteShare(existingShare.id, existingShare.deleteToken);
-
-    // Prevent state updates if component unmounted during async operation
+    const isGone = isOk(result) || result.error.code === 'API_NOT_FOUND';
+    if (isGone) clearCloudShare(targetLayoutId);
     if (!mountedRef.current) return false;
 
-    if (isOk(result)) {
-      clearCloudShare(targetLayoutId);
-      setStatus('idle');
-      setResult(null);
-      announceToScreenReader(t('cloudShare.announce.deleted'));
-      return true;
-    } else {
-      // If not found, it's already deleted - clear local state
-      if (result.error.code === 'API_NOT_FOUND') {
-        clearCloudShare(targetLayoutId);
-        setStatus('idle');
-        setResult(null);
-        return true;
-      }
+    if (!isOk(result) && !isGone) {
       handleError(result.error);
       return false;
     }
+    setStatus('idle');
+    setResult(null);
+    if (isOk(result)) announceToScreenReader(t('cloudShare.announce.deleted'));
+    return true;
   }, [
     existingShare,
     targetLayoutId,

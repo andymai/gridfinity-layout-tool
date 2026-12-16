@@ -636,38 +636,72 @@ describe('useCloudShare', () => {
     });
   });
 
-  describe('unmount safety', () => {
-    it('does not update state after unmount', async () => {
-      let resolvePromise: (value: unknown) => void;
-      const pendingPromise = new Promise((resolve) => {
-        resolvePromise = resolve;
-      });
+  describe('closing the panel while the server answers', () => {
+    const saved = { id: 's1', deleteToken: 'tok', permission: 'view' as const, sharedAt: 1 };
 
-      vi.mocked(shareApi.createShare).mockReturnValue(
-        pendingPromise as ReturnType<typeof shareApi.createShare>
-      );
-
+    async function closeDuring(
+      start: (hook: ReturnType<typeof useCloudShare>) => Promise<boolean>,
+      answer: () => void
+    ): Promise<void> {
       const { result, unmount } = renderHook(() => useCloudShare());
-
+      let done: Promise<boolean> = Promise.resolve(false);
       act(() => {
-        result.current.share('view');
+        done = start(result.current);
       });
-
-      // Unmount before promise resolves
       unmount();
+      answer();
+      await done;
+    }
 
-      // Resolve after unmount
-      resolvePromise!(
-        ok({
-          id: 'id',
-          url: 'url',
-          deleteToken: 'token',
-          permission: 'view',
-        })
+    it('keeps a new share, which only its delete token can remove', async () => {
+      const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.createShare>>>();
+      vi.mocked(shareApi.createShare).mockReturnValue(server.promise);
+
+      await closeDuring(
+        (hook) => hook.share('view'),
+        () =>
+          server.resolve(
+            ok({ id: 's1', url: 'https://example.com', deleteToken: 'tok', permission: 'view' })
+          )
       );
 
-      // Should not throw or cause issues
-      await Promise.resolve();
+      expect(setCloudShareSpy).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.objectContaining({ id: 's1', deleteToken: 'tok' })
+      );
+      expect(storage.copyToClipboard).not.toHaveBeenCalled();
+    });
+
+    it('keeps a changed permission', async () => {
+      useLibraryStore.setState({ library: createTestLibrary(saved) });
+      const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.updatePermission>>>();
+      vi.mocked(shareApi.updatePermission).mockReturnValue(server.promise);
+
+      await closeDuring(
+        (hook) => hook.updatePermission('edit'),
+        () =>
+          server.resolve(
+            ok({ id: 's1', url: 'https://example.com', deleteToken: 'tok', permission: 'edit' })
+          )
+      );
+
+      expect(setCloudShareSpy).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.objectContaining({ id: 's1', permission: 'edit' })
+      );
+    });
+
+    it('forgets a deleted share', async () => {
+      useLibraryStore.setState({ library: createTestLibrary(saved) });
+      const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.deleteShare>>>();
+      vi.mocked(shareApi.deleteShare).mockReturnValue(server.promise);
+
+      await closeDuring(
+        (hook) => hook.remove(),
+        () => server.resolve(ok({ success: true, message: '' }))
+      );
+
+      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID);
     });
   });
 
