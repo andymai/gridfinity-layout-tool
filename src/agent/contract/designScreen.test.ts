@@ -61,12 +61,13 @@ describe('the locked list of the design screen', () => {
     ]);
   });
 
-  it('refuses a control that the panel does not have, and a reason past its bound', () => {
+  it('refuses a control that the panel does not have, and text past its bound', () => {
     const read = (lock: object) => designScreen.safeParse({ ...built, locked: [lock] }).success;
     expect(read({ control: 'base.stackingLip', reason: 'Off.' })).toBe(true);
     expect(read({ control: 'base.magnets', reason: 'Off.' })).toBe(false);
     expect(
       read({ control: 'base.stackingLip', reason: 'x'.repeat(DESIGN_SCREEN_LIMITS.REASON + 1) })
     ).toBe(false);
+    expect(designScreen.safeParse({ ...built, variantOf: 'p'.repeat(65) }).success).toBe(false);
   });
 });

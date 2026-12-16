@@ -53,6 +53,8 @@ export interface SavedDesignRead {
   /** After migration; absent for a design that is not a parametric bin. */
   readonly params?: unknown;
   readonly updatedAt?: string;
+  /** The id of the design that sets this one's settings. */
+  readonly variantOf?: string;
 }
 
 /** Where the design and baseplate reads get the reader's data. */
@@ -97,9 +99,13 @@ const linkedTo = (layout: Layout | null, id: string | null): number =>
 
 export function summarizeDesign(
   design: OpenDesign,
-  options: { open: boolean; modified?: string; layout: Layout | null }
+  options: { open: boolean; modified?: string; layout: Layout | null; variantOf?: string }
 ): MyDesignData {
   const { settings, cut } = settingsOf(design.params);
+  const screen =
+    options.variantOf === undefined || design.screen === undefined
+      ? design.screen
+      : { ...design.screen, variantOf: clip(options.variantOf, 64) };
   return withinBudget({
     id: design.id === null ? null : clip(design.id, 64),
     name: clip(design.name, 64),
@@ -109,7 +115,7 @@ export function summarizeDesign(
     settings,
     cut,
     omitted: [],
-    ...(options.open && design.screen ? { screen: design.screen } : {}),
+    ...(options.open && screen ? { screen } : {}),
   });
 }
 
@@ -140,6 +146,19 @@ export type DesignReaderData =
   | ReadMyBaseplateData
   | ReadMyCutoutsData;
 
+/**
+ * The parent's name while the designer locks a variant. As the designer has it,
+ * a variant whose parent is gone or is not a bin is an ordinary design.
+ */
+async function variantParent(
+  source: DesignReaderSource,
+  saved: SavedDesignRead | null
+): Promise<string | undefined> {
+  if (!saved?.variantOf) return undefined;
+  const parent = await source.design(saved.variantOf);
+  return isOk(parent) && parent.value?.params !== undefined ? parent.value.name : undefined;
+}
+
 async function readDesign(
   source: DesignReaderSource,
   designId: string | undefined
@@ -150,9 +169,10 @@ async function readDesign(
     if (open.params === undefined) return ok({ design: null, missing: 'notBin' });
     // Only the saved date comes from storage; the open design's edits are newer.
     const stored = open.id === null ? null : await source.design(open.id);
-    const modified = stored !== null && isOk(stored) ? stored.value?.updatedAt : undefined;
+    const saved = stored !== null && isOk(stored) ? stored.value : null;
+    const variantOf = await variantParent(source, saved);
     return ok({
-      design: summarizeDesign(open, { open: true, modified, layout }),
+      design: summarizeDesign(open, { open: true, modified: saved?.updatedAt, layout, variantOf }),
       missing: null,
     });
   }

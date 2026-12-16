@@ -79,6 +79,8 @@ export const designScreen = z
      * without the list still passes when the server rebuilds it.
      */
     locked: z.array(lockedControl).max(LOCKED_CONTROLS.length).optional(),
+    /** The parent design's name while the open design is a variant, which locks every setting. */
+    variantOf: z.string().max(64).optional(),
   })
   .strict();
 export type DesignScreen = z.infer<typeof designScreen>;
@@ -158,6 +160,12 @@ export function formatDesignScreen(screen: DesignScreen): string[] {
   if (screen.build === 'built' && screen.warnings.length === 0) {
     lines.push('- The build gives no warnings.');
   }
-  if (screen.locked !== undefined) lines.push(...formatLocks(screen.locked));
+  if (screen.variantOf !== undefined) {
+    lines.push(
+      `- The panel locks every setting: this design is a variant, and its values come from the design ${quote(screen.variantOf)}. Change that design, or click "Detach from parent" in the panel to make this one an ordinary design.`
+    );
+  } else if (screen.locked !== undefined) {
+    lines.push(...formatLocks(screen.locked));
+  }
   return lines;
 }
