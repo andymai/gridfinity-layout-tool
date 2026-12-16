@@ -31,6 +31,7 @@ import {
   hasMultipleCompartments,
 } from '@/shared/utils/compartmentCavities';
 import type { ResolvedOverhang } from '@/shared/utils/overhang';
+import { clamp } from '@/shared/utils/math';
 import { polygonArea } from '@/shared/utils/polygon';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { buildOverrideLookup } from './compartments';
@@ -115,16 +116,27 @@ function areaWithin({ x0, x1, y0, y1 }: Rect, regions: readonly Region[] | null)
   }, 0);
 }
 
-/** Finds the items near a foot without a look at every one: a large bin has thousands of each. */
+/**
+ * Finds the items near a foot without a look at every one: a large bin has
+ * thousands of each. The buckets are the bin's own cells, so an imported
+ * design's wild coordinates land in an edge bucket instead of making more.
+ */
 function spatialIndex<T>(
+  params: BinParams,
   items: readonly T[],
-  boundsFor: (item: T) => Rect,
-  size: number
+  boundsFor: (item: T) => Rect
 ): (within: Rect) => readonly T[] {
-  const buckets = new Map<string, T[]>();
-  const visit = ({ x0, x1, y0, y1 }: Rect, found: (key: string) => void): void => {
-    for (let x = Math.floor(x0 / size); x <= Math.floor(x1 / size); x++) {
-      for (let y = Math.floor(y0 / size); y <= Math.floor(y1 / size); y++) found(`${x},${y}`);
+  const pitch = pitchOf(params);
+  const cols = Math.ceil(params.width);
+  const rows = Math.ceil(params.depth);
+  const cellAt = (mm: number, count: number, size: number): number =>
+    clamp(Math.floor(mm / size + count / 2), 0, count - 1);
+  const buckets = new Map<number, T[]>();
+  const visit = ({ x0, x1, y0, y1 }: Rect, found: (key: number) => void): void => {
+    const lastCol = cellAt(x1, cols, pitch.x);
+    const lastRow = cellAt(y1, rows, pitch.y);
+    for (let col = cellAt(x0, cols, pitch.x); col <= lastCol; col++) {
+      for (let row = cellAt(y0, rows, pitch.y); row <= lastRow; row++) found(col * rows + row);
     }
   };
   for (const item of items) {
@@ -270,9 +282,8 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
-  const pitch = Math.min(pitchOf(params).x, pitchOf(params).y);
   const floors = floorOpen ? compartmentFloors(params) : null;
-  const floorsNear = floors && spatialIndex(floors, boundsOf, pitch);
+  const floorsNear = floors && spatialIndex(params, floors, boundsOf);
   const profile = footProfileFor(socketHeight);
 
   const holes = footHoles(params);
@@ -280,7 +291,7 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   // A square of the pad's area, so that its overlap with the cup is exact.
   const padSide = Math.sqrt(Math.PI) * (holeRadius + HOLE_PAD_MARGIN_MM);
   const pads = holes?.sites.map(({ x, y }) => centredRect(x, y, padSide, padSide)) ?? [];
-  const padsNear = spatialIndex(pads, (pad) => pad, pitch);
+  const padsNear = spatialIndex(params, pads, (pad) => pad);
   const padTop = (retainedPadHeight(params) ?? socketHeight) - socketHeight;
 
   return (cell, footW, footD) => {

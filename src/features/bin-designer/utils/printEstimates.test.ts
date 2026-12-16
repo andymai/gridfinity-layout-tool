@@ -920,6 +920,22 @@ describe('printEstimates', () => {
     });
   });
 
+  it('prices a lightweight bin with a divider that an imported file moved out of range', () => {
+    const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -1e12, offsetEnd: 1e12 };
+    const { volumeMm3 } = estimatePrint({
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true },
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        dividerOverrides: [moved],
+      },
+    });
+    expect(volumeMm3).toBeGreaterThan(0);
+  });
+
   describe('raised compartment floors', () => {
     it('adds the raised slab to the volume', () => {
       const base: BinParams = {
