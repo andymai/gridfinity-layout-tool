@@ -106,6 +106,27 @@ describe('the build after a design Apply', () => {
     await expect(other).resolves.toEqual(ended('changed'));
   });
 
+  it('keeps a build that ended before the wait started, also after a later edit', async () => {
+    building();
+    markWritten('c');
+    lands('complete', mesh({ labelTextOverflow: [{ scope: 'compartment', index: 0 }] }));
+    const { params } = useDesignerStore.getState();
+    useDesignerStore.setState({ params: { ...params, height: params.height + 1 } });
+    await expect(waitForAppliedBuild('c', live)).resolves.toMatchObject({
+      state: 'built',
+      warnings: [{ code: 'captionDropped', index: 0 }],
+    });
+  });
+
+  it('reads the first save of an unsaved design as the same design', async () => {
+    building({ currentDesignId: null });
+    markWritten('c');
+    const wait = waitForAppliedBuild('c', live);
+    useDesignerStore.setState({ currentDesignId: 'saved' });
+    lands('complete');
+    await expect(wait).resolves.toEqual(ended('built'));
+  });
+
   it('reads a build past the limit as still building', async () => {
     building();
     markWritten('c');

@@ -3,62 +3,40 @@ import { APPLIED_BUILD_WAIT_MS } from '@/agent/contract/designScreenLimits';
 import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { buildsHosted, onBuildsUnhosted } from '@/features/bin-designer/utils/buildHost';
-import { identityOf } from './designCallShared';
 import { buildScreenOf } from './designScreen';
-
-/** What an Apply left: the design that it wrote, or a new design that the designer opens next. */
-interface Written {
-  readonly identity: string;
-  readonly params: unknown;
-}
-
-type Applied =
-  | ({ readonly kind: 'written' } & Written)
-  | {
-      readonly kind: 'opening';
-      readonly designId: string;
-      readonly session: number;
-      readonly stop: () => void;
-    }
-  | { readonly kind: 'changed' };
-
-const applied = new Map<string, Applied>();
 
 type DesignerState = ReturnType<typeof useDesignerStore.getState>;
 
-/** What the designer shows of a new design: the design once it opens, changed when another design opens first. */
-function opened(
-  state: DesignerState,
-  designId: string,
-  session: number
-): Written | 'changed' | null {
-  if (state.currentDesignId === designId && state.itemKind === 'bin') {
-    return { identity: identityOf(state), params: state.params };
-  }
-  return state.designSession === session ? null : 'changed';
+/** What an Apply left in the designer. */
+interface Written {
+  readonly designId: string | null;
+  readonly itemKind: DesignerState['itemKind'];
+  readonly session: number;
+  readonly params: unknown;
 }
 
-/** Call right after the write of an Apply, so that a later edit reads as a change. */
-export function markWritten(callId: string): void {
-  const state = useDesignerStore.getState();
-  applied.set(callId, { kind: 'written', identity: identityOf(state), params: state.params });
+const writtenOf = (state: DesignerState): Written => ({
+  designId: state.currentDesignId,
+  itemKind: state.itemKind,
+  session: state.designSession,
+  params: state.params,
+});
+
+/** The first save of an unsaved design gives it an id; that is still this design. */
+const holds = (written: Written, state: DesignerState): boolean =>
+  state.params === written.params &&
+  state.itemKind === written.itemKind &&
+  state.designSession === written.session &&
+  (written.designId === null || state.currentDesignId === written.designId);
+
+interface Watch {
+  result: AppliedBuild | null;
+  opened: boolean;
+  onEnd: ((build: AppliedBuild) => void) | null;
+  stop: () => void;
 }
 
-/**
- * Call once the Apply saved a new design, before the designer opens it. It
- * watches from here, because the design can open and take an edit before the
- * result's wait starts.
- */
-export function markOpening(callId: string, designId: string): void {
-  const session = useDesignerStore.getState().designSession;
-  const stop = useDesignerStore.subscribe(() => {
-    const seen = opened(useDesignerStore.getState(), designId, session);
-    if (seen === null) return;
-    stop();
-    applied.set(callId, seen === 'changed' ? { kind: 'changed' } : { kind: 'written', ...seen });
-  });
-  applied.set(callId, { kind: 'opening', designId, session, stop });
-}
+const watches = new Map<string, Watch>();
 
 const ended = (state: 'building' | 'changed' | 'unopened' | 'unknown'): AppliedBuild => ({
   state,
@@ -66,6 +44,58 @@ const ended = (state: 'building' | 'changed' | 'unopened' | 'unknown'): AppliedB
   warnings: [],
   moreWarnings: 0,
 });
+
+/**
+ * Watches from the Apply on, because the result's wait starts only after the
+ * app's checks: the build can end, and the reader can edit, before it.
+ * `first` gives what the Apply left, once the designer shows it.
+ */
+function watchFrom(
+  callId: string,
+  first: (state: DesignerState) => Written | 'changed' | null
+): void {
+  let written: Written | null = null;
+  const watch: Watch = { result: null, opened: false, onEnd: null, stop: () => undefined };
+  const end = (build: AppliedBuild): void => {
+    watch.stop();
+    watch.result = build;
+    watch.onEnd?.(build);
+  };
+  const look = (): void => {
+    const state = useDesignerStore.getState();
+    if (written === null) {
+      const seen = first(state);
+      if (seen === 'changed') end(ended('changed'));
+      if (seen === null || seen === 'changed') return;
+      written = seen;
+      watch.opened = true;
+    }
+    if (!holds(written, state)) {
+      end(ended('changed'));
+      return;
+    }
+    const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+    const { build, ...screen } = buildScreenOf(state, nozzle);
+    if (build !== 'building') end({ state: build, ...screen });
+  };
+  watch.stop = useDesignerStore.subscribe(look);
+  watches.set(callId, watch);
+  look();
+}
+
+/** Call right after the write of an Apply. */
+export function markWritten(callId: string): void {
+  watchFrom(callId, writtenOf);
+}
+
+/** Call once the Apply saved a new design, before the designer opens it. */
+export function markOpening(callId: string, designId: string): void {
+  const session = useDesignerStore.getState().designSession;
+  watchFrom(callId, (state) => {
+    if (state.currentDesignId === designId && state.itemKind === 'bin') return writtenOf(state);
+    return state.designSession === session ? null : 'changed';
+  });
+}
 
 /**
  * The designer's build of what the Apply of `callId` left, once that build
@@ -77,45 +107,27 @@ export function waitForAppliedBuild(
   signal: AbortSignal,
   limitMs = APPLIED_BUILD_WAIT_MS
 ): Promise<AppliedBuild | undefined> {
-  const mark = applied.get(callId);
-  applied.delete(callId);
-  if (mark === undefined) return Promise.resolve(undefined);
-  if (mark.kind === 'changed') return Promise.resolve(ended('changed'));
-  if (mark.kind === 'opening') mark.stop();
+  const watch = watches.get(callId);
+  watches.delete(callId);
+  if (watch === undefined) return Promise.resolve(undefined);
+  if (watch.result !== null) return Promise.resolve(watch.result);
   return new Promise((resolve) => {
-    let target: Written | null = mark.kind === 'written' ? mark : null;
     const stops: (() => void)[] = [];
     const end = (build: AppliedBuild): void => {
       for (const stop of stops.splice(0)) stop();
+      watch.stop();
+      watch.onEnd = null;
       resolve(build);
     };
-    const look = (): void => {
-      const state = useDesignerStore.getState();
-      if (mark.kind === 'opening' && target === null) {
-        const seen = opened(state, mark.designId, mark.session);
-        if (seen === 'changed') end(ended('changed'));
-        if (seen === null || seen === 'changed') return;
-        target = seen;
-      }
-      if (target === null) return;
-      if (identityOf(state) !== target.identity || state.params !== target.params) {
-        end(ended('changed'));
-        return;
-      }
-      const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
-      const { build, ...screen } = buildScreenOf(state, nozzle);
-      if (build !== 'building') end({ state: build, ...screen });
-    };
-    const timer = setTimeout(() => end(ended(target === null ? 'unopened' : 'building')), limitMs);
+    watch.onEnd = end;
+    const timer = setTimeout(() => end(ended(watch.opened ? 'building' : 'unopened')), limitMs);
     const abort = (): void => end(ended('unknown'));
     signal.addEventListener('abort', abort);
     stops.push(
       () => clearTimeout(timer),
       () => signal.removeEventListener('abort', abort),
-      useDesignerStore.subscribe(look),
       onBuildsUnhosted(abort)
     );
     if (signal.aborted || !buildsHosted()) abort();
-    else look();
   });
 }
