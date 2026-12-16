@@ -14,6 +14,7 @@ import type { KnifeRestPlan } from '@/shared/utils/knifeRestPlan';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
 import type { LabelSocketPlan } from '@/shared/utils/labelSocketPlan';
 import { labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
+import { lidCutoutsAllowed } from '@/shared/utils/lidCutoutPlan';
 import { lipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import type { LipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import { pullTabUnavailableReason, resolvePullTab } from '@/shared/utils/pullTabPlan';
@@ -461,6 +462,9 @@ export function lidLock(
   return buildBlockerReason(blockers, t) ?? undefined;
 }
 
+export const lidCutoutsLock = (params: BinParams, t: TFunction): Lock =>
+  lidCutoutsAllowed(params) ? undefined : t('binDesigner.lid.editCutoutsBlocked');
+
 /** The fill overrides the relief, so its toggle would do nothing. */
 export const relieveInteriorLock = (params: BinParams, t: TFunction): Lock =>
   lidHasFill(params) ? t('binDesigner.lid.relieveInteriorFillReason') : undefined;
@@ -487,8 +491,9 @@ export interface ControlLock {
  * Each control that the bin designer's panel locks for these settings, with its
  * reason. A control inside a part that is off or locked is left out, because
  * the panel shows a toggle's own controls only while it is on and live. A
- * control that a rule hides stays in, with the reason that the panel shows in
- * its place: a base family's note, or the foot lattice hint.
+ * control that a rule disables stays in with the rule's reason, also where the
+ * panel hides it or shows the reason in its place (a base family's note, the
+ * foot lattice hint): a reader can then say why the setting is out of reach.
  */
 export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts): ControlLock[] {
   const locks: ControlLock[] = [];
@@ -560,7 +565,10 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
 
   add('lid.enabled', lidLock(params, t));
   // The lid's controls follow the stored flag, so they show under a locked lid too.
-  if (params.lid.enabled) add('lid.relieveInterior', relieveInteriorLock(params, t));
+  if (params.lid.enabled) {
+    add('lid.cutouts', lidCutoutsLock(params, t));
+    add('lid.relieveInterior', relieveInteriorLock(params, t));
+  }
   add('splitConnectors.enabled', splitAlignmentLock(params, t));
 
   return locks;

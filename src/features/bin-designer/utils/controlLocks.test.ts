@@ -166,6 +166,14 @@ describe('controlLocks', () => {
     expect(shaped['overhang.feet']).toBeUndefined();
   });
 
+  it('locks the lid cutout editor where the lid has no face to cut', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    expect(locked(bin({ lid }))['lid.cutouts']).toBeUndefined();
+    const noLip = locked(bin({ lid, base: base({ stackingLip: false }) }));
+    expect(noLip['lid.cutouts']).toBe('binDesigner.lid.editCutoutsBlocked');
+    expect(locked(bin({ base: base({ stackingLip: false }) }))['lid.cutouts']).toBeUndefined();
+  });
+
   it('leaves label tabs out of an interior that is not standard', () => {
     const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
     expect(locked(bin({ height: 1, label }))['label.enabled']).toBeDefined();
