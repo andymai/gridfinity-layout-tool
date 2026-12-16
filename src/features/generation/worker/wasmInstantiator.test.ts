@@ -112,6 +112,44 @@ describe('wasmInstantiator', () => {
       expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
+    it('hands the kernel the streamed body byte for byte and reports download progress', async () => {
+      const chunks = [
+        new Uint8Array([0x00, 0x61]),
+        new Uint8Array([0x73, 0x6d, 0x01, 0x00]),
+        new Uint8Array([0x00, 0x00, 0x2a, 0x07, 0xff]),
+      ];
+      const expected = new Uint8Array(chunks.flatMap((chunk) => [...chunk]));
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+          controller.close();
+        },
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              headers: { get: () => 'application/wasm' },
+              body,
+              arrayBuffer: async () => {
+                throw new Error('body already read through its stream');
+              },
+            }) as unknown as Response
+        )
+      );
+      const onProgress = vi.fn();
+      const { loadOcctWasm } = await import('./wasmInstantiator');
+
+      await loadOcctWasm(onProgress);
+
+      const { wasm } = mockOcctInit.mock.calls[0][0] as { wasm: ArrayBuffer };
+      expect(new Uint8Array(wasm)).toEqual(expected);
+      expect(onProgress).toHaveBeenCalledTimes(1);
+    });
+
     it('fails with an actionable error when the WASM asset returns HTML', async () => {
       vi.stubGlobal(
         'fetch',
