@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BaseConfig, BinParams } from '@/shared/types/bin';
+import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { clearAllCaches, getLastSolid } from './shapeCache';
@@ -54,13 +54,17 @@ const grid = (
   },
 });
 
-/** Every wall leans over its whole height, from the grid's footprint to a rim `flare` wider. */
-const leaning = (flare: number): Partial<BinParams> => {
+/** Every wall runs from the grid's footprint out to a rim `flare` wider, over the band's height. */
+const flared = (
+  flare: number,
+  band: Pick<NonNullable<OverhangConfig['taper']>, 'profile' | 'bandHeight'>
+): Partial<BinParams> => {
   const sides = { left: flare, right: flare, front: flare, back: flare };
-  return {
-    overhang: { ...sides, taper: { enabled: true, profile: 'draft', bandHeight: 200, ...sides } },
-  };
+  return { overhang: { ...sides, taper: { enabled: true, ...band, ...sides } } };
 };
+
+const leaning = (flare: number): Partial<BinParams> =>
+  flared(flare, { profile: 'draft', bandHeight: 200 });
 
 async function printedVolume(params: BinParams): Promise<number> {
   clearAllCaches();
@@ -133,6 +137,13 @@ describe('print estimate against the exported solid', () => {
       on(
         {},
         { overhang: { ...SPREAD, taper: { ...TAPER, left: 21, right: 10, front: 5, back: 0 } } }
+      ),
+    ],
+    [
+      'a short taper band under a tall wall',
+      on(
+        { style: 'flat' },
+        { width: 1, depth: 1, height: 20, ...flared(21, { profile: 'chamfer', bandHeight: 2 }) }
       ),
     ],
     ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],

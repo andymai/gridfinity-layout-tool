@@ -26,6 +26,7 @@ import {
   resolveOverhang,
   taperInsetAt,
   type ResolvedOverhang,
+  type ResolvedTaper,
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
@@ -181,10 +182,22 @@ function estimateOverhang(params: BinParams): ResolvedOverhang {
 
 const HEIGHT_STEPS = 16;
 
-function overHeight(z0: number, z1: number, section: (z: number) => number): number {
-  const dz = (z1 - z0) / HEIGHT_STEPS;
+/** Sampled apart below and above the taper band, so a short band under a tall wall still counts. */
+function overHeight(
+  z0: number,
+  z1: number,
+  taper: ResolvedTaper | null,
+  section: (z: number) => number
+): number {
+  const bandTop = Math.min(Math.max(taper?.bandHeight ?? z0, z0), z1);
   let volume = 0;
-  for (let i = 0; i < HEIGHT_STEPS; i++) volume += section(z0 + (i + 0.5) * dz) * dz;
+  for (const [from, to] of [
+    [z0, bandTop],
+    [bandTop, z1],
+  ]) {
+    const dz = (to - from) / HEIGHT_STEPS;
+    for (let i = 0; i < HEIGHT_STEPS; i++) volume += section(from + (i + 0.5) * dz) * dz;
+  }
   return volume;
 }
 
@@ -204,7 +217,7 @@ function taperRelief(
 ): number {
   const taper = overhang.taper;
   if (!taper || z1 <= z0) return 0;
-  return overHeight(z0, z1, (z) => {
+  return overHeight(z0, z1, taper, (z) => {
     const inset = (side: number): number => taperInsetAt(taper, side, z, wallHeight);
     const narrowW = Math.max(0, w - inset(taper.left) - inset(taper.right));
     const narrowD = Math.max(0, d - inset(taper.front) - inset(taper.back));
@@ -477,7 +490,7 @@ function computeDividerVolume(
 
   const crossings = dividerCrossings(params) * thickness ** 2;
   const taper = overhang.taper;
-  return overHeight(floorThickness, top, (z) => {
+  return overHeight(floorThickness, top, taper, (z) => {
     const inset = (side: number): number => (taper ? taperInsetAt(taper, side, z, wallTop) : 0);
     const x0 = -innerW / 2 + inset(taper?.left ?? 0);
     const x1 = innerW / 2 - inset(taper?.right ?? 0);
