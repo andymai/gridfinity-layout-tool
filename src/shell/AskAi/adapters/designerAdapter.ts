@@ -13,6 +13,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { cutoutOnScreen, cutoutScreenOf } from './cutoutScreen';
 import { designOnScreen, designScreenOf } from './designScreen';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignCheck from './designCheck';
 import type * as DesignerChanges from './designerChanges';
@@ -27,6 +28,7 @@ let cutouts: typeof CutoutChanges | null = null;
 const loadCutouts = async (): Promise<typeof CutoutChanges> =>
   (cutouts ??= await import('./cutoutChanges'));
 const loadCheck = (): Promise<typeof DesignCheck> => import('./designCheck');
+const loadBuild = (): Promise<typeof AppliedBuild> => import('./appliedBuild');
 
 const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
 
@@ -116,6 +118,7 @@ export const designerAdapter: AskAiAdapter = {
     isPockets(call.data)
       ? (await loadCutouts()).applyCutoutCall(call)
       : (await loadChanges()).applyDesignCall(call, mutations),
+  appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
     const token = ++previewToken;
     if (isPockets(call.data)) {

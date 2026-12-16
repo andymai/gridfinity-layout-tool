@@ -11,6 +11,7 @@ import {
   undos,
   variantsOf,
 } from './designCallShared';
+import { markOpening, markWritten } from './appliedBuild';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
@@ -347,6 +348,7 @@ export async function applyDesignCall(
     );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
+    if (made.designId !== undefined) markOpening(call.id, made.designId);
     const from = copy ? ((open?.params ?? null) as BinParams | null) : null;
     const checks = await changeChecksOf(prepared.params as unknown as BinParams, from);
     return { ...made, ...(copy ? { copy: true as const } : {}), ...counts, ...checks };
@@ -386,6 +388,7 @@ export async function applyDesignCall(
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
+  markWritten(call.id);
   Pockets.forgetPocketIds(call.id);
   // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab

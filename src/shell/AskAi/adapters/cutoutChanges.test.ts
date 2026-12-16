@@ -16,6 +16,8 @@ import {
   previewCutoutCall,
 } from './cutoutChanges';
 import { designOwner } from './designerChanges';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
+import { waitForAppliedBuild } from './appliedBuild';
 
 const checks = vi.hoisted(() => ({ fail: false }));
 vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
@@ -126,6 +128,17 @@ describe('pocket changes on the open design', () => {
       removed: 0,
       findings: [],
     });
+    const unhost = hostBuilds();
+    try {
+      const { generation } = useDesignerStore.getState();
+      useDesignerStore.setState({
+        generation: { ...generation, status: 'complete', builtEpoch: generation.epoch },
+      });
+      const build = await waitForAppliedBuild(card.id, new AbortController().signal);
+      expect(build).toMatchObject({ state: 'built' });
+    } finally {
+      unhost();
+    }
     // The card can show again before the answer comes; it previews nothing new.
     previewCutoutCall(card);
     expect(useGhostPockets.getState().ghosts).toBeNull();

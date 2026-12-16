@@ -177,8 +177,12 @@ export interface SessionHost {
   readonly onScreen?: () => OnScreen | undefined;
   /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
   readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
-  /** Applies a change that the reader approved, and gives the data that goes back. */
-  readonly apply?: (call: PreparedCall) => Promise<unknown>;
+  /**
+   * Applies a change that the reader approved, and gives the data that goes
+   * back. The signal aborts when the reader stops the answer or opens another
+   * chat, which ends any wait for that data.
+   */
+  readonly apply?: (call: PreparedCall, signal: AbortSignal) => Promise<unknown>;
   /** The step label of a call that the reader did not allow. */
   readonly declinedLabel: (call: PreparedCall) => string;
   readonly newId: () => string;

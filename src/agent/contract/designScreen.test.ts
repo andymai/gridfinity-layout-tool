@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { designScreen, formatDesignScreen, lockLabel } from './designScreen';
-import type { DesignScreen } from './designScreen';
+import { formatProposeCutoutChanges, proposeCutoutChangesData } from './cutoutChanges';
+import { formatProposeDesignChanges, proposeDesignChangesData } from './designChanges';
+import { appliedBuild, designScreen, formatDesignScreen, lockLabel } from './designScreen';
+import type { AppliedBuild, DesignScreen } from './designScreen';
 import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
 import { LOCKED_CONTROLS } from './lockedControls';
 
@@ -71,5 +73,91 @@ describe('the locked list of the design screen', () => {
       read({ control: 'base.stackingLip', reason: 'x'.repeat(DESIGN_SCREEN_LIMITS.REASON + 1) })
     ).toBe(false);
     expect(designScreen.safeParse({ ...built, variantOf: 'p'.repeat(65) }).success).toBe(false);
+  });
+});
+
+describe('the build in the result of a design or pocket Apply', () => {
+  const quiet = { failure: null, warnings: [], moreWarnings: 0 };
+  const caption = {
+    code: 'captionDropped',
+    scope: 'compartment',
+    index: 1,
+    host: 'tab',
+    tooShort: true,
+    fitsAtDepthMm: 14,
+  } as const;
+  const design = (extra: object): string =>
+    formatProposeDesignChanges(
+      proposeDesignChangesData.parse({
+        outcome: 'applied',
+        created: false,
+        resized: 0,
+        unlinked: 0,
+        ...extra,
+      }),
+      'Taller'
+    );
+  const pockets = (extra: object): string =>
+    formatProposeCutoutChanges(
+      proposeCutoutChangesData.parse({
+        outcome: 'applied',
+        added: 1,
+        changed: 0,
+        removed: 0,
+        ...extra,
+      }),
+      'Pockets'
+    );
+
+  it('keeps the text of a result stored without a build', () => {
+    expect(design({})).toBe(
+      'The reader applied the design changes ("Taller"). One Undo in the bin designer reverts them.'
+    );
+    expect(pockets({})).not.toContain('bin designer then');
+  });
+
+  it('words each end of the build, before the findings of the checks', () => {
+    const findings = { findings: [] };
+    expect(design({ build: { state: 'built', ...quiet }, ...findings })).toBe(
+      'The reader applied the design changes ("Taller"). One Undo in the bin designer reverts them. The bin designer then built the applied settings, with no warnings. The app\'s checks ran on the applied state and found nothing.'
+    );
+    const warned = design({
+      build: { state: 'built', ...quiet, warnings: [caption], moreWarnings: 2 },
+    });
+    expect(warned).toContain(
+      'The bin designer then built the applied settings, with these warnings:\n- The label caption in compartments.compartmentTexts[1] does not print'
+    );
+    expect(warned).toContain('\n- 2 more warnings.\n');
+    const failure = { message: 'Wall cut failed', engine: false };
+    const broken = pockets({ build: { state: 'failed', ...quiet, failure } });
+    expect(broken).toContain(
+      'The bin designer then could not build the applied settings: the build failed with the message "Wall cut failed". The change stays applied.'
+    );
+    expect(design({ build: { state: 'building', ...quiet } })).toContain(
+      'still built the applied settings after 60 seconds'
+    );
+    expect(design({ build: { state: 'changed', ...quiet } })).toContain(
+      'The design changed before the build of the applied settings ended'
+    );
+    expect(design({ build: { state: 'unknown', ...quiet } })).toContain(
+      'before the build of the applied settings ended, so its result is not known.'
+    );
+  });
+
+  it('takes the build on design and pocket results, within the bounds of the read', () => {
+    const build: AppliedBuild = { state: 'built', ...quiet, warnings: [caption] };
+    expect(appliedBuild.safeParse(build).success).toBe(true);
+    expect(appliedBuild.safeParse({ ...build, state: 'done' }).success).toBe(false);
+    const many = Array.from({ length: DESIGN_SCREEN_LIMITS.WARNINGS + 1 }, () => caption);
+    expect(appliedBuild.safeParse({ ...build, warnings: many }).success).toBe(false);
+    expect(
+      proposeCutoutChangesData.safeParse({
+        outcome: 'applied',
+        added: 0,
+        changed: 0,
+        removed: 0,
+        build,
+      }).success
+    ).toBe(true);
   });
 });

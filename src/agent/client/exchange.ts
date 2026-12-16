@@ -14,6 +14,7 @@ import type {
   PreparedCall,
   ReaderRequest,
   RequestAnswer,
+  SessionHost,
   SessionState,
   Step,
 } from './sessionTypes';
@@ -269,7 +270,8 @@ export function restoredExchanges(
 export async function resultOf(
   call: PreparedCall,
   answer: RequestAnswer,
-  apply: ((call: PreparedCall) => Promise<unknown>) | undefined
+  apply: SessionHost['apply'],
+  signal: AbortSignal
 ): Promise<CallResult> {
   if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
   if (call.unavailable) return { callId: call.id, status: 'unavailable' };
@@ -280,7 +282,7 @@ export async function resultOf(
   if (!change) return { callId: call.id, status: 'shared', data: call.data };
   if (apply === undefined) return { callId: call.id, status: 'unavailable' };
   try {
-    return { callId: call.id, status: 'shared', data: await apply(call) };
+    return { callId: call.id, status: 'shared', data: await apply(call, signal) };
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }

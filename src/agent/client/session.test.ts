@@ -1547,6 +1547,31 @@ describe('the app door', () => {
     });
   });
 
+  it('gives Apply a signal that Stop aborts, so a wait for its data ends', async () => {
+    let signal: AbortSignal | undefined;
+    const apply = vi.fn(
+      (_call: PreparedCall, given: AbortSignal) =>
+        new Promise((resolve) => {
+          signal = given;
+          given.addEventListener('abort', () => resolve({ outcome: 'applied', added: {} }));
+        })
+    );
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    const answered = current ? session.answerRequest(current, { changes: true }) : undefined;
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    expect(signal?.aborted).toBe(false);
+    session.stop();
+    await answered;
+    expect(signal?.aborted).toBe(true);
+    // The change applied, so the stopped answer keeps its result for Retry.
+    expect(state.exchanges[0]?.notice).toBe('appliedRetry');
+  });
+
   describe('a change that applied before its answer failed', () => {
     const applied = { outcome: 'applied', added: {} };
 

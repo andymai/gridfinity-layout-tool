@@ -19,6 +19,8 @@ import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
+import { waitForAppliedBuild } from './appliedBuild';
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
 import { timeBudget } from '@/test/timeBudget';
 
@@ -279,6 +281,43 @@ describe('applyDesignCall', () => {
     expect(formatProposeDesignChanges(made, 'Spice tray')).toContain(
       `with the id ${JSON.stringify(opened)}`
     );
+  });
+});
+
+describe('the build that the result of Apply waits for', () => {
+  const live = new AbortController().signal;
+  let unhost: () => void = () => undefined;
+  beforeEach(() => {
+    unhost = hostBuilds();
+  });
+  afterEach(() => {
+    unhost();
+  });
+
+  it('is the build of the written design, or of the new design once it opens', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    const { generation } = useDesignerStore.getState();
+    useDesignerStore.setState({
+      generation: { ...generation, status: 'complete', builtEpoch: generation.epoch },
+    });
+    await expect(waitForAppliedBuild(card.id, live)).resolves.toMatchObject({ state: 'built' });
+
+    const fresh = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Tray' })
+    );
+    await applyDesignCall(fresh, createCqrsMutations(commandBus));
+    // Nothing opens the new design in this test, so it never builds.
+    await expect(waitForAppliedBuild(fresh.id, live, 20)).resolves.toMatchObject({
+      state: 'unknown',
+    });
+  });
+
+  it('is nothing for an Apply that refused', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    await expect(waitForAppliedBuild(card.id, live)).resolves.toBeUndefined();
   });
 });
 

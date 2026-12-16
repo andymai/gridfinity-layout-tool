@@ -2,11 +2,13 @@ import { z } from 'zod';
 
 import { CUTOUT_OVERRIDE_FIELDS, DIMENSION_OVERRIDE_FIELDS } from '@/shared/types/designOverrides';
 
-import { DESIGN_SCREEN_LIMITS } from './designScreenLimits';
+import { changeChecks, formatChangeFindings } from './checks';
+import type { ChangeChecks } from './checks';
+import { APPLIED_BUILD_WAIT_MS, DESIGN_SCREEN_LIMITS } from './designScreenLimits';
 import { LOCKED_CONTROLS } from './lockedControls';
 import type { LockedControl } from './lockedControls';
 
-export { DESIGN_SCREEN_LIMITS };
+export { APPLIED_BUILD_WAIT_MS, DESIGN_SCREEN_LIMITS };
 
 const mm = z.number().min(0).max(1000);
 const count = z.number().int().min(0).max(100_000);
@@ -87,6 +89,29 @@ export const designScreen = z
   .strict();
 export type DesignScreen = z.infer<typeof designScreen>;
 
+/** The bin designer's build of the settings that an Apply wrote, which the result of the Apply waits for. */
+export const appliedBuild = z
+  .object({
+    /**
+     * built and failed: that build ended. building: it still ran when the wait
+     * ended. changed: the design changed before it ended. unknown: the reader
+     * left the bin designer, or stopped the answer, before it ended.
+     */
+    state: z.enum(['built', 'failed', 'building', 'changed', 'unknown']),
+    failure: designScreen.shape.failure,
+    warnings: designScreen.shape.warnings,
+    moreWarnings: count,
+  })
+  .strict();
+export type AppliedBuild = z.infer<typeof appliedBuild>;
+
+/** The fields that end the result of a design or pocket Apply: the designer's build, then the app's checks. */
+export const designApplied = {
+  /** Absent in a chat stored before the result waited for the build. */
+  build: appliedBuild.optional(),
+  ...changeChecks,
+};
+
 const quote = (text: string): string => JSON.stringify(text);
 
 const listed = (items: readonly string[]): string =>
@@ -122,6 +147,39 @@ function formatWarning(warning: DesignWarning): string {
   }
 }
 
+function formatFailure(failure: DesignScreen['failure']): string {
+  const message = failure === null ? '' : ` with the message ${quote(failure.message)}`;
+  const cause = failure?.engine ? ' The 3D engine did not load, so no setting causes it.' : '';
+  return `the build failed${message}.${cause}`;
+}
+
+function formatWarnings(screen: Pick<DesignScreen, 'warnings' | 'moreWarnings'>): string[] {
+  const more = screen.moreWarnings > 0 ? [`- ${screen.moreWarnings} more warnings.`] : [];
+  return [...screen.warnings.map(formatWarning), ...more];
+}
+
+function formatAppliedBuild(build: AppliedBuild | undefined): string {
+  if (build === undefined) return '';
+  switch (build.state) {
+    case 'built':
+      return build.warnings.length === 0
+        ? ' The bin designer then built the applied settings, with no warnings.'
+        : ` The bin designer then built the applied settings, with these warnings:\n${formatWarnings(build).join('\n')}\n`;
+    case 'failed':
+      return ` The bin designer then could not build the applied settings: ${formatFailure(build.failure)} The change stays applied. Say so, and do not say that the change works.`;
+    case 'building':
+      return ` The bin designer still built the applied settings after ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so the result of that build is not known. Do not say that it built. A later read_my_design gives its result.`;
+    case 'changed':
+      return " The design changed before the build of the applied settings ended, so that build's result is not known. read_my_design gives the design and its build as they are now.";
+    case 'unknown':
+      return ' The reader left the bin designer, or stopped the answer, before the build of the applied settings ended, so its result is not known.';
+  }
+}
+
+/** The text of {@link designApplied}, which goes after the sentence that names the Apply. */
+export const formatDesignApplied = (data: { build?: AppliedBuild } & ChangeChecks): string =>
+  `${formatAppliedBuild(data.build)}${formatChangeFindings(data)}`;
+
 /** What a lock's name means, where it is not a setting path of the read. */
 const LOCK_LABELS: Partial<Record<LockedControl, string>> = {
   'base.magnet':
@@ -150,10 +208,8 @@ function formatLocks(locked: readonly LockedControlData[]): string[] {
 export function formatDesignScreen(screen: DesignScreen): string[] {
   const lines = ['What the bin designer shows now:'];
   if (screen.build === 'failed') {
-    const { failure } = screen;
-    const message = failure === null ? '' : ` with the message ${quote(failure.message)}`;
-    const cause = failure?.engine ? ' The 3D engine did not load, so no setting causes it.' : '';
-    lines.push(`- The build failed${message}.${cause}`);
+    const failed = formatFailure(screen.failure);
+    lines.push(`- ${failed.charAt(0).toUpperCase()}${failed.slice(1)}`);
   } else if (screen.build === 'building') {
     lines.push(
       '- A build of the current settings runs, so its warnings are not known yet. Read again after it ends.'
@@ -161,8 +217,7 @@ export function formatDesignScreen(screen: DesignScreen): string[] {
   } else {
     lines.push('- The preview shows the current settings.');
   }
-  lines.push(...screen.warnings.map(formatWarning));
-  if (screen.moreWarnings > 0) lines.push(`- ${screen.moreWarnings} more warnings.`);
+  lines.push(...formatWarnings(screen));
   if (screen.build === 'built' && screen.warnings.length === 0) {
     lines.push('- The build gives no warnings.');
   }

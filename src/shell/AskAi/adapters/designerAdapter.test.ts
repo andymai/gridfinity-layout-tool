@@ -5,6 +5,7 @@ import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
+import { markWritten } from './appliedBuild';
 import { checkDesignFindings } from './designCheck';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 
@@ -336,6 +337,27 @@ describe('the design preview', () => {
     designerAdapter.clearPreview?.();
     await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
     expect(controller.started).toBe(0);
+  });
+});
+
+describe('the build after an Apply', () => {
+  const call = (id: string) => ({
+    id,
+    kind: 'change' as const,
+    title: 'Taller',
+    preview: null,
+    data: null,
+    unavailable: false,
+  });
+  const live = new AbortController().signal;
+
+  it('waits for the build of a call that the designer applied, and for nothing else', async () => {
+    markWritten('applied');
+    // No designer builds in this test, so the wait ends at once without a result.
+    await expect(designerAdapter.appliedBuild?.(call('applied'), live)).resolves.toMatchObject({
+      state: 'unknown',
+    });
+    await expect(designerAdapter.appliedBuild?.(call('never'), live)).resolves.toBeUndefined();
   });
 });
 

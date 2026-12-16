@@ -27,6 +27,7 @@ import {
   undos,
   variantsOf,
 } from './designCallShared';
+import { markWritten } from './appliedBuild';
 import { changeChecksOf } from './designCheck';
 import { DESIGN_RULES } from './designerChanges';
 import { stablePocketIds } from './pocketIds';
@@ -249,6 +250,7 @@ export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutout
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
+  markWritten(call.id);
   pocketIds.forget(call.id);
   undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>

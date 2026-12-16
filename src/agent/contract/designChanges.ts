@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { MAX_SETTING_CHANGES, settingChange } from './baseplateChanges';
-import { changeChecks, formatChangeFindings } from './checks';
 import {
   CUTOUT_CHANGE_LIMITS,
   KNIFE_SLOT_TEXT,
@@ -8,6 +7,7 @@ import {
   cutoutChange,
 } from './cutoutChanges';
 import { DESIGN_BINS_MAX } from './designBins';
+import { designApplied, formatDesignApplied } from './designScreen';
 
 export { MAX_SETTING_CHANGES };
 
@@ -133,7 +133,7 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       unlinked: count,
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
-      ...changeChecks,
+      ...designApplied,
     })
     .strict(),
   z
@@ -178,7 +178,7 @@ export function formatProposeDesignChanges(
     data.pockets === undefined
       ? ''
       : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
-  const findings = formatChangeFindings(data);
+  const findings = formatDesignApplied(data);
   if (data.created && data.designIds !== undefined && data.designIds.length > 1) {
     const ids = data.designIds
       .map((id, index) => `design ${index + 1}: ${JSON.stringify(id)}`)
