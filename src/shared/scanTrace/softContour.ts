@@ -11,6 +11,7 @@
  */
 
 import type { Mask, Point } from './types';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface SoftMask {
   readonly width: number;
@@ -24,16 +25,6 @@ export function binarize(soft: SoftMask, level = 0.5): Mask {
   const data = new Uint8Array(soft.data.length);
   for (let i = 0; i < data.length; i++) data[i] = soft.data[i] >= level ? 1 : 0;
   return { width: soft.width, height: soft.height, data };
-}
-
-/** Standard shoelace area; >0 is clockwise in screen (y-down) coordinates. */
-function signedArea(pts: readonly Point[]): number {
-  let a = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const j = i + 1 === pts.length ? 0 : i + 1;
-    a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
-  }
-  return a / 2;
 }
 
 export function traceSoftContour(soft: SoftMask, level = 0.5): Point[] {

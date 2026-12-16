@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { pointInPolygon } from '@/shared/scanTrace/toolBlobs';
 import { closeRegion } from './closeRegion';
 import type { Pt } from './runs';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 // An L-shaped pocket: its one inside corner is at (10, 10).
 const L: Pt[] = [

@@ -1,3 +1,5 @@
+import { signedArea } from '@/shared/utils/polygon';
+
 export interface OutlinePoint {
   readonly x: number;
   readonly y: number;
@@ -76,16 +78,6 @@ export function sweepRuns<P extends OutlinePiece>(
   }
   runs.push({ moves: side === toward, pieces: run });
   return runs;
-}
-
-function signedArea(ring: readonly OutlinePoint[]): number {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
 }
 
 function withoutRepeats(ring: readonly OutlinePoint[]): OutlinePoint[] {

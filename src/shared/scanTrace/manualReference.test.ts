@@ -17,6 +17,7 @@ import {
   type SceneTrace,
 } from './traceScene';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 // A tilted pinhole camera over the table, far enough back to frame a sheet.
 const F = 600;
@@ -55,25 +56,13 @@ function sheetOf(points: readonly Point[], size: 'a4' | 'letter'): SceneReferenc
   return sheet.value;
 }
 
-function inside(p: Point, poly: readonly Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      hit = !hit;
-    }
-  }
-  return hit;
-}
-
 function render(polys: readonly { readonly poly: readonly Point[]; readonly v: number }[]) {
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const o = (y * W + x) * 4;
       let v = 40;
-      for (const { poly, v: value } of polys) if (inside({ x, y }, poly)) v = value;
+      for (const { poly, v: value } of polys) if (pointInPolygon({ x, y }, poly)) v = value;
       data[o] = data[o + 1] = data[o + 2] = v;
       data[o + 3] = 255;
     }

@@ -20,9 +20,9 @@ import {
   bulgeForSweep,
   flattenOutline,
   outlineBounds,
-  polylineSignedArea,
   type OutlinePoint,
 } from './drawerOutlineGeometry';
+import { signedArea } from '@/shared/utils/polygon';
 
 /** Coordinates are quantized to this (mm) — keeps hashes and caches stable
  * under float jitter from unit conversions. */
@@ -243,7 +243,7 @@ export function validateOutline(
   if (isSelfIntersecting(pts)) {
     return err('self_intersecting', 'outline crosses itself');
   }
-  const area = polylineSignedArea(pts);
+  const area = signedArea(pts);
   if (area <= 0) return err('not_ccw', 'outline must wind counter-clockwise');
   if (area < gridUnitMm * gridUnitMmY) {
     return err('too_small', 'outline must enclose at least one grid cell');

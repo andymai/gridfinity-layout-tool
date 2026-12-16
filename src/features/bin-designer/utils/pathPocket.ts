@@ -17,6 +17,7 @@ import { convertPathData } from '../components/panel/CutoutsSection/svgImport/sv
 import { pathPointsToSpec } from '../components/panel/CutoutsSection/svgImport/svgConvertShapes';
 import type { ParsedCutoutSpec } from '../components/panel/CutoutsSection/svgImport/types';
 import type { Cutout, PathPoint } from '../types';
+import { polygonArea } from '@/shared/utils/polygon';
 
 const { PATH_POINTS, PATH_HOLES, POSITION_MM, SIZE_MIN_MM, SIZE_MM } = CUTOUT_CHANGE_LIMITS;
 
@@ -33,15 +34,6 @@ const FLIP = { minX: 0, minY: 0, width: 0, height: 0 };
 
 // Above the rounding of a ring whose points lie on one line; a small pocket or island is the pocket checks' to name.
 const AREA_MIN_MM2 = 1e-6;
-
-function ringArea(ring: readonly PathPoint[]): number {
-  const flat = flattenPath(ring);
-  const twice = flat.reduce((sum, p, i) => {
-    const q = flat[(i + 1) % flat.length];
-    return sum + p.x * q.y - q.x * p.y;
-  }, 0);
-  return Math.abs(twice) / 2;
-}
 
 const LENGTHS = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'rX', 'rY'] as const;
 
@@ -122,7 +114,7 @@ export function pathPocketCutout(pocket: NewPathPocket, id: string): Result<Cuto
   if (rings.some(isSelfIntersecting)) {
     return err('A ring of the outline crosses itself, so the builder does not cut it as drawn.');
   }
-  if (rings.some((ring) => ringArea(ring) < AREA_MIN_MM2)) {
+  if (rings.some((ring) => polygonArea(flattenPath(ring)) < AREA_MIN_MM2)) {
     return err('A ring of the outline has no area, so it cuts no pocket.');
   }
   const region = drawnRegion(drawn);

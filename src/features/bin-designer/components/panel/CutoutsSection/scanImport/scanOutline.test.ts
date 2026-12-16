@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
-import { pointInPolygon } from '@/shared/scanTrace';
 import { getRotatedBounds } from '../geometryCore';
 import { EDIT_FIT_MM } from '@/shared/outlineCleanup';
 import { prepareScanCutouts } from './scanOutline';
 import { MIN_MATERIAL_MM } from '../pocketChecks';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 type Pt = { readonly x: number; readonly y: number };
 

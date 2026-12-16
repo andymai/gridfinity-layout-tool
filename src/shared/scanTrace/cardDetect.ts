@@ -17,6 +17,7 @@ import { traceContour } from './contour';
 import { contourToQuad, estimateRectAspect } from './quad';
 import { minAreaRect } from './minAreaRect';
 import { solveHomography, type Homography } from './perspective';
+import { polygonArea } from '@/shared/utils/polygon';
 
 export const CARD_WIDTH_MM = 85.6;
 export const CARD_HEIGHT_MM = 53.98;
@@ -54,16 +55,6 @@ export interface CardDetectOptions {
   readonly notCard?: readonly (readonly Point[])[];
 }
 
-function quadArea(corners: readonly Point[]): number {
-  let area = 0;
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i];
-    const b = corners[(i + 1) % corners.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(area) / 2;
-}
-
 /** True when `corners` and `other` are the same object: the same middle, at about the same size. */
 function sameQuad(corners: readonly Point[], other: readonly Point[]): boolean {
   const middle = (q: readonly Point[]): Point => ({
@@ -71,8 +62,8 @@ function sameQuad(corners: readonly Point[], other: readonly Point[]): boolean {
     y: q.reduce((sum, p) => sum + p.y, 0) / q.length,
   });
   const [a, b] = [middle(corners), middle(other)];
-  const size = Math.sqrt(quadArea(other));
-  const ratio = quadArea(corners) / quadArea(other);
+  const size = Math.sqrt(polygonArea(other));
+  const ratio = polygonArea(corners) / polygonArea(other);
   return Math.hypot(a.x - b.x, a.y - b.y) < 0.25 * size && ratio > 0.5 && ratio < 2;
 }
 

@@ -4,6 +4,7 @@ import { isOk } from '@/core/result';
 import { parseSvgString } from '../svgImport/svgParser';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { cutoutsToSvg } from './cutoutsToSvg';
+import { polygonArea } from '@/shared/utils/polygon';
 
 const baseCutout = (overrides: Partial<Cutout> = {}): Cutout => ({
   id: overrides.id ?? 'c1',
@@ -49,17 +50,6 @@ function roundTrip(svg: string): { x: number; y: number }[] {
   const spec = parsed.value[0];
   expect(spec.path).toBeDefined();
   return flattenPath(spec.path ?? []);
-}
-
-/** Shoelace area of a closed polyline. */
-function area(points: readonly { x: number; y: number }[]): number {
-  let sum = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    sum += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(sum) / 2;
 }
 
 function extent(points: readonly { x: number; y: number }[]): { w: number; h: number } {
@@ -118,7 +108,7 @@ describe('cutoutsToSvg — round trip through the importer', () => {
 
     expect(extent(flat).w).toBeCloseTo(30, 3);
     expect(extent(flat).h).toBeCloseTo(25, 3);
-    expect(area(flat)).toBeCloseTo(area(L_POINTS), 3);
+    expect(polygonArea(flat)).toBeCloseTo(polygonArea(L_POINTS), 3);
 
     // Y-up is preserved, not mirrored: the L's long edge is at the bottom, so
     // the widest span sits at min-Y. A flipped export would put it at max-Y.
@@ -140,7 +130,7 @@ describe('cutoutsToSvg — round trip through the importer', () => {
 
     const flat = roundTrip(svg ?? '');
     // A quarter disc is π/4 of its bounding square; the chord would give half.
-    expect(area(flat)).toBeCloseTo((Math.PI / 4) * 400, 0);
+    expect(polygonArea(flat)).toBeCloseTo((Math.PI / 4) * 400, 0);
   });
 
   it('keeps the closing curve of a fully curved path', () => {
@@ -192,7 +182,7 @@ describe('cutoutsToSvg — round trip through the importer', () => {
 
     // Compared against the same flattening, not the ideal circle: at the 0.1mm
     // tolerance an inscribed 12-gon is already 4% under πr².
-    expect(area(flattenPath(returned))).toBeCloseTo(area(flattenPath(circle)), 3);
+    expect(polygonArea(flattenPath(returned))).toBeCloseTo(polygonArea(flattenPath(circle)), 3);
   });
 
   it('bakes rotation into the exported outline', () => {
@@ -202,7 +192,7 @@ describe('cutoutsToSvg — round trip through the importer', () => {
     // The L turns a quarter-turn, so the footprint swaps axes but keeps its area.
     expect(extent(flat).w).toBeCloseTo(25, 3);
     expect(extent(flat).h).toBeCloseTo(30, 3);
-    expect(area(flat)).toBeCloseTo(area(L_POINTS), 3);
+    expect(polygonArea(flat)).toBeCloseTo(polygonArea(L_POINTS), 3);
   });
 
   it('returns a circle as a circle, at the same size and place', () => {

@@ -6,6 +6,7 @@
 
 import { ShapeUtils, Vector2 } from 'three';
 import { buildSTLBuffer } from '@/shared/generation/export';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 interface Pt {
   readonly x: number;
@@ -42,6 +43,7 @@ function pruned(ring: readonly Pt[]): Vector2[] {
   return points;
 }
 
+/** Not the shared `signedArea`: this sum is exactly 0 for a loop folded onto a vertical line. */
 function signedArea(ring: readonly Vector2[]): number {
   let sum = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -136,18 +138,6 @@ function inside(loop: Vector2[]): Vector2 {
   );
 }
 
-function contains(ring: readonly Vector2[], p: Vector2): boolean {
-  let hit = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      hit = !hit;
-    }
-  }
-  return hit;
-}
-
 /**
  * A tool's outline and islands as simple solids, each with the holes inside
  * it. A loop of the outline wound against it is a bay its pinch closed off,
@@ -172,7 +162,7 @@ function solids(tool: ExtrudedTool): { outline: Vector2[]; islands: Vector2[][] 
   }
   return parts.map((outline) => ({
     outline,
-    islands: holes.filter((hole) => contains(outline, inside(hole))),
+    islands: holes.filter((hole) => pointInPolygon(inside(hole), outline)),
   }));
 }
 
