@@ -1,0 +1,37 @@
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_37d1e98be2413d::t_799fe51d7633d2 64,115,118,204-205,226
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_37d1e98be2413d::t_29c4d34f7f0d86 3,474-498
+  s_37d1e98be2413d::t_9576e5aab7b2f6 41-43,145-161
+  s_37d1e98be2413d::t_7a8fde0186d651 162-163,499-500
+src/features/baseplate/utils/buildBaseplateExportPieces.ts
+  s_37d1e98be2413d::t_aa35240d56302b 37,241-242
+src/features/baseplate/utils/plateWarnings.ts
+  s_37d1e98be2413d::t_aa35240d56302b 31-40,232,234,236,243
+src/features/baseplate/components/BaseplatePanel/PhysicalUnitsSection.test.tsx
+  s_37d1e98be2413d::t_9576e5aab7b2f6 9,21-23,123-141
+  s_37d1e98be2413d::t_fa09bc951ec383 142
+src/features/baseplate/hooks/usePlateScrewPadMm.ts
+  s_37d1e98be2413d::t_aa35240d56302b 5,7,12-13,15,30-38
+src/features/baseplate/components/BaseplatePanel/PhysicalUnitsSection.tsx
+  s_37d1e98be2413d::t_799fe51d7633d2 30-31,87-88,93-98
+src/features/baseplate/utils/plateWarnings.test.ts
+  s_37d1e98be2413d::t_9576e5aab7b2f6 101-115
+  s_37d1e98be2413d::t_80a417d76c3f58 76-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "09ca56342069e6999eb46d4f3a92f2b2ec2949ce",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
