@@ -24,7 +24,7 @@
  * `gridUnitMm` across and `gridUnitMmY` in depth.
  */
 
-import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { DesignBody } from '@/shared/utils/designBody';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import type { OverhangLayout, OverhangSource } from '@/shared/utils/drawerMargin';
 import {
@@ -42,13 +42,8 @@ export interface OverhangStripBin {
   readonly placed: OverhangSource;
   /** Layer base, grid-unit scene space. */
   readonly z: number;
-  /** Height of the drawn body's top above `z`, scene space, its stacking lip left out. */
-  readonly height: number;
-  /**
-   * Height of the drawn body's underside above `z`, scene space: the top of a
-   * socketed bin's feet, 0 for a body that stands on the floor. Omitted = 0.
-   */
-  readonly bodyBase?: number;
+  /** What is drawn for the bin: its design's body, or the plain box. */
+  readonly body: DesignBody;
   /** Kind of the linked design; absent = parametric bin or unlinked. */
   readonly linkedKind?: ItemKind;
 }
@@ -120,9 +115,8 @@ export function buildBinOverhangStrips(
     back: sides.back / gridUnitMmY,
   });
 
-  const bodyBase = Math.max(0, bin.bodyBase ?? 0);
-  if (bin.height <= (overhang.feet ? 0 : bodyBase)) return [];
-  const wallMm = Math.max(0, bin.height - bodyBase) * gridUnitMm;
+  const { baseMm, heightMm: wallMm, wallThicknessMm } = bin.body;
+  if (wallMm <= 0) return [];
   const { taper } = overhang;
   const sidesAt = (mm: number): Sides => {
     if (!taper) return overhang;
@@ -130,10 +124,10 @@ export function buildBinOverhangStrips(
       overhang[side] - taperInsetAt(taper, taper[side], mm, wallMm);
     return { left: at('left'), right: at('right'), front: at('front'), back: at('back') };
   };
-  const bends = taper ? taperBandLevels(taper, wallMm, DEFAULT_BIN_PARAMS.wallThickness) : [0];
+  const bends = taper ? taperBandLevels(taper, wallMm, wallThicknessMm) : [0];
   const heights = bends[bends.length - 1] < wallMm ? [...bends, wallMm] : bends;
-  const reaches = heights.map((mm) => reachAt(bin.z + bodyBase + mm / gridUnitMm, sidesAt(mm)));
-  if (overhang.feet && bodyBase > 0) reaches.unshift(reachAt(bin.z, overhangBaseSides(overhang)));
+  const reaches = heights.map((mm) => reachAt(bin.z + (baseMm + mm) / gridUnitMm, sidesAt(mm)));
+  if (overhang.feet && baseMm > 0) reaches.unshift(reachAt(bin.z, overhangBaseSides(overhang)));
 
   const { x, y, width, depth } = bin.placed;
   const rim = reaches[reaches.length - 1];

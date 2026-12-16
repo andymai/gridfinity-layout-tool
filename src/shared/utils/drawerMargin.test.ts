@@ -12,6 +12,7 @@ import type { OverhangLayout, OverhangSource } from './drawerMargin';
 import { registerLinkedSlantResolver } from './linkedDesignFacts';
 import { placedBinExport } from './placedBinExport';
 import type { PlacementLayout } from './placedBinExport';
+import { withSyncedWallDraft } from './wallDraft';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { createTestBin } from '@/test/testUtils';
@@ -350,6 +351,33 @@ describe('a draft margin taper', () => {
   it('counts a flat base and a collar in the wall', () => {
     registerLinkedSlantResolver(() => ({ height: 6, flatBase: true, extraWallMm: 7 }));
     expect(resolveBinMarginOverhang(draftBin(5), inLayout(baseplate()))?.left).toBe(4.29);
+  });
+
+  it('has no wall to lean on a base alone', () => {
+    registerLinkedSlantResolver(() => ({ height: 6, baseOnly: true }));
+    expect(resolveBinMarginOverhang(draftBin(45), inLayout(baseplate()))).toBeNull();
+  });
+
+  it('works out the flare of an explicit draft over the wall too, as the export does', () => {
+    const params: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 6 };
+    registerLinkedSlantResolver(() => ({ height: 6 }));
+    const sides = { left: 42, right: 0, front: 0, back: 0 };
+    const angleDeg = { ...sides, left: 40 };
+    const taper = { enabled: true, profile: 'draft' as const, bandHeight: 10, ...sides, angleDeg };
+    const placed = createTestBin({
+      linkedDesignId: designId('d1'),
+      overhang: { enabled: true, ...sides, taper },
+    });
+    const layout: PlacementLayout = {
+      drawer: DRAWER,
+      baseplateParams: baseplate(),
+      gridUnitMm: mm(42),
+      heightUnitMm: mm(7),
+    };
+    const shown = resolveBinOverhang(placed, layout);
+    expect(shown?.left).toBeLessThan(42);
+    const built = withSyncedWallDraft(placedBinExport(placed, params, layout).params);
+    expect(shown).toEqual(built.overhang);
   });
 
   it('takes the placement height when the registry does not know the design', () => {

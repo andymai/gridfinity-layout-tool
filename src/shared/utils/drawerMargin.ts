@@ -28,7 +28,13 @@ import type {
 import type { ItemKind } from '@/shared/types/item';
 import { isShapedFootprint } from './binShape';
 import { linkedDesignFacts } from './linkedDesignFacts';
-import { clampDraftAngle, draftFlareSides, taperWallHeightMm } from './wallDraft';
+import {
+  clampDraftAngle,
+  draftFlareSides,
+  taperWallHeightMm,
+  withSyncedWallDraft,
+} from './wallDraft';
+import type { DraftWallInputs } from './wallDraft';
 
 /** Per-side padding (mm) a bin could claim on each drawer edge it abuts. */
 export interface MarginSides {
@@ -121,21 +127,29 @@ export function binTouchesDrawerEdge(bin: BinRect, drawer: DrawerSize): boolean 
 }
 
 /** The wall a placed bin's draft leans over: its linked design's, built in the layout's units. */
-export function placedTaperWallMm(
+function placedWall(
   bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,
   layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>
-): number {
+): DraftWallInputs {
   const facts =
     bin.linkedDesignId === undefined ? undefined : linkedDesignFacts(bin.linkedDesignId);
-  return taperWallHeightMm({
+  return {
     height: facts?.height ?? bin.height ?? 0,
     heightUnitMm: layout.heightUnitMm,
     base: {
       style: facts?.flatBase === true ? 'flat' : 'standard',
+      tile: facts?.baseOnly === true,
       lowProfile: layout.lowProfileBase,
     },
     extraWallHeightMm: facts?.extraWallMm,
-  });
+  };
+}
+
+export function placedTaperWallMm(
+  bin: Pick<OverhangSource, 'linkedDesignId' | 'height'>,
+  layout: Pick<OverhangLayout, 'heightUnitMm' | 'lowProfileBase'>
+): number {
+  return taperWallHeightMm(placedWall(bin, layout));
 }
 
 /**
@@ -282,7 +296,9 @@ export function resolveBinOverhang(
 ): OverhangConfig | null {
   // The generator builds no overhang on a custom shape, so none is drawn for one.
   if (isShapedFootprint(bin)) return null;
-  return explicitBinOverhang(bin) ?? resolveBinMarginOverhang(bin, layout, linkedKind);
+  const explicit = explicitBinOverhang(bin);
+  if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind);
+  return withSyncedWallDraft({ ...placedWall(bin, layout), overhang: explicit }).overhang;
 }
 
 /**

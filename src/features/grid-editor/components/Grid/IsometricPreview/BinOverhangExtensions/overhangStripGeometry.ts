@@ -3,7 +3,6 @@ import type { OverhangStrip, StripOutline } from './binOverhangStrips';
 
 type Point = readonly [number, number, number];
 
-/** The strip as a closed solid, around its own `position`. */
 export function overhangStripGeometry(strip: OverhangStrip): THREE.BufferGeometry {
   const [cx, cy, cz] = strip.position;
   const ring = (o: StripOutline): Point[] => [

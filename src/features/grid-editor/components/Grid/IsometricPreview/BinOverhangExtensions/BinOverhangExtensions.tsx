@@ -15,8 +15,8 @@ import { useLayoutStore } from '@/core/store';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { BinId } from '@/core/types';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
-import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { designEntryFor } from '../LinkedBinMeshes/placement';
 import type { DesignGeometryEntry } from '../LinkedBinMeshes/useDesignGeometries';
 import { buildBinOverhangStrips } from './binOverhangStrips';
@@ -56,18 +56,16 @@ export function BinOverhangExtensions({
   const strips = useMemo<ColoredStrip[]>(() => {
     return bins.flatMap((bd) => {
       const linkedId = bd.bin.linkedDesignId;
-      const entry = designEntryFor(bd, designGeometries);
-      const bodyBaseMm = entry?.bodyBaseMm ?? 0;
-      // Only a design's mesh has its collar. The plain box ends at the bin's height.
-      const collarMm =
-        entry && linkedId !== undefined ? (linkedDesignFacts(linkedId)?.extraWallMm ?? 0) : 0;
       return buildBinOverhangStrips(
         {
           id: bd.bin.id,
           placed: bd.bin,
           z: bd.z,
-          height: bd.height + collarMm / gridUnitMm,
-          bodyBase: bodyBaseMm / gridUnitMm,
+          body: designEntryFor(bd, designGeometries)?.body ?? {
+            baseMm: 0,
+            heightMm: bd.height * gridUnitMm,
+            wallThicknessMm: DEFAULT_BIN_PARAMS.wallThickness,
+          },
           linkedKind: linkedId === undefined ? undefined : designKinds.get(linkedId),
         },
         {

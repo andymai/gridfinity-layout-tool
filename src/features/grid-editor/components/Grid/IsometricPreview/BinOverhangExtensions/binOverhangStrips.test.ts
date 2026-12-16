@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildBinOverhangStrips } from './binOverhangStrips';
 import type { OverhangStrip, OverhangStripBin, OverhangStripLayout } from './binOverhangStrips';
+import type { DesignBody } from '@/shared/utils/designBody';
 import type { OverhangSource } from '@/shared/utils/drawerMargin';
 import { resolveOverhang, taperBandLevels } from '@/shared/utils/overhang';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
@@ -29,10 +30,16 @@ function bin(
     id: 'b1',
     placed: { x: 0, y: 0, width: 1, depth: 1, height: 12, ...placed },
     z: 0,
-    height: 2,
+    body: { baseMm: 0, heightMm: 84, wallThicknessMm: 1.2 },
     ...scene,
   };
 }
+
+const socketed = (baseMm: number): DesignBody => ({
+  baseMm,
+  heightMm: 84 - baseMm,
+  wallThicknessMm: 1.2,
+});
 
 const DW = 5;
 const DD = 4;
@@ -86,7 +93,7 @@ describe('buildBinOverhangStrips', () => {
   it('hangs the strip from the body, above the feet and the margin they stand beside', () => {
     const socket = 4.75 / GRID;
     const [s] = buildBinOverhangStrips(
-      bin({ extendToMargin: true }, { bodyBase: socket }),
+      bin({ extendToMargin: true }, { body: socketed(4.75) }),
       inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     expect(s.size[2]).toBeCloseTo(2 - socket, 5);
@@ -96,7 +103,7 @@ describe('buildBinOverhangStrips', () => {
 
   it('takes an over-tiled margin to the floor, where the overhang feet fill it', () => {
     const [s] = buildBinOverhangStrips(
-      bin({ extendToMargin: true }, { bodyBase: 4.75 / GRID }),
+      bin({ extendToMargin: true }, { body: socketed(4.75) }),
       inLayout(baseplate({ paddingLeft: mm(21), overTile: true }))
     );
     expect(s.size[2]).toBeCloseTo(2, 5);
@@ -224,7 +231,7 @@ describe('buildBinOverhangStrips — a leaning wall', () => {
 
   it('starts the lean at the body, above the feet that an over-tiled margin stands on', () => {
     const [s] = buildBinOverhangStrips(
-      bin(taper({}), { bodyBase: 5 / GRID }),
+      bin(taper({}), { body: socketed(5) }),
       inLayout(baseplate({ paddingLeft: mm(PAD), overTile: true }))
     );
     expect(reach(s)).toEqual([
