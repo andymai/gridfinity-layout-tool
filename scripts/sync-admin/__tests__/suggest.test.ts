@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { suggestFor, categoryOf, SCRIPT_PREAMBLE, SUGGEST_CATEGORIES } from '../lib/suggest';
 import { expectedEnvelopeDelta } from '../lib/delta';
+import { RESIZE_ENTRY_LUA } from '../../../api/_lib/userIndex';
 import type { Finding } from '../lib/types';
 
 describe('suggestFor', () => {
@@ -25,8 +26,7 @@ describe('suggestFor', () => {
     const expected = blobSize - expectedEnvelopeDelta('layouts', modifiedAt);
     expect(out).toContain(`${expected}`);
     expect(out).toContain(`'users:u1:index:layouts'`);
-    // Stale-modifiedAt guard and indexUpdatedAt bump are both wired.
-    expect(out).toContain('stale-modifiedAt');
+    expect(out).toContain(`EVAL '${RESIZE_ENTRY_LUA}' 2 `);
     expect(out).toContain(`'users:u1:indexUpdatedAt'`);
   });
 
