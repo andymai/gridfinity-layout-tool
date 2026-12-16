@@ -8,7 +8,6 @@ import {
 import type { BinParams } from '@/features/bin-designer/types';
 import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
 
-/** What the cutout editor shows for the bin's floor, or undefined when `place` is not that board. */
 export function cutoutScreenOf(params: BinParams, place: string): CutoutScreen | undefined {
   if (place !== 'app/designer/cutouts') return undefined;
   // No bound on the copies, unlike /check: the board runs these checks on each edit,
