@@ -45,15 +45,22 @@ describe('controlLocks', () => {
     });
   });
 
-  it('locks every rectangular interior, the overhang and the shaped text on a custom shape', () => {
+  it('locks every rectangular part, the overhang and the shaped text on a custom shape', () => {
     const locks = locked(bin(L_SHAPE));
     for (const card of ['standard', 'bento', 'slotted']) {
       expect(locks[`interior.${card}`]).toBe('binDesigner.shape.custom.unavailable');
     }
     expect(locks['interior.solid']).toBeUndefined();
+    expect(locks['label.enabled']).toBe('binDesigner.shape.custom.unavailable');
+    expect(locks['scoop.enabled']).toBe('binDesigner.shape.custom.unavailable');
     expect(locks.overhang).toBe('binDesigner.shape.custom.unavailable');
     expect(locks['surfaceText.walls']).toBe('binDesigner.walls.text.disabledPolygon');
-    expect(locks['surfaceText.lidText']).toBe('binDesigner.lid.text.disabledPolygon');
+    // The lid text section mounts only with a lid.
+    expect(locks['surfaceText.lidText']).toBeUndefined();
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    expect(locked(bin({ ...L_SHAPE, lid }))['surfaceText.lidText']).toBe(
+      'binDesigner.lid.text.disabledPolygon'
+    );
     expect(locks['base.footLatticeX']).toBe('binDesigner.footLattice.customShapeHint');
     expect(locks['base.footLatticeY']).toBe('binDesigner.footLattice.customShapeHint');
     // The shape control itself stays live, so the shape can be removed.
@@ -157,6 +164,14 @@ describe('controlLocks', () => {
     const shaped = locked(bin({ ...L_SHAPE, base: feet, overhang: { ...sides, enabled: true } }));
     expect(shaped.overhang).toBe('binDesigner.shape.custom.unavailable');
     expect(shaped['overhang.feet']).toBeUndefined();
+  });
+
+  it('leaves label tabs out of an interior that is not standard', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+    expect(locked(bin({ height: 1, label }))['label.enabled']).toBeDefined();
+    const solid = locked(bin({ height: 1, label, style: 'solid', base: base({ solid: true }) }));
+    expect(solid['label.enabled']).toBeUndefined();
+    expect(solid['label.mode.socket']).toBeUndefined();
   });
 
   it('leaves out the controls inside a toggle that is locked', () => {

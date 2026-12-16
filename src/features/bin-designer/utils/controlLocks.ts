@@ -174,12 +174,17 @@ export function lipNotchesLock(params: BinParams, t: TFunction): Lock {
 
 // ── Interior ─────────────────────────────────────────────────────────
 
+/** The parts whose geometry needs a rectangle lock on a custom shape, and point to the footprint. */
+export const customShapeGate = (params: BinParams, t: TFunction): Lock =>
+  isPartialMask(params.cellMask) ? t('binDesigner.shape.custom.unavailable') : undefined;
+
 /** The cards whose geometry needs a rectangular interior; Solid cuts pockets in any outline. */
 const RECTANGULAR_CARDS: ReadonlySet<InteriorCard> = new Set(['standard', 'bento', 'slotted']);
 
 export function interiorCardLock(params: BinParams, card: InteriorCard, t: TFunction): Lock {
-  if (isPartialMask(params.cellMask) && RECTANGULAR_CARDS.has(card)) {
-    return t('binDesigner.shape.custom.unavailable');
+  if (RECTANGULAR_CARDS.has(card)) {
+    const gate = customShapeGate(params, t);
+    if (gate !== undefined) return gate;
   }
   if (card !== 'slotted') return undefined;
   // Slot mode uses divider slots, and angled dividers have no slot geometry.
@@ -387,8 +392,7 @@ export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =
     ? t(SLIDE_REJECTION[geometry.rejection])
     : undefined;
 
-export const overhangLock = (params: BinParams, t: TFunction): Lock =>
-  isPartialMask(params.cellMask) ? t('binDesigner.shape.custom.unavailable') : undefined;
+export const overhangLock = customShapeGate;
 
 export const overhangFeetLock = (params: BinParams, t: TFunction): Lock =>
   hasDetachableFeet(params.base) ? t(FEET_SUPERSEDE) : undefined;
@@ -482,7 +486,9 @@ export interface ControlLock {
 /**
  * Each control that the bin designer's panel locks for these settings, with its
  * reason. A control inside a part that is off or locked is left out, because
- * the panel shows a toggle's own controls only while it is on and live.
+ * the panel shows a toggle's own controls only while it is on and live. A
+ * control that a rule hides stays in, with the reason that the panel shows in
+ * its place: a base family's note, or the foot lattice hint.
  */
 export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts): ControlLock[] {
   const locks: ControlLock[] = [];
@@ -514,10 +520,13 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   for (const card of INTERIOR_CARDS) add(`interior.${card}`, interiorCardLock(params, card, t));
   if (params.style === 'solid') add('cutouts', cutoutsLock(params, t));
 
-  const labelTabs = labelTabsLock(params, t);
-  add('label.enabled', labelTabs);
-  if (params.label.enabled && labelTabs === undefined) {
-    add('label.mode.socket', labelSocketLockFrom(labelSocketPlan(params, facts.nozzleSizeMm), t));
+  const footprint = customShapeGate(params, t);
+  if (params.style === 'standard') {
+    const labelTabs = footprint ?? labelTabsLock(params, t);
+    add('label.enabled', labelTabs);
+    if (params.label.enabled && labelTabs === undefined) {
+      add('label.mode.socket', labelSocketLockFrom(labelSocketPlan(params, facts.nozzleSizeMm), t));
+    }
   }
   const wallPattern = wallPatternLock(params, t);
   add('wallPattern.enabled', wallPattern);
@@ -530,10 +539,10 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   );
 
   add('surfaceText.walls', wallTextLock(params, t));
-  add('surfaceText.lidText', lidTextLock(params, t));
+  if (params.lid.enabled) add('surfaceText.lidText', lidTextLock(params, t));
   add('surfaceText.floorText', floorTextLock(params, t));
 
-  add('scoop.enabled', scoopLock(params, t));
+  add('scoop.enabled', footprint ?? scoopLock(params, t));
   add('handles', handlesLock(params, t));
   add('wallCutouts', wallCutoutsLock(params, t));
   add('interiorFilletMm', interiorFilletLock(params, t));

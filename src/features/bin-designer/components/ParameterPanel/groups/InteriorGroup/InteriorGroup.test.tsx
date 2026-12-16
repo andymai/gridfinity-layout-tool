@@ -59,6 +59,21 @@ describe('InteriorGroup', () => {
     expect(container.querySelector('[data-help-target="bd-slide-tray"]')).toBeNull();
   });
 
+  it('greys out label tabs and the scoop on a custom shape, and leaves label slots live', () => {
+    const cells = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] as (0 | 1)[];
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: { cols: 4, rows: 4, cells } },
+    });
+    const { container } = render(<InteriorGroup />);
+    const gate = (target: string): Element | null =>
+      container.querySelector(
+        `[data-help-target="${target}"] [aria-disabled="true"][title="binDesigner.shape.custom.unavailable"]`
+      );
+    expect(gate('bd-label-tabs')).not.toBeNull();
+    expect(gate('bd-scoop')).not.toBeNull();
+    expect(gate('bd-label-slots')).toBeNull();
+  });
+
   it('leaves label tabs out of a bin that is not standard', () => {
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, style: 'solid' } });
     const { container } = render(<InteriorGroup />);
