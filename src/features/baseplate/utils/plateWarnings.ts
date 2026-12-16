@@ -28,7 +28,6 @@ export function stackPrintActive(
   return stored.stackPrint?.enabled === true && (format ?? 'stl') !== 'step';
 }
 
-/** The params that an export in `format` builds the plate from. */
 export function exportedParams(
   stored: StoredBaseplateParams,
   format: ExportFileNameConfig['format']
