@@ -55,9 +55,7 @@ import {
   JBM_DIGIT_INK_PER_FONT,
 } from './couponHelpers';
 import {
-  plateProfileHeightMm,
   socketHeightMm,
-  MAGNET_FLOOR,
   COPLANAR_MARGIN,
   TONGUE_PROTRUSION,
   TONGUE_BASE_HALF,
@@ -67,6 +65,7 @@ import {
   effectiveClearance,
 } from './generatorTypes';
 import { snapClipLevels } from '@/shared/constants/connectors';
+import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import type { SnapClipLevels } from '@/shared/constants/connectors';
 import {
   makeTongue,
@@ -294,11 +293,6 @@ function buildCoupon(
   });
 }
 
-function couponHeight(params: ResolvedBaseplateParams): number {
-  const floorDepth = params.magnetHoles ? MAGNET_FLOOR + params.magnetDepth : 0;
-  return plateProfileHeightMm(params.lowProfileBase) + floorDepth;
-}
-
 /**
  * Build all fit-sample pieces as separate, bed-resting solids. Caller owns the
  * returned shapes (frees them after compounding).
@@ -308,7 +302,7 @@ export function buildConnectorSampleTray(rawParams: ResolvedBaseplateParams): Sh
   // every sibling exporter does — a bad magnetDepth would otherwise make
   // totalHeight NaN and corrupt every coupon, pocket, and clip.
   const params = sanitizeParams(rawParams);
-  const totalHeight = couponHeight(params);
+  const totalHeight = baseplateTotalHeight(params);
   const gridUnitMm = params.gridUnitMm;
 
   // Size the offset label so its stems clear the nozzle bead, then size the
@@ -404,7 +398,7 @@ export async function exportConnectorSample(
   angularTolerance?: number
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
   const params = sanitizeParams(rawParams);
-  const totalHeight = couponHeight(params);
+  const totalHeight = baseplateTotalHeight(params);
 
   // Free the individual pieces / tray even if compound or the bed lift throws,
   // so a boolean failure can't strand 32 solids.

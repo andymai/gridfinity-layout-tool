@@ -3,6 +3,10 @@ import { renderHook, act } from '@testing-library/react';
 import { useConnectorSampleExport } from './useConnectorSampleExport';
 import { triggerDownload } from '@/shared/generation/exportUtils';
 import { useToastStore } from '@/core/store/toast';
+import { useLayoutStore } from '@/core/store/layout';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { mm } from '@/core/types';
+import { storedGenerationInput } from './storedGenerationInput';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -115,6 +119,41 @@ describe('useConnectorSampleExport', () => {
     expect(ok).toBe(true);
     expect(exportConnectorSample).toHaveBeenCalledWith(expect.anything(), 'stl');
     expect(triggerDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the worker the plate that the layout prints', async () => {
+    const exportConnectorSample = vi
+      .fn()
+      .mockResolvedValue({ data: new ArrayBuffer(8), fileName: 'x.stl' });
+    activeBridge = { exportConnectorSample };
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        gridUnitMmY: mm(50),
+        lowProfileBase: true,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          screwHoles: {
+            enabled: true,
+            diameter: mm(3.4),
+            headStyle: 'countersink',
+            headDiameter: mm(6.5),
+            counterboreDepth: mm(2),
+            screwsPerPiece: 4,
+            edgeInsetCells: 0,
+          },
+        },
+      },
+    }));
+
+    const { result } = renderHook(() => useConnectorSampleExport());
+    await act(async () => {
+      await result.current.downloadSample('stl');
+    });
+
+    const sampled: unknown = exportConnectorSample.mock.calls[0][0];
+    expect(sampled).toEqual(storedGenerationInput().params);
+    expect(sampled).toMatchObject({ gridUnitMmY: 50, lowProfileBase: true });
   });
 
   it('honors a custom base name in the downloaded filename', async () => {

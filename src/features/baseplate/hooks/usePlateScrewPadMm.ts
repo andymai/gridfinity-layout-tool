@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import { plateScrewPadMm, type PlateLayout } from '../utils/buildFullParams';
+import { plateScrewPadMm } from '../utils/layoutGenerationInput';
 import { exportedParams } from '../utils/plateWarnings';
+import { usePlateLayout } from './usePlateLayout';
 
 /**
  * The mount-down screw pad the current plate prints with (see
@@ -13,18 +12,7 @@ import { exportedParams } from '../utils/plateWarnings';
  * that an export in that format builds.
  */
 export function usePlateScrewPadMm(lowProfileBase?: boolean, format?: ExportFileFormat): number {
-  const layout = useLayoutStore(
-    useShallow((s): PlateLayout => ({
-      drawer: s.layout.drawer,
-      gridUnitMm: s.layout.gridUnitMm,
-      gridUnitMmY: s.layout.gridUnitMmY,
-      magnetAnchor: s.layout.magnetAnchor,
-      lowProfileBase: s.layout.lowProfileBase,
-      printBedSize: s.layout.printBedSize,
-      printBedDepth: s.layout.printBedDepth,
-      baseplateParams: s.layout.baseplateParams,
-    }))
-  );
+  const layout = usePlateLayout();
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   return useMemo(
     () =>
@@ -33,7 +21,7 @@ export function usePlateScrewPadMm(lowProfileBase?: boolean, format?: ExportFile
           ? layout
           : { ...layout, baseplateParams: exportedParams(layout.baseplateParams, format) },
         nozzleSizeMm,
-        lowProfileBase ?? layout.lowProfileBase
+        lowProfileBase
       ),
     [layout, nozzleSizeMm, lowProfileBase, format]
   );

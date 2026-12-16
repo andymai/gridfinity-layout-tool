@@ -39,11 +39,12 @@ import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
-import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
+import { usePlateLayout } from '@/features/baseplate/hooks/usePlateLayout';
+import { useShownPlateParams } from '@/features/baseplate/hooks/useShownPlateParams';
 import { BaseplateMenuItems, BaseplateSelector } from '../BaseplateSelector';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { generateBaseplateFileName, toNamingParams } from '../../utils/fileNaming';
-import { buildFullParams } from '../../utils/buildFullParams';
+import { layoutGenerationInput } from '../../utils/layoutGenerationInput';
 import { planStackPrint, stackHeightCap, stackedPlateHeightMm } from '../../utils/stackPrint';
 import { STACK_PRINT_DEFAULT_GAP_MM, STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
@@ -86,30 +87,16 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const {
     drawerWidth,
     drawerDepth,
-    drawerOutline,
     gridUnitMm,
     gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
     baseplateParams,
     defaultPrintBedSize,
   } = useLayoutStore(
     useShallow((state) => ({
       drawerWidth: state.layout.drawer.width,
       drawerDepth: state.layout.drawer.depth,
-      drawerOutline: state.layout.drawer.outline,
       gridUnitMm: state.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(state.layout),
-      magnetAnchor: state.layout.magnetAnchor,
-      lowProfileBase: state.layout.lowProfileBase,
-      fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
-      gridShiftX: state.layout.drawer.gridShiftX ?? 0,
-      gridShiftY: state.layout.drawer.gridShiftY ?? 0,
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
       defaultPrintBedSize: state.layout.printBedSize,
     }))
@@ -175,62 +162,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
-  const buildWithShift = useCallback(
-    (shiftX: number, shiftY: number, lowProfile: boolean | undefined = lowProfileBase) =>
-      buildFullParams(
-        baseplateParams,
-        drawerWidth,
-        drawerDepth,
-        gridUnitMm,
-        fractionalEdgeX,
-        fractionalEdgeY,
-        nozzleSizeMm,
-        drawerOutline,
-        magnetAnchor,
-        gridUnitMmY,
-        shiftX,
-        shiftY,
-        lowProfile
-      ),
-    [
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      drawerOutline,
-      gridUnitMm,
-      gridUnitMmY,
-      magnetAnchor,
-      lowProfileBase,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-    ]
-  );
+  const plateLayout = usePlateLayout();
   const fullParams = useMemo(
-    () => buildWithShift(gridShiftX, gridShiftY),
-    [buildWithShift, gridShiftX, gridShiftY]
+    () => layoutGenerationInput(plateLayout, baseplateParams, nozzleSizeMm).params,
+    [plateLayout, baseplateParams, nozzleSizeMm]
   );
-  const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
-  const shownLowProfileBase = useShownLowProfileBase();
-  const viewParams = useMemo(
-    () =>
-      previewGridShift === null && shownLowProfileBase === lowProfileBase
-        ? fullParams
-        : buildWithShift(
-            previewGridShift?.x ?? gridShiftX,
-            previewGridShift?.y ?? gridShiftY,
-            shownLowProfileBase
-          ),
-    [
-      buildWithShift,
-      fullParams,
-      previewGridShift,
-      shownLowProfileBase,
-      lowProfileBase,
-      gridShiftX,
-      gridShiftY,
-    ]
-  );
+  const viewParams = useShownPlateParams();
   const viewOutline = viewParams.outline;
 
   const fileName = useMemo(

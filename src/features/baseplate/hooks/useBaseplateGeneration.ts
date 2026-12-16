@@ -44,7 +44,6 @@ import { useSettingsStore } from '@/core/store/settings';
 import { getStaticTranslation } from '@/i18n';
 import { generateBaseplateDirect } from '@/shared/generation/directMesh';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { buildFullParams } from '../utils/buildFullParams';
 import { computeBaseplateTiling, bodyParamsForDetach } from '../utils/splitPlanner';
 import {
   canUseDirectMeshPreview,
@@ -53,7 +52,7 @@ import {
   shouldAwaitPreviewBridge,
   shouldDeferBrepPreview,
 } from '../utils/previewComplexity';
-import { shownBaseplateParams, storedGenerationInput } from './storedGenerationInput';
+import { storedGenerationInput } from './storedGenerationInput';
 import { groupPiecesByFingerprint } from '../utils/pieceFingerprint';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { MarginMeshEntry, PieceMeshEntry } from '../store/baseplatePageStore';
@@ -110,22 +109,6 @@ export function useBaseplateGeneration(): void {
   const generationTriggers = useLayoutStore(
     useShallow((s) => selectGenerationTriggers(s, preview, previewGridShift, previewLowProfile))
   );
-  const {
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    printBedSize,
-    printBedDepth,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-  } = generationTriggers;
-
   // Nozzle lives in the settings store (not the layout triggers). Subscribe to it
   // reactively so changing it re-runs the regenerate effect below — otherwise
   // connector geometry stays at the old nozzle until another param changes.
@@ -690,44 +673,8 @@ export function useBaseplateGeneration(): void {
   // Re-generate on every params change. Direct-mesh runs synchronously here
   // (renders before bridge is ready); BREP runs in background once bridge exists.
   useEffect(() => {
-    const stored = shownBaseplateParams();
-    const bedDepth = printBedDepth ?? printBedSize;
-    const params = buildFullParams(
-      stored,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-      drawerOutline,
-      magnetAnchor,
-      gridUnitMmY,
-      gridShiftX,
-      gridShiftY,
-      lowProfileBase,
-      { widthMm: printBedSize, depthMm: bedDepth }
-    );
-    runGeneration(params, printBedSize, bedDepth);
-    // `generationTriggers` carries the trigger-only params (connectorStyle,
-    // magnets, padding, corners, …); its reference changes whenever any of them
-    // does. The named values are listed because they're read directly above.
-  }, [
-    generationTriggers,
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    printBedSize,
-    printBedDepth,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    nozzleSizeMm,
-    runGeneration,
-  ]);
+    const { params, bedWidthMm, bedDepthMm } = storedGenerationInput();
+    runGeneration(params, bedWidthMm, bedDepthMm);
+    // `storedGenerationInput` reads the stores itself, so these two name what it reads.
+  }, [generationTriggers, nozzleSizeMm, runGeneration]);
 }
