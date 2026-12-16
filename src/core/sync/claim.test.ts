@@ -7,7 +7,7 @@ import {
   type AccountMismatchPrompt,
   type ClaimResult,
 } from './claim';
-import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
+import { EVENTS_STORE, eventDb, isEventLogHeld } from '@/core/cqrs/store/eventDb';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
 import type {
@@ -589,6 +589,7 @@ describe('runClaim — account-mismatch guard', () => {
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
+    expect(isEventLogHeld()).toBe(false);
   });
 
   it('discard also clears the outbox so prior-user pushes do not drain under the new account', async () => {

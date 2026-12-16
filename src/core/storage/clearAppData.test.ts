@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData } from './clearAppData';
-import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
+import { EVENTS_STORE, eventDb, isEventLogHeld } from '@/core/cqrs/store/eventDb';
 
 const mockClearIndexedDB = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockPruneAnalyticsData = vi.hoisted(() => vi.fn());
@@ -125,6 +125,11 @@ describe('clearAllAppData', () => {
       await clearAllAppData();
 
       expect(await logged()).toBe(0);
+    });
+
+    it('keeps edits out of the log until the app reloads', async () => {
+      await clearAllAppData();
+      expect(isEventLogHeld()).toBe(true);
     });
 
     it('empties the log when the layout database fails', async () => {

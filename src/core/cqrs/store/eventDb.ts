@@ -35,6 +35,26 @@ export function eventLogGeneration(): number {
   return generation;
 }
 
+let holds = 0;
+
+export function isEventLogHeld(): boolean {
+  return holds > 0;
+}
+
+/**
+ * Drops every edit made until the release. The open layout stays editable while
+ * a wipe runs, so an edit made after its clear would be logged again.
+ */
+export function holdEventLog(): () => void {
+  holds += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds -= 1;
+  };
+}
+
 /** Hears of clears in other tabs, whose retries would fill the shared log again. */
 export function joinClearsChannel(): () => void {
   try {

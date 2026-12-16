@@ -13,6 +13,9 @@ import type {
   DesignVersionAdapter,
   FolderAdapter,
 } from './adapters/types';
+import { eventStore } from '@/core/cqrs/store/eventStore';
+import { commandId, correlationId, eventId } from '@/core/cqrs/types';
+import { layoutId } from '@/core/types';
 
 const flushNowMock = vi.fn();
 const getPendingEntriesMock = vi.fn();
@@ -20,7 +23,6 @@ const apiSignOutMock = vi.fn();
 const clearOutboxMock = vi.fn();
 const stopEngineMock = vi.fn();
 const resetPullStateMock = vi.fn();
-const clearEventLogMock = vi.fn(async (): Promise<void> => undefined);
 const holdPullsMock = vi.fn((): { ended: Promise<void>; release: () => void } => ({
   ended: Promise.resolve(),
   release: () => undefined,
@@ -39,10 +41,6 @@ vi.mock('./engine', () => ({
 
 vi.mock('./session/sessionApi', () => ({
   signOut: () => apiSignOutMock(),
-}));
-
-vi.mock('@/core/cqrs/store/eventDb', () => ({
-  clearEventLogBestEffort: () => clearEventLogMock(),
 }));
 
 vi.mock('./outbox', () => ({
@@ -80,7 +78,26 @@ const onAnonymous = vi.fn();
 const promptKeep: KeepLocalPrompt = vi.fn(async () => 'keep' as const);
 const promptWipe: KeepLocalPrompt = vi.fn(async () => 'wipe' as const);
 
-beforeEach(() => {
+const logEdit = (id: string): Promise<void> =>
+  eventStore.append([
+    {
+      type: 'layer.reordered',
+      payload: { fromIndex: 0, toIndex: 1 },
+      meta: {
+        id: eventId(id),
+        timestamp: 1000,
+        correlationId: correlationId('cor_1'),
+        commandId: commandId('cmd_1'),
+        aggregateId: layoutId('a'),
+        version: 1,
+        schemaVersion: 1,
+      },
+    },
+  ]);
+
+beforeEach(async () => {
+  await eventStore.clear();
+  await logEdit('before');
   vi.clearAllMocks();
   localStorage.clear();
   layouts = makeAdapter();
@@ -117,7 +134,7 @@ describe('runSignOut — keep path (default)', () => {
     expect(result.status).toBe('kept');
     expect(layouts.applyRemoteDelete).not.toHaveBeenCalled();
     expect(clearOutboxMock).not.toHaveBeenCalled();
-    expect(clearEventLogMock).not.toHaveBeenCalled();
+    expect(await eventStore.count()).toBe(1);
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(apiSignOutMock).toHaveBeenCalled();
     expect(onAnonymous).toHaveBeenCalled();
@@ -144,25 +161,25 @@ describe('runSignOut — keep path (default)', () => {
 });
 
 describe('runSignOut — wipe path', () => {
-  it('empties the event log after the layouts are gone', async () => {
+  it('empties the event log, and keeps out every edit made before it has finished', async () => {
     layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
-    clearEventLogMock.mockImplementationOnce(async () => {
-      expect(layouts.items.size).toBe(0);
-    });
+    apiSignOutMock.mockImplementationOnce(() => logEdit('while_the_server_answers'));
+    onAnonymous.mockImplementationOnce(() => logEdit('before_the_session_flips'));
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
-    expect(clearEventLogMock).toHaveBeenCalled();
+    expect(await eventStore.count()).toBe(0);
+
+    await logEdit('afterwards');
+    expect(await eventStore.count()).toBe(1);
   });
 
-  it('empties the event log again after an edit made while the server answers', async () => {
-    let logged = 1;
-    clearEventLogMock.mockImplementation(async () => {
-      logged = 0;
-    });
-    apiSignOutMock.mockImplementationOnce(async () => {
-      logged = 1;
-    });
-    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
-    expect(logged).toBe(0);
+  it('logs edits again after a wipe that failed', async () => {
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+
+    await logEdit('afterwards');
+    expect(await eventStore.count()).toBe(2);
   });
 
   it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {

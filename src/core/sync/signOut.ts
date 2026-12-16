@@ -5,7 +5,7 @@ import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters, SyncKind } from './adapters/types';
-import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
+import { clearEventLogBestEffort, holdEventLog } from '@/core/cqrs/store/eventDb';
 
 const FLUSH_TIMEOUT_MS = 5_000;
 
@@ -41,6 +41,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   // landing between wipeLocal's list() snapshot and its delete loop would
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
+  const releaseEventLog = choice === 'wipe' ? holdEventLog() : null;
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
 
@@ -69,13 +70,10 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
 
     resetPullState();
 
-    // The open layout stays on screen, so an edit to it can be logged while the
-    // server answers.
-    if (choice === 'wipe') await clearEventLogBestEffort();
-
     ctx.onAnonymous();
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
   } finally {
+    releaseEventLog?.();
     pulls?.release();
   }
 }

@@ -24,7 +24,7 @@ import {
   ASK_AI_SESSION_KEY_PREFIXES,
 } from './storageKeys';
 import { markAppDataCleared } from './dataCleared';
-import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
+import { clearEventLogBestEffort, holdEventLog } from '@/core/cqrs/store/eventDb';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -48,6 +48,8 @@ const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
 export async function clearAllAppData(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
   markAppDataCleared();
+  // Never released: the app reloads once this settles.
+  holdEventLog();
 
   // Before the consent and analytics ID go: after that, nothing on this
   // device knows the PostHog person still holds the email.

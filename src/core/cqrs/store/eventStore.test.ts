@@ -9,7 +9,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { connectEventStoreToBus, eventStore } from './eventStore';
-import { clearEventLog, eventLogGeneration } from './eventDb';
+import { clearEventLog, eventLogGeneration, holdEventLog } from './eventDb';
 import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
 import { eventBus } from '../bus/eventBus';
 import type { DomainEvent } from '../events';
@@ -52,6 +52,19 @@ function makeEvent(id = 'evt_test'): Extract<DomainEvent, { type: 'bin.added' }>
 describe('eventStore.append', () => {
   beforeEach(async () => {
     await eventStore.clear();
+  });
+
+  it('drops an event for as long as anything holds the log', async () => {
+    const release = holdEventLog();
+    const releaseOther = holdEventLog();
+    releaseOther();
+    releaseOther();
+    await eventStore.append([makeEvent('evt_held')]);
+    expect(await eventStore.count()).toBe(0);
+
+    release();
+    await eventStore.append([makeEvent('evt_after')]);
+    expect(await eventStore.count()).toBe(1);
   });
 
   it('is idempotent when the same event id is appended twice', async () => {

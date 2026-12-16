@@ -16,6 +16,7 @@ import {
   clearEventLog,
   eventDb,
   eventLogGeneration,
+  isEventLogHeld,
   joinClearsChannel,
 } from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
@@ -67,7 +68,7 @@ function eventsMatch(a: DomainEvent, b: DomainEvent): boolean {
 function createEventStore(): EventStore {
   return {
     async append(events) {
-      if (events.length === 0) return;
+      if (events.length === 0 || isEventLogHeld()) return;
       const generation = eventLogGeneration();
 
       await eventDb.run(async (db) => {
