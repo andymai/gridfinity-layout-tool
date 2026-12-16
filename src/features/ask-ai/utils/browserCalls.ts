@@ -32,7 +32,7 @@ import type {
   ReadMyBaseplateData,
   ReadMyCutoutsData,
   ReadMyDesignData,
-  ReadMyLayoutData,
+  AppReadMyLayoutData,
   ReaderToolName,
   RenameItemData,
 } from '@/agent/contract';
@@ -46,6 +46,7 @@ import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
@@ -170,7 +171,7 @@ function readTitle(
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
   if (name === 'read_my_layout') {
-    const { layout, preview } = data as ReadMyLayoutData;
+    const { layout, preview } = data as AppReadMyLayoutData;
     if (layout === null) return t('askAi.read.noLayout');
     return t(preview ? 'askAi.read.preview' : 'askAi.read.layout', { name: layout.name });
   }
@@ -184,7 +185,7 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
   if (name === 'read_my_baseplate') return formatReadMyBaseplate(data as ReadMyBaseplateData);
   if (name === 'read_my_cutouts') return formatReadMyCutouts(data as ReadMyCutoutsData);
   if (name === 'list_my_layouts') return formatMyLayouts(data as MyLayoutsData);
-  if (name === 'read_my_layout') return formatReadMyLayout(data as ReadMyLayoutData);
+  if (name === 'read_my_layout') return formatReadMyLayout(data as AppReadMyLayoutData);
   return formatMySettings(data as MySettingsData);
 }
 
@@ -325,7 +326,8 @@ async function prepareCall(
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
   checkBaseplate?: BaseplateCheck,
-  baseplateScreen?: () => BaseplateScreen | null
+  baseplateScreen?: () => BaseplateScreen | null,
+  layoutScreen: () => LayoutScreen | null = () => null
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -376,7 +378,7 @@ async function prepareCall(
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
   try {
     const run: Result<unknown, unknown> = isReaderTool(name)
-      ? await runReaderTool(source, name, call.input)
+      ? await runReaderTool({ ...source, screen: layoutScreen }, name, call.input)
       : await runDesignReaderTool(designSource(openDesign, baseplateScreen), name, call.input);
     if (!isOk(run)) return unavailable;
     return {
@@ -400,7 +402,8 @@ export function prepareCalls(
   gone?: (photo: AskPhoto) => AbortSignal,
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
   checkBaseplate?: BaseplateCheck,
-  baseplateScreen?: () => BaseplateScreen | null
+  baseplateScreen?: () => BaseplateScreen | null,
+  layoutScreen: () => LayoutScreen | null = () => null
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -447,7 +450,8 @@ export function prepareCalls(
             gone,
             loadLayoutCheck,
             checkBaseplate,
-            baseplateScreen
+            baseplateScreen,
+            layoutScreen
           )
     )
   );

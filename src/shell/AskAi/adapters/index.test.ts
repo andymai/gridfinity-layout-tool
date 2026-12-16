@@ -125,3 +125,29 @@ describe('the design renamer', () => {
     expect(renamer).toBe(designRenamer);
   });
 });
+
+describe('the layout editor hint', () => {
+  it('gives no hint before the checks load, then the warnings that the layout shows', async () => {
+    // A fresh adapter module, so no earlier test has loaded its checks.
+    vi.resetModules();
+    const { adapterOf } = await import('./index');
+    const { useLayoutStore: store } = await import('@/core/store');
+    const stashed = createTestBin({ label: 'Case', layerId: STAGING_ID });
+    store.setState({
+      activeLayoutId: layoutId('desk'),
+      layout: createTestLayout({ bins: [stashed] }),
+    });
+    const layout = adapterOf('layout');
+    expect(layout.onScreen?.()).toBeUndefined();
+    expect(layout.layoutScreen?.()).toBeNull();
+
+    await layout.ready?.();
+    expect(layout.onScreen?.()).toBe('warnings');
+    expect(layout.layoutScreen?.()).toEqual({
+      findings: [expect.objectContaining({ code: 'binsInStash', names: ['Case'] })],
+    });
+    store.setState({ layout: createTestLayout({ bins: [] }) });
+    expect(layout.onScreen?.()).toBeUndefined();
+    expect(layout.layoutScreen?.()).toEqual({ findings: [] });
+  });
+});

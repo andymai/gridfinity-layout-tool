@@ -11,11 +11,12 @@ import {
   readMySettingsInput,
 } from '@/agent/contract';
 import type {
+  AppReadMyLayoutData,
   MyLayoutsData,
   MySettingsData,
-  ReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 
 /**
  * Where a browser read gets the reader's data: the stores in the app, or the
@@ -36,6 +37,8 @@ export interface ReaderSource {
   plan?(): boolean;
   /** The ids of the bins that the editor selects, for a source in the app. */
   selected?(): readonly string[];
+  /** What the layout editor shows of the open layout, for a source in the app; null in other tools. */
+  screen?(): LayoutScreen | null;
 }
 
 // The app opens the first entry when the stored active id matches none.
@@ -88,7 +91,7 @@ export function summarizeSettings(settings: PrinterSettings): MySettingsData {
   };
 }
 
-export type ReaderData = MyLayoutsData | ReadMyLayoutData | MySettingsData;
+export type ReaderData = MyLayoutsData | AppReadMyLayoutData | MySettingsData;
 
 /** Runs one browser read on the reader's data, for the panel to show and then send once allowed. */
 export async function runReaderTool(
@@ -122,16 +125,16 @@ export async function runReaderTool(
     if (id === null || entry === undefined) return ok({ layout: null });
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
+    if (layout.value === null) return ok({ layout: null });
     const onScreen = id === openId(source, library);
+    const screen = onScreen ? (source.screen?.() ?? null) : null;
     return ok({
-      layout:
-        layout.value === null
-          ? null
-          : summarizeLayout(
-              layout.value,
-              entry.modifiedAt,
-              onScreen ? source.selected?.() : undefined
-            ),
+      layout: summarizeLayout(
+        layout.value,
+        entry.modifiedAt,
+        onScreen ? source.selected?.() : undefined
+      ),
+      ...(screen === null ? {} : { screen }),
     });
   }
   if (!readMySettingsInput.safeParse(input).success)

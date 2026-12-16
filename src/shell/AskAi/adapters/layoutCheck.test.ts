@@ -2,8 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
-import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
-import type { Bin, DesignId } from '@/core/types';
+import type { CheckFinding } from '@/agent/contract';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { binId, designId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
+import type { Bin, DesignId, Layout } from '@/core/types';
+import { getSlantIssues } from '@/shared/utils/slantRow';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import { useBinBedFit } from '@/features/grid-editor/components/Grid/Bin/useBinBedFit';
@@ -11,7 +14,7 @@ import { useBinBedFit } from '@/features/grid-editor/components/Grid/Bin/useBinB
 import '@/shell/registrations/LinkedRiseRegistration';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { adapterOf } from './index';
-import { checkLayoutOnScreen } from './layoutCheck';
+import { checkLayoutOnScreen, layoutOnScreen, layoutScreenOf } from './layoutCheck';
 
 const design = (id: string, extra: object = {}): DesignId => {
   upsertRegistryEntry({
@@ -95,7 +98,15 @@ describe('checkLayoutOnScreen', () => {
         .sort();
     expect(named('binsOverBed')).toEqual(fits('keptWhole'));
     expect(named('binsSplitForBed')).toEqual(fits('split'));
-    expect(findings.map((found) => found.code)).toEqual(['binsOverBed', 'binsSplitForBed']);
+    // The leaned bins end their rows with no support, and the designs are 3 units tall.
+    expect(named('binSlantUnsupported')).toEqual(['Lean', 'Tilt']);
+    expect(named('binDesignSizeMismatch')).toEqual(['Mesh', 'Plain', 'Whole', 'Wide']);
+    expect(findings.map((found) => found.code)).toEqual([
+      'binsOverBed',
+      'binsSplitForBed',
+      'binSlantUnsupported',
+      'binDesignSizeMismatch',
+    ]);
   });
 });
 
@@ -131,5 +142,134 @@ describe('the layout adapter checks a change', () => {
     const check = await adapterOf('layout').loadLayoutCheck?.();
     if (check === undefined) throw new Error('no change check');
     expect(check(live, live)).toEqual({ findings: [] });
+  });
+});
+
+describe('the warnings that the grid and the bin panel show', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetCustomBinsCache();
+    resetAllStores();
+  });
+
+  const layers = [
+    { id: layerId('layer1'), name: 'Layer 1', height: heightUnits(3) },
+    { id: layerId('layer2'), name: 'Layer 2', height: heightUnits(3) },
+  ];
+  const back = { angleDeg: 45, side: 'back' } as const;
+  const at = (label: string, x: number, y: number, extra: Partial<Bin> = {}): Bin =>
+    createTestBin({
+      id: binId(label),
+      label,
+      x: gridUnits(x),
+      y: gridUnits(y),
+      width: gridUnits(2),
+      ...extra,
+    });
+  const named = (findings: readonly CheckFinding[], code: string): string[] =>
+    [...(findings.find((found) => found.code === code)?.names ?? [])].sort();
+  const tall = { height: heightUnits(6) };
+
+  it('reads each slanted bin and each stacked bin as the grid does', () => {
+    const bins = [
+      at('Lean', 0, 0, { ...tall, slant: back }),
+      at('Wall', 0, 1, tall),
+      at('Row', 3, 0, { ...tall, slant: back }),
+      at('End', 3, 1, { ...tall, slant: back }),
+      at('Past', 6, 7, { ...tall, slant: back }),
+      at('Stuck', 9, 7, { ...tall, slant: { ...back, endSupport: true } }),
+      at('Under', 12, 0, { width: gridUnits(1) }),
+      at('Over', 12, 0, { layerId: layerId('layer2') }),
+    ];
+    const layout = createTestLayout({
+      drawer: { width: gridUnits(14), depth: gridUnits(8), height: heightUnits(12) },
+      layers,
+      bins,
+    });
+    expect([...getSlantIssues(layout)]).toEqual([
+      [binId('Lean'), 'mismatch'],
+      [binId('End'), 'unsupported'],
+      [binId('Past'), 'pastDrawer'],
+      [binId('Stuck'), 'blocked'],
+    ]);
+
+    const findings = checkLayoutOnScreen(layout);
+    expect(named(findings, 'binSlantMismatch')).toEqual(['Lean']);
+    expect(named(findings, 'binSlantUnsupported')).toEqual(['End']);
+    expect(named(findings, 'binSlantPastDrawer')).toEqual(['Past']);
+    // Placement refuses a support past the drawer, so only the placement check names it.
+    expect(named(findings, 'binOutOfDrawer')).toEqual(['Stuck']);
+    expect(named(findings, 'binBaseUnsupported')).toEqual(['Over']);
+    expect(findings.map((found) => [found.code, found.severity])).toEqual([
+      ['binOutOfDrawer', 'problem'],
+      ['binSlantPastDrawer', 'problem'],
+      ['binSlantMismatch', 'warning'],
+      ['binSlantUnsupported', 'warning'],
+      ['binBaseUnsupported', 'warning'],
+    ]);
+  });
+
+  it('reads each linked bin as the bin panel does', () => {
+    design('fit', { width: 2, depth: 1, height: 3 });
+    design('big', { width: 3, depth: 1, height: 3 });
+    design('half', { width: 1.5, depth: 1, height: 3, fractionalEdgeX: 'start' });
+    const layout = createTestLayout({
+      bins: [
+        at('Fit', 0, 0, { linkedDesignId: designId('fit') }),
+        at('Gone', 0, 2, { linkedDesignId: designId('gone') }),
+        at('Small', 0, 4, { linkedDesignId: designId('big') }),
+        // On the cell boundary, the half cell is at the end, not at the start.
+        at('Half', 4, 0, { width: gridUnits(1.5), linkedDesignId: designId('half') }),
+      ],
+    });
+
+    const findings = checkLayoutOnScreen(layout);
+    expect(named(findings, 'binDesignDeleted')).toEqual(['Gone']);
+    expect(named(findings, 'binDesignSizeMismatch')).toEqual(['Small']);
+    expect(named(findings, 'binDesignEdgeMismatch')).toEqual(['Half']);
+    expect(findings.map((found) => found.code)).toEqual([
+      'binDesignDeleted',
+      'binDesignSizeMismatch',
+      'binDesignEdgeMismatch',
+    ]);
+  });
+
+  it('marks a warning that a change adds, for the card', async () => {
+    design('fit', { width: 2, depth: 1, height: 3 });
+    const live = createTestLayout({ bins: [at('Fit', 0, 0, { linkedDesignId: designId('fit') })] });
+    const proposed = {
+      ...live,
+      bins: [at('Fit', 0, 0, { width: gridUnits(3), linkedDesignId: designId('fit') })],
+    };
+    const check = await adapterOf('layout').loadLayoutCheck?.();
+    if (check === undefined) throw new Error('no change check');
+    expect(check(proposed, live)).toEqual({
+      findings: [
+        expect.objectContaining({ code: 'binDesignSizeMismatch', names: ['Fit'], added: true }),
+      ],
+    });
+  });
+
+  it('gives the screen of a layout of the reader, and none while a plan or a shared layout shows', () => {
+    const layout = createTestLayout({
+      bins: [at('Gone', 0, 0, { linkedDesignId: designId('gone') })],
+    });
+    const screen = layoutScreenOf(layoutId('desk'), layout);
+    expect(screen).toEqual({
+      findings: [expect.objectContaining({ code: 'binDesignDeleted', names: ['Gone'] })],
+    });
+    expect(layoutOnScreen(screen)).toBe('warnings');
+    expect(layoutScreenOf(SHARED_PREVIEW_ID, layout)).toBeNull();
+    expect(layoutScreenOf(null, layout)).toBeNull();
+
+    const clean = layoutScreenOf(layoutId('desk'), createTestLayout({ bins: [] }));
+    expect(clean).toEqual({ findings: [] });
+    expect(layoutOnScreen(clean)).toBeUndefined();
+    expect(layoutOnScreen(null)).toBeUndefined();
+  });
+
+  it('gives no screen when a check throws, so the question still goes', () => {
+    const broken = { ...createTestLayout(), bins: null } as unknown as Layout;
+    expect(layoutScreenOf(layoutId('desk'), broken)).toBeNull();
   });
 });

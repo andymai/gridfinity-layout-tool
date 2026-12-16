@@ -13,12 +13,14 @@ import {
 import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import {
+  appReadMyLayoutData,
   formatMyLayouts,
   formatReadMyLayout,
   myLayoutsData,
   mySettingsData,
   readMyLayoutData,
 } from '@/agent/contract';
+import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import { runReaderTool, summarizeLayout } from './readers';
 import type { ReaderSource } from './readers';
 
@@ -235,6 +237,28 @@ describe('browser reads', () => {
     const text = formatReadMyLayout({ layout });
     expect(text).toContain('category "General", linked to design "design_1_pliers".');
     expect(text.match(/linked to design/g)).toHaveLength(1);
+  });
+
+  it("adds the editor's screen to the read of the layout on screen, and to no other read", async () => {
+    const screen: LayoutScreen = {
+      findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Case'] }],
+    };
+    const app: ReaderSource = {
+      ...source(library, { old: desk, desk }),
+      openId: () => 'desk',
+      screen: () => screen,
+    };
+    const screenOf = async (on: ReaderSource, input: object): Promise<unknown> => {
+      const run = await runReaderTool(on, 'read_my_layout', input);
+      if (!isOk(run)) throw new Error('no read');
+      return appReadMyLayoutData.parse(run.value).screen;
+    };
+    expect(await screenOf(app, {})).toEqual(screen);
+    expect(await screenOf(app, { layoutId: 'desk' })).toEqual(screen);
+    expect(await screenOf(app, { layoutId: 'old' })).toBeUndefined();
+    expect(await screenOf({ ...app, screen: () => null }, {})).toBeUndefined();
+    // A shared layout on screen has no checks, as /check has none for it.
+    expect(await screenOf({ ...app, openId: () => null, preview: () => desk }, {})).toBeUndefined();
   });
 
   it('takes the open layout from a source that knows it, and none while a preview it cannot show is open', async () => {

@@ -284,3 +284,22 @@ describe('a change for a tool that is not on screen', () => {
     expect(designer.openDesign).toHaveBeenCalled();
   });
 });
+
+describe('the screen of the tool', () => {
+  it("starts to load the tool's code as the panel opens, and reads its screen with the layout", async () => {
+    const library = useLibraryStore.getState().library;
+    const desk = { ...library.entries[0], id: layoutId('desk'), name: 'Desk' };
+    useLibraryStore.setState({ library: { ...library, entries: [desk] } });
+    const screen = { findings: [] };
+    const ready = vi.fn(() => Promise.resolve());
+    const layoutScreen = vi.fn(() => screen);
+    const layout = { place: () => 'app/layout', openDesign: () => null, ready, layoutScreen };
+    renderHook(() => useChatBridge(layout, 'layout'));
+    expect(ready).toHaveBeenCalledTimes(1);
+
+    const [read] = await (held.bridge as ChatBridge).prepareCalls([
+      { id: 'r', name: 'read_my_layout', input: {} },
+    ]);
+    expect(read?.data).toMatchObject({ screen });
+  });
+});

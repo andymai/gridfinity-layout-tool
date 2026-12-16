@@ -16,6 +16,13 @@ export const CHECK_CODES = [
   'binsInStash',
   'binsOverBed',
   'binsSplitForBed',
+  'binSlantMismatch',
+  'binSlantPastDrawer',
+  'binSlantUnsupported',
+  'binBaseUnsupported',
+  'binDesignDeleted',
+  'binDesignSizeMismatch',
+  'binDesignEdgeMismatch',
   'sizeOutOfRange',
   'featureUnavailable',
   'lidIssue',
@@ -161,6 +168,20 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, and ${verb(finding.count, 'it prints', 'they print')} whole, so ${verb(finding.count, 'it does', 'they do')} not fit this bed${names}. A bin prints whole when its design turns the split off, when its design is an imported model, or when the bin is slanted.`;
       case 'binsSplitForBed':
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, so ${verb(finding.count, 'it prints', 'each prints')} in pieces${names}.`;
+      case 'binSlantMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'leans its', 'lean their')} top over a bin that slants another way or does not slant${names}.`;
+      case 'binSlantPastDrawer':
+        return `${bins(finding.count)} ${verb(finding.count, 'ends', 'end')} a slanted row, and ${verb(finding.count, 'its top leans', 'their tops lean')} past the drawer's edge${names}.`;
+      case 'binSlantUnsupported':
+        return `${bins(finding.count)} ${verb(finding.count, 'ends', 'end')} a slanted row with nothing past ${verb(finding.count, 'it', 'them')} to lean on, and ${verb(finding.count, 'its end support is', 'their end supports are')} off${names}.`;
+      case 'binBaseUnsupported':
+        return `${bins(finding.count)} ${verb(finding.count, 'rests', 'rest')} on other bins that do not carry ${verb(finding.count, 'its', 'their')} whole base, so part of the base leans on a taller bin or is over empty space${names}.`;
+      case 'binDesignDeleted':
+        return `${bins(finding.count)} ${verb(finding.count, 'links', 'link')} to a design that is no longer in the reader's designs${names}.`;
+      case 'binDesignSizeMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} not the size of ${verb(finding.count, 'its', 'their')} linked design, and ${verb(finding.count, 'it prints', 'they print')} at the design's size${names}.`;
+      case 'binDesignEdgeMismatch':
+        return `${bins(finding.count)} ${verb(finding.count, 'has its', 'have their')} half cell on one edge, but the linked design puts its half-unit foot on the other edge, so the foot does not match where the bin is${names}.`;
       case 'sizeOutOfRange':
         return `The design setting ${key} is outside the range that the bin designer allows.`;
       case 'featureUnavailable':
@@ -243,7 +264,7 @@ export function formatChangeFindings(data: ChangeChecks): string {
 
 const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
-    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, and bins in the stash',
+    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over another slant or past the drawer or that end a row with no support, bins on other bins that do not carry all of their base, and linked bins whose design is deleted, has another size or has its half-unit foot on the other edge',
   designer:
     "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
   baseplate:

@@ -47,6 +47,10 @@ export function useChatBridge(
   const t = useTranslation();
   const locale = useCurrentLocale();
   const mutations = useMutations();
+  // The hint with each question reads the tool's code, which may load apart.
+  useEffect(() => {
+    void adapter?.ready?.();
+  }, [adapter]);
   useEffect(() => {
     setChatBridge({
       settings: () => ({
@@ -78,7 +82,8 @@ export function useChatBridge(
           photoGone,
           tool?.loadLayoutCheck?.bind(tool),
           tool?.checkChange,
-          () => adapter?.baseplateScreen?.() ?? null
+          () => adapter?.baseplateScreen?.() ?? null,
+          () => adapter?.layoutScreen?.() ?? null
         );
       },
       apply: async (call: PreparedCall) => {

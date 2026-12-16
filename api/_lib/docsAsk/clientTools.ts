@@ -46,7 +46,7 @@ import {
   readMyBaseplateData,
   readMyCutoutsData,
   readMyDesignData,
-  readMyLayoutData,
+  appReadMyLayoutData,
   readPhotoOutlinesData,
 } from '../agent/index.js';
 import type {
@@ -62,7 +62,7 @@ import type {
   ReadMyBaseplateData,
   ReadMyCutoutsData,
   ReadMyDesignData,
-  ReadMyLayoutData,
+  AppReadMyLayoutData,
   ReadPhotoOutlinesData,
   RenameItemData,
 } from '../agent/index.js';
@@ -96,7 +96,7 @@ export type ClientTools = ReadonlyMap<string, ClientTool>;
 const LAYOUT_COMPACT_CHARS = 6000;
 
 function compactLayoutRead(data: unknown): unknown {
-  const parsed = readMyLayoutData.safeParse(data);
+  const parsed = appReadMyLayoutData.safeParse(data);
   if (!parsed.success || parsed.data.layout === null) return data;
   if (formatReadMyLayout(parsed.data).length <= LAYOUT_COMPACT_CHARS) return data;
   const { layout } = parsed.data;
@@ -131,8 +131,8 @@ const READS: readonly (readonly [string, ClientTool])[] = [
       kind: 'yours',
       label: () => 'Reading your layout',
       step: { key: 'readLayout' },
-      output: readMyLayoutData,
-      format: (data) => formatReadMyLayout(data as ReadMyLayoutData),
+      output: appReadMyLayoutData,
+      format: (data) => formatReadMyLayout(data as AppReadMyLayoutData),
       compact: compactLayoutRead,
     },
   ],

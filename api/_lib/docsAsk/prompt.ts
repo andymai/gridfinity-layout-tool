@@ -160,6 +160,13 @@ const SCREEN_READS: readonly {
     read: 'read the baseplate with read_my_baseplate',
     now: `The read gives the plate as it is now, ${ONE_READ}`,
   },
+  {
+    page: 'app/layout',
+    tool: 'the layout editor',
+    item: 'the open layout',
+    read: 'read the layout with read_my_layout',
+    now: `The read gives the layout as it is now, ${ONE_READ}`,
+  },
 ];
 
 // The hint is of the moment the reader asked; the read that it points to is of the moment it runs.
