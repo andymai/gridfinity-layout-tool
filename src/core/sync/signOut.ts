@@ -40,14 +40,17 @@ export type SignOutResult =
  * the prompt would be wasted work and a 5s dead zone for the user.
  */
 export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
+  const asked = useSessionStore.getState().user;
   const localCount = await countLocalItems(ctx.adapters);
   const choice = await ctx.promptKeepLocal({ localCount });
   if (!isChoice(choice)) return { status: 'cancelled' };
+  const user = useSessionStore.getState().user ?? asked;
+  // Another tab can sign in as somebody else meanwhile, and the answer was not about them.
+  if (asked && user?.userId !== asked.userId) return { status: 'cancelled' };
   // The periodic poll runs until the session flips to anonymous, and a pull
   // landing between the wipe's list() snapshot and its delete loop would
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
-  const { user } = useSessionStore.getState();
   // At any wait below, the person can close this page, or a clear in another tab
   // can start it again. The next start finishes what is noted here.
   if (choice === 'wipe') noteWipe();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { runSignOut, type KeepLocalPrompt } from './signOut';
 import {
   _resetAppDataCleared,
@@ -9,6 +9,7 @@ import {
 } from '@/core/storage/dataCleared';
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
+import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
   SyncAdapter,
@@ -231,6 +232,41 @@ describe('runSignOut — wipe path', () => {
     expect(clearOutboxMock).toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(onAnonymous).toHaveBeenCalled();
+  });
+});
+
+describe('runSignOut — when the session changes while it asks', () => {
+  const asked = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  const wipeAfter = (user: SessionUser | null): KeepLocalPrompt =>
+    vi.fn(() => {
+      useSessionStore.setState({ user });
+      return Promise.resolve('wipe' as const);
+    });
+
+  beforeEach(() => {
+    useSessionStore.setState({ user: asked });
+    designs.items.set('d', { id: 'd', payload: {}, modifiedAt: 1000 });
+  });
+  afterEach(() => useSessionStore.setState({ user: null }));
+
+  it('leaves another account alone', async () => {
+    const promptKeepLocal = wipeAfter({ ...asked, userId: 'u2', signedInAt: 200 });
+    const result = await runSignOut({ adapters, promptKeepLocal, onAnonymous });
+    expect(result.status).toBe('cancelled');
+    expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(apiSignOutMock).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+  });
+
+  it.each([
+    ['the same person signed in again', { ...asked, signedInAt: 200 }],
+    ['the session ended', null],
+  ])('goes on when %s', async (_title, user) => {
+    const promptKeepLocal = wipeAfter(user);
+    const result = await runSignOut({ adapters, promptKeepLocal, onAnonymous });
+    expect(result.status).toBe('wiped');
+    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d');
   });
 });
 
