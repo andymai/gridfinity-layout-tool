@@ -14,6 +14,8 @@ import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { recordCommunityExport } from '@/shared/api/communityAttribution';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type * as PosthogModule from '@/shared/analytics/posthog';
+import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
+import type * as BridgeTypes from '@/features/generation/bridge/bridgeTypes';
 
 vi.mock('@/shared/api/communityAttribution', () => ({
   recordCommunityExport: vi.fn().mockResolvedValue(undefined),
@@ -30,7 +32,10 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
 const mockExportBin = vi.fn();
 const mockExportCombined = vi.fn();
 const mockExportSplitBin = vi.fn();
-vi.mock('@/shared/generation/bridge', () => ({
+vi.mock('@/shared/generation/bridge', async () => ({
+  isWorkerRefusal: (
+    await vi.importActual<typeof BridgeTypes>('@/features/generation/bridge/bridgeTypes')
+  ).isWorkerRefusal,
   getActiveBridge: () => ({
     exportBin: mockExportBin,
     exportCombined: mockExportCombined,
@@ -910,6 +915,103 @@ describe('useExport', () => {
       expect(mockRecordCommunityExport).toHaveBeenCalledWith('parent-design-id');
 
       restoreDom();
+    });
+  });
+
+  describe('the cause search after a failed export', () => {
+    const CONFIG = { style: 'descriptive', customName: '', format: 'stl' } as const;
+    // INVALID_PARAMS takes no retry, so the download fails at once.
+    const refusal = (): WorkerRequestError =>
+      new WorkerRequestError('Combined export failed: degenerate geometry', 'INVALID_PARAMS');
+
+    async function failDownload(
+      result: { current: ReturnType<typeof useExport> },
+      error: unknown
+    ): Promise<void> {
+      mockExportCombined.mockRejectedValue(error);
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+    }
+
+    beforeEach(() => {
+      // The failure toast builds its report URL with `new URL(...)`.
+      Object.defineProperty(globalThis, 'URL', { value: originalURL, writable: true });
+    });
+
+    it('offers a trial once the worker refuses the export', async () => {
+      const { result } = renderHook(() => useExport());
+      expect(result.current.findCauseTrial).toBeNull();
+
+      await failDownload(result, refusal());
+
+      expect(result.current.findCauseTrial).not.toBeNull();
+      expect(mockExportCombined.mock.calls[0]?.[2]).not.toMatchObject({ untracked: true });
+    });
+
+    it('offers none when the engine ran out of memory', async () => {
+      const { result } = renderHook(() => useExport());
+
+      await failDownload(result, new WorkerRequestError('heap', 'OUT_OF_MEMORY'));
+
+      expect(result.current.findCauseTrial).toBeNull();
+    });
+
+    it('drops the trial when the settings change', async () => {
+      const { result } = renderHook(() => useExport());
+      await failDownload(result, refusal());
+
+      act(() => {
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 4 } });
+      });
+
+      expect(result.current.findCauseTrial).toBeNull();
+    });
+
+    it('drops the trial when the next download starts', async () => {
+      const { result } = renderHook(() => useExport());
+      await failDownload(result, refusal());
+
+      mockExportCombined.mockReturnValue(new Promise(() => {}));
+      act(() => {
+        void result.current.downloadBin('stl', CONFIG);
+      });
+
+      expect(result.current.findCauseTrial).toBeNull();
+    });
+
+    it('drops the trial when the next split download starts', async () => {
+      const { result } = renderHook(() => useExport());
+      await failDownload(result, refusal());
+
+      mockExportSplitBin.mockReturnValue(new Promise(() => {}));
+      act(() => {
+        void result.current.downloadSplit('stl', CONFIG);
+      });
+
+      expect(result.current.findCauseTrial).toBeNull();
+    });
+
+    it('tries the export that failed, the split one included', async () => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 } });
+      const error = new WorkerRequestError('Split export failed: lost geometry', 'INVALID_PARAMS');
+      mockExportSplitBin.mockRejectedValue(error);
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadSplit('stl', CONFIG);
+      });
+      mockExportSplitBin.mockClear();
+
+      const tried = await result.current.findCauseTrial?.(
+        useDesignerStore.getState().params,
+        new AbortController().signal
+      );
+
+      expect(tried).toEqual({
+        built: false,
+        failure: { error, kernel: 'occt-wasm', stage: 'split' },
+      });
+      expect(mockExportSplitBin).toHaveBeenCalledTimes(1);
     });
   });
 });

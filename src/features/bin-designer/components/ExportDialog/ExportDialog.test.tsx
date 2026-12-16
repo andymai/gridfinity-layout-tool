@@ -15,6 +15,7 @@ import { ok } from '@/core/result';
 import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import type * as SharedExportDialog from '@/shared/components/ExportDialog';
+import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
 
 const mockDownloadBin = vi.fn().mockResolvedValue(undefined);
 const mockDownloadSplit = vi.fn().mockResolvedValue(undefined);
@@ -31,6 +32,7 @@ let mockSplitState = {
   splitPieceCount: 1,
 };
 const mockDownloadPlates = vi.fn(async () => true);
+let mockFindCauseTrial: TryBuild | null = null;
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -107,6 +109,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     keptWhole: mockSplitState.keptWhole,
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
+    findCauseTrial: mockFindCauseTrial,
   }),
 }));
 
@@ -150,6 +153,7 @@ describe('ExportDialog', () => {
       splitPieceCount: 1,
     };
     mockPlates = [];
+    mockFindCauseTrial = null;
     setupStore();
   });
 
@@ -273,6 +277,23 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
     expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
+  });
+
+  it('offers the cause search after the worker refuses the export, and only then', async () => {
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.queryByText('The export of this bin failed.')).toBeNull();
+    unmount();
+
+    const trial = vi.fn<TryBuild>().mockResolvedValue({ built: true });
+    mockFindCauseTrial = trial;
+    render(<ExportDialog />);
+    expect(screen.getByText('The export of this bin failed.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+
+    expect(
+      await screen.findByText('The export works now. Download the bin again.')
+    ).toBeInTheDocument();
+    expect(trial).toHaveBeenCalledWith(useDesignerStore.getState().params, expect.any(AbortSignal));
   });
 
   it('offers no plate download for a bin without label plates', () => {

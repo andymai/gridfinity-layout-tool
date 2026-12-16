@@ -2258,6 +2258,8 @@
   "binDesigner.findCause.base": "Bin nadal się nie buduje, gdy to sprawdzanie wyłączy wszystkie funkcje, które może. Przyczyna leży w innym ustawieniu, na przykład w rozmiarze, ściankach lub przegrodach.",
   "binDesigner.findCause.none": "Bin nadal się nie buduje, gdy to sprawdzanie wyłącza funkcje po jednej. Ze wszystkimi wyłączonymi się buduje.",
   "binDesigner.findCause.failed": "Nie udało się uruchomić sprawdzania.",
+  "binDesigner.findCause.exportFailed": "Eksport tego binu się nie powiódł.",
+  "binDesigner.findCause.exportBuilds": "Eksport teraz działa. Pobierz bin ponownie.",
   "binDesigner.revertedToWorking": "Przywrócono ostatnią działającą konfigurację",
   "binDesigner.rowEngravedTextAriaLabel": "Tekst etykiety dla wiersza {n}",
   "binDesigner.rowNumberLabel": "Wiersz {n}",

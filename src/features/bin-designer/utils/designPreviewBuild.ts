@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import { bridgeManager } from '@/shared/generation/bridge';
 import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
+import type { GenerationMetricStage } from '@/shared/generation/generationMetrics';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import type { BinParams, GenerationResult, SplitPieceMeshEntry } from '../types';
@@ -28,16 +29,16 @@ export interface DesignPreviewBuildJob {
     mesh: GenerationResult,
     built: { readonly isDraft: boolean; readonly splitPieceMeshes: readonly SplitPieceMeshEntry[] }
   ) => void;
-  readonly onError: (message: string, failure?: PreviewBuildFailure) => void;
+  readonly onError: (message: string, failure?: BuildFailure) => void;
   readonly splitPieces?: boolean;
   readonly untracked?: boolean;
 }
 
 /** A build that the kernel refused, as opposed to a refusal before any build. */
-export interface PreviewBuildFailure {
+export interface BuildFailure {
   readonly error: unknown;
   readonly kernel: KernelName;
-  readonly draft: boolean;
+  readonly stage: GenerationMetricStage;
 }
 
 /** A live build took the bridge; the preview waits and asks again. */
@@ -232,7 +233,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
         job.onError(e instanceof Error ? e.message : String(e), {
           error: e,
           kernel: ranOn.kernel,
-          draft: ranOn !== bridge,
+          stage: ranOn !== bridge ? 'draft' : 'exact',
         });
         return;
       } finally {

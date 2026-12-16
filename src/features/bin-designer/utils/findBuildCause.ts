@@ -10,7 +10,7 @@ import {
 import type { BuildCulprit } from './buildFeatures';
 import { buildDesignPreview } from './designPreviewBuild';
 import { validateParamsCompartments } from './validation';
-import type { PreviewBuildFailure } from './designPreviewBuild';
+import type { BuildFailure } from './designPreviewBuild';
 
 export type BuildCause =
   /** The same settings build now, so the failure did not come from them. */
@@ -26,12 +26,12 @@ export type TryBuild = (params: BinParams, signal: AbortSignal) => Promise<Tried
 
 export type TriedBuild =
   | { readonly built: true }
-  | { readonly built: false; readonly failure: PreviewBuildFailure | null };
+  | { readonly built: false; readonly failure: BuildFailure | null };
 
 export interface CauseSearch {
   readonly cause: BuildCause;
   /** The failure of the first build, of `params` as they are. */
-  readonly failure: PreviewBuildFailure | null;
+  readonly failure: BuildFailure | null;
 }
 
 export async function findBuildCause(
