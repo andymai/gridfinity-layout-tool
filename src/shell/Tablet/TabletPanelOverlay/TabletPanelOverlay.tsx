@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useBodyScrollLock } from '@/design-system';
 import { inOtherDialog } from './inOtherDialog';
 
 interface TabletPanelOverlayProps {
@@ -36,17 +37,7 @@ export function TabletPanelOverlay({ isOpen, onClose, side, children }: TabletPa
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, onClose]);
 
-  // Prevent body scroll when open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  useBodyScrollLock(isOpen);
 
   const translateX =
     side === 'left'

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import { BottomSheet } from '@/shell/Mobile/BottomSheet';
 import { useMobileStore } from '@/core/store/mobile';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useKeyboard } from '@/shell/keyboard';
 
 // Mock matchMedia for useResponsive hook
 Object.defineProperty(window, 'matchMedia', {
@@ -103,7 +105,7 @@ describe('BottomSheet', () => {
     );
 
     act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(document.body, { key: 'Escape' });
     });
 
     expect(useMobileStore.getState().activeMobilePanel).toBeNull();
@@ -373,5 +375,62 @@ describe('BottomSheet', () => {
     );
 
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('closes on Escape beside the app shortcuts, which take the same key', () => {
+    function App() {
+      useKeyboard();
+      return <BottomSheet title="Test Panel">Layers</BottomSheet>;
+    }
+    act(() => useMobileStore.setState({ activeMobilePanel: null }));
+    render(<App />);
+    act(() => useMobileStore.setState({ activeMobilePanel: 'layers' }));
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(useMobileStore.getState().activeMobilePanel).toBeNull();
+  });
+
+  it('stays open when a field inside takes Escape to cancel an edit', () => {
+    const view = render(
+      <BottomSheet title="Test Panel">
+        <input aria-label="Width" onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()} />
+      </BottomSheet>
+    );
+    fireEvent.keyDown(view.getByLabelText('Width'), { key: 'Escape' });
+    expect(useMobileStore.getState().activeMobilePanel).toBe('layers');
+  });
+
+  describe('with a question over it', () => {
+    function Panel({ asking, onCancel }: { asking: boolean; onCancel: () => void }) {
+      return (
+        <BottomSheet title="Test Panel">
+          <ConfirmDialog
+            isOpen={asking}
+            title="Delete layer"
+            message="Sure?"
+            confirmText="Delete"
+            onConfirm={vi.fn()}
+            onCancel={onCancel}
+          />
+        </BottomSheet>
+      );
+    }
+
+    it('keeps the page behind it locked after the question closes', () => {
+      const view = render(<Panel asking onCancel={vi.fn()} />);
+      view.rerender(<Panel asking={false} onCancel={vi.fn()} />);
+      expect(document.body.style.overflow).toBe('hidden');
+    });
+
+    it('leaves Escape to the question', () => {
+      const onCancel = vi.fn();
+      render(<Panel asking onCancel={onCancel} />);
+
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(useMobileStore.getState().activeMobilePanel).toBe('layers');
+    });
   });
 });

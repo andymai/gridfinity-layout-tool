@@ -178,7 +178,10 @@ export function ShapeEditorDialog({ open, onClose }: ShapeEditorDialogProps) {
 
   return (
     <Dialog.Root open={open} onClose={handleClose} size="md">
-      <Dialog.Header title={t('drawerShape.editor.title')} />
+      <Dialog.Header
+        title={t('drawerShape.editor.title')}
+        closeAriaLabel={t('common.closeDialog')}
+      />
       <Dialog.Body>
         <div className="space-y-3">
           <p className="text-xs text-content-secondary">{t('drawerShape.editor.hint')}</p>
