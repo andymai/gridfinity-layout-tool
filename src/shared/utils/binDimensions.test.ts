@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { binDimensions, cutoutInterior } from './binDimensions';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC as GRIDFINITY } from '@/shared/printSettings/gridfinityGeometry';
 
 describe('binDimensions', () => {

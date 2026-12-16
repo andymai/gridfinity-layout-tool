@@ -59,7 +59,6 @@ function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
 
 let restoreBus: Pick<CommandBus, 'dispatch'> | null = null;
 
-/** Names the bus that undo and redo restore through. */
 export function connectHistory(bus: Pick<CommandBus, 'dispatch'>): void {
   restoreBus = bus;
 }
