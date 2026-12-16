@@ -86,7 +86,9 @@ function sendWhenReady(
         const resolve = ctx.pendingResolve;
         if (prepared.pending && resolve) {
           cache?.clearPending();
-          ctx.pendingResolve = (generated) => resolve({ ...generated, meshesPending: true });
+          const { pendingCutouts } = prepared;
+          ctx.pendingResolve = (generated) =>
+            resolve({ ...generated, meshesPending: true, pendingCutouts });
         }
         startGenerationTimeout(ctx, requestId, timeoutMs);
         ctx.postPrepared(prepared, message);
