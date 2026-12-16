@@ -29,7 +29,7 @@
  */
 
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
-import { isNestingBase } from '@/shared/types/bin';
+import { isNestingBase, isSocketlessBase } from '@/shared/types/bin';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
 import { interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
 import {
@@ -38,6 +38,7 @@ import {
 } from '@/shared/utils/interiorFillet';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
@@ -344,16 +345,15 @@ export function slideInputFromDims(
     collarHeight: number;
     hasLip: boolean;
     gridUnitMmX: number;
-    isSlotted: boolean;
-    solid: boolean;
   },
   isPolygon: boolean
 ): SlideGeometryInput {
   const floorMm = isLiteFloorOpen(params) ? 0 : resolveBinFloorMm(params);
   return {
     slide: params.slide,
-    isSlotted: dim.isSlotted,
-    isSolid: dim.solid,
+    isSlotted: isSlottedBody(params),
+    isSolid:
+      params.base.solid || (params.base.tile === true && !isSocketlessBase(params.base.style)),
     isPolygon,
     innerW: dim.innerW,
     innerD: dim.innerD,

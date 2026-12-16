@@ -51,7 +51,7 @@ function chamferOf(
 }
 
 describe('slideInputFromDims', () => {
-  const corner = (over: Partial<BinParams>, innerD = 81.1) =>
+  const of = (over: Partial<BinParams>, innerD = 81.1) =>
     slideInputFromDims(
       { ...DEFAULT_BIN_PARAMS, ...over },
       {
@@ -61,11 +61,12 @@ describe('slideInputFromDims', () => {
         collarHeight: 0,
         hasLip: true,
         gridUnitMmX: 42,
-        isSlotted: false,
-        solid: false,
       },
       false
-    ).cavityCornerMm;
+    );
+  const corner = (over: Partial<BinParams>, innerD?: number) => of(over, innerD).cavityCornerMm;
+  const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
+  const nesting = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const, trayBottom };
 
   it('rounds the corners of the cavity as the fillet is built, not as it is asked for', () => {
     expect(corner({})).toBeCloseTo(2.55, 9);
@@ -77,9 +78,19 @@ describe('slideInputFromDims', () => {
   it('leaves a fillet out that ends below the tray, or is not built', () => {
     const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
     expect(corner({ interiorFilletMm: 8, compartments })).toBeCloseTo(2.55, 9);
-    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
-    const nesting = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const, trayBottom };
     expect(corner({ interiorFilletMm: 8, base: nesting })).toBeCloseTo(2.55, 9);
+  });
+
+  it('finds no slots in a nesting base, which takes none whatever its style', () => {
+    expect(of({ style: 'slotted' }).isSlotted).toBe(true);
+    expect(of({ style: 'slotted', base: nesting }).isSlotted).toBe(false);
+  });
+
+  it('counts a base-only bin as solid, while it has feet to stand on', () => {
+    const tile = { ...DEFAULT_BIN_PARAMS.base, tile: true };
+    expect(of({}).isSolid).toBe(false);
+    expect(of({ base: tile }).isSolid).toBe(true);
+    expect(of({ base: { ...tile, style: 'flat' } }).isSolid).toBe(false);
   });
 });
 

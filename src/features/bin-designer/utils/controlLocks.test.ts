@@ -333,6 +333,13 @@ describe('slideTrayLock', () => {
     expect(locked(slotted(true))['slide.enabled']).toBeUndefined();
   });
 
+  it('leaves the switch open on a nesting bin that kept a slotted style', () => {
+    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
+    const nesting = { ...slotted(false), base: base({ style: 'lid', trayBottom }) };
+    expect(slideTrayProbe(nesting).tray).not.toBeNull();
+    expect(slideTrayLock(nesting, t)).toBeUndefined();
+  });
+
   it('locks the switch of a base-only bin, which has nothing to slide a tray in', () => {
     const tile = bin({
       height: 6,

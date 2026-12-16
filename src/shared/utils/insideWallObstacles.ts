@@ -294,8 +294,6 @@ function slideRailObstacles(
         collarHeight: collarHeightMm(params),
         hasLip: params.base.stackingLip,
         gridUnitMmX: params.gridUnitMm,
-        isSlotted: params.style === 'slotted',
-        solid: params.base.solid,
       },
       isPartialMask(params.cellMask)
     )

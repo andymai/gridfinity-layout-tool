@@ -371,9 +371,6 @@ export function slideTrayProbe(params: BinParams): SlideGeometry {
         collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
         hasLip: params.base.stackingLip,
         gridUnitMmX: params.gridUnitMm,
-        isSlotted: params.style === 'slotted',
-        solid:
-          params.base.solid || (params.base.tile === true && !isSocketlessBase(params.base.style)),
       },
       isPartialMask(params.cellMask)
     )
