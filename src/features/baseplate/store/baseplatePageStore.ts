@@ -115,6 +115,8 @@ interface BaseplatePageState {
   exportDialogOpen: boolean;
   /** Export filename configuration */
   exportFileNameConfig: ExportFileNameConfig;
+  /** Whether a plate larger than the bed exports as pieces. */
+  splitExport: boolean;
   /** Progress for multi-piece export: null when not exporting */
   exportProgress: { current: number; total: number } | null;
   /**
@@ -160,6 +162,7 @@ interface BaseplatePageState {
   setSelectedPieceLabel: (label: string | null) => void;
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
+  setSplitExport: (split: boolean) => void;
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
   setPreviewParams: (params: StoredBaseplateParams | null) => void;
@@ -204,6 +207,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     selectedPieceLabel: null,
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
+    splitExport: true,
     exportProgress: null,
     previewParams: null,
     previewGridShift: null,
@@ -315,6 +319,12 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setExportFileNameConfig: (config) => {
       set((state) => {
         state.exportFileNameConfig = config;
+      });
+    },
+
+    setSplitExport: (split) => {
+      set((state) => {
+        state.splitExport = split;
       });
     },
 

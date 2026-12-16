@@ -17,9 +17,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { isOk } from '@/core/result';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { useLayoutStore } from '@/core/store/layout';
-import { useSettingsStore } from '@/core/store/settings';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
-import { effectiveGridUnitMmY } from '@/core/types';
 import {
   updateDesignParams,
   updateDesignThumbnail,
@@ -28,7 +26,7 @@ import {
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { waitForPlateCapture } from './plateSettled';
-import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
+import { storedGenerationInput } from './storedGenerationInput';
 import {
   captureBaseplateThumbnailAtPreset,
   type BaseplateThumbnailFraming,
@@ -42,22 +40,7 @@ const AUTO_SAVE_DELAY_MS = 1000;
  * inputs the generation pipeline uses, so the framing matches what's on screen.
  */
 function resolveThumbnailFraming(stored: StoredBaseplateParams): BaseplateThumbnailFraming {
-  const { layout } = useLayoutStore.getState();
-  const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
-  const full = buildFullParams(
-    stored,
-    layout.drawer.width,
-    layout.drawer.depth,
-    layout.gridUnitMm,
-    layout.drawer.fractionalEdgeX ?? 'end',
-    layout.drawer.fractionalEdgeY ?? 'end',
-    nozzleSizeMm,
-    layout.drawer.outline,
-    layout.magnetAnchor,
-    effectiveGridUnitMmY(layout),
-    layout.drawer.gridShiftX ?? 0,
-    layout.drawer.gridShiftY ?? 0
-  );
+  const { params: full } = storedGenerationInput(stored);
   return {
     width: full.width,
     depth: full.depth,

@@ -39,11 +39,12 @@ import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
-import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
+import { usePlateLayout } from '@/features/baseplate/hooks/usePlateLayout';
+import { useShownPlateParams } from '@/features/baseplate/hooks/useShownPlateParams';
 import { BaseplateMenuItems, BaseplateSelector } from '../BaseplateSelector';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { generateBaseplateFileName, toNamingParams } from '../../utils/fileNaming';
-import { buildFullParams } from '../../utils/buildFullParams';
+import { layoutGenerationInput } from '../../utils/layoutGenerationInput';
 import { planStackPrint, stackHeightCap, stackedPlateHeightMm } from '../../utils/stackPrint';
 import { STACK_PRINT_DEFAULT_GAP_MM, STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
@@ -83,33 +84,10 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const compactLinks = useCompactHeaderLinks();
   const { shouldShowQuickstart, markQuickstartSeen } = useBaseplateFirstRun();
 
-  const {
-    drawerWidth,
-    drawerDepth,
-    drawerOutline,
-    gridUnitMm,
-    gridUnitMmY,
-    magnetAnchor,
-    lowProfileBase,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    gridShiftX,
-    gridShiftY,
-    baseplateParams,
-    defaultPrintBedSize,
-  } = useLayoutStore(
+  const { gridUnitMm, gridUnitMmY, baseplateParams, defaultPrintBedSize } = useLayoutStore(
     useShallow((state) => ({
-      drawerWidth: state.layout.drawer.width,
-      drawerDepth: state.layout.drawer.depth,
-      drawerOutline: state.layout.drawer.outline,
       gridUnitMm: state.layout.gridUnitMm,
       gridUnitMmY: effectiveGridUnitMmY(state.layout),
-      magnetAnchor: state.layout.magnetAnchor,
-      lowProfileBase: state.layout.lowProfileBase,
-      fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
-      gridShiftX: state.layout.drawer.gridShiftX ?? 0,
-      gridShiftY: state.layout.drawer.gridShiftY ?? 0,
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
       defaultPrintBedSize: state.layout.printBedSize,
     }))
@@ -163,7 +141,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const setExportFileNameConfig = useBaseplatePageStore((s) => s.setExportFileNameConfig);
   const tiling = useBaseplatePageStore((s) => s.tiling);
 
-  const [splitEnabled, setSplitEnabled] = useState(true);
+  const splitExport = useBaseplatePageStore((s) => s.splitExport);
+  const setSplitExport = useBaseplatePageStore((s) => s.setSplitExport);
   const [exportSuccess, setExportSuccess] = useState<{
     placeBins: boolean;
     support: boolean;
@@ -175,62 +154,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
 
-  const buildWithShift = useCallback(
-    (shiftX: number, shiftY: number, lowProfile: boolean | undefined = lowProfileBase) =>
-      buildFullParams(
-        baseplateParams,
-        drawerWidth,
-        drawerDepth,
-        gridUnitMm,
-        fractionalEdgeX,
-        fractionalEdgeY,
-        nozzleSizeMm,
-        drawerOutline,
-        magnetAnchor,
-        gridUnitMmY,
-        shiftX,
-        shiftY,
-        lowProfile
-      ),
-    [
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      drawerOutline,
-      gridUnitMm,
-      gridUnitMmY,
-      magnetAnchor,
-      lowProfileBase,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-    ]
-  );
+  const plateLayout = usePlateLayout();
   const fullParams = useMemo(
-    () => buildWithShift(gridShiftX, gridShiftY),
-    [buildWithShift, gridShiftX, gridShiftY]
+    () => layoutGenerationInput(plateLayout, baseplateParams, nozzleSizeMm).params,
+    [plateLayout, baseplateParams, nozzleSizeMm]
   );
-  const previewGridShift = useBaseplatePageStore((s) => s.previewGridShift);
-  const shownLowProfileBase = useShownLowProfileBase();
-  const viewParams = useMemo(
-    () =>
-      previewGridShift === null && shownLowProfileBase === lowProfileBase
-        ? fullParams
-        : buildWithShift(
-            previewGridShift?.x ?? gridShiftX,
-            previewGridShift?.y ?? gridShiftY,
-            shownLowProfileBase
-          ),
-    [
-      buildWithShift,
-      fullParams,
-      previewGridShift,
-      shownLowProfileBase,
-      lowProfileBase,
-      gridShiftX,
-      gridShiftY,
-    ]
-  );
+  const viewParams = useShownPlateParams();
   const viewOutline = viewParams.outline;
 
   const fileName = useMemo(
@@ -271,7 +200,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const showSplitBanner = !stackEnabled && tiling?.isSplit === true;
   // When stacking, a split drawer always takes the per-tower export path; the
   // user can't opt out, so there's no split checkbox to gate it.
-  const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitEnabled;
+  const useSplitExport = stackEnabled ? tiling?.isSplit === true : showSplitBanner && splitExport;
   const isZipExport = stackEnabled ? stackFileCount > 1 : useSplitExport;
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
@@ -319,21 +248,16 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     if (exportDialogOpen) trackExportOpened('baseplate');
   }, [exportDialogOpen]);
 
-  const { paddingLeft, paddingRight, paddingFront, paddingBack } = baseplateParams;
-  const synced = baseplateParams.syncWithLayout !== false;
-  const effectiveWidth = synced ? drawerWidth : (baseplateParams.baseplateWidth ?? drawerWidth);
-  const effectiveDepth = synced ? drawerDepth : (baseplateParams.baseplateDepth ?? drawerDepth);
-
   const preview = (
     <BaseplatePreview
-      width={effectiveWidth}
-      depth={effectiveDepth}
+      width={viewParams.width}
+      depth={viewParams.depth}
       gridUnitMm={gridUnitMm}
       gridUnitMmY={gridUnitMmY}
-      paddingLeft={paddingLeft}
-      paddingRight={paddingRight}
-      paddingFront={paddingFront}
-      paddingBack={paddingBack}
+      paddingLeft={viewParams.paddingLeft}
+      paddingRight={viewParams.paddingRight}
+      paddingFront={viewParams.paddingFront}
+      paddingBack={viewParams.paddingBack}
       outline={viewOutline}
     />
   );
@@ -505,8 +429,8 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
                   count: tiling.pieces.length,
                 })} ${t('baseplate.export.bedLoads', { count: tiling.bedLoads })}`,
                 checkboxLabel: t('baseplate.export.enableSplit'),
-                checked: splitEnabled,
-                onCheckedChange: setSplitEnabled,
+                checked: splitExport,
+                onCheckedChange: setSplitExport,
               }
             : null
         }

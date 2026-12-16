@@ -16,15 +16,11 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import { getAccentHex } from '@/shared/utils/color';
-import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
-import { buildFullParams } from '../../utils/buildFullParams';
 import { computeSeamJunctions } from '../../utils/connectorKeys';
-import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
-import { useShownLowProfileBase } from '@/features/baseplate/hooks/useShownLowProfileBase';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import {
   PUZZLE_NECK_HALF,
   PUZZLE_NECK_PROTRUSION,
@@ -229,49 +225,8 @@ export function ConnectorKeyMeshes() {
     }))
   );
 
-  const {
-    drawerWidth,
-    drawerDepth,
-    gridUnitMm,
-    fractionalEdgeX,
-    fractionalEdgeY,
-    baseplateParams,
-  } = useLayoutStore(
-    useShallow((state) => ({
-      drawerWidth: state.layout.drawer.width,
-      drawerDepth: state.layout.drawer.depth,
-      gridUnitMm: state.layout.gridUnitMm,
-      fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
-      fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
-      baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-    }))
-  );
-  const lowProfileBase = useShownLowProfileBase();
-
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  const screwPadMm = usePlateScrewPadMm(lowProfileBase);
-
-  const fullParams = useMemo(
-    () =>
-      buildFullParams(
-        baseplateParams,
-        drawerWidth,
-        drawerDepth,
-        gridUnitMm,
-        fractionalEdgeX,
-        fractionalEdgeY,
-        nozzleSizeMm
-      ),
-    [
-      baseplateParams,
-      drawerWidth,
-      drawerDepth,
-      gridUnitMm,
-      fractionalEdgeX,
-      fractionalEdgeY,
-      nozzleSizeMm,
-    ]
-  );
+  const fullParams = useShownPlateParams();
 
   const junctions = useMemo(
     () => (tiling ? computeSeamJunctions(tiling, fullParams) : []),
@@ -280,11 +235,7 @@ export function ConnectorKeyMeshes() {
 
   // The worker's own derivation, so a floor or screw pad that makes a
   // low-profile plate tall enough for a clip shows the clip here too.
-  const totalHeight = baseplateTotalHeight({
-    ...fullParams,
-    lowProfileBase,
-    screwPadThicknessMm: screwPadMm,
-  });
+  const totalHeight = baseplateTotalHeight(fullParams);
 
   const isSnapClip = fullParams.connectorStyle === 'snapClip';
   // On a slab too thin to flex, the worker skips snap pockets — so the preview

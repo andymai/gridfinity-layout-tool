@@ -13,7 +13,7 @@ export type { StoredGenerationInput };
  * while one shows, or the layout's own. The triggers follow the preview too,
  * so its end with the same values builds nothing.
  */
-export function shownBaseplateParams(): StoredBaseplateParams {
+function shownBaseplateParams(): StoredBaseplateParams {
   return (
     useBaseplatePageStore.getState().previewParams ??
     useLayoutStore.getState().layout.baseplateParams ??

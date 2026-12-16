@@ -4,8 +4,9 @@ import type { ExportFileNameConfig } from '@/shared/types/bin';
 import { cornerCutsMatchVertices } from '@/shared/utils/cornerCutOutline';
 import { padOutline } from '@/shared/utils/padOutline';
 import type { BaseplateTiling } from '../types/tiling';
-import { buildFullParams, plateScrewPadMm } from './buildFullParams';
+
 import { someSplitSeamHasNoRoom } from './connectorKeys';
+import { layoutGenerationInput, plateScrewPadMm, type PlateLayout } from './layoutGenerationInput';
 import { maxMountMagnetDepthForPlate } from './mountMagnetFit';
 import { snapClipFitsPlate } from './snapClipFit';
 import {
@@ -123,10 +124,7 @@ export function mountMagnetsTooDeep(
 }
 
 export interface StackPrintStatusInput {
-  readonly layout: Pick<
-    Layout,
-    'drawer' | 'gridUnitMm' | 'gridUnitMmY' | 'lowProfileBase' | 'printBedSize' | 'printBedDepth'
-  >;
+  readonly layout: PlateLayout;
   readonly stored: StoredBaseplateParams;
   readonly tiling: BaseplateTiling | null;
   readonly nozzleSizeMm: number;
@@ -139,23 +137,8 @@ export function stackPrintStatusOf(input: StackPrintStatusInput): {
   readonly plan: readonly PhysicalStack[];
 } {
   const { layout, stored, tiling, maxPrintHeightMm, gapMm } = input;
-  const drawer = layout.drawer;
   const copies = stored.stackPrint?.copies ?? 1;
-  const fullParams = buildFullParams(
-    stored,
-    drawer.width,
-    drawer.depth,
-    layout.gridUnitMm,
-    drawer.fractionalEdgeX ?? 'end',
-    drawer.fractionalEdgeY ?? 'end',
-    input.nozzleSizeMm,
-    drawer.outline,
-    undefined,
-    effectiveGridUnitMmY(layout),
-    drawer.gridShiftX ?? 0,
-    drawer.gridShiftY ?? 0,
-    layout.lowProfileBase
-  );
+  const { params: fullParams } = layoutGenerationInput(layout, stored, input.nozzleSizeMm);
   const groups = stackGroupsFromTiling(tiling, fullParams, copies);
   const plateMm = stackedPlateHeightMm(layout.lowProfileBase);
   const cap = stackHeightCap(maxPrintHeightMm, plateMm, gapMm);
