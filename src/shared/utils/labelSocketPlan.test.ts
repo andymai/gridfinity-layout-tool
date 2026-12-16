@@ -55,7 +55,7 @@ function plates(
 describe('planLabelSockets', () => {
   it('fits a 1U plate in a single-compartment 1U bin', () => {
     // 1U bin, default 1.2mm walls: innerW = 42 − 0.5 − 2.4 = 39.1mm.
-    const plan = planLabelSockets(grid(1, 1, [0]), 39.1, CLEARANCE);
+    const plan = planLabelSockets(grid(1, 1, [0]), { innerW: 39.1, innerD: 80 }, CLEARANCE);
     expect(plan.compartments).toHaveLength(1);
     expect(plan.compartments[0]).toMatchObject({
       compartmentId: 0,
@@ -69,16 +69,16 @@ describe('planLabelSockets', () => {
   it('quantizes each compartment to the largest fitting width', () => {
     // 3U-wide bin (~123.1mm inner), one full-width compartment → 3U plate
     // needs 122.3mm; 2U in a 2-col split (~60.9mm each) fits only 1U.
-    const wide = planLabelSockets(grid(1, 1, [0]), 123.1, CLEARANCE);
+    const wide = planLabelSockets(grid(1, 1, [0]), { innerW: 123.1, innerD: 80 }, CLEARANCE);
     expect(wide.compartments[0].plateWidthU).toBe(3);
 
-    const halved = planLabelSockets(grid(2, 1, [0, 1]), 123.1, CLEARANCE);
+    const halved = planLabelSockets(grid(2, 1, [0, 1]), { innerW: 123.1, innerD: 80 }, CLEARANCE);
     expect(halved.compartments.map((p) => p.plateWidthU)).toEqual([1, 1]);
   });
 
   it('deducts divider halves only at interior boundaries', () => {
     // 2 columns: each side loses thickness/2 = 0.6mm at the divider only.
-    const plan = planLabelSockets(grid(2, 1, [0, 1]), 80, CLEARANCE);
+    const plan = planLabelSockets(grid(2, 1, [0, 1]), { innerW: 80, innerD: 80 }, CLEARANCE);
     expect(plan.compartments[0].availableWidthMm).toBeCloseTo(39.4);
     expect(plan.compartments[1].availableWidthMm).toBeCloseTo(39.4);
   });
@@ -86,27 +86,39 @@ describe('planLabelSockets', () => {
   it('spans merged columns as one compartment', () => {
     // 2×1 with both cells merged → one compartment spanning the full width
     // (a 2U socket needs 80.3mm: 78 + 0.3 clearance + 2×1 walls).
-    const plan = planLabelSockets(grid(2, 1, [0, 0]), 81, CLEARANCE);
+    const plan = planLabelSockets(grid(2, 1, [0, 0]), { innerW: 81, innerD: 80 }, CLEARANCE);
     expect(plan.compartments).toHaveLength(1);
     expect(plan.compartments[0].availableWidthMm).toBeCloseTo(81);
     expect(plan.compartments[0].plateWidthU).toBe(2);
   });
 
   it('honors a per-compartment override when it fits', () => {
-    const plan = planLabelSockets(grid(1, 1, [0], { labelPlateWidths: [1] }), 123.1, CLEARANCE);
+    const plan = planLabelSockets(
+      grid(1, 1, [0], { labelPlateWidths: [1] }),
+      { innerW: 123.1, innerD: 80 },
+      CLEARANCE
+    );
     expect(plan.compartments[0].autoWidthU).toBe(3);
     expect(plan.compartments[0].plateWidthU).toBe(1);
   });
 
   it('falls back to auto when the override no longer fits', () => {
-    const plan = planLabelSockets(grid(1, 1, [0], { labelPlateWidths: [3] }), 39.1, CLEARANCE);
+    const plan = planLabelSockets(
+      grid(1, 1, [0], { labelPlateWidths: [3] }),
+      { innerW: 39.1, innerD: 80 },
+      CLEARANCE
+    );
     expect(plan.compartments[0].plateWidthU).toBe(1);
   });
 
   it('falls back to one bin-spanning socket when no compartment fits', () => {
     // 4 columns across a 2U bin (~81.1mm inner): each column ~19.4mm — too
     // narrow for any plate — but the full interior hosts a 2U socket.
-    const plan = planLabelSockets(grid(4, 1, [0, 1, 2, 3]), 81.1, CLEARANCE);
+    const plan = planLabelSockets(
+      grid(4, 1, [0, 1, 2, 3]),
+      { innerW: 81.1, innerD: 80 },
+      CLEARANCE
+    );
     expect(plan.compartments.every((p) => p.plateWidthU === null)).toBe(true);
     expect(plan.spanningWidthU).toBe(2);
     expect(plan.anyFits).toBe(true);
@@ -114,21 +126,23 @@ describe('planLabelSockets', () => {
 
   it('reports nothing fits for bins narrower than a 1U socket', () => {
     // Half-grid 0.5U bin: ~18.35mm inner — no standard plate fits anywhere.
-    const plan = planLabelSockets(grid(1, 1, [0]), 18.35, CLEARANCE);
+    const plan = planLabelSockets(grid(1, 1, [0]), { innerW: 18.35, innerD: 80 }, CLEARANCE);
     expect(plan.compartments[0].plateWidthU).toBeNull();
     expect(plan.spanningWidthU).toBeNull();
     expect(plan.anyFits).toBe(false);
   });
 
   it('grows clearance shrinks what fits', () => {
-    expect(planLabelSockets(grid(1, 1, [0]), 39.1, 2.6).anyFits).toBe(true);
-    expect(planLabelSockets(grid(1, 1, [0]), 39.1, 2.8).anyFits).toBe(false);
+    expect(planLabelSockets(grid(1, 1, [0]), { innerW: 39.1, innerD: 80 }, 2.6).anyFits).toBe(true);
+    expect(planLabelSockets(grid(1, 1, [0]), { innerW: 39.1, innerD: 80 }, 2.8).anyFits).toBe(
+      false
+    );
   });
 
   it('keeps a 2U plate in a 2U bin at every wall thickness', () => {
     for (const wallMm of [1.2, 1.6, 2, 2.4]) {
       const innerW = 2 * 42 - 0.5 - 2 * wallMm;
-      const plan = planLabelSockets(grid(1, 1, [0]), innerW, CLEARANCE);
+      const plan = planLabelSockets(grid(1, 1, [0]), { innerW, innerD: 80 }, CLEARANCE);
       expect(plan.compartments[0].plateWidthU).toBe(2);
     }
   });
@@ -136,7 +150,7 @@ describe('planLabelSockets', () => {
   it('lets divider-bounded compartments use the backed allowance', () => {
     const plan = planLabelSockets(
       grid(2, 1, [0, 1], { thickness: 2.4 }),
-      4 * 42 - 0.5 - 2 * 2.4,
+      { innerW: 4 * 42 - 0.5 - 2 * 2.4, innerD: 80 },
       CLEARANCE
     );
     expect(plan.compartments[0].availableWidthMm).toBeCloseTo(80.15);
@@ -150,14 +164,14 @@ describe('planLabelSockets', () => {
       dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: -30 }],
     });
 
-    const plan = planLabelSockets(shifted, 160, CLEARANCE);
+    const plan = planLabelSockets(shifted, { innerW: 160, innerD: 80 }, CLEARANCE);
 
     expect(plan.compartments[0].availableWidthMm).toBeCloseTo(49.4, 5);
     expect(plan.compartments[1].availableWidthMm).toBeCloseTo(109.4, 5);
   });
 
   it('leaves an unshifted grid on its nominal boundaries', () => {
-    const plan = planLabelSockets(grid(2, 1, [0, 1]), 160, CLEARANCE);
+    const plan = planLabelSockets(grid(2, 1, [0, 1]), { innerW: 160, innerD: 80 }, CLEARANCE);
 
     expect(plan.compartments[0].availableWidthMm).toBeCloseTo(79.4, 5);
     expect(plan.compartments[1].availableWidthMm).toBeCloseTo(79.4, 5);
@@ -330,31 +344,41 @@ describe('planLabelSockets width percentage (#3402)', () => {
 
   it('plans against the full span by default', () => {
     // A 3x1 bin's single compartment takes the widest standard plate.
-    const plan = planLabelSockets(grid, 123.1, 0.3);
+    const plan = planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3);
     expect(plan.compartments[0].autoWidthU).toBe(3);
   });
 
   it('steps the plate down as the tab narrows', () => {
     // The plate must follow the TAB: keeping the compartment's 3u here would
     // size a pocket for room the shelf no longer has.
-    expect(planLabelSockets(grid, 123.1, 0.3, 70).compartments[0].autoWidthU).toBe(2);
-    expect(planLabelSockets(grid, 123.1, 0.3, 40).compartments[0].autoWidthU).toBe(1);
+    expect(
+      planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3, 70).compartments[0].autoWidthU
+    ).toBe(2);
+    expect(
+      planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3, 40).compartments[0].autoWidthU
+    ).toBe(1);
   });
 
   it('reports the narrowed span, not the compartment span', () => {
-    const full = planLabelSockets(grid, 123.1, 0.3).compartments[0].availableWidthMm;
-    const half = planLabelSockets(grid, 123.1, 0.3, 50).compartments[0].availableWidthMm;
+    const full = planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3).compartments[0]
+      .availableWidthMm;
+    const half = planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3, 50).compartments[0]
+      .availableWidthMm;
     expect(half).toBeCloseTo(full / 2, 5);
   });
 
   it('leaves no plate fitting once the tab is too narrow for even 1u', () => {
-    const plan = planLabelSockets(grid, 123.1, 0.3, 10);
+    const plan = planLabelSockets(grid, { innerW: 123.1, innerD: 80 }, 0.3, 10);
     expect(plan.compartments[0].plateWidthU).toBeNull();
   });
 
   it('keeps full end walls on a tab narrower than its compartment', () => {
-    expect(planLabelSockets(grid, 80, 0.3, 99).compartments[0].autoWidthU).toBe(1);
-    expect(planLabelSockets(grid, 79.2, 0.3).compartments[0].autoWidthU).toBe(2);
+    expect(
+      planLabelSockets(grid, { innerW: 80, innerD: 80 }, 0.3, 99).compartments[0].autoWidthU
+    ).toBe(1);
+    expect(
+      planLabelSockets(grid, { innerW: 79.2, innerD: 80 }, 0.3).compartments[0].autoWidthU
+    ).toBe(2);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   getCompartmentBounds,
   isRectangularCompartment,
 } from '@/shared/utils/compartmentGrid';
+import type { InteriorSize } from '@/shared/utils/compartmentGrid';
 
 /** Which wall of a row a label tab hangs from. */
 export type TabAnchorSide = 'back' | 'front';
@@ -48,15 +49,15 @@ export interface CompartmentTabSpan {
  * a tilted wall has two different endpoint offsets, and the compartment's
  * usable extent is bounded by whichever end intrudes furthest.
  *
- * Given `cellAlongMm`, the size of a cell along the edge, it also counts how
- * much further than half its thickness an angled divider reaches.
+ * It also counts how much further than half its thickness an angled divider
+ * reaches. `cellAlongMm` is the size of a cell along the edge.
  */
 export function dividerShift(
   config: CompartmentConfig,
   compartmentId: number,
   bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number },
   side: 'left' | 'right' | 'bottom' | 'top',
-  cellAlongMm?: number
+  cellAlongMm: number
 ): number {
   const overrides = config.dividerOverrides;
   if (!overrides || overrides.length === 0) return 0;
@@ -82,7 +83,6 @@ export function dividerShift(
     neighbors.push(isX ? cells[i * cols + neighborIndex] : cells[neighborIndex * cols + i]);
   }
   const reachOf = (neighborId: number, { offsetStart, offsetEnd }: DividerOverride): number => {
-    if (cellAlongMm === undefined) return 0;
     const length = neighbors.filter((id) => id === neighborId).length * cellAlongMm;
     return crossingHalfSpan(thickness, length, offsetEnd - offsetStart) - thickness / 2;
   };
@@ -104,15 +104,6 @@ export function dividerShift(
   return Number.isFinite(shift) ? shift : 0;
 }
 
-function dividerXShift(
-  config: CompartmentConfig,
-  compartmentId: number,
-  bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number },
-  side: 'left' | 'right'
-): number {
-  return dividerShift(config, compartmentId, bounds, side);
-}
-
 /**
  * The X span a compartment's label tab may occupy: the compartment's column
  * range, less half a divider on each side that has one, shifted to follow any
@@ -129,24 +120,22 @@ function dividerXShift(
 export function compartmentTabXSpan(
   config: CompartmentConfig,
   compartmentId: number,
-  innerW: number
+  { innerW, innerD }: InteriorSize
 ): CompartmentTabSpan | null {
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return null;
 
-  const { cols, thickness } = config;
+  const { cols, rows, thickness } = config;
   const cellW = innerW / cols;
+  const shift = (side: 'left' | 'right'): number =>
+    dividerShift(config, compartmentId, bounds, side, innerD / rows);
   const hasLeftWall = bounds.minCol > 0;
   const hasRightWall = bounds.maxCol < cols - 1;
 
   const left =
-    -innerW / 2 +
-    bounds.minCol * cellW +
-    (hasLeftWall ? thickness / 2 + dividerXShift(config, compartmentId, bounds, 'left') : 0);
+    -innerW / 2 + bounds.minCol * cellW + (hasLeftWall ? thickness / 2 + shift('left') : 0);
   const right =
-    -innerW / 2 +
-    (bounds.maxCol + 1) * cellW -
-    (hasRightWall ? thickness / 2 - dividerXShift(config, compartmentId, bounds, 'right') : 0);
+    -innerW / 2 + (bounds.maxCol + 1) * cellW - (hasRightWall ? thickness / 2 - shift('right') : 0);
 
   return { left, right };
 }

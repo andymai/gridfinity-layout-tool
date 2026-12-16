@@ -94,6 +94,17 @@ describe('print estimate against the exported solid', () => {
   const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -15, offsetEnd: 15 };
   const level = { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0 };
   const angled = { ...level, offsetStart: -30, offsetEnd: 30 };
+  const bothAngled = (offset: number): Pick<BinParams, 'compartments'> =>
+    grid(2, 2, {
+      dividerOverrides: [1, 2].map((compartmentB) => ({
+        compartmentA: 0,
+        compartmentB,
+        offsetStart: -offset,
+        offsetEnd: offset,
+      })),
+    });
+  // The cavity of a 2x2 bin is 81.1 mm across, so dividers at this offset never meet.
+  const parallel = 81.1 / 4;
   it.each<[string, BinParams]>([
     ['a standard base', on({})],
     ['half sockets', on({ halfSockets: true })],
@@ -237,6 +248,11 @@ describe('print estimate against the exported solid', () => {
 
   it.each<[string, BinParams]>([
     ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
+    ['parallel dividers across lightweight feet', on({ lightweight: true }, bothAngled(parallel))],
+    [
+      'dividers across lightweight feet that meet outside the bin',
+      on({ lightweight: true }, bothAngled(19)),
+    ],
     [
       'a solid bin with leaning walls under a collar',
       on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),

@@ -27,6 +27,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   cavityCorners,
+  compartmentCavitiesAreViableWithOverrides,
   compartmentsAreRectangular,
   hasMultipleCompartments,
 } from '@/shared/utils/compartmentCavities';
@@ -251,14 +252,15 @@ export function socketHoleVolume(params: BinParams): number {
  * divider. Null where no divider stands over a cup.
  */
 function compartmentFloors(params: BinParams): readonly Region[] | null {
+  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
   if (
     !hasMultipleCompartments(params) ||
     !compartmentsAreRectangular(params) ||
+    !compartmentCavitiesAreViableWithOverrides(params, innerW, innerD) ||
     isPartialMask(params.cellMask)
   ) {
     return null;
   }
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
   const overrides = buildOverrideLookup(params.compartments.dividerOverrides);
   const floors: Region[] = [];
   for (const id of new Set(params.compartments.cells)) {

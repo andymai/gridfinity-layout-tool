@@ -6,7 +6,7 @@ import type { PipelineContext } from './pipeline/types';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { buildOutlineDrawing } from './lidProfile';
 import { LIP_BIG_TAPER } from './generatorConstants';
-import { compartmentsAreRectangular } from '@/shared/utils/compartmentCavities';
+import { compartmentsAreFourSided } from '@/shared/utils/compartmentCavities';
 import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compartmentBuilder';
 
 // Overlap the old floor just enough to avoid coincident Boolean faces.
@@ -45,8 +45,8 @@ export function addNestingFloor(
     const mouth = scope.register(
       buildOutlineDrawing(inputs, inputs.cavityInset).sketchOnPlane('XY', start).extrude(depth)
     );
-    // Rectangular compartment cavities leave their dividers supported to the bed.
-    if (compartmentsAreRectangular(params)) {
+    // Four-sided compartment cavities leave their dividers supported to the bed.
+    if (compartmentsAreFourSided(params, dim.innerW, dim.innerD)) {
       for (const drawing of buildCompartmentCavityDrawings(params, dim.innerW, dim.innerD)) {
         const cavity = scope.register(
           drawing
@@ -58,7 +58,7 @@ export function addNestingFloor(
         local = scope.register(unwrap(cut(local, tool as ValidSolid)));
       }
     } else {
-      // Merged compartments use wall segments instead of rectangular cavities.
+      // The other compartments use wall segments instead of cavities.
       // Subtract their supports from the opening tool, not from the floor.
       const walls = buildCompartmentWalls(params, dim.innerW, dim.innerD, depth);
       let tool: Shape3D = mouth;

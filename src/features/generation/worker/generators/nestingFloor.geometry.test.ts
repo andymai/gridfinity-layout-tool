@@ -338,6 +338,40 @@ describe('nesting body', () => {
     expect(spans[0][1]).toBeGreaterThan(70);
   });
 
+  it('supports dividers that run parallel to the ones they would meet', () => {
+    const p = { ...paramsFor(), width: 2, depth: 2, height: 4 };
+    const { innerW, floorThickness } = deriveDimensions(p, true);
+    const offset = innerW / 4;
+    const dividerOverrides = [
+      { compartmentA: 0, compartmentB: 1, offsetStart: -offset, offsetEnd: offset },
+      { compartmentA: 0, compartmentB: 2, offsetStart: -offset, offsetEnd: offset },
+    ];
+    const mesh = generateBin(
+      {
+        ...p,
+        lid: { ...p.lid, enabled: false },
+        base: { ...p.base, trayBottom: { ...p.base.trayBottom, attachment: 'friction' as const } },
+        compartments: {
+          ...p.compartments,
+          cols: 2,
+          rows: 2,
+          cells: [0, 1, 2, 3],
+          dividerOverrides,
+        },
+      },
+      undefined,
+      true
+    );
+    assertWatertight(mesh, 'parallel dividers');
+    // The middle of the first divider, which runs from (-offset, -innerW / 2) to (offset, 0).
+    const [divider] = verticalSolidSpans(mesh, 0.1, -innerW / 4 + 0.13);
+    expect(divider[0]).toBeCloseTo(0, 4);
+    expect(divider[1]).toBeGreaterThan(15);
+    const [floor] = verticalSolidSpans(mesh, innerW / 4 + 0.1, -innerW / 4 - 0.17);
+    expect(floor[0]).toBeCloseTo(0, 4);
+    expect(floor[1]).toBeCloseTo(floorThickness, 4);
+  });
+
   it('supports merged compartments without keeping a raised central floor', () => {
     const p = paramsFor();
     const mesh = generateBin(

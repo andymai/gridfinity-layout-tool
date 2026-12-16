@@ -9,6 +9,7 @@ import { buildOverrideLookup, hasDividerLean, overrideKey } from '@/shared/types
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from './cellMask';
 import { crossingHalfSpan, dividersFit, getCompartmentBounds } from './compartmentGrid';
+import type { InteriorSize } from './compartmentGrid';
 import { isSlottedBody } from './slotFreeWalls';
 
 const { BOX_CORNER_RADIUS } = GRIDFINITY_SPEC;
@@ -289,10 +290,25 @@ export function compartmentCavitiesAreViableWithOverrides(
   return true;
 }
 
+/**
+ * Whether `cavityCorners` gives the true outline of every compartment, so one
+ * four-sided opening each leaves the dividers standing.
+ */
+export function compartmentsAreFourSided(
+  params: BinParams,
+  innerW: number,
+  innerD: number
+): boolean {
+  return (
+    compartmentsAreRectangular(params) &&
+    (!hasDividerOverrides(params) ||
+      (compartmentEdgesAreSinglePair(params) &&
+        compartmentCavitiesAreViableWithOverrides(params, innerW, innerD)))
+  );
+}
+
 /** The interior that the compartments divide, in mm. */
-export interface CompartmentInterior {
-  readonly innerW: number;
-  readonly innerD: number;
+export interface CompartmentInterior extends InteriorSize {
   readonly interiorHeight: number;
   /** How far the walls rise above the interior's top. */
   readonly collarHeight: number;
@@ -319,12 +335,9 @@ export function compartmentsBakeIntoShell(
     !isPartialMask(params.cellMask) &&
     !hasDividerLean(params.compartments) &&
     hasMultipleCompartments(params) &&
-    compartmentsAreRectangular(params) &&
+    compartmentsAreFourSided(params, innerW, innerD) &&
     compartmentCavitiesAreViable(params, innerW, innerD) &&
-    compartmentCornersRoundCleanly(params, innerW, innerD) &&
-    (!hasDividerOverrides(params) ||
-      (compartmentEdgesAreSinglePair(params) &&
-        compartmentCavitiesAreViableWithOverrides(params, innerW, innerD)))
+    compartmentCornersRoundCleanly(params, innerW, innerD)
   );
 }
 

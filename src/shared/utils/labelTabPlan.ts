@@ -125,6 +125,7 @@ export function planLabelTabLayout(
   wallThickness: number
 ): TabLayout | null {
   const { cols, rows } = params.compartments;
+  const interior = { innerW, innerD };
   const tabDepth = params.label.depth;
 
   // Tab envelope height equals depth (design invariant — the gusset is a
@@ -179,7 +180,7 @@ export function planLabelTabLayout(
       params.nozzleSizeMm,
       params.label.plateFitOffset
     );
-    const plan = planLabelSockets(params.compartments, innerW, clearanceMm, params.label.width);
+    const plan = planLabelSockets(params.compartments, interior, clearanceMm, params.label.width);
     spansRows ||= plan.spanningWidthU !== null;
     const plateByCompartment = new Map<number, LabelPlateWidthU>();
     if (spansRows) {
@@ -188,7 +189,7 @@ export function planLabelTabLayout(
       const widthU =
         planLabelSockets(
           { cols: 1, rows: 1, thickness: params.compartments.thickness, cells: [0] },
-          innerW,
+          interior,
           clearanceMm,
           params.label.width
         ).compartments[0]?.plateWidthU ?? null;
@@ -334,7 +335,7 @@ function planTabsAtRow(
     // Deducts half a divider at each boundary that has one (merged columns
     // share no divider) and follows any `dividerOverrides` shifting those
     // dividers off their grid lines.
-    const span = compartmentTabXSpan(params.compartments, cellId, innerW);
+    const span = compartmentTabXSpan(params.compartments, cellId, { innerW, innerD });
     if (!span) {
       col = groupEnd;
       continue;

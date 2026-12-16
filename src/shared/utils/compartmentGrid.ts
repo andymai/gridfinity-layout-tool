@@ -1,5 +1,11 @@
 import type { CompartmentConfig } from '@/shared/types/bin';
 
+/** The size of the cavity that the compartments divide, in mm. */
+export interface InteriorSize {
+  readonly innerW: number;
+  readonly innerD: number;
+}
+
 /** Get the compartment ID for a cell at (col, row) */
 export function getCellId(config: CompartmentConfig, col: number, row: number): number {
   return config.cells[row * config.cols + col];

@@ -4,6 +4,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { buildOverrideLookup, type DividerOverride } from '@/shared/types/bin';
 import {
   cavityCorners,
+  compartmentsAreFourSided,
   compartmentsBakeIntoShell,
   compartmentsCanBeBuilt,
 } from './compartmentCavities';
@@ -41,6 +42,7 @@ describe('compartmentsBakeIntoShell', () => {
     const parallel = [offset(0, 1, -10, 10), offset(0, 2, -10, 10)];
     const quarters = { cols: 2, rows: 2, cells: [0, 1, 2, 3], dividerOverrides: parallel };
     expect(compartmentsBakeIntoShell(bin(quarters), ROOMY)).toBe(false);
+    expect(compartmentsAreFourSided(bin(quarters), ROOMY.innerW, ROOMY.innerD)).toBe(false);
     const corner = { cols: 2, rows: 2, cells: [0, 0, 0, 1] };
     expect(compartmentsBakeIntoShell(bin(corner), ROOMY)).toBe(false);
   });

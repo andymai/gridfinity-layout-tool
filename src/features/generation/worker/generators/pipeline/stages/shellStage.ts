@@ -39,6 +39,7 @@ import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
 import {
+  compartmentCavitiesAreViableWithOverrides,
   compartmentsAreRectangular,
   hasMultipleCompartments,
 } from '@/shared/utils/compartmentCavities';
@@ -122,6 +123,7 @@ export const shellStage: PipelineStage = {
         dim.liteFloorOpen &&
         hasMultipleCompartments(params) &&
         compartmentsAreRectangular(params) &&
+        compartmentCavitiesAreViableWithOverrides(params, dim.innerW, dim.innerD) &&
         !isPartialMask(params.cellMask)
           ? buildCompartmentCavityDrawings(params, dim.innerW, dim.innerD).map((d) =>
               dim.innerOffsetX !== 0 || dim.innerOffsetY !== 0

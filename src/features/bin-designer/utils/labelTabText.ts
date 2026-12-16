@@ -14,12 +14,7 @@ export function labelTabsSpanRows(params: BinParams, nozzleSizeMm: number | unde
   if (label.span === true) return true;
   if ((label.mode ?? 'text') !== 'socket') return false;
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  const plan = planLabelSockets(
-    compartments,
-    cutoutInterior(params).innerW,
-    clearanceMm,
-    label.width
-  );
+  const plan = planLabelSockets(compartments, cutoutInterior(params), clearanceMm, label.width);
   return plan.spanningWidthU !== null;
 }
 

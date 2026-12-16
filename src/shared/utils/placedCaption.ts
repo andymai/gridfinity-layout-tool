@@ -40,7 +40,7 @@ export function blankCaptionSlot(
 
   const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  if (labelTabsSpanRows(params, inner.innerW, clearanceMm)) {
+  if (labelTabsSpanRows(params, inner, clearanceMm)) {
     const row = soleTabRow(params, inner.innerD);
     if (row === null || (label.rowTexts?.[row] ?? '').trim() !== '') return null;
     return { scope: 'row', index: row };
@@ -69,7 +69,7 @@ export function engravedCaptions(
   const { label, compartments } = params;
   const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  return labelTabsSpanRows(params, inner.innerW, clearanceMm)
+  return labelTabsSpanRows(params, inner, clearanceMm)
     ? (label.rowTexts ?? [])
     : (compartments.compartmentTexts ?? []);
 }

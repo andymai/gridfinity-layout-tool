@@ -70,7 +70,7 @@ export function GhostLabelTabs() {
     () =>
       labelTabsSpanRows(
         params,
-        cutoutInterior(params).innerW,
+        cutoutInterior(params),
         effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset)
       ),
     [params, nozzleSizeMm]
@@ -219,7 +219,7 @@ export function GhostLabelTabs() {
 
         // Same span the worker builds against, so a shifted divider moves the
         // ghost and the mesh together.
-        const span = compartmentTabXSpan(compartments, cellId, innerW);
+        const span = compartmentTabXSpan(compartments, cellId, { innerW, innerD });
         if (!span) {
           col = groupEnd;
           continue;

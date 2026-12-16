@@ -223,9 +223,13 @@ export const labelTabsLock = (params: BinParams, t: TFunction): Lock =>
 
 /** The worker's socket plan, nozzle-scaled as its cut is, so the picker never disagrees with the print. */
 export function labelSocketPlan(params: BinParams, nozzleSizeMm: number): LabelSocketPlan {
-  const { innerW } = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
-  return planLabelSockets(params.compartments, innerW, clearanceMm, params.label.width);
+  return planLabelSockets(
+    params.compartments,
+    cutoutInterior(params),
+    clearanceMm,
+    params.label.width
+  );
 }
 
 /** Sockets come only in standard plate widths, so with no plate that fits anywhere the mode locks. */
