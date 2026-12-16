@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
-import { upsertRegistryEntry, registryParamsEntry } from '../store/customBinRegistry';
+import { registerDesign } from '../store/customBinRegistry';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { isOk } from '@/core/result';
 import { designId } from '@/core/types';
@@ -72,8 +72,7 @@ export function useThumbnailCapture(): void {
       const id = designId(currentDesignId);
       void updateDesignThumbnail(id, thumbnail).then((result) => {
         if (isOk(result)) {
-          const entry = registryParamsEntry(result.value);
-          if (entry) upsertRegistryEntry(entry);
+          registerDesign(result.value);
 
           // Keep in-memory thumbnail cache fresh
           updateThumbnailCache(currentDesignId, thumbnail);

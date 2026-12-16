@@ -54,7 +54,9 @@ describe('useAutoSave', () => {
       createdAt: '2026-01-22T00:00:00.000Z',
       updatedAt: '2026-01-22T00:01:00.000Z',
     };
-    vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(ok(savedDesign));
+    vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(async (_id, params) =>
+      ok({ ...savedDesign, params })
+    );
     return savedDesign;
   }
 

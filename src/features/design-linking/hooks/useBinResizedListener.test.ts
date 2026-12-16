@@ -343,7 +343,9 @@ describe('useBinResizedListener', () => {
       await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalledTimes(1));
       const late = createTestBin({ id: binId('late'), y: gridUnits(2), width: gridUnits(2) });
       useLayoutStore.setState({ layout: createTestLayout({ bins: [resizedBin, late] }) });
-      finishSave(ok({ id: DESIGN, name: 'Pens', updatedAt: 'now' }));
+      finishSave(
+        ok({ id: DESIGN, name: 'Pens', updatedAt: 'now', params: { ...params, height: 12 } })
+      );
 
       await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalledTimes(2));
       expect(vi.mocked(updateDesignParams).mock.calls[1][1]).toBe(params);

@@ -53,9 +53,6 @@ const mockLoadDesign = vi.fn();
 const fakePort: DesignStorePort = {
   loadDesign: (...args: unknown[]) => mockLoadDesign(...args),
   saveDesign: () => Promise.reject(new Error('saveDesign not used in BulkArchive tests')),
-  upsertRegistryEntry: () => Promise.reject(new Error('upsertRegistryEntry not used')),
-  registryEdgeFields: () => Promise.resolve({}),
-  registryPlacementFields: () => Promise.resolve({}),
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,
 };

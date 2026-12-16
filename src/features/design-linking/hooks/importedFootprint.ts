@@ -2,12 +2,11 @@ import { err, isErr, ok, storageCorrupted } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import {
+  registerDesign,
   DESIGNER_CONSTRAINTS,
   maxBinSide,
   loadDesign,
   saveDesign,
-  upsertRegistryEntry,
-  registryEdgeFields,
   useDesignerStore,
 } from '@/features/bin-designer';
 import {
@@ -86,16 +85,7 @@ export async function saveImportedFootprint(
   });
   if (isErr(saved)) return saved;
 
-  upsertRegistryEntry({
-    id: saved.value.id,
-    name: saved.value.name,
-    width,
-    depth,
-    height: heightUnits,
-    kind: 'importedMesh',
-    ...registryEdgeFields({}),
-    updatedAt: saved.value.updatedAt,
-  });
+  registerDesign(saved.value);
 
   // The designer keeps the last design in memory; its next footprint edit
   // would otherwise save the old size back.

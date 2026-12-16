@@ -12,7 +12,7 @@ description: Slanted bins end to end. The shear stage, the upright socket, what 
 3. **No lip on a slanted bin.** `normalizeSlant` turns `stackingLip` off. It runs in `migrateParams`, at the `generateBin` entry, in the layout export, in the designer store after every write, and when the row tool saves a design. Never read `base.stackingLip` raw on params that may lean.
 4. **The end support** is a second part past the leaning side. `planSlantSupport` / `planSupportFor` size it in whole cells, or k + 0.5 when the leading edge lands on a half cell. It exports as the `slant-support` companion and is drawn merged into a linked bin's geometry. A slanted bin is never split.
 5. **The layout reserves what the export prints.** `canPlaceBin` refuses a bin on another bin's support cells, a support past the drawer, and anything on another layer over or under a slanted bin and its support (`slantConflicts`). Fill and expand-to-fit mark the same cells in `createFootprintCellSet`. `canPlaceFootprint` (loading, import) does not, so a loaded layout is never stashed over a support. A conflict the bin already had never blocks its own edit.
-6. **Linked designs reach the layout through the registry.** `registrySlantFields` writes `DesignSlantFacts` (own slant, blocked, extra wall) wherever `registryHeightFields` is written; a sync pull refreshes it with `refreshRegistrySlant`, a share restore through the design store port. The shell registers the resolver in `LinkedRiseRegistration` with the design's width, depth and height.
+6. **Linked designs reach the layout through the registry.** `registerDesign` writes every entry, `DesignSlantFacts` (own slant, blocked, extra wall) included; every path that stores a design calls it, and `refreshRegistryEntries` updates stale entries at startup. The shell registers the resolver in `LinkedRiseRegistration` with the design's width, depth and height.
 7. **Turned placements.** A linked bin whose width and depth swap its design's stands turned a quarter counterclockwise, as `LinkedBinMesh` draws it. `placementTurn.ts` maps sides both ways: `placedSlant` turns the design's side into the drawer's frame; the export and the linked mesh request turn a placed slant back into the design's.
 
 ## Rows
@@ -30,10 +30,10 @@ description: Slanted bins end to end. The shear stage, the upright socket, what 
 
 ## Traps
 
-| Symptom                                                | Cause                                     | Fix                                                        |
-| ------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------- |
-| Layout reserves different cells than the export prints | A new path decides the slant itself       | Call `placedSlant`; never read `bin.slant` alone           |
-| Slanted bin exports with a lip or lid                  | Params skipped `normalizeSlant`           | Normalize wherever params are stored or generated          |
-| A design's slant change shows nowhere in the layout    | A registry writer omitted the slant facts | Spread `registrySlantFields` beside `registryHeightFields` |
-| Turned bin leans the wrong way                         | Side used in the wrong frame              | Go through `sideInPlacement` / `sideInDesign`              |
-| Inspector edit refused after a design re-save          | Fine: only new conflicts block an edit    | Check `slantConflicts` before and after the change         |
+| Symptom                                                | Cause                                  | Fix                                                     |
+| ------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------- |
+| Layout reserves different cells than the export prints | A new path decides the slant itself    | Call `placedSlant`; never read `bin.slant` alone        |
+| Slanted bin exports with a lip or lid                  | Params skipped `normalizeSlant`        | Normalize wherever params are stored or generated       |
+| A design's slant change shows nowhere in the layout    | A path stored the design unregistered  | Call `registerDesign` with the design the write returns |
+| Turned bin leans the wrong way                         | Side used in the wrong frame           | Go through `sideInPlacement` / `sideInDesign`           |
+| Inspector edit refused after a design re-save          | Fine: only new conflicts block an edit | Check `slantConflicts` before and after the change      |
