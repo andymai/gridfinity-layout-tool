@@ -142,6 +142,19 @@ describe('exportTrial', () => {
     );
   });
 
+  it('sends no companions after a stop during the pieces', async () => {
+    const stop = new AbortController();
+    mocks.exportSplitBin.mockImplementation(async () => {
+      stop.abort();
+      return { pieces: [] };
+    });
+
+    await expect(
+      exportTrial({ params: withLid, split: true, format: 'stl' }, BED)(withLid, stop.signal)
+    ).resolves.toEqual({ built: false, failure: null });
+    expect(mocks.exportCombined).not.toHaveBeenCalled();
+  });
+
   it('sends each request of a split trial untracked', async () => {
     await expect(trial(withLid, true)).resolves.toEqual({ built: true });
 

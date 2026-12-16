@@ -32,7 +32,8 @@ export function causeSearchFits(error: unknown): boolean {
  */
 export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild {
   return async (params, signal) => {
-    if (signal.aborted || isErr(validateParamsCompartments(params))) {
+    const stopped = (): boolean => signal.aborted;
+    if (stopped() || isErr(validateParamsCompartments(params))) {
       return { built: false, failure: null };
     }
     let stage: GenerationMetricStage = failed.split ? 'split' : 'export';
@@ -40,6 +41,9 @@ export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild
       if (failed.split) {
         const split = splitBinExport(params, failed.format, bed, { untracked: true });
         await split.piecesOnBridge();
+        // A download stops the search, and the companions would claim the
+        // combined slot from it.
+        if (stopped()) return { built: false, failure: null };
         stage = 'export';
         await split.companions?.();
       } else {
