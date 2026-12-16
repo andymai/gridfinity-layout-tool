@@ -42,9 +42,9 @@ import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constant
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
 import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates';
 import type { FaceGroupData } from '@/shared/types/generation';
+import { binCompanions } from '@/features/bin-designer/utils/binParts';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
-import { hasDetachableFeet } from '@/features/bin-designer/types/base';
-import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
+import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
 import {
   buildBinDownloadPayload,
@@ -163,11 +163,8 @@ export function useExport(): UseExportReturn {
   // the subscription re-renders this hook when a refreshed worker comes back.
   const canExport = mesh !== null && mesh.vertices !== null && mesh.error === null && engineReady;
 
-  const hasDividers =
-    params.style === 'slotted' && (params.slotConfig.x.enabled || params.slotConfig.y.enabled);
+  const hasDividers = params.style === 'slotted' && slottedHasDividers(params.slotConfig);
   const hasLid = shouldGenerateLid(params);
-  const hasFeet = hasDetachableFeet(params.base);
-  const hasKnifeRest = shouldGenerateKnifeRest(params);
 
   const estimates = useMemo(() => estimatePrint(params, printSettings), [params, printSettings]);
 
@@ -544,10 +541,7 @@ export function useExport(): UseExportReturn {
         // body is already covered by the split pieces.
         const companionPieces: { data: ArrayBuffer; label: string }[] = [];
         let lidFaceGroups: readonly FaceGroupData[] | undefined;
-        // Every extra part the combined export ships belongs in this gate. A
-        // slanted bin never splits, so its end support is not here. A slide tray
-        // only has to be asked for: the worker drops one its rail cannot carry.
-        if (hasDividers || hasLid || hasFeet || hasKnifeRest || params.slide.enabled) {
+        if (binCompanions(params).length > 0) {
           // Companion retries roll into the totals, on top of what the split
           // export itself already spent.
           const splitAttempts = { retryCount, restartCount };
@@ -634,10 +628,6 @@ export function useExport(): UseExportReturn {
       chunkLimit,
       printBedSize,
       printBedDepth,
-      hasDividers,
-      hasLid,
-      hasFeet,
-      hasKnifeRest,
       engineReady,
       buildExportTelemetry,
       handleExportError,
