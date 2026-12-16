@@ -262,6 +262,30 @@ describe('browser reads', () => {
     expect(await screenOf({ ...app, openId: () => null, preview: () => desk }, {})).toBeUndefined();
   });
 
+  it('sends no screen or selection with a stored layout that the reader opens while it loads', async () => {
+    let open = 'desk';
+    const app: ReaderSource = {
+      ...source(library, { old: desk, desk }),
+      // The stored layout loads over a task, and the reader opens it meanwhile.
+      layout: (id) =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            open = id;
+            resolve(ok(desk));
+          }, 0);
+        }),
+      openId: () => open,
+      screen: () => ({ findings: [{ code: 'binsInStash', severity: 'warning', count: 1 }] }),
+      selected: () => ['b2'],
+    };
+    const run = await runReaderTool(app, 'read_my_layout', { layoutId: 'old' });
+    if (!isOk(run)) throw new Error('no read');
+    const read = appReadMyLayoutData.parse(run.value);
+    expect(open).toBe('old');
+    expect(read.screen).toBeUndefined();
+    expect(read.layout?.selected).toBeUndefined();
+  });
+
   it('keeps a full layout and the largest screen within the read budget, with the whole screen', async () => {
     const crowded = createTestLayout({
       name: 'Desk drawer',

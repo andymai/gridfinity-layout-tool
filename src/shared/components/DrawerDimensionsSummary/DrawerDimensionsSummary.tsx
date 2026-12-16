@@ -5,10 +5,9 @@ import { useTranslation } from '@/i18n';
 import type { MeasuredDrawerMm } from '@/core/types';
 import type { DrawerFitSuggestion, DrawerNoFit } from '@/shared/hooks/useDrawerSettings';
 import type { DrawerCeilingFit } from '@/shared/utils/drawerCeiling';
+import { OVERFLOW_EPSILON_MM, gridOverflowMm } from '@/shared/utils/gridOverflow';
 import { setMeasureUnit, useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { EditableDimensions } from '../EditableDimensions';
-
-const OVERFLOW_EPSILON_MM = 0.05;
 
 interface DrawerDimensionsSummaryProps {
   /** The user's stored tape-measure reading, when one exists. */
@@ -72,9 +71,10 @@ export function DrawerDimensionsSummary({
   const displayDepth = measuredMm?.depth ?? gridDepthMm;
   const displayHeight = measuredMm?.height ?? gridHeightMm;
 
-  const overflowWidth = hasMeasurement ? gridWidthMm - measuredMm.width : 0;
-  const overflowDepth = hasMeasurement ? gridDepthMm - measuredMm.depth : 0;
-  const hasOverflow = overflowWidth > OVERFLOW_EPSILON_MM || overflowDepth > OVERFLOW_EPSILON_MM;
+  const overflow = gridOverflowMm({ width: gridWidthMm, depth: gridDepthMm }, measuredMm);
+  const hasOverflow = overflow !== null;
+  const overflowWidth = overflow?.width ?? 0;
+  const overflowDepth = overflow?.depth ?? 0;
 
   // The height field is seeded with the derived grid height when no height
   // was measured. Committing that seed unchanged must not record it as a

@@ -5,14 +5,20 @@ import type { ChangeChecks, CheckCode, CheckFinding, MemberedFinding } from '@/a
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { OnScreen } from '@/agent/contract/onScreen';
 import { isRealLayoutId } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, DesignId, Layout, LayoutId } from '@/core/types';
-import { loadRegistry } from '@/features/bin-designer';
+import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer';
 import type { CustomBinRef } from '@/features/bin-designer';
 import { differsFromDesign } from '@/features/design-linking';
 import { linkedDesignKindsOf } from '@/shared/hooks/useLinkedDesignKinds';
 import { linkedDesignOverhangsOf } from '@/shared/hooks/useLinkedDesignOverhangs';
 import { keptWholeDesigns } from '@/shared/hooks/useLinkedDesignsKeptWhole';
+import { layoutCeilingFit } from '@/shared/hooks/useDrawerCeiling';
+import { subscribeLinkedExcess } from '@/shared/utils/collision';
 import { hasFractionalEdgeMismatch } from '@/shared/utils/fractionalEdge';
+import { gridOverflowMm } from '@/shared/utils/gridOverflow';
+import { isStandardStackHeight } from '@/shared/utils/heightUnits';
+import { isSteepSlant } from '@/shared/utils/placedSlant';
 import { getRestingStack, getUnevenlySupported } from '@/shared/utils/restingStack';
 import { getSlantIssues } from '@/shared/utils/slantRow';
 import type { SlantIssue } from '@/shared/utils/slantRow';
@@ -26,16 +32,34 @@ const SLANT_CODES: Readonly<Record<Exclude<SlantIssue, 'blocked'>, CheckCode>> =
 };
 
 const SCREEN_CODES: readonly (readonly [CheckCode, CheckFinding['severity']])[] = [
+  ['binOverCeiling', 'problem'],
   ['binSlantPastDrawer', 'problem'],
   ['binSlantMismatch', 'warning'],
   ['binSlantUnsupported', 'warning'],
+  ['binSlantSteep', 'warning'],
   ['binBaseUnsupported', 'warning'],
+  ['binHeightNonStandard', 'warning'],
   ['binDesignDeleted', 'warning'],
   ['binDesignSizeMismatch', 'warning'],
   ['binDesignEdgeMismatch', 'warning'],
 ];
 
-/** The warnings that the grid and the bin panel show, which placement allows. */
+const tenth = (value: number): number => Math.round(value * 10) / 10;
+
+function gridOverDrawer(layout: Layout): MemberedFinding[] {
+  const over = gridOverflowMm(
+    {
+      width: layout.drawer.width * layout.gridUnitMm,
+      depth: layout.drawer.depth * effectiveGridUnitMmY(layout),
+    },
+    layout.drawer.measuredMm
+  );
+  if (over === null) return [];
+  const mm = tenth(Math.max(over.width, over.depth));
+  return [{ finding: { code: 'gridOverDrawer', severity: 'problem', mm }, members: [] }];
+}
+
+/** The warnings that the editor's panels show, which placement allows. */
 function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): MemberedFinding[] {
   const found = new Map<CheckCode, Bin[]>();
   const add = (code: CheckCode, bin: Bin): void => {
@@ -46,6 +70,12 @@ function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): Member
   const slants = getSlantIssues(layout);
   const uneven = getUnevenlySupported(layout.bins, getRestingStack(layout.bins, layout.layers));
   const designs = new Map(registry.map((ref) => [ref.id, ref]));
+  const overCeiling = new Map(
+    (layoutCeilingFit(layout, registry)?.overflowing ?? []).map((one) => [
+      one.binId,
+      one.overflowMm,
+    ])
+  );
   // The bin panel reads the half-unit edge over every placement of the design.
   const edgeOff = new Map<DesignId, boolean>();
   const edgeOffOf = (design: CustomBinRef): boolean => {
@@ -62,6 +92,9 @@ function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): Member
     const slant = slants.get(bin.id);
     if (slant !== undefined && slant !== 'blocked') add(SLANT_CODES[slant], bin);
     if (uneven.has(bin.id)) add('binBaseUnsupported', bin);
+    if (overCeiling.has(bin.id)) add('binOverCeiling', bin);
+    if (!isStandardStackHeight(bin.height, layout.heightUnitMm)) add('binHeightNonStandard', bin);
+    if (isSteepSlant(bin, layout)) add('binSlantSteep', bin);
     if (bin.linkedDesignId === undefined) continue;
     const design = designs.get(bin.linkedDesignId);
     if (design === undefined) {
@@ -72,10 +105,15 @@ function shownMembers(layout: Layout, registry: readonly CustomBinRef[]): Member
     if (differsFromDesign(bin, size)) add('binDesignSizeMismatch', bin);
     if (edgeOffOf(design)) add('binDesignEdgeMismatch', bin);
   }
-  return SCREEN_CODES.flatMap(([code, severity]) => {
-    const bins = found.get(code);
-    return bins === undefined ? [] : [finding(code, severity, bins)];
-  });
+  const ceilingMm = overCeiling.size > 0 ? tenth(Math.max(...overCeiling.values())) : undefined;
+  return [
+    ...gridOverDrawer(layout),
+    ...SCREEN_CODES.flatMap(([code, severity]) => {
+      const bins = found.get(code);
+      if (bins === undefined) return [];
+      return [finding(code, severity, bins, code === 'binOverCeiling' ? ceilingMm : undefined)];
+    }),
+  ];
 }
 
 function membersOnScreen(layout: Layout): MemberedFinding[] {
@@ -108,14 +146,40 @@ export function checkLayoutChange(proposed: Layout, live: Layout): ChangeChecks 
 }
 
 /** The layout editor's warnings, for read_my_layout; null while a plan or a shared layout shows. */
+// The checks read only the layout and the design registry, and a large layout
+// takes long to check, so the hint and the read with each question share one run.
+let registryVersion = 0;
+const registryChanged = (): void => {
+  registryVersion += 1;
+};
+subscribeToRegistry(registryChanged);
+subscribeLinkedExcess(registryChanged);
+let lastScreen: {
+  readonly id: LayoutId;
+  readonly layout: Layout;
+  readonly version: number;
+  readonly screen: LayoutScreen;
+} | null = null;
+
 export function layoutScreenOf(
   activeLayoutId: LayoutId | null,
   layout: Layout
 ): LayoutScreen | null {
   if (!isRealLayoutId(activeLayoutId)) return null;
+  const last = lastScreen;
+  if (
+    last !== null &&
+    last.id === activeLayoutId &&
+    last.layout === layout &&
+    last.version === registryVersion
+  ) {
+    return last.screen;
+  }
   // The hint runs as each question goes, so a throw here would stop the question.
   try {
-    return { findings: checkLayoutOnScreen(layout).slice(0, CHECK_LIMITS.FINDINGS) };
+    const screen = { findings: checkLayoutOnScreen(layout).slice(0, CHECK_LIMITS.FINDINGS) };
+    lastScreen = { id: activeLayoutId, layout, version: registryVersion, screen };
+    return screen;
   } catch {
     return null;
   }

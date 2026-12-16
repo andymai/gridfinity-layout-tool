@@ -125,20 +125,18 @@ export async function runReaderTool(
     }
     const entry = library?.entries.find((candidate) => candidate.id === id);
     if (id === null || entry === undefined) return ok({ layout: null });
+    // A stored layout loads over an await, in which the reader can open and edit
+    // it, so the screen and the selection come from the tick that asks for the layout.
+    const onScreen = id === openId(source, library);
+    const screen = onScreen ? (source.screen?.() ?? null) : null;
+    const selected = onScreen ? source.selected?.() : undefined;
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
     if (layout.value === null) return ok({ layout: null });
-    const onScreen = id === openId(source, library);
-    const screen = onScreen ? (source.screen?.() ?? null) : null;
     // The layout gives up items, bins and the stash first, so the read keeps the whole screen.
     const reserved = screen === null ? 0 : encoder.encode(JSON.stringify({ screen })).length;
     return ok({
-      layout: summarizeLayout(
-        layout.value,
-        entry.modifiedAt,
-        onScreen ? source.selected?.() : undefined,
-        reserved
-      ),
+      layout: summarizeLayout(layout.value, entry.modifiedAt, selected, reserved),
       ...(screen === null ? {} : { screen }),
     });
   }

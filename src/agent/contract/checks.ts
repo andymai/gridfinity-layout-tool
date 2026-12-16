@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SLANT_WARN_DEG } from '@/core/types/slant';
+
 /**
  * The app's own checks of the tool on screen, which /check runs in the
  * browser and sends with its question. Each finding is a fixed code with
@@ -23,6 +25,10 @@ export const CHECK_CODES = [
   'binDesignDeleted',
   'binDesignSizeMismatch',
   'binDesignEdgeMismatch',
+  'gridOverDrawer',
+  'binOverCeiling',
+  'binHeightNonStandard',
+  'binSlantSteep',
   'sizeOutOfRange',
   'featureUnavailable',
   'lidIssue',
@@ -182,6 +188,14 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} not the size of ${verb(finding.count, 'its', 'their')} linked design, and ${verb(finding.count, 'it prints', 'they print')} at the design's size${names}.`;
       case 'binDesignEdgeMismatch':
         return `${bins(finding.count)} ${verb(finding.count, 'has its', 'have their')} half cell on one edge, but the linked design puts its half-unit foot on the other edge, so the foot does not match where the bin is${names}.`;
+      case 'gridOverDrawer':
+        return `The grid is ${finding.mm ?? 'some'} mm larger than the measured drawer, so it does not fit in the drawer.`;
+      case 'binOverCeiling':
+        return `${bins(finding.count)} ${verb(finding.count, 'stands', 'stand')} up to ${finding.mm ?? 'some'} mm above the measured drawer height, so the drawer does not close${names}.`;
+      case 'binHeightNonStandard':
+        return `${bins(finding.count)} ${verb(finding.count, 'has a height', 'have heights')} that ${verb(finding.count, 'is', 'are')} not a whole number of 7 mm units, so ${verb(finding.count, 'it does', 'they do')} not stack with standard bins${names}.`;
+      case 'binSlantSteep':
+        return `${bins(finding.count)} ${verb(finding.count, 'slants', 'slant')} more than ${SLANT_WARN_DEG}°, so the leaning wall prints as an overhang with no support${names}.`;
       case 'sizeOutOfRange':
         return `The design setting ${key} is outside the range that the bin designer allows.`;
       case 'featureUnavailable':
@@ -264,7 +278,7 @@ export function formatChangeFindings(data: ChangeChecks): string {
 
 const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
-    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over another slant or past the drawer or that end a row with no support, bins on other bins that do not carry all of their base, and linked bins whose design is deleted, has another size or has its half-unit foot on the other edge',
+    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, bins in the stash, slanted bins that lean over another slant or past the drawer or that end a row with no support, bins on other bins that do not carry all of their base, linked bins whose design is deleted, has another size or has its half-unit foot on the other edge, a grid or bins past the measured drawer, heights that do not stack with standard bins, and slants too steep to print',
   designer:
     "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, pockets closer than the bin's keep-apart gap, and label sockets that the board cannot cut",
   baseplate:

@@ -64,8 +64,9 @@ export function useChatBridge(
         const changed = toolToOpen(calls);
         const elsewhere = changed !== null && mode !== undefined && changed !== mode;
         const here = (elsewhere ? await openTool?.(changed).catch(() => null) : null) ?? adapter;
-        // A read of the open design waits for the designer's code, which may load late.
-        await here?.ready?.();
+        // A read of the open design waits for the designer's code, which may load late,
+        // and a read of the tool that the reader asked from waits for that tool's code.
+        await Promise.all([here?.ready?.(), adapter?.ready?.()]);
         const tool = here?.loaded?.() ?? here;
         return prepareCalls(
           calls,

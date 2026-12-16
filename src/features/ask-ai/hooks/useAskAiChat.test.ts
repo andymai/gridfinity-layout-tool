@@ -283,6 +283,39 @@ describe('a change for a tool that is not on screen', () => {
     expect(openTool).toHaveBeenCalledWith('layout');
     expect(designer.openDesign).toHaveBeenCalled();
   });
+
+  it('waits for the code of the tool that the reader asked from, also when a change opens another tool', async () => {
+    const library = useLibraryStore.getState().library;
+    const desk = { ...library.entries[0], id: layoutId('desk'), name: 'Desk' };
+    useLibraryStore.setState({ library: { ...library, entries: [desk] } });
+    const screen = { findings: [] };
+    let loaded = false;
+    let finish: () => void = () => undefined;
+    const loading = new Promise<void>((resolve) => {
+      finish = resolve;
+    }).then(() => {
+      loaded = true;
+    });
+    const layout = {
+      ...layoutAdapter,
+      ready: () => loading,
+      layoutScreen: () => (loaded ? screen : null),
+    };
+    const designer = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      prepareChange: () => Promise.resolve(card),
+    };
+    renderHook(() => useChatBridge(layout, 'layout', () => Promise.resolve(designer)));
+
+    const pending = prepare([{ id: 'r', name: 'read_my_layout', input: {} }, design]);
+    // A task later, a read that did not wait has run.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    finish();
+    const [read, change] = await pending;
+    expect(read?.data).toMatchObject({ screen });
+    expect(change).toEqual(card);
+  });
 });
 
 describe('the screen of the tool', () => {

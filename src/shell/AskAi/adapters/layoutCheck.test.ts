@@ -7,6 +7,8 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import type { Bin, DesignId, Layout } from '@/core/types';
 import { getSlantIssues } from '@/shared/utils/slantRow';
+import { layoutCeilingFit } from '@/shared/hooks/useDrawerCeiling';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import { useBinBedFit } from '@/features/grid-editor/components/Grid/Bin/useBinBedFit';
@@ -266,6 +268,57 @@ describe('the warnings that the grid and the bin panel show', () => {
     expect(clean).toEqual({ findings: [] });
     expect(layoutOnScreen(clean)).toBeUndefined();
     expect(layoutOnScreen(null)).toBeUndefined();
+  });
+
+  it('reads the measured drawer, the heights and the steep slants as the panels do', () => {
+    const layout = createTestLayout({
+      drawer: {
+        width: gridUnits(6),
+        depth: gridUnits(4),
+        height: heightUnits(12),
+        measuredMm: { width: 246, depth: 170, height: 40 },
+      },
+      bins: [
+        at('Short', 0, 0, { height: heightUnits(2) }),
+        at('Tower', 2, 0, { height: heightUnits(6) }),
+        at('Odd', 4, 0, { height: heightUnits(2.5) }),
+        at('Steep', 0, 2, { height: heightUnits(2), slant: { angleDeg: 50, side: 'front' } }),
+      ],
+    });
+    const fit = layoutCeilingFit(layout, loadRegistry());
+    const highest = Math.max(...(fit?.overflowing ?? []).map((one) => one.overflowMm));
+
+    const findings = checkLayoutOnScreen(layout);
+    // The grid is 6 x 42 = 252 mm wide and 168 mm deep, so 6 mm passes the drawer.
+    expect(findings.find((found) => found.code === 'gridOverDrawer')).toEqual({
+      code: 'gridOverDrawer',
+      severity: 'problem',
+      mm: 6,
+    });
+    expect(named(findings, 'binOverCeiling')).toEqual(
+      (fit?.overflowing ?? []).map((one) => one.binId as string).sort()
+    );
+    expect(named(findings, 'binOverCeiling')).toContain('Tower');
+    expect(named(findings, 'binOverCeiling')).not.toContain('Short');
+    expect(findings.find((found) => found.code === 'binOverCeiling')?.mm).toBe(
+      Math.round(highest * 10) / 10
+    );
+    expect(named(findings, 'binHeightNonStandard')).toEqual(['Odd']);
+    expect(named(findings, 'binSlantSteep')).toEqual(['Steep']);
+  });
+
+  it('checks a layout once until the layout or the designs change', () => {
+    const layout = createTestLayout({
+      bins: [at('Gone', 0, 0, { linkedDesignId: designId('gone') })],
+    });
+    const first = layoutScreenOf(layoutId('desk'), layout);
+    expect(layoutScreenOf(layoutId('desk'), layout)).toBe(first);
+    expect(layoutScreenOf(layoutId('desk'), { ...layout })).not.toBe(first);
+    expect(layoutScreenOf(layoutId('other'), layout)).not.toBe(first);
+
+    design('gone', { width: 2, depth: 1, height: 3 });
+    const after = layoutScreenOf(layoutId('other'), layout);
+    expect(after?.findings.map((found) => found.code)).not.toContain('binDesignDeleted');
   });
 
   it('gives no screen when a check throws, so the question still goes', () => {
