@@ -139,6 +139,9 @@ describe('the build in the result of a design or pocket Apply', () => {
     expect(design({ build: { state: 'changed', ...quiet } })).toContain(
       'The design changed before the build of the applied settings ended'
     );
+    expect(design({ build: { state: 'unopened', ...quiet } })).toContain(
+      'did not open the new design within 60 seconds, so its build is not known. The design is saved.'
+    );
     expect(design({ build: { state: 'unknown', ...quiet } })).toContain(
       'before the build of the applied settings ended, so its result is not known.'
     );

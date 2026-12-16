@@ -94,10 +94,11 @@ export const appliedBuild = z
   .object({
     /**
      * built and failed: that build ended. building: it still ran when the wait
-     * ended. changed: the design changed before it ended. unknown: the reader
-     * left the bin designer, or stopped the answer, before it ended.
+     * ended. changed: the design changed before it ended. unopened: the
+     * designer did not open the new design before the wait ended. unknown: the
+     * reader left the bin designer, or stopped the answer, before it ended.
      */
-    state: z.enum(['built', 'failed', 'building', 'changed', 'unknown']),
+    state: z.enum(['built', 'failed', 'building', 'changed', 'unopened', 'unknown']),
     failure: designScreen.shape.failure,
     warnings: designScreen.shape.warnings,
     moreWarnings: count,
@@ -171,6 +172,8 @@ function formatAppliedBuild(build: AppliedBuild | undefined): string {
       return ` The bin designer still built the applied settings after ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so the result of that build is not known. Do not say that it built. A later read_my_design gives its result.`;
     case 'changed':
       return " The design changed before the build of the applied settings ended, so that build's result is not known. read_my_design gives the design and its build as they are now.";
+    case 'unopened':
+      return ` The bin designer did not open the new design within ${APPLIED_BUILD_WAIT_MS / 1000} seconds, so its build is not known. The design is saved. read_my_design gives the design that is open now.`;
     case 'unknown':
       return ' The reader left the bin designer, or stopped the answer, before the build of the applied settings ended, so its result is not known.';
   }

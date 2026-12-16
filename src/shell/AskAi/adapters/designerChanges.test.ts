@@ -309,7 +309,7 @@ describe('the build that the result of Apply waits for', () => {
     await applyDesignCall(fresh, createCqrsMutations(commandBus));
     // Nothing opens the new design in this test, so it never builds.
     await expect(waitForAppliedBuild(fresh.id, live, 20)).resolves.toMatchObject({
-      state: 'unknown',
+      state: 'unopened',
     });
   });
 

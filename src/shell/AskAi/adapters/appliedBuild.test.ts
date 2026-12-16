@@ -149,7 +149,7 @@ describe('the build after a new design', () => {
     await expect(wait).resolves.toMatchObject({ state: 'failed', failure: { message: 'No room' } });
   });
 
-  it('reads another design that opens first as changed, and a design that never opens as unknown', async () => {
+  it('reads another design that opens first as changed, and a design that never opens as unopened', async () => {
     markOpening('c', 'made');
     const wait = waitForAppliedBuild('c', live);
     const { designSession } = useDesignerStore.getState();
@@ -157,6 +157,28 @@ describe('the build after a new design', () => {
     await expect(wait).resolves.toEqual(ended('changed'));
 
     markOpening('d', 'made');
-    await expect(waitForAppliedBuild('d', live, 20)).resolves.toEqual(ended('unknown'));
+    await expect(waitForAppliedBuild('d', live, 20)).resolves.toEqual(ended('unopened'));
+  });
+
+  it('watches from the mark, so an open and an edit before the wait starts read as changed', async () => {
+    markOpening('c', 'made');
+    const { designSession, params } = useDesignerStore.getState();
+    building({ currentDesignId: 'made', designSession: designSession + 1, params: { ...params } });
+    building({ params: { ...params, height: params.height + 1 } });
+    lands('complete');
+    await expect(waitForAppliedBuild('c', live)).resolves.toEqual(ended('changed'));
+
+    markOpening('d', 'other');
+    building({ currentDesignId: 'third', designSession: designSession + 2 });
+    await expect(waitForAppliedBuild('d', live)).resolves.toEqual(ended('changed'));
+  });
+
+  it('gives the build of a new design that opened before the wait started', async () => {
+    markOpening('c', 'made');
+    const { designSession, params } = useDesignerStore.getState();
+    building({ currentDesignId: 'made', designSession: designSession + 1, params: { ...params } });
+    const wait = waitForAppliedBuild('c', live);
+    lands('complete');
+    await expect(wait).resolves.toEqual(ended('built'));
   });
 });
