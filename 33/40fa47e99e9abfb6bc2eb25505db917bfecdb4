@@ -1,0 +1,27 @@
+src/agent/reader/cutoutChanges.test.ts
+  s_37d1e98be2413d::t_a6613793ce7530 131-132,136,350-366
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_37d1e98be2413d::t_a6613793ce7530 135-149
+skills/gridfinity-layout-tool/references/tools.md
+  s_37d1e98be2413d::t_a6613793ce7530 51-73,79-102
+src/agent/reader/cutoutArrange.ts
+  s_37d1e98be2413d::t_a6613793ce7530 89-91,93
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_37d1e98be2413d::t_a531dfd77d10d8 2211,3141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3340fa47e99e9abfb6bc2eb25505db917bfecdb4",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
