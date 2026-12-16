@@ -13,7 +13,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import type { Coord } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useGridTemplate } from '@/shared/hooks';
-import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
+import { isInsideDrawer, useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { useGridCoords } from '../../../hooks/useGridCoords';
 import { usePlacementActions } from '../../../hooks/usePlacementActions';
@@ -257,7 +257,7 @@ export function PlacementLayer({ gridRef, cellSize, gap }: PlacementLayerProps) 
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {shown !== null && (
+      {shown !== null && isInsideDrawer(drawer, shown) && (
         <GhostBin
           marker="data-placement-ghost"
           tone={linkBin ? 'proposed' : ready ? 'ready' : 'blocked'}

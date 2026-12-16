@@ -124,6 +124,16 @@ describe('PlacementLayer', () => {
     expect(row()).toBe('2 / span 1');
   });
 
+  it('hides the ghost while the dragged edge is inside it', () => {
+    const { container } = render(<Harness />);
+    act(() => useInteractionStore.getState().setPlacementGhost(ghost(0, 2)));
+    act(() => useInteractionStore.getState().setDrawerSizePreview({ depth: gridUnits(2) }));
+    expect(ghostEl(container)).toBeNull();
+
+    act(() => useInteractionStore.getState().setDrawerSizePreview(null));
+    expect(ghostEl(container)).not.toBeNull();
+  });
+
   it('moves the sent bin out of the stash on the first click, then adds linked copies', () => {
     const { container } = render(<Harness />);
     press(layer(container), { x: 2, y: 1 });

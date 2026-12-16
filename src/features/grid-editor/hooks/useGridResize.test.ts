@@ -7,7 +7,8 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { STAGING_ID } from '@/core/constants';
 import { resetAllStores, createTestBin, getBinId } from '@/test/testUtils';
-import { gridUnits, heightUnits, mm } from '@/core/types';
+import { binId, gridUnits, heightUnits, mm } from '@/core/types';
+import type { Layout } from '@/core/types';
 
 describe('useGridResize', () => {
   beforeEach(() => {
@@ -553,12 +554,47 @@ describe('useGridResize', () => {
       expect(binLayer()).toBe(layerId);
     });
 
+    /** A change that a collaborator sends, which replaces the layout. */
+    function remoteChange(change: (layout: Layout) => Layout): void {
+      act(() => useLayoutStore.setState(({ layout }) => ({ layout: change(layout) })));
+    }
+
+    it('keeps the depth that a collaborator sets during a width drag', () => {
+      const { result, width } = setup();
+      moveWidth(result, 1);
+      remoteChange((layout) => ({
+        ...layout,
+        drawer: { ...layout.drawer, depth: gridUnits(layout.drawer.depth + 3) },
+      }));
+      const { depth } = useLayoutStore.getState().layout.drawer;
+      release();
+
+      expect(useLayoutStore.getState().layout.drawer).toMatchObject({ width: width + 1, depth });
+    });
+
+    it('asks again when another bin no longer fits by the time the reader confirms', () => {
+      const { result, width } = setup();
+      dragWidth(result, -2);
+      remoteChange((layout) => ({
+        ...layout,
+        bins: [...layout.bins, { ...layout.bins[0], id: binId('remote'), y: gridUnits(3) }],
+      }));
+
+      act(() => result.current.confirmResize());
+      expect(result.current.pendingResize?.clippedBinIds).toHaveLength(2);
+      expect(drawerWidth()).toBe(width);
+
+      act(() => result.current.confirmResize());
+      expect(result.current.pendingResize).toBeNull();
+      expect(drawerWidth()).toBe(width - 2);
+    });
+
     it('asks first, with the drawer and the bin as they were', () => {
       const { result, layerId, width } = setup();
 
       dragWidth(result, -2);
 
-      expect(result.current.pendingResize).toMatchObject({ newWidth: width - 2 });
+      expect(result.current.pendingResize).toMatchObject({ size: { width: width - 2 } });
       expect(result.current.pendingResize?.clippedBinIds).toHaveLength(1);
       expect(drawerWidth()).toBe(width);
       expect(binLayer()).toBe(layerId);

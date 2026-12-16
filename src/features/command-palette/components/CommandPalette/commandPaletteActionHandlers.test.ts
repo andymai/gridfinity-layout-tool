@@ -328,7 +328,7 @@ describe('bulk bin actions', () => {
       expect(placement('s1')).toEqual({ layerId: STAGING_ID, x: 0, y: 0 });
     });
 
-    it('stops at the first stashed bin that does not fit', () => {
+    it('leaves a stashed bin that does not fit, and restores the ones after it', () => {
       seed([
         createTestBin({ id: binId('occupant'), layerId: L1, x: gridUnits(2), y: gridUnits(0) }),
         createTestBin({ id: binId('s1'), layerId: STAGING_ID, x: gridUnits(0), y: gridUnits(0) }),
@@ -340,7 +340,7 @@ describe('bulk bin actions', () => {
 
       expect(placement('s1')?.layerId).toBe(L1);
       expect(placement('blocked')?.layerId).toBe(STAGING_ID);
-      expect(placement('s3')?.layerId).toBe(STAGING_ID);
+      expect(placement('s3')?.layerId).toBe(L1);
       expect(useHistoryStore.getState().past).toHaveLength(1);
     });
 
@@ -355,15 +355,15 @@ describe('bulk bin actions', () => {
       run('restore-from-staging');
 
       const toast = useToastStore.getState().toasts.at(-1);
-      expect(toast?.message).toBe('Restored 1/3 from stash (2 still in stash)');
+      expect(toast?.message).toBe('Restored 2/3 from stash (1 still in stash)');
       expect(toast?.type).toBe('info');
     });
 
-    it('reports that nothing came back when the first stashed bin does not fit', () => {
+    it('reports that nothing came back when no stashed bin fits', () => {
       seed([
         createTestBin({ id: binId('occupant'), layerId: L1, x: gridUnits(0), y: gridUnits(0) }),
-        createTestBin({ id: binId('blocked'), layerId: STAGING_ID, x: gridUnits(0) }),
-        createTestBin({ id: binId('s2'), layerId: STAGING_ID, x: gridUnits(4) }),
+        createTestBin({ id: binId('s1'), layerId: STAGING_ID, x: gridUnits(0) }),
+        createTestBin({ id: binId('s2'), layerId: STAGING_ID, x: gridUnits(0) }),
       ]);
 
       run('restore-from-staging');

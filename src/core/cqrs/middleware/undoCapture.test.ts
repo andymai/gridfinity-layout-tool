@@ -42,7 +42,7 @@ function createTestCommand(
 /** A next function that succeeds and changes the layout, as a handler's event does */
 function successNext(): NextFn<Command, DomainEvent> {
   return () => {
-    useLayoutStore.setState((state) => ({ layout: { ...state.layout } }));
+    useLayoutStore.setState(({ layout }) => ({ layout: { ...layout, name: `${layout.name}+` } }));
     return ok({ value: undefined, events: [] });
   };
 }
@@ -88,6 +88,19 @@ describe('undoCaptureMiddleware', () => {
     expect(result.ok).toBe(true);
     expect(useHistoryStore.getState().past).toHaveLength(0);
     expect(useHistoryStore.getState().future).toEqual([undone]);
+  });
+
+  it('keeps the history when a command replaces the layout with an equal one', () => {
+    useLayoutStore.setState({ layout: createTestLayout() });
+    const replaceNext: NextFn<Command, DomainEvent> = () => {
+      useLayoutStore.setState({ layout: structuredClone(useLayoutStore.getState().layout) });
+      return ok({ value: undefined, events: [] });
+    };
+
+    undoCaptureMiddleware(createTestCommand(), replaceNext);
+    batch(() => undoCaptureMiddleware(createTestCommand(), replaceNext));
+
+    expect(useHistoryStore.getState().past).toHaveLength(0);
   });
 
   it('does not push undo entry on failed command', () => {
@@ -321,6 +334,18 @@ describe('batchFrom', () => {
     useLayoutStore.getState().layout.layers.length = 0;
 
     expect(start.layout.layers.length).toBeGreaterThan(0);
+  });
+
+  it('records the step when the final dispatch sends what the last live write showed', () => {
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Before drag' }) });
+    const start = captureUndoStart();
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'Final' }) });
+
+    batchFrom(start, () => undoCaptureMiddleware(createTestCommand(), renameNext('Final')));
+
+    expect(useHistoryStore.getState().past.map((step) => step.layout.name)).toEqual([
+      'Before drag',
+    ]);
   });
 
   it('records nothing when the final dispatch fails', () => {

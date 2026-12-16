@@ -6,7 +6,8 @@ import { useSettingsStore } from '@/core/store/settings';
 import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import type { BinId, GridUnits } from '@/core/types';
+import type { DrawerSize } from '@/core/store/interaction';
+import type { BinId } from '@/core/types';
 
 /**
  * Grid Resize Hook
@@ -23,8 +24,8 @@ import type { BinId, GridUnits } from '@/core/types';
 export type ResizeDirection = 'width' | 'depth' | 'both' | null;
 
 export interface PendingResize {
-  newWidth: number;
-  newDepth: number;
+  /** The size asked for, on the dragged axes only. */
+  size: Partial<DrawerSize>;
   clippedBinIds: readonly BinId[];
 }
 
@@ -41,6 +42,11 @@ export interface GridResizeState {
   confirmResize: () => void;
   /** Cancel pending resize - reverts to original size */
   cancelResize: () => void;
+}
+
+function changesSize(from: DrawerSize, size: Partial<DrawerSize>): boolean {
+  const { width = from.width, depth = from.depth } = size;
+  return width !== from.width || depth !== from.depth;
 }
 
 export interface UseGridResizeOptions {
@@ -139,13 +145,18 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       asked = next;
 
       const { layout } = useLayoutStore.getState();
-      const { changes } = resolveDrawerUpdate(layout, {
+      const {
+        changes: { width, depth },
+      } = resolveDrawerUpdate(layout, {
         ...(resizeDirection !== 'depth' && { width: next.width }),
         ...(resizeDirection !== 'width' && { depth: next.depth }),
       });
-      const { width = layout.drawer.width, depth = layout.drawer.depth } = changes;
-      const shown = useInteractionStore.getState().drawerSizePreview ?? layout.drawer;
-      if (width !== shown.width || depth !== shown.depth) setDrawerSizePreview({ width, depth });
+      const size = {
+        ...(width !== undefined && { width }),
+        ...(depth !== undefined && { depth }),
+      };
+      const shown = { ...layout.drawer, ...useInteractionStore.getState().drawerSizePreview };
+      if (changesSize(shown, size)) setDrawerSizePreview(size);
     };
 
     const releaseCapture = () => {
@@ -173,17 +184,13 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       const { layout } = useLayoutStore.getState();
       const { drawer: before } = layout;
       endDrag();
-      if (size && (size.width !== before.width || size.depth !== before.depth)) {
+      if (size && changesSize(before, size)) {
         const { displacedBinIds } = resolveDrawerUpdate(layout, size);
         if (displacedBinIds.length > 0) {
-          setPendingResize({
-            newWidth: size.width,
-            newDepth: size.depth,
-            clippedBinIds: displacedBinIds,
-          });
+          setPendingResize({ size, clippedBinIds: displacedBinIds });
         } else {
           updateDrawer(size);
-          mlTracking.trackDrawerResize(before, { ...size, height: before.height }, 0);
+          mlTracking.trackDrawerResize(before, { ...before, ...size }, 0);
         }
       }
     };
@@ -205,18 +212,20 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
   const confirmResize = useCallback(() => {
     if (!pendingResize) return;
 
-    const oldDrawer = useLayoutStore.getState().layout.drawer;
-    updateDrawer({
-      width: pendingResize.newWidth as GridUnits,
-      depth: pendingResize.newDepth as GridUnits,
-    });
-
+    const { size, clippedBinIds } = pendingResize;
+    const { layout } = useLayoutStore.getState();
+    // A collaborator can put a bin past the new edge while the dialog is open.
+    const { displacedBinIds } = resolveDrawerUpdate(layout, size);
+    if (displacedBinIds.some((id) => !clippedBinIds.includes(id))) {
+      setPendingResize({ size, clippedBinIds: displacedBinIds });
+      return;
+    }
+    updateDrawer(size);
     mlTracking.trackDrawerResize(
-      oldDrawer,
-      { width: pendingResize.newWidth, depth: pendingResize.newDepth, height: oldDrawer.height },
-      pendingResize.clippedBinIds.length
+      layout.drawer,
+      { ...layout.drawer, ...size },
+      displacedBinIds.length
     );
-
     setPendingResize(null);
   }, [pendingResize, updateDrawer]);
 

@@ -93,11 +93,12 @@ interface InteractionState {
   newDesignBinId: BinId | null;
 
   /**
-   * The size that a drawer edge is being dragged to. The layout itself keeps
-   * its size until the drag ends: autosave and collaborators read it, and a
-   * smaller drawer with bins outside it stashes them when it is next loaded.
+   * The size that a drawer edge is being dragged to, on the dragged axes only:
+   * a collaborator can change the other one during the drag. The layout itself
+   * keeps its size until the drag ends: autosave and collaborators read it, and
+   * a smaller drawer with bins outside it stashes them when it is next loaded.
    */
-  drawerSizePreview: DrawerSize | null;
+  drawerSizePreview: Partial<DrawerSize> | null;
 
   // Keyboard modes
   keyboardDragMode: boolean;
@@ -134,7 +135,7 @@ interface InteractionActions {
   recordNewDesignBin: (binId: BinId) => void;
   takeNewDesignBin: () => BinId | null;
 
-  setDrawerSizePreview: (size: DrawerSize | null) => void;
+  setDrawerSizePreview: (size: Partial<DrawerSize> | null) => void;
 
   // Keyboard modes
   setKeyboardDragMode: (enabled: boolean) => void;
@@ -154,7 +155,7 @@ export const INITIAL_INTERACTION_STATE = {
   placement: null as Placement | null,
   newDesignDraw: false,
   newDesignBinId: null as BinId | null,
-  drawerSizePreview: null as DrawerSize | null,
+  drawerSizePreview: null as Partial<DrawerSize> | null,
   keyboardDragMode: false,
   keyboardResizeMode: false,
   liveMessage: null as string | null,

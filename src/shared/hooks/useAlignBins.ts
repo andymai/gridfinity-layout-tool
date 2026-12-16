@@ -1,12 +1,13 @@
 import { useCallback } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useToastStore } from '@/core/store/toast';
+import { useMutations } from '@/shared/contexts/MutationsContext';
 import { useTranslation } from '@/i18n';
 import { computeAlignedPositions } from '@/shared/utils/alignBins';
 import type { AlignEdge } from '@/shared/utils/alignBins';
 import { batch } from '@/core/cqrs';
+import { isErr } from '@/core/result';
 
 /**
  * Hook for aligning selected bins to a common edge.
@@ -16,13 +17,8 @@ import { batch } from '@/core/cqrs';
  */
 export function useAlignBins() {
   const t = useTranslation();
-  const { bins, layout, updateBin } = useLayoutStore(
-    useShallow((s) => ({
-      bins: s.layout.bins,
-      layout: s.layout,
-      updateBin: s.updateBin,
-    }))
-  );
+  const bins = useLayoutStore((s) => s.layout.bins);
+  const { updateBin } = useMutations();
   const selectedBinIds = useSelectionStore((s) => s.selectedBinIds);
   const addToast = useToastStore((s) => s.addToast);
 
@@ -30,28 +26,20 @@ export function useAlignBins() {
 
   const alignBins = useCallback(
     (edge: AlignEdge) => {
-      const results = computeAlignedPositions(bins, selectedBinIds, edge, layout);
-      if (results.length === 0) return;
-
+      const targets = computeAlignedPositions(bins, selectedBinIds, edge);
       const binMap = new Map(bins.map((b) => [b.id, b]));
-      const movable = results.filter((r) => {
-        if (r.skipped) return false;
-        const bin = binMap.get(r.binId);
-        return bin !== undefined && (r.newX !== bin.x || r.newY !== bin.y);
+      const moves = targets.filter(({ binId, newX, newY }) => {
+        const bin = binMap.get(binId);
+        return bin !== undefined && (newX !== bin.x || newY !== bin.y);
       });
-      const skipped = results.filter((r) => r.skipped).length;
-      const total = results.length;
+      if (moves.length === 0) return;
 
-      if (movable.length === 0 && skipped === 0) return; // all already at target
-
-      if (movable.length > 0) {
-        batch(() => {
-          for (const r of movable) {
-            updateBin(r.binId, { x: r.newX, y: r.newY });
-          }
-        });
-      }
-
+      const skipped = batch(
+        () =>
+          moves.filter(({ binId, newX, newY }) => isErr(updateBin(binId, { x: newX, y: newY })))
+            .length
+      );
+      const total = targets.length;
       const aligned = total - skipped;
       if (skipped > 0) {
         addToast({
@@ -67,7 +55,7 @@ export function useAlignBins() {
         });
       }
     },
-    [bins, selectedBinIds, layout, updateBin, addToast, t]
+    [bins, selectedBinIds, updateBin, addToast, t]
   );
 
   return { alignBins, canAlign };

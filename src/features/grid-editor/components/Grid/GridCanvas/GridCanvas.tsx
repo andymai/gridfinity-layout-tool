@@ -10,7 +10,7 @@ import { toPixels } from '@/features/grid-editor/utils/fractionalPixels';
 import { Bin } from '../Bin';
 import { BrushHoverGhost } from '../BrushHoverGhost';
 import { getBlockedZones } from '@/shared/utils/restingStack';
-import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
+import { isInsideDrawer, useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
@@ -126,14 +126,9 @@ export function GridCanvas({
   const paintSize = useInteractionStore((state) => state.paintSize);
   const resizingDrawer = useInteractionStore((state) => state.drawerSizePreview !== null);
 
-  // CSS Grid counts a negative row from the far end and places row 0 itself, so
-  // a bin past the dragged edge would show on the wrong cells.
   const bins = useMemo(
-    () =>
-      resizingDrawer
-        ? placedBins.filter((b) => b.x + b.width <= drawer.width && b.y + b.depth <= drawer.depth)
-        : placedBins,
-    [placedBins, resizingDrawer, drawer.width, drawer.depth]
+    () => (resizingDrawer ? placedBins.filter((b) => isInsideDrawer(drawer, b)) : placedBins),
+    [placedBins, resizingDrawer, drawer]
   );
 
   const { getGridCoords } = useGridCoords(gridRef);

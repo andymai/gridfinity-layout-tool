@@ -16,6 +16,7 @@ import type { SelectionSnapshot } from '@/core/cqrs/undo/historyStore';
 import type { Layout } from '@/core/types';
 import { isOk } from '@/core/result';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { isSameValue } from '@/shared/utils/isSameValue';
 import type { Command, CommandType } from '../commands';
 import type { DomainEvent } from '../events';
 import type { CommandResult, NextFn } from '../types';
@@ -57,6 +58,16 @@ function resetBatchState(): void {
   batchCommandCount = 0;
   batchMixed = false;
   batchHalfGridMode = false;
+}
+
+/**
+ * Whether the layout, which was `before` ahead of the edit, differs from the
+ * `start` that an undo step would restore. Compared by value, because a command
+ * can replace an object with an equal one.
+ */
+function hasChangedSince(before: Layout, start: Layout): boolean {
+  const { layout } = useLayoutStore.getState();
+  return layout !== before && !isSameValue(start, layout);
 }
 
 export function undoCaptureMiddleware(
@@ -119,7 +130,7 @@ export function undoCaptureMiddleware(
 
   // A command can succeed without a change (a fill with no room left). A step
   // for it would undo nothing and drop the redo history.
-  if (isOk(result) && useLayoutStore.getState().layout !== layout) {
+  if (isOk(result) && hasChangedSince(layout, layout)) {
     useHistoryStore.getState().push(snapshot, command.type, selectionSnapshot);
     mlTracking.recordAction();
   }
@@ -201,15 +212,14 @@ function runBatch<T>(
   try {
     const result = fn();
 
-    // Check if layout actually changed (Immer produces new reference on mutation)
-    if (useLayoutStore.getState().layout !== layout) {
+    if (hasChangedSince(layout, snapshot)) {
       pushBatchEntry(snapshot, selectionSnapshot);
     }
 
     return result;
   } catch (e: unknown) {
     // Push undo snapshot even on error so partial mutations can be reverted
-    if (useLayoutStore.getState().layout !== layout) {
+    if (hasChangedSince(layout, snapshot)) {
       pushBatchEntry(snapshot, selectionSnapshot);
     }
     throw e;
