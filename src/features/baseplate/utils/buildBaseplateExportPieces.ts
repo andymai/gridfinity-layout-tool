@@ -34,6 +34,7 @@ import {
   type PlateFlip,
 } from './stackPrint';
 import { buildFullParams } from './buildFullParams';
+import { exportedParams } from './plateWarnings';
 import { computeBaseplateTiling, bodyParamsForDetach } from './splitPlanner';
 import { groupPiecesByFingerprint } from './pieceFingerprint';
 import {
@@ -237,9 +238,8 @@ export async function buildBaseplateExportPieces(
   );
 
   // STEP never stacks; clearing stackPrint keeps the feature-stripping logic
-  // single-sourced in buildFullParams (mirrors useBaseplateExport).
-  const exportStored =
-    format === 'step' ? { ...baseplateParams, stackPrint: undefined } : baseplateParams;
+  // single-sourced in buildFullParams.
+  const exportStored = exportedParams(baseplateParams, format);
   // An unsplit export prints the plate as one piece, so only a split one owes
   // the screw pad to every piece of the bed's tiling.
   const fullParams = buildFullParams(

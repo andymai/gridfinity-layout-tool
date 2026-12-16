@@ -28,6 +28,15 @@ export function stackPrintActive(
   return stored.stackPrint?.enabled === true && (format ?? 'stl') !== 'step';
 }
 
+export function exportedParams(
+  stored: StoredBaseplateParams,
+  format: ExportFileNameConfig['format']
+): StoredBaseplateParams {
+  return format === 'step' && stored.stackPrint !== undefined
+    ? { ...stored, stackPrint: undefined }
+    : stored;
+}
+
 /** none: no drawer shape, or the plate does not follow the layout. */
 export function plateOutlineKind(
   drawer: PlateDrawer,
@@ -219,17 +228,18 @@ export function plateWarnings(input: PlateWarningInput): PlateWarning[] {
     }
   }
   const stackActive = stackPrintActive(stored, input.format);
+  const exported = exportedParams(stored, input.format);
   const lowProfileBase = layout.lowProfileBase === true;
-  const plateLayout = { ...layout, baseplateParams: stored };
+  const plateLayout = { ...layout, baseplateParams: exported };
   const screwPadMm = plateScrewPadMm(plateLayout, input.nozzleSizeMm);
-  const snapClipFits = snapClipFitsPlate(stored, lowProfileBase, input.nozzleSizeMm, screwPadMm);
+  const snapClipFits = snapClipFitsPlate(exported, lowProfileBase, input.nozzleSizeMm, screwPadMm);
   if (snapClipTooThin(stored, tiling, stackActive, snapClipFits)) {
     warnings.push({ kind: 'snapClipTooThin' });
   }
   if (seatedStyleHasNoRoom(stored, tiling, stackActive, snapClipFits)) {
     warnings.push({ kind: 'seamsWithoutConnector' });
   }
-  const tooDeep = stackActive ? null : mountMagnetsTooDeep(stored, lowProfileBase, screwPadMm);
+  const tooDeep = stackActive ? null : mountMagnetsTooDeep(exported, lowProfileBase, screwPadMm);
   if (tooDeep !== null) warnings.push({ kind: 'mountMagnetsTooDeep', ...tooDeep });
   return warnings;
 }
