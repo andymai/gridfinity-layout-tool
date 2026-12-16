@@ -134,21 +134,41 @@ export class RequestRun {
   }
 }
 
+/** A diagnosis's build of the failing design, with what it found; the sink words the sample. */
+export function recordBuildDiagnosis(run: SinkModule.DiagnosedRun): void {
+  report((loaded) => loaded.recordDiagnosis(run));
+}
+
 /** One per bridge, so request ids from two pool workers never meet. */
 export class RequestMetrics {
   private readonly inflight = new Map<string, RequestRun>();
   private readonly kernel: KernelName;
   private readonly now: () => number;
+  private muted = 0;
 
   constructor(kernel: KernelName, now: () => number = () => performance.now()) {
     this.kernel = kernel;
     this.now = now;
   }
 
+  /**
+   * Leaves each request out until the returned function runs: a diagnosis
+   * builds a failing design many times, and those builds are not the reader's.
+   */
+  mute(): () => void {
+    this.muted++;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.muted--;
+    };
+  }
+
   /** Null while analytics is off, so an opted-out session times nothing. */
   begin(message: WorkerMessage): RequestRun | null {
     try {
-      return isAnalyticsActive()
+      return this.muted === 0 && isAnalyticsActive()
         ? new RequestRun(message, this.kernel, this.inflight, this.now)
         : null;
     } catch {
@@ -166,6 +186,7 @@ export class RequestMetrics {
 
   /** A lookup in the bridge's in-memory result cache. */
   cacheLookup(message: WorkerMessage, hit: boolean): void {
+    if (this.muted > 0) return;
     const kind = cacheKind(message);
     if (kind !== null) recordMeshCache(kind, 'memory', hit);
   }
