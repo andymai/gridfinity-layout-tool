@@ -212,13 +212,13 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         !isOk(result) && ['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code);
 
       if (isOk(result)) {
-        setCloudShare(targetLayoutId, {
+        await setCloudShare(targetLayoutId, {
           ...held,
           permission: result.value.permission,
           lastUpdatedAt: Date.now(),
         });
       } else if (isLost) {
-        clearCloudShare(targetLayoutId);
+        await clearCloudShare(targetLayoutId);
       }
       if (!mountedRef.current) return false;
 
@@ -273,7 +273,11 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       return queueShareRequest(targetLayoutId, async () => {
         // A panel that closed during its upload made the share already.
         const held = currentShare(targetLayoutId);
-        if (held && held.permission !== permission) return changePermission(held, permission);
+        if (held && held.permission !== permission) {
+          const changed = await changePermission(held, permission);
+          if (changed) void copyToClipboard(shareUrl(held.id));
+          return changed;
+        }
         if (held) {
           if (mountedRef.current) handleSuccess({ ...held, url: shareUrl(held.id) });
           return mountedRef.current;
@@ -292,7 +296,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         // Before the mounted check: the delete token exists nowhere else, so a
         // panel closed during the upload would leave a share nobody can remove.
         if (isOk(result)) {
-          setCloudShare(targetLayoutId, {
+          await setCloudShare(targetLayoutId, {
             id: result.value.id,
             deleteToken: result.value.deleteToken,
             sharedAt: Date.now(),
@@ -367,7 +371,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         result !== null && !isOk(result) && result.error.code !== 'API_NOT_FOUND'
           ? result.error
           : null;
-      if (held && !failure) clearCloudShare(targetLayoutId);
+      if (held && !failure) await clearCloudShare(targetLayoutId);
       if (!mountedRef.current) return false;
 
       if (failure) {

@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useCloudShare } from '@/features/cloud-share/hooks/useCloudShare';
+import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useLibraryStore } from '@/core/store/library';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store/interaction';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
@@ -788,6 +790,28 @@ describe('useCloudShare', () => {
       expect(shareApi.createShare).toHaveBeenCalledTimes(1);
       expect(shareApi.updatePermission).toHaveBeenCalledWith('s1', 'tok', 'edit');
       expect(held()).toMatchObject({ id: 's1', deleteToken: 'tok', permission: 'edit' });
+      expect(storage.copyToClipboard).toHaveBeenLastCalledWith(expect.stringMatching(/\/l\/s1\//));
+    });
+
+    it('waits for the first share to be saved behind another library write', async () => {
+      const mutations = createCqrsMutations(commandBus);
+      setCloudShareSpy.mockImplementation(mutations.setCloudShare);
+      const otherWrite = Promise.withResolvers<undefined>();
+      const blocked = queueLibraryWrite(() => otherWrite.promise);
+      const server = sharesTwice();
+
+      await inTwoPanels(
+        (hook) => hook.share('view'),
+        (hook) => hook.share('view'),
+        () => {
+          server.resolve(firstShare);
+          setTimeout(() => otherWrite.resolve(undefined), 0);
+        }
+      );
+      await blocked;
+
+      expect(shareApi.createShare).toHaveBeenCalledTimes(1);
+      expect(held()).toMatchObject({ id: 's1', deleteToken: 'tok' });
     });
 
     it('does not bring back a share that was deleted after a permission change', async () => {
