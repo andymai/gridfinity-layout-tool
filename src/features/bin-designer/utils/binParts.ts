@@ -6,6 +6,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
+import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '../constants/defaults';
 import type { SplitExportParts } from './binDownloadHelpers';
 
@@ -23,7 +24,7 @@ export function binCompanions(params: BinParams): string[] {
   // Whether the tray exists needs the worker's dimensions, so a design that
   // asks for one takes the combined export, which leaves it out if not.
   if (params.slide.enabled) companions.push('slide-tray');
-  if (params.style === 'slotted' && (params.slotConfig.x.enabled || params.slotConfig.y.enabled)) {
+  if (params.style === 'slotted' && slottedHasDividers(params.slotConfig)) {
     companions.push('dividers');
   }
   return companions;

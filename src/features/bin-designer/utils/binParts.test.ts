@@ -15,6 +15,19 @@ describe('binCompanions', () => {
       ['dividers'],
       { style: 'slotted', slotConfig: { ...slotConfig, x: { ...slotConfig.x, enabled: true } } },
     ],
+    [
+      ['dividers'],
+      {
+        style: 'slotted',
+        slotConfig: {
+          ...slotConfig,
+          x: { ...slotConfig.x, enabled: false },
+          y: { ...slotConfig.y, enabled: false },
+          layout: 'custom',
+          customGrid: { cols: 2, rows: 1, cells: [0, 1] },
+        },
+      },
+    ],
   ])('lists %j', (parts, params) => {
     expect(binCompanions({ ...DEFAULT_BIN_PARAMS, ...params })).toEqual(parts);
   });

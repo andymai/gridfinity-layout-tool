@@ -44,6 +44,7 @@ import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates
 import type { FaceGroupData } from '@/shared/types/generation';
 import { binCompanions } from '@/features/bin-designer/utils/binParts';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
 import {
   buildBinDownloadPayload,
@@ -162,8 +163,7 @@ export function useExport(): UseExportReturn {
   // the subscription re-renders this hook when a refreshed worker comes back.
   const canExport = mesh !== null && mesh.vertices !== null && mesh.error === null && engineReady;
 
-  const hasDividers =
-    params.style === 'slotted' && (params.slotConfig.x.enabled || params.slotConfig.y.enabled);
+  const hasDividers = params.style === 'slotted' && slottedHasDividers(params.slotConfig);
   const hasLid = shouldGenerateLid(params);
 
   const estimates = useMemo(() => estimatePrint(params, printSettings), [params, printSettings]);
