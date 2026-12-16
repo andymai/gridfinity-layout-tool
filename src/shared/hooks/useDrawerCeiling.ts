@@ -9,6 +9,7 @@
  * surfaces to prompt for a measurement instead of showing a fit answer.
  */
 
+import { isRebuiltInLayout, linkedRiseMm } from '@/shared/utils/linkedRise';
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
@@ -64,12 +65,12 @@ function ceilingFit(
     if (bin.linkedDesignId === undefined) return undefined;
     const ref = byId.get(bin.linkedDesignId);
     if (ref === undefined) return undefined;
-    // Only a parametric bin is rebuilt on the layout's foot.
-    const isBin = ref.kind === undefined || ref.kind === 'bin';
+    const isBin = isRebuiltInLayout(ref);
+    const riseMm = linkedRiseMm(ref, { heightUnitMm, lowProfileBase });
     // A registry entry saved before `assembledRiseMm` existed, or an imported
     // mesh that has no params to derive one from, measures as a plain bin,
     // still on the stock foot when it is not a parametric bin.
-    if (ref.assembledRiseMm === undefined) {
+    if (riseMm === undefined) {
       if (!lowProfileBase || isBin) return undefined;
       const hasLip = ref.hasLip ?? true;
       return {
@@ -80,8 +81,7 @@ function ceilingFit(
       };
     }
     return {
-      riseMm:
-        ref.assembledRiseMm - (lowProfileBase && isBin ? (ref.lowProfileRiseDeltaMm ?? 0) : 0),
+      riseMm,
       socketless: ref.socketless ?? false,
       hasLip: ref.hasLip,
       standardFoot: !isBin,

@@ -104,9 +104,9 @@ export function LinkedDesignSection({ bin, variant }: LinkedDesignSectionProps) 
 
   const handleExport = useCallback(() => {
     if (linkedDesign) {
-      void exportToSTL(linkedDesign.id, linkedDesign.name, bin.label);
+      void exportToSTL(linkedDesign.id, linkedDesign.name, bin);
     }
-  }, [linkedDesign, exportToSTL, bin.label]);
+  }, [linkedDesign, exportToSTL, bin]);
 
   const handleMatchDrawer = useCallback(async () => {
     if (!linkedDesign) return;

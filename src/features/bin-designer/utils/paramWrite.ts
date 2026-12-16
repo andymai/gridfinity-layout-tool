@@ -1,7 +1,7 @@
 import type { BinParams, BinStyle } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
-import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
-import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
@@ -32,13 +32,6 @@ export function reshapeOrClearMask(
   if (isAllFilled(resized)) return undefined;
   if (validateMask(resized) !== null) return undefined;
   return resized;
-}
-
-/** The lid's extra height that follows the bin's height units, as every store write syncs it. */
-export function withSyncedLidHeight(params: BinParams): BinParams {
-  const synced = syncedLidHeight(params);
-  if (!synced || params.lid.extraHeightMm === synced.extraHeightMm) return params;
-  return { ...params, lid: { ...params.lid, extraHeightMm: synced.extraHeightMm } };
 }
 
 /** A slanted bin has no stacking lip; every store write drops it. */

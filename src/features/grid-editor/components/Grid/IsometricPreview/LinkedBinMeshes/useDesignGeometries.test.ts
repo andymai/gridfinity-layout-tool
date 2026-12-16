@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import * as THREE from 'three';
 import type { BinId } from '@/core/types';
-import { binId } from '@/core/types';
+import { binId, mm } from '@/core/types';
 import type { MeshData } from '@/shared/types/generation';
 import type { LinkedDesignMesh } from '@/shared/hooks/useLinkedDesignMeshes';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
@@ -246,6 +246,21 @@ describe('useDesignGeometries', () => {
     clearDesignGeometryCache();
 
     expect(disposed).toBe(true);
+  });
+
+  it('measures a rest in the pitches that it was built in', () => {
+    const entry = makeEntry('d1:t1');
+    const knifeRestMesh = {
+      ...makeMesh(true),
+      vertices: new Float32Array([0, 0, 0, 99.5, 0, 0, 99.5, 59.5, 0, 0, 59.5, 0]),
+    };
+    const turned = {
+      ...entry,
+      mesh: { ...entry.mesh, knifeRestMesh },
+      units: { gridUnitMm: mm(50), gridUnitMmY: mm(60), heightUnitMm: mm(7) },
+    };
+    const { result } = renderHook(() => useDesignGeometries(new Map([[B1, turned]])));
+    expect(result.current.get(B1)?.rest).toMatchObject({ width: 2, depth: 1 });
   });
 
   describe('with more geometries in use than the cache bound', () => {

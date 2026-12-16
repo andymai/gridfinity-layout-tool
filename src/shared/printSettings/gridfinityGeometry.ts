@@ -9,6 +9,8 @@
  * https://github.com/kennetek/gridfinity-rebuilt-openscad
  */
 
+import type { BaseConfig } from '@/shared/types/bin';
+
 /** All Gridfinity dimension constants in millimeters.
  *
  * Dimensions for interoperability with the open Gridfinity ecosystem.
@@ -112,6 +114,22 @@ function bandCutMm(lowProfile: boolean | undefined): number {
 /** Depth of a bin's base socket (mm) — the foot a seated bin stands on. */
 export function socketHeightMm(lowProfile: boolean | undefined): number {
   return GRIDFINITY_SPEC.SOCKET_HEIGHT - bandCutMm(lowProfile);
+}
+
+/**
+ * Wall height for a given base: a socketless base has no socket to subtract.
+ *
+ * A base-only bin is 0 by definition, mirroring `deriveDimensions`. Without
+ * this branch the ghost overlays and the validator would place an interior rim
+ * the mesh does not build.
+ */
+export function baseWallHeight(
+  base: Pick<BaseConfig, 'style' | 'tile' | 'lowProfile'>,
+  totalH: number
+): number {
+  if (base.style === 'flat' || base.style === 'lid') return totalH;
+  if (base.tile === true) return 0;
+  return totalH - socketHeightMm(base.lowProfile);
 }
 
 /** Depth of a baseplate pocket's tapered profile (mm). */

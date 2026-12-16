@@ -27,6 +27,11 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { assembledHeight } from '@/shared/printSettings/assembledHeight';
+import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
+import { linkedRiseMm } from '@/shared/utils/linkedRise';
+import { DEFAULT_TRAY_BOTTOM } from '../types/base';
+import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 
 function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
   return {
@@ -380,6 +385,78 @@ describe('customBinRegistry', () => {
       // Saved from a low-profile drawer, it still records the standard rise.
       expect(fromLow.assembledRiseMm).toBeCloseTo(standard.assembledRiseMm ?? 0, 6);
       expect(fromLow.lowProfileRiseDeltaMm).toBeCloseTo(1.1, 6);
+    });
+
+    it("gives a design's rise in another height unit", () => {
+      const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+      const tray = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const };
+      const trays = (['friction', 'clickRails', 'magnetic'] as const).flatMap((attachment) =>
+        [false, true].flatMap((floorAtBed) =>
+          [2, 6].map((depth) => ({
+            ...DEFAULT_TRAY_BOTTOM,
+            attachment,
+            floorAtBed,
+            extraHeightMm: 3,
+            retentionMagnet: { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, depth },
+          }))
+        )
+      );
+      const designs: Partial<BinParams>[] = [
+        {},
+        { extraWallHeightMm: 5 },
+        { lid },
+        { lid: { ...lid, heightUnits: 1 } },
+        { lid: { ...lid, heightUnits: 3 } },
+        { lid: { ...lid, heightUnits: 3, stackableTop: true } },
+        { lid: { ...lid, heightUnits: 40 } },
+        { lid: { ...lid, stackableTop: true } },
+        { lid: { ...lid, stackableTop: true, magnetHoles: true, separateStackPlate: false } },
+        { lid: { ...lid, extraHeightMm: 5, topThicknessMm: 3 } },
+        { lid: { ...lid, tray: { ...lid.tray, enabled: true } } },
+        { lid: { ...lid, attachment: 'magnetic' } },
+        { lid: { ...lid, attachment: 'slide' } },
+        { lid: { ...lid, attachment: 'hinge' } },
+        { lid: { ...lid, attachment: 'hinge', stackableTop: true } },
+        { lid: { ...lid, attachment: 'hinge', heightUnits: 1 } },
+        { lid, pullTab: { ...resolvePullTab(undefined), enabled: true, height: 30 } },
+        { base: tray },
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom } })),
+        ...trays.flatMap((trayBottom) =>
+          [1, 3.2, 8].map((depth) => ({
+            base: { ...tray, trayBottom },
+            lid: { ...lid, enabled: false, retentionMagnet: { ...lid.retentionMagnet, depth } },
+          }))
+        ),
+        ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom }, lid })),
+        { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
+      ];
+      const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];
+      for (const design of designs) {
+        for (const savedUnitMm of [3, 7, 22]) {
+          const saved = withSyncedLidHeight({
+            ...DEFAULT_BIN_PARAMS,
+            ...design,
+            heightUnitMm: savedUnitMm,
+          });
+          const ref = {
+            ...makeRef('d1'),
+            height: saved.height,
+            ...registryHeightFields(saved),
+            ...registrySlantFields(saved),
+          };
+          for (const heightUnitMm of units) {
+            for (const lowProfile of [false, true]) {
+              const placed = withSyncedLidHeight({
+                ...saved,
+                heightUnitMm,
+                base: { ...saved.base, lowProfile: lowProfile || undefined },
+              });
+              const layout = { heightUnitMm, lowProfileBase: lowProfile };
+              expect(linkedRiseMm(ref, layout)).toBeCloseTo(assembledHeight(placed).totalMm, 6);
+            }
+          }
+        }
+      }
     });
 
     it('round-trips the low-profile delta through storage', () => {

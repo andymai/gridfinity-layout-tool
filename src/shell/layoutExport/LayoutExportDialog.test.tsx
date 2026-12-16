@@ -206,7 +206,9 @@ describe('LayoutExportDialog', () => {
       labelInfos.current = new Map(platedIds.map((id) => [id, plated]));
       useLayoutStore.setState({
         layout: createTestLayout({
-          bins: ['a', 'b'].map((id) => createTestBin({ linkedDesignId: designId(id) })),
+          bins: ['a', 'b'].map((id) =>
+            createTestBin({ id: binId(id), linkedDesignId: designId(id) })
+          ),
         }),
       });
       render(<LayoutExportDialog open onClose={vi.fn()} />);

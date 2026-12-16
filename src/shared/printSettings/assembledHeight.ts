@@ -29,6 +29,7 @@ import {
   isSocketlessBase,
   resolveTileFloorThickness,
   type BaseStyle,
+  type TrayBottomConfig,
 } from '@/features/bin-designer/types/base';
 import {
   isHingeLid,
@@ -121,6 +122,7 @@ export interface AssembledHeightSource extends PullTabHost {
     readonly magnetDepth: number;
     readonly tile?: boolean;
     readonly lowProfile?: boolean;
+    readonly trayBottom?: TrayBottomConfig;
   };
   readonly lid: LidConfig;
   readonly cellMask?: CellMask;

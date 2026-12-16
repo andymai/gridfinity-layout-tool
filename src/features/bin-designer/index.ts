@@ -81,7 +81,7 @@ export type { UseBinDefaults } from './hooks/useBinDefaults';
 // the full three.js namespace for offscreen rendering. Pulling the barrel here
 // would drag three core onto first paint (this module is eagerly imported by App
 // and the sync flows). fileNaming and compartments are three-free.
-export { generateFileName } from './utils/fileNaming';
+export { generateFileName, placedFileName } from './utils/fileNaming';
 export { designFootprint, isBinDesign, isLayoutPlaceableDesign } from './utils/designKind';
 // Exposed for the layout 3D preview (shared/hooks/useLinkedDesignDividers) to
 // derive compartment divider walls for bins linked to saved designs.
@@ -90,10 +90,12 @@ export { deriveWallSegments } from './utils/compartments';
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
-export { validateBinParams } from './utils/validation';
-// Exposed for shared/hooks/useLabelPlateCounts (print-list plate counts) to
-// feed the same innerW into planLabelPlates that the worker uses.
-export { binDimensions, cutoutInterior } from './utils/binDimensions';
+export { placedBuildProblem, validateBinParams } from './utils/validation';
+export type { PlacedBuildProblem } from './utils/validation';
+// Exposed for shared/hooks/useLabelPlateCounts, which counts the plates that the
+// layout export makes.
+export { designLabelPlates } from './utils/placedLabelPlates';
+export { binDimensions } from './utils/binDimensions';
 
 // Exposed for `shared/sync/` to wire into the sync engine without reaching
 // into the feature's internal path.

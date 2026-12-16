@@ -5,7 +5,7 @@
  * compartment footprint with the divider walls subtracted.
  *
  * Per-compartment cavities follow the GENERATOR model exactly (see
- * `cavityCorners` in `generators/compartmentBuilder.ts`): the interior is split
+ * `cavityCorners` in `@/shared/utils/compartmentCavities`): the interior is split
  * into `count` equal-pitch cells (`cellW = innerW / cols`); each compartment is
  * then inset by `thickness / 2` on its INTERIOR edges only — edges that meet the
  * bin wall are not inset. So edge compartments are slightly wider than interior

@@ -26,7 +26,11 @@ import type { BinParams } from '../types';
 import { isSlideLid, resolveLidPlateThickness, resolveLidSlide } from '../types/lid';
 import { resolveLipTip } from '../types/base';
 import { binDimensions } from './binDimensions';
-import { CUTOUT_FILL_STEP_MM, cutoutWallHeightMm, maxCutoutTopOffsetMm } from './cutoutFill';
+import {
+  CUTOUT_FILL_STEP_MM,
+  cutoutWallHeightMm,
+  maxCutoutTopOffsetMm,
+} from '@/shared/utils/cutoutFill';
 
 /**
  * Resolve this design's sliding-lid geometry, or say why it has none.

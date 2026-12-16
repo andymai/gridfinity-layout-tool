@@ -4,10 +4,15 @@ import {
   computeMinCellSize,
   validateCompartmentSizes,
   maxCompartmentsForInner,
+  placedBuildProblem,
 } from '@/features/bin-designer/utils/validation';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import type { CellMask } from '@/shared/utils/cellMask';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
@@ -799,5 +804,170 @@ describe('validator surfaces the suggested-cap in the error message', () => {
     const result = validateCompartmentSizes(1, 1, 1.2, 12, 1, 1.2);
     const error = expectErr(result);
     expect(error.message).toContain('up to 6 columns');
+  });
+});
+
+describe('placedBuildProblem', () => {
+  const base = (overrides: Partial<BinParams['base']>): BinParams['base'] => ({
+    ...DEFAULT_BIN_PARAMS.base,
+    ...overrides,
+  });
+
+  it('refuses a body that does not clear its socket', () => {
+    const spacer = { base: base({ spacer: true }), height: 1 };
+    expect(placedBuildProblem(makeParams(spacer))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...spacer, heightUnitMm: 3 }))).toBe('height');
+    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 4 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ height: 2, heightUnitMm: 1 }))).toBe('height');
+  });
+
+  it('takes any height for a base with no socket and for a base-only bin', () => {
+    const flat = { base: base({ style: 'flat' }), height: 2, heightUnitMm: 1 };
+    expect(placedBuildProblem(makeParams(flat))).toBeNull();
+    const tile = { base: base({ tile: true }), height: 1, heightUnitMm: 1 };
+    expect(placedBuildProblem(makeParams(tile))).toBeNull();
+  });
+
+  it('refuses a bin with a socket that is too narrow for a foot', () => {
+    const narrow = { width: 0.5, height: 4, gridUnitMm: 15, base: base({ solid: true }) };
+    expect(placedBuildProblem(makeParams(narrow))).toBe('feet');
+    expect(placedBuildProblem(makeParams({ ...narrow, gridUnitMm: 16 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...narrow, width: 1 }))).toBeNull();
+    const turned = { ...narrow, width: 2, depth: 0.5, gridUnitMm: 42, gridUnitMmY: 15 };
+    expect(placedBuildProblem(makeParams(turned))).toBe('feet');
+    const flat = { ...narrow, base: base({ solid: true, style: 'flat' }) };
+    expect(placedBuildProblem(makeParams(flat))).toBeNull();
+    const halves = { ...narrow, base: base({ solid: true, halfSockets: true }) };
+    expect(placedBuildProblem(makeParams(halves))).toBeNull();
+  });
+
+  it('refuses a custom shape whose only cells are too narrow for a foot', () => {
+    const strip = { width: 1.5, height: 4, base: base({ solid: true }) };
+    const cellMask: CellMask = { cols: 3, rows: 2, cells: [0, 0, 1, 0, 0, 1] };
+    expect(placedBuildProblem(makeParams({ ...strip, gridUnitMm: 15 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...strip, cellMask, gridUnitMm: 15 }))).toBe('feet');
+    expect(placedBuildProblem(makeParams({ ...strip, cellMask, gridUnitMm: 16 }))).toBeNull();
+  });
+
+  it('refuses a wall no higher than the floor inside it', () => {
+    const low = { height: 2, heightUnitMm: 3, base: base({ stackingLip: false }) };
+    expect(placedBuildProblem(makeParams(low))).toBe('height');
+    expect(placedBuildProblem(makeParams({ ...low, extraWallHeightMm: 2 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...low, heightUnitMm: 4 }))).toBeNull();
+    const solid = { ...low, base: base({ stackingLip: false, solid: true }) };
+    expect(placedBuildProblem(makeParams(solid))).toBeNull();
+  });
+
+  it('refuses an open floor only where it would stand above the wall', () => {
+    const lite = { height: 2, base: base({ lightweight: true, lightweightMode: 'interior' }) };
+    expect(placedBuildProblem(makeParams({ ...lite, heightUnitMm: 3 }))).toBe('height');
+    expect(placedBuildProblem(makeParams({ ...lite, heightUnitMm: 3.5 }))).toBeNull();
+  });
+
+  it('takes a nesting bin whose floor lies on the bed, under the wall', () => {
+    const tray = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic' as const, floorAtBed: true };
+    const nesting = {
+      base: base({ style: 'lid', stackingLip: false, trayBottom: tray }),
+      height: 2,
+      heightUnitMm: 1,
+      wallThickness: 2.4,
+    };
+    expect(placedBuildProblem(makeParams(nesting))).toBeNull();
+    const raised = {
+      ...nesting,
+      base: base({ ...nesting.base, trayBottom: { ...tray, floorAtBed: false } }),
+    };
+    expect(placedBuildProblem(makeParams(raised))).toBe('height');
+  });
+
+  it('refuses pockets that have no fill left to be cut from', () => {
+    const cutouts = [createDefaultCutout('c1', 'circle', 5, 5, 10, 10)];
+    const cutoutConfig = { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: 20 };
+    const block = { height: 6, base: base({ solid: true }), cutoutConfig, cutouts };
+    expect(placedBuildProblem(makeParams(block))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...block, heightUnitMm: 3 }))).toBe('height');
+    // 0.5 mm of fill: less than the floor a pocket keeps under it, but enough for a through cut.
+    const thin = { ...block, heightUnitMm: 25.25 / 6 };
+    expect(placedBuildProblem(makeParams(thin))).toBe('height');
+    const through = cutouts.map((cutout) => ({ ...cutout, depthMode: 'through' as const }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: through }))).toBeNull();
+    const text = cutouts.map((cutout) => ({ ...cutout, shape: 'text' as const, label: 'M3' }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: text }))).toBeNull();
+    // An imprint goes on down into the feet.
+    const imprint = cutouts.map((cutout) => ({ ...cutout, shape: 'mesh' as const }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: imprint }))).toBeNull();
+    const hidden = cutouts.map((cutout) => ({ ...cutout, hidden: true }));
+    const unseen = { ...block, heightUnitMm: 3, cutouts: hidden };
+    expect(placedBuildProblem(makeParams(unseen))).toBeNull();
+  });
+
+  describe('dividers', () => {
+    const columns = (count: number): BinParams['compartments'] => ({
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols: count,
+      cells: Array.from({ length: count }, (_, i) => i),
+    });
+
+    it('refuses cells under two dividers wide, and takes smaller ones than a new grid may have', () => {
+      const small = { width: 1, compartments: columns(4) };
+      const inertTile = { ...small, gridUnitMm: 8, base: base({ style: 'flat', tile: true }) };
+      expect(placedBuildProblem(makeParams(inertTile))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 8 }))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...small, gridUnitMm: 20 }))).toBeNull();
+    });
+
+    it('refuses cells that are too small only along the axis with no divider', () => {
+      const thick = { wallThickness: 2.4, compartments: { ...columns(2), thickness: 2.4 } };
+      const strip = { ...thick, width: 2, depth: 0.5, gridUnitMm: 42 };
+      expect(placedBuildProblem(makeParams({ ...strip, gridUnitMmY: 20 }))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...strip, gridUnitMmY: 21 }))).toBeNull();
+    });
+
+    it('measures the interior that the bin gets: its pull tabs and overhang, but no overhang on a custom shape', () => {
+      const strip = { width: 1, depth: 1, gridUnitMm: 13, compartments: columns(3) };
+      const overhang = { left: 4, right: 4, front: 0, back: 0 };
+      const small = { ...strip, gridUnitMm: 10 };
+      expect(placedBuildProblem(makeParams(small))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...small, overhang }))).toBeNull();
+      expect(placedBuildProblem(makeParams(strip))).toBeNull();
+      const walls: PullTabWall[] = ['left'];
+      const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, walls, thickness: 4 };
+      expect(placedBuildProblem(makeParams({ ...strip, pullTab }))).toBe('compartments');
+    });
+
+    it('takes narrow cells in compartments wide enough to cut from the body', () => {
+      const pair = { ...columns(4), cells: [0, 0, 1, 1] };
+      const merged = { width: 2, depth: 2, gridUnitMm: 8, compartments: pair };
+      expect(placedBuildProblem(makeParams(merged))).toBeNull();
+      // A divider that stops short is a wall on the floor, which needs wider cells.
+      const short = { ...merged, compartments: { ...pair, dividerHeight: 5 } };
+      expect(placedBuildProblem(makeParams(short))).toBe('compartments');
+      expect(placedBuildProblem(makeParams({ ...merged, extraWallHeightMm: 4 }))).toBe(
+        'compartments'
+      );
+    });
+
+    it('takes a grid that gives the bin no dividers', () => {
+      const small = { width: 1, gridUnitMm: 8, compartments: columns(4) };
+      const merged = { ...columns(4), cells: [0, 0, 0, 0] };
+      expect(placedBuildProblem(makeParams({ ...small, compartments: merged }))).toBeNull();
+      expect(placedBuildProblem(makeParams({ ...small, base: base({ solid: true }) }))).toBeNull();
+      expect(placedBuildProblem(makeParams({ ...small, style: 'slotted' }))).toBeNull();
+    });
+  });
+
+  it('refuses a hollow bin whose walls leave no cavity', () => {
+    const tiny = { width: 1, depth: 1, gridUnitMm: 2, wallThickness: 1.2 };
+    expect(placedBuildProblem(makeParams(tiny))).toBe('compartments');
+    expect(placedBuildProblem(makeParams({ ...tiny, gridUnitMm: 20 }))).toBeNull();
+    expect(placedBuildProblem(makeParams({ ...tiny, base: base({ solid: true }) }))).toBeNull();
+    const overhang = { left: 2, right: 2, front: 2, back: 2 };
+    expect(placedBuildProblem(makeParams({ ...tiny, overhang }))).toBeNull();
+    const cellMask = {
+      cols: 2,
+      rows: 2,
+      cells: [1, 1, 1, 0] as (0 | 1)[],
+    };
+    expect(placedBuildProblem(makeParams({ ...tiny, overhang, cellMask }))).toBe('compartments');
   });
 });

@@ -35,7 +35,7 @@ describe('LinkedBinMesh', () => {
   it('renders a group with a mesh bound to the shared design geometry', () => {
     const entry = makeEntry();
     const { container } = render(
-      <LinkedBinMesh binData={makeBinData()} entry={entry} gridUnitMm={42} />
+      <LinkedBinMesh binData={makeBinData()} entry={entry} gridUnitMm={42} gridUnitMmY={42} />
     );
 
     expect(container.querySelector('group')).not.toBeNull();
@@ -46,7 +46,13 @@ describe('LinkedBinMesh', () => {
   it('renders without crashing when selected', () => {
     const entry = makeEntry();
     const { container } = render(
-      <LinkedBinMesh binData={makeBinData()} entry={entry} gridUnitMm={42} isSelected={true} />
+      <LinkedBinMesh
+        binData={makeBinData()}
+        entry={entry}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+        isSelected={true}
+      />
     );
 
     expect(container.querySelector('meshStandardMaterial, meshstandardmaterial')).not.toBeNull();
@@ -56,7 +62,12 @@ describe('LinkedBinMesh', () => {
   it('renders dimmed bins (exploded inactive layers) without crashing', () => {
     const entry = makeEntry();
     const { container } = render(
-      <LinkedBinMesh binData={makeBinData({ opacity: 0.35 })} entry={entry} gridUnitMm={42} />
+      <LinkedBinMesh
+        binData={makeBinData({ opacity: 0.35 })}
+        entry={entry}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+      />
     );
 
     expect(container.querySelector('mesh')).not.toBeNull();

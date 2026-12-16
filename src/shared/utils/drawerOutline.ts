@@ -582,6 +582,10 @@ export function drawerSizeFloors(
 export const GRID_PITCH_MM_MIN = 1;
 export const GRID_PITCH_MM_MAX = 200;
 
+/** Range a height unit may be set to (mm). */
+export const HEIGHT_UNIT_MM_MIN = 1;
+export const HEIGHT_UNIT_MM_MAX = 50;
+
 /**
  * Grid pitch (mm) a pitch change may clamp down to, per axis. Lowering the
  * pitch shrinks the mm extent without touching the stored outline, and the

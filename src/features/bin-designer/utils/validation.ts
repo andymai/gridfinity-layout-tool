@@ -6,7 +6,8 @@
 
 import type { Result } from '@/core/result';
 import { ok, err } from '@/core/result';
-import type { BinParams } from '../types';
+import type { BinParams, Cutout } from '../types';
+import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
   DESIGNER_CONSTRAINTS,
   GRIDFINITY,
@@ -16,8 +17,18 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { binDimensions } from './binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
+import { cavityHeightMm } from './interiorDimensions';
+import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { collarHeightMm } from '@/shared/utils/labelTabPlan';
+import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
+import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
+import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
 /** Tolerance for floating-point step comparisons */
 const EPSILON = 1e-10;
@@ -418,4 +429,89 @@ export function validateCompartmentSizes(
   }
 
   return ok(undefined);
+}
+
+/** The size check of {@link validateCompartmentSizes} for a whole design. */
+export function validateParamsCompartments(
+  params: Pick<
+    BinParams,
+    'width' | 'depth' | 'wallThickness' | 'compartments' | 'gridUnitMm' | 'gridUnitMmY'
+  >
+): Result<undefined, DesignerValidationError> {
+  const { cols, rows, thickness } = params.compartments;
+  return validateCompartmentSizes(
+    params.width,
+    params.depth,
+    params.wallThickness,
+    cols,
+    rows,
+    thickness,
+    params.gridUnitMm,
+    params.gridUnitMmY
+  );
+}
+
+export type PlacedBuildProblem = 'compartments' | 'feet' | 'height';
+
+/** A slotted or custom-shaped bin gets no fixed dividers, whatever grid it keeps. */
+function asksForDividers(params: BinParams): boolean {
+  return (
+    !isSlottedBody(params) &&
+    !isPartialMask(params.cellMask) &&
+    new Set(params.compartments.cells).size > 1
+  );
+}
+
+function losesPockets(params: BinParams): boolean {
+  const deepest = maxPocketDepthMm(params);
+  const { fillDepthMm, solidTopMm } = cutoutDepthFrame(params);
+  const roomMm = (cutout: Cutout): number => {
+    // An imprint may go on down into the feet.
+    if (cutout.shape === 'mesh') return solidTopMm;
+    return isThroughCut(cutout, params) ? fillDepthMm : deepest;
+  };
+  return params.cutouts.some(
+    (cutout) => cutout.hidden !== true && cutout.shape !== 'text' && roomMm(cutout) <= 0
+  );
+}
+
+/** Whether the floor slab takes up the wall, or stands above it and makes the part taller. */
+function isFilledByFloor(params: BinParams): boolean {
+  const { base } = params;
+  // The designer offers a spacer down to MIN_BODY_WALL_MM.
+  if (base.spacer && !isSocketlessBase(base.style)) return false;
+  const roomMm = cavityHeightMm(params);
+  // An open floor needs no room above it.
+  return isLiteFloorOpen(params) ? roomMm < -EPSILON : roomMm <= EPSILON;
+}
+
+/**
+ * Why a design cannot be built as a layout places it, or null. The worker throws
+ * on a bin with no feet, and refuses neither of the others: it builds a bin with
+ * no dividers, or a solid one, for small compartments, and for a low height one
+ * taller than its place in the layout or without its pockets.
+ */
+export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null {
+  if (!isSocketlessBase(params.base.style) && tooNarrowForFeet(params)) return 'feet';
+  if (isEffectiveTile(params.base)) return null;
+  const wallMm = baseWallHeight(params.base, params.height * params.heightUnitMm);
+  if (!params.base.solid) {
+    const { innerW, innerD } = cutoutInterior(params);
+    if (innerW <= 0 || innerD <= 0) return 'compartments';
+    const interior = {
+      innerW,
+      innerD,
+      interiorHeight: computeInteriorHeight(
+        wallMm,
+        params.base.stackingLip,
+        GRIDFINITY.LIP_SMALL_TAPER
+      ),
+      collarHeight: collarHeightMm(params),
+    };
+    if (asksForDividers(params) && !compartmentsCanBeBuilt(params, interior)) return 'compartments';
+  }
+  const tooShort =
+    wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ||
+    (params.base.solid ? losesPockets(params) : isFilledByFloor(params));
+  return tooShort ? 'height' : null;
 }

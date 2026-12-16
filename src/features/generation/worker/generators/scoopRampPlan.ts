@@ -17,7 +17,7 @@ import {
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import type { ScoopPlacement } from '@/shared/utils/scoopCalculations';
-import { findCompartmentBounds } from './compartmentBuilder';
+import { findCompartmentBounds } from '@/shared/utils/compartmentCavities';
 import { LIP_SMALL_TAPER } from './generatorConstants';
 import { taperInsetAt } from './overhang';
 import type { ResolvedTaper } from './overhang';

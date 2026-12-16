@@ -21,16 +21,19 @@ import { isOk, ok } from '@/core/result';
 import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
 import {
   assembledHeight,
+  hasSeatedLid,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
+import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
-import { isSocketlessBase } from '../types/base';
+import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
+import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
 
@@ -103,6 +106,19 @@ export interface CustomBinRef {
    * else. The rise above is always the standard-foot figure.
    */
   readonly lowProfileRiseDeltaMm?: number;
+  /**
+   * How many height units {@link assembledRiseMm} grows with, without its lid,
+   * so a layout with another unit can tell the rise there. Absent where that is
+   * the height.
+   */
+  readonly riseHeightUnits?: number;
+  /** A lid on the rim, whose height does not follow the unit evenly. */
+  readonly seatedLid?: SeatedLidFacts;
+  /**
+   * The magnet depth of a nesting base that holds magnets. Its skirt does not
+   * follow the unit evenly, so {@link riseHeightUnits} leaves it out.
+   */
+  readonly nestingMagnetMm?: number;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -205,14 +221,52 @@ export function registryEdgeFields(params: {
   };
 }
 
+function seatedLidFacts(params: AssembledHeightSource): SeatedLidFacts {
+  const { lid } = params;
+  const hinged = isHingeLid(lid);
+  const unhinged = hinged
+    ? { ...params, lid: { ...lid, attachment: 'clickRails' as const } }
+    : params;
+  return {
+    ...(hinged ? { hinged } : {}),
+    ...(lid.stackableTop ? { stackableTop: true } : {}),
+    plateMm: resolveLidPlateThickness(unhinged),
+    extraHeightMm: lid.extraHeightMm,
+    ...(lid.heightUnits !== undefined ? { heightUnits: lid.heightUnits } : {}),
+  };
+}
+
+function nestingMagnetMm(params: AssembledHeightSource): number | undefined {
+  if (params.base.style !== 'lid' || isPartialMask(params.cellMask)) return undefined;
+  const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
+  if (!tray.floorAtBed || tray.attachment !== 'magnetic') return undefined;
+  return tray.retentionMagnet.depth;
+}
+
 /** What a linked bin adds to the drawer's height. */
 export function registryHeightFields(
   params: AssembledHeightSource
-): Pick<CustomBinRef, 'assembledRiseMm' | 'lowProfileRiseDeltaMm' | 'socketless' | 'hasLip'> {
-  const rise = assembledHeight({
-    ...params,
-    base: { ...params.base, lowProfile: undefined },
-  }).totalMm;
+): Pick<
+  CustomBinRef,
+  | 'assembledRiseMm'
+  | 'lowProfileRiseDeltaMm'
+  | 'riseHeightUnits'
+  | 'seatedLid'
+  | 'nestingMagnetMm'
+  | 'socketless'
+  | 'hasLip'
+> {
+  const standard = { ...params, base: { ...params.base, lowProfile: undefined } };
+  const rise = assembledHeight(standard).totalMm;
+  // A bin with a lid has no pull tab, so without its lid it must not gain one.
+  const body = { ...standard, lid: { ...standard.lid, enabled: false }, pullTab: undefined };
+  const open = hasSeatedLid(standard) ? body : standard;
+  const magnetMm = nestingMagnetMm(standard);
+  const measured =
+    magnetMm === undefined ? open : { ...open, base: { ...open.base, style: 'flat' as const } };
+  const taller = { ...measured, heightUnitMm: params.heightUnitMm + 1 };
+  const growthMm = assembledHeight(taller).totalMm - assembledHeight(measured).totalMm;
+  const riseHeightUnits = Math.round(growthMm * 1e6) / 1e6;
   const lowRise = assembledHeight({
     ...params,
     base: { ...params.base, lowProfile: true },
@@ -220,6 +274,9 @@ export function registryHeightFields(
   return {
     assembledRiseMm: rise,
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
+    ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
+    ...(hasSeatedLid(standard) ? { seatedLid: seatedLidFacts(standard) } : {}),
+    ...(magnetMm !== undefined ? { nestingMagnetMm: magnetMm } : {}),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -412,6 +469,9 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     kind,
     assembledRiseMm,
     lowProfileRiseDeltaMm,
+    riseHeightUnits,
+    seatedLid,
+    nestingMagnetMm,
     socketless,
     hasLip,
     knifeRest,
@@ -463,6 +523,12 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     lowProfileRiseDeltaMm < assembledRiseMm
       ? { lowProfileRiseDeltaMm }
       : {}),
+    ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
+    ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
+    ...(() => {
+      const facts = parseSeatedLid(seatedLid);
+      return facts ? { seatedLid: facts } : {};
+    })(),
     ...(typeof socketless === 'boolean' ? { socketless } : {}),
     ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
     ...(splitToFitBed === false ? { splitToFitBed } : {}),
@@ -530,6 +596,22 @@ function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
     return undefined;
   }
   return { halfSockets, latticeX, latticeY, solid };
+}
+
+function parseSeatedLid(raw: unknown): SeatedLidFacts | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { hinged, stackableTop, plateMm, extraHeightMm, heightUnits } = raw as Record<
+    string,
+    unknown
+  >;
+  if (typeof plateMm !== 'number' || typeof extraHeightMm !== 'number') return undefined;
+  return {
+    ...(hinged === true ? { hinged } : {}),
+    ...(stackableTop === true ? { stackableTop } : {}),
+    plateMm,
+    extraHeightMm,
+    ...(typeof heightUnits === 'number' ? { heightUnits } : {}),
+  };
 }
 
 function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {

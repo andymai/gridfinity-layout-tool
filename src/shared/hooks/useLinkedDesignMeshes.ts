@@ -53,7 +53,14 @@ import {
 } from '@/shared/generation/meshPersistence';
 import { bridgeManager, getActiveKernel } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
-import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
+import {
+  layoutUnitsKey,
+  unitsForPlacement,
+  withLayoutUnits,
+} from '@/shared/generation/layoutUnits';
+import type { LayoutUnits } from '@/shared/generation/layoutUnits';
+import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
+import { pairPartner } from '@/shared/utils/binPairs';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { placedSideInDesign } from '@/shared/utils/placementTurn';
 import {
@@ -81,6 +88,8 @@ export interface LinkedDesignMesh {
    * Parametric bins only; a stored or assembled mesh has no body to extend.
    */
   readonly bodyBaseMm?: number;
+  /** The units that it was built in. Parametric bins only. */
+  readonly units?: LayoutUnits;
 }
 
 // Module-level cache shared across preview mounts. null = unsupported kind,
@@ -276,14 +285,11 @@ interface MeshRequest {
    */
   readonly slant?: SlantConfig | null;
   readonly caption?: string;
+  /** The layout's units in the design's frame. */
+  readonly units: LayoutUnits;
 }
 
-function previewParams(
-  params: BinParams,
-  request: MeshRequest,
-  nozzleSizeMm: number,
-  lowProfileBase: boolean
-): BinParams {
+function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: number): BinParams {
   const ownOverhang = request.stripOwnOverhang ? withoutOwnOverhang(params) : params;
   // The export does the same: the placed slant replaces the design's, and the
   // lip goes with it.
@@ -294,8 +300,7 @@ function previewParams(
 
   // Nozzle-merged (transient) so a socket bin's pocket matches the live print
   // setting and shares the same cache key the designer preview persists under.
-  // The drawer decides the foot, whatever profile the design was saved with.
-  const genParams = withLowProfileBase(withSocketNozzle(source, nozzleSizeMm), lowProfileBase);
+  const genParams = withSocketNozzle(withLayoutUnits(source, request.units), nozzleSizeMm);
   return request.caption === undefined
     ? genParams
     : withPlacedTabCaption(genParams, request.caption);
@@ -310,7 +315,6 @@ async function resolveDesignMesh(
   sig: string,
   request: MeshRequest,
   nozzleSizeMm: number,
-  lowProfileBase: boolean,
   waitingFor: string[]
 ): Promise<LinkedDesignMesh | null> {
   const structure = design.structure;
@@ -361,14 +365,19 @@ async function resolveDesignMesh(
 
   const params = design.params;
   if (!params) return null;
-  const genParams = previewParams(params, request, nozzleSizeMm, lowProfileBase);
+  const genParams = previewParams(params, request, nozzleSizeMm);
   // Kernel-namespaced: this reader returns a hit and stops, with no regeneration
   // behind it, so a cross-engine hit would survive until LRU eviction.
   const persistKey = binMeshCacheKey(genParams, getActiveKernel());
-  const bodyBaseMm = binDimensions(genParams).floorZ;
+  const placedFacts = {
+    width: params.width,
+    depth: params.depth,
+    bodyBaseMm: binDimensions(genParams).floorZ,
+    units: request.units,
+  };
   const persisted = await loadPersistedBinMesh(persistKey);
   if (persisted) {
-    return { sig, mesh: persisted, width: params.width, depth: params.depth, bodyBaseMm };
+    return { sig, mesh: persisted, ...placedFacts };
   }
 
   // Cold path: generate the exact preview mesh in the worker (same flow as
@@ -384,7 +393,7 @@ async function resolveDesignMesh(
     const mesh = stripLabelPlates(result.mesh);
     if (result.meshesPending) waitingFor.push(...holderMeshHashes(design));
     else savePersistedBinMesh(persistKey, mesh);
-    return { sig, mesh, width: params.width, depth: params.depth, bodyBaseMm };
+    return { sig, mesh, ...placedFacts };
   } finally {
     bridgeManager.release();
   }
@@ -394,7 +403,6 @@ function enqueueResolve(
   request: MeshRequest,
   key: string,
   nozzleSizeMm: number,
-  lowProfileBase: boolean,
   onSettled: () => void
 ): void {
   const waiters = inFlight.get(key);
@@ -417,7 +425,7 @@ function enqueueResolve(
       const waitingFor: string[] = [];
       const design = isOk(designResult) ? designResult.value : null;
       const entry = design
-        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, lowProfileBase, waitingFor)
+        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor)
         : null;
       setCachedMesh(key, entry, waitingFor);
       missedArrival = waitingFor.some((hash) => arrived.has(hash));
@@ -425,7 +433,7 @@ function enqueueResolve(
       takesCaption =
         request.caption === undefined &&
         params !== undefined &&
-        takesPlacedTabCaption(previewParams(params, request, nozzleSizeMm, lowProfileBase));
+        takesPlacedTabCaption(previewParams(params, request, nozzleSizeMm));
     } catch {
       // Worker init/generation failure — cache the miss so we don't retry
       // every render; a design re-save (new updatedAt) retries naturally.
@@ -471,13 +479,13 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
   // new pocket clearance. Non-socket designs re-resolve too but hit the persisted
   // mesh cache (their key is nozzle-invariant), so it stays cheap.
   const nozzleSizeMm = useSettingsStore((state) => state.settings.printSettings.nozzleSizeMm);
-  const { lowProfileBase, drawer, baseplate } = useLayoutStore(
+  const { drawer, baseplate } = useLayoutStore(
     useShallow((state) => ({
-      lowProfileBase: state.layout.lowProfileBase === true,
       drawer: state.layout.drawer,
       baseplate: state.layout.baseplateParams,
     }))
   );
+  const units = useLayoutUnits();
 
   const { requests, keyByBin, fallbackByBin } = useMemo(() => {
     // captionTick re-runs this memo when a design turns out to take captions.
@@ -507,11 +515,14 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       } else if (parametric && bin.slant) {
         slant = { ...bin.slant, side: placedSideInDesign(bin.slant.side, bin, ref) };
       }
+      // A rest comes out of its block's mesh, so it is built the way the block stands.
+      const block = bin.pairRole === 'rest' ? pairPartner(bin, bins) : undefined;
+      const placedUnits = unitsForPlacement(units, block ?? bin, ref);
       // Quantize the nozzle so float noise (e.g. 0.6000000000000001) can't
       // fragment the cache key into avoidable misses.
       const key = `${ref.id}:${ref.updatedAt}:n${nozzleSizeMm.toFixed(3)}${
-        // Only a parametric bin is rebuilt on the layout's foot.
-        lowProfileBase && parametric ? ':lp' : ''
+        // Only a parametric bin is rebuilt in the layout's units.
+        parametric ? `:${layoutUnitsKey(placedUnits)}` : ''
       }${stripOwnOverhang ? ':no-own-overhang' : ''}${
         slant === null
           ? ':upright'
@@ -523,6 +534,7 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
         id: ref.id,
         updatedAt: ref.updatedAt,
         stripOwnOverhang,
+        units: placedUnits,
         ...(slant !== undefined ? { slant } : {}),
       };
       const caption =
@@ -538,7 +550,7 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
       if (!requests.has(captionKey)) requests.set(captionKey, { ...request, caption });
     }
     return { requests, keyByBin, fallbackByBin };
-  }, [bins, registry, nozzleSizeMm, lowProfileBase, drawer, baseplate, captionTick]);
+  }, [bins, registry, nozzleSizeMm, units, drawer, baseplate, captionTick]);
 
   useEffect(() => {
     let cancelled = false;
@@ -552,14 +564,14 @@ export function useLinkedDesignMeshes(bins: Bin[]): Map<BinId, LinkedDesignMesh>
     for (const key of shown) pinKey(key);
     for (const [key, request] of requests) {
       if (!meshCache.has(key) || staleKeys.has(key))
-        enqueueResolve(request, key, nozzleSizeMm, lowProfileBase, onSettled);
+        enqueueResolve(request, key, nozzleSizeMm, onSettled);
     }
     return () => {
       cancelled = true;
       for (const key of shown) unpinKey(key);
       scheduleTrim();
     };
-  }, [requests, fallbackByBin, nozzleSizeMm, lowProfileBase, staleTick]);
+  }, [requests, fallbackByBin, nozzleSizeMm, staleTick]);
 
   return useMemo(() => {
     // loadTick re-runs this memo when async resolutions land in the cache

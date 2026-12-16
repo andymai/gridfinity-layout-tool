@@ -10,6 +10,21 @@ export function cellIndex(cols: number, col: number, row: number): number {
   return row * cols + col;
 }
 
+/**
+ * Whether a bin with this interior gets the dividers of its grid. The worker
+ * leaves out every one of them when a cell is narrower than two dividers, also
+ * along the axis that has none.
+ */
+export function dividersFit(
+  { cols, rows, thickness }: Pick<CompartmentConfig, 'cols' | 'rows' | 'thickness'>,
+  innerW: number,
+  innerD: number
+): boolean {
+  const fits = (inner: number, count: number): boolean =>
+    (inner - (count - 1) * thickness) / count >= thickness * 2;
+  return fits(innerW, cols) && fits(innerD, rows);
+}
+
 /** Get all unique compartment IDs in the grid */
 export function getCompartmentIds(config: CompartmentConfig): number[] {
   return [...new Set(config.cells)].sort((a, b) => a - b);

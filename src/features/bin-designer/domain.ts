@@ -1,4 +1,6 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
+import type { Bin, DesignId, Layout } from '@/core/types';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
@@ -29,10 +31,14 @@ import { colorSafeFormat } from './utils/multiColorDesign';
 import { linkedParams } from './utils/linkedParams';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
+import { placedBuildProblem } from './utils/validation';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
-import { placedLabelPlates } from './utils/placedLabelPlates';
+import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
+import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
 
@@ -386,11 +392,6 @@ const hasMeshCutout = (cutouts: unknown): boolean =>
       typeof c === 'object' && c !== null && (c as { shape?: unknown }).shape === 'mesh'
   );
 
-/**
- * The design that a print file is made from, or why it cannot be made. Its
- * imprints are checked before the load, which refuses a mesh pocket whose
- * file it does not hold.
- */
 /** The format of a print file of the design, as the export dialog would take it. */
 export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
   settings: Settings,
@@ -399,6 +400,46 @@ export function printFileFormat<Format extends 'stl' | '3mf' | 'step'>(
   return colorSafeFormat(settings as unknown as BinParams, asked);
 }
 
+const explained = (problem: ReturnType<typeof RULES.check>): string | null =>
+  problem === null || problem.path === null
+    ? (problem?.reason ?? null)
+    : `${problem.path}: ${problem.reason}`;
+
+const rulesProblem = (params: Settings): string | null =>
+  explained(RULES.limits(params) ?? RULES.check(params));
+
+/**
+ * The limit that a design passes in the units a bin gives it. Leaves out the
+ * drawer margin, which a bin can reach into by more than the designer lets a
+ * design overhang.
+ */
+function placedLimit(design: BinParams, bin: Bin, layout: Layout): string | null {
+  const units = unitsForPlacement(layout, bin, design);
+  return explained(RULES.limits(withLayoutUnits(design, units) as unknown as Settings));
+}
+
+/** Why a design cannot be built where a bin stands. */
+function placedProblem(design: BinParams, bin: Bin, layout: Layout): string | null {
+  const { params } = placedBinExport(bin, design, layout);
+  const problem = placedBuildProblem(params);
+  const pitch = `${layout.gridUnitMm} × ${effectiveGridUnitMmY(layout)} mm`;
+  switch (problem) {
+    case null:
+      return null;
+    case 'feet':
+      return `base: At the layout's grid unit of ${pitch}, the bin is too narrow for a foot.`;
+    case 'height':
+      return `height: At the layout's height unit of ${layout.heightUnitMm} mm, the bin is too short for its base.`;
+    case 'compartments':
+      return `compartments: At the layout's grid unit of ${pitch}, the compartments are too small.`;
+  }
+}
+
+/**
+ * The design that a print file is made from, or why it cannot be made. Its
+ * imprints are checked before the load, which refuses a mesh pocket whose
+ * file it does not hold.
+ */
 export function designForFiles(
   json: string
 ): Result<{ name: string; params: BinParams }, DesignForFilesRefusal> {
@@ -420,74 +461,96 @@ export function designForFiles(
   if (read === null) {
     return err({ kind: 'file', reason: 'The design file is not one that the bin designer opens.' });
   }
-  const problem = RULES.check(read.params);
-  if (problem !== null) {
-    const where = problem.path === null ? '' : `${problem.path}: `;
-    return err({ kind: 'rules', reason: `${where}${problem.reason}` });
-  }
+  const problem = rulesProblem(read.params);
+  if (problem !== null) return err({ kind: 'rules', reason: problem });
   return ok({ name: read.name, params: read.params as unknown as BinParams });
 }
 
-export interface LinkedDesignRefusal {
+export interface LinkedDesignRead {
+  readonly id: DesignId;
   /** The design's name in quotes, or its id when the file gives no name. */
   readonly label: string;
-  readonly reason: string;
+  readonly binCount: number;
+  readonly read: Result<{ name: string; params: BinParams }, { readonly reason: string }>;
+  /** The bins that cannot be built where they stand, by reason. The export leaves them out. */
+  readonly unbuildable: ReadonlyMap<string, readonly Bin[]>;
 }
 
-/**
- * The design behind each id, from a layout file's `linkedDesigns`, read as
- * `designForFiles` reads a design file.
- */
+/** The layout with only the bins that an export of `reads` makes. */
+export function buildableLayout(layout: Layout, reads: readonly LinkedDesignRead[]): Layout {
+  // The bins themselves: the import takes a file that gives two of them one id.
+  const out = new Set(reads.flatMap(({ unbuildable }) => [...unbuildable.values()].flat()));
+  return out.size === 0 ? layout : { ...layout, bins: layout.bins.filter((bin) => !out.has(bin)) };
+}
+
 /**
  * How many label plates the layout export makes for the bins, before its bed-fit check
  * drops a plate that no sheet holds.
  */
-export function countLabelPlates<Id extends string>(
-  bins: readonly { readonly linkedDesignId?: Id; readonly label: string }[],
-  paramsOf: (id: Id) => BinParams | null,
+export function countLabelPlates(
+  layout: PlacementLayout & Pick<Layout, 'bins'>,
+  paramsOf: (id: DesignId) => BinParams | null,
   nozzleSizeMm: number
 ): number {
-  const labels = new Map<Id, string[]>();
-  for (const { linkedDesignId, label } of bins) {
-    if (linkedDesignId !== undefined)
-      labels.set(linkedDesignId, [...(labels.get(linkedDesignId) ?? []), label]);
-  }
   let count = 0;
-  for (const [id, binLabels] of labels) {
-    const params = paramsOf(id);
-    if (params !== null) count += placedLabelPlates(params, '', binLabels, nozzleSizeMm).length;
+  for (const id of new Set(layout.bins.map((bin) => bin.linkedDesignId))) {
+    const params = id === undefined ? null : paramsOf(id);
+    if (params === null) continue;
+    const bins = layout.bins.filter((bin) => bin.linkedDesignId === id);
+    count += layoutLabelPlates(params, '', bins, layout, nozzleSizeMm).length;
   }
   return count;
 }
 
-export function linkedDesignsForFiles<Id extends string>(
-  linkedDesigns: unknown,
-  ids: readonly Id[]
-): { id: Id; read: Result<{ name: string; params: BinParams }, LinkedDesignRefusal> }[] {
+/**
+ * The design behind each linked bin, from a layout file's `linkedDesigns`, read
+ * as `designForFiles` reads a design file. Each comes in the layout's units: a
+ * design that the rules allow in its own can have compartments too small there.
+ */
+export function linkedDesignsForFiles(linkedDesigns: unknown, layout: Layout): LinkedDesignRead[] {
   const entries: unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
-  return ids.map((id) => {
+  const binsOf = new Map<DesignId, Bin[]>();
+  for (const bin of layout.bins) {
+    if (bin.linkedDesignId === undefined) continue;
+    const linked = binsOf.get(bin.linkedDesignId);
+    if (linked === undefined) binsOf.set(bin.linkedDesignId, [bin]);
+    else linked.push(bin);
+  }
+  return [...binsOf].map(([id, bins]) => {
     const entry = entries.find((e) => (e as { id?: unknown } | null)?.id === id) as
       | { name?: unknown; params?: unknown; kind?: unknown }
       | undefined;
-    if (entry === undefined) {
-      return {
-        id,
-        read: err({ label: `design ${id}`, reason: 'linkedDesigns has no entry for it.' }),
-      };
-    }
-    const { name, params, kind } = entry;
+    const name = entry?.name;
     const label =
       typeof name === 'string' && name.trim() !== '' ? `"${name.trim()}"` : `design ${id}`;
-    if (kind === 'assembly') {
-      return {
-        id,
-        read: err({ label, reason: 'It is an assembly, and the server makes bin files only.' }),
-      };
+    const refused = (reason: string): LinkedDesignRead => ({
+      id,
+      label,
+      binCount: bins.length,
+      read: err({ reason }),
+      unbuildable: new Map(),
+    });
+    if (entry === undefined) return refused('linkedDesigns has no entry for it.');
+    if (entry.kind === 'assembly') {
+      return refused('It is an assembly, and the server makes bin files only.');
     }
     const read = designForFiles(
-      JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params })
+      JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name, params: entry.params })
     );
-    return { id, read: read.ok ? read : err({ label, reason: read.error.reason }) };
+    if (!read.ok) return refused(read.error.reason);
+    const params = withLayoutUnits(read.value.params, layout);
+    const unbuildable = new Map<string, Bin[]>();
+    for (const bin of bins) {
+      // A knife rest has its block's design, and no file of its own.
+      if (bin.pairRole === 'rest') continue;
+      const limit = placedLimit(params, bin, layout);
+      if (limit !== null) return refused(limit);
+      const problem = placedProblem(params, bin, layout);
+      if (problem === null) continue;
+      unbuildable.set(problem, [...(unbuildable.get(problem) ?? []), bin]);
+    }
+    const value = { name: read.value.name, params };
+    return { id, label, binCount: bins.length, read: ok(value), unbuildable };
   });
 }
 

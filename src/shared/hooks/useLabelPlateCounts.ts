@@ -2,29 +2,31 @@
  * Count the swappable label plates each socket-mode linked design needs, for
  * surfacing plate counts in the print list.
  *
- * Loads linked designs from storage (results cached module-wide by design
- * id + updatedAt, so a design re-save invalidates naturally) and derives the
- * plate set through the same `planLabelPlates` math that cuts the sockets
+ * Loads linked designs from storage (results cached module-wide for each save
+ * of a design, so a re-save invalidates naturally) and derives the plate set
+ * through the same `planLabelPlates` math that cuts the sockets
  * and packs the layout export — the counts can never disagree with what the
  * ZIP export ships.
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import type { Bin, DesignId } from '@/core/types';
+import type { Bin, BinId, DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
 import {
-  binDimensions,
-  cutoutInterior,
+  designLabelPlates,
   loadDesign,
+  placedBuildProblem,
   useCustomBins,
   type SavedDesign,
 } from '@/features/bin-designer';
-import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { useSettingsStore } from '@/core/store';
-import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
+import { useLayoutStore } from '@/core/store/layout';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
+import { placedBinExport, placementKey } from '@/shared/utils/placedBinExport';
+import type { PlacementLayout } from '@/shared/utils/placedBinExport';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 
 /**
@@ -59,21 +61,41 @@ export interface DesignPlateSet {
   readonly widthsU: readonly LabelPlateWidthU[];
 }
 
-// Keyed by design id so repeated re-saves replace entries instead of
-// accumulating; `key` (id:updatedAt) detects staleness. A stale in-flight
-// load can briefly overwrite a fresher entry, in which case the key check in
-// the next effect run re-enqueues the fresh load — it converges in one pass.
-// plateSet null = not socket-mode, no fitting plate, or failed to load.
-interface CacheEntry {
-  readonly key: string;
-  readonly info: DesignLabelInfo;
+/** One design as `bin` places it, at the nozzle that cuts its sockets. */
+interface LabelRequest {
+  readonly id: DesignId;
+  readonly updatedAt: string;
+  readonly bin: Bin;
+  readonly layout: PlacementLayout;
+  readonly nozzleSizeMm: number;
 }
-const plateSetCache = new Map<DesignId, CacheEntry>();
-const inFlight = new Set<string>();
+
+// Keyed by design id so repeated re-saves replace entries instead of
+// accumulating. A stale in-flight load can briefly overwrite a fresher entry,
+// in which case the next effect run re-enqueues the fresh load: it converges
+// in one pass. plateSet null = not socket-mode, no fitting plate, or failed to
+// load.
+interface CacheEntry {
+  readonly updatedAt: string;
+  readonly infos: Map<string, DesignLabelInfo>;
+}
+const labelInfoCache = new Map<DesignId, CacheEntry>();
+const inFlight = new Map<string, Set<() => void>>();
+
+function cachedInfo({ id, updatedAt }: LabelRequest, key: string): DesignLabelInfo | undefined {
+  const entry = labelInfoCache.get(id);
+  return entry?.updatedAt === updatedAt ? entry.infos.get(key) : undefined;
+}
+
+function cacheInfo({ id, updatedAt }: LabelRequest, key: string, info: DesignLabelInfo): void {
+  const entry = labelInfoCache.get(id);
+  if (entry?.updatedAt === updatedAt) entry.infos.set(key, info);
+  else labelInfoCache.set(id, { updatedAt, infos: new Map([[key, info]]) });
+}
 
 /** Reset module state. @internal — for tests only. */
 export function clearLabelPlateCountCache(): void {
-  plateSetCache.clear();
+  labelInfoCache.clear();
   inFlight.clear();
 }
 
@@ -95,20 +117,15 @@ function printedLabelTexts(
     : (params.compartments.compartmentTexts ?? []);
 }
 
-function computeLabelInfo(design: SavedDesign, nozzleSizeMm: number): DesignLabelInfo {
-  const params = design.params;
-  if (!params) return INERT_INFO;
-  const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
-  // Expanded interior, matching the worker's socket frame (see
-  // `useCutoutSocketPlan`).
-  const inner = cutoutInterior(params);
-  const planned = planLabelPlates({
-    params,
-    innerWmm: inner.innerW,
-    innerDmm: inner.innerD,
-    wallHeightMm: binDimensions(params).wallHeight,
-    clearanceMm,
-  });
+function computeLabelInfo(
+  design: SavedDesign,
+  { bin, layout, nozzleSizeMm }: LabelRequest
+): DesignLabelInfo {
+  if (!design.params) return INERT_INFO;
+  // Unlabelled, as bins with different labels share this entry.
+  const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
+  if (placedBuildProblem(params) !== null) return INERT_INFO;
+  const planned = designLabelPlates(params, nozzleSizeMm);
   const tabsWithoutText =
     params.label.enabled && !printedLabelTexts(params, planned).some((t) => t.trim() !== '');
   const plateSet =
@@ -120,73 +137,88 @@ function computeLabelInfo(design: SavedDesign, nozzleSizeMm: number): DesignLabe
   };
 }
 
-function enqueueLoad(id: DesignId, key: string, nozzleSizeMm: number, onSettled: () => void): void {
-  if (inFlight.has(key)) return;
-  inFlight.add(key);
-  void loadDesign(id)
+function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void): void {
+  const waiting = inFlight.get(key);
+  if (waiting) {
+    waiting.add(onSettled);
+    return;
+  }
+  const settled = new Set([onSettled]);
+  inFlight.set(key, settled);
+  void loadDesign(request.id)
     .then((result) => {
-      plateSetCache.set(id, {
-        key,
-        info: isOk(result) ? computeLabelInfo(result.value, nozzleSizeMm) : INERT_INFO,
-      });
+      cacheInfo(request, key, isOk(result) ? computeLabelInfo(result.value, request) : INERT_INFO);
     })
     .catch(() => {
-      plateSetCache.set(id, { key, info: INERT_INFO });
+      cacheInfo(request, key, INERT_INFO);
     })
     .finally(() => {
       inFlight.delete(key);
-      onSettled();
+      settled.forEach((notify) => notify());
     });
 }
 
 /**
- * Resolve what every linked design's label tabs mean for the print list —
+ * Resolve what every linked bin's label tabs mean for the print list —
  * swappable plate requirements, and whether the tabs carry any text at all.
- * Designs still loading are absent from the returned map. One that failed to
- * load resolves to the inert entry (no plates, no warning) so a storage error
- * cannot fabricate a blank-tab warning against a design nobody could read.
+ * Keyed by bin, as a bin that stands turned or reaches into the drawer margin
+ * can need other plates than another bin of its design. Bins whose design is
+ * still loading are absent from the returned map. One that failed to load
+ * resolves to the inert entry (no plates, no warning) so a storage error cannot
+ * fabricate a blank-tab warning against a design nobody could read.
  */
-export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<DesignId, DesignLabelInfo> {
+export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabelInfo> {
   const registry = useCustomBins();
+  const units = useLayoutUnits();
+  const drawer = useLayoutStore((s) => s.layout.drawer);
+  const baseplateParams = useLayoutStore((s) => s.layout.baseplateParams);
   const [loadTick, setLoadTick] = useState(0);
   // In the cache key so a nozzle change recomputes plate widths at the new
   // socket clearance (a wider nozzle can drop a compartment from 2U to 1U).
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
 
-  const linkedRefs = useMemo(() => {
+  const { requests, keyByBin } = useMemo(() => {
     const registryById = new Map(registry.map((ref) => [ref.id, ref]));
-    const refs = new Map<DesignId, string>();
+    const requests = new Map<string, LabelRequest>();
+    const keyByBin = new Map<BinId, string>();
+    const layout = { ...units, drawer, baseplateParams };
     for (const bin of bins) {
-      if (bin.linkedDesignId === undefined || refs.has(bin.linkedDesignId)) continue;
-      const ref = registryById.get(bin.linkedDesignId);
+      const ref =
+        bin.linkedDesignId === undefined ? undefined : registryById.get(bin.linkedDesignId);
+      if (!ref) continue;
+      const { id, updatedAt } = ref;
       // Quantize the nozzle so float noise can't fragment the cache key.
-      if (ref)
-        refs.set(bin.linkedDesignId, `${ref.id}:${ref.updatedAt}:n${nozzleSizeMm.toFixed(3)}`);
+      const key = `${id}:${updatedAt}:n${nozzleSizeMm.toFixed(3)}:${placementKey(bin, layout)}`;
+      keyByBin.set(bin.id, key);
+      if (!requests.has(key)) {
+        requests.set(key, { id, updatedAt, bin, layout, nozzleSizeMm });
+      }
     }
-    return refs;
-  }, [bins, registry, nozzleSizeMm]);
+    return { requests, keyByBin };
+  }, [bins, registry, units, drawer, baseplateParams, nozzleSizeMm]);
 
   useEffect(() => {
     let cancelled = false;
     const onSettled = (): void => {
       if (!cancelled) setLoadTick((tick) => tick + 1);
     };
-    for (const [id, key] of linkedRefs) {
-      if (plateSetCache.get(id)?.key !== key) enqueueLoad(id, key, nozzleSizeMm, onSettled);
+    for (const [key, request] of requests) {
+      if (cachedInfo(request, key) === undefined) enqueueLoad(request, key, onSettled);
     }
     return () => {
       cancelled = true;
     };
-  }, [linkedRefs, nozzleSizeMm]);
+  }, [requests]);
 
   return useMemo(() => {
     // loadTick re-runs this memo when async loads land in the cache.
     void loadTick;
-    const infos = new Map<DesignId, DesignLabelInfo>();
-    for (const [id, key] of linkedRefs) {
-      const entry = plateSetCache.get(id);
-      if (entry && entry.key === key) infos.set(id, entry.info);
+    const infos = new Map<BinId, DesignLabelInfo>();
+    for (const [id, key] of keyByBin) {
+      const request = requests.get(key);
+      const info = request && cachedInfo(request, key);
+      if (info) infos.set(id, info);
     }
     return infos;
-  }, [linkedRefs, loadTick]);
+  }, [requests, keyByBin, loadTick]);
 }

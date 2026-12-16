@@ -11,8 +11,9 @@
  * consuming component file stays react-refresh friendly.
  */
 
+import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
+import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
 import {
   isSlideLid,
   LID_FIT_CLEARANCE,

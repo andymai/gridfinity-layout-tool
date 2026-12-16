@@ -28,6 +28,7 @@ interface ExplodedLayerGroupProps {
   /** Resolved real geometries for linked bins, keyed by bin id. */
   designGeometries: Map<BinId, DesignGeometryEntry>;
   gridUnitMm: number;
+  gridUnitMmY: number;
   explodedZOffset: number;
   isActive: boolean;
   drawerWidth: number;
@@ -50,6 +51,7 @@ export function ExplodedLayerGroup({
   selectedBins,
   designGeometries,
   gridUnitMm,
+  gridUnitMmY,
   explodedZOffset,
   isActive,
   drawerWidth,
@@ -110,6 +112,7 @@ export function ExplodedLayerGroup({
           binData={binData}
           entry={entry}
           gridUnitMm={gridUnitMm}
+          gridUnitMmY={gridUnitMmY}
         />
       ))}
 
@@ -120,6 +123,7 @@ export function ExplodedLayerGroup({
           binData={binData}
           designGeometries={designGeometries}
           gridUnitMm={gridUnitMm}
+          gridUnitMmY={gridUnitMmY}
         />
       ))}
 
