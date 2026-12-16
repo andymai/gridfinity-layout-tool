@@ -354,8 +354,9 @@ export function validateCompartmentSizes(
 }
 
 /**
- * The interior that a compartment grid divides. `cutoutInterior` is the size at
- * the rim, and a column that stands on a tapered wall never reaches the floor.
+ * The interior that limits how many compartments a grid may have. The width that
+ * a tapered wall takes back at the floor makes no room for another one. A pocket
+ * that the grid puts on the slope is shallower than the rest, and is allowed.
  */
 function compartmentInterior(params: BinParams): { innerW: number; innerD: number } {
   const { innerW, innerD } = cutoutInterior(params);
