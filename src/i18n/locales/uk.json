@@ -2871,6 +2871,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Спільний доступ оновлено. Усі з посиланням тепер можуть редагувати.",
   "cloudShare.announce.shareUpdatedView": "Спільний доступ оновлено. Усі з посиланням можуть переглядати.",
   "cloudShare.announce.sharedSuccess": "Макет успішно поширено. Посилання скопійовано в буфер обміну.",
+  "cloudShare.error.unsavedPreview": "Збережіть цю розкладку до моїх розкладок, а потім поширте її.",
   "cloudShare.error.noExistingShare": "Немає наявного спільного доступу для оновлення.",
   "cloudShare.error.offlineDelete": "Ви офлайн. Підключіться до інтернету, щоб видалити.",
   "cloudShare.error.offlineShare": "Ви офлайн. Підключіться до інтернету, щоб поширити.",

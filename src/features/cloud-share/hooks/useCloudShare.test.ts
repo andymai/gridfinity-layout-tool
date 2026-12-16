@@ -714,6 +714,98 @@ describe('useCloudShare', () => {
     });
   });
 
+  describe('when the saved share remounts the app', () => {
+    const saved = { id: 's1', deleteToken: 'tok', permission: 'view' as const, sharedAt: 1 };
+    const answer = ok({
+      id: 's1',
+      url: 'https://example.com/l/s1',
+      deleteToken: 'tok',
+      permission: 'edit' as const,
+    });
+
+    // An edit share of the open layout puts the app under the collaboration provider.
+    function mountUntilSaved(spy: typeof setCloudShareSpy): ReturnType<typeof useCloudShare> {
+      const { result, unmount } = renderHook(() => useCloudShare());
+      spy.mockImplementation(async () => {
+        await Promise.resolve();
+        unmount();
+      });
+      return result.current;
+    }
+
+    it('still copies the link of a new edit share', async () => {
+      vi.mocked(shareApi.createShare).mockResolvedValue(answer);
+      const hook = mountUntilSaved(setCloudShareSpy);
+      expect(await act(() => hook.share('edit'))).toBe(true);
+      expect(storage.copyToClipboard).toHaveBeenCalledWith('https://example.com/l/s1');
+    });
+
+    it('still reports a changed permission', async () => {
+      useLibraryStore.setState({ library: createTestLibrary(saved) });
+      vi.mocked(shareApi.updatePermission).mockResolvedValue(answer);
+      const hook = mountUntilSaved(setCloudShareSpy);
+      expect(await act(() => hook.updatePermission('edit'))).toBe(true);
+    });
+
+    it('still reports a deleted share', async () => {
+      useLibraryStore.setState({ library: createTestLibrary(saved) });
+      vi.mocked(shareApi.deleteShare).mockResolvedValue(ok({ success: true, message: '' }));
+      const hook = mountUntilSaved(clearCloudShareSpy);
+      expect(await act(() => hook.remove())).toBe(true);
+    });
+  });
+
+  it('takes back the share of a layout that was deleted during the upload', async () => {
+    const server = Promise.withResolvers<Awaited<ReturnType<typeof shareApi.createShare>>>();
+    vi.mocked(shareApi.createShare).mockReturnValue(server.promise);
+    vi.mocked(shareApi.deleteShare).mockResolvedValue(ok({ success: true, message: '' }));
+    const { result } = renderHook(() => useCloudShare());
+
+    await act(async () => {
+      const done = result.current.share('view');
+      await vi.waitFor(() => expect(shareApi.createShare).toHaveBeenCalled());
+      useLibraryStore.setState((state) => ({ library: { ...state.library, entries: [] } }));
+      server.resolve(
+        ok({ id: 's1', url: 'https://example.com', deleteToken: 'tok', permission: 'view' })
+      );
+      await done;
+    });
+
+    expect(shareApi.deleteShare).toHaveBeenCalledWith('s1', 'tok');
+  });
+
+  describe('while a preview from a link is open', () => {
+    beforeEach(() => {
+      useLibraryStore.setState({
+        library: createTestLibrary({
+          id: 's1',
+          deleteToken: 'tok',
+          permission: 'view',
+          sharedAt: 1,
+        }),
+      });
+      useLayoutStore.setState({
+        layout: { ...createDefaultLayout(), name: 'Preview' },
+        activeLayoutId: SHARED_PREVIEW_ID,
+      });
+    });
+
+    it('does not offer the share of the saved layout under it', async () => {
+      const { result } = renderHook(() => useCloudShare());
+      expect(result.current.existingShare).toBeNull();
+      expect(await act(() => result.current.copyUrl())).toBe(false);
+      expect(await act(() => result.current.remove())).toBe(false);
+      expect(shareApi.deleteShare).not.toHaveBeenCalled();
+    });
+
+    it('asks to save the preview first, and uploads nothing', async () => {
+      const { result } = renderHook(() => useCloudShare());
+      expect(await act(() => result.current.share('view'))).toBe(false);
+      expect(shareApi.createShare).not.toHaveBeenCalled();
+      expect(result.current.error?.message).toBe('Save this layout to My Layouts, then share it.');
+    });
+  });
+
   describe('reopening the panel while the server answers', () => {
     const saved = { id: 's1', deleteToken: 'tok', permission: 'view' as const, sharedAt: 1 };
     const held = () => useLibraryStore.getState().library.entries[0].cloudShare;
