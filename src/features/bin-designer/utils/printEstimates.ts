@@ -59,12 +59,19 @@ import {
   computeInteriorHeight,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
+import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
-import { socketBaseVolume, socketFeet, socketHoleVolume } from './printBaseVolume';
+import {
+  footTopArea,
+  socketBaseVolume,
+  socketFeet,
+  socketHoleVolume,
+  type SocketFeet,
+} from './printBaseVolume';
 import {
   bodyShellVolume,
   nestingPlugFillVolume,
@@ -225,6 +232,18 @@ function taperRelief(
   });
 }
 
+/** What the underside of a low-profile body is lifted by, everywhere but over its feet (mm³). */
+function ridgeReliefVolume(
+  params: BinParams,
+  feet: SocketFeet,
+  footprint: ShellFootprint,
+  narrowed: (z0: number, z1: number) => number
+): number {
+  if (params.base.lowProfile !== true) return 0;
+  const around = footprint.section(0, GRIDFINITY.BOX_CORNER_RADIUS) - footTopArea(params, feet);
+  return Math.max(0, around * RIDGE_RELIEF_MM - narrowed(0, RIDGE_RELIEF_MM));
+}
+
 /**
  * A tray bin's lid skirt, with its retention magnets counted where the
  * generator places them, so an edge-magnet setting that a short wall cannot
@@ -299,12 +318,19 @@ function computeBinVolume(params: BinParams): number {
     base = socketBaseVolume(params, feet, floorThickness) - socketHoleVolume(params);
   }
 
+  const relief = (bodyHeight: number): number => {
+    const narrowed = (z0: number, z1: number): number =>
+      taperRelief(overhang, outerW, outerD, z0, z1, bodyHeight);
+    return (
+      narrowed(0, bodyHeight) + (feet ? ridgeReliefVolume(params, feet, footprint, narrowed) : 0)
+    );
+  };
+
   // A base-only bin is a slab on its feet. Its `height` is inert, and the
   // constraint engine rules out each feature below.
   if (params.base.tile === true && !socketless) {
     const slab = resolveTileFloorThickness(params.wallThickness);
-    const relief = taperRelief(overhang, outerW, outerD, 0, slab, slab);
-    return base + slabVolume(footprint, slab, params.base.stackingLip) - relief;
+    return base + slabVolume(footprint, slab, params.base.stackingLip) - relief(slab);
   }
 
   const innerW = outerW - 2 * wallThickness;
@@ -314,7 +340,7 @@ function computeBinVolume(params: BinParams): number {
   let volume =
     base +
     bodyShellVolume(footprint, wallTop, wallThickness, floorThickness, params.base.stackingLip) -
-    taperRelief(overhang, outerW, outerD, 0, wallTop, wallTop) +
+    relief(wallTop) +
     taperRelief(overhang, innerW, innerD, floorThickness, wallTop, wallTop);
 
   // A solid bin fills the cavity the shell model leaves empty. Without this

@@ -4,7 +4,7 @@
  */
 
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import type { TaperProfile } from '@/shared/generation/generatorConstants';
+import { safeSectionRect, type TaperProfile } from '@/shared/generation/generatorConstants';
 import { maskToPolygon, type CellMask, type MaskLoop } from '@/shared/utils/cellMask';
 
 /** The body builder's corner-radius cap, as a fraction of the shorter side. */
@@ -23,14 +23,6 @@ export interface ShellFootprint {
   readonly section: (inset: number, radius: number) => number;
   /** The same without the holes: the outline a tray's lid wraps. */
   readonly outerSection: (inset: number, radius: number) => number;
-  /** Outer loop length at the clearance outline. */
-  readonly outerPerimeter: number;
-  /** Every loop's length at the clearance outline: the lip rings the holes too. */
-  readonly lipPerimeter: number;
-  /** Net corner turns over four, which is one fewer per hole. */
-  readonly turning: number;
-  /** The box radius as the outline actually rounds it, after any cap or clamp. */
-  readonly cornerRadius: number;
   /** Straight runs a click rail may take, each before its corner allowance. */
   readonly railEdges: ReadonlyArray<{ readonly side: RailSide; readonly length: number }>;
   /** A custom shape, which the lid builder gives no relief, magnets or overhang. */
@@ -64,6 +56,35 @@ export function sweptVolume(
   return volume;
 }
 
+/**
+ * Volume (mm³) of a foot as the worker lofts it: ruled between the profile's
+ * sections, each clamped first to a size that can be built.
+ */
+export function footLoftVolume(
+  w: number,
+  d: number,
+  radius: number,
+  profile: TaperProfile
+): number {
+  const sections = profile.map(([, inset]) =>
+    safeSectionRect(w - 2 * inset, d - 2 * inset, radius - inset)
+  );
+  let volume = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const a = sections[i - 1];
+    const b = sections[i];
+    const ends =
+      roundedRectArea(a.width, a.depth, a.radius) + roundedRectArea(b.width, b.depth, b.radius);
+    const middle = roundedRectArea(
+      (a.width + b.width) / 2,
+      (a.depth + b.depth) / 2,
+      (a.radius + b.radius) / 2
+    );
+    volume += ((profile[i][0] - profile[i - 1][0]) / 6) * (ends + 4 * middle);
+  }
+  return volume;
+}
+
 export function rectFootprint(outerW: number, outerD: number): ShellFootprint {
   const section = (inset: number, radius: number): number => {
     const w = outerW - 2 * inset;
@@ -71,15 +92,9 @@ export function rectFootprint(outerW: number, outerD: number): ShellFootprint {
     const r = Math.max(0, Math.min(radius, SECTION_RADIUS_FRACTION * Math.min(w, d)));
     return Math.max(0, roundedRectArea(w, d, r));
   };
-  const perimeter = 2 * (outerW + outerD);
-  const box = GRIDFINITY.BOX_CORNER_RADIUS;
   return {
     section,
     outerSection: section,
-    outerPerimeter: perimeter,
-    lipPerimeter: perimeter,
-    turning: 1,
-    cornerRadius: Math.max(0, Math.min(box, SECTION_RADIUS_FRACTION * Math.min(outerW, outerD))),
     railEdges: [
       { side: 'front', length: outerW },
       { side: 'back', length: outerW },
@@ -180,14 +195,9 @@ export function maskFootprint(mask: CellMask, unitX: number, unitY: number): She
     if (side) railEdges.push({ side, length: outer.lengths[i] });
   }
 
-  const outerPerimeter = outer.perimeter - 8 * clearance;
   return {
     section,
     outerSection,
-    outerPerimeter,
-    lipPerimeter: holes.reduce((s, h) => s + h.perimeter + 8 * clearance, outerPerimeter),
-    turning: 1 - holes.length,
-    cornerRadius: offsetLoopRadius(outer, clearance, box),
     railEdges,
     polygon: true,
   };

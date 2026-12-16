@@ -35,11 +35,11 @@ import { clamp } from '@/shared/utils/math';
 import { polygonArea } from '@/shared/utils/polygon';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { buildOverrideLookup } from './compartments';
-import { roundedRectArea, sweptVolume } from './printFootprint';
+import { footLoftVolume, roundedRectArea, sweptVolume } from './printFootprint';
 
 const MIN_CUP_MM = 0.2;
 
-interface SocketFeet {
+export interface SocketFeet {
   readonly own: readonly CellInfo[];
   readonly overhanging: readonly CellInfo[];
 }
@@ -175,11 +175,20 @@ export function socketFeet(params: BinParams, overhang: ResolvedOverhang): Socke
   };
 }
 
-function footVolume(w: number, d: number, socketHeight: number): number {
-  const radius = footCornerRadius(w, d);
-  const section = (inset: number): number =>
-    Math.max(0, roundedRectArea(w - 2 * inset, d - 2 * inset, Math.max(0, radius - inset)));
-  return sweptVolume(section, footProfileFor(socketHeight));
+/** The area (mm²) of a body's underside that its feet stand on. */
+export function footTopArea(params: BinParams, feet: SocketFeet): number {
+  return [...feet.own, ...feet.overhanging].reduce((sum, cell) => {
+    const { w, d } = footSize(params, cell);
+    return sum + roundedRectArea(w, d, footCornerRadius(w, d));
+  }, 0);
+}
+
+function footSize(params: BinParams, cell: CellInfo): { w: number; d: number } {
+  const pitch = pitchOf(params);
+  return {
+    w: cell.widthUnits * pitch.x - GRIDFINITY.TOLERANCE,
+    d: cell.depthUnits * pitch.y - GRIDFINITY.TOLERANCE,
+  };
 }
 
 interface FootHoles {
@@ -332,15 +341,15 @@ export function socketBaseVolume(
   floorThickness: number
 ): number {
   const { base } = params;
-  const pitch = pitchOf(params);
   const socketHeight = socketHeightMm(base.lowProfile);
+  const profile = footProfileFor(socketHeight);
   const cup =
     base.lightweight || base.spacer ? cupVolume(params, socketHeight, floorThickness) : null;
   const sum = (cells: readonly CellInfo[], cut: CupVolume | null): number =>
     cells.reduce((total, cell) => {
-      const w = cell.widthUnits * pitch.x - GRIDFINITY.TOLERANCE;
-      const d = cell.depthUnits * pitch.y - GRIDFINITY.TOLERANCE;
-      return total + footVolume(w, d, socketHeight) - (cut?.(cell, w, d) ?? 0);
+      const { w, d } = footSize(params, cell);
+      const foot = footLoftVolume(w, d, footCornerRadius(w, d), profile);
+      return total + foot - (cut?.(cell, w, d) ?? 0);
     }, 0);
   return sum(feet.own, cup) + sum(feet.overhanging, null);
 }

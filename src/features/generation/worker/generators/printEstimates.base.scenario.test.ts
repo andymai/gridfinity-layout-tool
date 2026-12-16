@@ -19,9 +19,9 @@ beforeAll(async () => {
     .buildAssembledFeetSolids;
 }, 30000);
 
-const MAX_RESIDUAL = 0.015;
-/** For errors in one part of a foot, which are small against the whole bin. */
-const MAX_FOOT_RESIDUAL = 0.005;
+const MAX_RESIDUAL = 0.005;
+/** For a part that the estimate prices by a fitted or simplified term. */
+const MAX_SIMPLIFIED_RESIDUAL = 0.015;
 
 const P = DEFAULT_BIN_PARAMS;
 const SPREAD = { left: 21, right: 10, front: 5, back: 0, feet: false };
@@ -99,6 +99,10 @@ describe('print estimate against the exported solid', () => {
     ['a fractional size', on({}, { width: 1.5, depth: 0.5 })],
     ['another pitch on each axis', on({}, { gridUnitMm: 30, gridUnitMmY: 55 })],
     ['a low-profile base', on({ lowProfile: true })],
+    [
+      'feet smaller than their taper',
+      on({}, { width: 4, depth: 4, gridUnitMm: 8, gridUnitMmY: 8 }),
+    ],
     ['a custom shape', on({}, { cellMask: L_SHAPE })],
     ['a custom shape with a collar', on({}, { cellMask: L_SHAPE, extraWallHeightMm: 10 })],
     ['a lightweight base', on({ lightweight: true })],
@@ -129,6 +133,10 @@ describe('print estimate against the exported solid', () => {
     ['pads in half feet with a relief', on({ ...magnets, ...underside, halfSockets: true })],
     ['pads under a solid bin', on({ ...magnets, lightweight: true, solid: true })],
     ['a spacer of one unit', on({ spacer: true }, { height: 1 })],
+    [
+      'a spacer whose lip support starts in its floor',
+      on({ spacer: true }, { width: 1, depth: 1, height: 1, heightUnitMm: 8 }),
+    ],
     ['a spacer lower than its floor', on({ spacer: true }, { height: 1, heightUnitMm: 6 })],
     [
       'a spacer lower than its floor without a lip',
@@ -142,11 +150,15 @@ describe('print estimate against the exported solid', () => {
     ['detachable feet in one row', on({ feet: 'detachable' }, { width: 1, depth: 4 })],
     ['low-profile detachable feet', on({ feet: 'detachable', lowProfile: true })],
     ['a floor pattern', on({}, { floorPattern: honeycomb })],
-    ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
     ['an overhang', on({}, { overhang: SPREAD })],
     ['an overhang on feet', on({}, { overhang: WITH_FEET })],
     ['an overhang on half feet', on({ halfSockets: true }, { overhang: WITH_FEET })],
     ['an overhang over a low-profile base', on({ lowProfile: true }, { overhang: WITH_FEET })],
+    ['an overhang beside low-profile feet', on({ lowProfile: true }, { overhang: SPREAD })],
+    [
+      'an overhang beside a low-profile base alone',
+      on({ lowProfile: true, tile: true }, { overhang: SPREAD }),
+    ],
     [
       'a tapered overhang',
       on(
@@ -163,15 +175,35 @@ describe('print estimate against the exported solid', () => {
     ],
     ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],
     ['leaning walls under a collar', on({}, { height: 8, extraWallHeightMm: 10, ...leaning(15) })],
-    [
-      'a solid bin with leaning walls under a collar',
-      on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),
-    ],
     ['leaning walls around dividers', on({}, { height: 10, ...leaning(21), ...grid(3, 3) })],
     ['an overhang over a base alone', on({ tile: true }, { overhang: WITH_FEET })],
     [
       'an overhang over a flat floor pattern',
       on({ style: 'flat' }, { overhang: SPREAD, floorPattern: honeycomb }),
+    ],
+    [
+      'an overhang around scoops',
+      on({}, { overhang: SPREAD, scoop: { ...P.scoop, enabled: true } }),
+    ],
+    [
+      'an overhang around a label tab',
+      on({}, { overhang: SPREAD, label: { ...P.label, enabled: true } }),
+    ],
+    [
+      'a moved divider across lightweight feet',
+      on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
+    ],
+    ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
+    ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
+  ])('prices %s', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
+  });
+
+  it.each<[string, BinParams]>([
+    ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
+    [
+      'a solid bin with leaning walls under a collar',
+      on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),
     ],
     [
       'an overhang around raised compartments',
@@ -189,26 +221,7 @@ describe('print estimate against the exported solid', () => {
         }
       ),
     ],
-    [
-      'an overhang around scoops',
-      on({}, { overhang: SPREAD, scoop: { ...P.scoop, enabled: true } }),
-    ],
-    [
-      'an overhang around a label tab',
-      on({}, { overhang: SPREAD, label: { ...P.label, enabled: true } }),
-    ],
-  ])('prices %s', async (_name, params) => {
-    expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
-  });
-
-  it.each<[string, BinParams]>([
-    [
-      'a moved divider across lightweight feet',
-      on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
-    ],
-    ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
-    ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
-  ])('prices %s closely', async (_name, params) => {
-    expect(await residual(params)).toBeLessThan(MAX_FOOT_RESIDUAL);
+  ])('prices %s nearly', async (_name, params) => {
+    expect(await residual(params)).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
 });

@@ -186,11 +186,12 @@ Two traps around it:
   click-rail check) is asking that second question.
 
 **Print estimates are checked against real solids, not constants.** The designer
-prices feet, shells and lightweight cups from the builders' own profiles
-(`printBaseVolume.ts`, `printShellVolume.ts`). A change to a foot, a floor, a cup or
-the overhang can move them: run `printEstimates.base.scenario`, which exports each
-base and compares volumes. Only the detachable feet and the plain bins of the layout
-export (`BASE_VOL_PER_CELL_AREA`) are still fitted, so re-measure those by hand.
+prices feet, shells, lips and lightweight cups from the builders' own profiles
+(`printBaseVolume.ts`, `printShellVolume.ts`). A change to one can move them: run
+`printEstimates.base.scenario`, which exports each base and compares volumes. Still
+fitted, so re-measure by hand: the detachable feet, a tray's rails and magnets,
+`SOLID_FILL_EFFICIENCY` (`printEstimates.solidFill.scenario`), `PATTERN_VOID_FRACTION`
+and the layout export's plain bins (`BASE_VOL_PER_CELL_AREA`).
 
 ### A knife slot's open end is a wall breach with a plan
 

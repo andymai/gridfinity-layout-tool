@@ -16,26 +16,14 @@ import {
 import {
   LIP_BIG_TAPER,
   LIP_HEIGHT,
+  LIP_SUPPORT_DROP,
   LIP_TAPER_WIDTH,
   LIP_VERTICAL_PART,
+  lipSupportDepthMm,
+  supportFootInset,
   type TaperProfile,
 } from '@/shared/generation/generatorConstants';
 import { sweptVolume, type ShellFootprint } from './printFootprint';
-
-const SHELL_REFERENCE_WALL_MM = 1.2;
-
-/**
- * How much more of the cavity's top a lip occupies than the open wall does: its
- * inward overhang is there already, whatever the wall's thickness.
- */
-const LIP_BAND_MM = 2.15;
-
-/**
- * Fit these on an exported solid: a preview mesh holds the socket and the box as
- * overlapping shells, so its volume counts the overlap twice.
- */
-const LIP_SECTION_MM2 = 9.462;
-const LIP_CORNER_DEFICIT_MM3 = 131;
 
 /** Simpson panels per straight run of the lid's mating profile. */
 const SHELL_PANELS = 4;
@@ -46,23 +34,34 @@ const TRAY_RAIL_SECTION_MM2 = 7.345;
 /** One retention magnet's boss less its pocket, at the default magnet size. */
 const TRAY_MAGNET_MM3 = { raised: 174.7, nesting: 92.4 } as const;
 
-/** A stacking lip's inner face, as [depth below its peak, inset from the outline]. */
-const LIP_PROFILE: TaperProfile = [
-  [0, 0],
-  [LIP_BIG_TAPER, LIP_BIG_TAPER],
-  [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
-  [LIP_HEIGHT, LIP_TAPER_WIDTH],
-];
+/**
+ * A bin's opening as [depth below the lip's peak, inset from the outline]: the
+ * lip's inner face, then its angled support where the wall is tall enough to
+ * carry one, then the wall.
+ */
+function lippedOpening(height: number, wall: number): TaperProfile {
+  const supported = height >= LIP_TAPER_WIDTH;
+  const throat = supported ? Math.max(wall, LIP_TAPER_WIDTH) : wall;
+  const foot = supported ? Math.max(wall, supportFootInset(lipSupportDepthMm(wall, height))) : wall;
+  const throatEnd = LIP_HEIGHT + (supported ? LIP_SUPPORT_DROP : 0);
+  const footEnd = throatEnd + throat - foot;
+  return [
+    [0, 0],
+    [LIP_BIG_TAPER, LIP_BIG_TAPER],
+    [LIP_BIG_TAPER + LIP_VERTICAL_PART, LIP_BIG_TAPER],
+    [LIP_HEIGHT, LIP_TAPER_WIDTH],
+    [LIP_HEIGHT, throat],
+    [throatEnd, throat],
+    [footEnd, foot],
+    [footEnd, wall],
+    [LIP_HEIGHT + height, wall],
+  ];
+}
 
 /**
  * The body (mm³): a flat bin's whole shell, and what stands on the feet or the
- * skirt of any other bin.
- *
- * The walls and the floor are exact, the outline less the cavity above the
- * floor. A wall shorter than the floor leaves the floor standing above it. The
- * lip is the measured one, plus or minus the cavity band its inward overhang
- * fills as the wall moves off the reference. A wall too short for the lip's
- * angled support carries the lip's own section alone.
+ * skirt of any other bin. It is the outline less the opening above the floor, so
+ * a wall shorter than the floor leaves the floor standing above it.
  */
 export function bodyShellVolume(
   footprint: ShellFootprint,
@@ -72,28 +71,12 @@ export function bodyShellVolume(
   stackingLip: boolean
 ): number {
   const box = GRIDFINITY.BOX_CORNER_RADIUS;
-  const outline = footprint.section(0, box);
-  const cavity = footprint.section(wall, Math.max(box - wall, 0));
-  if (stackingLip && height < LIP_TAPER_WIDTH) {
-    const opening = sweptVolume(
-      (inset) => footprint.section(inset, Math.max(box - inset, 0)),
-      LIP_PROFILE,
-      LIP_HEIGHT - Math.max(0, floor - height)
-    );
-    return outline * (height + LIP_HEIGHT) - opening - cavity * Math.max(0, height - floor);
-  }
-  const body = outline * height - cavity * (height - floor);
-  if (!stackingLip) return body;
-  const reference = footprint.section(
-    SHELL_REFERENCE_WALL_MM,
-    Math.max(box - SHELL_REFERENCE_WALL_MM, 0)
+  const section = (inset: number): number => footprint.section(inset, Math.max(box - inset, 0));
+  if (!stackingLip) return section(0) * height - section(wall) * (height - floor);
+  return (
+    section(0) * (height + LIP_HEIGHT) -
+    sweptVolume(section, lippedOpening(height, wall), LIP_HEIGHT + height - floor)
   );
-  // A capped corner sweeps the lip round a tighter arc, which gives back the
-  // section's (8 - 2π) share of the deficit for every mm the radius loses.
-  const deficit =
-    LIP_CORNER_DEFICIT_MM3 - LIP_SECTION_MM2 * (8 - 2 * Math.PI) * (box - footprint.cornerRadius);
-  const lip = Math.max(0, LIP_SECTION_MM2 * footprint.lipPerimeter - deficit * footprint.turning);
-  return body + lip + LIP_BAND_MM * (cavity - reference);
 }
 
 /** A base-only bin's body (mm³), which is all floor. */

@@ -43,6 +43,7 @@ import {
   pocketCornerRadius,
   safeSectionRect,
 } from './generatorTypes';
+import { supportFootInset } from './generatorConstants';
 import { forEachCell, type CellInfo } from './cellDecomposition';
 import { isAbortError } from './utils/abort';
 import { LIP_NOTCH_REACH_MM } from '@/shared/utils/lipNotchPlan';
@@ -56,15 +57,6 @@ import { buildMaskDrawing, buildMaskDrawingInset, buildMaskHoleDrawings } from '
 
 export function translateDrawing(d: Drawing, offX: number, offY: number): Drawing {
   return offX !== 0 || offY !== 0 ? d.translate(offX, offY) : d;
-}
-
-/**
- * Inset from the outer face of the angled support's 45° face at `depth` below
- * the lip's base plane. The face passes through the throat's bottom corner,
- * `LIP_TAPER_WIDTH` in and `LIP_SUPPORT_DROP` down.
- */
-function supportFootInset(depth: number): number {
-  return LIP_SUPPORT_DROP + LIP_TAPER_WIDTH - depth;
 }
 
 /**
