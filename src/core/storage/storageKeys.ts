@@ -15,6 +15,10 @@ export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
 
 /** Names a session that the person ended here and the server has not confirmed. */
 export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
+
+/** Tells the other tabs that a wipe of this browser runs, or has ended. */
+export const DATA_CLEAR_KEY = 'gridfinity-data-cleared';
+
 export const LIBRARY_CHANNEL_NAME = 'gridfinity-library-sync';
 
 export const SETTINGS_STORAGE_KEY = 'gridfinity-settings-v1';
@@ -39,6 +43,9 @@ export const ASK_AI_SESSION_KEY_PREFIXES: readonly string[] = [
   'gridfinity:ask-ai',
   'gridfinity-docs:ask-ai',
 ];
+
+/** Label data of an older version, which the next start would move to IndexedDB. */
+export const LEGACY_LABEL_SIZES_KEY = 'gridfinity-ml-label-sizes-v1';
 
 // Migration flags
 export const MIGRATION_FLAG_KEY = 'gridfinity-indexeddb-migrated';

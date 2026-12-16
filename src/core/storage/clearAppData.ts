@@ -22,15 +22,16 @@ import {
   SETTINGS_STORAGE_KEY,
   BASEPLATE_EXPORT_DB_NAME,
   ASK_AI_HISTORY_DB_NAME,
-  ASK_AI_SESSION_KEY_PREFIXES,
   LAYOUT_KEY_PREFIX,
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
   PENDING_SIGN_OUT_KEY,
+  DATA_CLEAR_KEY,
+  LEGACY_LABEL_SIZES_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
-import { announceDataCleared, markAppDataCleared } from './dataCleared';
-import { clearEventLogBestEffort } from '@/core/cqrs/store/eventDb';
+import { beginDataClear, clearChatSession, endDataClear } from './dataCleared';
+import { clearEventLog } from './backends/eventDb';
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -57,15 +58,40 @@ function removeLocalStorageKeys(matches: (key: string) => boolean): void {
 }
 
 /** Keys that should be preserved during a full data clear. */
-const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY, PENDING_SIGN_OUT_KEY]);
+const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY, PENDING_SIGN_OUT_KEY, DATA_CLEAR_KEY]);
+
+/**
+ * Runs `clear` while every other tab stands still, so none of them can put back
+ * what it removes, and empties the log of edits. The other tabs then start
+ * again. The caller must do that for this one: `restartApp()`.
+ *
+ * A clear that fails leaves this tab in use, unless `everything` was to go.
+ */
+export async function runDataClear(
+  clear: () => Promise<void>,
+  { everything = false }: { readonly everything?: boolean } = {}
+): Promise<void> {
+  beginDataClear(everything);
+  let leave = everything;
+  try {
+    await clear();
+    leave = true;
+  } finally {
+    await clearEventLog();
+    endDataClear(leave);
+  }
+}
 
 /**
  * Clear all app data except settings.
  * Awaits IndexedDB clearing before returning so callers can safely reload.
  */
-export async function clearAllAppData(): Promise<void> {
+export function clearAllAppData(): Promise<void> {
+  return runDataClear(clearEverything, { everything: true });
+}
+
+async function clearEverything(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
-  markAppDataCleared();
 
   // Before the consent and analytics ID go: after that, nothing on this
   // device knows the PostHog person still holds the email.
@@ -76,39 +102,12 @@ export async function clearAllAppData(): Promise<void> {
 
   removeLocalStorageKeys((key) => !PRESERVED_KEYS.has(key));
 
-  // A reload keeps sessionStorage, so the open chat of this tab would come back.
-  try {
-    const chatKeys = Array.from({ length: sessionStorage.length }, (_, i) =>
-      sessionStorage.key(i)
-    ).filter(
-      (key): key is string =>
-        key !== null && ASK_AI_SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
-    );
+  clearChatSession();
 
-    for (const key of chatKeys) {
-      sessionStorage.removeItem(key);
-    }
-  } catch {
-    /* sessionStorage may be unavailable */
-  }
-
-  // Only the last of these can fail, and the app reloads even then.
-  await clearEventLogBestEffort();
   // The baseplate export byte cache lives in its own database — drop it whole.
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
   await clearIndexedDB();
-  await finishDataClear();
-}
-
-/**
- * The last step of every wipe, after which the caller must leave the page.
- * Another tab logs edits until it hears of the wipe, so the log is cleared
- * after the announcement, also when it was cleared before.
- */
-export async function finishDataClear(): Promise<void> {
-  announceDataCleared();
-  await clearEventLogBestEffort();
 }
 
 /**
@@ -123,7 +122,8 @@ export async function clearStoredLayouts(): Promise<void> {
     (key) =>
       key.startsWith(LAYOUT_KEY_PREFIX) ||
       key === LIBRARY_STORAGE_KEY ||
-      key === ACTIVE_ID_STORAGE_KEY
+      key === ACTIVE_ID_STORAGE_KEY ||
+      key === LEGACY_LABEL_SIZES_KEY
   );
   await clearIndexedDB();
 }

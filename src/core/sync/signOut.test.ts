@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runSignOut, type KeepLocalPrompt } from './signOut';
-import { _resetAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
+import {
+  _resetAppDataCleared,
+  beginDataClear,
+  endDataClear,
+  isPageLeaving,
+} from '@/core/storage/dataCleared';
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
 import type * as Claim from './claim';
@@ -15,7 +20,7 @@ import type {
   DesignVersionAdapter,
   FolderAdapter,
 } from './adapters/types';
-import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import { commandId, correlationId, eventId } from '@/core/cqrs/types';
 import { layoutId } from '@/core/types';
@@ -175,12 +180,13 @@ describe('runSignOut — wipe path', () => {
     expect(await eventStore.count()).toBe(0);
   });
 
-  it('removes an edit that another tab logs before it hears of the wipe', async () => {
+  it('removes an edit that reaches the log while the wipe runs', async () => {
     layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
       await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
     });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    _resetAppDataCleared();
     expect(await eventStore.count()).toBe(0);
   });
 
@@ -191,7 +197,7 @@ describe('runSignOut — wipe path', () => {
     ).rejects.toThrow('no database');
 
     await logEdit('afterwards');
-    expect(await eventStore.count()).toBe(2);
+    expect(await eventStore.count()).toBe(1);
   });
 
   it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {
@@ -237,18 +243,34 @@ describe('runSignOut — when the server does not answer', () => {
     }
   );
 
-  it('sends the other tabs away only once the sign-out is noted', async () => {
-    let noted: string | null = null;
+  it('stops the other tabs only once the sign-out is noted', async () => {
+    const noted: (string | null)[] = [];
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     setItem.mockImplementation(function (this: Record<string, string>, key, value) {
-      if (key === 'gridfinity-data-cleared') noted = pending();
+      if (key === 'gridfinity-data-cleared') noted.push(pending());
       this[key] = value;
     });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     setItem.mockRestore();
-    expect(noted).toBe('u1:100');
+    expect(noted).toEqual(['u1:100', 'u1:100']);
     expect(pending()).toBeNull();
   });
+
+  it.each([
+    ['wipe', promptWipe],
+    ['keep', promptKeep],
+  ] as const)(
+    'leaves a %s to the next start when a discard takes the page away',
+    async (_choice, prompt) => {
+      beginDataClear(false);
+      vi.mocked(cancelClaims).mockImplementationOnce(async () => endDataClear(true));
+      const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+      expect(result.status).toBe('wiped');
+      expect(pending()).toBe('u1:100');
+      expect(clearOutboxMock).not.toHaveBeenCalled();
+      expect(apiSignOutMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps every page and the session when the wipe fails', async () => {
     layouts.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));

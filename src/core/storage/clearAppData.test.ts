@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData } from './clearAppData';
 import { _resetAppDataCleared, isPageLeaving } from './dataCleared';
-import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import { commandId, correlationId, eventId } from '@/core/cqrs/types';
 import { layoutId } from '@/core/types';
@@ -145,7 +145,7 @@ describe('clearAllAppData', () => {
       expect(await logged()).toBe(0);
     });
 
-    it('removes an edit that another tab logs before it hears of the clear', async () => {
+    it('removes an edit that reaches the log while the clear runs', async () => {
       mockClearIndexedDB.mockImplementationOnce(async () => {
         await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
       });
@@ -196,20 +196,41 @@ describe('clearAllAppData', () => {
   describe('other tabs', () => {
     const signal = () => localStorage.getItem('gridfinity-data-cleared');
 
-    it('leave their page once the data is gone', async () => {
+    async function openOtherTab() {
+      vi.resetModules();
+      const tab = await import('./dataCleared');
+      return { tab, stop: tab.followClearsInOtherTabs() };
+    }
+
+    it('stand still from before the first delete, and start again after the last', async () => {
+      const replace = vi.fn();
+      vi.stubGlobal('location', { replace });
+      const { tab, stop } = await openOtherTab();
+      const hear = () =>
+        window.dispatchEvent(new StorageEvent('storage', { key: 'gridfinity-data-cleared' }));
+      mockClearEmailContact.mockImplementationOnce(() => {
+        expect(tab.isPageLeaving()).toBe(true);
+      });
       mockClearIndexedDB.mockImplementationOnce(() => {
-        expect(signal()).toBeNull();
+        hear();
+        expect(replace).not.toHaveBeenCalled();
         return Promise.resolve();
       });
+
       await clearAllAppData();
-      expect(signal()).not.toBeNull();
+      hear();
+
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
       expect(isPageLeaving()).toBe(true);
+      stop();
+      vi.unstubAllGlobals();
     });
 
-    it('keep their page when the layout database fails', async () => {
+    it('start again when the layout database fails, and no page saves any more', async () => {
       mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
       await expect(clearAllAppData()).rejects.toThrow('no database');
-      expect(signal()).toBeNull();
+      expect(signal()).toMatch(/ done$/);
+      expect(isPageLeaving()).toBe(true);
     });
   });
 

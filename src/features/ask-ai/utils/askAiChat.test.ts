@@ -267,7 +267,7 @@ describe('the chat history', () => {
 describe('a full data clear', () => {
   it('stops the saves of the chat in this tab, so an answer that ends after it leaves nothing', async () => {
     vi.resetModules();
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const fresh = await import('./askAiChat');
     const history = await import('./chatHistory');
     fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
@@ -275,7 +275,7 @@ describe('a full data clear', () => {
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toContain('Q0?');
     await vi.waitFor(async () => expect(await history.listChats()).toHaveLength(1));
 
-    markAppDataCleared();
+    beginDataClear(true);
     sessionStorage.clear();
     fetchMock.mockResolvedValueOnce(answered('Q1?', 1));
     await fresh.chatSession().ask('Q1?', 'app/layout');

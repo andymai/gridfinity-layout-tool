@@ -23,28 +23,43 @@ function read(): string | null {
   }
 }
 
+/** Another tab can note a newer sign-out while this one waits for the server. */
+function forget(session: string): void {
+  if (read() === session) store(null);
+}
+
 /**
- * Signs out on the server. Until the server confirms it, every start and
- * refresh of the app in this browser treats the session as ended and tries
- * again, because the cookie would otherwise bring the account back.
+ * Notes that `user` signs out here. Until the server confirms it, every start
+ * and refresh of the app in this browser treats the session as ended and ends
+ * it on the server, because the cookie would otherwise bring the account back.
  */
-export async function endSession(user: SessionUser | null): Promise<void> {
+export function noteSignOut(user: SessionUser | null): void {
   if (user) store(sessionOf(user));
+}
+
+/** For a sign-out that stopped before it reached the server. */
+export function withdrawSignOut(user: SessionUser | null): void {
+  if (user) forget(sessionOf(user));
+}
+
+export async function endSession(user: SessionUser | null): Promise<void> {
+  noteSignOut(user);
   await signOut();
-  store(null);
+  withdrawSignOut(user);
 }
 
 /** `user` as the server names them, or null when they already signed out here. */
-export async function unlessSignedOut(user: SessionUser | null): Promise<SessionUser | null> {
+export function unlessSignedOut(user: SessionUser | null): SessionUser | null {
   const pending = read();
   if (pending === null) return user;
   if (user === null || sessionOf(user) !== pending) {
     store(null);
     return user;
   }
-  // `user` can be an old answer: another tab may have signed in since.
-  await signOut(user).then(
-    () => store(null),
+  // Not awaited: the app must not wait for a server that does not answer. It
+  // names `user`, because another tab may have signed in since.
+  void signOut(user).then(
+    () => forget(pending),
     () => undefined
   );
   return null;

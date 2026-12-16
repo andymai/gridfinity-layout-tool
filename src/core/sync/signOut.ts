@@ -1,5 +1,6 @@
-import { finishDataClear } from '@/core/storage';
-import { endSession } from './session/pendingSignOut';
+import { runDataClear } from '@/core/storage';
+import { isAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
+import { endSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
@@ -8,7 +9,6 @@ import { cancelClaims, clearLastSignedInUserId } from './claim';
 import { countLocalItems } from './localItems';
 import { wipeLocal } from './wipeLocal';
 import type { SyncAdapters } from './adapters/types';
-import { holdEventLog } from '@/core/cqrs/store/eventDb';
 
 const SERVER_TIMEOUT_MS = 5_000;
 
@@ -44,38 +44,42 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   // landing between wipeLocal's list() snapshot and its delete loop would
   // leave the prior user's data behind, so the wipe holds pulls throughout.
   const pulls = choice === 'wipe' ? holdPulls() : null;
-  const releaseEventLog = choice === 'wipe' ? holdEventLog() : null;
+  const { user } = useSessionStore.getState();
+  // A wipe, or a discard that is under way, starts the app again in every tab.
+  // That start must not find the session in use.
+  if (choice === 'wipe' || isAppDataCleared()) noteSignOut(user);
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
+    if (isPageLeaving()) return { status: 'wiped' };
 
     if (choice === 'wipe') {
       // Stop the engine FIRST, so no push or flush runs during the wipe, and
       // let a conflict write it had under way land before it.
       await stopEngine();
-      // Clear outbox before wipeLocal: if clearOutbox throws (IDB failure),
-      // wipeLocal hasn't run yet so the engine has nothing to drain. Same
-      // safety order as claim.ts's discard path.
-      await clearOutbox();
-      await wipeLocal(ctx.adapters);
-      clearLastSignedInUserId();
+      await runDataClear(async () => {
+        // Clear outbox before wipeLocal: if clearOutbox throws (IDB failure),
+        // wipeLocal hasn't run yet so the engine has nothing to drain. Same
+        // safety order as claim.ts's discard path.
+        await clearOutbox();
+        await wipeLocal(ctx.adapters);
+        clearLastSignedInUserId();
+      });
     } else {
       // Keep path: give in-flight pushes 5s to land before the cookie
       // disappears. Anything still pending stays queued for next sign-in.
       await flushOutboxBestEffort();
     }
 
-    const ended = settledWithin(endSession(useSessionStore.getState().user), SERVER_TIMEOUT_MS);
-    // After `endSession` has noted the sign-out: a tab that starts again before
-    // the server confirms it would otherwise pull the account back.
-    if (choice === 'wipe') await finishDataClear();
-    await ended;
+    await settledWithin(endSession(user), SERVER_TIMEOUT_MS);
 
     resetPullState();
 
     ctx.onAnonymous();
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
+  } catch (error: unknown) {
+    withdrawSignOut(user);
+    throw error;
   } finally {
-    releaseEventLog?.();
     pulls?.release();
   }
 }

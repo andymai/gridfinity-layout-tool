@@ -7,7 +7,7 @@ import {
   type AccountMismatchPrompt,
   type ClaimResult,
 } from './claim';
-import { EVENTS_STORE, eventDb, isEventLogHeld } from '@/core/cqrs/store/eventDb';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { _resetAppDataCleared, isPageLeaving } from '@/core/storage/dataCleared';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
@@ -591,13 +591,12 @@ describe('runClaim — account-mismatch guard', () => {
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
     vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
-      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_meanwhile' } }));
     });
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     _resetAppDataCleared();
     expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
-    expect(isEventLogHeld()).toBe(false);
   });
 
   it('finishes a discard that is cancelled halfway, because the page still shows the data', async () => {

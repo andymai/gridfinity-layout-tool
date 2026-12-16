@@ -1,11 +1,10 @@
-import { holdEventLog } from '@/core/cqrs/store/eventDb';
 import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
-import { finishDataClear } from '@/core/storage';
+import { runDataClear } from '@/core/storage';
 import { wipeLocal } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
@@ -195,22 +194,20 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     });
     guard.check();
     if (choice === 'discard') {
-      // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
-      // throws (IDB failure), the prior user's pending pushes survive
-      // and would drain under the new account once the engine starts.
-      // Reverse order makes the failure safe — clearing the outbox is
-      // the only step that gates cross-account leakage.
-      const releaseEventLog = holdEventLog();
-      try {
-        await guard.write(() => outboxClearAll());
-        await guard.write(() => wipeLocal(ctx.adapters));
-      } finally {
-        releaseEventLog();
-      }
-      // From here the page shows what storage lost, so a cancel no longer stops
-      // the claim. The next start claims for whoever is signed in then.
-      clearLastSignedInUserId();
-      await finishDataClear();
+      // One write, so a cancel waits for all of it: halfway, the page shows
+      // what storage lost. The next start claims for whoever is signed in then.
+      await guard.write(() =>
+        runDataClear(async () => {
+          // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
+          // throws (IDB failure), the prior user's pending pushes survive
+          // and would drain under the new account once the engine starts.
+          // Reverse order makes the failure safe — clearing the outbox is
+          // the only step that gates cross-account leakage.
+          await outboxClearAll();
+          await wipeLocal(ctx.adapters);
+          clearLastSignedInUserId();
+        })
+      );
       return { status: 'discarded' };
     }
   }

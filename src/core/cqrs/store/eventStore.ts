@@ -11,15 +11,9 @@ import type { DomainEvent } from '../events';
 import type { CorrelationId } from '../types';
 import { eventBus } from '../bus/eventBus';
 import { migrateEvent } from '../versioning';
-import {
-  EVENTS_STORE,
-  clearEventLog,
-  eventDb,
-  eventLogGeneration,
-  isEventLogHeld,
-} from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 const MAX_EVENTS_PER_AGGREGATE = 10_000;
@@ -49,7 +43,7 @@ export interface EventStore {
   /** Evict oldest events for an aggregate, keeping the most recent `keepCount` */
   evict(aggregateId: LayoutId, keepCount?: number): Promise<number>;
 
-  /** Empty the log. Events that still wait to be saved are dropped too. */
+  /** Clear all events (for testing) */
   clear(): Promise<void>;
 }
 
@@ -69,12 +63,11 @@ function eventsMatch(a: DomainEvent, b: DomainEvent): boolean {
 function createEventStore(): EventStore {
   return {
     async append(events) {
-      if (events.length === 0 || isEventLogHeld() || isAppDataCleared()) return;
-      const generation = eventLogGeneration();
+      if (events.length === 0 || isAppDataCleared()) return;
 
       await eventDb.run(async (db) => {
-        // Both again: the connection can take its time, and a wiped page keeps this one.
-        if (generation !== eventLogGeneration() || isAppDataCleared()) return;
+        // Again, because a wipe can start while the connection opens.
+        if (isAppDataCleared()) return;
         const tx = db.transaction(EVENTS_STORE, 'readwrite');
         const store = tx.store;
 
@@ -203,7 +196,9 @@ function createEventStore(): EventStore {
       });
     },
 
-    clear: clearEventLog,
+    async clear() {
+      await eventDb.run((db) => db.clear(EVENTS_STORE));
+    },
   };
 }
 
@@ -223,12 +218,10 @@ export function connectEventStoreToBus(): () => void {
   setRetryEventStore(eventStore);
 
   return eventBus.subscribeAll((event) => {
-    const generation = eventLogGeneration();
     void (async () => {
       try {
         await eventStore.append([event]);
       } catch (appendError: unknown) {
-        if (generation !== eventLogGeneration()) return;
         log.warn('Failed to persist event, enqueuing for retry', {
           eventType: event.type,
           eventId: event.meta.id,

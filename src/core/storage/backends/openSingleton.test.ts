@@ -10,7 +10,7 @@ import {
   closeConnectionSilently,
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
-import { _resetAppDataCleared, announceDataCleared } from '../dataCleared';
+import { _resetAppDataCleared, endDataClear } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
@@ -86,33 +86,22 @@ describe('createDbAccessor', () => {
     it('neither writes nor fails, whichever way the write is made', async () => {
       const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
       const opened = await accessor.get();
-      announceDataCleared();
+      endDataClear(true);
 
       const settled = vi.fn();
       const writes = [
         opened.put('things', 'late', 'shorthand'),
         accessor.run((db) => db.put('things', 'late', 'run')),
         accessor.get().then((db) => db.put('things', 'late', 'get')),
+        opened.transaction('things', 'readwrite').store.put('late', 'transaction'),
+        opened.transaction('things', 'readwrite').done,
+        Promise.all([opened.transaction('things').objectStore('things').index('any').getAll()]),
       ];
       for (const write of writes) void write.then(settled, settled);
       await new Promise((resolve) => setTimeout(resolve, 20));
 
       expect(settled).not.toHaveBeenCalled();
       _resetAppDataCleared();
-      expect(await accessor.run((db) => db.count('things'))).toBe(0);
-    });
-
-    it('keeps answering for an owner that stops its own writes', async () => {
-      const accessor = createDbAccessor({
-        name: nextDbName(),
-        version: 1,
-        upgrade: withStore,
-        answersAfterClear: true,
-      });
-      await accessor.run((db) => db.put('things', 'early', 'key'));
-      announceDataCleared();
-
-      await accessor.run((db) => db.clear('things'));
       expect(await accessor.run((db) => db.count('things'))).toBe(0);
     });
   });

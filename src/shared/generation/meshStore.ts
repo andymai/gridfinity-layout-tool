@@ -314,6 +314,11 @@ export async function sweepMeshFiles(
   }
 }
 
+/** Delete every file outside `referenced`, however recently it was used. */
+export async function removeUnreferencedMeshFiles(referenced: ReadonlySet<string>): Promise<void> {
+  await sweepMeshFiles(referenced, Infinity);
+}
+
 /** Test-only: drop the connection and every in-memory record. */
 export function __resetMeshStoreForTests(): void {
   accessor?.close();

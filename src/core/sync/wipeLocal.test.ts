@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DomainEvent } from '@/core/cqrs/events';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import {
   createSnapshot,
@@ -80,6 +79,7 @@ describe('wipeLocal', () => {
     await startApp();
     saveLayoutSync('old-copy', createTestLayout({ name: 'Old copy' }));
     localStorage.setItem('gridfinity-layout-v1', JSON.stringify(createTestLayout()));
+    localStorage.setItem('gridfinity-ml-label-sizes-v1', JSON.stringify({ screws: ['1x1'] }));
     localStorage.setItem('gridfinity-settings-v1', '{}');
 
     await wipeLocal(adapters);
@@ -114,30 +114,20 @@ describe('wipeLocal', () => {
     expect(items.size).toBe(0);
   });
 
-  it('empties the edit log even when it fails halfway', async () => {
-    const id = (await startApp()).activeLayoutId;
-    await eventStore.append([
-      {
-        type: 'layer.reordered',
-        payload: { layerId: 'layer_1', fromIndex: 0, toIndex: 1 },
-        meta: {
-          id: 'evt_1',
-          correlationId: 'cor_1',
-          commandId: 'cmd_1',
-          timestamp: 1,
-          version: 1,
-          aggregateId: id,
-        },
-      } as unknown as DomainEvent,
-    ]);
-    const designs: SyncAdapter = {
+  it('removes the files of every kind once no item names them', async () => {
+    const done: string[] = [];
+    const adapter = (kind: string): SyncAdapter => ({
       ...NOTHING,
-      list: () => Promise.reject(new Error('no database')),
-    };
-    await expect(wipeLocal({ ...adapters, designs } as unknown as SyncAdapters)).rejects.toThrow(
-      'no database'
-    );
-    expect(await eventStore.count()).toBe(0);
+      list: () => Promise.resolve([{ id: kind, payload: {}, modifiedAt: 1 }]),
+      applyRemoteDelete: (id) => Promise.resolve(void done.push(id)),
+      removeUnusedFiles: () => Promise.resolve(void done.push('files')),
+    });
+    await wipeLocal({
+      ...adapters,
+      designs: adapter('design'),
+      cutoutItems: { ...adapter('cutout'), removeUnusedFiles: undefined },
+    } as unknown as SyncAdapters);
+    expect(done).toEqual(['design', 'cutout', 'files']);
   });
 
   it('does not stop the saves of its own tab, which can still fail to sign out', async () => {

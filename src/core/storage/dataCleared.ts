@@ -1,22 +1,44 @@
 import { generateUUID } from '@/shared/utils/uuid';
+import { ASK_AI_SESSION_KEY_PREFIXES, DATA_CLEAR_KEY } from './storageKeys';
 
-/** Each clear writes a new value here. A storage event reaches only the other tabs. */
-const SIGNAL_KEY = 'gridfinity-data-cleared';
+/** After this long, the tab that clears is taken for gone. */
+const LONGEST_CLEAR_MS = 10_000;
+
+/** What a clear writes for the other tabs, which alone get an event for it. */
+interface ClearSignal {
+  /** New when a clear starts and again when it ends. */
+  readonly id: string;
+  /** New with each clear that also removes the chats. */
+  readonly chats: string;
+  readonly running: boolean;
+}
 
 let clearing = false;
 let leaving = false;
 let following = false;
 
-function readSignal(): string | null {
+function readSignal(): ClearSignal | null {
   try {
-    return localStorage.getItem(SIGNAL_KEY);
+    const value = localStorage.getItem(DATA_CLEAR_KEY);
+    if (value === null) return null;
+    const [id, chats = '', state] = value.split(' ');
+    return { id, chats, running: state === 'running' };
   } catch {
     return null;
   }
 }
 
 /** Read as the page loads, so a clear that happens while the app starts shows as a change. */
-let ownSignal = readSignal();
+let own = readSignal();
+
+function signalOtherTabs(chats: string, running: boolean): void {
+  own = { id: generateUUID(), chats, running };
+  try {
+    localStorage.setItem(DATA_CLEAR_KEY, `${own.id} ${chats} ${running ? 'running' : 'done'}`);
+  } catch {
+    // The other tabs keep their page.
+  }
+}
 
 /**
  * True once the data that this page still shows is gone, here or through
@@ -26,33 +48,45 @@ let ownSignal = readSignal();
 export function isPageLeaving(): boolean {
   if (!leaving && following) {
     const signal = readSignal();
-    leaving = signal !== null && signal !== ownSignal;
+    leaving = signal !== null && signal.id !== own?.id;
   }
   return leaving;
 }
 
 /**
- * True from the moment a full data clear starts, until the page reloads. A
+ * True from the moment a data clear starts, until the page starts again. A
  * module that holds state in memory checks it before a save, or the save puts
  * cleared data back.
  */
 export const isAppDataCleared = (): boolean => clearing || isPageLeaving();
 
-export function markAppDataCleared(): void {
+/**
+ * Ends every save in this tab and every database call in the others, which
+ * still hold what storage is about to lose. Use `runDataClear`, which ends it.
+ */
+export function beginDataClear(chats: boolean): void {
   clearing = true;
+  signalOtherTabs(chats ? generateUUID() : (own?.chats ?? ''), true);
 }
 
-/**
- * Ends every save in this tab and sends the other tabs to a new start, because
- * each one still holds what storage lost. A wipe calls `finishDataClear`.
- */
-export function announceDataCleared(): void {
-  leaving = true;
-  ownSignal = generateUUID();
+/** Lets the other tabs start again. `leave` ends the database calls here too. */
+export function endDataClear(leave: boolean): void {
+  clearing = leave;
+  leaving = leave;
+  signalOtherTabs(own?.chats ?? '', false);
+}
+
+/** A restart keeps sessionStorage, so the open chat of this tab would come back. */
+export function clearChatSession(): void {
   try {
-    localStorage.setItem(SIGNAL_KEY, ownSignal);
+    const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
+    for (const key of keys) {
+      if (key && ASK_AI_SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        sessionStorage.removeItem(key);
+      }
+    }
   } catch {
-    // The other tabs keep their page.
+    /* sessionStorage may be unavailable */
   }
 }
 
@@ -63,11 +97,19 @@ export function restartApp(): void {
 
 /** Makes this tab start again after a clear in another one. Returns a cleanup function. */
 export function followClearsInOtherTabs(): () => void {
+  let giveUp: ReturnType<typeof setTimeout> | undefined;
+  const start = (): void => {
+    clearTimeout(giveUp);
+    if ((readSignal()?.chats ?? '') !== (own?.chats ?? '')) clearChatSession();
+    restartApp();
+  };
   const follow = (): void => {
-    if (isPageLeaving()) restartApp();
+    if (!isPageLeaving()) return;
+    if (readSignal()?.running) giveUp ??= setTimeout(start, LONGEST_CLEAR_MS);
+    else start();
   };
   const onStorage = (event: StorageEvent): void => {
-    if (event.key === SIGNAL_KEY) follow();
+    if (event.key === DATA_CLEAR_KEY) follow();
   };
   following = true;
   window.addEventListener('storage', onStorage);
@@ -75,6 +117,7 @@ export function followClearsInOtherTabs(): () => void {
   follow();
   return () => {
     following = false;
+    clearTimeout(giveUp);
     window.removeEventListener('storage', onStorage);
     document.removeEventListener('visibilitychange', follow);
   };
@@ -84,5 +127,5 @@ export function followClearsInOtherTabs(): () => void {
 export function _resetAppDataCleared(): void {
   clearing = false;
   leaving = false;
-  ownSignal = readSignal();
+  own = readSignal();
 }

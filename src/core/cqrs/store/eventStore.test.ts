@@ -9,10 +9,10 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { connectEventStoreToBus, eventStore } from './eventStore';
-import { clearEventLog, holdEventLog, eventDb } from './eventDb';
 import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
 import { eventBus } from '../bus/eventBus';
-import { _resetAppDataCleared, markAppDataCleared } from '@/core/storage/dataCleared';
+import { eventDb } from '@/core/storage/backends/eventDb';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import type { DomainEvent } from '../events';
 import { eventId, correlationId, commandId } from '../types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
@@ -53,19 +53,6 @@ function makeEvent(id = 'evt_test'): Extract<DomainEvent, { type: 'bin.added' }>
 describe('eventStore.append', () => {
   beforeEach(async () => {
     await eventStore.clear();
-  });
-
-  it('drops an event for as long as anything holds the log', async () => {
-    const release = holdEventLog();
-    const releaseOther = holdEventLog();
-    releaseOther();
-    releaseOther();
-    await eventStore.append([makeEvent('evt_held')]);
-    expect(await eventStore.count()).toBe(0);
-
-    release();
-    await eventStore.append([makeEvent('evt_after')]);
-    expect(await eventStore.count()).toBe(1);
   });
 
   it('is idempotent when the same event id is appended twice', async () => {
@@ -157,7 +144,7 @@ describe('an edit from before a wipe', () => {
     eventBus.publish(event);
     await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
 
-    await clearEventLog();
+    beginDataClear(false);
     vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
     await _processRetries();
 
@@ -165,38 +152,8 @@ describe('an edit from before a wipe', () => {
     expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
   });
 
-  it('is not queued when its save fails after the wipe', async () => {
-    let fail: (error: Error) => void = () => undefined;
-    vi.spyOn(eventStore, 'append').mockReturnValueOnce(
-      new Promise<void>((_resolve, reject) => {
-        fail = reject;
-      })
-    );
-    eventBus.publish(makeEvent('evt_in_flight'));
-
-    await clearEventLog();
-    fail(new Error('connection lost'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(getPendingRetryCount()).toBe(0);
-  });
-
-  it('is not written by a retry after a wipe in another tab', async () => {
-    vi.spyOn(eventStore, 'append').mockRejectedValueOnce(new Error('connection lost'));
-    const event = makeEvent('evt_other_tab');
-    eventBus.publish(event);
-    await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
-
-    markAppDataCleared();
-    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
-    await _processRetries();
-
-    expect(getPendingRetryCount()).toBe(0);
-    expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
-  });
-
-  it('is not made in a tab that still shows what another tab wiped', async () => {
-    markAppDataCleared();
+  it('is not made in a tab that still shows what was wiped', async () => {
+    beginDataClear(false);
     await eventStore.append([makeEvent('evt_still_open')]);
     expect(await eventStore.count()).toBe(0);
   });
@@ -204,17 +161,8 @@ describe('an edit from before a wipe', () => {
   it('is not written when the wipe comes while its database opens', async () => {
     eventDb.close();
     const written = eventStore.append([makeEvent('evt_opening')]);
-    markAppDataCleared();
+    beginDataClear(false);
     await written;
     expect(await eventStore.count()).toBe(0);
-  });
-
-  it('does not hold back the edits that follow', async () => {
-    await clearEventLog();
-    const event = makeEvent('evt_after');
-    eventBus.publish(event);
-    await vi.waitFor(async () => {
-      expect(await eventStore.count(event.meta.aggregateId)).toBe(1);
-    });
   });
 });

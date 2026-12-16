@@ -111,6 +111,9 @@ export interface SyncAdapter<T = unknown> {
    */
   applyRemoteDelete(id: string, options?: RemoteDeleteOptions): Promise<void>;
 
+  /** After a wipe, removes the stored files that no item on this device names. */
+  removeUnusedFiles?(): Promise<void>;
+
   /**
    * Subscribe to local change events. Returns an unsubscribe function.
    * The engine installs exactly one listener per adapter at startup.

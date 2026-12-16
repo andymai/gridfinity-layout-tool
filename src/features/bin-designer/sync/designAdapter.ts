@@ -36,6 +36,7 @@ import {
   forgetHeldMeshes,
   meshCloudSession,
 } from '@/shared/generation/meshCloud';
+import { removeUnreferencedMeshFiles } from '@/shared/generation/meshStore';
 import { referencedMeshHashes } from '@/features/bin-designer/storage/designMeshFiles';
 import { subscribe as subscribeDesignerEvents } from './designerEvents';
 import { createMissingMeshPushes } from './missingMeshPushes';
@@ -309,6 +310,10 @@ export const designAdapter: DesignAdapter = {
   },
 
   onMissing: forgetHeldMeshes,
+
+  async removeUnusedFiles(): Promise<void> {
+    await removeUnreferencedMeshFiles(await referencedMeshHashes());
+  },
 
   async applyRemote(item: SyncableItem<DesignSyncPayload>): Promise<void> {
     const session = meshCloudSession();

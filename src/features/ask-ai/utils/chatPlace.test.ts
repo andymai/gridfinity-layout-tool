@@ -134,9 +134,9 @@ describe('the place of a chat in the history', () => {
 
   it('writes nothing to the tab store after a full data clear', async () => {
     vi.resetModules();
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const fresh = await import('./chatPlace');
-    markAppDataCleared();
+    beginDataClear(true);
 
     fresh.setChatPlace('a', { id: 'a', updatedAt: 5 });
     expect(sessionStorage.getItem(PLACES_KEY)).toBeNull();

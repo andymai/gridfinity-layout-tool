@@ -32,7 +32,7 @@ afterEach(() => {
 describe('a clear in another tab', () => {
   it('starts the app again here', () => {
     stop = tab.followClearsInOtherTabs();
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     sendStorageEvent();
     expect(replace).toHaveBeenCalledExactlyOnceWith('/');
     expect(tab.isAppDataCleared()).toBe(true);
@@ -41,26 +41,26 @@ describe('a clear in another tab', () => {
   it('ends the saves here before its event arrives', () => {
     stop = tab.followClearsInOtherTabs();
     expect(tab.isPageLeaving()).toBe(false);
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     expect(tab.isPageLeaving()).toBe(true);
     expect(tab.isAppDataCleared()).toBe(true);
   });
 
   it('is found by a tab that was still loading', () => {
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     stop = tab.followClearsInOtherTabs();
     expect(replace).toHaveBeenCalledExactlyOnceWith('/');
   });
 
   it('is found by a tab that comes back from the background', () => {
     stop = tab.followClearsInOtherTabs();
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     document.dispatchEvent(new Event('visibilitychange'));
     expect(replace).toHaveBeenCalledExactlyOnceWith('/');
   });
 
   it('does not concern a tab that loads after it', async () => {
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     await loadTab();
     stop = tab.followClearsInOtherTabs();
     document.dispatchEvent(new Event('visibilitychange'));
@@ -68,8 +68,65 @@ describe('a clear in another tab', () => {
     expect(tab.isAppDataCleared()).toBe(false);
   });
 
+  describe('that still runs', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      stop = tab.followClearsInOtherTabs();
+      localStorage.setItem(KEY, 'other chats running');
+      sendStorageEvent();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('ends the saves here at once, and starts the app again when it ends', () => {
+      expect(tab.isPageLeaving()).toBe(true);
+      expect(replace).not.toHaveBeenCalled();
+      localStorage.setItem(KEY, 'another chats done');
+      sendStorageEvent();
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    });
+
+    it('is not waited for when its tab is gone', () => {
+      vi.advanceTimersByTime(9_000);
+      sendStorageEvent();
+      expect(replace).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1_000);
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    });
+
+    it('starts a tab again that opened meanwhile', async () => {
+      stop();
+      await loadTab();
+      stop = tab.followClearsInOtherTabs();
+      expect(tab.isPageLeaving()).toBe(false);
+      localStorage.setItem(KEY, 'another chats done');
+      sendStorageEvent();
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    });
+  });
+
+  it.each([
+    ['removes the open chat here when it removed the chats', true, null],
+    ['leaves the open chat here when it left the chats', false, '{}'],
+  ])('%s', async (_title, chats, left) => {
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    const clearing = tab;
+    await loadTab();
+    stop = tab.followClearsInOtherTabs();
+    clearing.beginDataClear(chats);
+    clearing.endDataClear(true);
+    // A later clear must not hide what this one removed.
+    clearing.beginDataClear(false);
+    clearing.endDataClear(true);
+    sendStorageEvent();
+    expect(replace).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBe(left);
+    sessionStorage.clear();
+  });
+
   it('does not block a page that nothing would start again', () => {
-    localStorage.setItem(KEY, 'other');
+    localStorage.setItem(KEY, 'other chats done');
     expect(tab.isPageLeaving()).toBe(false);
   });
 });
@@ -77,21 +134,28 @@ describe('a clear in another tab', () => {
 describe('a clear in this tab', () => {
   it('ends the saves here, and shows as a change in the other tabs', () => {
     stop = tab.followClearsInOtherTabs();
-    tab.announceDataCleared();
+    tab.beginDataClear(false);
+    const started = localStorage.getItem(KEY);
+    expect(started).toMatch(/ running$/);
+    tab.endDataClear(true);
     expect(tab.isPageLeaving()).toBe(true);
-    expect(localStorage.getItem(KEY)).not.toBeNull();
-  });
-
-  it('differs from the clear before it', () => {
-    tab.announceDataCleared();
-    const first = localStorage.getItem(KEY);
-    tab.announceDataCleared();
-    expect(localStorage.getItem(KEY)).not.toBe(first);
+    expect(localStorage.getItem(KEY)).toMatch(/ done$/);
+    expect(localStorage.getItem(KEY)?.split(' ')[0]).not.toBe(started?.split(' ')[0]);
   });
 
   it('keeps the databases open while it runs', () => {
-    tab.markAppDataCleared();
+    stop = tab.followClearsInOtherTabs();
+    tab.beginDataClear(false);
     expect(tab.isAppDataCleared()).toBe(true);
     expect(tab.isPageLeaving()).toBe(false);
+  });
+
+  it('leaves the page in use when it fails', () => {
+    stop = tab.followClearsInOtherTabs();
+    tab.beginDataClear(false);
+    tab.endDataClear(false);
+    expect(tab.isAppDataCleared()).toBe(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(replace).not.toHaveBeenCalled();
   });
 });
