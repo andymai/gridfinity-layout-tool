@@ -29,7 +29,8 @@
  */
 
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
-import type { SlideConfig } from '@/shared/types/bin';
+import type { BinParams, SlideConfig } from '@/shared/types/bin';
+import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
@@ -129,10 +130,11 @@ export function shelfSection(
 }
 
 /**
- * A `rim` track: a shelf grown from the outer face of the wall, with its guide
- * standing on it over the wall. One section, because a guide that meets its
- * shelf along an edge is a shell of its own, which `keepOuterShell` drops from
- * an export while the preview still draws it.
+ * A `rim` track: a shelf across the wall and out over the opening, with its
+ * guide standing on it over the wall. One section, because a guide that meets
+ * its shelf along an edge is a shell of its own, which `keepOuterShell` drops
+ * from an export while the preview still draws it. The chamfer ends at the
+ * inner face: carried on across the wall, it would reach below a short bin.
  */
 function rimTrackSection(
   xEnd: number,
@@ -145,9 +147,9 @@ function rimTrackSection(
   const shelf = shelfSection(
     -xEnd,
     xEnd,
-    wallY.outer,
+    wallY.inner,
     inward,
-    Math.abs(wallY.outer - wallY.inner) + slide.railProtrusionMm,
+    slide.railProtrusionMm,
     shelfTop,
     slide.railThicknessMm,
     RAIL_FUSION_MARGIN_MM
@@ -157,8 +159,8 @@ function rimTrackSection(
     section: [
       [wallY.outer, guideTop],
       [wallY.inner, guideTop],
-      [wallY.inner, shelfTop],
-      ...shelf.section.slice(1),
+      ...shelf.section,
+      [wallY.outer, sectionBounds(shelf).zMin],
     ],
   };
 }
@@ -205,6 +207,8 @@ export interface SlideGeometryInput {
   readonly innerW: number;
   readonly innerD: number;
   readonly wallThickness: number;
+  /** How much a pull tab thickens each rail's wall, toward the cavity. */
+  readonly thickenedMm: { readonly front: number; readonly back: number };
   readonly wallHeight: number;
   readonly collarHeight: number;
   readonly hasLip: boolean;
@@ -280,11 +284,7 @@ export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: 
  * twice is how a keep-out drifts off the thing it is protecting.
  */
 export function slideInputFromDims(
-  params: {
-    slide: SlideConfig;
-    wallThickness: number;
-    cellMask?: unknown;
-  },
+  params: BinParams,
   dim: {
     innerW: number;
     innerD: number;
@@ -305,6 +305,7 @@ export function slideInputFromDims(
     innerW: dim.innerW,
     innerD: dim.innerD,
     wallThickness: params.wallThickness,
+    thickenedMm: pullTabWallInset(params),
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
     hasLip: dim.hasLip,
@@ -399,6 +400,7 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
 
   const innerHalf = innerD / 2;
   const outerHalf = innerHalf + wallThickness;
+  const { front, back } = input.thickenedMm;
   const shelfInnerY = innerHalf - protrusion;
   if (shelfInnerY <= 0) return none('bin-too-shallow');
 
@@ -407,8 +409,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (trayDepth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('bin-too-shallow');
 
   const rails: SlideRailSection[] = [
-    rimTrackSection(xEnd, { outer: -outerHalf, inner: -innerHalf }, 1, slide, shelfTop),
-    rimTrackSection(xEnd, { outer: outerHalf, inner: innerHalf }, -1, slide, shelfTop),
+    rimTrackSection(xEnd, { outer: -outerHalf - front, inner: -innerHalf }, 1, slide, shelfTop),
+    rimTrackSection(xEnd, { outer: outerHalf + back, inner: innerHalf }, -1, slide, shelfTop),
   ];
 
   // End stops sit ON the shelf at both extremities, inside the guides, so they

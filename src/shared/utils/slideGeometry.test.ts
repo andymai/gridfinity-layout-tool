@@ -25,6 +25,7 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     innerW: outerW - 2 * wallThickness,
     innerD: outerD - 2 * wallThickness,
     wallThickness,
+    thickenedMm: { front: 0, back: 0 },
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,
@@ -178,6 +179,21 @@ describe('resolveSlideGeometry', () => {
       const inner = inp.innerD / 2;
       const outer = inner + inp.wallThickness;
       expect(guideEdges).toEqual([-outer, -inner, inner, outer]);
+    });
+
+    it('reaches the outer face of a wall that a pull tab thickens inward', () => {
+      const g = rim({}, { thickenedMm: { front: 2.8, back: 0 } });
+      const inp = input({ railMount: 'rim' });
+      const outer = inp.innerD / 2 + inp.wallThickness;
+      const [front, back] = g.rails.map(sectionBounds);
+      expect(front.yMin).toBeCloseTo(-outer - 2.8, 9);
+      expect(back.yMax).toBeCloseTo(outer, 9);
+    });
+
+    it('reaches no further down for the wall it crosses', () => {
+      const g = rim({}, { wallThickness: 1.2 });
+      const thick = rim({}, { wallThickness: 2.4 });
+      expect(sectionBounds(thick.rails[0]).zMin).toBeCloseTo(sectionBounds(g.rails[0]).zMin, 9);
     });
 
     it('stops the bars short of the corner arcs', () => {

@@ -11,7 +11,7 @@ import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/consta
 import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
-import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { DEFAULT_PULL_TAB, pullTabWallFields } from '@/shared/utils/pullTabPlan';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { expectOk, expectErr } from '@/test/testUtils';
 
@@ -771,6 +771,21 @@ describe('validateBinParams on a bin with an overhang', () => {
     expect(expectErr(validateBinParams(tapered(4, 21))).code).toBe('COMPARTMENT_TOO_SMALL');
     expectOk(validateBinParams(tapered(5, 5)));
     expect(expectErr(validateBinParams(tapered(6, 5))).code).toBe('COMPARTMENT_TOO_SMALL');
+  });
+});
+
+describe('validateBinParams on a bin with pull tabs', () => {
+  it('allows the grid that the bin may have without them', () => {
+    const compartments = { cols: 6, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] };
+    const pullTab = {
+      ...DEFAULT_PULL_TAB,
+      ...pullTabWallFields(['left', 'right']),
+      enabled: true,
+      thickness: 3,
+    };
+    const tabbed = makeParams({ width: 1, compartments, pullTab });
+    expect(cutoutInterior(tabbed).innerW).toBeCloseTo(35.5, 9);
+    expectOk(validateBinParams(tabbed));
   });
 });
 

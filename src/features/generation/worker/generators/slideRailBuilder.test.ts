@@ -24,6 +24,7 @@ function input(slide: Partial<SlideConfig> = {}): SlideGeometryInput {
     innerW: outerW - 2 * WT,
     innerD: outerD - 2 * WT,
     wallThickness: WT,
+    thickenedMm: { front: 0, back: 0 },
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,

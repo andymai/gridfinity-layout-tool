@@ -20,7 +20,7 @@ import { lipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import type { LipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import { pullTabUnavailableReason, resolvePullTab } from '@/shared/utils/pullTabPlan';
 import { rimFilletAvailable } from '@/shared/utils/rimFillet';
-import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
+import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGeometry';
 import type { SlideGeometry, SlideRejection } from '@/shared/utils/slideGeometry';
 import { resolveSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SlantBlocker } from '@/shared/utils/slantPlan';
@@ -361,19 +361,22 @@ export function customShapeLock(
 export function slideTrayProbe(params: BinParams): SlideGeometry {
   const dim = binDimensions(params);
   const { innerW, innerD } = cutoutInterior(params);
-  return resolveSlideGeometry({
-    slide: { ...params.slide, enabled: true },
-    isSlotted: params.style === 'slotted',
-    isSolid: params.base.solid,
-    isPolygon: isPartialMask(params.cellMask),
-    innerW,
-    innerD,
-    wallThickness: params.wallThickness,
-    wallHeight: dim.wallHeight,
-    collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
-    hasLip: params.base.stackingLip,
-    gridUnitMmX: params.gridUnitMm,
-  });
+  return resolveSlideGeometry(
+    slideInputFromDims(
+      { ...params, slide: { ...params.slide, enabled: true } },
+      {
+        innerW,
+        innerD,
+        wallHeight: dim.wallHeight,
+        collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
+        hasLip: params.base.stackingLip,
+        gridUnitMmX: params.gridUnitMm,
+        isSlotted: params.style === 'slotted',
+        solid: params.base.solid,
+      },
+      isPartialMask(params.cellMask)
+    )
+  );
 }
 
 const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {

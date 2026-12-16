@@ -356,10 +356,11 @@ export function validateCompartmentSizes(
 /**
  * The interior that limits how many compartments a grid may have. The width that
  * a tapered wall takes back at the floor makes no room for another one. A pocket
- * that the grid puts on the slope is shallower than the rest, and is allowed.
+ * that the grid puts on the slope is shallower than the rest, and is allowed, as
+ * is one that a wall thickened for a pull tab narrows: saved designs hold both.
  */
 function compartmentInterior(params: BinParams): { innerW: number; innerD: number } {
-  const { innerW, innerD } = cutoutInterior(params);
+  const { innerW, innerD } = cutoutInterior({ ...params, pullTab: undefined });
   const band = cutoutTaperBand(params);
   if (!band) return { innerW, innerD };
   return {

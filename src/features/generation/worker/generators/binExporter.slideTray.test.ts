@@ -11,6 +11,7 @@ import { isOk } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/shared/types/bin';
+import { DEFAULT_PULL_TAB, pullTabWallFields } from '@/shared/utils/pullTabPlan';
 import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
 import type { ExportFormat } from '../../bridge/types';
 import { handleExportCombined } from '../handlers/exportHandler';
@@ -75,10 +76,14 @@ function pieceLabeled(pieces: readonly Piece[], label: string): Piece {
   return piece;
 }
 
-function stlBox(data: ArrayBuffer): BoundingBox {
+function stlVertices(data: ArrayBuffer): Float32Array {
   const parsed = parseSTLBinary(data);
   if (!isOk(parsed)) throw new Error('exported STL did not parse');
-  return boundingBox(parsed.value.vertices);
+  return parsed.value.vertices;
+}
+
+function stlBox(data: ArrayBuffer): BoundingBox {
+  return boundingBox(stlVertices(data));
 }
 
 async function withStep<T>(data: ArrayBuffer, read: (shape: Shape3D) => T): Promise<T> {
@@ -134,10 +139,29 @@ const overhung: BinParams = {
 
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
+const lipless = scenarioParams('rim track without a stacking lip');
+const pullTabRim = (wall: 'front' | 'back'): BinParams => ({
+  ...rim,
+  width: 0.5,
+  pullTab: {
+    ...DEFAULT_PULL_TAB,
+    ...pullTabWallFields([wall]),
+    enabled: true,
+    thickness: 4,
+  },
+});
+const shortFlatRim: BinParams = {
+  ...lipless,
+  height: 2,
+  heightUnitMm: 3,
+  base: { ...lipless.base, style: 'flat' },
+  slide: { ...lipless.slide, railProtrusionMm: 5 },
+};
+
 describe('combined export: slide tray as the only extra part', () => {
   it.each([
     ['a lipped bin', rim],
-    ['a bin without a lip', scenarioParams('rim track without a stacking lip')],
+    ['a bin without a lip', lipless],
     ['a bin with an overhang', overhungRim],
   ])(
     'keeps the guides of a rim track in the STL of %s',
@@ -151,6 +175,32 @@ describe('combined export: slide tray as the only extra part', () => {
     },
     180000
   );
+
+  it.each(['front', 'back'] as const)(
+    'keeps both guides where a pull tab thickens the %s wall',
+    async (wall) => {
+      const params = pullTabRim(wall);
+      const { data } = await exportBin(params, 'stl');
+      const above = trayOf(params).restZ + socketHeightMm(params.base.lowProfile) + 1;
+      const vertices = stlVertices(data);
+      const guides = boundingBox(
+        Float32Array.from(
+          Array.from({ length: vertices.length / 3 }, (_, i) => vertices.slice(i * 3, i * 3 + 3))
+            .filter((v) => v[2] > above)
+            .flatMap((v) => [...v])
+        )
+      );
+      const outer = (params.depth * 42 - 0.5) / 2;
+      expect(guides.minY).toBeCloseTo(-outer, 1);
+      expect(guides.maxY).toBeCloseTo(outer, 1);
+    },
+    180000
+  );
+
+  it('keeps a wide rim track above the underside of a short flat bin', async () => {
+    const { data } = await exportBin(shortFlatRim, 'stl');
+    expect(stlBox(data).minZ).toBeCloseTo(0, 2);
+  }, 180000);
 
   it('ships the tray as its own STL piece beside the bin', async () => {
     const tray = trayOf(interior);
