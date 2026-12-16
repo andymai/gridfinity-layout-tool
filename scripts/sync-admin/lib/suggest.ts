@@ -1,4 +1,5 @@
 import { userIndexKey, userIndexUpdatedAtKey } from '../../../api/_lib/redisKeys.js';
+import { RESIZE_ENTRY_LUA } from '../../../api/_lib/userIndex.js';
 import type { Finding } from './types.js';
 
 export type SuggestCategory = 'drift' | 'orphans' | 'stale-tombstones' | 'malformed';
@@ -84,22 +85,9 @@ function driftSuggestion(f: Finding): string[] {
   if (!Number.isFinite(newSize) || newSize < 0) return [];
   const indexKey = userIndexKey(f.uid, f.itemKind);
   const updatedAtKey = userIndexUpdatedAtKey(f.uid);
-  // Lua: read-modify-write the entry, but only if the audited modifiedAt
-  // still matches — guards against the user updating the item between the
-  // audit and the fix. Also bumps indexUpdatedAt so the manifest endpoint's
-  // If-Modified-Since 304 path can't serve the stale sizeBytes.
   return [
     `# ${f.detail}`,
-    `redis-cli -u "$REDIS_URL" --no-auth-warning EVAL '`,
-    `  local raw = redis.call("HGET", KEYS[1], ARGV[1])`,
-    `  if not raw then return "absent" end`,
-    `  local entry = cjson.decode(raw)`,
-    `  if tostring(entry.modifiedAt) ~= ARGV[3] then return "stale-modifiedAt" end`,
-    `  entry.sizeBytes = tonumber(ARGV[2])`,
-    `  redis.call("HSET", KEYS[1], ARGV[1], cjson.encode(entry))`,
-    `  redis.call("SET", KEYS[2], ARGV[4])`,
-    `  return "ok"`,
-    `' 2 ${shq(indexKey)} ${shq(updatedAtKey)} ${shq(f.id)} ${newSize} ${shq(String(data.modifiedAt))} "$(date +%s%3N)"`,
+    `redis-cli -u "$REDIS_URL" --no-auth-warning EVAL ${shq(RESIZE_ENTRY_LUA)} 2 ${shq(indexKey)} ${shq(updatedAtKey)} ${shq(f.id)} ${newSize} ${shq(String(data.modifiedAt))}`,
   ];
 }
 

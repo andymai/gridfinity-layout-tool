@@ -68,8 +68,8 @@ export async function getEntry(
 // write has to leave a later one, whatever order writes land in.
 const RAISE_LUA = `
 local function raise(key, now)
-  local last = tonumber(redis.call('GET', key) or '0') or 0
-  redis.call('SET', key, string.format('%.0f', math.max(tonumber(now), last + 1)))
+  local last = tonumber(redis.call("GET", key) or "0") or 0
+  redis.call("SET", key, string.format("%.0f", math.max(tonumber(now), last + 1)))
 end
 `;
 const RAISE_UPDATED_AT_LUA = `${RAISE_LUA}
@@ -163,6 +163,24 @@ export async function upsertEntryIf(
   );
   return wrote === 1;
 }
+
+/**
+ * Corrects the size in an entry, for `sync-admin`, which prints it as a shell
+ * command. KEYS: the index and its time. ARGV: the item's id, its size and the
+ * `modifiedAt` that the size was measured at. The time comes from Redis, as
+ * `date` gives no milliseconds on macOS.
+ */
+export const RESIZE_ENTRY_LUA = `${RAISE_LUA}
+local raw = redis.call("HGET", KEYS[1], ARGV[1])
+if not raw then return "absent" end
+local entry = cjson.decode(raw)
+if entry.modifiedAt ~= tonumber(ARGV[3]) then return "stale-modifiedAt" end
+entry.sizeBytes = tonumber(ARGV[2])
+redis.call("HSET", KEYS[1], ARGV[1], cjson.encode(entry))
+local time = redis.call("TIME")
+raise(KEYS[2], time[1] * 1000 + math.floor(time[2] / 1000))
+return "ok"
+`;
 
 // 90 days covers the longest legitimate offline propagation window for a
 // dormant device to still pick up deletes; beyond that the tombstone just

@@ -10,6 +10,7 @@ import { Redis } from 'ioredis';
 import {
   getEntry,
   getIndexUpdatedAt,
+  RESIZE_ENTRY_LUA,
   TOMBSTONE_RETENTION_MS,
   tombstone,
   upsertEntry,
@@ -129,6 +130,33 @@ describe.skipIf(!REDIS_TEST_URL)('user index scripts (real Redis)', () => {
     await redis.set(userIndexUpdatedAtKey('u1'), String(ahead));
     expect(await write(LIVE)).toBe(true);
     expect(await getIndexUpdatedAt(redis, 'u1')).toBe(ahead + 1);
+  });
+
+  it('corrects a size only while the item is as it was measured, and raises the time', async () => {
+    const resize = (id: string, sizeBytes: number, modifiedAt: number): Promise<unknown> =>
+      redis.eval(
+        RESIZE_ENTRY_LUA,
+        2,
+        userIndexKey('u1', 'layouts'),
+        userIndexUpdatedAtKey('u1'),
+        id,
+        sizeBytes,
+        modifiedAt
+      );
+    const modifiedAt = Date.now();
+    await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt, sizeBytes: 10 });
+    expect(await resize('bbbbbbbbbbbb', 44, modifiedAt)).toBe('absent');
+    expect(await resize(ID, 44, modifiedAt - 1)).toBe('stale-modifiedAt');
+
+    const ahead = Date.now() + 60_000;
+    await redis.set(userIndexUpdatedAtKey('u1'), String(ahead));
+    expect(await resize(ID, 44, modifiedAt)).toBe('ok');
+    expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual({ modifiedAt, sizeBytes: 44 });
+    expect(await getIndexUpdatedAt(redis, 'u1')).toBe(ahead + 1);
+
+    await redis.set(userIndexUpdatedAtKey('u1'), '1');
+    await resize(ID, 45, modifiedAt);
+    expect(await getIndexUpdatedAt(redis, 'u1')).toBeGreaterThanOrEqual(modifiedAt);
   });
 
   it('gives one of many writes at the same moment the sweep, for an hour', async () => {
