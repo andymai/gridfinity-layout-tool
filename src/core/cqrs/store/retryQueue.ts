@@ -14,6 +14,7 @@ import { createLogger } from '@/core/logger';
 import { isStorageQuotaError } from '@/core/storage/errorUtils';
 import { useToastStore } from '@/core/store/toast';
 import { getStaticTranslation } from '@/i18n';
+import { eventLogGeneration } from './eventDb';
 import type { EventStore } from './eventStore';
 
 const log = createLogger('RetryQueue');
@@ -22,6 +23,7 @@ interface RetryEntry {
   event: DomainEvent;
   attempts: number;
   nextRetryAt: number;
+  generation: number;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -97,6 +99,7 @@ export function enqueueForRetry(event: DomainEvent, error?: unknown): void {
     event,
     attempts: 0,
     nextRetryAt: Date.now() + delay,
+    generation: eventLogGeneration(),
   });
 
   log.debug('Event enqueued for retry', {
@@ -184,6 +187,10 @@ async function retryDue(target: EventStore): Promise<void> {
 
   for (const entry of due) {
     if (!pendingRetries.includes(entry)) continue;
+    if (entry.generation !== eventLogGeneration()) {
+      removeEntry(entry);
+      continue;
+    }
     entry.attempts += 1;
 
     try {

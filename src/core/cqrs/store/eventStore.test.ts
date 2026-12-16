@@ -7,8 +7,11 @@
  * MUST NOT throw — otherwise the retry queue drops the event silently.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { eventStore } from './eventStore';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { connectEventStoreToBus, eventStore } from './eventStore';
+import { clearEventLog } from './eventDb';
+import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
+import { eventBus } from '../bus/eventBus';
 import type { DomainEvent } from '../events';
 import { eventId, correlationId, commandId } from '../types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
@@ -117,5 +120,58 @@ describe('eventStore.append', () => {
     expect(events[0].payload).toEqual(original.payload);
 
     warnSpy.mockRestore();
+  });
+});
+
+describe('an edit from before a wipe', () => {
+  let disconnect: () => void;
+  beforeEach(async () => {
+    await eventStore.clear();
+    disconnect = connectEventStoreToBus();
+  });
+  afterEach(() => {
+    disconnect();
+    clearRetryQueue();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('is not written by a retry that was waiting', async () => {
+    vi.spyOn(eventStore, 'append').mockRejectedValueOnce(new Error('connection lost'));
+    const event = makeEvent('evt_waiting');
+    eventBus.publish(event);
+    await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
+
+    await clearEventLog();
+    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
+    await _processRetries();
+
+    expect(getPendingRetryCount()).toBe(0);
+    expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
+  });
+
+  it('is not queued when its save fails after the wipe', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    vi.spyOn(eventStore, 'append').mockReturnValueOnce(
+      new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      })
+    );
+    eventBus.publish(makeEvent('evt_in_flight'));
+
+    await clearEventLog();
+    fail(new Error('connection lost'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(getPendingRetryCount()).toBe(0);
+  });
+
+  it('does not hold back the edits that follow', async () => {
+    await clearEventLog();
+    const event = makeEvent('evt_after');
+    eventBus.publish(event);
+    await vi.waitFor(async () => {
+      expect(await eventStore.count(event.meta.aggregateId)).toBe(1);
+    });
   });
 });

@@ -11,7 +11,7 @@ import type { DomainEvent } from '../events';
 import type { CorrelationId } from '../types';
 import { eventBus } from '../bus/eventBus';
 import { migrateEvent } from '../versioning';
-import { EVENTS_STORE, clearEventLog, eventDb } from './eventDb';
+import { EVENTS_STORE, clearEventLog, eventDb, eventLogGeneration } from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
 
@@ -62,8 +62,10 @@ function createEventStore(): EventStore {
   return {
     async append(events) {
       if (events.length === 0) return;
+      const generation = eventLogGeneration();
 
       await eventDb.run(async (db) => {
+        if (generation !== eventLogGeneration()) return;
         const tx = db.transaction(EVENTS_STORE, 'readwrite');
         const store = tx.store;
 
@@ -212,10 +214,12 @@ export function connectEventStoreToBus(): () => void {
   setRetryEventStore(eventStore);
 
   return eventBus.subscribeAll((event) => {
+    const generation = eventLogGeneration();
     void (async () => {
       try {
         await eventStore.append([event]);
       } catch (appendError: unknown) {
+        if (generation !== eventLogGeneration()) return;
         log.warn('Failed to persist event, enqueuing for retry', {
           eventType: event.type,
           eventId: event.meta.id,

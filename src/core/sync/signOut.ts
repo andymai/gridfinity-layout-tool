@@ -95,7 +95,6 @@ async function flushOutboxBestEffort(): Promise<void> {
   }
 }
 
-/** The log repeats the layouts' edits. A failure must not stop the sign-out. */
 async function clearEventLogBestEffort(): Promise<void> {
   try {
     await clearEventLog();

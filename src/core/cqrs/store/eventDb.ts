@@ -20,10 +20,21 @@ export const eventDb = createDbAccessor({
   },
 });
 
+let generation = 0;
+
+/**
+ * Rises with each clear. An edit from an earlier generation must not be
+ * written any more, or a late save brings back what the person wiped.
+ */
+export function eventLogGeneration(): number {
+  return generation;
+}
+
 /**
  * Empties the log, which holds every edit to every layout. The connection
  * stays open, so a delete of the database would wait for this tab to close.
  */
 export async function clearEventLog(): Promise<void> {
+  generation += 1;
   await eventDb.run((db) => db.clear(EVENTS_STORE));
 }
