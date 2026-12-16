@@ -3,8 +3,7 @@ import type { VercelResponse } from '@vercel/node';
 import { rateLimited } from './shared.js';
 
 function createResponse() {
-  const res = { setHeader: vi.fn(), status: vi.fn(() => res), json: vi.fn(() => res) };
-  return res;
+  return { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
 }
 
 describe('rateLimited', () => {

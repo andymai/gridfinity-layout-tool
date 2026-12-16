@@ -102,6 +102,20 @@ describe.skipIf(!REDIS_TEST_URL)('recordPayment (real Redis)', () => {
     expect(await redis.ttl(MESSAGE)).toBeGreaterThan(0);
   });
 
+  it('writes nothing when the total cannot take the amount, so a retry records it', async () => {
+    const payment = {
+      donor: { field: FIELD, record: { name: 'Jo' } },
+      paid: { currency: 'USD', amountMinor: 500 },
+    };
+    await redis.hset(supportersTotalsKey(), 'USD', 'broken');
+    await expect(recordPayment(redis, MESSAGE, payment)).rejects.toThrow('not an integer');
+    expect(await stored()).toBeNull();
+
+    await redis.del(supportersTotalsKey());
+    expect(await recordPayment(redis, MESSAGE, payment)).toBe(true);
+    expect(await totals()).toEqual({ USD: '500' });
+  });
+
   it('leaves a cleared message cleared when the payment comes again', async () => {
     const payment = { donor: { field: FIELD, record: { name: 'Jo', message: 'hi' } }, paid: null };
     await recordPayment(redis, MESSAGE, payment);

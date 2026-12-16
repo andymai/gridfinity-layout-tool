@@ -274,17 +274,17 @@ const DONOR_CHANGED = -1;
 
 // One script, so that a delivery which fails part way has written nothing: a
 // retry that merged the same payment again would bring back a message which the
-// supporter has cleared since.
+// supporter has cleared since. Redis keeps the writes of a script that stops on
+// an error, so HINCRBY, which refuses a total that is not a number, goes first.
 const RECORD_PAYMENT = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
-if ARGV[1] ~= '' then
-  if ARGV[4] ~= '1' and (redis.call('HGET', KEYS[2], ARGV[1]) or '') ~= ARGV[2] then
-    return ${DONOR_CHANGED}
-  end
-  redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+if ARGV[1] ~= '' and ARGV[4] ~= '1'
+  and (redis.call('HGET', KEYS[2], ARGV[1]) or '') ~= ARGV[2] then
+  return ${DONOR_CHANGED}
 end
-redis.call('SET', KEYS[1], '1', 'EX', ARGV[5])
 if tonumber(ARGV[7]) > 0 then redis.call('HINCRBY', KEYS[3], ARGV[6], ARGV[7]) end
+if ARGV[1] ~= '' then redis.call('HSET', KEYS[2], ARGV[1], ARGV[3]) end
+redis.call('SET', KEYS[1], '1', 'EX', ARGV[5])
 return 1`;
 
 interface PaymentRedis extends Redis {

@@ -273,6 +273,33 @@ describe('share/[id]', () => {
     expect(res._status).toBe(405);
   });
 
+  // The app drops its own record of a share, delete token included, on a 404.
+  describe.each([
+    ['head fails', () => mocks.head.mockRejectedValue(new Error('blob unavailable'))],
+    [
+      'the body does not load',
+      () => mocks.fetch.mockResolvedValue(new Response(null, { status: 503 })),
+    ],
+    [
+      'the CDN has a 404 for a blob that is there',
+      () => mocks.fetch.mockResolvedValue(new Response(null, { status: 404 })),
+    ],
+  ])('when %s', (_label, breakStorage) => {
+    it.each([
+      ['GET', {}],
+      ['PUT', { body: { deleteToken: TOKEN, permission: 'edit' } }],
+      ['DELETE', { headers: { 'x-delete-token': TOKEN } }],
+    ])('%s answers 500, and changes nothing', async (method, request) => {
+      primeBlobFetch(shareBlob());
+      mocks.redisGet.mockResolvedValue(correctHash);
+      breakStorage();
+      const res = await handle(method, request);
+      expect(res._status).toBe(500);
+      expect(mocks.put).not.toHaveBeenCalled();
+      expect(mocks.del).not.toHaveBeenCalled();
+    });
+  });
+
   describe('GET', () => {
     it('404s when the blob is missing', async () => {
       mocks.head.mockRejectedValue(new BlobNotFoundError());
@@ -280,8 +307,11 @@ describe('share/[id]', () => {
       expect(res._status).toBe(404);
     });
 
-    it('404s when the CDN no longer has the body', async () => {
+    it('404s when the blob goes before its body is read', async () => {
       primeBlobFetch(shareBlob());
+      mocks.head
+        .mockResolvedValueOnce({ url: BLOB_URL, etag: '"etag-1"', uploadedAt: UPLOADED_AT })
+        .mockRejectedValue(new BlobNotFoundError());
       mocks.fetch.mockResolvedValue(new Response(null, { status: 404 }));
       const res = await handle('GET');
       expect(res._status).toBe(404);
@@ -1115,21 +1145,6 @@ describe('share/[id]', () => {
       mocks.redisGet.mockResolvedValue(correctHash);
       const res = await handle('DELETE', { headers: { 'x-delete-token': 'wrong' } });
       expect(res._status).toBe(401);
-      expect(mocks.del).not.toHaveBeenCalled();
-    });
-
-    // The app drops its own record of a share, delete token included, on a 404.
-    it.each([
-      ['head fails', () => mocks.head.mockRejectedValue(new Error('blob unavailable'))],
-      [
-        'the body does not load',
-        () => mocks.fetch.mockResolvedValue(new Response(null, { status: 503 })),
-      ],
-    ])('does not answer 404 when %s', async (_label, breakStorage) => {
-      primeBlobFetch(shareBlob());
-      breakStorage();
-      const res = await handle('DELETE', { headers: { 'x-delete-token': 'token' } });
-      expect(res._status).toBe(500);
       expect(mocks.del).not.toHaveBeenCalled();
     });
 

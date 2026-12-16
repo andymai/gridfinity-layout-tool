@@ -1,7 +1,7 @@
 import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto';
 import type { VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { getJson, headBlob } from './blobStore.js';
+import { fetchBlobBody, getJson, headBlob } from './blobStore.js';
 import { sharePermissionKey } from './redisKeys.js';
 
 /**
@@ -291,9 +291,8 @@ export async function loadShareVersion(blobPath: string): Promise<{
 } | null> {
   const blobInfo = await headBlob(blobPath);
   if (!blobInfo) return null;
-  const response = await fetch(blobInfo.url);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Share blob fetch failed: ${response.status}`);
+  const response = await fetchBlobBody(blobPath, blobInfo);
+  if (!response) return null;
   return {
     data: (await response.json()) as ShareData,
     etag: blobInfo.etag,

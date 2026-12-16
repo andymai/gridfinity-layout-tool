@@ -36,7 +36,6 @@ async function isRedisReachable(redis: Redis): Promise<boolean> {
   }
 }
 
-/** The donor field a payment writes, and the record it gives. */
 function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] {
   const displayName = normalizeDisplayName(payload.from_name, payload.is_public);
   // A message rides only with a public name: an opted-out supporter surfaces
