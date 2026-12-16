@@ -1,0 +1,27 @@
+src/shell/AskAi/adapters/cutoutScreen.ts
+  s_37d1e98be2413d::t_24f63351f6766a 13-24
+src/features/bin-designer/utils/pocketFindings.ts
+  s_37d1e98be2413d::t_24f63351f6766a 51,56-59,157-159,166
+  s_37d1e98be2413d::t_e23322429b9d0e 144-145
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_37d1e98be2413d::t_5767305a9912c9 204-222
+src/shell/AskAi/adapters/cutoutScreen.test.ts
+  s_37d1e98be2413d::t_24f63351f6766a 59-62
+  s_37d1e98be2413d::t_a5c0d12d24936f 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f79aa194b6381c577532635e876f25d53511f4a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
