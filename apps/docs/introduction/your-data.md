@@ -231,6 +231,8 @@ You can also [connect an assistant to your account](../reference/ai-assistants#c
 
 For each request from the assistant, such as a tool call or a list of the tools, the server sends usage events to PostHog. An event holds the tool name, whether the tool worked, the time it took, and the name and version of the assistant's software. It also tells whether the assistant used the account address, and it holds the AI model's name when the assistant gives it. It holds the names of the inputs, such as the drawer width, but not their values. The events hold no tool results, your account ID or your network address. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
 
+The assistant can also send us a report with the `send_feedback` tool, for example when no tool does what you asked for. The assistant writes the text of the report, and that text goes to PostHog. The tool asks the assistant to leave out personal details and the names, labels and notes in your work, but a report can still quote your request or a value that a tool got. Before the report goes out, the server removes the email addresses, phone numbers and network addresses that it finds in the text. To stop these reports, tell the assistant not to use `send_feedback`, or turn the tool off if your assistant lets you choose its tools.
+
 A session ID groups the events of one connection. Some assistants send an ID for the chat with each tool call, and then the session ID can group the events of that chat. PostHog gets a code made from the chat's ID, not the ID itself.
 
 ## Next steps

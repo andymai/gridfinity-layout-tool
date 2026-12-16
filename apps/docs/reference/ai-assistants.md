@@ -42,6 +42,7 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | `start_photo_upload` | Gives a command that sends a photo file from your computer to a photo scan             |
 | `docs_search`        | Searches these docs for a question about the app                                       |
 | `docs_read`          | Reads one page of these docs                                                           |
+| `send_feedback`      | Reports a missing tool, a problem or something that worked well to the developers      |
 
 The assistant chooses the bin sizes in a plan, so treat them as a starting point. The other numbers come from the same code that the app runs.
 
@@ -172,7 +173,7 @@ The Skill is also [on GitHub](https://github.com/andymai/gridfinity-layout-tool/
 
 ## What a tool call sends
 
-The assistant sends the tool's input to the Layout Tool's server: drawer sizes, bin sizes, labels, print bed sizes, the name and settings of a bin design, the link of a design to change, the words of a docs search and the link of a docs page. The server answers and keeps nothing. For each request, it counts the tool name, whether the tool worked, the time and the name of the assistant's software. It counts the AI model when the assistant names it, and the names of the inputs, but not their values. [Your data and privacy](../introduction/your-data#ai-assistants) has the details.
+The assistant sends the tool's input to the Layout Tool's server: drawer sizes, bin sizes, labels, print bed sizes, the name and settings of a bin design, the link of a design to change, the words of a docs search and the link of a docs page. The server answers and keeps nothing. For each request, it counts the tool name, whether the tool worked, the time and the name of the assistant's software. It counts the AI model when the assistant names it, and the names of the inputs, but not their values. `send_feedback` is different: the text of the report goes to our analytics service (PostHog). [Your data and privacy](../introduction/your-data#ai-assistants) has the details.
 
 At the [account address](#connect-your-account), the tools also read and write the layouts and bin designs in your account. There the server keeps the proposals and the copies.
 
