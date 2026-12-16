@@ -51,7 +51,7 @@ export interface Mutations {
   moveBinToStaging: (id: BinId) => Result<void, LayoutError>;
   moveBinsToStaging: (ids: BinId[]) => Result<void, LayoutError>;
   /**
-   * Stops at the first bin that does not fit, keeping the ones before it.
+   * A bin that does not fit stays in the stash.
    * The value is how many bins it restored.
    */
   restoreBinsFromStaging: (

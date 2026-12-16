@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { pullTabLock } from '@/features/bin-designer/utils/controlLocks';
 import { FeatureToggle } from '../FeatureToggle';
 import { FeatureTip } from '../../FeatureTip';
 import { FieldLabel, Hint, ShapePicker, SideSelector, StepperField } from '../shared';
@@ -150,11 +151,7 @@ export function PullTabSection() {
       label={t('binDesigner.pullTab.title')}
       checked={tab.enabled}
       onChange={() => update({ enabled: !tab.enabled })}
-      // The section's own walls and thickness can clear a lack of room, and a
-      // tab already on can always be changed back, so neither locks the switch.
-      disabledReason={
-        reason && !tab.enabled && reason !== 'binDesigner.pullTab.noRoom' ? t(reason) : undefined
-      }
+      disabledReason={pullTabLock(params, t)}
       badge={
         <FeatureTip
           tip="pullTab"

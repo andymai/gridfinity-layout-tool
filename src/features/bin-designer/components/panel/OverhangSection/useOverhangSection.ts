@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { overhangFeetLock, overhangLock } from '@/features/bin-designer/utils/controlLocks';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { hasDetachableFeet } from '@/features/bin-designer/types/base';
+import { overhangEnabled } from '@/shared/utils/overhang';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { OverhangConfig, WallTaperConfig } from '@/features/bin-designer/types';
@@ -110,7 +111,7 @@ export function useOverhangSection() {
 
   const baseTotal = total(base);
   const hasOverhang = overhang.left + overhang.right + overhang.front + overhang.back > 0;
-  const enabled = overhang.enabled ?? hasOverhang;
+  const enabled = overhangEnabled(overhang);
   const feet = overhang.feet ?? false;
 
   const toggle = useCallback(() => {
@@ -218,7 +219,7 @@ export function useOverhangSection() {
 
   // Overhang is suppressed for custom-shape (mask) bins in the generator, so
   // surface that as a disabled state rather than silently ignoring input.
-  const disabledReason = isCustomShape ? t('binDesigner.shape.custom.unavailable') : undefined;
+  const disabledReason = overhangLock(params, t);
 
   // The one-line row shrinks the track to ~84px, below a comfortable touch
   // target; anything touch-driven keeps the stacked full-width slider.
@@ -233,7 +234,7 @@ export function useOverhangSection() {
       // Overhang feet continue the INTEGRAL foot pattern into the extended
       // region. A detachable-feet bin has none to continue: its underside is
       // flat everywhere and it stands on its own pinned feet.
-      feetSuperseded: hasDetachableFeet(params.base),
+      feetLock: overhangFeetLock(params, t),
       hasOverhang,
       // Feet sit under the base footprint, so a bin that is all flare has no
       // ground for them even though its rim overhangs.

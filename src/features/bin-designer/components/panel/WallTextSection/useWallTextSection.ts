@@ -9,7 +9,7 @@ import type {
   WallTextSide,
 } from '@/features/bin-designer/types';
 import { WALL_TEXT_SIDES, wallTextFace } from '@/features/bin-designer/types';
-import { isPartialMask } from '@/shared/utils/cellMask';
+import { wallTextLock } from '@/features/bin-designer/utils/controlLocks';
 import { insideWallTextBlock } from '@/shared/utils/insideWallTextPlan';
 import { useCaptionToggle } from '../shared/useCaptionToggle';
 
@@ -43,11 +43,7 @@ export function useWallTextSection() {
   const hasAnyWallText = Object.values(wallTexts).some(
     (text) => typeof text === 'string' && text.trim() !== ''
   );
-  // Mirrors the worker gate in `wallTextLayout.ts`: only polygon bins skip
-  // wall text. A solid bin's outer face is the same wall as a hollow one's.
-  const wallTextDisabledReason = isPartialMask(params.cellMask)
-    ? t('binDesigner.walls.text.disabledPolygon')
-    : undefined;
+  const wallTextDisabledReason = wallTextLock(params, t);
 
   const wallTextFaces = Object.fromEntries(
     WALL_TEXT_SIDES.map((side) => [side, wallTextFace(params.surfaceText, side)])

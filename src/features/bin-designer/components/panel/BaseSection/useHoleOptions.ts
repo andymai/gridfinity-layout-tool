@@ -1,22 +1,10 @@
 import { useCallback } from 'react';
 import type { BaseConfig } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
-
-/**
- * Why the magnet chamfer cannot open on this base, as a translation key. The
- * lead-in needs wall around the hole: a lightweight base keeps only a thin
- * pad and nesting magnets sit in bosses, so both keep the plain mouth and
- * the control says so instead of silently doing nothing.
- */
-function chamferBlockerKey(base: BaseConfig, nesting: boolean): string | null {
-  if (base.lightweight) return 'binDesigner.base.magnetChamferLightweight';
-  if (nesting) return 'binDesigner.base.magnetChamferNesting';
-  return null;
-}
+import { magnetChamferLock } from '@/features/bin-designer/utils/controlLocks';
 
 export function useHoleOptions(
   base: BaseConfig,
-  nesting: boolean,
   updateBase: (partial: Partial<BaseConfig>) => void
 ): {
   readonly crushRibs: boolean;
@@ -28,7 +16,6 @@ export function useHoleOptions(
   readonly setCornerHolesOnly: (on: boolean) => void;
 } {
   const t = useTranslation();
-  const blocker = chamferBlockerKey(base, nesting);
   // Off is absence, not `false`, so an untouched design hashes the same.
   const setCrushRibs = useCallback(
     (on: boolean) => updateBase({ magnetCrushRibs: on || undefined }),
@@ -45,7 +32,7 @@ export function useHoleOptions(
   return {
     crushRibs: base.magnetCrushRibs === true,
     chamfer: base.magnetChamfer === true,
-    chamferUnavailable: blocker ? t(blocker) : undefined,
+    chamferUnavailable: magnetChamferLock(base, t),
     setCrushRibs,
     setChamfer,
     cornerHolesOnly: base.cornerHolesOnly === true,

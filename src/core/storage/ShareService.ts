@@ -235,11 +235,14 @@ export function importLayoutResult(json: string): Result<Layout, ValidationError
  *
  * @param json - The raw JSON string containing linkedDesigns array
  * @param layout - The layout with regenerated IDs from importLayoutJSON
+ * @param designIdMap - File ids of designs already stored, and their new ids. Pass
+ *   one map for several layouts from one file to store a shared design once.
  * @returns Updated layout with new linkedDesignId references and count of imported designs
  */
 export async function restoreEmbeddedDesigns(
   json: string,
-  layout: Layout
+  layout: Layout,
+  designIdMap: Map<string, DesignId> = new Map()
 ): Promise<{ layout: Layout; importedDesignCount: number }> {
   // Parse the raw JSON again to get linkedDesigns
   let data: Record<string, unknown>;
@@ -258,7 +261,6 @@ export async function restoreEmbeddedDesigns(
     return { layout, importedDesignCount: 0 };
   }
 
-  const designIdMap = new Map<string, DesignId>();
   let importedDesignCount = 0;
 
   for (const entry of data.linkedDesigns as unknown[]) {
@@ -271,6 +273,7 @@ export async function restoreEmbeddedDesigns(
     ) {
       continue;
     }
+    if (designIdMap.has(linkedDesign.id)) continue;
     const isAssembly =
       linkedDesign.kind === 'assembly' &&
       isAssemblyEnvelope(linkedDesign.envelope) &&

@@ -105,6 +105,12 @@ export function resolveOverhang(overhang: OverhangConfig | undefined): ResolvedO
   };
 }
 
+/** The overhang toggle's state: the stored flag, or any side set when there is no flag. */
+export function overhangEnabled(overhang: OverhangConfig | undefined): boolean {
+  if (!overhang) return false;
+  return overhang.enabled ?? overhang.left + overhang.right + overhang.front + overhang.back > 0;
+}
+
 /** True when any side has a non-trivial outward expansion. */
 export function hasOverhang(o: ResolvedOverhang): boolean {
   return o.left > 1e-6 || o.right > 1e-6 || o.front > 1e-6 || o.back > 1e-6;

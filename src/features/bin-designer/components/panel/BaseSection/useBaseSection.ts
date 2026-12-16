@@ -7,7 +7,6 @@ import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import {
   DEFAULT_DETACHABLE_PIN_DIAMETER_MM,
-  detachableFeetFitFloor,
   hasDetachableFeet as hasDetachableFeetFor,
 } from '@/features/bin-designer/types/base';
 import type {
@@ -21,10 +20,19 @@ import type {
   TrayBottomConfig,
   WallPatternType,
 } from '@/features/bin-designer/types';
-import { maxBinRimFilletRadius, rimFilletAvailable } from '@/shared/utils/rimFillet';
-import { lipNotchBlocker } from '@/shared/utils/lipNotchPlan';
-import { isPartialMask } from '@/shared/utils/cellMask';
-import { isFractional } from '@/core/constants';
+import { maxBinRimFilletRadius } from '@/shared/utils/rimFillet';
+import {
+  detachableFeetLock,
+  floorPatternLock,
+  footLatticeLocks,
+  halfSocketsLock,
+  lightweightLock,
+  lipNotchesLock,
+  magnetLock,
+  rimFilletLock,
+  screwLock,
+  stackingLipLock,
+} from '@/features/bin-designer/utils/controlLocks';
 import {
   DEFAULT_FLOOR_PATTERN_CONFIG,
   DEFAULT_PATTERN_SCALE,
@@ -54,7 +62,6 @@ import { deriveBodyType } from './bodyType';
 import { useBodyTypeSwitch } from './useBodyTypeSwitch';
 import { finalizeBaseParams } from './finalizeBaseParams';
 import { useHoleOptions } from './useHoleOptions';
-import { resolveSlant } from '@/shared/utils/slantPlan';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
 
 /**
@@ -101,32 +108,13 @@ export function useBaseSection() {
   const hasScrew = isScrewStyle(base.style);
   const trayBottom = resolveTrayBottomConfig(base.trayBottom, params.lid.retentionMagnet);
   const hasHalfSockets = base.halfSockets;
-  const holes = useHoleOptions(base, nestingBase, updateBase);
-  // The foot lattice is inert in two cases, and the picker shows what the part
-  // will actually be built with rather than the stored choice. The stored value
-  // is left alone so it comes back when the blocker does.
-  //  - half sockets on: uniform 0.5u feet already seat at either offset.
-  //  - custom shape: the mask is authored against the standard grid, and the
-  //    `half` lattice moves every interior boundary off it.
-  //  - fractional axis: it already carries a half cell, and `fractionalEdge`
-  //    decides which end that sits on, which covers both placements on its own.
+  const holes = useHoleOptions(base, updateBase);
   const hasDetachableFeet = hasDetachableFeetFor(base);
-  // Half sockets only exempt the lattice while the SOCKET is what seats the
-  // bin. With detachable feet the socket is never built, the plan reads the
-  // lattice regardless, and locking here hid the one control that seats a
-  // half-offset detachable bin (the stored halfSockets value is inert then).
-  const bothAxesLockReason =
-    hasHalfSockets && !hasDetachableFeet
-      ? 'binDesigner.footLattice.halfSocketsHint'
-      : isPartialMask(params.cellMask)
-        ? 'binDesigner.footLattice.customShapeHint'
-        : null;
-  const axisLocked = (units: number): boolean => bothAxesLockReason !== null || isFractional(units);
-  const footLatticeLockedX = axisLocked(params.width);
-  const footLatticeLockedY = axisLocked(params.depth);
-  const footLatticeLockReason =
-    bothAxesLockReason ??
-    (footLatticeLockedX || footLatticeLockedY ? 'binDesigner.footLattice.fractionalHint' : null);
+  const {
+    lockedX: footLatticeLockedX,
+    lockedY: footLatticeLockedY,
+    reasonKey: footLatticeLockReason,
+  } = useMemo(() => footLatticeLocks(params), [params]);
   // With both axes locked the control cannot act on anything, so it is dropped
   // rather than shown greyed, and `footLatticeInertReason` takes its slot to say
   // why. Nothing is concealed by dropping it: a locked axis reports the DEFAULT
@@ -135,6 +123,8 @@ export function useBaseSection() {
   const footLatticeInert = footLatticeLockedX && footLatticeLockedY;
   const footLatticeNoteKey = footLatticeLockReason ?? 'binDesigner.footLattice.hint';
   const footLatticeDetailKey = FOOT_LATTICE_DETAIL[footLatticeNoteKey];
+  // The picker shows what a locked axis is built with rather than the stored
+  // choice. The stored value is left alone so it comes back when the blocker does.
   const footLatticeX = footLatticeLockedX
     ? DEFAULT_FOOT_LATTICE
     : (base.footLatticeX ?? DEFAULT_FOOT_LATTICE);
@@ -143,11 +133,6 @@ export function useBaseSection() {
     : (base.footLatticeY ?? DEFAULT_FOOT_LATTICE);
 
   // ── Detachable feet ──────────────────────────────────────────────────────
-  // The foot-shaping controls are SUPERSEDED, not contradicted: they describe
-  // where integral feet fall, which this mode answers its own way. Locked with
-  // a reason rather than through the constraint engine, whose mode switches
-  // deliberately CLEAR what they disable — turning the toggle on would discard
-  // a lightweight setting that turning it off again would not bring back.
   // The shared predicate, not `base.feet === 'detachable'`: it also refuses a
   // socketless base and a spacer, which is what the geometry does. The local
   // copy left a flat-base bin reading "4 feet" over a bin that builds none.
@@ -156,7 +141,6 @@ export function useBaseSection() {
   // under the `half` lattice, and the panel has to say so: the alternative is a
   // bin that silently exports with no feet at all.
   const detachableUnplaceable = detachablePlan !== null && detachablePlan.placements.length === 0;
-  const feetSupersedeReason = hasDetachableFeet ? 'binDesigner.detachableFeet.supersedes' : null;
 
   /**
    * What the feature is saving, as a ratio rather than a mass: the estimate is
@@ -211,7 +195,7 @@ export function useBaseSection() {
    */
   const undersideReliefUnblocks =
     !lightweightStatus.available &&
-    !feetSupersedeReason &&
+    !hasDetachableFeet &&
     getFeatureStatus(
       { ...params, base: { ...params.base, lightweightMode: 'underside' } },
       'base.lightweight'
@@ -254,21 +238,10 @@ export function useBaseSection() {
     [setParams]
   );
 
-  const magnetDisabledReason = magnetStatus.reason ? t(magnetStatus.reason) : undefined;
-  const screwDisabledReason = screwStatus.reason ? t(screwStatus.reason) : undefined;
-  // The supersede reason wins over the engine's: with detachable feet on, "not
-  // used with these feet" is the true and useful answer, and the engine has no
-  // rule to give here because the pairing is inert rather than forbidden.
-  const halfSocketsDisabledReason = feetSupersedeReason
-    ? t(feetSupersedeReason)
-    : halfSocketsStatus.reason
-      ? t(halfSocketsStatus.reason)
-      : undefined;
-  const lightweightDisabledReason = feetSupersedeReason
-    ? t(feetSupersedeReason)
-    : lightweightStatus.reason
-      ? t(lightweightStatus.reason)
-      : undefined;
+  const magnetDisabledReason = magnetLock(params, t);
+  const screwDisabledReason = screwLock(params, t);
+  const halfSocketsDisabledReason = halfSocketsLock(params, t);
+  const lightweightDisabledReason = lightweightLock(params, t);
 
   const toggleMagnet = useCallback(() => {
     // Only block enabling — allow disabling so users can recover from invalid states
@@ -449,14 +422,7 @@ export function useBaseSection() {
   const floorPattern = params.floorPattern ?? DEFAULT_FLOOR_PATTERN_CONFIG;
   const floorPatternStatus = getFeatureStatus(params, 'floorPattern');
   const tooLargeForFloorPattern = !fitsPatternSize(params.width, params.depth);
-  const floorPatternDisabledReason =
-    tooLargeForFloorPattern && !floorPattern.enabled
-      ? t('binDesigner.size.patternNeedsSmallBin', {
-          max: DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION,
-        })
-      : floorPatternStatus.reason
-        ? t(floorPatternStatus.reason)
-        : undefined;
+  const floorPatternDisabledReason = floorPatternLock(params, t);
 
   const toggleFloorPattern = useCallback(() => {
     if (!floorPattern.enabled && (!floorPatternStatus.available || tooLargeForFloorPattern)) {
@@ -547,7 +513,7 @@ export function useBaseSection() {
   return {
     state: {
       base,
-      slanted: resolveSlant(params) !== null,
+      stackingLipLock: stackingLipLock(params, t),
       hasDetachableFeet,
       pinDiameter: base.feetPinDiameter ?? DEFAULT_DETACHABLE_PIN_DIAMETER_MM,
       detachableFootCount: detachablePlan?.placements.length ?? 0,
@@ -596,8 +562,8 @@ export function useBaseSection() {
       lightweightMode: base.lightweightMode ?? DEFAULT_LIGHTWEIGHT_MODE,
       lipTip: resolveLipTip(base),
       lipNotches: base.lipNotches === true,
-      lipNotchBlocker: lipNotchBlocker(params),
-      rimFilletAvailable: rimFilletAvailable(params) && !base.tile,
+      lipNotchesLock: lipNotchesLock(params, t),
+      rimFilletLock: rimFilletLock(params, t),
       rimFilletRadius: Math.min(base.rimFilletRadius ?? 0.4, maxBinRimFilletRadius(params)),
       rimFilletMax: maxBinRimFilletRadius(params),
       undersideReliefUnblocks,
@@ -633,15 +599,7 @@ export function useBaseSection() {
     handlers: {
       toggleDetachableFeet,
       setPinDiameter,
-      // The floor gate is a parameter precondition, not a feature conflict, so
-      // it is not a constraint rule (the engine forbids a rule that disables
-      // its own source). Without it the toggle looks available and the worker
-      // quietly declines to build any feet.
-      detachableFeetDisabledReason: !detachableFeetFitFloor(params.wallThickness)
-        ? t('binDesigner.detachableFeetNeedsThickerWall')
-        : detachableFeetStatus.reason
-          ? t(detachableFeetStatus.reason)
-          : undefined,
+      detachableFeetDisabledReason: detachableFeetLock(params, t),
       toggleMagnet,
       toggleScrew,
       setCornerHolesOnly: holes.setCornerHolesOnly,

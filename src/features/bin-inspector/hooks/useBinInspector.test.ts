@@ -1441,6 +1441,25 @@ describe('useBinInspector', () => {
     });
   });
 
+  describe('updateMultiLayer', () => {
+    it('counts only the bins that reached the layer', () => {
+      const bins = [createBin('low', 'layer1'), createBin('high', 'layer2')];
+      const { layout } = useLayoutStore.getState();
+      const layer = (id: string) => ({ id: toLayerId(id), name: id, height: heightUnits(3) });
+      useLayoutStore.setState({
+        layout: { ...layout, layers: ['layer1', 'layer2', 'layer3'].map(layer), bins },
+      });
+      useSelectionStore.setState({ selectedBinIds: bins.map((b) => b.id) });
+      const { result } = renderHook(() => useBinInspector());
+
+      act(() => result.current.updateMultiLayer('layer3'));
+
+      const moved = useLayoutStore.getState().layout.bins.filter((b) => b.layerId === 'layer3');
+      expect(moved).toHaveLength(1);
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Moved 1 of 2 bins (1 blocked)');
+    });
+  });
+
   describe('context', () => {
     it('returns layout and categories', () => {
       const { result } = renderHook(() => useBinInspector());

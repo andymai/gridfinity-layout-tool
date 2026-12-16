@@ -809,7 +809,7 @@ describe('useLabelTabsSection', () => {
 
       // Default bin is 2×2 with a single compartment (~81.1mm inner) → 2U.
       expect(result.current.state.isSocketMode).toBe(true);
-      expect(result.current.state.socketUnavailable).toBe(false);
+      expect(result.current.state.socketLock).toBeUndefined();
       expect(result.current.state.rowsForced).toBe(false);
       expect(result.current.state.plateWidthRows).toHaveLength(1);
       expect(result.current.state.plateWidthRows[0].autoWidthU).toBe(2);
@@ -875,7 +875,7 @@ describe('useLabelTabsSection', () => {
       });
       const { result } = renderHook(() => useLabelTabsSection());
 
-      expect(result.current.state.socketUnavailable).toBe(true);
+      expect(result.current.state.socketLock).toBe(en['binDesigner.tabMode.socketTooNarrow']);
     });
 
     it('raises the depth stepper floor in socket mode', () => {

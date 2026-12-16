@@ -3,6 +3,7 @@ import { clamp } from '@/shared/utils/math';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { scoopLock } from '@/features/bin-designer/utils/controlLocks';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import {
@@ -226,7 +227,7 @@ export function useScoopSection() {
     return isAutoRadius ? autoDisplayText : `${manualHeight}×${manualRun}mm`;
   }, [scoop.enabled, isAutoRadius, autoDisplayText, manualHeight, manualRun]);
 
-  const disabledReason = scoopStatus.reason ? t(scoopStatus.reason) : undefined;
+  const disabledReason = scoopLock(params, t);
 
   const meta = useMemo(
     () => ({

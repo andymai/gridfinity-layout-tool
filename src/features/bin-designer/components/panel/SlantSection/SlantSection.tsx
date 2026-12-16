@@ -15,9 +15,6 @@ const ANGLE_STEP_DEG = 5;
 
 export function SlantSection() {
   const { state, meta, handlers, t } = useSlantSection();
-  const unavailable = meta.blockerName
-    ? t('binDesigner.slant.unavailable', { feature: meta.blockerName })
-    : undefined;
 
   const sides = (['back', 'front', 'left', 'right'] as const).map((side) => ({
     side,
@@ -30,7 +27,7 @@ export function SlantSection() {
       checked={state.enabled}
       onChange={handlers.toggle}
       // A slant already set stays switchable, so a blocked one can be removed.
-      disabledReason={state.enabled ? undefined : unavailable}
+      disabledReason={state.enabled ? undefined : meta.unavailable}
       badge={
         <FeatureTip
           tip="slant"
@@ -44,8 +41,8 @@ export function SlantSection() {
         />
       }
       primaryControls={
-        state.enabled && unavailable ? (
-          <Hint>{unavailable}</Hint>
+        state.enabled && meta.unavailable ? (
+          <Hint>{meta.unavailable}</Hint>
         ) : (
           <div className="space-y-3">
             <StepperField

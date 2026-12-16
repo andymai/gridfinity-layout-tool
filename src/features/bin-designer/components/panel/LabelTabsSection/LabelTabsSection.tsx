@@ -164,12 +164,12 @@ export function LabelTabsSection() {
               value={state.label.mode ?? 'text'}
               onChange={handlers.setTabMode}
               options={TAB_MODE_OPTIONS.map((option) => {
-                const socketDisabled = option === 'socket' && state.socketUnavailable;
+                const lock = option === 'socket' ? state.socketLock : undefined;
                 return {
                   value: option,
                   label: t(`binDesigner.tabMode.${option}`),
-                  disabled: socketDisabled,
-                  title: socketDisabled ? t('binDesigner.tabMode.socketTooNarrow') : undefined,
+                  disabled: lock !== undefined,
+                  title: lock,
                 };
               })}
             />

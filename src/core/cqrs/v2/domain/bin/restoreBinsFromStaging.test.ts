@@ -28,13 +28,13 @@ function restoredIds(layout: Layout, ids: readonly string[], target: string): Bi
   return result.value.event.payload.moves.map((m) => m.id);
 }
 
-/** The per-bin `bin.update` loop the command replaces. */
+/** What a loop of `bin.update` restores, where a bin that does not fit stays. */
 function updateLoopIds(layout: Layout, ids: readonly string[], target: string): BinId[] {
   let current = layout;
   const moved: BinId[] = [];
   for (const id of ids) {
     const result = updateBin.handle({ id, updates: { layerId: target } }, { aggregate: current });
-    if (!isOk(result)) break;
+    if (!isOk(result)) continue;
     current = produce(current, (draft) => {
       updateBin.apply({ type: 'bin.updated', payload: result.value.event.payload }, draft);
     });
@@ -89,7 +89,7 @@ describe('v2 bin.restoreFromStaging', () => {
     expect(restore(layout, ['a', 'b']).bins[0].overhang).toBeUndefined();
   });
 
-  it('stops at the first bin that collides, keeping the ones before it', () => {
+  it('leaves out a bin that collides, and goes on with the next', () => {
     const layout = makeLayout({
       bins: [
         makeBin('occupant', { x: gridUnits(3), y: gridUnits(0) }),
@@ -99,7 +99,10 @@ describe('v2 bin.restoreFromStaging', () => {
       ],
     });
 
-    expect(restoredIds(layout, ['a', 'blocked', 'after'], 'layer_1')).toEqual([binId('a')]);
+    expect(restoredIds(layout, ['blocked', 'a', 'after'], 'layer_1')).toEqual([
+      binId('a'),
+      binId('after'),
+    ]);
   });
 
   it('returns how many bins it restored', () => {
@@ -118,7 +121,7 @@ describe('v2 bin.restoreFromStaging', () => {
       { aggregate: layout }
     );
 
-    expect(isOk(result) && result.value.value).toBe(2);
+    expect(isOk(result) && result.value.value).toBe(3);
   });
 
   it('checks each bin against the bins returned before it', () => {
@@ -130,10 +133,13 @@ describe('v2 bin.restoreFromStaging', () => {
       ],
     });
 
-    expect(restoredIds(layout, ['a', 'overlaps-a', 'after'], 'layer_1')).toEqual([binId('a')]);
+    expect(restoredIds(layout, ['a', 'overlaps-a', 'after'], 'layer_1')).toEqual([
+      binId('a'),
+      binId('after'),
+    ]);
   });
 
-  it('stops at the bin that would lift a stack past the drawer', () => {
+  it('leaves out the bin that would lift a stack past the drawer', () => {
     const layout = makeLayout({
       drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(7) },
       layers: [
@@ -148,10 +154,13 @@ describe('v2 bin.restoreFromStaging', () => {
       ],
     });
 
-    expect(restoredIds(layout, ['a', 'under-top', 'after'], 'layer_1')).toEqual([binId('a')]);
+    expect(restoredIds(layout, ['a', 'under-top', 'after'], 'layer_1')).toEqual([
+      binId('a'),
+      binId('after'),
+    ]);
   });
 
-  it('stops where a bin above would rest on clearance, though a later bin would hold it up', () => {
+  it('leaves out a bin that would hold one above on its clearance, though a later bin would hold it up', () => {
     const layout = makeLayout({
       layers: [
         { id: L1, name: 'L1', height: heightUnits(3) },
@@ -168,8 +177,8 @@ describe('v2 bin.restoreFromStaging', () => {
     });
     const ids = ['with-clearance', 'solid'];
 
-    expect(updateLoopIds(layout, ids, 'layer_1')).toEqual([]);
-    expect(restoredIds(layout, ids, 'layer_1')).toEqual([]);
+    expect(updateLoopIds(layout, ids, 'layer_1')).toEqual([binId('solid')]);
+    expect(restoredIds(layout, ids, 'layer_1')).toEqual([binId('solid')]);
   });
 
   it('restores a custom shape around a bin in a cell it leaves empty, one bin at a time', () => {
@@ -195,7 +204,7 @@ describe('v2 bin.restoreFromStaging', () => {
     expect(restoredIds(layout, ['L'], 'layer_1')).toEqual([binId('L')]);
   });
 
-  it("stops at a bin on a slanted bin's end support", () => {
+  it("leaves out a bin on a slanted bin's end support", () => {
     const layout = makeLayout({
       bins: [
         makeBin('slanted', { slant: { angleDeg: 40, side: 'back', endSupport: true } }),
@@ -203,7 +212,7 @@ describe('v2 bin.restoreFromStaging', () => {
         staged('on-support', 0, 1),
       ],
     });
-    const ids = ['a', 'on-support'];
+    const ids = ['on-support', 'a'];
 
     expect(updateLoopIds(layout, ids, 'layer_1')).toEqual([binId('a')]);
     expect(restoredIds(layout, ids, 'layer_1')).toEqual([binId('a')]);

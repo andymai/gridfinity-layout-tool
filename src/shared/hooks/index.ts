@@ -24,6 +24,7 @@ export { useLayoutSwitcher } from './useLayoutSwitcher';
 export { useSelectionActions } from './useSelectionActions';
 export { useAlignBins } from './useAlignBins';
 export { useExpandToFit } from './useExpandToFit';
+export { useRestoreFromStash } from './useRestoreFromStash';
 
 // Ref hooks
 export { useLatestRef } from './useLatestRef';

@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom lint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("Switch is not exhaustive", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
+description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom lint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), the React Compiler lint (preserve-manual-memoization, refs), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("Switch is not exhaustive", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
 ---
 
 # Quality Gates
@@ -55,6 +55,13 @@ An oxlint override **replaces** a rule's options instead of merging them: the Re
 **Raw `<button>` / `<select>` / checkbox blocked** — `scripts/check-design-system-usage.ts` (parses the JSX; the old shell version matched line by line and could not see a checkbox whose tag and `type` the formatter had split across lines). Import `{ Button, IconButton, Select, Input, Checkbox }` from `@/design-system`. Text `<input>` is reported but does not block, pending a ~50-site migration. `scripts/design-system-allowlist.txt` exists for temporary exceptions but is empty — migration is complete; do not repopulate it casually.
 
 **a11y / dangerous-pattern / Result findings from Claude hooks** — `.claude/hooks/a11y-check.sh` (tabIndex without role, onClick on div/span without role/tabIndex, empty aria-label), `dangerous-patterns.sh` (unguarded `JSON.parse`/`localStorage`, `innerHTML=`, `eval`, `new Function`, hardcoded 32+-char secrets, sync XHR, mock/stub declarations in production code), `result-exhaustion-check.sh` (calls to layout-store functions like `addBin`/`updateBin`/`deleteBin`/`loadLayout` whose `Result` is never passed to `isOk`/`isErr`). Fix the flagged line: add role + keyboard handling, wrap parse in try/catch or use `src/core/storage`, check the Result. These are greps and can false-positive — restructure so the pattern no longer matches; never bypass.
+
+**`react(preserve-manual-memoization)` or `react(refs)` on lines you did not change**: the React Compiler lint. Two causes recur:
+
+- A field named `current` reads as a ref, also on a plain state object. Rename the field.
+- A plain helper that returns an object, called at a hook's top level, can make later `useCallback`s fail on other dependencies. Call it inside `useMemo`.
+
+The rules sit in an override for files in the repo, so a copy linted from the scratchpad reports nothing. Test a variant in place, and restore the file from a copy.
 
 **i18n check fails** — see the i18n-changes skill for the four checks and their exact unblocks. Also, `src/i18n/locales/` has more locale JSONs on disk than CLAUDE.md lists — iterate the directory, not the doc.
 
