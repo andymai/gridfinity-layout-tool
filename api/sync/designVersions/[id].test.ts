@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { userMeshesKey } from '../../_lib/redisKeys';
 import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
 const blobStore = new Map<string, unknown>();
 

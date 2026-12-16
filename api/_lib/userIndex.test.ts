@@ -10,7 +10,7 @@ import {
   type IndexEntry,
 } from './userIndex';
 import { SYNC_ITEM_KINDS } from './redisKeys';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from './testing/syncRedis.js';
 
 let mockRedis: Redis;
 

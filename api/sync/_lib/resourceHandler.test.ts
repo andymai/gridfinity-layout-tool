@@ -16,7 +16,7 @@ import { ErrorCode } from '../../_lib/shared';
 import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
 import type * as ServerEvents from '../../_lib/serverEvents';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
 const blobStore = new Map<string, unknown>();
 

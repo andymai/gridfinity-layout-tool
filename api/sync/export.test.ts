@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { communityDesignBlobPath } from '../_lib/communityStore';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from '../_lib/testing/syncRedis.js';
 
 let redisSets: Map<string, Set<string>>;
 const blobStore = new Map<string, unknown>();

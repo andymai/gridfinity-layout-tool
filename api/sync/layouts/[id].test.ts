@@ -10,7 +10,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
 const blobStore = new Map<string, unknown>();
 

@@ -50,7 +50,7 @@ export function createSyncRedis() {
         queue.push(() => [null, runScript(key, args)]);
         return pipe;
       },
-      exec: vi.fn(async () => queue.map((run) => run())),
+      exec: vi.fn(() => Promise.resolve(queue.map((run) => run()))),
     };
     return pipe;
   };
@@ -62,14 +62,18 @@ export function createSyncRedis() {
       store.clear();
       hashes.clear();
     },
-    get: vi.fn(async (key: string) => store.get(key) ?? null),
-    set: vi.fn(async (key: string, value: string, ...mode: unknown[]) =>
-      mode.includes('NX') && store.has(key) ? null : set(key, value)
+    get: vi.fn((key: string) => Promise.resolve(store.get(key) ?? null)),
+    set: vi.fn((key: string, value: string, ...mode: unknown[]) =>
+      Promise.resolve(mode.includes('NX') && store.has(key) ? null : set(key, value))
     ),
-    hget: vi.fn(async (key: string, field: string) => hget(key, field)),
-    hset: vi.fn(async (key: string, field: string, value: string) => hset(key, field, value)),
-    hmget: vi.fn(async (key: string, ...fields: string[]) => fields.map((one) => hget(key, one))),
-    hgetall: vi.fn(async (key: string) => Object.fromEntries(hashes.get(key) ?? [])),
+    hget: vi.fn((key: string, field: string) => Promise.resolve(hget(key, field))),
+    hset: vi.fn((key: string, field: string, value: string) =>
+      Promise.resolve(hset(key, field, value))
+    ),
+    hmget: vi.fn((key: string, ...fields: string[]) =>
+      Promise.resolve(fields.map((one) => hget(key, one)))
+    ),
+    hgetall: vi.fn((key: string) => Promise.resolve(Object.fromEntries(hashes.get(key) ?? []))),
     pipeline: vi.fn(pipeline),
   };
 }

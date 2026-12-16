@@ -8,7 +8,7 @@ import {
   MESH_QUOTA_COUNT,
 } from './quota';
 import { tombstone, upsertEntry } from './userIndex';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from './testing/syncRedis.js';
 
 let mockRedis: Redis;
 

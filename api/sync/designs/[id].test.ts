@@ -9,7 +9,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { userIndexKey, userMeshesKey } from '../../_lib/redisKeys';
 import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
 import { logger } from '../../_lib/logger';
-import { createSyncRedis } from '@/test/mocks/syncRedis';
+import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
 const blobStore = new Map<string, unknown>();
 
