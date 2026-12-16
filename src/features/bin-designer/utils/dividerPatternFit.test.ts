@@ -131,6 +131,23 @@ describe('assessDividerPatternFit', () => {
     });
   });
 
+  it.each(['standard', 'slotted'] as const)(
+    'measures the dividers of a %s bin over its overhang',
+    (style) => {
+      const grid = { cols: 2, rows: 2, cells: [0, 1, 0, 2] };
+      const narrow = makeParams({
+        width: 1,
+        depth: 2,
+        style,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...grid },
+        slotConfig: { ...DEFAULT_BIN_PARAMS.slotConfig, layout: 'custom', customGrid: grid },
+      });
+      expect(assessDividerPatternFit(narrow)).toBe('partial');
+      const overhang = { enabled: true, left: 0, right: 10, front: 0, back: 0 };
+      expect(assessDividerPatternFit({ ...narrow, overhang })).toBe('full');
+    }
+  );
+
   it('is unavailable when the grid has no wall thickness', () => {
     expect(
       assessDividerPatternFit(
