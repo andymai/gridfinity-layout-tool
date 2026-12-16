@@ -182,7 +182,9 @@ function CommunityDetailDialog(props: CommunityDetailDialogProps) {
               />
             )}
             <Spinner size="md" />
-            <p className="text-sm text-content-secondary">{t('community.detail.loading')}</p>
+            <p role="status" className="text-sm text-content-secondary">
+              {t('community.detail.loading')}
+            </p>
           </div>
         )}
 

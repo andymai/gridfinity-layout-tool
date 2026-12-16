@@ -62,9 +62,10 @@ describe('Button', () => {
       expect(screen.getByRole('button')).toBeDisabled();
     });
 
-    it('shows spinner when loading', () => {
-      render(<Button loading>Save</Button>);
-      expect(screen.getByRole('status')).toBeInTheDocument();
+    it('shows a spinner when loading, and keeps its name', () => {
+      const { container } = render(<Button loading>Save</Button>);
+      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(screen.getByRole('button')).toHaveAccessibleName('Save');
     });
 
     it('does not set aria-busy when not loading', () => {
@@ -85,13 +86,13 @@ describe('Button', () => {
     });
 
     it('replaces left icon with spinner when loading', () => {
-      render(
+      const { container } = render(
         <Button loading leftIcon={<span data-testid="left-icon" />}>
           Test
         </Button>
       );
       expect(screen.queryByTestId('left-icon')).not.toBeInTheDocument();
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
     });
   });
 

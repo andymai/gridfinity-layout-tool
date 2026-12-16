@@ -3,17 +3,14 @@ import { render, screen } from '@testing-library/react';
 import { Spinner } from './Spinner';
 
 describe('Spinner', () => {
-  it('renders with status role', () => {
-    render(<Spinner />);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+  it('is hidden from screen readers without a label', () => {
+    const { container } = render(<Spinner />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
+    expect(container).toHaveTextContent('');
   });
 
-  it('has default "Loading" label', () => {
-    render(<Spinner />);
-    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Loading');
-  });
-
-  it('accepts custom label', () => {
+  it('is a status with a label', () => {
     render(<Spinner label="Saving" />);
     expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Saving');
   });
@@ -24,7 +21,7 @@ describe('Spinner', () => {
   });
 
   it('applies className', () => {
-    render(<Spinner className="text-accent" />);
+    render(<Spinner label="Saving" className="text-accent" />);
     expect(screen.getByRole('status')).toHaveClass('text-accent');
   });
 
