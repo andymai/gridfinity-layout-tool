@@ -5,6 +5,7 @@ import {
   userIdentityKey,
   userIndexKey,
   userProfileKey,
+  SYNC_ITEM_KINDS,
 } from './redisKeys.js';
 
 export type AuthProvider = 'google' | 'github';
@@ -88,9 +89,7 @@ export async function resolveUserId(
   const legacyExists =
     (await redis.exists(
       userProfileKey(legacyId),
-      userIndexKey(legacyId, 'layouts'),
-      userIndexKey(legacyId, 'designs'),
-      userIndexKey(legacyId, 'baseplates'),
+      ...SYNC_ITEM_KINDS.map((kind) => userIndexKey(legacyId, kind)),
       communityPublishedKey(legacyId)
     )) > 0;
 

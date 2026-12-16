@@ -1,14 +1,21 @@
 /**
- * The compare and the write of `upsertEntryIf` are one Lua script, which a fake
- * cannot run.
+ * The compare and the write of `upsertEntryIf`, and those of the tombstone
+ * sweep, are Lua scripts, which a fake cannot run.
  *
  * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
  */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Redis } from 'ioredis';
-import { getEntry, getIndexUpdatedAt, tombstone, upsertEntry, upsertEntryIf } from './userIndex.js';
-import { userIndexUpdatedAtKey } from './redisKeys.js';
+import {
+  getEntry,
+  getIndexUpdatedAt,
+  TOMBSTONE_RETENTION_MS,
+  tombstone,
+  upsertEntry,
+  upsertEntryIf,
+} from './userIndex.js';
+import { userIndexKey, userIndexUpdatedAtKey, userTombstoneSweepKey } from './redisKeys.js';
 import type { IndexEntry } from './userIndex.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -21,7 +28,7 @@ const ID = 'aaaaaaaaaaaa';
 const LIVE: IndexEntry = { modifiedAt: 5000, sizeBytes: 10 };
 const NEXT: IndexEntry = { modifiedAt: 6000, sizeBytes: 12 };
 
-describe.skipIf(!REDIS_TEST_URL)('upsertEntryIf (real Redis)', () => {
+describe.skipIf(!REDIS_TEST_URL)('user index scripts (real Redis)', () => {
   let redis: Redis;
   const write = (expected: IndexEntry | null, entry: IndexEntry = NEXT): Promise<boolean> =>
     upsertEntryIf(redis, 'u1', 'layouts', ID, expected, entry);
@@ -79,5 +86,35 @@ describe.skipIf(!REDIS_TEST_URL)('upsertEntryIf (real Redis)', () => {
       Array.from({ length: 20 }, (_, at) => write(LIVE, { modifiedAt: 6000 + at, sizeBytes: 12 }))
     );
     expect(wrote.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('sweeps an old tombstone, but not an item that comes back meanwhile', async () => {
+    const old = Date.now() - TOMBSTONE_RETENTION_MS - 1000;
+    await tombstone(redis, 'u1', 'layouts', ID, old);
+    await tombstone(redis, 'u1', 'layouts', 'bbbbbbbbbbbb', old);
+    await redis.del(userTombstoneSweepKey('u1', 'layouts'));
+
+    const layouts = userIndexKey('u1', 'layouts');
+    const read = redis.hgetall.bind(redis);
+    const spy = vi.spyOn(redis, 'hgetall').mockImplementation(async (key) => {
+      const found = await read(key);
+      await redis.hset(layouts, ID, JSON.stringify(LIVE));
+      return found;
+    });
+    await upsertEntry(redis, 'u1', 'layouts', 'cccccccccccc', NEXT);
+    spy.mockRestore();
+
+    expect((await redis.hkeys(layouts)).sort()).toEqual([ID, 'cccccccccccc']);
+    expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(LIVE);
+  });
+
+  it('gives one of many writes at the same moment the sweep, for an hour', async () => {
+    const spy = vi.spyOn(redis, 'hgetall');
+    await Promise.all(
+      Array.from({ length: 10 }, (_, at) => upsertEntry(redis, 'u1', 'layouts', `item-${at}`, NEXT))
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect(await redis.ttl(userTombstoneSweepKey('u1', 'layouts'))).toBeGreaterThan(3500);
   });
 });

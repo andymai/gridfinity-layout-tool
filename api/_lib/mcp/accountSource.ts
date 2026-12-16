@@ -4,6 +4,7 @@ import type { StoredDesign, StoredFolder, StoredLayout } from '../agent/index.js
 import { getJson } from '../blobStore.js';
 import { getRedis } from '../rateLimit.js';
 import { isValidDesignId, isValidShareId } from '../shared.js';
+import { syncItemBlobPath } from '../redisKeys.js';
 import { getEntry, getIndex } from '../userIndex.js';
 
 export interface McpAccount {
@@ -60,7 +61,7 @@ async function stored<T>(
   modifiedAt: number,
   make: Make<T>
 ): Promise<T | null> {
-  const envelope = await getJson<Record<string, unknown>>(`users/${userId}/${kind}/${id}.json`);
+  const envelope = await getJson<Record<string, unknown>>(syncItemBlobPath(userId, kind, id));
   return envelope === null ? null : make(id, modifiedAt, envelope);
 }
 
