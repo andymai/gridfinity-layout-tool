@@ -261,65 +261,67 @@ export function EditableDimensions({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Safari does not focus a clicked button, so a unit press would blur the field and commit
       <div
         ref={containerRef}
-        className={`inline-flex items-baseline gap-1 ${className ?? ''}`}
+        className={`inline-flex min-w-0 flex-wrap items-baseline justify-center gap-1 ${className ?? ''}`}
         onBlur={handleBlur}
         onMouseDown={keepFieldFocus}
         onKeyDown={handleKeyDown}
         role="group"
         aria-label={ariaLabel}
       >
-        <Input
-          ref={widthRef}
-          type="number"
-          inputMode="decimal"
-          step={0.1}
-          value={localWidth}
-          onChange={(e) => setLocalWidth(e.target.value)}
-          min={fromMm(minMm, unit)}
-          max={fromMm(maxMm, unit)}
-          size="sm"
-          wrapperClassName={inputWrapperClass}
-          className={inputTextClass}
-          aria-label={widthLabel}
-        />
-        <span className={separatorClass}>&times;</span>
-        <Input
-          type="number"
-          inputMode="decimal"
-          step={0.1}
-          value={localDepth}
-          onChange={(e) => setLocalDepth(e.target.value)}
-          min={fromMm(minMm, unit)}
-          max={fromMm(maxMm, unit)}
-          size="sm"
-          wrapperClassName={inputWrapperClass}
-          className={inputTextClass}
-          aria-label={depthLabel}
-        />
-        {hasHeight && (
-          <>
-            <span className={separatorClass}>&times;</span>
-            <Input
-              type="number"
-              inputMode="decimal"
-              step={0.1}
-              value={localHeight}
-              onChange={(e) => setLocalHeight(e.target.value)}
-              min={fromMm(minHeightMm ?? minMm, unit)}
-              max={fromMm(maxHeightMm ?? maxMm, unit)}
-              size="sm"
-              wrapperClassName={inputWrapperClass}
-              className={inputTextClass}
-              aria-label={heightLabel}
-            />
-          </>
-        )}
+        <div className="inline-flex min-w-0 items-baseline gap-1">
+          <Input
+            ref={widthRef}
+            type="number"
+            inputMode="decimal"
+            step={0.1}
+            value={localWidth}
+            onChange={(e) => setLocalWidth(e.target.value)}
+            min={fromMm(minMm, unit)}
+            max={fromMm(maxMm, unit)}
+            size="sm"
+            wrapperClassName={inputWrapperClass}
+            className={inputTextClass}
+            aria-label={widthLabel}
+          />
+          <span className={separatorClass}>&times;</span>
+          <Input
+            type="number"
+            inputMode="decimal"
+            step={0.1}
+            value={localDepth}
+            onChange={(e) => setLocalDepth(e.target.value)}
+            min={fromMm(minMm, unit)}
+            max={fromMm(maxMm, unit)}
+            size="sm"
+            wrapperClassName={inputWrapperClass}
+            className={inputTextClass}
+            aria-label={depthLabel}
+          />
+          {hasHeight && (
+            <>
+              <span className={separatorClass}>&times;</span>
+              <Input
+                type="number"
+                inputMode="decimal"
+                step={0.1}
+                value={localHeight}
+                onChange={(e) => setLocalHeight(e.target.value)}
+                min={fromMm(minHeightMm ?? minMm, unit)}
+                max={fromMm(maxHeightMm ?? maxMm, unit)}
+                size="sm"
+                wrapperClassName={inputWrapperClass}
+                className={inputTextClass}
+                aria-label={heightLabel}
+              />
+            </>
+          )}
+        </div>
         {onUnitChange === undefined ? (
           <span className={suffixClass}>{unitSymbol}</span>
         ) : (
           <SegmentedControl
             size="sm"
-            className="self-center"
+            className="shrink-0 self-center"
             options={unitOptions}
             value={unit}
             onChange={switchUnit}

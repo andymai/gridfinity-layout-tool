@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect } from '../fixtures';
+import { test, expect, getSidebar, waitForAppReady } from '../fixtures';
 
 // This lives in e2e because the faults are geometric: jsdom performs no
 // layout, so a unit test cannot see a control that spills out of its row.
@@ -422,6 +422,89 @@ test.describe('Baseplate panel layout', () => {
       await measureState(root, page, prefix, 'custom split', found);
 
       expectKnownFaults(prefix, found);
+    });
+  }
+});
+
+// A classic (non-overlay) scrollbar, as on Windows, takes this much of a panel.
+const SCROLLBAR_PX = 15;
+
+async function expectSizeEditorFits(page: Page, editor: Locator, fields: number): Promise<void> {
+  // `settle` presses Escape, which closes this editor.
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  await expect(editor.getByRole('spinbutton')).toHaveCount(fields);
+  await expect(editor.getByRole('radio')).toHaveCount(3);
+
+  const layout = await editor.evaluate((group) => {
+    const row = group.parentElement?.getBoundingClientRect();
+    if (!row) throw new Error('the size editor has no row');
+    const tops = (selector: string): number =>
+      new Set(
+        [...group.querySelectorAll(selector)].map((el) =>
+          Math.round(el.getBoundingClientRect().top)
+        )
+      ).size;
+    const boxes = [...group.querySelectorAll('input, [role="radio"]')].map((el) =>
+      el.getBoundingClientRect()
+    );
+    const spill = Math.max(...boxes.flatMap((box) => [row.left - box.left, box.right - row.right]));
+    return {
+      fieldRows: tops('input'),
+      unitRows: tops('[role="radio"]'),
+      spill: Math.max(0, Math.round(spill)),
+    };
+  });
+  expect(layout).toEqual({ fieldRows: 1, unitRows: 1, spill: 0 });
+}
+
+test.describe('Size editor layout', () => {
+  for (const inset of [0, SCROLLBAR_PX]) {
+    test(`baseplate dimensions edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await openBaseplate(page, BASEPLATE_WIDTHS[0]);
+      const root = baseplatePanel(page);
+      await root.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await root.getByRole('button', { name: 'Edit baseplate dimensions', exact: true }).click();
+      await expectSizeEditorFits(
+        page,
+        root.getByRole('group', { name: 'Edit baseplate dimensions', exact: true }),
+        2
+      );
+    });
+
+    test(`measured drawer edit opens without a render loop, ${inset} px scrollbar`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await waitForAppReady(page);
+      const sidebar = getSidebar(page);
+      await sidebar.evaluate((aside, px) => {
+        aside.style.paddingRight = `${px}px`;
+      }, inset);
+      await sidebar.getByRole('button', { name: /measured size/ }).click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
+
+      // A saved size adds a clear button to the row.
+      const measuredWidth = sidebar.getByRole('spinbutton', { name: /^Measured width/ });
+      await measuredWidth.fill('430');
+      await measuredWidth.press('Enter');
+      await expect(sidebar.getByRole('button', { name: 'Clear measurement' })).toBeVisible();
+      await sidebar
+        .getByRole('button', { name: 'Edit measured drawer dimensions', exact: true })
+        .click();
+      await expectSizeEditorFits(
+        page,
+        sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),
+        3
+      );
     });
   }
 });
