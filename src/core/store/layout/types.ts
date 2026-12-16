@@ -44,12 +44,6 @@ export interface LayoutState {
 
   // Drawer operations
   updateDrawer: (updates: Partial<Drawer>) => void;
-  /**
-   * Show a size while the drawer edge is dragged. It never touches a bin: a
-   * frame can be dragged back, so bins move to the stash only when the finished
-   * size goes through the `drawer.update` command.
-   */
-  previewDrawerSize: (size: Partial<Pick<Drawer, 'width' | 'depth'>>) => void;
 
   // Category operations
   addCategory: (category: Omit<Category, 'id'>) => Result<CategoryId, LayoutError>;

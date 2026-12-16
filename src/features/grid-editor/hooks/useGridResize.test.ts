@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGridResize } from '@/features/grid-editor/hooks/useGridResize';
+import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { STAGING_ID } from '@/core/constants';
 import { resetAllStores, createTestBin, getBinId } from '@/test/testUtils';
-import { gridUnits, heightUnits } from '@/core/types';
+import { gridUnits, heightUnits, mm } from '@/core/types';
 
 describe('useGridResize', () => {
   beforeEach(() => {
@@ -173,7 +174,7 @@ describe('useGridResize', () => {
         document.dispatchEvent(moveEvent);
       });
 
-      const newWidth = useLayoutStore.getState().layout.drawer.width;
+      const newWidth = useInteractionStore.getState().drawerSizePreview?.width;
       expect(newWidth).toBe(initialWidth + 2);
     });
 
@@ -206,7 +207,7 @@ describe('useGridResize', () => {
         document.dispatchEvent(moveEvent);
       });
 
-      const newDepth = useLayoutStore.getState().layout.drawer.depth;
+      const newDepth = useInteractionStore.getState().drawerSizePreview?.depth;
       expect(newDepth).toBe(initialDepth + 3);
     });
 
@@ -241,9 +242,10 @@ describe('useGridResize', () => {
         document.dispatchEvent(moveEvent);
       });
 
-      const newDrawer = useLayoutStore.getState().layout.drawer;
-      expect(newDrawer.width).toBe(initialWidth + 2);
-      expect(newDrawer.depth).toBe(initialDepth + 3);
+      expect(useInteractionStore.getState().drawerSizePreview).toEqual({
+        width: initialWidth + 2,
+        depth: initialDepth + 3,
+      });
     });
 
     it('clamps width to minimum 1', () => {
@@ -273,8 +275,8 @@ describe('useGridResize', () => {
         document.dispatchEvent(moveEvent);
       });
 
-      const newWidth = useLayoutStore.getState().layout.drawer.width;
-      expect(newWidth).toBeGreaterThanOrEqual(1);
+      const newWidth = useInteractionStore.getState().drawerSizePreview?.width;
+      expect(newWidth).toBe(1);
     });
 
     it('clamps width to maximum 50', () => {
@@ -304,8 +306,8 @@ describe('useGridResize', () => {
         document.dispatchEvent(moveEvent);
       });
 
-      const newWidth = useLayoutStore.getState().layout.drawer.width;
-      expect(newWidth).toBeLessThanOrEqual(50);
+      const newWidth = useInteractionStore.getState().drawerSizePreview?.width;
+      expect(newWidth).toBe(50);
     });
   });
 
@@ -443,11 +445,18 @@ describe('useGridResize', () => {
         depth: gridUnits(1),
       });
       useLayoutStore.setState({ layout: { ...layout, bins: [bin] } });
-      const { result } = renderHook(() => useGridResize({ cellSize: 32, gap: 2 }));
-      return { result, layerId, width };
+      const { result, unmount } = renderHook(() => useGridResize({ cellSize: 32, gap: 2 }));
+      return { result, unmount, layerId, width };
     }
 
+    const release = () => act(() => void document.dispatchEvent(new PointerEvent('pointerup')));
+
     function dragWidth(result: ReturnType<typeof setup>['result'], ...cells: number[]) {
+      moveWidth(result, ...cells);
+      release();
+    }
+
+    function moveWidth(result: ReturnType<typeof setup>['result'], ...cells: number[]) {
       act(() => {
         result.current.handleResizeStart('width', {
           preventDefault: vi.fn(),
@@ -462,13 +471,62 @@ describe('useGridResize', () => {
           document.dispatchEvent(new PointerEvent('pointermove', { clientX: cell * CELL_STEP }));
         });
       }
-      act(() => {
-        document.dispatchEvent(new PointerEvent('pointerup'));
-      });
     }
 
     const binLayer = () => useLayoutStore.getState().layout.bins[0].layerId;
     const drawerWidth = () => useLayoutStore.getState().layout.drawer.width;
+
+    it('leaves the layout alone until the release, so autosave has no frame to save', () => {
+      const { result, width } = setup();
+      const { layout } = useLayoutStore.getState();
+
+      moveWidth(result, -2);
+      expect(useInteractionStore.getState().drawerSizePreview?.width).toBe(width - 2);
+      expect(useLayoutStore.getState().layout).toBe(layout);
+
+      release();
+      expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
+    });
+
+    it('clears the previewed size when the grid unmounts mid-drag', () => {
+      const { result, unmount } = setup();
+      moveWidth(result, -2);
+
+      unmount();
+
+      expect(useInteractionStore.getState().drawerSizePreview).toBeNull();
+    });
+
+    it('does not ask about a bin that the command keeps, when the size reaches the outline', () => {
+      const { result, layerId } = setup();
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          drawer: {
+            ...layout.drawer,
+            width: gridUnits(6),
+            depth: gridUnits(4),
+            gridShiftX: mm(10),
+            outline: {
+              vertices: [
+                { x: 0, y: 0 },
+                { x: 168, y: 0 },
+                { x: 168, y: 168 },
+                { x: 0, y: 168 },
+              ],
+            },
+          },
+          bins: [{ ...layout.bins[0], x: gridUnits(3) }],
+        },
+      });
+
+      dragWidth(result, -2);
+
+      expect(result.current.pendingResize).toBeNull();
+      expect(drawerWidth()).toBe(4);
+      expect(binLayer()).toBe(layerId);
+    });
 
     it('asks first, with the drawer and the bin as they were', () => {
       const { result, layerId, width } = setup();

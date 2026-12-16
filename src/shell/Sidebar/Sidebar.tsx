@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { DrawerShapeSection } from '@/features/drawer-shape';
 import { CONSTRAINTS } from '@/core/constants';
 import { Button, IconButton, SidePanel, Stepper } from '@/design-system';
@@ -80,9 +81,10 @@ export function Sidebar() {
     }))
   );
 
+  const shownDrawer = useShownDrawer();
+
   // Use consolidated drawer settings hook
   const {
-    drawer,
     fractionalEdges,
     widthStep,
     depthStep,
@@ -232,7 +234,7 @@ export function Sidebar() {
                 variant="band"
                 title={t('sidebar.gridSize')}
                 docsSection="layoutGridSize"
-                summary={`${drawer.width} × ${drawer.depth}u`}
+                summary={`${shownDrawer.width} × ${shownDrawer.depth}u`}
                 expanded={gridSizeExpanded}
                 onExpandedChange={setGridSizeExpanded}
               >
@@ -247,7 +249,7 @@ export function Sidebar() {
                         {t('common.widthUnits')}
                       </label>
                       <Stepper
-                        value={drawer.width}
+                        value={shownDrawer.width}
                         onChange={handleDrawerWidthInput}
                         onStep={handleDrawerWidthChange}
                         min={drawerMinWidth}
@@ -266,7 +268,7 @@ export function Sidebar() {
                         {t('common.depthUnits')}
                       </label>
                       <Stepper
-                        value={drawer.depth}
+                        value={shownDrawer.depth}
                         onChange={handleDrawerDepthInput}
                         onStep={handleDrawerDepthChange}
                         min={drawerMinDepth}

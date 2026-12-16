@@ -5,8 +5,8 @@
  * active, no smaller than the outline's bounding half-unit grid on an axis the
  * recorded measurement does not already hold — a resize must never mutate the
  * user's shape; height >= the tallest stack)
- * happens in handle() so the event's `changes` always reflects the value
- * that lands. The displaced bin set is also precomputed in handle() and
+ * happens in resolveDrawerUpdate() so the event's `changes` always reflects the value
+ * that lands. The displaced bin set is also precomputed there and
  * goes into the event as `displacedBinIds`, so apply() applies the drawer
  * change AND the displacement deterministically.
  *
@@ -27,7 +27,7 @@ import {
 } from '@/shared/utils/drawerOutline';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { drawerHeightFloor } from '@/shared/utils/restingStack';
-import type { BinId, Drawer, GridUnits, MeasuredDrawerMm } from '@/core/types';
+import type { BinId, Drawer, GridUnits, Layout, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { computeDisplacedBins } from './displacement';
@@ -86,6 +86,126 @@ function capturePrevious(drawer: Drawer, changes: Partial<Drawer>): Partial<Draw
   return previous;
 }
 
+export interface DrawerUpdate {
+  readonly changes: Partial<Drawer>;
+  readonly displacedBinIds: ReadonlyArray<BinId>;
+}
+
+/** The values that an update lands on and the bins that it stashes, so a caller can ask before it sends one. */
+export function resolveDrawerUpdate(
+  layout: Layout,
+  payload: z.infer<typeof payloadSchema>
+): DrawerUpdate {
+  const drawer = layout.drawer;
+  const gridUnitMmY = effectiveGridUnitMmY(layout);
+
+  const changes: Partial<Drawer> = {};
+  // Resolved before the size floors read it: one command may record a
+  // measurement AND resize, and the floor the resize lands against is the
+  // one that lands with it (the same POST-change discipline the
+  // displacement below runs on).
+  if (payload.measuredMm !== undefined) {
+    changes.measuredMm =
+      payload.measuredMm === null ? undefined : clampMeasuredMm(payload.measuredMm);
+  }
+
+  // Resolve clamped/derived values up-front so the event records
+  // exactly what apply() will install. With a custom outline active the
+  // shrink floor rises to the outline's bounding half-unit grid on any axis
+  // whose recorded measurement does not already hold the shape: the shape is
+  // user-authored and a resize must never crop or extend it — to go smaller
+  // there, the user edits the shape (or records the drawer) first.
+  const floors = drawerSizeFloors(
+    {
+      outline: drawer.outline,
+      measuredMm: 'measuredMm' in changes ? changes.measuredMm : drawer.measuredMm,
+    },
+    layout.gridUnitMm,
+    gridUnitMmY
+  );
+  if (payload.width !== undefined) {
+    changes.width = gridUnits(clamp(payload.width, floors.width, CONSTRAINTS.GRID_MAX));
+  }
+  if (payload.depth !== undefined) {
+    changes.depth = gridUnits(clamp(payload.depth, floors.depth, CONSTRAINTS.GRID_MAX));
+  }
+  if (payload.fractionalEdgeX !== undefined) changes.fractionalEdgeX = payload.fractionalEdgeX;
+  if (payload.fractionalEdgeY !== undefined) changes.fractionalEdgeY = payload.fractionalEdgeY;
+  // Zero offset is stored as an absent key (same dance as outline /
+  // measuredMm) so untouched layouts stay byte-identical.
+  // Bounded by the frame's own limit, not a flat half pitch: an oversize
+  // perimeter gives the lattice real room to slide, and half a pitch cannot
+  // reach the edges of a drawer whose slack exceeds one cell. Resolved
+  // POST-change (the same discipline the size floors above run on) so a
+  // resize landing with the shift is bounded by the size it lands against.
+  if (payload.gridShiftX !== undefined || payload.gridShiftY !== undefined) {
+    const limits = drawerFrameShiftLimits(
+      {
+        ...drawer,
+        width: changes.width ?? drawer.width,
+        depth: changes.depth ?? drawer.depth,
+      },
+      layout.baseplateParams,
+      layout.gridUnitMm,
+      gridUnitMmY
+    );
+    if (payload.gridShiftX !== undefined) {
+      const v = clamp(payload.gridShiftX, -limits.x, limits.x);
+      changes.gridShiftX = v === 0 ? undefined : mm(v);
+    }
+    if (payload.gridShiftY !== undefined) {
+      const v = clamp(payload.gridShiftY, -limits.y, limits.y);
+      changes.gridShiftY = v === 0 ? undefined : mm(v);
+    }
+  }
+
+  const newWidth: GridUnits = changes.width ?? drawer.width;
+  const newDepth: GridUnits = changes.depth ?? drawer.depth;
+
+  // The shape never changes on resize (see the clamp above) — but a shrink
+  // can land exactly on the outline's bounding rectangle, and a
+  // rectangle-equivalent outline is stored as "no outline" everywhere else
+  // (setOutline, read-side normalize). Normalize here too, or the layout
+  // keeps a redundant "shaped" flag that flips behaviour on the next load.
+  const outlineBecameRectangle =
+    drawer.outline !== undefined &&
+    (newWidth !== drawer.width || newDepth !== drawer.depth) &&
+    isOutlineFullRectangle(drawer.outline, newWidth * layout.gridUnitMm, newDepth * gridUnitMmY);
+  if (outlineBecameRectangle) changes.outline = undefined;
+
+  // Displacement runs against the POST-change frame: fractional-edge and
+  // grid-shift updates move the registered frame, so they displace exactly
+  // like a resize does.
+  const displacedBinIds = computeDisplacedBins(
+    layout.bins,
+    {
+      width: newWidth,
+      depth: newDepth,
+      outline: outlineBecameRectangle ? undefined : drawer.outline,
+      fractionalEdgeX: changes.fractionalEdgeX ?? drawer.fractionalEdgeX,
+      fractionalEdgeY: changes.fractionalEdgeY ?? drawer.fractionalEdgeY,
+      gridShiftX: 'gridShiftX' in changes ? changes.gridShiftX : drawer.gridShiftX,
+      gridShiftY: 'gridShiftY' in changes ? changes.gridShiftY : drawer.gridShiftY,
+    },
+    layout.baseplateParams,
+    layout.gridUnitMm,
+    gridUnitMmY
+  );
+
+  // The floor counts only bins still placed after this same update stashes
+  // the ones that no longer fit.
+  if (payload.height !== undefined) {
+    const displaced = new Set(displacedBinIds);
+    const placed =
+      displaced.size === 0 ? layout.bins : layout.bins.filter((b) => !displaced.has(b.id));
+    changes.height = heightUnits(
+      Math.max(payload.height, drawerHeightFloor(placed, layout.layers, drawer.height))
+    );
+  }
+
+  return { changes, displacedBinIds };
+}
+
 export const updateDrawer = defineCommand({
   type: 'drawer.update',
   aggregate: 'layout',
@@ -111,115 +231,8 @@ export const updateDrawer = defineCommand({
     },
     LayoutError
   > => {
-    const layout = ctx.aggregate;
-    const drawer = layout.drawer;
-    const gridUnitMmY = effectiveGridUnitMmY(layout);
-
-    const changes: Partial<Drawer> = {};
-    // Resolved before the size floors read it: one command may record a
-    // measurement AND resize, and the floor the resize lands against is the
-    // one that lands with it (the same POST-change discipline the
-    // displacement below runs on).
-    if (payload.measuredMm !== undefined) {
-      changes.measuredMm =
-        payload.measuredMm === null ? undefined : clampMeasuredMm(payload.measuredMm);
-    }
-
-    // Resolve clamped/derived values up-front so the event records
-    // exactly what apply() will install. With a custom outline active the
-    // shrink floor rises to the outline's bounding half-unit grid on any axis
-    // whose recorded measurement does not already hold the shape: the shape is
-    // user-authored and a resize must never crop or extend it — to go smaller
-    // there, the user edits the shape (or records the drawer) first.
-    const floors = drawerSizeFloors(
-      {
-        outline: drawer.outline,
-        measuredMm: 'measuredMm' in changes ? changes.measuredMm : drawer.measuredMm,
-      },
-      layout.gridUnitMm,
-      gridUnitMmY
-    );
-    if (payload.width !== undefined) {
-      changes.width = gridUnits(clamp(payload.width, floors.width, CONSTRAINTS.GRID_MAX));
-    }
-    if (payload.depth !== undefined) {
-      changes.depth = gridUnits(clamp(payload.depth, floors.depth, CONSTRAINTS.GRID_MAX));
-    }
-    if (payload.fractionalEdgeX !== undefined) changes.fractionalEdgeX = payload.fractionalEdgeX;
-    if (payload.fractionalEdgeY !== undefined) changes.fractionalEdgeY = payload.fractionalEdgeY;
-    // Zero offset is stored as an absent key (same dance as outline /
-    // measuredMm) so untouched layouts stay byte-identical.
-    // Bounded by the frame's own limit, not a flat half pitch: an oversize
-    // perimeter gives the lattice real room to slide, and half a pitch cannot
-    // reach the edges of a drawer whose slack exceeds one cell. Resolved
-    // POST-change (the same discipline the size floors above run on) so a
-    // resize landing with the shift is bounded by the size it lands against.
-    if (payload.gridShiftX !== undefined || payload.gridShiftY !== undefined) {
-      const limits = drawerFrameShiftLimits(
-        {
-          ...drawer,
-          width: changes.width ?? drawer.width,
-          depth: changes.depth ?? drawer.depth,
-        },
-        layout.baseplateParams,
-        layout.gridUnitMm,
-        gridUnitMmY
-      );
-      if (payload.gridShiftX !== undefined) {
-        const v = clamp(payload.gridShiftX, -limits.x, limits.x);
-        changes.gridShiftX = v === 0 ? undefined : mm(v);
-      }
-      if (payload.gridShiftY !== undefined) {
-        const v = clamp(payload.gridShiftY, -limits.y, limits.y);
-        changes.gridShiftY = v === 0 ? undefined : mm(v);
-      }
-    }
-
-    const newWidth: GridUnits = changes.width ?? drawer.width;
-    const newDepth: GridUnits = changes.depth ?? drawer.depth;
-
-    // The shape never changes on resize (see the clamp above) — but a shrink
-    // can land exactly on the outline's bounding rectangle, and a
-    // rectangle-equivalent outline is stored as "no outline" everywhere else
-    // (setOutline, read-side normalize). Normalize here too, or the layout
-    // keeps a redundant "shaped" flag that flips behaviour on the next load.
-    const outlineBecameRectangle =
-      drawer.outline !== undefined &&
-      (newWidth !== drawer.width || newDepth !== drawer.depth) &&
-      isOutlineFullRectangle(drawer.outline, newWidth * layout.gridUnitMm, newDepth * gridUnitMmY);
-    if (outlineBecameRectangle) changes.outline = undefined;
-
-    // Displacement runs against the POST-change frame: fractional-edge and
-    // grid-shift updates move the registered frame, so they displace exactly
-    // like a resize does.
-    const displacedBinIds = computeDisplacedBins(
-      layout.bins,
-      {
-        width: newWidth,
-        depth: newDepth,
-        outline: outlineBecameRectangle ? undefined : drawer.outline,
-        fractionalEdgeX: changes.fractionalEdgeX ?? drawer.fractionalEdgeX,
-        fractionalEdgeY: changes.fractionalEdgeY ?? drawer.fractionalEdgeY,
-        gridShiftX: 'gridShiftX' in changes ? changes.gridShiftX : drawer.gridShiftX,
-        gridShiftY: 'gridShiftY' in changes ? changes.gridShiftY : drawer.gridShiftY,
-      },
-      layout.baseplateParams,
-      layout.gridUnitMm,
-      gridUnitMmY
-    );
-
-    // The floor counts only bins still placed after this same update stashes
-    // the ones that no longer fit.
-    if (payload.height !== undefined) {
-      const displaced = new Set(displacedBinIds);
-      const placed =
-        displaced.size === 0 ? layout.bins : layout.bins.filter((b) => !displaced.has(b.id));
-      changes.height = heightUnits(
-        Math.max(payload.height, drawerHeightFloor(placed, layout.layers, drawer.height))
-      );
-    }
-
-    const previous = capturePrevious(drawer, changes);
+    const { changes, displacedBinIds } = resolveDrawerUpdate(ctx.aggregate, payload);
+    const previous = capturePrevious(ctx.aggregate.drawer, changes);
 
     return ok({
       value: undefined,

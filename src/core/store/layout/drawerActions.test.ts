@@ -9,25 +9,6 @@ describe('drawerActions', () => {
     resetAllStores();
   });
 
-  describe('previewDrawerSize', () => {
-    it('sizes the drawer within its limits and leaves a bin outside it alone', () => {
-      const bin = createTestBin({
-        layerId: useLayoutStore.getState().layout.layers[0].id,
-        x: gridUnits(5),
-        y: gridUnits(0),
-      });
-      useLayoutStore.setState((state) => ({ layout: { ...state.layout, bins: [bin] } }));
-
-      useLayoutStore.getState().previewDrawerSize({ width: gridUnits(2) });
-      expect(useLayoutStore.getState().layout.drawer.width).toBe(2);
-      expect(useLayoutStore.getState().layout.bins).toEqual([bin]);
-
-      useLayoutStore.getState().previewDrawerSize({ width: gridUnits(0), depth: gridUnits(999) });
-      expect(useLayoutStore.getState().layout.drawer.width).toBe(CONSTRAINTS.GRID_MIN);
-      expect(useLayoutStore.getState().layout.drawer.depth).toBe(CONSTRAINTS.GRID_MAX);
-    });
-  });
-
   describe('updateDrawer', () => {
     it('updates drawer width', () => {
       const { updateDrawer } = useLayoutStore.getState();

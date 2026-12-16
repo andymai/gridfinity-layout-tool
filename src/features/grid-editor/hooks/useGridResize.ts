@@ -1,13 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore } from '@/core/store';
-import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
+import { useInteractionStore, useLayoutStore } from '@/core/store';
+import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { useMutations } from '@/shared/contexts';
 import { useSettingsStore } from '@/core/store/settings';
 import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import { effectiveGridUnitMmY } from '@/core/types';
 import type { BinId, GridUnits } from '@/core/types';
 
 /**
@@ -27,7 +25,7 @@ export type ResizeDirection = 'width' | 'depth' | 'both' | null;
 export interface PendingResize {
   newWidth: number;
   newDepth: number;
-  clippedBinIds: BinId[];
+  clippedBinIds: readonly BinId[];
 }
 
 export interface GridResizeState {
@@ -58,12 +56,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
   const { cellSize, gap } = options;
   const cellSizeY = options.cellSizeY ?? cellSize;
 
-  const { drawer, previewDrawerSize } = useLayoutStore(
-    useShallow((state) => ({
-      drawer: state.layout.drawer,
-      previewDrawerSize: state.previewDrawerSize,
-    }))
-  );
+  const setDrawerSizePreview = useInteractionStore((state) => state.setDrawerSizePreview);
   const { updateDrawer } = useMutations();
 
   // Grid edge resize state
@@ -87,12 +80,6 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
 
   // Track captured pointer for explicit release on cleanup (matches useInteraction pattern)
   const capturedPointerRef = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
-
-  // Use ref to track current drawer dimensions without causing effect re-runs
-  const drawerRef = useRef(drawer);
-  useEffect(() => {
-    drawerRef.current = drawer;
-  }, [drawer]);
 
   // Pulse grid resize handles on first load
   useEffect(() => {
@@ -120,12 +107,8 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
     target.setPointerCapture(e.pointerId);
     capturedPointerRef.current = { element: target, pointerId: e.pointerId };
     setResizeDirection(direction);
-    setResizeStart({
-      x: e.clientX,
-      y: e.clientY,
-      width: drawerRef.current.width,
-      depth: drawerRef.current.depth,
-    });
+    const { width, depth } = useLayoutStore.getState().layout.drawer;
+    setResizeStart({ x: e.clientX, y: e.clientY, width, depth });
   }, []);
 
   useEffect(() => {
@@ -137,33 +120,21 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       const cellStep = cellSize + gap;
       const cellStepY = cellSizeY + gap;
 
-      const updates: Partial<typeof drawer> = {};
-      const currentDrawer = drawerRef.current;
-
-      if (resizeDirection === 'width' || resizeDirection === 'both') {
-        const widthDelta = Math.round(dx / cellStep);
-        const newWidth = clamp(
-          resizeStart.width + widthDelta,
-          1,
-          CONSTRAINTS.GRID_MAX
-        ) as GridUnits;
-        if (newWidth !== currentDrawer.width) updates.width = newWidth;
-      }
-
-      if (resizeDirection === 'depth' || resizeDirection === 'both') {
-        // Depth increases downward visually (positive dy = increase depth)
-        const depthDelta = Math.round(dy / cellStepY);
-        const newDepth = clamp(
-          resizeStart.depth + depthDelta,
-          1,
-          CONSTRAINTS.GRID_MAX
-        ) as GridUnits;
-        if (newDepth !== currentDrawer.depth) updates.depth = newDepth;
-      }
-
-      if (Object.keys(updates).length > 0) {
-        previewDrawerSize(updates);
-      }
+      // Depth increases downward on screen, so a positive dy deepens the drawer.
+      const along = (start: number, cells: number): number =>
+        clamp(start + cells, 1, CONSTRAINTS.GRID_MAX);
+      const { layout } = useLayoutStore.getState();
+      const { changes } = resolveDrawerUpdate(layout, {
+        ...(resizeDirection !== 'depth' && {
+          width: along(resizeStart.width, Math.round(dx / cellStep)),
+        }),
+        ...(resizeDirection !== 'width' && {
+          depth: along(resizeStart.depth, Math.round(dy / cellStepY)),
+        }),
+      });
+      const { width = layout.drawer.width, depth = layout.drawer.depth } = changes;
+      const shown = useInteractionStore.getState().drawerSizePreview ?? layout.drawer;
+      if (width !== shown.width || depth !== shown.depth) setDrawerSizePreview({ width, depth });
     };
 
     const releaseCapture = () => {
@@ -181,31 +152,21 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
 
     const handlePointerUp = () => {
       releaseCapture();
+      const size = useInteractionStore.getState().drawerSizePreview;
       const { layout } = useLayoutStore.getState();
-      const { width, depth, height } = layout.drawer;
-      if (width !== resizeStart.width || depth !== resizeStart.depth) {
-        const clippedBinIds = computeDisplacedBins(
-          layout.bins,
-          layout.drawer,
-          layout.baseplateParams,
-          layout.gridUnitMm,
-          effectiveGridUnitMmY(layout)
-        );
-        // Back to the size before the drag, so the command below (or the one a
-        // confirmation sends) records the whole drag as one undo step.
-        previewDrawerSize({
-          width: resizeStart.width as GridUnits,
-          depth: resizeStart.depth as GridUnits,
-        });
-        if (clippedBinIds.length > 0) {
-          setPendingResize({ newWidth: width, newDepth: depth, clippedBinIds });
+      const { drawer: before } = layout;
+      setDrawerSizePreview(null);
+      if (size && (size.width !== before.width || size.depth !== before.depth)) {
+        const { displacedBinIds } = resolveDrawerUpdate(layout, size);
+        if (displacedBinIds.length > 0) {
+          setPendingResize({
+            newWidth: size.width,
+            newDepth: size.depth,
+            clippedBinIds: displacedBinIds,
+          });
         } else {
-          updateDrawer({ width, depth });
-          mlTracking.trackDrawerResize(
-            { width: resizeStart.width, depth: resizeStart.depth, height },
-            { width, depth, height },
-            0
-          );
+          updateDrawer(size);
+          mlTracking.trackDrawerResize(before, { ...size, height: before.height }, 0);
         }
       }
       setResizeDirection(null);
@@ -219,13 +180,15 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       document.removeEventListener('pointerup', handlePointerUp);
       releaseCapture();
     };
-  }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, previewDrawerSize, updateDrawer]);
+  }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, setDrawerSizePreview, updateDrawer]);
+
+  useEffect(() => () => setDrawerSizePreview(null), [setDrawerSizePreview]);
 
   // The command moves the bins that no longer fit to staging itself.
   const confirmResize = useCallback(() => {
     if (!pendingResize) return;
 
-    const oldDrawer = { ...drawerRef.current };
+    const oldDrawer = useLayoutStore.getState().layout.drawer;
     updateDrawer({
       width: pendingResize.newWidth as GridUnits,
       depth: pendingResize.newDepth as GridUnits,

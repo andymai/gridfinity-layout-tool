@@ -10,6 +10,7 @@ import { toPixels } from '@/features/grid-editor/utils/fractionalPixels';
 import { Bin } from '../Bin';
 import { BrushHoverGhost } from '../BrushHoverGhost';
 import { getBlockedZones } from '@/shared/utils/restingStack';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { getLayerBins } from '@/shared/utils/bins';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
@@ -94,9 +95,9 @@ export function GridCanvas({
   renderSelectedBinAction,
 }: GridCanvasProps) {
   const t = useTranslation();
-  const { drawer, bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const { bins, layers, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      drawer: state.layout.drawer,
       bins: state.layout.bins,
       layers: state.layout.layers,
       categories: state.layout.categories,

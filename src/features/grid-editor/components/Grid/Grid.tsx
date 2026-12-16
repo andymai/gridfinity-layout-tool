@@ -33,6 +33,7 @@ import { Overlay } from './Overlay';
 import { QuickLabelPopover } from './QuickLabelPopover';
 import { SelectionToolbar } from './SelectionToolbar';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
+import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
 import { GridToolbar } from './GridToolbar';
 import { RowLabels, ColumnLabels } from './GridAxisLabels';
@@ -114,9 +115,9 @@ export function Grid({
   // Half-bin mode - single value, no useShallow needed
   const halfGridMode = useHalfGridModeStore((state) => state.halfGridMode);
 
-  const { drawer, layers, bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const drawer = useShownDrawer();
+  const { layers, bins, categories, gridUnitMm, gridUnitMmY } = useLayoutStore(
     useShallow((state) => ({
-      drawer: state.layout.drawer,
       layers: state.layout.layers,
       bins: state.layout.bins,
       categories: state.layout.categories,

@@ -9,23 +9,6 @@ import type { SetLocal } from './types';
 
 export function createDrawerActions(setLocal: SetLocal) {
   return {
-    previewDrawerSize: (size: Partial<Pick<Drawer, 'width' | 'depth'>>): void => {
-      setLocal((state) => {
-        const { drawer } = state.layout;
-        const floors = drawerSizeFloors(
-          drawer,
-          state.layout.gridUnitMm,
-          effectiveGridUnitMmY(state.layout)
-        );
-        if (size.width !== undefined) {
-          drawer.width = clamp(size.width, floors.width, CONSTRAINTS.GRID_MAX) as GridUnits;
-        }
-        if (size.depth !== undefined) {
-          drawer.depth = clamp(size.depth, floors.depth, CONSTRAINTS.GRID_MAX) as GridUnits;
-        }
-      });
-    },
-
     updateDrawer: (updates: Partial<Drawer>): void => {
       setLocal((state) => {
         const drawer = state.layout.drawer;
