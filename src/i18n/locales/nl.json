@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Deling bijgewerkt. Iedereen met de link kan nu bewerken.",
   "cloudShare.announce.shareUpdatedView": "Deling bijgewerkt. Iedereen met de link kan bekijken.",
   "cloudShare.announce.sharedSuccess": "Layout succesvol gedeeld. Link gekopieerd naar klembord.",
+  "cloudShare.error.unsavedPreview": "Sla deze layout op in Mijn Layouts en deel hem daarna.",
   "cloudShare.error.noExistingShare": "Geen bestaande deling om bij te werken.",
   "cloudShare.error.offlineDelete": "Je bent offline. Maak verbinding met internet om te verwijderen.",
   "cloudShare.error.offlineShare": "Je bent offline. Maak verbinding met internet om te delen.",

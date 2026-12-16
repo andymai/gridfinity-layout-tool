@@ -7284,6 +7284,7 @@ const en: Record<string, string> = {
   'cloudShare.error.offlineShare': "You're offline. Connect to the internet to share.",
   'cloudShare.error.offlineUpdate': "You're offline. Connect to the internet to update.",
   'cloudShare.error.offlineDelete': "You're offline. Connect to the internet to delete.",
+  'cloudShare.error.unsavedPreview': 'Save this layout to My Layouts, then share it.',
   'cloudShare.error.noExistingShare': 'No existing share to update.',
   'cloudShare.error.shareWasDeleted': 'Share was deleted. Create a new share instead.',
   'cloudShare.error.unableToUpdate': 'Unable to update share. Create a new share instead.',

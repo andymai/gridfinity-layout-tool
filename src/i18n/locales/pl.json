@@ -2871,6 +2871,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Udostępnienie zaktualizowane. Każdy z linkiem może teraz edytować.",
   "cloudShare.announce.shareUpdatedView": "Udostępnienie zaktualizowane. Każdy z linkiem może wyświetlać.",
   "cloudShare.announce.sharedSuccess": "Układ udostępniony pomyślnie. Link skopiowany do schowka.",
+  "cloudShare.error.unsavedPreview": "Zapisz ten układ w Moich układach, a potem go udostępnij.",
   "cloudShare.error.noExistingShare": "Brak istniejącego udostępnienia do zaktualizowania.",
   "cloudShare.error.offlineDelete": "Jesteś offline. Połącz się z internetem, aby usunąć.",
   "cloudShare.error.offlineShare": "Jesteś offline. Połącz się z internetem, aby udostępniać.",

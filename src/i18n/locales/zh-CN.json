@@ -2757,6 +2757,7 @@
   "cloudShare.announce.shareUpdatedEdit": "分享已更新。任何拥有链接的人现在都可以编辑。",
   "cloudShare.announce.shareUpdatedView": "分享已更新。任何拥有链接的人都可以查看。",
   "cloudShare.announce.sharedSuccess": "布局分享成功。链接已复制到剪贴板。",
+  "cloudShare.error.unsavedPreview": "请先将此布局保存到我的布局，然后再分享。",
   "cloudShare.error.noExistingShare": "没有可更新的现有分享。",
   "cloudShare.error.offlineDelete": "你已离线。请连接互联网以删除。",
   "cloudShare.error.offlineShare": "你已离线。请连接互联网以分享。",

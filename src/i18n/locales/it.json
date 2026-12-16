@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Condivisione aggiornata. Chiunque abbia il link può ora modificare.",
   "cloudShare.announce.shareUpdatedView": "Condivisione aggiornata. Chiunque abbia il link può visualizzare.",
   "cloudShare.announce.sharedSuccess": "Layout condiviso con successo. Link copiato negli appunti.",
+  "cloudShare.error.unsavedPreview": "Salva questo layout in I miei layout, poi condividilo.",
   "cloudShare.error.noExistingShare": "Nessuna condivisione esistente da aggiornare.",
   "cloudShare.error.offlineDelete": "Sei offline. Connettiti a internet per eliminare.",
   "cloudShare.error.offlineShare": "Sei offline. Connettiti a internet per condividere.",

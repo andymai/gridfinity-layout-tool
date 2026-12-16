@@ -2795,6 +2795,7 @@
   "cloudShare.announce.shareUpdatedEdit": "Deling oppdatert. Alle med lenken kan nå redigere.",
   "cloudShare.announce.shareUpdatedView": "Deling oppdatert. Alle med lenken kan se.",
   "cloudShare.announce.sharedSuccess": "Layout delt vellykket. Lenke kopiert til utklippstavlen.",
+  "cloudShare.error.unsavedPreview": "Lagre denne layouten til Mine layouts, og del den deretter.",
   "cloudShare.error.noExistingShare": "Ingen eksisterende deling å oppdatere.",
   "cloudShare.error.offlineDelete": "Du er frakoblet. Koble til internett for å slette.",
   "cloudShare.error.offlineShare": "Du er frakoblet. Koble til internett for å dele.",
