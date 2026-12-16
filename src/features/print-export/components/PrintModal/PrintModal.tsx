@@ -372,7 +372,6 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
             )}
           </Dialog.Sidebar>
 
-          {/* The grid fills the width that is left. */}
           <div ref={previewRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-surface p-4">
             <div className="print-preview">
               <PrintLayout

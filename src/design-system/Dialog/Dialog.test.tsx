@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Dialog, ConfirmDialog } from './Dialog';
 import { Popover } from '../Popover';
 
@@ -393,6 +393,48 @@ describe('Dialog', () => {
     });
   });
 
+  describe('focus trap', () => {
+    const tab = (shiftKey: boolean): boolean =>
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey });
+
+    it('wraps backward from the container', () => {
+      render(
+        <Dialog.Root open onClose={vi.fn()} initialFocus="container" aria-label="Test">
+          <button>First</button>
+          <button>Last</button>
+        </Dialog.Root>
+      );
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      tab(true);
+      expect(screen.getByText('Last')).toHaveFocus();
+    });
+
+    it('holds Tab when the dialog has no control', () => {
+      render(
+        <Dialog.Root open onClose={vi.fn()} aria-label="Test">
+          <button disabled>Busy</button>
+        </Dialog.Root>
+      );
+      expect(tab(false)).toBe(false);
+      expect(tab(true)).toBe(false);
+    });
+
+    it('wraps at the last control that Tab can reach', () => {
+      render(
+        <Dialog.Root open onClose={vi.fn()} aria-label="Test">
+          <button>First</button>
+          <button>Last</button>
+          <button tabIndex={-1}>Skipped</button>
+          <input type="file" hidden data-testid="file" />
+        </Dialog.Root>
+      );
+      Object.assign(screen.getByTestId('file'), { checkVisibility: () => false });
+      screen.getByText('Last').focus();
+      tab(false);
+      expect(screen.getByText('First')).toHaveFocus();
+    });
+  });
+
   describe('keyboard containment', () => {
     it('stops keydown propagation past the dialog by default', () => {
       const documentSpy = vi.fn();
@@ -410,31 +452,69 @@ describe('Dialog', () => {
       document.removeEventListener('keydown', documentSpy);
     });
 
-    it('takes the keyboard back when the focused element goes away', async () => {
-      const user = userEvent.setup();
-      const onWindowKey = vi.fn();
-      const onClose = vi.fn();
-      window.addEventListener('keydown', onWindowKey);
-      const { rerender } = render(
-        <Dialog.Root open onClose={onClose} aria-label="List">
-          <button>Row</button>
-        </Dialog.Root>
-      );
-      expect(screen.getByRole('button', { name: 'Row' })).toHaveFocus();
-      rerender(
-        <Dialog.Root open onClose={onClose} aria-label="List">
-          <p>Empty</p>
-        </Dialog.Root>
-      );
-      expect(document.body).toHaveFocus();
+    describe('when the focused element goes away', () => {
+      // The targets that each phase on the window sees, as the shortcuts of the page would.
+      const captured: EventTarget[] = [];
+      const bubbled = vi.fn();
+      const onCapture = (e: KeyboardEvent): void => {
+        if (e.target) captured.push(e.target);
+      };
 
-      await user.keyboard('d');
-      window.removeEventListener('keydown', onWindowKey);
-      expect(onWindowKey).not.toHaveBeenCalled();
-      expect(screen.getByRole('dialog')).toHaveFocus();
+      beforeEach(() => {
+        captured.length = 0;
+        bubbled.mockClear();
+        window.addEventListener('keydown', onCapture, true);
+        window.addEventListener('keydown', bubbled);
+      });
 
-      await user.keyboard('{Escape}');
-      expect(onClose).toHaveBeenCalledTimes(1);
+      afterEach(() => {
+        window.removeEventListener('keydown', onCapture, true);
+        window.removeEventListener('keydown', bubbled);
+      });
+
+      function loseFocus(props: { onClose?: () => void; dismissable?: boolean } = {}): void {
+        const root = (row: ReactNode): ReactNode => (
+          <Dialog.Root open onClose={vi.fn()} aria-label="List" {...props}>
+            {row}
+            <button>Done</button>
+          </Dialog.Root>
+        );
+        const { rerender } = render(root(<button key="row">Row</button>));
+        expect(screen.getByRole('button', { name: 'Row' })).toHaveFocus();
+        rerender(root(null));
+        expect(document.body).toHaveFocus();
+      }
+
+      it('gives the next key to the dialog, also before a capture listener on the window', async () => {
+        loseFocus();
+        await userEvent.keyboard('d');
+        expect(captured).toEqual([screen.getByRole('dialog')]);
+        expect(bubbled).not.toHaveBeenCalled();
+        expect(screen.getByRole('dialog')).toHaveFocus();
+      });
+
+      it('closes once on Escape, and keeps the key from the page', async () => {
+        const onClose = vi.fn();
+        loseFocus({ onClose });
+        await userEvent.keyboard('{Escape}');
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(captured).toEqual([screen.getByRole('dialog')]);
+        expect(bubbled).not.toHaveBeenCalled();
+      });
+
+      it('keeps an Escape from the page also when it cannot close', async () => {
+        const onClose = vi.fn();
+        loseFocus({ onClose, dismissable: false });
+        await userEvent.keyboard('{Escape}');
+        expect(onClose).not.toHaveBeenCalled();
+        expect(bubbled).not.toHaveBeenCalled();
+      });
+
+      it('moves Shift+Tab to the last control', async () => {
+        loseFocus();
+        await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+        expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
+      });
     });
 
     it('lets keydown propagate when containKeyboard is false', () => {

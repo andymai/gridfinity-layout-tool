@@ -270,7 +270,7 @@ export function DialogRoot({
   const titleId = useId();
   const descriptionId = useId();
 
-  const { depth } = useDialogStack(dialogId, open);
+  const { depth } = useDialogStack(dialogId, open, containKeyboard ? contentRef : undefined);
 
   const [titleRegistrations, registerTitle] = useRegistrationCount();
   const [descriptionRegistrations, registerDescription] = useRegistrationCount();
@@ -304,22 +304,6 @@ export function DialogRoot({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, canDismiss, onClose, dialogId]);
-
-  // Focus falls to the body when the focused element goes away, as a deleted
-  // row does. Keys typed there would reach the shortcuts of the page behind.
-  useEffect(() => {
-    if (!open || !containKeyboard) return;
-
-    const reclaimKeyboard = (e: KeyboardEvent) => {
-      if (e.target !== document.body || e.key === 'Escape') return;
-      if (!isTopmostDialog(dialogId)) return;
-      e.stopPropagation();
-      contentRef.current?.focus();
-    };
-
-    document.addEventListener('keydown', reclaimKeyboard, true);
-    return () => document.removeEventListener('keydown', reclaimKeyboard, true);
-  }, [open, containKeyboard, dialogId]);
 
   // Apply focus trap and scroll lock
   useFocusTrap(contentRef, open, initialFocus);

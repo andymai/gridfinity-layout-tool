@@ -295,6 +295,12 @@ describe('PrintModal', () => {
     });
   });
 
+  it('holds the keyboard', async () => {
+    const onClose = vi.fn();
+    render(<PrintModal isOpen={true} onClose={onClose} />);
+    await expectModalHoldsKeyboard(onClose);
+  });
+
   describe('body scroll lock', () => {
     it('locks body scroll when open', () => {
       render(<PrintModal isOpen={true} onClose={vi.fn()} />);
@@ -472,11 +478,5 @@ describe('CheckboxOption', () => {
     expect(checkbox).toHaveAttribute('aria-checked', 'true');
     expect(checkbox).toHaveAttribute('aria-label', 'Label');
     expect(checkbox).toHaveAttribute('tabindex', '0');
-  });
-
-  it('holds the keyboard', async () => {
-    const onClose = vi.fn();
-    render(<PrintModal isOpen={true} onClose={onClose} />);
-    await expectModalHoldsKeyboard(onClose);
   });
 });

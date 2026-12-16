@@ -111,10 +111,7 @@ test.describe('Inspiration Gallery', () => {
     test('closes gallery when clicking backdrop', async ({ page }) => {
       await openGallery(page);
 
-      // Click the backdrop (the fixed inset-0 element behind the dialog)
-      // Use z-50 to target the gallery backdrop specifically (preview uses z-[99])
-      const backdrop = page.locator('.fixed.inset-0.z-50.bg-black\\/50');
-      await backdrop.click({ position: { x: 5, y: 5 } });
+      await page.getByTestId('dialog-overlay').click({ position: { x: 5, y: 5 } });
 
       await waitForGalleryClosed(page);
     });

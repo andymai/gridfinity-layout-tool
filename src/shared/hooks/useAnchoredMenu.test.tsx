@@ -19,6 +19,7 @@ function Harness({ onClose, onPick }: { onClose?: () => void; onPick?: () => voi
           </button>
         </div>
       )}
+      <button onClick={withClose(() => onPick?.())}>direct</button>
       <span data-testid="outside">outside</span>
     </div>
   );
@@ -115,6 +116,30 @@ describe('useAnchoredMenu', () => {
     expect(onPick).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])('closes on Tab and gives the focus back (shift: %s)', (shiftKey) => {
+    render(<Harness />);
+    const button = screen.getByRole('button', { name: 'more' });
+    fireEvent.click(button);
+    const item = screen.getByRole('menuitem');
+    item.focus();
+
+    expect(fireEvent.keyDown(item, { key: 'Tab', shiftKey })).toBe(false);
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('leaves the focus on a button outside the menu that runs an action', async () => {
+    const onPick = vi.fn();
+    render(<Harness onPick={onPick} />);
+    const direct = screen.getByRole('button', { name: 'direct' });
+
+    await userEvent.click(direct);
+
+    expect(onPick).toHaveBeenCalledOnce();
+    expect(direct).toHaveFocus();
   });
 
   it('toggles closed from the button and reports it', () => {
