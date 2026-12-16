@@ -10,10 +10,10 @@
 import type { Bin, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
-import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
-// Deep import (not the barrel): the bin-designer barrel is eagerly loaded by App,
-// and this code only runs inside the lazy layout-export chunk.
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+// Deep imports (not the barrel): the bin-designer barrel is eagerly loaded by App,
+// and this code only runs inside the lazy layout-export chunk.
+import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 import {
   placedBuildProblem,
   type PlacedBuildProblem,
