@@ -1,0 +1,247 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import {
+  BUILD_FEATURE_NAMES,
+  findBuildCauseData,
+  formatFindBuildCause,
+} from '@/agent/contract/buildCause';
+import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { useDesignerStore } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import type { BinParams } from '@/features/bin-designer/types';
+import {
+  buildCulprits,
+  culpritOff,
+  featureLabelKey,
+} from '@/features/bin-designer/utils/buildFeatures';
+import type { BuildCulprit, BuildFeatureId } from '@/features/bin-designer/utils/buildFeatures';
+import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
+import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
+import en from '@/i18n/locales/en';
+import { resolveConstraints } from '@/shared/constraints';
+import type { FeatureKey } from '@/shared/constraints';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
+import { resetAllStores } from '@/test/testUtils';
+import { causeFix, readBuildCause } from './buildCauseRead';
+import { cutoutRules } from './cutoutRules';
+import { DESIGN_RULES } from './designerChanges';
+
+type Settings = Record<string, unknown>;
+
+const panel =
+  (feature: FeatureKey) =>
+  (p: BinParams): BinParams =>
+    resolveConstraints(p, { feature, enabled: true }).params;
+
+// Each feature that the search turns off, turned on as its control does.
+const ON: Readonly<Record<BuildFeatureId, (p: BinParams) => BinParams>> = {
+  lid: (p) => ({ ...p, lid: { ...p.lid, enabled: true } }),
+  slide: (p) => ({ ...p, slide: { ...p.slide, enabled: true } }),
+  slant: (p) => ({ ...p, slant: { angleDeg: 15, side: 'front' } }),
+  overhang: (p) => ({ ...p, overhang: { left: 4, right: 0, front: 0, back: 0, feet: false } }),
+  interiorFillet: panel('interiorFillet'),
+  wallPattern: panel('wallPattern'),
+  floorPattern: panel('floorPattern'),
+  handles: panel('handles'),
+  wallCutouts: panel('wallCutouts'),
+  scoop: panel('scoop'),
+  labelTabs: panel('label'),
+  pullTab: (p) => ({ ...p, pullTab: { ...DEFAULT_PULL_TAB, enabled: true } }),
+  knifeRest: (p) => ({ ...p, knifeRest: { enabled: true } }),
+  wallLabelSlots: (p) => ({
+    ...p,
+    wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true },
+  }),
+  detachableFeet: panel('base.detachableFeet'),
+  lightweight: panel('base.lightweight'),
+};
+const FEATURE_IDS = Object.keys(ON) as BuildFeatureId[];
+
+const live = (): BinParams => useDesignerStore.getState().params;
+const turnOn = (...ids: BuildFeatureId[]): void =>
+  useDesignerStore.getState().setParams(ids.reduce((p, id) => ON[id](p), live()));
+
+const failure = { error: new Error('Fuse failed'), kernel: 'occt-wasm', stage: 'exact' } as const;
+const failsWhile =
+  (broken: (p: BinParams) => boolean): TryBuild =>
+  (p) =>
+    Promise.resolve(broken(p) ? { built: false, failure } : { built: true });
+const read = (tryBuild: TryBuild, signal = new AbortController().signal) =>
+  readBuildCause(signal, tryBuild);
+
+function withPocket(): void {
+  const solid = paramsWithStyle(live(), 'solid');
+  useDesignerStore.getState().setParams({
+    ...solid,
+    cutouts: [{ ...createDefaultCutout('p1', 'rectangle', 10, 10, 20, 15), label: 'Pliers' }],
+  });
+}
+
+beforeEach(() => {
+  resetAllStores();
+  // The designer store keeps its params through resetAllStores.
+  useDesignerStore.setState({ itemKind: 'bin', params: { ...DEFAULT_BIN_PARAMS } });
+  useDesignerStore.getState().setParams({ width: 3, depth: 2, height: 6 });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('causeFix', () => {
+  it.each(FEATURE_IDS)('proposes for %s the design that the Find the cause button writes', (id) => {
+    turnOn(id);
+    const open = live();
+    const culprit: BuildCulprit = { kind: 'feature', id };
+    expect(buildCulprits(open)).toContainEqual(culprit);
+    const fix = causeFix(open, culprit);
+    expect(fix.tool).toBe('propose_design_changes');
+    const card = prepareDesignChanges(
+      open as unknown as Settings,
+      { summary: 'Fix the build', target: 'open', set: fix.set },
+      DESIGN_RULES
+    );
+    if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
+    useDesignerStore.getState().setParams(culpritOff(open, culprit));
+    expect(card.params).toEqual(live());
+    // The server takes the read with this fix.
+    const data: FindBuildCauseData = {
+      outcome: 'culprit',
+      design: 'Bin',
+      failure: null,
+      culprit: { kind: 'feature', id },
+      fix,
+    };
+    expect(findBuildCauseData.safeParse(data).success).toBe(true);
+  });
+
+  it('keeps label slots on sides past the default, where the panel keeps them', () => {
+    useDesignerStore.getState().setParams({
+      wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true, everyCells: 2 },
+    });
+    const open = live();
+    const culprit: BuildCulprit = { kind: 'feature', id: 'wallLabelSlots' };
+    const fix = causeFix(open, culprit);
+    expect(fix.set).toEqual([{ path: 'wallLabelSlots.enabled', value: false }]);
+    const card = prepareDesignChanges(
+      open as unknown as Settings,
+      { summary: 'Fix the build', target: 'open', set: fix.set },
+      DESIGN_RULES
+    );
+    if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
+    useDesignerStore.getState().setParams(culpritOff(open, culprit));
+    expect(card.params).toEqual(live());
+  });
+
+  it('names each feature with the label of its control in the panel', () => {
+    for (const id of FEATURE_IDS) expect(BUILD_FEATURE_NAMES[id]).toBe(en[featureLabelKey(id)]);
+  });
+
+  it('hides a pocket as the button does', () => {
+    withPocket();
+    const open = live();
+    const culprit: BuildCulprit = { kind: 'pocket', id: 'p1' };
+    const fix = causeFix(open, culprit);
+    expect(fix).toEqual({
+      tool: 'propose_cutout_changes',
+      set: [{ path: 'p1.hidden', value: true }],
+    });
+    const card = prepareCutoutChanges(
+      open as unknown as Settings,
+      { summary: 'Hide it', set: fix.set },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
+    useDesignerStore.getState().setParams(culpritOff(open, culprit));
+    expect(card.params.cutouts).toEqual(live().cutouts);
+  });
+});
+
+describe('readBuildCause', () => {
+  it('names the feature that breaks the build, with its fix and the first failure', async () => {
+    turnOn('handles', 'wallPattern');
+    const data = await read(failsWhile((p) => p.handles.enabled));
+    expect(data).toEqual({
+      outcome: 'culprit',
+      design: useDesignerStore.getState().designName,
+      failure: 'Fuse failed',
+      culprit: { kind: 'feature', id: 'handles' },
+      fix: { tool: 'propose_design_changes', set: [{ path: 'handles.enabled', value: false }] },
+    });
+    expect(findBuildCauseData.safeParse(data).success).toBe(true);
+    const text = formatFindBuildCause(data);
+    expect(text).toContain('It builds with Handles off, so Handles causes the failure.');
+    expect(text).toContain(
+      'call propose_design_changes with target open and set [{"path":"handles.enabled","value":false}]'
+    );
+  });
+
+  it('names a pocket by its id, shape and label, and hides it', async () => {
+    withPocket();
+    const data = await read(failsWhile((p) => p.cutouts.some((c) => c.hidden !== true)));
+    expect(data).toMatchObject({
+      outcome: 'culprit',
+      culprit: { kind: 'pocket', id: 'p1', shape: 'rectangle', label: 'Pliers' },
+      fix: { tool: 'propose_cutout_changes', set: [{ path: 'p1.hidden', value: true }] },
+    });
+    expect(findBuildCauseData.safeParse(data).success).toBe(true);
+    expect(formatFindBuildCause(data)).toContain(
+      'call propose_cutout_changes with set [{"path":"p1.hidden","value":true}]'
+    );
+  });
+
+  it('tells a design that builds now, a base that fails, and features that fail together', async () => {
+    turnOn('handles', 'wallPattern');
+    const design = useDesignerStore.getState().designName;
+    expect(await read(failsWhile(() => false))).toEqual({ outcome: 'builds', design });
+    expect(await read(failsWhile(() => true))).toEqual({
+      outcome: 'base',
+      design,
+      failure: 'Fuse failed',
+    });
+    const both = await read(failsWhile((p) => p.handles.enabled || p.wallPattern.enabled));
+    expect(both).toEqual({ outcome: 'none', design, failure: 'Fuse failed' });
+  });
+
+  it('has no design to test outside a bin', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    const tryBuild = vi.fn(failsWhile(() => true));
+    expect(await read(tryBuild)).toEqual({ outcome: 'noDesign' });
+    expect(tryBuild).not.toHaveBeenCalled();
+  });
+
+  it('stops when the design changes during the search, and on the time limit', async () => {
+    turnOn('handles');
+    const edited: TryBuild = (p, signal) => {
+      useDesignerStore.getState().setParams({ height: 7 });
+      expect(signal.aborted).toBe(true);
+      return Promise.resolve({ built: false, failure });
+    };
+    expect(await read(edited)).toMatchObject({ outcome: 'stopped', why: 'changed' });
+
+    vi.useFakeTimers();
+    const slow: TryBuild = (_p, signal) =>
+      new Promise((resolve) => {
+        signal.addEventListener('abort', () => resolve({ built: false, failure }));
+      });
+    const timed = read(slow);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(await timed).toMatchObject({ outcome: 'stopped', why: 'timeLimit' });
+  });
+
+  it("rejects on the reader's Stop, and ends the builds that it runs", async () => {
+    turnOn('handles');
+    const stop = new AbortController();
+    const signals: AbortSignal[] = [];
+    const stopped: TryBuild = (_p, signal) => {
+      signals.push(signal);
+      stop.abort();
+      return Promise.resolve({ built: false, failure });
+    };
+    await expect(read(stopped, stop.signal)).rejects.toThrow('stopped');
+    expect(signals.map((signal) => signal.aborted)).toEqual([true]);
+  });
+});

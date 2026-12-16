@@ -100,6 +100,9 @@ export function createSession(host: SessionHost): Session {
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
+  // A read can run for minutes, such as the cause search, so Stop ends its work too;
+  // an abort after a read ends does nothing.
+  let preparing: AbortController | null = null;
   const post = poster(host.endpoint, host.door);
   const traced = (analytics: boolean, target: Exchange) =>
     traceFields(analytics, host.newId, state.exchanges, target);
@@ -212,9 +215,11 @@ export function createSession(host: SessionHost): Session {
   async function prepare(current: Exchange, calls: unknown[]): Promise<void> {
     const started = generation;
     const asked = calls.filter(isCall);
+    const abort = new AbortController();
+    preparing = abort;
     let prepared: PreparedCall[];
     try {
-      prepared = await host.prepareCalls(asked);
+      prepared = await host.prepareCalls(asked, abort.signal);
     } catch {
       prepared = asked.map(unavailableCall);
     }
@@ -474,6 +479,7 @@ export function createSession(host: SessionHost): Session {
     generation++;
     queued = null;
     controller?.abort();
+    preparing?.abort();
   }
 
   function show(shownChat: Conversation): void {

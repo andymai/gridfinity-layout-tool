@@ -2,6 +2,7 @@ import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { BinParams } from '../types';
 import { hasDetachableFeet } from '../types/base';
 import { paramsAfterSet, withStoreSyncs } from './paramWrite';
@@ -81,8 +82,12 @@ const FEATURES = {
   },
   wallLabelSlots: {
     on: (p) => p.wallLabelSlots?.enabled === true,
-    off: (p) =>
-      p.wallLabelSlots ? { wallLabelSlots: { ...p.wallLabelSlots, enabled: false } } : {},
+    // As the panel writes it: back at the default, the field goes away.
+    off: (p) => {
+      if (!p.wallLabelSlots) return {};
+      const next = { ...p.wallLabelSlots, enabled: false };
+      return { wallLabelSlots: isDefaultWallLabelSlots(next) ? undefined : next };
+    },
     labelKey: 'binDesigner.walls.labelSlots.heading',
   },
   detachableFeet: {

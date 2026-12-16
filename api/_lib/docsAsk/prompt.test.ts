@@ -108,6 +108,11 @@ describe('contextMessage', () => {
     // The read may come after an edit, and it may list only some warnings.
     expect(failed).toContain('trust the read where it differs');
     expect(failed).toContain('Do not guess a cause that the read does not give.');
+    // A failed bin build has a search of its own, which warnings and the other tools lack.
+    expect(failed).toContain('call find_build_cause');
+    expect(failed).toContain('propose that fix with the call that it names');
+    expect(say('app/designer', 'warnings')).not.toContain('find_build_cause');
+    expect(say('app/baseplate', 'failedBuild')).not.toContain('find_build_cause');
     expect(say('app/designer', 'warnings')).toContain('showed warnings on the open design');
     // A page with no read of its own gets the bare hint.
     expect(say('app/other', 'warnings')).toContain(
@@ -137,6 +142,7 @@ describe('contextMessage', () => {
     expect(lid).toContain(
       'When the question may be about it, read the design with read_my_design before you answer.'
     );
+    expect(lid).toContain('call find_build_cause');
     // The docs door never words it.
     expect(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')

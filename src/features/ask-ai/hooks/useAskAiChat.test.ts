@@ -193,9 +193,10 @@ describe('the chat bridge', () => {
     const adapter = { place: () => 'app/designer/cutouts', openDesign: () => null };
     renderHook(() => useChatBridge(adapter));
     const read = () =>
-      (held.bridge as ChatBridge).prepareCalls([
-        { id: 'p', name: 'read_photo_outlines', input: {} },
-      ]);
+      (held.bridge as ChatBridge).prepareCalls(
+        [{ id: 'p', name: 'read_photo_outlines', input: {} }],
+        new AbortController().signal
+      );
 
     held.chat = chat([asked(older)], [asked(photo), asked()]);
     await read();
@@ -229,7 +230,7 @@ describe('a change for a tool that is not on screen', () => {
     unavailable: false,
   };
   const prepare = (calls: Parameters<ChatBridge['prepareCalls']>[0]) =>
-    (held.bridge as ChatBridge).prepareCalls(calls);
+    (held.bridge as ChatBridge).prepareCalls(calls, new AbortController().signal);
 
   it('opens the bin designer for a new design from the layout editor, and prepares it there', async () => {
     const order: string[] = [];
@@ -408,9 +409,10 @@ describe('the screen of the tool', () => {
     renderHook(() => useChatBridge(layout, 'layout'));
     expect(ready).toHaveBeenCalledTimes(1);
 
-    const [read] = await (held.bridge as ChatBridge).prepareCalls([
-      { id: 'r', name: 'read_my_layout', input: {} },
-    ]);
+    const [read] = await (held.bridge as ChatBridge).prepareCalls(
+      [{ id: 'r', name: 'read_my_layout', input: {} }],
+      new AbortController().signal
+    );
     expect(read?.data).toMatchObject({ screen });
   });
 });
