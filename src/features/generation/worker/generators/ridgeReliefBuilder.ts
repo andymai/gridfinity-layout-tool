@@ -30,8 +30,7 @@ import {
   CLEARANCE,
   COPLANAR_MARGIN,
   COPLANAR_OVERLAP,
-  PLATE_PROFILE_HEIGHT,
-  SOCKET_HEIGHT,
+  RIDGE_RELIEF_MM,
   footCornerRadius,
   pocketCornerRadius,
   safeSectionRect,
@@ -43,10 +42,7 @@ import {
   overhangFootCells,
   type FractionalEdge,
   type SocketCellPlan,
-} from './socketBuilder';
-
-/** How far the relief reaches above the underside, in mm. */
-export const RIDGE_RELIEF_MM = CLEARANCE / 2 + (SOCKET_HEIGHT - PLATE_PROFILE_HEIGHT);
+} from '@/shared/generation/socketCellPlan';
 
 /**
  * What one foot cell keeps out of the relief, at the origin: the pocket's upper

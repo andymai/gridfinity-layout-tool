@@ -93,10 +93,11 @@ import {
   type SocketCellPlan,
 } from './socketBuilder';
 import { isPartialMask, isRegionFilled, type CellMask } from '@/shared/utils/cellMask';
-import { UNDERSIDE_RELIEF_BORDER_MM } from '@/shared/types/bin';
-
-/** Solid margin of plastic around each magnet/screw hole in a retained pad. */
-const PAD_MARGIN = 1.2;
+import {
+  HOLE_PAD_MARGIN_MM,
+  UNDERSIDE_RELIEF_BORDER_MM,
+  UNDERSIDE_SUPPORT_RIB_MM,
+} from '@/shared/types/bin';
 
 /**
  * How far below a foot's top the pad clip stops following the foot. There the
@@ -113,15 +114,12 @@ const PAD_TOP_OVERLAP_MM = 0.5;
 const PAD_CORNER_GAP_MM = FOOT_HOLE_MIN_WALL_MM;
 
 /**
- * Whether a pad's bore opens with the chamfer. A pad keeps only PAD_MARGIN of
+ * Whether a pad's bore opens with the chamfer. A pad keeps only HOLE_PAD_MARGIN_MM of
  * wall around the bore, too thin for the chamfer to open into.
  */
 export function padTakesChamfer(style: MagnetHoleStyle): boolean {
-  return style.chamfer && magnetChamferFits(PAD_MARGIN);
+  return style.chamfer && magnetChamferFits(HOLE_PAD_MARGIN_MM);
 }
-
-/** Cross-web thickness that limits each underside bridge to half a cell. */
-export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
 
 /** Which side of the base the lite shell opens toward — or both, for a spacer. */
 export type LightweightOpenDirection = 'up' | 'down' | 'through' | 'underside';
@@ -170,7 +168,7 @@ function buildCellPads(
   openDir: LightweightOpenDirection,
   socketHeight: number
 ): Shape3D[] {
-  const padRadius = holeRadius + PAD_MARGIN;
+  const padRadius = holeRadius + HOLE_PAD_MARGIN_MM;
   const padHeight = openDir === 'up' ? holeFloorDepth : socketHeight;
   return positions.map(([x, y]) =>
     translate(scope.register(cylinder(padRadius, padHeight)), [x, y, -socketHeight])
@@ -197,7 +195,7 @@ function padIsClipped(
   const halfD = (cell.depthUnits * pitchY) / 2 - FOOT_UNDERSIDE_INSET_MM + 1e-6;
   const dx = Math.abs(x - cell.centerX);
   const dy = Math.abs(y - cell.centerY);
-  const reach = holeRadius + PAD_MARGIN;
+  const reach = holeRadius + HOLE_PAD_MARGIN_MM;
   const leaves = dx + reach > halfW || dy + reach > halfD;
   const wall = mouthRadius + FOOT_HOLE_MIN_WALL_MM;
   return leaves && dx + wall <= halfW && dy + wall <= halfD;
@@ -577,7 +575,7 @@ export function buildLightweightBase(
       if (topDepth >= 0 && topDepth <= socketHeight) {
         insets.push(profileInsetAt(profile, topDepth));
       }
-      const padRadius = holeRadius + PAD_MARGIN;
+      const padRadius = holeRadius + HOLE_PAD_MARGIN_MM;
       const bottomZ = -socketHeight - 1;
       for (const { cell, positions } of padSites) {
         for (const p of positions) {
@@ -596,7 +594,7 @@ export function buildLightweightBase(
           if (padTop > 0) {
             const clearance = scope.register(
               translate(
-                scope.register(cylinder(holeRadius + PAD_MARGIN / 2, padTop - bottomZ + 2)),
+                scope.register(cylinder(holeRadius + HOLE_PAD_MARGIN_MM / 2, padTop - bottomZ + 2)),
                 [x, y, bottomZ - 1]
               )
             );

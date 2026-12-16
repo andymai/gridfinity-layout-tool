@@ -185,13 +185,13 @@ Two traps around it:
   because every gate reading the flag (scoop ramp, floor pattern, inserts, the lid's
   click-rail check) is asking that second question.
 
-**Do not trust a calibration table you have not reproduced.** `BASE_VOL_PER_CELL_AREA`
-had been fitted to a ground-truth set that omitted the base socket, so every socketed
-bin's filament estimate read 1.7-3.0x low: a solid 1u foot is ~7300mm³, more than the
-entire volume a 1x1x3u bin was recorded at. The refit is 5.3785 against ten re-measured
-bins, worst residual 1.1%. Generate the bin and take `meshVolume`, which is also how the
-per-cell lite savings were established rather than derived (6398 interior, 5174
-underside, 4332 and 2458 on half sockets, constant to the millimetre across sizes).
+**Print estimates are checked against real solids, not constants.** The designer
+prices feet, shells, lips and lightweight cups from the builders' own profiles
+(`printBaseVolume.ts`, `printShellVolume.ts`). A change to one can move them: run
+`printEstimates.base.scenario`, which exports each base and compares volumes. Still
+fitted, so re-measure by hand: the detachable feet, a tray's rails and magnets,
+`SOLID_FILL_EFFICIENCY` (`printEstimates.solidFill.scenario`), `PATTERN_VOID_FRACTION`
+and the layout export's plain bins (`BASE_VOL_PER_CELL_AREA`).
 
 ### A knife slot's open end is a wall breach with a plan
 

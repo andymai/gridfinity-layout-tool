@@ -3,6 +3,7 @@ import { OVER_TILE_MIN_MARGIN_MM } from '@/core/baseplateDefaults';
 import { isFractional } from '@/core/constants';
 import {
   forEachCell,
+  frameCells,
   type CellInfo,
   type ForEachCellOptions,
 } from '@/shared/generation/cellDecomposition';
@@ -13,6 +14,7 @@ import {
   isRegionFilled,
   type CellMask,
 } from '@/shared/utils/cellMask';
+import { hasOverhang, overhangBaseSides, type ResolvedOverhang } from '@/shared/utils/overhang';
 
 /**
  * The foot layout the socket walk builds, resolved from the user's base
@@ -253,6 +255,39 @@ export function filledSocketCells(
     fractionalEdge
   );
   return cells;
+}
+
+/**
+ * The foot cells under a bin's overhang: the "frame" around the nominal grid
+ * (see {@link frameCells}), with strips narrower than the printable threshold
+ * dropped. Under `halfSockets` the frame is cut at the same half-unit seams as
+ * the main feet, and a strip wider than half a unit starts with a true half
+ * cell, so each foot seats in a half-grid baseplate's margin pocket.
+ *
+ * Framed from the overhang at the *base* ({@link overhangBaseSides}), not the
+ * rim: on a tapered wall the two differ by the flare, and feet laid out to the
+ * rim would jut past the wall above them into open air.
+ */
+export function overhangFootCells(
+  gridW: number,
+  gridD: number,
+  overhang: ResolvedOverhang,
+  gridUnitMm: GridUnitInput,
+  plan: SocketCellPlan,
+  fractionalEdge: FractionalEdge = DEFAULT_FRACTIONAL_EDGE
+): CellInfo[] {
+  if (!hasOverhang(overhang)) return [];
+  const walk = socketWalkOptions(gridUnitMm, plan, fractionalEdge);
+  return frameCells(
+    gridW,
+    gridD,
+    overhangBaseSides(overhang),
+    gridUnitMm,
+    MIN_FOOT_TILE_MM,
+    plan.halfSockets,
+    false,
+    { ...walk, halfNominal: plan.halfSockets }
+  );
 }
 
 /** Whether no cell of a bin is wide enough for a foot: the worker throws on one with a socket. */
