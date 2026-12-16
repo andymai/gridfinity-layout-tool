@@ -46,7 +46,6 @@ import {
 import type { LidConfig } from '../types/lid';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
-import { MAX_CUTOUT_TOP_OFFSET_MM } from '@/shared/utils/cutoutFill';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import {
@@ -394,7 +393,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     topOffset: clampNumber(
       rawCutoutConfig.topOffset,
       0,
-      MAX_CUTOUT_TOP_OFFSET_MM,
+      DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM,
       DEFAULT_CUTOUT_CONFIG.topOffset
     ),
   });

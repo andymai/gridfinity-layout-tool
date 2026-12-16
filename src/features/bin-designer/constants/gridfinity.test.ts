@@ -105,25 +105,28 @@ describe('minHeightUnits', () => {
 // constants module under a chunk cycle. The arithmetic is asserted
 // here instead, so raising MAX_HEIGHT without raising them fails CI rather
 // than shipping a bin whose walls outrun the features it can carry.
-describe('mm ceilings derived from MAX_HEIGHT', () => {
-  const tallestInteriorMm = DESIGNER_CONSTRAINTS.MAX_HEIGHT * GRIDFINITY.HEIGHT_UNIT;
-
-  it('lets a label tab reach the top of the tallest bin, extra wall height included', () => {
-    expect(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_HEIGHT).toBe(
-      tallestInteriorMm + DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT
+describe('mm ceilings derived from the largest bin', () => {
+  it('spans the tallest wall: the largest height unit plus extra wall height', () => {
+    expect(DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM).toBe(
+      DESIGNER_CONSTRAINTS.MAX_HEIGHT * CONSTRAINTS.HEIGHT_UNIT_MM_MAX +
+        DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT
     );
   });
 
-  it('lets a scoop rise to the top of the tallest bin', () => {
-    expect(DESIGNER_CONSTRAINTS.MAX_SCOOP_HEIGHT).toBe(tallestInteriorMm);
+  it.each(['MAX_LABEL_TAB_HEIGHT', 'MAX_TAPER_BAND'] as const)('lets %s reach its top', (key) => {
+    expect(DESIGNER_CONSTRAINTS[key]).toBe(DESIGNER_CONSTRAINTS.MAX_WALL_HEIGHT_MM);
   });
 
-  it('lets a taper band span the tallest wall: the largest height unit plus extra wall height', () => {
-    // The band slider runs to the bin's wall height, not to its nominal height.
-    const tallestWallMm =
-      DESIGNER_CONSTRAINTS.MAX_HEIGHT * CONSTRAINTS.HEIGHT_UNIT_MM_MAX +
-      DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT;
-    expect(DESIGNER_CONSTRAINTS.MAX_TAPER_BAND).toBe(tallestWallMm);
+  it('lets a divider cross the widest bin', () => {
+    expect(DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM).toBe(
+      DESIGNER_CONSTRAINTS.MAX_DIMENSION * CONSTRAINTS.GRID_UNIT_MM_MAX
+    );
+  });
+
+  it('lets a scoop rise to the top of the tallest bin at the standard height unit', () => {
+    expect(DESIGNER_CONSTRAINTS.MAX_SCOOP_HEIGHT).toBe(
+      DESIGNER_CONSTRAINTS.MAX_HEIGHT * GRIDFINITY.HEIGHT_UNIT
+    );
   });
 });
 

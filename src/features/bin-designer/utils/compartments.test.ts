@@ -1290,7 +1290,7 @@ describe('compartments', () => {
         validateDividerOverride(config, {
           compartmentA: 0,
           compartmentB: 1,
-          offsetStart: 999,
+          offsetStart: 9999,
           offsetEnd: 0,
         })
       ).toBe('offset-out-of-bounds');

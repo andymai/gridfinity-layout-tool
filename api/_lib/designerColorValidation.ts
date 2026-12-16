@@ -1,5 +1,6 @@
 /** Feature-colour validation for shared bin designs: hex colours, lip grid, accent band. */
 
+import { CONSTRAINTS } from './designerValidationConstants.js';
 import { isNumber, inRange, isString, isBoolean, isObject } from './validationUtils.js';
 
 // 3- or 6-digit CSS hex, plus the legacy slot IDs we migrate client-side.
@@ -32,10 +33,6 @@ const ALLOWED_FEATURE_COLOR_KEYS = new Set([
 ]);
 
 const ALLOWED_ACCENT_BAND_KEYS = new Set<string>(['enabled', 'heightMm', 'color']);
-
-/** Generous upper bound (mm) — the client clamps to wall height; this only
- *  rejects absurd values a crafted share could smuggle past the size cap. */
-const MAX_ACCENT_BAND_HEIGHT_MM = 1000;
 
 const ALLOWED_LIP_CORNER_KEYS = new Set<string>(LIP_CORNERS);
 
@@ -88,9 +85,9 @@ function validateAccentBand(value: unknown, path: string): string | null {
   }
   if (
     value.heightMm !== undefined &&
-    (!isNumber(value.heightMm) || !inRange(value.heightMm, 0, MAX_ACCENT_BAND_HEIGHT_MM))
+    (!isNumber(value.heightMm) || !inRange(value.heightMm, 0, CONSTRAINTS.MAX_WALL_HEIGHT_MM))
   ) {
-    return `${path}.heightMm must be 0-${MAX_ACCENT_BAND_HEIGHT_MM}`;
+    return `${path}.heightMm must be 0-${CONSTRAINTS.MAX_WALL_HEIGHT_MM}`;
   }
   if (value.color !== undefined && !isValidColor(value.color)) {
     return `${path}.color must be a hex color`;
