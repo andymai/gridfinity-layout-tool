@@ -296,7 +296,7 @@ describe('the build that the result of Apply waits for', () => {
 
   it('is the build of the written design, or of the new design once it opens', async () => {
     const card = await prepared(call([{ path: 'width', value: 2 }]));
-    await applyDesignCall(card, createCqrsMutations(commandBus));
+    await applyDesignCall(card, createCqrsMutations(commandBus), true);
     const { generation } = useDesignerStore.getState();
     useDesignerStore.setState({
       generation: { ...generation, status: 'complete', builtEpoch: generation.epoch },
@@ -306,18 +306,27 @@ describe('the build that the result of Apply waits for', () => {
     const fresh = await prepared(
       call([{ path: 'width', value: 3 }], { target: 'new', name: 'Tray' })
     );
-    await applyDesignCall(fresh, createCqrsMutations(commandBus));
+    await applyDesignCall(fresh, createCqrsMutations(commandBus), true);
     // Nothing opens the new design in this test, so it never builds.
     await expect(waitForAppliedBuild(fresh.id, live, 20)).resolves.toMatchObject({
       state: 'unopened',
     });
   });
 
-  it('is nothing for an Apply that refused', async () => {
+  it('is nothing for an Apply that refused, or that no chat waits on', async () => {
     const card = await prepared(call([{ path: 'width', value: 2 }]));
     useDesignerStore.setState({ currentDesignId: 'd2' });
-    await applyDesignCall(card, createCqrsMutations(commandBus));
+    await applyDesignCall(card, createCqrsMutations(commandBus), true);
     await expect(waitForAppliedBuild(card.id, live)).resolves.toBeUndefined();
+
+    useDesignerStore.setState({ currentDesignId: null });
+    const reviewed = await prepared(call([{ path: 'width', value: 3 }]));
+    await expect(applyDesignCall(reviewed, createCqrsMutations(commandBus))).resolves.toMatchObject(
+      {
+        outcome: 'applied',
+      }
+    );
+    await expect(waitForAppliedBuild(reviewed.id, live)).resolves.toBeUndefined();
   });
 });
 

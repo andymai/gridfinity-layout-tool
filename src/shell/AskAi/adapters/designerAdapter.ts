@@ -114,10 +114,11 @@ export const designerAdapter: AskAiAdapter = {
     call.name === PROPOSE_CUTOUT_CHANGES
       ? (await loadCutouts()).prepareCutoutCall(call)
       : (await loadChanges()).prepareDesignCall(call),
+  // The chat takes each build after the Apply (`appliedBuild`).
   applyChange: async (call, mutations) =>
     isPockets(call.data)
-      ? (await loadCutouts()).applyCutoutCall(call)
-      : (await loadChanges()).applyDesignCall(call, mutations),
+      ? (await loadCutouts()).applyCutoutCall(call, true)
+      : (await loadChanges()).applyDesignCall(call, mutations, true),
   appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
     const token = ++previewToken;

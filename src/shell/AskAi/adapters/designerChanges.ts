@@ -321,10 +321,12 @@ function resizeLinked(
  * the design as it is now; the designer writes them in one transaction, so
  * one Undo reverts them, and the linked bins of the open layout resize in one
  * layout batch, unless the layout is shared live, where the room's copy wins.
+ * With `watchBuild`, `waitForAppliedBuild` must take the build after it.
  */
 export async function applyDesignCall(
   call: PreparedCall,
-  mutations: Mutations
+  mutations: Mutations,
+  watchBuild = false
 ): Promise<ProposeDesignChangesData> {
   const data = call.data as DesignCallData;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
@@ -348,7 +350,7 @@ export async function applyDesignCall(
     );
     Pockets.forgetPocketIds(call.id);
     if (made.outcome !== 'applied') return made;
-    if (made.designId !== undefined) markOpening(call.id, made.designId);
+    if (watchBuild && made.designId !== undefined) markOpening(call.id, made.designId);
     const from = copy ? ((open?.params ?? null) as BinParams | null) : null;
     const checks = await changeChecksOf(prepared.params as unknown as BinParams, from);
     return { ...made, ...(copy ? { copy: true as const } : {}), ...counts, ...checks };
@@ -388,7 +390,7 @@ export async function applyDesignCall(
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
-  markWritten(call.id);
+  if (watchBuild) markWritten(call.id);
   Pockets.forgetPocketIds(call.id);
   // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab

@@ -121,7 +121,7 @@ describe('pocket changes on the open design', () => {
     expect(newId).toBeDefined();
     expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
 
-    expect(await applyCutoutCall(card)).toEqual({
+    expect(await applyCutoutCall(card, true)).toEqual({
       outcome: 'applied',
       added: 1,
       changed: 1,
