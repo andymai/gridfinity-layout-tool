@@ -2281,6 +2281,7 @@
   "binDesigner.slideTray.unavailable.slotConflict": "Les bacs à fentes portent les fentes de séparateurs sur les parois dont le rail a besoin.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Le plateau n'aurait aucun intérieur utilisable à cette taille.",
   "binDesigner.slideTray.unavailable.trayTooWide": "Le plateau est plus large que l'intérieur de ce bac. Réduisez la largeur du plateau.",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "Les séparateurs gênent le plateau. Réduisez la hauteur du séparateur ou la largeur du plateau.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Pas encore disponible sur les bacs de forme personnalisée.",
   "binDesigner.slotBoth": "Les deux",
   "binDesigner.slotCount_one": "{count} séparateur",

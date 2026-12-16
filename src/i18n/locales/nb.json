@@ -2281,6 +2281,7 @@
   "binDesigner.slideTray.unavailable.slotConflict": "Bokser med spor har delerspor på veggene skinnen trenger.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Brettet ville ikke hatt brukbart innvendig rom i denne størrelsen.",
   "binDesigner.slideTray.unavailable.trayTooWide": "Brettet er bredere enn innsiden av denne boksen. Reduser brettbredden.",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "Skilleveggene står i veien for brettet. Reduser skillehøyden eller brettbredden.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Ikke tilgjengelig for bokser med egendefinert form ennå.",
   "binDesigner.slotBoth": "Begge",
   "binDesigner.slotCount_one": "{count} skillevegg",

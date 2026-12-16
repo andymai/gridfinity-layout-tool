@@ -3782,6 +3782,7 @@
   "binDesigner.slideTray.unavailable.binTooShallow": "ეს ყუთი რელსებს შორის ლანგრის ჩასატევად მეტისმეტად თხელია.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "ამ ზომაზე ლანგარს გამოსადეგი შიდა სივრცე არ ექნება.",
   "binDesigner.slideTray.unavailable.trayTooWide": "ლანგარი ამ ყუთის შიდა სივრცეზე განიერია. შეამცირეთ ლანგრის სიგანე.",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "გამყოფები ლანგარს უშლის ხელს. შეამცირეთ გამყოფის სიმაღლე ან ლანგრის სიგანე.",
   "binDesigner.wallCutouts": "კედლის ამონაჭრები",
   "binDesigner.wallCutouts.span": "მალა",
   "binDesigner.wallCutouts.height": "სიმაღლე",

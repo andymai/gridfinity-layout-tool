@@ -165,18 +165,30 @@ const filletedInterior: BinParams = {
   slide: { ...shortInterior.slide, trayWidthUnits: 1.5 },
 };
 
+const columns = (cells: number[], dividerHeight?: number): BinParams['compartments'] => ({
+  ...shortInterior.compartments,
+  cols: cells.length,
+  rows: 1,
+  cells,
+  ...(dividerHeight === undefined ? {} : { dividerHeight }),
+});
+
 // The tray fills the cavity, above dividers whose round corners it would meet lower down.
 const overDividers: BinParams = {
   ...snugInterior,
   interiorFilletMm: 8,
-  compartments: {
-    ...snugInterior.compartments,
-    cols: 2,
-    rows: 1,
-    cells: [0, 1],
-    dividerHeight: 12,
-  },
+  compartments: columns([0, 1], 12),
 };
+
+// The tray stands in the wide compartment, as close to its dividers as it fits.
+const narrowTray: BinParams = {
+  ...shortInterior,
+  width: 2,
+  slide: { ...shortInterior.slide, trayWidthUnits: 1.5 },
+};
+const wideMiddle = [0, ...Array.from({ length: 11 }, () => 1)];
+const besideDivider: BinParams = { ...narrowTray, compartments: columns(wideMiddle) };
+const besideRoundDivider: BinParams = { ...besideDivider, interiorFilletMm: 2.5 };
 
 const overhungRim: BinParams = { ...rim, overhang: overhung.overhang };
 
@@ -319,6 +331,8 @@ describe('combined export: slide tray as the only extra part', () => {
     ['snug interior', snugInterior],
     ['filleted interior', filletedInterior],
     ['interior above dividers', overDividers],
+    ['interior beside a divider', besideDivider],
+    ['interior beside a round divider', besideRoundDivider],
     ['overhung rim', overhungRim],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',
@@ -336,6 +350,36 @@ describe('combined export: slide tray as the only extra part', () => {
       } finally {
         tray.delete();
         lowered.delete();
+      }
+    },
+    180000
+  );
+});
+
+describe('an interior tray that the bin has no room for', () => {
+  const twoRows: BinParams['compartments'] = { ...columns([0, 1]), cols: 1, rows: 2 };
+  it.each<[string, BinParams]>([
+    ['a divider through the middle', { ...narrowTray, compartments: columns([0, 1]) }],
+    ['a divider along the tray', { ...narrowTray, compartments: twoRows }],
+    ['the round corner beside a divider', { ...besideDivider, interiorFilletMm: 9 }],
+  ])(
+    'is refused for %s, which it would cut into',
+    async (_what, params) => {
+      expect(resolveSlideGeometry(slideInputForParams(params)).rejection).toBe(
+        'tray-meets-divider'
+      );
+
+      // The same tray, as it would stand there.
+      const undivided = { ...params, interiorFilletMm: 0, compartments: columns([0]) };
+      const tray = buildSeatedSlideTray(undivided);
+      if (!tray) throw new Error('expected a seated tray');
+      await exportBin(params, 'step');
+      const bin = getLastSolid();
+      if (!bin) throw new Error('exportBin left no solid');
+      try {
+        expect(overlapMm3(bin, tray)).toBeGreaterThan(50);
+      } finally {
+        tray.delete();
       }
     },
     180000

@@ -31,27 +31,19 @@
 import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 import { isNestingBase, isSocketlessBase } from '@/shared/types/bin';
 import type { BinParams, PullTabOuterWall, SlideConfig } from '@/shared/types/bin';
-import { hasShiftedDivider, interiorFilletBuilt } from '@/shared/utils/insideWallFloor';
-import {
-  INTERIOR_FILLET_FACE_RESERVE_MM,
-  interiorFilletRadiusMm,
-  narrowestCavitySpansMm,
-} from '@/shared/utils/interiorFillet';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { builtTaperInsetAt, resolveOverhang, type ResolvedTaper } from '@/shared/utils/overhang';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
-import {
-  isLiteFloorOpen,
-  resolveBinFloorMm,
-  resolveCompartmentDividerHeight,
-} from '@/shared/utils/slotMath';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { resolveTrayRoom, type TrayRoom } from '@/shared/utils/trayRoom';
 
 // Mirrors `generatorConstants`, which lives in the generation feature and so
 // cannot be imported here. This module is shared precisely so the panel can
 // answer "why did nothing appear?" from the SAME resolver the worker builds
 // from — the alternative is a second, drifting copy of the rules.
 const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
-const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
+const LIP_SMALL_TAPER = GRIDFINITY_SPEC.LIP_SMALL_TAPER;
+const LIP_TAPER_WIDTH = LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
 const BOX_CORNER_RADIUS = GRIDFINITY_SPEC.BOX_CORNER_RADIUS;
 
 /**
@@ -217,6 +209,8 @@ export type SlideRejection =
   | 'bin-too-shallow'
   | 'bin-too-narrow'
   | 'tray-too-wide'
+  /** A divider reaches up into the tray's place. */
+  | 'tray-meets-divider'
   | 'tray-too-thin'
   | 'rail-below-floor'
   /** A `rim` track has no drop to reduce: only a taller bin makes room for it. */
@@ -230,14 +224,6 @@ export type SlideRejection =
   | 'unsupported-shape'
   /** A solid bin has no cavity, so a tray has nowhere to sit. */
   | 'no-cavity';
-
-/** How round the upright corners of the cavity are, in mm. */
-export interface CavityCorners {
-  readonly shellMm: number;
-  /** Below `filletTopMm`, where an interior fillet rounds them more. */
-  readonly filletMm: number;
-  readonly filletTopMm: number;
-}
 
 export interface SlideGeometryInput {
   readonly slide: SlideConfig;
@@ -254,7 +240,8 @@ export interface SlideGeometryInput {
   readonly floorMm: number;
   /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
   readonly floorCutMm: number;
-  readonly corners: CavityCorners;
+  /** Beside an `interior` tray, at the height where it rests. */
+  readonly trayRoom: TrayRoom;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -324,34 +311,14 @@ export function interiorRailCeiling(wallHeight: number, hasLip: boolean): number
   return hasLip ? wallHeight - LIP_TAPER_WIDTH : wallHeight;
 }
 
+/** Z where an `interior` tray rests. */
+function interiorRailTop(slide: SlideConfig, wallHeight: number, hasLip: boolean): number {
+  return Math.min(interiorRailCeiling(wallHeight, hasLip), wallHeight - slide.railDropMm);
+}
+
 /** Z the `rim` track stands on: the wall top, or the lip's top when there is one. */
 export function rimTrackBaseZ(wallHeight: number, collarHeight: number, hasLip: boolean): number {
   return wallHeight + collarHeight + (hasLip ? LIP_HEIGHT : 0);
-}
-
-/**
- * A fillet keeps to half the narrowest span of its compartment, and ends at the
- * top of the dividers. A shifted divider moves that span, so the radius asked
- * for stands in for it.
- */
-function cavityCorners(
-  params: BinParams,
-  cavity: { readonly innerW: number; readonly innerD: number }
-): CavityCorners {
-  const shellMm = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);
-  if (!interiorFilletBuilt(params)) return { shellMm, filletMm: shellMm, filletTopMm: 0 };
-  const { cols, cells, dividerHeight } = params.compartments;
-  const spans = hasShiftedDivider(params) ? null : narrowestCavitySpansMm(params, cavity);
-  const inCorners = [0, cols - 1, cells.length - cols, cells.length - 1].map(
-    (cell) => spans?.get(cells[cell]) ?? Infinity
-  );
-  const most = (Math.max(...inCorners) - INTERIOR_FILLET_FACE_RESERVE_MM) / 2;
-  const divided = new Set(cells).size > 1;
-  return {
-    shellMm,
-    filletMm: Math.max(shellMm, Math.min(interiorFilletRadiusMm(params), most)),
-    filletTopMm: divided ? resolveCompartmentDividerHeight(dividerHeight, Infinity) : Infinity,
-  };
 }
 
 /**
@@ -386,7 +353,11 @@ export function slideInputFromDims(
     thickenedMm: pullTabWallInset(params),
     floorMm,
     floorCutMm: isNestingBase(params.base) ? floorMm : 0,
-    corners: cavityCorners(params, dim),
+    trayRoom: resolveTrayRoom(
+      params,
+      { ...dim, interiorHeight: dim.wallHeight - (dim.hasLip ? LIP_SMALL_TAPER : 0) },
+      interiorRailTop(params.slide, dim.wallHeight, dim.hasLip)
+    ),
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -413,15 +384,34 @@ function shelfMeetsWalls(input: SlideGeometryInput, foot: number): boolean {
   return wallStandsIn(input, foot, sides) <= input.wallThickness / 2;
 }
 
-/** True when a tray at the middle of the cavity stands clear of its side walls and its corners. */
-function trayClearsSides(input: SlideGeometryInput, trayWidth: number, restZ: number): boolean {
-  const { shellMm, filletMm, filletTopMm } = input.corners;
-  const corner = restZ < filletTopMm ? filletMm : shellMm;
-  const besideTray = (input.innerW - trayWidth) / 2 - wallStandsIn(input, restZ, ['left', 'right']);
-  if (besideTray < 0) return false;
-  const beforeTray = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
-  if (besideTray >= corner || beforeTray >= corner) return true;
-  return Math.hypot(corner - besideTray, corner - beforeTray) <= corner;
+/** What an interior tray in the middle of the cavity meets beside it, if anything. */
+function besideTray(
+  input: SlideGeometryInput,
+  trayWidth: number,
+  restZ: number
+): 'tray-too-wide' | 'tray-meets-divider' | null {
+  const { dividers, wallCornerMm, dividerCornerMm } = input.trayRoom;
+  const before = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
+  const clears = (beside: number, corner: number): boolean =>
+    beside >= 0 &&
+    (beside >= corner ||
+      before >= corner ||
+      Math.hypot(corner - beside, corner - before) <= corner);
+
+  const nearest = {
+    left: dividers.filter((d) => d.from < 0).map((d) => -d.to),
+    right: dividers.filter((d) => d.to > 0).map((d) => d.from),
+  };
+  for (const side of ['left', 'right'] as const) {
+    const wall = input.innerW / 2 - wallStandsIn(input, restZ, [side]);
+    const divider = Math.min(...nearest[side]);
+    if (divider < wall) {
+      if (!clears(divider - trayWidth / 2, dividerCornerMm)) return 'tray-meets-divider';
+    } else if (!clears(wall - trayWidth / 2, wallCornerMm)) {
+      return 'tray-too-wide';
+    }
+  }
+  return null;
 }
 
 export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
@@ -462,8 +452,7 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   if (trayWidth - 2 * slide.trayWallMm <= MIN_TRAY_INTERIOR_MM) return none('tray-too-thin');
 
   if (slide.railMount === 'interior') {
-    const ceiling = interiorRailCeiling(wallHeight, input.hasLip);
-    const railTop = Math.min(ceiling, wallHeight - slide.railDropMm);
+    const railTop = interiorRailTop(slide, wallHeight, input.hasLip);
     // The gusset's 45deg underside runs `protrusion` back to the wall, so the
     // rail reaches this far down where it meets the wall.
     const railBottom = railTop - thickness - protrusion;
@@ -472,7 +461,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
     if (railBottom <= (input.floorMm || wallThickness)) return none('rail-below-floor');
     const trayMeetsWall = wallStandsIn(input, railTop, ['front', 'back']) > clearance;
     if (trayMeetsWall || !shelfMeetsWalls(input, railBottom)) return none('wall-tapers');
-    if (!trayClearsSides(input, trayWidth, railTop)) return none('tray-too-wide');
+    const met = besideTray(input, trayWidth, railTop);
+    if (met) return none(met);
 
     // Tray runs BETWEEN the front and back walls, riding on the ledges.
     const trayDepth = innerD - 2 * clearance;

@@ -2317,6 +2317,7 @@
   "binDesigner.slideTray.unavailable.slotConflict": "Drážkované přihrádky mají drážky přepážek na stěnách, které kolejnice potřebuje.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "Zásobník by v této velikosti neměl použitelný vnitřek.",
   "binDesigner.slideTray.unavailable.trayTooWide": "Zásobník je širší než vnitřek této přihrádky. Zmenšete šířku zásobníku.",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "Přepážky stojí zásobníku v cestě. Zmenšete výšku přepážky nebo šířku zásobníku.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Zatím není k dispozici pro přihrádky vlastního tvaru.",
   "binDesigner.slotBoth": "Obojí",
   "binDesigner.slotCount_one": "{count} přepážka",

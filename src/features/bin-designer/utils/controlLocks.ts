@@ -389,6 +389,7 @@ const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {
   'bin-too-narrow': 'binDesigner.slideTray.unavailable.trayTooSmall',
   'tray-too-thin': 'binDesigner.slideTray.unavailable.trayTooSmall',
   'tray-too-wide': 'binDesigner.slideTray.unavailable.trayTooWide',
+  'tray-meets-divider': 'binDesigner.slideTray.unavailable.trayMeetsDivider',
 };
 
 export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =>

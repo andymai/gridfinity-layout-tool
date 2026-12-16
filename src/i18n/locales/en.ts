@@ -4762,6 +4762,8 @@ const en: Record<string, string> = {
     'The tray would have no usable interior at this size.',
   'binDesigner.slideTray.unavailable.trayTooWide':
     'The tray is wider than the inside of this bin. Reduce the tray width.',
+  'binDesigner.slideTray.unavailable.trayMeetsDivider':
+    'The dividers stand in the way of the tray. Reduce the divider height or the tray width.',
   'binDesigner.wallCutouts': 'Wall cutouts',
   'binDesigner.wallCutouts.span': 'Span',
   'binDesigner.wallCutouts.height': 'Height',

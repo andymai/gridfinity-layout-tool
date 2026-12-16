@@ -357,9 +357,17 @@ describe('slideTrayLock', () => {
     taper: { profile: 'chamfer', bandHeight: 25, left: 0, right: 0, front: 5, back: 0 },
   } as const;
 
+  const threeColumns = {
+    ...DEFAULT_BIN_PARAMS.compartments,
+    cols: 3,
+    rows: 1,
+    cells: [0, 1, 2],
+  };
+
   it.each([
     ['rail-below-floor', bin(), { railDropMm: 0 }],
     ['tray-too-wide', bin({ width: 1, height: 6 }), { trayWidthUnits: 0.5 }],
+    ['tray-meets-divider', bin({ height: 6, compartments: threeColumns }), { trayWidthUnits: 0.5 }],
     ['wall-tapers', bin({ height: 6, overhang: leaning }), { railDropMm: 0 }],
     ['rail-below-floor', bin({ gridUnitMm: 8 }), { railDropMm: 0 }],
   ] as const)('stays open where a setting of the tray solves %s', (rejection, params, way) => {

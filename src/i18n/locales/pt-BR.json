@@ -2281,6 +2281,7 @@
   "binDesigner.slideTray.unavailable.slotConflict": "Compartimentos com ranhuras têm as ranhuras dos divisores nas paredes de que o trilho precisa.",
   "binDesigner.slideTray.unavailable.trayTooSmall": "A bandeja não teria interior aproveitável neste tamanho.",
   "binDesigner.slideTray.unavailable.trayTooWide": "A bandeja é mais larga que o interior deste compartimento. Reduza a largura da bandeja.",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "Os divisores atrapalham a bandeja. Reduza a altura do divisor ou a largura da bandeja.",
   "binDesigner.slideTray.unavailable.unsupportedShape": "Ainda não disponível em compartimentos de forma personalizada.",
   "binDesigner.slotBoth": "Ambas",
   "binDesigner.slotCount_one": "{count} divisória",

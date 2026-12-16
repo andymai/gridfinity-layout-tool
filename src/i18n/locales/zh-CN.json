@@ -2245,6 +2245,7 @@
   "binDesigner.slideTray.unavailable.slotConflict": "带槽箱的隔板槽正好位于导轨所需的壁面上。",
   "binDesigner.slideTray.unavailable.trayTooSmall": "在此尺寸下托盘将没有可用的内部空间。",
   "binDesigner.slideTray.unavailable.trayTooWide": "托盘比此箱的内部更宽。请减小托盘宽度。",
+  "binDesigner.slideTray.unavailable.trayMeetsDivider": "隔板挡住了托盘。请减小隔板高度或托盘宽度。",
   "binDesigner.slideTray.unavailable.unsupportedShape": "尚不支持自定义形状的箱体。",
   "binDesigner.slotBoth": "两者",
   "binDesigner.slotCount_other": "{count} 块隔板",
