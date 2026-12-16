@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
   checkMeshQuota,
@@ -8,54 +8,13 @@ import {
   MESH_QUOTA_COUNT,
 } from './quota';
 import { tombstone, upsertEntry } from './userIndex';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
 let mockRedis: Redis;
 
-function makeRedisMock() {
-  const store = new Map<string, string>();
-  const hashes = new Map<string, Map<string, string>>();
-  const hsetKey = (k: string, field: string, val: string): number => {
-    const h = hashes.get(k) ?? new Map<string, string>();
-    const isNew = !h.has(field);
-    h.set(field, val);
-    hashes.set(k, h);
-    return isNew ? 1 : 0;
-  };
-  const setKey = (k: string, v: string): 'OK' => {
-    store.set(k, v);
-    return 'OK';
-  };
-  return {
-    get: vi.fn(async (k: string) => store.get(k) ?? null),
-    set: vi.fn(async (k: string, v: string) => setKey(k, v)),
-    hset: vi.fn(async (k: string, field: string, val: string) => hsetKey(k, field, val)),
-    hget: vi.fn(async (k: string, field: string) => hashes.get(k)?.get(field) ?? null),
-    hgetall: vi.fn(async (k: string) => {
-      const h = hashes.get(k);
-      if (!h) return {};
-      return Object.fromEntries(h);
-    }),
-    pipeline: vi.fn(() => {
-      const queue: Array<() => [Error | null, unknown]> = [];
-      const pipe = {
-        set: (k: string, v: string) => {
-          queue.push(() => [null, setKey(k, v)]);
-          return pipe;
-        },
-        hset: (k: string, field: string, val: string) => {
-          queue.push(() => [null, hsetKey(k, field, val)]);
-          return pipe;
-        },
-        exec: vi.fn(async () => queue.map((fn) => fn())),
-      };
-      return pipe;
-    }),
-  } as unknown as Redis;
-}
-
 describe('checkQuota', () => {
   beforeEach(() => {
-    mockRedis = makeRedisMock();
+    mockRedis = createSyncRedis() as unknown as Redis;
   });
 
   it('allows the first PUT when the index is empty', async () => {

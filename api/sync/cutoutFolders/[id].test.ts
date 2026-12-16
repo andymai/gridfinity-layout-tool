@@ -5,54 +5,11 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
 const blobStore = new Map<string, unknown>();
 
-const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
-  hset: vi.fn(async (k: string, f: string, v: string) => {
-    const h = redisHashes.get(k) ?? new Map<string, string>();
-    h.set(f, v);
-    redisHashes.set(k, h);
-    return 1;
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
-  pipeline: vi.fn(() => makePipeline()),
-};
-
-function makePipeline() {
-  const queue: Array<() => [Error | null, unknown]> = [];
-  const pipe = {
-    set: (k: string, v: string) => {
-      queue.push(() => {
-        redisStore.set(k, v);
-        return [null, 'OK'];
-      });
-      return pipe;
-    },
-    hset: (k: string, f: string, v: string) => {
-      queue.push(() => {
-        const h = redisHashes.get(k) ?? new Map<string, string>();
-        h.set(f, v);
-        redisHashes.set(k, h);
-        return [null, 1];
-      });
-      return pipe;
-    },
-    exec: vi.fn(async () => queue.map((fn) => fn())),
-  };
-  return pipe;
-}
+const mockRedis = createSyncRedis();
 
 vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
@@ -131,8 +88,7 @@ const DEFAULT_ID = 'cfold_7a1e2b3c-4d5e-4f60-8a1b-2c3d4e5f6a7b';
 
 beforeEach(() => {
   vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', 'true');
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   blobStore.clear();
   vi.clearAllMocks();
 });

@@ -5,54 +5,11 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
 const blobStore = new Map<string, unknown>();
 
-const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
-  hset: vi.fn(async (k: string, f: string, v: string) => {
-    const h = redisHashes.get(k) ?? new Map<string, string>();
-    h.set(f, v);
-    redisHashes.set(k, h);
-    return 1;
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
-  pipeline: vi.fn(() => makePipeline()),
-};
-
-function makePipeline() {
-  const queue: Array<() => [Error | null, unknown]> = [];
-  const pipe = {
-    set: (k: string, v: string) => {
-      queue.push(() => {
-        redisStore.set(k, v);
-        return [null, 'OK'];
-      });
-      return pipe;
-    },
-    hset: (k: string, f: string, v: string) => {
-      queue.push(() => {
-        const h = redisHashes.get(k) ?? new Map<string, string>();
-        h.set(f, v);
-        redisHashes.set(k, h);
-        return [null, 1];
-      });
-      return pipe;
-    },
-    exec: vi.fn(async () => queue.map((fn) => fn())),
-  };
-  return pipe;
-}
+const mockRedis = createSyncRedis();
 
 vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
@@ -131,8 +88,7 @@ const DEFAULT_ID = 'clib_0b5f1c9e-3c1a-4a7e-9d2b-6f1e2a3b4c5d';
 
 beforeEach(() => {
   vi.stubEnv('CUTOUT_LIBRARY_SYNC_ENABLED', 'true');
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   blobStore.clear();
   vi.clearAllMocks();
 });
@@ -180,7 +136,7 @@ describe('PUT', () => {
       'cutoutGroupNames',
       'cutouts',
     ]);
-    expect(redisHashes.get('users:user-1:index:cutoutItems')?.has(DEFAULT_ID)).toBe(true);
+    expect(mockRedis.hashes.get('users:user-1:index:cutoutItems')?.has(DEFAULT_ID)).toBe(true);
   });
 
   it('refuses an item with no cutouts, a bad folder, or a broken cutout', async () => {

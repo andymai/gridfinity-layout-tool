@@ -1,46 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { communityDesignBlobPath } from '../_lib/communityStore';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
 let redisSets: Map<string, Set<string>>;
 const blobStore = new Map<string, unknown>();
 
 const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
+  ...createSyncRedis(),
   smembers: vi.fn(async (k: string) => Array.from(redisSets.get(k) ?? [])),
-  pipeline: vi.fn(() => {
-    const queue: Array<() => [Error | null, unknown]> = [];
-    const pipe = {
-      set: (k: string, v: string) => {
-        queue.push(() => {
-          redisStore.set(k, v);
-          return [null, 'OK'];
-        });
-        return pipe;
-      },
-      hset: (k: string, f: string, v: string) => {
-        queue.push(() => {
-          const h = redisHashes.get(k) ?? new Map<string, string>();
-          h.set(f, v);
-          redisHashes.set(k, h);
-          return [null, 1];
-        });
-        return pipe;
-      },
-      exec: vi.fn(async () => queue.map((fn) => fn())),
-    };
-    return pipe;
-  }),
 };
 
 vi.mock('../_lib/rateLimit', () => ({
@@ -158,8 +126,7 @@ async function seedItem(
 }
 
 beforeEach(() => {
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   redisSets = new Map();
   blobStore.clear();
   vi.clearAllMocks();
@@ -280,7 +247,7 @@ describe('GET /api/sync/export', () => {
     const hash = 'a'.repeat(64);
     const gone = 'b'.repeat(64);
     const bytes = new Uint8Array([71, 77, 65, 49, 1, 2, 3]);
-    redisHashes.set(
+    mockRedis.hashes.set(
       'users:user-1:meshes',
       new Map([
         [hash, JSON.stringify({ sizeBytes: bytes.length, url: 'https://blob.test/meshes/a' })],

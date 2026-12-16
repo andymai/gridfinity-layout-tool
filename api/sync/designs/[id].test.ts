@@ -9,57 +9,11 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { userIndexKey, userMeshesKey } from '../../_lib/redisKeys';
 import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
 import { logger } from '../../_lib/logger';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
-let redisStore: Map<string, string>;
-let redisHashes: Map<string, Map<string, string>>;
 const blobStore = new Map<string, unknown>();
 
-const mockRedis = {
-  get: vi.fn(async (k: string) => redisStore.get(k) ?? null),
-  set: vi.fn(async (k: string, v: string) => {
-    redisStore.set(k, v);
-    return 'OK';
-  }),
-  hget: vi.fn(async (k: string, f: string) => redisHashes.get(k)?.get(f) ?? null),
-  hset: vi.fn(async (k: string, f: string, v: string) => {
-    const h = redisHashes.get(k) ?? new Map<string, string>();
-    h.set(f, v);
-    redisHashes.set(k, h);
-    return 1;
-  }),
-  hgetall: vi.fn(async (k: string) => {
-    const h = redisHashes.get(k);
-    return h ? Object.fromEntries(h) : {};
-  }),
-  hmget: vi.fn(async (k: string, ...fields: string[]) =>
-    fields.map((f) => redisHashes.get(k)?.get(f) ?? null)
-  ),
-  pipeline: vi.fn(() => makePipeline()),
-};
-
-function makePipeline() {
-  const queue: Array<() => [Error | null, unknown]> = [];
-  const pipe = {
-    set: (k: string, v: string) => {
-      queue.push(() => {
-        redisStore.set(k, v);
-        return [null, 'OK'];
-      });
-      return pipe;
-    },
-    hset: (k: string, f: string, v: string) => {
-      queue.push(() => {
-        const h = redisHashes.get(k) ?? new Map<string, string>();
-        h.set(f, v);
-        redisHashes.set(k, h);
-        return [null, 1];
-      });
-      return pipe;
-    },
-    exec: vi.fn(async () => queue.map((fn) => fn())),
-  };
-  return pipe;
-}
+const mockRedis = createSyncRedis();
 
 vi.mock('../../_lib/rateLimit', () => ({
   getRedis: () => mockRedis,
@@ -154,8 +108,7 @@ const VALID_DESIGN = {
 };
 
 beforeEach(() => {
-  redisStore = new Map();
-  redisHashes = new Map();
+  mockRedis.reset();
   blobStore.clear();
   vi.clearAllMocks();
 });
@@ -223,7 +176,7 @@ describe('PUT', () => {
     const storedEnvelope = [...blobStore.values()][0] as {
       design: { name: string; params: unknown; tags: string[] };
     };
-    const indexHash = [...redisHashes.values()].find((h) => h.size > 0);
+    const indexHash = [...mockRedis.hashes.values()].find((h) => h.size > 0);
     const encoded = [...(indexHash?.values() ?? [])][0];
     const entry = JSON.parse(encoded ?? '{}') as { sizeBytes: number };
 
@@ -545,7 +498,7 @@ describe('PUT', () => {
       }),
       makeRes() as unknown as VercelResponse
     );
-    const indexHash = [...redisHashes.values()].find((h) => h.size > 0);
+    const indexHash = [...mockRedis.hashes.values()].find((h) => h.size > 0);
     const encoded = [...(indexHash?.values() ?? [])][0];
     const entry = JSON.parse(encoded ?? '{}') as { sizeBytes: number };
     const storedEnvelope = [...blobStore.values()][0] as {
@@ -599,8 +552,7 @@ describe('PUT', () => {
       secondStatus: number;
       finalDesign: unknown;
     }> {
-      redisStore = new Map();
-      redisHashes = new Map();
+      mockRedis.reset();
       blobStore.clear();
       await handler(
         makeReq({ method: 'PUT', body: first }),
@@ -954,7 +906,7 @@ describe('PUT: mesh refs', () => {
 
   beforeEach(() => {
     vi.stubEnv('MESH_STORE_ENABLED', 'true');
-    redisHashes.set(
+    mockRedis.hashes.set(
       userMeshesKey('user-1'),
       new Map([[HELD, JSON.stringify({ sizeBytes: 4000, url: `https://blob/meshes/${HELD}` })]])
     );
@@ -978,7 +930,7 @@ describe('PUT: mesh refs', () => {
     expect(res._status).toBe(MESH_MISSING_STATUS);
     expect(res._body).toMatchObject({ code: 'MESH_MISSING', missing: [UNHELD] });
     expect(blobStore.size).toBe(0);
-    expect(redisHashes.get(userIndexKey('user-1', 'designs'))).toBeUndefined();
+    expect(mockRedis.hashes.get(userIndexKey('user-1', 'designs'))).toBeUndefined();
   });
 
   it('refuses refs while the mesh store is off, and still takes inline meshes', async () => {
@@ -1093,7 +1045,7 @@ describe('PUT: imported mesh designs', () => {
 
   beforeEach(() => {
     vi.stubEnv('MESH_STORE_ENABLED', 'true');
-    redisHashes.set(
+    mockRedis.hashes.set(
       userMeshesKey('user-1'),
       new Map([[HELD, JSON.stringify({ sizeBytes: 900, url: `https://blob/meshes/${HELD}` })]])
     );

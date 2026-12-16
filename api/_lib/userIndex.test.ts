@@ -10,91 +10,13 @@ import {
   type IndexEntry,
 } from './userIndex';
 import { SYNC_ITEM_KINDS } from './redisKeys';
+import { createSyncRedis } from '@/test/mocks/syncRedis';
 
 let mockRedis: Redis;
 
-function makeRedisMock() {
-  const store = new Map<string, string>();
-  const hashes = new Map<string, Map<string, string>>();
-  const hsetKey = (k: string, field: string, val: string): number => {
-    const h = hashes.get(k) ?? new Map<string, string>();
-    const isNew = !h.has(field);
-    h.set(field, val);
-    hashes.set(k, h);
-    return isNew ? 1 : 0;
-  };
-  const hdelKey = (k: string, field: string): number => {
-    const h = hashes.get(k);
-    if (!h) return 0;
-    return h.delete(field) ? 1 : 0;
-  };
-  const hgetKey = (k: string, field: string): string | null => hashes.get(k)?.get(field) ?? null;
-  const setKey = (k: string, v: string): 'OK' => {
-    store.set(k, v);
-    return 'OK';
-  };
-  return {
-    hashes,
-    store,
-    get: vi.fn(async (k: string) => store.get(k) ?? null),
-    set: vi.fn(async (k: string, v: string, ...mode: unknown[]) =>
-      mode.includes('NX') && store.has(k) ? null : setKey(k, v)
-    ),
-    hset: vi.fn(async (k: string, field: string, val: string) => hsetKey(k, field, val)),
-    hget: vi.fn(async (k: string, field: string) => hgetKey(k, field)),
-    hdel: vi.fn(async (k: string, field: string) => hdelKey(k, field)),
-    hgetall: vi.fn(async (k: string) => {
-      const h = hashes.get(k);
-      if (!h) return {};
-      return Object.fromEntries(h);
-    }),
-    pipeline: vi.fn(() => makePipelineMock(setKey, hsetKey, hdelKey, hgetKey)),
-  } as unknown as Redis & {
-    store: Map<string, string>;
-    hashes: Map<string, Map<string, string>>;
-  };
-}
-
-function makePipelineMock(
-  setKey: (k: string, v: string) => 'OK',
-  hsetKey: (k: string, field: string, val: string) => number,
-  hdelKey: (k: string, field: string) => number,
-  hgetKey: (k: string, field: string) => string | null
-) {
-  const queue: Array<() => [Error | null, unknown]> = [];
-  const pipe = {
-    set: (k: string, v: string) => {
-      queue.push(() => [null, setKey(k, v)]);
-      return pipe;
-    },
-    hset: (k: string, field: string, val: string) => {
-      queue.push(() => [null, hsetKey(k, field, val)]);
-      return pipe;
-    },
-    hdel: (k: string, field: string) => {
-      queue.push(() => [null, hdelKey(k, field)]);
-      return pipe;
-    },
-    // One argument is the time of the index. Pairs are the sweep: an id goes
-    // while its entry is still the one given.
-    eval: (_lua: string, _keyCount: number, k: string, ...pairs: string[]) => {
-      queue.push(() => {
-        if (pairs.length === 1) return [null, setKey(k, pairs[0])];
-        for (let i = 0; i < pairs.length; i += 2) {
-          if (hgetKey(k, pairs[i]) === pairs[i + 1]) hdelKey(k, pairs[i]);
-        }
-        return [null, 1];
-      });
-      return pipe;
-    },
-    exec: vi.fn(async () => queue.map((fn) => fn())),
-  };
-  return pipe;
-}
-
 describe('userIndex', () => {
   beforeEach(() => {
-    mockRedis = makeRedisMock();
+    mockRedis = createSyncRedis() as unknown as Redis;
   });
 
   it('upsertEntry writes the JSON-encoded entry and bumps indexUpdatedAt atomically', async () => {
