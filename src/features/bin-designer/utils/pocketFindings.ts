@@ -48,11 +48,15 @@ const round = (mm: number): number => Math.round(mm * 100) / 100;
  * workspace counts them. The lid's cutouts stay out.
  */
 export function pocketFindings(params: BinParams): CheckFinding[] {
-  return pocketFindingMembers(params).map((one) => one.finding);
+  return findingsOf(params, false).map((one) => one.finding);
 }
 
 /** {@link pocketFindings} with each pocket id in each finding, and its own margin. */
 export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
+  return findingsOf(params, true);
+}
+
+function findingsOf(params: BinParams, withMembers: boolean): MemberedFinding[] {
   if (!params.base.solid || params.cutouts.length === 0) return [];
   const byId = new Map(params.cutouts.map((c) => [c.id, c]));
   const board = binBoard(params);
@@ -137,8 +141,8 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
       measured.length === 0
         ? undefined
         : GROWS_WORSE.has(code)
-          ? Math.max(...measured)
-          : Math.min(...measured);
+          ? measured.reduce((a, b) => Math.max(a, b))
+          : measured.reduce((a, b) => Math.min(a, b));
     // A pair check names two pockets, so the count is the pockets, as the names list them.
     const ids = [...new Set(of.flatMap((f) => f.ids))];
     const names = ids.slice(0, CHECK_LIMITS.NAMES).map((id) => nameOf(byId.get(id), id));
@@ -150,14 +154,16 @@ export function pocketFindingMembers(params: BinParams): MemberedFinding[] {
         ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
         names,
       },
-      members: ids.map((id) => memberOf(id, of)),
+      // Each member scans every finding of its code, which costs more than the checks on a
+      // dense floor, so only /check builds them.
+      members: withMembers ? ids.map((id) => memberOf(id, of)) : [],
     };
   });
 }
 
 function memberOf(id: string, of: readonly Found[]): FindingMember {
   const margins = of.flatMap((f) => (f.margin === null || !f.ids.includes(id) ? [] : [f.margin]));
-  return margins.length === 0 ? { id } : { id, mm: Math.min(...margins) };
+  return margins.length === 0 ? { id } : { id, mm: margins.reduce((a, b) => Math.min(a, b)) };
 }
 
 /** A pocket's label, or its id from read_my_cutouts, so the model can name it in a change. */

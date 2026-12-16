@@ -55,6 +55,11 @@ describe('cutoutScreenOf', () => {
       names: ['Pliers'],
     });
   });
+
+  it('gives no screen when a check throws, so the question still goes', () => {
+    const broken = { cutouts: [] } as unknown as BinParams;
+    expect(cutoutScreenOf(broken, 'app/designer/cutouts')).toBeUndefined();
+  });
 });
 
 describe('cutoutOnScreen', () => {
