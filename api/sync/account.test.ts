@@ -68,13 +68,54 @@ const mockRedis = {
   }),
   hkeys: vi.fn(async (k: string) => Array.from(redisHashes.get(k)?.keys() ?? [])),
   hscan: vi.fn(async (k: string) => ['0', Array.from(redisHashes.get(k) ?? new Map()).flat()]),
-  // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   defineCommand: vi.fn(),
+  // Emulates the print count script; communityPrintStore.integration.test.ts runs the real one.
+  communityPrintCountSync: vi.fn(
+    async (printsKey: string, designKey: string, indexKey: string, designId: string) => {
+      const count = redisZsets.get(printsKey)?.size ?? 0;
+      if (redisHashes.has(designKey)) {
+        redisHashes.get(designKey)?.set('prints', String(count));
+        if (redisZsets.get(indexKey)?.has(designId)) {
+          redisZsets.get(indexKey)?.set(designId, count);
+        }
+      }
+      return count;
+    }
+  ),
+  // Emulates the removal script; communityRemoval.integration.test.ts runs the real one.
+  communityDesignRemove: vi.fn(async (numberOfKeys: number, ...rest: string[]) => {
+    const [card, likes, reports, reasons, children, remixIndex, ...references] = rest.slice(
+      0,
+      numberOfKeys
+    );
+    const [id, likedPrefix, reportedPrefix, cardPrefix, ...credited] = rest.slice(numberOfKeys);
+    const existed = redisHashes.has(card);
+    for (const user of redisSets.get(likes) ?? []) await mockRedis.srem(likedPrefix + user, id);
+    for (const user of redisSets.get(reports) ?? []) {
+      await mockRedis.srem(reportedPrefix + user, id);
+    }
+    await mockRedis.del(card, likes, reports, reasons, children);
+    for (const key of references) {
+      await mockRedis.zrem(key, id);
+      await mockRedis.srem(key, id);
+    }
+    for (const creditedId of existed ? credited : []) {
+      const creditedCard = redisHashes.get(cardPrefix + creditedId);
+      if (!creditedCard) continue;
+      const remixes = Math.max(0, Number(creditedCard.get('remixes') ?? '0') - 1);
+      creditedCard.set('remixes', String(remixes));
+      if (creditedCard.get('status') === 'live') {
+        await mockRedis.zadd(remixIndex, remixes, creditedId);
+      }
+    }
+    return existed ? 1 : 0;
+  }),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
     return redisZsets.delete(indexKey) ? 1 : 0;
   }),
+  // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   meshRelease: vi.fn(
     async (meshes: string, _usage: string, holders: string, hash: string, holder: string) => {
       redisHashes.get(meshes)?.delete(hash);
@@ -563,6 +604,52 @@ describe('DELETE /api/sync/account', () => {
     expect(blobStore.has(communityDesignBlobPath('parent-1'))).toBe(true);
   });
 
+  it('drops its designs from the reverse reported set of everyone who reported them', async () => {
+    seedCommunityDesign('cd-1', 'author-1', { reports: ['user-2', 'user-3'] });
+    setSet('community:published:user-1', ['cd-1']);
+    setSet('community:reported:user-2', ['cd-1', 'other-cd']);
+    setSet('community:reported:user-3', ['cd-1']);
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisSets.get('community:reported:user-2')).toEqual(new Set(['other-cd']));
+    expect(redisSets.has('community:reported:user-3')).toBe(false);
+  });
+
+  it('gives a remix back to its parent when an earlier try already deleted the record', async () => {
+    seedCommunityDesign('remix-1', 'author-1', { parentId: 'parent-1' });
+    blobStore.delete(communityDesignBlobPath('remix-1'));
+    redisHashes.get('community:design:remix-1')?.set('parentId', 'parent-1');
+    setSet('community:published:user-1', ['remix-1']);
+    seedCommunityDesign('parent-1', 'other-author', { children: ['remix-1'] });
+    redisHashes.get('community:design:parent-1')?.set('remixes', '1');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisSets.has('community:children:parent-1')).toBe(false);
+    expect(redisHashes.get('community:design:parent-1')?.get('remixes')).toBe('0');
+  });
+
+  it('brings back no card when a design and the remix of it go together', async () => {
+    seedCommunityDesign('cd-1', 'author-1', { children: ['cd-2'] });
+    seedCommunityDesign('cd-2', 'author-1', { parentId: 'cd-1' });
+    setSet('community:published:user-1', ['cd-1', 'cd-2']);
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisHashes.has('community:design:cd-1')).toBe(false);
+    expect(redisHashes.has('community:design:cd-2')).toBe(false);
+  });
+
   it('removes the deleted user from every design they reported', async () => {
     seedCommunityDesign('reported-cd', 'other-author', { reports: ['user-1', 'user-9'] });
     setSet('community:published:user-2', ['reported-cd']);
@@ -663,6 +750,7 @@ describe('DELETE /api/sync/account', () => {
   // it left the most personally-identifiable content of all in place forever.
   describe('community prints', () => {
     const PHOTO = 'https://blob.example/community/prints/design-a-photo-0.webp';
+    const THUMB = 'https://blob.example/community/prints/design-a-photo-0-t.webp';
 
     function seedOwnPrint(designId: string, authorPublicId: string): void {
       setHash(`community:print:${designId}:${authorPublicId}`, {
@@ -670,6 +758,7 @@ describe('DELETE /api/sync/account', () => {
         authorPublicId,
         authorName: 'Printer Pat',
         photos: JSON.stringify([PHOTO]),
+        photoThumbs: JSON.stringify([THUMB]),
         material: 'pla',
         nozzleMm: '0.4',
         layerHeightMm: '0.2',
@@ -702,13 +791,15 @@ describe('DELETE /api/sync/account', () => {
       expect(author).not.toBeNull();
       seedOwnPrint('design-a', String(author));
       blobStore.set(PHOTO, {});
+      blobStore.set(THUMB, {});
 
       await runCascade();
 
       expect(redisHashes.has(`community:print:design-a:${String(author)}`)).toBe(false);
       expect(redisZsets.get('community:prints:design-a')?.size ?? 0).toBe(0);
       expect(redisSets.has('community:printed:user-1')).toBe(false);
-      expect(deleteBlobMock).toHaveBeenCalledWith(PHOTO);
+      expect(blobStore.has(PHOTO)).toBe(false);
+      expect(blobStore.has(THUMB)).toBe(false);
     });
 
     it('resyncs the surviving design print count', async () => {
@@ -742,10 +833,7 @@ describe('DELETE /api/sync/account', () => {
       expect(redisSets.has('community:printReported:user-1')).toBe(false);
     });
 
-    // The community cascade DELs the cards for designs this user published
-    // before the print purge runs. syncCommunityPrintCount HSETs the card, and
-    // HSET creates the key — so resyncing unconditionally resurrected the just
-    // deleted design as a malformed, never-expiring hash holding only `prints`.
+    // The community cascade removes the card before the prints of the user go.
     it('does not resurrect the card of a design the user published and printed', async () => {
       const { deriveAuthorPublicId } = await import('../_lib/communityIds');
       const author = String(deriveAuthorPublicId('user-1'));

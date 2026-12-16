@@ -50,6 +50,7 @@ import {
   communityPrintPhotoBlobPath,
   communityPrintThumbBlobPath,
   countCommunityPrints,
+  communityPrintAssetUrls,
   deleteCommunityPrint,
   listCommunityPrinterIds,
   readCommunityPrint,
@@ -498,7 +499,7 @@ async function handleDelete(
   const count = await syncCommunityPrintCount(redis, designId);
   await clearCommunityCoverIfFromPhotos(redis, designId, existing.photos);
 
-  const deadAssets = [...existing.photos, ...existing.photoThumbs.filter((url) => url !== '')];
+  const deadAssets = communityPrintAssetUrls(existing);
   if (deadAssets.length > 0) {
     await del(deadAssets).catch((delErr: unknown) => {
       logger.warn('Community print: photo cleanup failed after delete', {

@@ -227,6 +227,14 @@ class FakeRedis {
     return (this.zsets.get(key) ?? new Map<string, number>()).size;
   }
 
+  // Emulates the remix credit script; communityRemoval.integration.test.ts runs the real one.
+  async communityRemixCredit(designKey: string, indexKey: string, id: string): Promise<null> {
+    if (!this.hashes.has(designKey)) return null;
+    const remixes = await this.hincrby(designKey, 'remixes', 1);
+    if ((await this.hget(designKey, 'status')) === 'live') await this.zadd(indexKey, remixes, id);
+    return null;
+  }
+
   pipeline(): {
     hget: (key: string, field: string) => unknown;
     hgetall: (key: string) => unknown;

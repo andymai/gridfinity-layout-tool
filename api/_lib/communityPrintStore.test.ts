@@ -8,7 +8,6 @@ import {
   readCommunityPrint,
   readCommunityPrints,
   summarizeCommunityPrints,
-  syncCommunityPrintCount,
   writeCommunityPrint,
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
@@ -353,31 +352,6 @@ describe('listCommunityPrinterIds', () => {
     await listCommunityPrinterIds(redis, DESIGN_ID, 24, 24);
 
     expect(zrevrange).toHaveBeenCalledWith(`community:prints:${DESIGN_ID}`, 24, 47);
-  });
-});
-
-describe('syncCommunityPrintCount', () => {
-  it('recomputes from ZCARD and mirrors onto the card hash and index', async () => {
-    const pipeline = createPipeline();
-    const { redis, zcard } = createRedis(pipeline);
-    zcard.mockResolvedValue(7);
-
-    expect(await syncCommunityPrintCount(redis, DESIGN_ID)).toBe(7);
-    expect(pipeline.calls).toEqual([
-      { command: 'hset', args: [`community:design:${DESIGN_ID}`, { prints: '7' }] },
-      // XX so a print can never re-add a moderated design to the gallery index.
-      { command: 'zadd', args: ['community:index:prints', 'XX', 7, DESIGN_ID] },
-    ]);
-  });
-
-  it('throws when an index command reports an error', async () => {
-    const pipeline = createPipeline([
-      [null, 1],
-      [new Error('WRONGTYPE'), null],
-    ]);
-    const { redis } = createRedis(pipeline);
-
-    await expect(syncCommunityPrintCount(redis, DESIGN_ID)).rejects.toThrow('WRONGTYPE');
   });
 });
 

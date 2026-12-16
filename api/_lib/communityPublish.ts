@@ -19,7 +19,7 @@ import { parseCommunityLineage, validateCommunityPublish } from './communityVali
 import { deriveAuthorPublicId, generateCommunityDesignId } from './communityIds.js';
 import { checkCommunityPublishQuota } from './communityQuota.js';
 import {
-  adjustRemixCredit,
+  addRemixCredit,
   communityContentHash,
   communityMeshBlobPath,
   communityDesignContent,
@@ -451,14 +451,12 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
       // A1: crediting the parent and root remix counts (and rescoring the
       // most-remixed index) is the counterpart of the delete-path decrement.
       if (lineage !== null) {
-        await adjustRemixCredit(redis, lineage.parentId, lineage.rootId, 1).catch(
-          (remixErr: unknown) => {
-            logger.warn('Community publish: remix credit bump failed', {
-              id,
-              error: remixErr instanceof Error ? remixErr.message : String(remixErr),
-            });
-          }
-        );
+        await addRemixCredit(redis, lineage.parentId, lineage.rootId).catch((remixErr: unknown) => {
+          logger.warn('Community publish: remix credit bump failed', {
+            id,
+            error: remixErr instanceof Error ? remixErr.message : String(remixErr),
+          });
+        });
       }
 
       res.status(201).json({ id, url: communityDesignUrl(id) });
