@@ -4,19 +4,23 @@ import { unzipSync } from 'fflate';
 import { designId, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
-import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { bridgeManager, type CombinedExportResult } from '@/shared/generation/bridge';
 import { triggerDownload } from '@/shared/generation/exportUtils';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
+import type * as Validation from '@/features/bin-designer/utils/validation';
 import type * as ExportUtils from '@/shared/generation/exportUtils';
 import { useQuickExport } from './useQuickExport';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
   loadDesign: vi.fn(),
   generateFileName: vi.fn(() => 'box.stl'),
+  validateParamsCompartments: (
+    await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
+  ).validateParamsCompartments,
 }));
 
 vi.mock('@/shared/generation/bridge', () => ({
@@ -74,6 +78,15 @@ describe('useQuickExport', () => {
     await runExport(bin);
     return exportCombined.mock.calls[0][0];
   }
+
+  it('exports nothing where the grid makes the compartments too small to build', async () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 4, cells: [0, 1, 2, 3] };
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 1, depth: 1, compartments })));
+    useLayoutStore.setState({ layout: createTestLayout({ gridUnitMm: mm(8) }) });
+    await runExport();
+    expect(exportCombined).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((toast) => toast.type)).toEqual(['error']);
+  });
 
   it('prints the bin label in a blank single caption', async () => {
     vi.mocked(loadDesign).mockResolvedValue(ok(design()));

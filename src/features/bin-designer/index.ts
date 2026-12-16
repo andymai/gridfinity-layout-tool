@@ -90,7 +90,7 @@ export { deriveWallSegments } from './utils/compartments';
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.
 export { normalizeIdsWithRemap, remapCompartmentTexts } from './utils/compartments';
-export { validateBinParams } from './utils/validation';
+export { validateBinParams, validateParamsCompartments } from './utils/validation';
 // Exposed for shared/hooks/useLabelPlateCounts (print-list plate counts) to
 // feed the same innerW into planLabelPlates that the worker uses.
 export { binDimensions, cutoutInterior } from './utils/binDimensions';

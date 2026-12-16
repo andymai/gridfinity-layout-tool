@@ -16,10 +16,10 @@ import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import { useLayoutStore } from '@/core/store/layout';
-import { generateFileName, loadDesign } from '@/features/bin-designer';
+import { generateFileName, loadDesign, validateParamsCompartments } from '@/features/bin-designer';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useSettingsStore, useToastStore } from '@/core/store';
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 
 interface UseQuickExportReturn {
@@ -64,18 +64,25 @@ export function useQuickExport(): UseQuickExportReturn {
             ? { envelope: design.envelope, structure: design.structure }
             : null;
         if (!design.params && !assembly) return;
+        const placedParams = design.params && placedBinExport(bin, design.params, layout).params;
+        // The worker builds such a bin with no dividers at all.
+        if (placedParams && isErr(validateParamsCompartments(placedParams))) {
+          addToast({
+            message: t('designLinking.toast.exportFailed'),
+            type: 'error',
+            duration: 4000,
+          });
+          return;
+        }
 
         const bridge = await bridgeManager.acquire();
         try {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
-          if (design.params) {
+          if (design.params && placedParams) {
             // Combined, so the lid, dividers and detachable feet ship with the
             // body as they do from the designer.
-            const params = withSocketNozzle(
-              placedBinExport(bin, design.params, layout).params,
-              nozzleSizeMm
-            );
+            const params = withSocketNozzle(placedParams, nozzleSizeMm);
             const bedFit = wholeBinPartsBedFit(
               params,
               nozzleSizeMm,
