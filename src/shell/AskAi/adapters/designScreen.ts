@@ -1,10 +1,10 @@
 import { DESIGN_SCREEN_LIMITS } from '@/agent/contract/designScreenLimits';
+import { useLabsStore } from '@/core/store';
 import type { DesignScreen, DesignWarning, LockedControlData } from '@/agent/contract/designScreen';
 import type { OnScreen } from '@/agent/contract/onScreen';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import { controlLocks } from '@/features/bin-designer/utils/controlLocks';
 import { getEnglishText } from '@/i18n';
-import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
 type ScreenState = Pick<DesignerState, 'params' | 'generation' | 'wasmStatus' | 'ui'>;
@@ -91,7 +91,7 @@ function buildScreenOf(state: ScreenState, nozzleSizeMm: number): BuildScreen {
 /** The panel's locks, in English for the model. A labs feature that is off has no section to lock. */
 function lockedControls(state: ScreenState, nozzleSizeMm: number): LockedControlData[] {
   const facts = { nozzleSizeMm, shapeEditorOpen: state.ui.shapeEditorOpen };
-  const slideTray = isFeatureEnabled('sliding_tray');
+  const slideTray = useLabsStore.getState().isFeatureEnabled('sliding_tray');
   return controlLocks(state.params, getEnglishText, facts)
     .filter((lock) => slideTray || lock.control !== 'slide.enabled')
     .map(({ control, reason }) => ({ control, reason: clip(reason, DESIGN_SCREEN_LIMITS.REASON) }));
