@@ -1,3 +1,5 @@
+import { generateUUID } from '@/shared/utils/uuid';
+
 /** Each clear writes a new value here. A storage event reaches only the other tabs. */
 const SIGNAL_KEY = 'gridfinity-data-cleared';
 
@@ -46,7 +48,7 @@ export function markAppDataCleared(): void {
  */
 export function announceDataCleared(): void {
   leaving = true;
-  ownSignal = crypto.randomUUID();
+  ownSignal = generateUUID();
   try {
     localStorage.setItem(SIGNAL_KEY, ownSignal);
   } catch {
