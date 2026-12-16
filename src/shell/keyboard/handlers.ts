@@ -15,11 +15,13 @@ import { canPlaceBin } from '@/shared/utils/validation';
 import { isBinLocked, planBinRotation } from '@/shared/utils/binLocation';
 import { getLayerBins } from '@/shared/utils/bins';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { groupMoveLands, moveOrder } from '@/shared/hooks/interactions/moveOrder';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
 import { expandPairIds, pairPartner } from '@/shared/utils/binPairs';
 import { findNearestBin } from '@/features/grid-editor/utils/navigation';
 import { isOk } from '@/core/result';
-import type { BinId, GridUnits } from '@/core/types';
+import { gridUnits } from '@/core/types';
+import type { Bin, BinId, GridUnits } from '@/core/types';
 import type { KeyboardContext } from './types';
 
 function isShortcut(key: string, shortcuts: readonly string[]): boolean {
@@ -370,56 +372,25 @@ export function handleNudge(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   if (e.key === SHORTCUTS.NUDGE_LEFT) dx = -increment;
   if (e.key === SHORTCUTS.NUDGE_RIGHT) dx = increment;
 
-  // Validate all bins can move
-  const excludeIds = new Set(nudgeIds);
-  let allValid = true;
+  if (selectedBins.some((bin) => bin.layerId === STAGING_ID)) return true;
+  const ordered = moveOrder(selectedBins, dx, dy, null, ctx.layout);
+  if (!groupMoveLands(ordered, dx, dy, null, ctx.layout)) return true;
 
-  for (const binId of nudgeIds) {
-    const bin = findBinById(ctx.layout, binId);
-    if (!bin || bin.layerId === STAGING_ID) {
-      allValid = false;
-      break;
-    }
+  const moved = (bin: Bin): Pick<Bin, 'x' | 'y'> => ({
+    x: gridUnits(bin.x + dx),
+    y: gridUnits(bin.y + dy),
+  });
+  const [firstBin] = selectedBins;
+  mlTracking.trackMove(
+    { ...firstBin, ...moved(firstBin) },
+    { x: firstBin.x, y: firstBin.y },
+    'nudge',
+    selectedBins.length
+  );
 
-    const result = canPlaceBin(
-      {
-        x: (bin.x + dx) as GridUnits,
-        y: (bin.y + dy) as GridUnits,
-        width: bin.width,
-        depth: bin.depth,
-        height: bin.height,
-        linkedDesignId: bin.linkedDesignId,
-      },
-      bin.layerId,
-      ctx.layout,
-      binId,
-      excludeIds
-    );
-
-    if (!result.valid) {
-      allValid = false;
-      break;
-    }
-  }
-
-  if (allValid) {
-    const firstBin = selectedBins[0];
-    const oldPosition = { x: firstBin.x, y: firstBin.y };
-    const newFirstBin = {
-      ...firstBin,
-      x: (firstBin.x + dx) as GridUnits,
-      y: (firstBin.y + dy) as GridUnits,
-    };
-    mlTracking.trackMove(newFirstBin, oldPosition, 'nudge', selectedBins.length);
-
-    ctx.batch(() => {
-      for (const binId of nudgeIds) {
-        const bin = findBinById(ctx.layout, binId);
-        if (!bin) continue;
-        ctx.updateBin(binId, { x: (bin.x + dx) as GridUnits, y: (bin.y + dy) as GridUnits });
-      }
-    });
-  }
+  ctx.batch(() => {
+    for (const bin of ordered) ctx.updateBin(bin.id, moved(bin));
+  });
   return true;
 }
 

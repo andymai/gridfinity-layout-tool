@@ -12,7 +12,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
-import { resetAllStores, getBinId, createTestBin } from '@/test/testUtils';
+import { resetAllStores, getBinId, createTestBin, createTestLayout } from '@/test/testUtils';
 import { binId as toBinId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, BinId, LayerId } from '@/core/types';
 
@@ -920,6 +920,24 @@ describe('useKeyboard', () => {
       const bins = useLayoutStore.getState().layout.bins;
       expect(bins[0].y).toBe(3);
       expect(bins[1].y).toBe(3);
+    });
+
+    it.each([
+      ['ArrowLeft', 1, 3],
+      ['ArrowRight', 3, 5],
+    ])('keeps bins that touch side by side on %s', (key, left, right) => {
+      const bins = [2, 4].map((x) =>
+        createTestBin({ id: toBinId(`at${x}`), x: gridUnits(x), width: gridUnits(2) })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ bins }) });
+      useSelectionStore.getState().setSelectedBins(bins.map((b) => b.id));
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey(key);
+      });
+
+      expect(useLayoutStore.getState().layout.bins.map((b) => b.x)).toEqual([left, right]);
     });
   });
 

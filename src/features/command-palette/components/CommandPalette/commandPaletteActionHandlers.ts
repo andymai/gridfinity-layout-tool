@@ -38,6 +38,7 @@ import { expandPairIds } from '@/shared/utils/binPairs';
 import { useAlignBins } from '@/shared/hooks/useAlignBins';
 import { useSelectionActions } from '@/shared/hooks/useSelectionActions';
 import { useExpandToFit } from '@/shared/hooks/useExpandToFit';
+import { useRestoreFromStash } from '@/shared/hooks/useRestoreFromStash';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useScanLaunch } from '@/shared/hooks/useScanLaunch';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -142,18 +143,12 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       fillLayer: s.fillLayer,
     }))
   );
-  const {
-    deleteBins,
-    duplicateBin,
-    updateBin,
-    moveBinsToStaging,
-    restoreBinsFromStaging,
-    addLayer,
-  } = useMutations();
+  const { deleteBins, duplicateBin, updateBin, moveBinsToStaging, addLayer } = useMutations();
   const { createNewLayout, duplicateLayout, activeLayoutId } = useLayoutSwitcher();
   const { alignBins } = useAlignBins();
   const { rotateAll, matchHeight } = useSelectionActions();
   const { expandToFit, canExpand } = useExpandToFit();
+  const restoreFromStash = useRestoreFromStash();
 
   return useMemo(() => {
     const hasBinsSelected = selectedBinIds.length > 0;
@@ -439,26 +434,10 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'restore-from-staging':
         stagingBins.length > 0
           ? () => {
-              const total = stagingBins.length;
-              const result = batch(() =>
-                restoreBinsFromStaging(
-                  stagingBins.map((bin) => bin.id),
-                  activeLayerId
-                )
+              restoreFromStash(
+                stagingBins.map((bin) => bin.id),
+                activeLayerId
               );
-              const restored = isOk(result) ? result.value : 0;
-              if (restored < total) {
-                addToast(
-                  t('toast.restoredFromStagingPartial', {
-                    restored,
-                    total,
-                    skipped: total - restored,
-                  }),
-                  'info'
-                );
-              } else {
-                addToast(t('toast.restoredFromStaging', { count: restored }), 'success');
-              }
             }
           : null,
     };
@@ -522,7 +501,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     duplicateBin,
     updateBin,
     moveBinsToStaging,
-    restoreBinsFromStaging,
+    restoreFromStash,
     addLayer,
     fillLayerGaps,
     fillLayer,
