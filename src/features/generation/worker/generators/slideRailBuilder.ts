@@ -116,8 +116,13 @@ export const slideRailsFeature: FeatureBuilder = {
   target: 'fuse',
   shouldBuild: (ctx: PipelineContext) =>
     ctx.params.slide.enabled && !ctx.dimensions.isSlotted && !ctx.dimensions.solid,
-  cacheKey: (ctx: PipelineContext) =>
-    compactKey(buildCacheKey('slideRails-v2', stableSerialize(slideInputFromContext(ctx)))),
+  // `stableSerialize` rounds, so two walls on either side of a limit can share
+  // one input: the verdict tells them apart.
+  cacheKey: (ctx: PipelineContext) => {
+    const input = slideInputFromContext(ctx);
+    const { rejection } = resolveSlideGeometry(input);
+    return compactKey(buildCacheKey('slideRails-v3', stableSerialize({ input, rejection })));
+  },
   build: (ctx: PipelineContext) => {
     const rails = buildSlideRails(slideInputFromContext(ctx));
     return rails ? [rails] : null;

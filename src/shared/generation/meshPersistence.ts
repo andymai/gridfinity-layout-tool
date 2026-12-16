@@ -97,8 +97,6 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
- * `bin51`: a sliding tray's rim track stands on the wall of a bin with an
- * overhang, not in the opening.
  * `bin50`: a click lid's rails keep clear of a divider between wide compartments
  * whose grid cells are too narrow for a wall of their own.
  * `bin49`: a fixed-size caption that does not fit at its size also shrinks as
