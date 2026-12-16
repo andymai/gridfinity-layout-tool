@@ -8,7 +8,7 @@
  * baseplate — an explicit "Expand to Fit" overhang exists independently of one.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
@@ -20,6 +20,7 @@ import { designEntryFor } from '../LinkedBinMeshes/placement';
 import type { DesignGeometryEntry } from '../LinkedBinMeshes/useDesignGeometries';
 import { buildBinOverhangStrips } from './binOverhangStrips';
 import type { OverhangStrip } from './binOverhangStrips';
+import { overhangStripGeometry } from './overhangStripGeometry';
 
 interface BinOverhangExtensionsProps {
   bins: readonly BinRenderData[];
@@ -58,15 +59,10 @@ export function BinOverhangExtensions({
       return buildBinOverhangStrips(
         {
           id: bd.bin.id,
-          x: bd.x,
-          y: bd.y,
+          placed: bd.bin,
           z: bd.z,
-          width: bd.bin.width,
-          depth: bd.bin.depth,
           height: bd.height,
           bodyBase: bodyBaseMm / gridUnitMm,
-          extendToMargin: bd.bin.extendToMargin,
-          overhang: bd.bin.overhang,
           linkedKind: linkedId === undefined ? undefined : designKinds.get(linkedId),
         },
         {
@@ -97,21 +93,28 @@ export function BinOverhangExtensions({
   return (
     <>
       {strips.map((s) => (
-        <mesh key={s.key} position={s.position as [number, number, number]}>
-          <boxGeometry args={s.size as [number, number, number]} />
-          <meshStandardMaterial
-            color={s.color}
-            roughness={0.4}
-            metalness={0}
-            transparent={s.opacity < 1}
-            opacity={s.opacity}
-            depthWrite={s.opacity === 1}
-            side={THREE.DoubleSide}
-            emissive={s.color}
-            emissiveIntensity={0.15}
-          />
-        </mesh>
+        <OverhangStripMesh key={s.key} strip={s} />
       ))}
     </>
+  );
+}
+
+function OverhangStripMesh({ strip }: { strip: ColoredStrip }) {
+  const geometry = useMemo(() => overhangStripGeometry(strip), [strip]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} position={[...strip.position]}>
+      <meshStandardMaterial
+        color={strip.color}
+        roughness={0.4}
+        metalness={0}
+        transparent={strip.opacity < 1}
+        opacity={strip.opacity}
+        depthWrite={strip.opacity === 1}
+        side={THREE.DoubleSide}
+        emissive={strip.color}
+        emissiveIntensity={0.15}
+      />
+    </mesh>
   );
 }

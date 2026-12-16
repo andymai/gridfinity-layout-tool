@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildBinOverhangStrips } from './binOverhangStrips';
-import type { OverhangStripBin, OverhangStripLayout } from './binOverhangStrips';
+import type { OverhangStrip, OverhangStripBin, OverhangStripLayout } from './binOverhangStrips';
+import type { OverhangSource } from '@/shared/utils/drawerMargin';
+import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 
@@ -18,8 +20,17 @@ function baseplate(overrides: Partial<StoredBaseplateParams> = {}): StoredBasepl
 }
 
 // Bottom-left 1×1 bin, 2 units tall, in a 5×4 drawer. gridUnitMm 42 → 21mm = 0.5u.
-function bin(overrides: Partial<OverhangStripBin> = {}): OverhangStripBin {
-  return { id: 'b1', x: 0, y: 0, z: 0, width: 1, depth: 1, height: 2, ...overrides };
+function bin(
+  placed: Partial<OverhangSource> = {},
+  scene: Partial<Omit<OverhangStripBin, 'placed'>> = {}
+): OverhangStripBin {
+  return {
+    id: 'b1',
+    placed: { x: 0, y: 0, width: 1, depth: 1, height: 12, ...placed },
+    z: 0,
+    height: 2,
+    ...scene,
+  };
 }
 
 const DW = 5;
@@ -74,7 +85,7 @@ describe('buildBinOverhangStrips', () => {
   it('hangs the strip from the body, above the feet and the margin they stand beside', () => {
     const socket = 4.75 / GRID;
     const [s] = buildBinOverhangStrips(
-      bin({ extendToMargin: true, bodyBase: socket }),
+      bin({ extendToMargin: true }, { bodyBase: socket }),
       inLayout(baseplate({ paddingLeft: mm(21) }))
     );
     expect(s.size[2]).toBeCloseTo(2 - socket, 5);
@@ -84,7 +95,7 @@ describe('buildBinOverhangStrips', () => {
 
   it('takes an over-tiled margin to the floor, where the overhang feet fill it', () => {
     const [s] = buildBinOverhangStrips(
-      bin({ extendToMargin: true, bodyBase: 4.75 / GRID }),
+      bin({ extendToMargin: true }, { bodyBase: 4.75 / GRID }),
       inLayout(baseplate({ paddingLeft: mm(21), overTile: true }))
     );
     expect(s.size[2]).toBeCloseTo(2, 5);
@@ -110,7 +121,7 @@ describe('buildBinOverhangStrips', () => {
     'builds nothing for an opted-in bin linked to an %s design',
     (linkedKind) => {
       const strips = buildBinOverhangStrips(
-        bin({ extendToMargin: true, linkedKind }),
+        bin({ extendToMargin: true }, { linkedKind }),
         inLayout(baseplate({ paddingLeft: mm(21) }))
       );
       expect(strips).toEqual([]);
@@ -174,5 +185,97 @@ describe('buildBinOverhangStrips — non-square grid', () => {
       inLayout(undefined)
     );
     expect(square[0].size[1]).toBeCloseTo(0.5 + 0.02, 6);
+  });
+});
+
+describe('buildBinOverhangStrips — a leaning wall', () => {
+  const PAD = 21;
+  const taper = (over: Partial<NonNullable<OverhangSource['marginTaper']>>) => ({
+    extendToMargin: true,
+    marginTaper: { enabled: true, profile: 'chamfer' as const, bandHeight: 14, flare: 4, ...over },
+  });
+  /** How far the left strip reaches past the bin at each height, in mm. */
+  const reach = (strip: OverhangStrip) =>
+    strip.outlines.map((o) => [(o.z * GRID).toFixed(2), (-o.x0 * GRID).toFixed(2)]);
+
+  it('keeps an upright wall the same width from its foot to its rim', () => {
+    const [s] = buildBinOverhangStrips(
+      bin({ extendToMargin: true }),
+      inLayout(baseplate({ paddingLeft: mm(PAD) }))
+    );
+    expect(reach(s)).toEqual([
+      ['0.00', '21.00'],
+      ['84.00', '21.00'],
+    ]);
+  });
+
+  it('widens over the band and stands upright above it', () => {
+    const [s] = buildBinOverhangStrips(
+      bin(taper({})),
+      inLayout(baseplate({ paddingLeft: mm(PAD) }))
+    );
+    expect(reach(s)).toEqual([
+      ['0.00', '21.00'],
+      ['14.00', '25.00'],
+      ['84.00', '25.00'],
+    ]);
+  });
+
+  it('starts the lean at the body, above the feet that an over-tiled margin stands on', () => {
+    const [s] = buildBinOverhangStrips(
+      bin(taper({}), { bodyBase: 5 / GRID }),
+      inLayout(baseplate({ paddingLeft: mm(PAD), overTile: true }))
+    );
+    expect(reach(s)).toEqual([
+      ['0.00', '21.00'],
+      ['5.00', '21.00'],
+      ['19.00', '25.00'],
+      ['84.00', '25.00'],
+    ]);
+  });
+
+  it('curves a fillet out past the straight line of a chamfer', () => {
+    const [s] = buildBinOverhangStrips(
+      bin(taper({ profile: 'fillet' })),
+      inLayout(baseplate({ paddingLeft: mm(PAD) }))
+    );
+    const half = s.outlines.find((o) => Math.abs(o.z * GRID - 7) < 1e-6);
+    expect(half && -half.x0 * GRID).toBeGreaterThan(23 + 0.5);
+  });
+
+  it('draws a draft on an edge with no padding, from nothing at its foot', () => {
+    const strips = buildBinOverhangStrips(
+      bin(taper({ profile: 'draft', angleDeg: 2, flare: 0 })),
+      inLayout(undefined)
+    );
+    expect(strips.map((s) => s.key)).toEqual(['b1-l', 'b1-f']);
+    const wallMm = 12 * 7 - socketHeightMm(false);
+    const rim = (wallMm * Math.tan((2 * Math.PI) / 180)).toFixed(2);
+    expect(reach(strips[0])).toEqual([
+      ['0.00', '0.00'],
+      ['84.00', rim],
+    ]);
+  });
+
+  it('leans a corner strip on both of its outer faces', () => {
+    const [left] = buildBinOverhangStrips(
+      bin(taper({ profile: 'draft', angleDeg: 2, flare: 0 })),
+      inLayout(undefined)
+    );
+    const [foot, rim] = left.outlines;
+    expect(foot.y0).toBeCloseTo(0, 5);
+    expect(rim.y0).toBeCloseTo(rim.x0, 5);
+  });
+
+  it('draws nothing for a custom shape, which prints without an overhang', () => {
+    const strips = buildBinOverhangStrips(
+      bin({
+        width: 2,
+        extendToMargin: true,
+        cellMask: { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 1, 0] },
+      }),
+      inLayout(baseplate({ paddingLeft: mm(PAD) }))
+    );
+    expect(strips).toEqual([]);
   });
 });

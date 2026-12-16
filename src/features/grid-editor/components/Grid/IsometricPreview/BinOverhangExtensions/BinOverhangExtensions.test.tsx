@@ -6,7 +6,7 @@ import { BinOverhangExtensions } from './BinOverhangExtensions';
 import { useLayoutStore } from '@/core/store';
 import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
-import { designId, gridUnits, mm } from '@/core/types';
+import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, BinId, StoredBaseplateParams } from '@/core/types';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import type { DesignGeometryEntry } from '../LinkedBinMeshes/useDesignGeometries';
@@ -137,7 +137,29 @@ describe('BinOverhangExtensions', () => {
         designGeometries={geometries}
       />
     );
-    const size = container.querySelector('boxGeometry')?.getAttribute('args')?.split(',');
-    expect(Number(size?.[2])).toBeCloseTo(2 - 4.2 / 42, 5);
+    const center = container.querySelector('mesh')?.getAttribute('position')?.split(',');
+    expect(Number(center?.[2])).toBeCloseTo((4.2 / 42 + 2) / 2, 5);
+  });
+
+  it('draws a wall that leans past a drawer edge with no padding', () => {
+    setup();
+    const { container } = render(
+      <BinOverhangExtensions
+        bins={[
+          renderData(
+            edgeBin({
+              y: gridUnits(1),
+              height: heightUnits(6),
+              extendToMargin: true,
+              marginTaper: { enabled: true, profile: 'draft', bandHeight: 0, angleDeg: 3 },
+            })
+          ),
+        ]}
+        drawerWidth={5}
+        drawerDepth={4}
+        designGeometries={new Map()}
+      />
+    );
+    expect(container.querySelectorAll('mesh')).toHaveLength(1);
   });
 });
