@@ -327,11 +327,11 @@ describe('layoutExportForFiles', () => {
       width: 2,
       compartments: { ...SMALL_BIN.compartments, cols: 5, rows: 1, cells: [0, 1, 2, 3, 4] },
     };
-    const layoutWith = (bins: readonly Bin[]) => ({
+    const layoutWith = (pitch: readonly [number, number], bins: readonly Bin[]) => ({
       ...createTestLayout({
         drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(6) },
-        gridUnitMm: mm(42),
-        gridUnitMmY: mm(8),
+        gridUnitMm: mm(pitch[0]),
+        gridUnitMmY: mm(pitch[1]),
         bins: [...bins],
       }),
       linkedDesigns: [{ id: 'd1', name: 'Long', params: long }],
@@ -342,8 +342,10 @@ describe('layoutExportForFiles', () => {
       depth: gridUnits(2),
       linkedDesignId: designId('d1'),
     });
-    expect(firstDesign(layoutWith([asDesigned]))).not.toBeNull();
-    expect(firstDesign(layoutWith([asDesigned, turned]))).toBeNull();
+    expect(firstDesign(layoutWith([42, 8], [asDesigned]))).not.toBeNull();
+    expect(firstDesign(layoutWith([42, 8], [asDesigned, turned]))).toBeNull();
+    expect(firstDesign(layoutWith([8, 42], [turned]))).not.toBeNull();
+    expect(firstDesign(layoutWith([8, 42], [asDesigned, turned]))).toBeNull();
   });
 
   it('refuses a layout whose export makes more bin files than one link makes', () => {
