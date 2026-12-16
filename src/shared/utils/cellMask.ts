@@ -15,6 +15,8 @@
  * case of rectangular bins).
  */
 
+import { signedArea } from '@/shared/utils/polygon';
+
 /**
  * Always-half-bin-resolution cell mask. `cells` is row-major, origin bottom-left.
  *
@@ -374,18 +376,6 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
       }
     }
     return out;
-  };
-
-  /** Signed area of a closed polygon — positive for CCW, negative for CW. */
-  const signedArea = (poly: readonly Point2[]): number => {
-    let a = 0;
-    const n = poly.length;
-    for (let i = 0; i < n; i++) {
-      const p = poly[i];
-      const q = poly[(i + 1) % n];
-      a += p.x * q.y - q.x * p.y;
-    }
-    return a / 2;
   };
 
   // Chain edges into every closed loop. Consumption is tracked per edge (not

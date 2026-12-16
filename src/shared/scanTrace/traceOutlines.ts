@@ -1,9 +1,8 @@
 import type { Result } from '@/core/result';
 import { err } from '@/core/result';
 import type { ImageDataLike, Point, TraceError } from './types';
-import { polygonArea } from './traceImage';
 import { fillPolygon } from './colorSegment';
-import { interiorSeed, pointInPolygon } from './toolBlobs';
+import { interiorSeed } from './toolBlobs';
 import {
   SNAPPED_TOLERANCE,
   defaultMinArea,
@@ -14,6 +13,7 @@ import {
   type SceneTrace,
   type SceneTraceOptions,
 } from './traceScene';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 /**
  * Reference objects that are not tools: the card, and a sheet's markers. A

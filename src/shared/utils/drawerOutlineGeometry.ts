@@ -7,6 +7,7 @@
  */
 
 import type { DrawerOutline } from '@/core/types';
+import { pointInPolygon, signedArea } from '@/shared/utils/polygon';
 
 export interface OutlinePoint {
   readonly x: number;
@@ -113,7 +114,7 @@ export function flattenOutline(outline: DrawerOutline): readonly OutlinePoint[] 
 
 /** Signed area of the outline (positive = CCW), via the flattened polyline. */
 export function outlineSignedArea(outline: DrawerOutline): number {
-  return polylineSignedArea(flattenOutline(outline));
+  return signedArea(flattenOutline(outline));
 }
 
 export interface OutlineBounds {
@@ -276,31 +277,8 @@ function axisLatticeShift(bboxMin: number, bboxMax: number, axis: OutlineLattice
   return shift === 0 ? 0 : shift;
 }
 
-export function polylineSignedArea(pts: readonly OutlinePoint[]): number {
-  let area = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % pts.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
-}
-
-/** Even-odd ray-cast point-in-polygon on a closed polyline. */
-export function pointInPolyline(pts: readonly OutlinePoint[], x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const pi = pts[i];
-    const pj = pts[j];
-    if (pi.y > y !== pj.y > y && x < ((pj.x - pi.x) * (y - pi.y)) / (pj.y - pi.y) + pi.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 export function pointInOutline(outline: DrawerOutline, x: number, y: number): boolean {
-  return pointInPolyline(flattenOutline(outline), x, y);
+  return pointInPolygon({ x, y }, flattenOutline(outline));
 }
 
 function distanceToSegment(a: OutlinePoint, b: OutlinePoint, x: number, y: number): number {
@@ -320,7 +298,7 @@ export function discInsideOutline(
 ): boolean {
   const pts = flattenOutline(outline);
   return (
-    pointInPolyline(pts, x, y) &&
+    pointInPolygon({ x, y }, pts) &&
     pts.every(
       (p, i) => distanceToSegment(p, pts[(i + 1) % pts.length], x, y) >= radius - BOUNDARY_EPS
     )
@@ -396,7 +374,7 @@ export function classifyRect(
       }
     }
   }
-  return pointInPolyline(pts, cx, cy) ? 'inside' : 'outside';
+  return pointInPolygon({ x: cx, y: cy }, pts) ? 'inside' : 'outside';
 }
 
 const AREA_SAMPLES = 4;
@@ -419,7 +397,7 @@ export function insideAreaFraction(
     for (let j = 0; j < AREA_SAMPLES; j++) {
       const sx = x0 + ((i + 0.5) / AREA_SAMPLES) * (x1 - x0);
       const sy = y0 + ((j + 0.5) / AREA_SAMPLES) * (y1 - y0);
-      if (pointInPolyline(pts, sx, sy)) hits++;
+      if (pointInPolygon({ x: sx, y: sy }, pts)) hits++;
     }
   }
   return hits / (AREA_SAMPLES * AREA_SAMPLES);

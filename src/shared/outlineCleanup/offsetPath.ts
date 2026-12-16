@@ -12,6 +12,7 @@
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { Pt } from './runs';
+import { signedArea } from '@/shared/utils/polygon';
 
 /**
  * Furthest a sharp point may move, as a multiple of the distance: a spike's
@@ -50,18 +51,6 @@ function tangents(path: readonly PathPoint[], i: number): { into: Pt | null; fro
   return { into, from };
 }
 
-/** Signed area of the path as drawn: a ring of two curved anchors has none between its anchors. */
-function signedArea(path: readonly PathPoint[]): number {
-  const ring = flattenPath(path);
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
-}
-
 /**
  * Curvature, in 1/mm, where a cubic leaves `p0` for `c1` and then `c2`:
  * positive where it turns left. Null for a zero-length handle.
@@ -83,7 +72,8 @@ export function offsetPath(path: readonly PathPoint[], d: number): PathPoint[] {
   const n = path.length;
   if (n < 2 || d === 0) return path.map((p) => ({ ...p }));
   // The right-hand normal of a positively wound path points out of it.
-  const side = signedArea(path) >= 0 ? 1 : -1;
+  // Flattened first: a ring of two curved anchors has no area between its anchors.
+  const side = signedArea(flattenPath(path)) >= 0 ? 1 : -1;
   const normal = (dir: Pt): Pt => ({ x: side * dir.y, y: -side * dir.x });
 
   const moved = path.map((p, i) => {

@@ -19,6 +19,7 @@ import { traceContour } from './contour';
 import { contourToQuad } from './quad';
 import { convexHull } from './minAreaRect';
 import { lensRange, PAPER_SIZES, sidesThroughCamera, type PaperSize } from './manualReference';
+import { polygonArea } from '@/shared/utils/polygon';
 
 export interface PaperSheet {
   /** Ordered [TL, TR, BR, BL] in image pixels. */
@@ -127,16 +128,6 @@ function sideLine(
   return { ...line, x: line.x + out * line.dy, y: line.y - out * line.dx };
 }
 
-function quadArea(corners: readonly Point[]): number {
-  let area = 0;
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i];
-    const b = corners[(i + 1) % corners.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(area) / 2;
-}
-
 /** The sheet's long side over its short side, or null when the photo cannot say. */
 function sheetAspect(
   corners: readonly [Point, Point, Point, Point],
@@ -196,7 +187,7 @@ export function findPaper(image: ImageDataLike): PaperSheet | null {
   const pieces = labeled.components.filter((c) => c.area >= PIECE_SHARE * largest.area);
   const together = pieces.length > 1 ? sheetFrom(image, labeled.labels, pieces) : null;
   if (!together) return sheetFrom(image, labeled.labels, [largest]);
-  const [first, second] = together.parts.map(quadArea).sort((a, b) => b - a);
+  const [first, second] = together.parts.map(polygonArea).sort((a, b) => b - a);
   const twins = second >= TWIN_SHARE * first;
   // Shape alone decides here: a half too small to size tools by is still a twin.
   return twins && sheetFrom(image, labeled.labels, [largest], 0)
@@ -237,7 +228,7 @@ function sheetFrom(
   // side lines below already ask each side for an edge of its own.
   const quad = contourToQuad(convexHull(contour));
   if (!quad || quad.fitness < MIN_QUAD_FITNESS) return null;
-  if (area < MIN_SHEET_FILL * quadArea(quad.corners)) return null;
+  if (area < MIN_SHEET_FILL * polygonArea(quad.corners)) return null;
 
   const rough = quad.corners;
   const centre = {

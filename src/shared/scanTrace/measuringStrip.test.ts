@@ -10,22 +10,12 @@ import { CALIBRATION_MARKER_MM, CALIBRATION_PITCH_MM, calibrationNodes } from '.
 import { traceScene, traceSceneSegmented, withReference } from './traceScene';
 import type { SoftMask } from './softContour';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const W = 760;
 const H = 560;
 /** Pixels a millimetre, straight down onto the table. */
 const SCALE = 3;
-
-function inside(p: Point, poly: readonly Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
-      hit = !hit;
-  }
-  return hit;
-}
 
 /** Millimetres on the table to image pixels. */
 const px = (p: Point): Point => ({ x: p.x * SCALE, y: p.y * SCALE });
@@ -84,7 +74,7 @@ function render(
   const data = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const layer = shown.find((l) => inside({ x, y }, l.poly));
+      const layer = shown.find((l) => pointInPolygon({ x, y }, l.poly));
       const v = layer ? layer.value : table;
       const o = (y * width + x) * 4;
       data[o] = data[o + 1] = data[o + 2] = v;
@@ -203,7 +193,8 @@ describe('tracing a tool under a strip', () => {
     const data = new Float32Array(W * H);
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        if (inside({ x, y }, bar) && !inside({ x, y }, strip.paper)) data[y * W + x] = 1;
+        if (pointInPolygon({ x, y }, bar) && !pointInPolygon({ x, y }, strip.paper))
+          data[y * W + x] = 1;
       }
     }
     const soft: SoftMask = { width: W, height: H, data };
@@ -243,7 +234,8 @@ describe('tracing a tool under a strip', () => {
     const data = new Float32Array(W * H);
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        if (inside({ x, y }, bar) && !inside({ x, y }, strip.paper)) data[y * W + x] = 0.7;
+        if (pointInPolygon({ x, y }, bar) && !pointInPolygon({ x, y }, strip.paper))
+          data[y * W + x] = 0.7;
       }
     }
     const out = bridgeSoftAcrossStrip({ width: W, height: H, data }, strip).data;

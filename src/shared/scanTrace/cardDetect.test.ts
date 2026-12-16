@@ -11,6 +11,7 @@ import { traceContour } from './contour';
 import { contourToQuad, estimateRectAspect } from './quad';
 import { rectifyPoints } from './perspective';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 // A tilted pinhole camera over the world z=0 plane — the geometry the detector
 // (and its aspect check) assumes. Principal point at the image centre.
@@ -62,18 +63,6 @@ const SQUARE_MM: Point[] = [
   { x: 100, y: 20 },
   { x: 60, y: 20 },
 ];
-
-function pointInPolygon(p: Point, poly: Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
 
 function render(
   layers: Array<{ poly: Point[]; value: number }>,

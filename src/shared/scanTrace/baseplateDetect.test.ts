@@ -4,6 +4,7 @@ import { detectBaseplateGrid, BASEPLATE_PITCH_MM } from './baseplateDetect';
 import { traceScene } from './traceScene';
 import { applyHomography } from './perspective';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const W = 640;
 const H = 640;
@@ -58,18 +59,6 @@ function roundedSquare(cx: number, cy: number, size: number, radius: number): Po
     }
   }
   return points;
-}
-
-function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 interface PlateOptions {

@@ -19,8 +19,8 @@ import polygonClipping, { type MultiPolygon, type Ring } from 'polygon-clipping'
 import { offsetClosedPolygon } from '@/shared/utils/polygonOffset';
 import type { Point } from './types';
 import type { SceneShape, SceneTrace } from './traceScene';
-import { polygonArea } from './traceImage';
-import { interiorSeed, pointInPolygon } from './toolBlobs';
+import { interiorSeed } from './toolBlobs';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 /** Grid samples per coverage estimate. */
 const SAMPLES = 400;

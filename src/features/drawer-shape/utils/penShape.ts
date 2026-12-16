@@ -11,11 +11,8 @@
  */
 
 import type { DrawerOutline, OutlineVertex } from '@/core/types';
-import {
-  arcGeometry,
-  flattenOutline,
-  polylineSignedArea,
-} from '@/shared/utils/drawerOutlineGeometry';
+import { arcGeometry, flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
+import { signedArea } from '@/shared/utils/polygon';
 
 /**
  * Radius (mm) of a drawn handle, as a fraction of the drawer's longest side, so
@@ -70,7 +67,7 @@ export function clampToDrawer(
 /** Whether the loop as drawn winds clockwise, so it needs reversing to store. */
 export function isClockwise(vertices: readonly OutlineVertex[]): boolean {
   if (vertices.length < 3) return false;
-  return polylineSignedArea(flattenOutline({ vertices: [...vertices] })) < 0;
+  return signedArea(flattenOutline({ vertices: [...vertices] })) < 0;
 }
 
 /**

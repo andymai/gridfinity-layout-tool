@@ -38,7 +38,6 @@ import {
 } from '@/shared/types/bin';
 import { cutoutOutlineRing, rotateAbout, trapezoidRing } from './cutoutOutline';
 import { expandCutoutArray, expandCutoutGroup } from './cutoutArray';
-import { pointInPolyline } from './drawerOutlineGeometry';
 import { outlinesComeWithin, outlinesTouch } from './outlineSegments';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import type { Pt } from './polygonOffset';
@@ -51,6 +50,7 @@ import {
 import { resolveScoop } from './cutoutScoopHelpers';
 import { shallowerDepth } from './cutoutSplit';
 import { cutterDepth } from './cutoutDepth';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 /** How far past a scooped floor's fillet a flare of its own carries on (mm). */
 const RISE_PAST_SCOOP_MM = 0.5;
@@ -393,6 +393,6 @@ function relate(
   slack: number
 ): 'apart' | 'inside' | 'crossing' {
   if (outlinesTouch(rim, floor)) return 'crossing';
-  if (!pointInPolyline(floor, rim[0].x, rim[0].y)) return 'apart';
+  if (!pointInPolygon(rim[0], floor)) return 'apart';
   return outlinesComeWithin(rim, floor, slack) ? 'crossing' : 'inside';
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { isOk, isErr } from '@/core/result';
-import { traceToPoints, traceImage, polygonArea, pointsToSvgPath } from './traceImage';
+import { traceToPoints, traceImage, pointsToSvgPath } from './traceImage';
 import type { ImageDataLike, Point } from './types';
+import { polygonArea } from '@/shared/utils/polygon';
 
 function img(
   w: number,

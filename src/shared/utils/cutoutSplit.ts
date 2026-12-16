@@ -9,6 +9,7 @@ import { isCradle, resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutOutline } from './pathCutoutOutline';
 import { expandCutoutArray } from './cutoutArray';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 type Split = NonNullable<Cutout['split']>;
 
@@ -112,16 +113,6 @@ function leftOf(ring: readonly SplitPt[], a: SplitPt, b: SplitPt): SplitPt[] {
   return out;
 }
 
-function area(ring: readonly SplitPt[]): number {
-  let sum = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const p = ring[i];
-    const q = ring[(i + 1) % ring.length];
-    sum += p.x * q.y - q.x * p.y;
-  }
-  return Math.abs(sum) / 2;
-}
-
 export interface SplitSides {
   readonly a: SplitPt[];
   readonly b: SplitPt[];
@@ -142,7 +133,8 @@ export function splitSides(c: Cutout, line: Pick<Split, 'a' | 'b'>): SplitSides 
   if (hits.length !== 2) return 'crossings';
   const sideA = leftOf(outline, a, b);
   const sideB = leftOf(outline, b, a);
-  if (area(sideA) < MIN_SIDE_AREA_MM2 || area(sideB) < MIN_SIDE_AREA_MM2) return 'small';
+  if (polygonArea(sideA) < MIN_SIDE_AREA_MM2 || polygonArea(sideB) < MIN_SIDE_AREA_MM2)
+    return 'small';
   const along = (p: SplitPt) => (p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y);
   const [first, second] = along(hits[0]) <= along(hits[1]) ? hits : [hits[1], hits[0]];
   return { a: sideA, b: sideB, ends: [first, second] };
@@ -187,8 +179,8 @@ export function sideBShare(c: Cutout): number {
   if (!split) return 0;
   const sides = splitSides(c, split);
   if (typeof sides === 'string') return 0;
-  const a = area(sides.a);
-  const b = area(sides.b);
+  const a = polygonArea(sides.a);
+  const b = polygonArea(sides.b);
   return b / (a + b);
 }
 
@@ -241,18 +233,6 @@ function firstSideBDepth(c: Cutout): number {
   return Math.max(0.5, Math.round(c.cutDepth) / 2);
 }
 
-function inside(ring: readonly SplitPt[], p: SplitPt): boolean {
-  let hit = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      hit = !hit;
-    }
-  }
-  return hit;
-}
-
 /** Whether the segment from `p` to `q` crosses the outline or lies in it. */
 function segmentMeets(ring: readonly SplitPt[], p: SplitPt, q: SplitPt): boolean {
   const len2 = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
@@ -271,7 +251,7 @@ function segmentMeets(ring: readonly SplitPt[], p: SplitPt, q: SplitPt): boolean
     }
     if (dr * ds <= 0 && sideOf(p, r, s) * sideOf(q, r, s) <= 0) return true;
   }
-  return inside(ring, p);
+  return pointInPolygon(p, ring);
 }
 
 /**

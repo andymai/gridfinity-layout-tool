@@ -9,6 +9,7 @@ import {
   calibrationNodes,
 } from './calibrationGrid';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 // A tilted pinhole camera over the sheet's plane. The sheet's own millimetre
 // frame has its origin at lattice node (0,0), so a point's expected rectified
@@ -62,18 +63,6 @@ function markerSquares(): Point[][] {
 interface Layer {
   readonly poly: Point[];
   readonly value: number;
-}
-
-function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 /** First layer containing the pixel wins; `table` is the fallback. */

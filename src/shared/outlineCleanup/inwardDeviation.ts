@@ -9,6 +9,7 @@ import type { PathPoint } from '@/shared/types/bin';
 import { flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface CleanedRings {
   readonly path: readonly PathPoint[];
@@ -43,16 +44,6 @@ const ON_EDGE_MM = 1e-9;
 const TOUCH_MM = 1e-6;
 /** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
 const PROBE_MM = 1e-6;
-
-function signedArea(ring: readonly Pt[]): number {
-  let area = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return area / 2;
-}
 
 /** `ring` with coincident neighbours dropped, wound so that the pocket lies on its left. */
 function pocketOnLeft(ring: readonly Pt[], isHole: boolean): Pt[] {

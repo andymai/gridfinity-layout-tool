@@ -24,6 +24,7 @@ import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { outlinesTouch } from '@/shared/utils/outlineSegments';
 import { arcToCubicBeziers } from './svgArcToBezier';
+import { pointInPolygon, polygonArea, signedArea } from '@/shared/utils/polygon';
 
 export function convertPath(
   el: Element,
@@ -69,30 +70,6 @@ function fillRuleOf(el: Element): 'nonzero' | 'evenodd' {
   return 'nonzero';
 }
 
-function signedArea(ring: readonly { x: number; y: number }[]): number {
-  let a = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const b = ring[(i + 1) % ring.length];
-    a += ring[i].x * b.y - b.x * ring[i].y;
-  }
-  return a / 2;
-}
-
-function insideRing(
-  p: { x: number; y: number },
-  ring: readonly { x: number; y: number }[]
-): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
 /**
  * One element's sub-paths as the fill rule paints them.
  *
@@ -118,7 +95,7 @@ function nestContours(
   const rings = specs.map((s) => flattenPath(s.path ?? []));
   // An open or self-overlapping curve can enclose no net area; it still counts one way.
   const signs = rings.map((r) => (signedArea(r) < 0 ? -1 : 1));
-  const area = rings.map((r) => Math.abs(signedArea(r)));
+  const area = rings.map(polygonArea);
   const boxes = rings.map(boundsOf);
   const order = specs.map((_, i) => i).sort((a, b) => area[b] - area[a]);
   // Inside when no edges meet and one point is in: right for a concave outline
@@ -128,7 +105,7 @@ function nestContours(
     boxWithin(boxes[i], boxes[j]) &&
     rings[i].length > 0 &&
     !outlinesTouch(rings[i], rings[j]) &&
-    insideRing(rings[i][0], rings[j]);
+    pointInPolygon(rings[i][0], rings[j]);
   const ancestors = new Map<number, number[]>();
   for (const i of order)
     ancestors.set(

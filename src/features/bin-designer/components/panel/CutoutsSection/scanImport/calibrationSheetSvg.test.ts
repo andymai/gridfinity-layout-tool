@@ -8,6 +8,7 @@ import {
 } from '@/shared/scanTrace';
 import { applyHomography } from '@/shared/scanTrace/perspective';
 import type { ImageDataLike, Point } from '@/shared/scanTrace';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const LABELS: CalibrationSheetLabels = {
   title: 'Calibration sheet',
@@ -107,17 +108,6 @@ describe('the printed sheet round-trips through the detector', () => {
         { x: r.x, y: r.y + r.h },
       ].map(camera)
     );
-    const inside = (p: Point, poly: readonly Point[]): boolean => {
-      let hit = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const a = poly[i];
-        const b = poly[j];
-        if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-          hit = !hit;
-        }
-      }
-      return hit;
-    };
     const boxes = quads.map((q) => ({
       minX: Math.min(...q.map((p) => p.x)),
       maxX: Math.max(...q.map((p) => p.x)),
@@ -132,7 +122,7 @@ describe('the printed sheet round-trips through the detector', () => {
         for (let i = 0; i < quads.length; i++) {
           const b = boxes[i];
           if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) continue;
-          if (inside({ x, y }, quads[i])) {
+          if (pointInPolygon({ x, y }, quads[i])) {
             v = 20;
             break;
           }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { findQuadBlobs, quadArea, quadCenter, type BlobScanOptions } from './latticeBlobs';
+import { findQuadBlobs, quadCenter, type BlobScanOptions } from './latticeBlobs';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 const W = 300;
 const H = 240;
@@ -17,18 +18,6 @@ const SCAN: BlobScanOptions = {
 interface Shape {
   readonly poly: readonly Point[];
   readonly value: number;
-}
-
-function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 function render(shapes: readonly Shape[], background: number): ImageDataLike {
@@ -131,9 +120,9 @@ describe('quad helpers', () => {
   const q = square(10, 20, 8) as unknown as readonly [Point, Point, Point, Point];
 
   it('measures area regardless of winding', () => {
-    expect(quadArea(q)).toBeCloseTo(64, 9);
+    expect(polygonArea(q)).toBeCloseTo(64, 9);
     const reversed = [...q].reverse() as unknown as readonly [Point, Point, Point, Point];
-    expect(quadArea(reversed)).toBeCloseTo(64, 9);
+    expect(polygonArea(reversed)).toBeCloseTo(64, 9);
   });
 
   it('averages the corners for the centre', () => {

@@ -15,6 +15,7 @@ import { CARD_WIDTH_MM, CARD_HEIGHT_MM } from './cardDetect';
 import { binarize } from './softContour';
 import type { SoftMask } from './softContour';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 // Tilted pinhole camera over the world z=0 plane (principal point at centre).
 const F = 600;
@@ -58,18 +59,6 @@ const TOOL_MM: Point[] = [
   { x: 70, y: 23 },
   { x: 60, y: 23 },
 ];
-
-function pointInPolygon(p: Point, poly: Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
 
 // A second tool, 10 × 40 mm, to the right of the first.
 const BAR_MM: Point[] = [
