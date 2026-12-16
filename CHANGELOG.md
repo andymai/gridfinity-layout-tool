@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.585.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.584.0...gridfinity-layout-tool-v4.585.0) (2026-12-16)
+
+
+### Features
+
+* **ask-ai:** read what the bin designer shows with the open design ([#6160](https://github.com/andymai/gridfinity-layout-tool/issues/6160)) ([bd6aae8](https://github.com/andymai/gridfinity-layout-tool/commit/bd6aae85f687a4f719d271bbec462484b7f1b989))
+* **ask-ai:** record retries, kept turns and the page load on each trace ([#6155](https://github.com/andymai/gridfinity-layout-tool/issues/6155)) ([f273b2f](https://github.com/andymai/gridfinity-layout-tool/commit/f273b2fed2f07384e4d4b5835638a347ddc6f38d))
+* **ask-ai:** tell the model when the designer shows a failed build or warnings ([#6164](https://github.com/andymai/gridfinity-layout-tool/issues/6164)) ([7ddde78](https://github.com/andymai/gridfinity-layout-tool/commit/7ddde7801897fdc27e590deddb2d4ad0c41a879d))
+* **design-linking:** add a Browse community card to the Designs tray ([#6152](https://github.com/andymai/gridfinity-layout-tool/issues/6152)) ([57180e0](https://github.com/andymai/gridfinity-layout-tool/commit/57180e0b7f0d86501e19be743a096bb8f3253a1e))
+* **design-linking:** add a New design card that draws a bin and opens the designer ([#6161](https://github.com/andymai/gridfinity-layout-tool/issues/6161)) ([8fd337a](https://github.com/andymai/gridfinity-layout-tool/commit/8fd337ad2b3fcd038191ac31aadea33feacba591))
+* **design-linking:** open the Designs tray from a button in the layout toolbar ([#6157](https://github.com/andymai/gridfinity-layout-tool/issues/6157)) ([b7151f0](https://github.com/andymai/gridfinity-layout-tool/commit/b7151f0c1cbfdbb3dd8a2fdd25a146a3f4ee532d))
+
+
+### Bug Fixes
+
+* **designer:** stop the stroke fix from dropping tab captions, and offer deeper tabs ([#6139](https://github.com/andymai/gridfinity-layout-tool/issues/6139)) ([beab738](https://github.com/andymai/gridfinity-layout-tool/commit/beab7384d21a78f5bc7b7256389c7fdd59d57aee))
+* **drawer-size:** stop the crash when editing a drawer or baseplate size ([#6163](https://github.com/andymai/gridfinity-layout-tool/issues/6163)) ([5fc3c7e](https://github.com/andymai/gridfinity-layout-tool/commit/5fc3c7eb8c98a245500495fb43547006499ad06d))
+* **generation:** stop the size step at every caption that the design prints ([#6158](https://github.com/andymai/gridfinity-layout-tool/issues/6158)) ([1c24991](https://github.com/andymai/gridfinity-layout-tool/commit/1c2499164dd07cd4b4c6f2d942e0fe17186e8c94))
+
 ## [4.584.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.583.0...gridfinity-layout-tool-v4.584.0) (2026-12-15)
 
 
