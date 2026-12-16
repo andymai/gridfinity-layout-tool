@@ -44,10 +44,10 @@ const layoutBytes = (data: MyLayoutData): number =>
 // Character limits cannot bound bytes: a CJK character takes three. Over the
 // budget, items go first, from the last bin back, then whole bins, then the
 // stash, and the counts of what was left out stay true.
-function withinBudget(data: MyLayoutData): MyLayoutData {
+function withinBudget(data: MyLayoutData, reserved: number): MyLayoutData {
   const bins = [...data.bins];
   let fitted = data;
-  const over = (): boolean => layoutBytes(fitted) > READER_LIMITS.LAYOUT_BYTES;
+  const over = (): boolean => layoutBytes(fitted) > READER_LIMITS.LAYOUT_BYTES - reserved;
   for (let i = bins.length - 1; i >= 0 && over(); i--) {
     const bin = bins[i];
     if (bin.items.length === 0) continue;
@@ -118,12 +118,14 @@ function selectionOf(
 
 /**
  * `selected` holds the ids that the editor selects, for a read of the layout
- * that it shows; a read of a stored layout has no selection.
+ * that it shows; a read of a stored layout has no selection. `reserved` is the
+ * bytes of the read that are not the layout, such as the editor's screen.
  */
 export function summarizeLayout(
   layout: Layout,
   modifiedAt?: number,
-  selected?: readonly string[]
+  selected?: readonly string[],
+  reserved = 0
 ): MyLayoutData {
   const layerOf = new Map(layout.layers.map((layer, i) => [layer.id, i + 1]));
   const categoryOf = new Map(layout.categories.map((category) => [category.id, category.name]));
@@ -133,7 +135,7 @@ export function summarizeLayout(
     .sort((a, b) => a.layer - b.layer || a.bin.y - b.bin.y || a.bin.x - b.bin.x);
   const stashed = layout.bins.filter((bin) => bin.layerId === STAGING_ID);
   const measured = layout.drawer.measuredMm;
-  return withinBudget({
+  const summary: MyLayoutData = {
     name: clip(layout.name, 64),
     modified: day(modifiedAt),
     grid: { width: layout.drawer.width, depth: layout.drawer.depth, height: layout.drawer.height },
@@ -200,5 +202,6 @@ export function summarizeLayout(
       height: bin.height,
     })),
     moreStashed: Math.max(0, stashed.length - READER_LIMITS.STASHED),
-  });
+  };
+  return withinBudget(summary, reserved);
 }

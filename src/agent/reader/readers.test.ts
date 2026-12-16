@@ -20,6 +20,7 @@ import {
   mySettingsData,
   readMyLayoutData,
 } from '@/agent/contract';
+import { CHECK_CODES, READER_LIMITS } from '@/agent/contract';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import { runReaderTool, summarizeLayout } from './readers';
 import type { ReaderSource } from './readers';
@@ -259,6 +260,44 @@ describe('browser reads', () => {
     expect(await screenOf({ ...app, screen: () => null }, {})).toBeUndefined();
     // A shared layout on screen has no checks, as /check has none for it.
     expect(await screenOf({ ...app, openId: () => null, preview: () => desk }, {})).toBeUndefined();
+  });
+
+  it('keeps a full layout and the largest screen within the read budget, with the whole screen', async () => {
+    const crowded = createTestLayout({
+      name: 'Desk drawer',
+      drawer: { width: gridUnits(20), depth: gridUnits(20), height: heightUnits(12) },
+      bins: Array.from({ length: 120 }, (_, i) =>
+        createTestBin({
+          id: binId(`bin-${i}`),
+          label: '工具箱'.repeat(8),
+          x: gridUnits(i % 20),
+          y: gridUnits(Math.floor(i / 20)),
+          items: [1, 2, 3].map((n) => ({ id: `i${n}`, name: '六角レンチ'.repeat(10) })),
+        })
+      ),
+    });
+    const layoutCodes = CHECK_CODES.slice(0, CHECK_CODES.indexOf('sizeOutOfRange'));
+    const screen: LayoutScreen = {
+      findings: layoutCodes.map((code) => ({
+        code,
+        severity: 'warning',
+        count: 100_000,
+        names: Array.from({ length: 5 }, () => '収納'.repeat(24)),
+      })),
+    };
+    const app: ReaderSource = {
+      ...source(library, { desk: crowded }),
+      openId: () => 'desk',
+      screen: () => screen,
+    };
+    const run = await runReaderTool(app, 'read_my_layout', {});
+    if (!isOk(run)) throw new Error('no read');
+    const read = appReadMyLayoutData.parse(run.value);
+    expect(read.screen).toEqual(screen);
+    expect(read.layout?.moreBins).toBeGreaterThan(0);
+    expect(new TextEncoder().encode(JSON.stringify(run.value)).length).toBeLessThanOrEqual(
+      READER_LIMITS.LAYOUT_BYTES
+    );
   });
 
   it('takes the open layout from a source that knows it, and none while a preview it cannot show is open', async () => {

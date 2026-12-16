@@ -93,6 +93,8 @@ export function summarizeSettings(settings: PrinterSettings): MySettingsData {
 
 export type ReaderData = MyLayoutsData | AppReadMyLayoutData | MySettingsData;
 
+const encoder = new TextEncoder();
+
 /** Runs one browser read on the reader's data, for the panel to show and then send once allowed. */
 export async function runReaderTool(
   source: ReaderSource,
@@ -128,11 +130,14 @@ export async function runReaderTool(
     if (layout.value === null) return ok({ layout: null });
     const onScreen = id === openId(source, library);
     const screen = onScreen ? (source.screen?.() ?? null) : null;
+    // The layout gives up items, bins and the stash first, so the read keeps the whole screen.
+    const reserved = screen === null ? 0 : encoder.encode(JSON.stringify({ screen })).length;
     return ok({
       layout: summarizeLayout(
         layout.value,
         entry.modifiedAt,
-        onScreen ? source.selected?.() : undefined
+        onScreen ? source.selected?.() : undefined,
+        reserved
       ),
       ...(screen === null ? {} : { screen }),
     });
