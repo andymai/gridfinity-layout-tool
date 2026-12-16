@@ -549,6 +549,7 @@ export class GenerationBridge {
       separatePieces?: boolean;
       bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
       onProgress?: (progress: number) => void;
+      untracked?: boolean;
     }
   ): Promise<CombinedExportResult> {
     return exportCombinedImpl(this, params, format, options);
@@ -563,6 +564,7 @@ export class GenerationBridge {
       angularTolerance?: number;
       splitConnectorConfig?: SplitConnectorConfig;
       format?: ExportFormat;
+      untracked?: boolean;
     }
   ): Promise<SplitExportResult> {
     return exportSplitBinImpl(this, params, cutPlanesX, cutPlanesY, options);

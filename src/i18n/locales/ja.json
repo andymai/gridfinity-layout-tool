@@ -2150,6 +2150,8 @@
   "binDesigner.findCause.base": "このチェックでオフにできる機能をすべてオフにしても、ビンの生成に失敗します。原因は、サイズ、壁、仕切りなど、別の設定にあります。",
   "binDesigner.findCause.none": "このチェックで機能を1つずつオフにしても、ビンの生成に失敗します。すべてオフにすると生成できます。",
   "binDesigner.findCause.failed": "確認を実行できませんでした。",
+  "binDesigner.findCause.exportFailed": "このビンのエクスポートに失敗しました。",
+  "binDesigner.findCause.exportBuilds": "エクスポートできるようになりました。ビンをもう一度ダウンロードしてください。",
   "binDesigner.revertedToWorking": "最後の動作する設定に戻しました",
   "binDesigner.rowEngravedTextAriaLabel": "行 {n} のラベルテキスト",
   "binDesigner.rowNumberLabel": "行 {n}",

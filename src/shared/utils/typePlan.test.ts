@@ -1,34 +1,18 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { loadFont, getFont } from 'brepjs/text';
-import {
-  createTypeMeasurer,
-  planTypeBlock,
-  planMinStemMm,
-  type GlyphFont,
-  type TypeMeasurer,
-  type TypePlanOptions,
-} from './typePlan';
+import { planTypeBlock, planMinStemMm, type TypeMeasurer, type TypePlanOptions } from './typePlan';
 import { DEFAULT_TEXT_STYLE_DEFAULTS, TEXT_PRESETS } from '@/shared/types/bin';
 import type { TextStyleDefaults } from '@/shared/types/bin';
-
-const FONT_DIR = resolve(import.meta.dirname, '..', 'fonts', 'assets');
-const FONT_FILES: Record<string, string> = {
-  atkinson: `${FONT_DIR}/AtkinsonHyperlegible-Regular.ttf`,
-  'atkinson-bold': `${FONT_DIR}/AtkinsonHyperlegible-Bold.ttf`,
-  'jetbrains-mono': `${FONT_DIR}/JetBrainsMono-Regular.ttf`,
-  'barlow-condensed': `${FONT_DIR}/BarlowCondensed-SemiBold.ttf`,
-};
+import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 
 let measurer: TypeMeasurer;
 
-beforeAll(async () => {
-  for (const [family, file] of Object.entries(FONT_FILES)) {
-    const buf = readFileSync(file);
-    await loadFont(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), family);
-  }
-  measurer = createTypeMeasurer((family) => getFont(family) as GlyphFont | undefined);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer([
+    'atkinson',
+    'atkinson-bold',
+    'jetbrains-mono',
+    'barlow-condensed',
+  ]);
 });
 
 const HOST = { width: 60, depth: 20 };

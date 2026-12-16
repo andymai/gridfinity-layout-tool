@@ -17,6 +17,7 @@ export {
 } from '@/features/generation/bridge/types';
 export { createDraftSkipGate } from '@/features/generation/bridge/draftPolicy';
 export { recordBuildDiagnosis } from '@/features/generation/bridge/requestMetrics';
+export { isWorkerRefusal } from '@/features/generation/bridge/bridgeTypes';
 export {
   MAX_TIMEOUT_MS,
   PREVIEW_TIMEOUT_SAFETY,

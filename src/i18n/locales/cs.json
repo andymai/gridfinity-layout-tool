@@ -2222,6 +2222,8 @@
   "binDesigner.findCause.base": "Bin selže i poté, co tato kontrola vypne všechny funkce, které umí vypnout. Příčina je v jiném nastavení, například ve velikosti, stěnách nebo přepážkách.",
   "binDesigner.findCause.none": "Bin selže i tehdy, když tato kontrola vypíná funkce po jedné. Se všemi vypnutými se sestaví.",
   "binDesigner.findCause.failed": "Kontrolu se nepodařilo spustit.",
+  "binDesigner.findCause.exportFailed": "Export tohoto binu selhal.",
+  "binDesigner.findCause.exportBuilds": "Export teď funguje. Stáhni bin znovu.",
   "binDesigner.revertedToWorking": "Vráceno na poslední funkční konfiguraci",
   "binDesigner.rowEngravedTextAriaLabel": "Text popisku pro řádek {n}",
   "binDesigner.rowNumberLabel": "Řádek {n}",

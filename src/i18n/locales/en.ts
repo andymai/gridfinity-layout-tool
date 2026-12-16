@@ -5163,6 +5163,8 @@ const en: Record<string, string> = {
   'binDesigner.findCause.none':
     'The bin still fails when this check turns off one feature at a time. It builds with all of them off.',
   'binDesigner.findCause.failed': 'The check could not run.',
+  'binDesigner.findCause.exportFailed': 'The export of this bin failed.',
+  'binDesigner.findCause.exportBuilds': 'The export works now. Download the bin again.',
   'binDesigner.revertedToWorking': 'Reverted to last working configuration',
   'binDesigner.rows': 'Rows',
   'binDesigner.savedDesigns': 'Saved designs',
