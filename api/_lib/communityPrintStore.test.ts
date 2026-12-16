@@ -59,8 +59,9 @@ function createRedis(pipeline: ReturnType<typeof createPipeline>) {
   const hgetall = vi.fn(async (): Promise<Record<string, string>> => ({}));
   const zcard = vi.fn(async () => 0);
   const zrevrange = vi.fn(async () => [] as string[]);
-  const redis = { hset, hgetall, zcard, zrevrange, pipeline: vi.fn(() => pipeline) };
-  return { redis: redis as unknown as Redis, hset, hgetall, zcard, zrevrange };
+  const exists = vi.fn(async () => 1);
+  const redis = { hset, hgetall, zcard, zrevrange, exists, pipeline: vi.fn(() => pipeline) };
+  return { redis: redis as unknown as Redis, hset, hgetall, zcard, zrevrange, exists };
 }
 
 function print(overrides: Partial<CommunityPrintRecord> = {}): CommunityPrintRecord {
@@ -368,6 +369,16 @@ describe('syncCommunityPrintCount', () => {
       // XX so a print can never re-add a moderated design to the gallery index.
       { command: 'zadd', args: ['community:index:prints', 'XX', 7, DESIGN_ID] },
     ]);
+  });
+
+  it('counts the prints of a design that is gone without writing a card', async () => {
+    const pipeline = createPipeline();
+    const { redis, zcard, exists } = createRedis(pipeline);
+    zcard.mockResolvedValue(2);
+    exists.mockResolvedValue(0);
+
+    expect(await syncCommunityPrintCount(redis, DESIGN_ID)).toBe(2);
+    expect(pipeline.calls).toEqual([]);
   });
 
   it('throws when an index command reports an error', async () => {

@@ -80,10 +80,9 @@ pnpm community-admin restore abc123DEF456
 ### `purge <id> --yes`
 
 Hard-delete: the design JSON blob, every known thumbnail, and the mesh GLB,
-plus every Redis key that references the design (card hash, all three sort
-indexes, likes set with cascade into each liker's reverse index, reports
-set, and its own children bookkeeping set). If the design is itself a remix,
-also drops it from its parent's children set.
+plus every Redis key that references the design. The Redis part is
+`removeCommunityDesignState` in `api/_lib/communityRemoval.ts`, which the
+app's own delete and the account deletion also use.
 
 Per the plan's "children keep snapshots" rule, a purge never touches the
 records of designs that remixed _this_ one; their `lineage.parentId` is left
@@ -144,9 +143,6 @@ pnpm community-admin unfeature abc123DEF456
   directly from `api/_lib/`, the same way `sync-admin` imports
   `validateShareLayout` and `userIndexKey`: production logic changes are
   reflected automatically rather than drifting from a duplicated copy.
-- `lib/purgePlan.ts` enumerates every blob path and Redis key a purge must
-  touch as a pure function, separate from the `purge` command's I/O. See its
-  own doc comment and `__tests__/purgePlan.test.ts`.
 - `lib/dispatch.ts` separates command-table routing from `index.ts`'s env
   setup so routing is unit-testable without Redis/Blob credentials. See
   `__tests__/dispatch.test.ts`.

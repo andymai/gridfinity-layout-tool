@@ -40,7 +40,7 @@ interface PipelineCommand {
   args: unknown[];
 }
 
-function createFakeRedis(likerIds: string[]) {
+function createFakeRedis(likerIds: string[], reporterIds: string[] = []) {
   const commands: PipelineCommand[] = [];
   const pipeline = {
     del: (...args: unknown[]) => {
@@ -58,7 +58,13 @@ function createFakeRedis(likerIds: string[]) {
     exec: vi.fn(async () => commands.map(() => [null, 1])),
   };
   const redis = {
-    smembers: vi.fn(async () => likerIds),
+    smembers: vi.fn(async (key: string) =>
+      key.startsWith('community:likes:') ? likerIds : reporterIds
+    ),
+    exists: vi.fn(async () => 1),
+    hincrby: vi.fn(async () => 0),
+    hget: vi.fn(async () => 'live'),
+    zadd: vi.fn(async () => 1),
     pipeline: () => pipeline,
     quit: vi.fn(async () => undefined),
   };
@@ -146,11 +152,11 @@ describe('purge command', () => {
     expect(redis.quit).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes every blob, cascades likes, and enumerates all redis keys on the pipeline', async () => {
+  it('deletes every blob, cascades likes, and removes every trace from redis', async () => {
     mocks.readCommunityDesignBlob.mockResolvedValue(RECORD);
     mocks.readCommunityCards.mockResolvedValue([CARD]);
     mocks.deleteBlob.mockResolvedValue(undefined);
-    const { redis, commands } = createFakeRedis(['liker-1', 'liker-2']);
+    const { redis, commands } = createFakeRedis(['liker-1', 'liker-2'], ['reporter-1']);
     mocks.connect.mockReturnValue(redis);
 
     const code = await purge(baseArgs(['abc123DEF456']));
@@ -171,7 +177,17 @@ describe('purge command', () => {
       'https://blob.example/community/meshes/abc123DEF456-1.glb'
     );
 
-    expect(commands).toContainEqual({ op: 'del', args: ['community:design:abc123DEF456'] });
+    // A15: the reason-tally hash is purged too, not orphaned.
+    expect(commands).toContainEqual({
+      op: 'del',
+      args: [
+        'community:design:abc123DEF456',
+        'community:likes:abc123DEF456',
+        'community:reports:abc123DEF456',
+        'community:reportReasons:abc123DEF456',
+        'community:children:abc123DEF456',
+      ],
+    });
     expect(commands).toContainEqual({
       op: 'zrem',
       args: ['community:index:newest', 'abc123DEF456'],
@@ -192,11 +208,6 @@ describe('purge command', () => {
       op: 'srem',
       args: ['community:children:parent123ABC', 'abc123DEF456'],
     });
-    expect(commands).toContainEqual({ op: 'del', args: ['community:reports:abc123DEF456'] });
-    // A15: the reason-tally hash is purged too, not orphaned.
-    expect(commands).toContainEqual({ op: 'del', args: ['community:reportReasons:abc123DEF456'] });
-    expect(commands).toContainEqual({ op: 'del', args: ['community:likes:abc123DEF456'] });
-    expect(commands).toContainEqual({ op: 'del', args: ['community:children:abc123DEF456'] });
     expect(commands).toContainEqual({
       op: 'srem',
       args: ['community:liked:liker-1', 'abc123DEF456'],
@@ -205,6 +216,11 @@ describe('purge command', () => {
       op: 'srem',
       args: ['community:liked:liker-2', 'abc123DEF456'],
     });
+    expect(commands).toContainEqual({
+      op: 'srem',
+      args: ['community:reported:reporter-1', 'abc123DEF456'],
+    });
+    expect(redis.hincrby).toHaveBeenCalledWith('community:design:parent123ABC', 'remixes', -1);
   });
 
   it('continues the rest of the cleanup on a per-blob failure but fails loud (non-zero exit)', async () => {
@@ -224,7 +240,10 @@ describe('purge command', () => {
     expect(code).toBe(1);
     expect(mocks.loggerError).toHaveBeenCalledTimes(1);
     expect(mocks.deleteBlob).toHaveBeenCalledTimes(4);
-    expect(commands).toContainEqual({ op: 'del', args: ['community:design:abc123DEF456'] });
+    expect(commands).toContainEqual({
+      op: 'del',
+      args: expect.arrayContaining(['community:design:abc123DEF456']) as unknown,
+    });
   });
 
   it('rejects a malformed id before touching redis or blob storage', async () => {

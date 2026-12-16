@@ -198,7 +198,9 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline } {
     exec: vi.fn(async () => Array.from({ length: queuedOps }, () => [null, 1] as [null, unknown])),
   };
   const redis: FakeRedis = {
-    sismember: vi.fn(async (key: string) => (key === communityDenylistKey() ? 0 : 1)),
+    sismember: vi.fn(async (key: string) =>
+      key === communityDenylistKey() || key === communityModeratedContentKey() ? 0 : 1
+    ),
     // Supporter-badge lookup: nobody badged by default, so the detail response
     // stays the same shape every existing assertion was written against.
     smismember: vi.fn(async (_key: string, ...members: string[]) => members.map(() => 0)),
@@ -710,6 +712,17 @@ describe('community/[id]', () => {
       redis.hget.mockResolvedValue('hidden');
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(403);
+      expect(mocks.put).not.toHaveBeenCalled();
+      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+    });
+
+    it('refuses an edit into content that moderation took down', async () => {
+      redis.sismember.mockImplementation((key: unknown) =>
+        key === communityPublishedKey(USER_ID) || key === communityModeratedContentKey() ? 1 : 0
+      );
+      const res = await handle('PUT', { body: publishPayload() });
+      expect(res._status).toBe(403);
+      expect((res._body as { error: string }).error).not.toMatch(/hidden|report|moderat/i);
       expect(mocks.put).not.toHaveBeenCalled();
       expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
     });

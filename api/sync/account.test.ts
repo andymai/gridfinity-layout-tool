@@ -563,6 +563,52 @@ describe('DELETE /api/sync/account', () => {
     expect(blobStore.has(communityDesignBlobPath('parent-1'))).toBe(true);
   });
 
+  it('drops its designs from the reverse reported set of everyone who reported them', async () => {
+    seedCommunityDesign('cd-1', 'author-1', { reports: ['user-2', 'user-3'] });
+    setSet('community:published:user-1', ['cd-1']);
+    setSet('community:reported:user-2', ['cd-1', 'other-cd']);
+    setSet('community:reported:user-3', ['cd-1']);
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisSets.get('community:reported:user-2')).toEqual(new Set(['other-cd']));
+    expect(redisSets.has('community:reported:user-3')).toBe(false);
+  });
+
+  it('gives a remix back to its parent when an earlier try already deleted the record', async () => {
+    seedCommunityDesign('remix-1', 'author-1', { parentId: 'parent-1' });
+    blobStore.delete(communityDesignBlobPath('remix-1'));
+    redisHashes.get('community:design:remix-1')?.set('parentId', 'parent-1');
+    setSet('community:published:user-1', ['remix-1']);
+    seedCommunityDesign('parent-1', 'other-author', { children: ['remix-1'] });
+    redisHashes.get('community:design:parent-1')?.set('remixes', '1');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisSets.has('community:children:parent-1')).toBe(false);
+    expect(redisHashes.get('community:design:parent-1')?.get('remixes')).toBe('0');
+  });
+
+  it('brings back no card when a design and the remix of it go together', async () => {
+    seedCommunityDesign('cd-1', 'author-1', { children: ['cd-2'] });
+    seedCommunityDesign('cd-2', 'author-1', { parentId: 'cd-1' });
+    setSet('community:published:user-1', ['cd-1', 'cd-2']);
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+
+    expect(redisHashes.has('community:design:cd-1')).toBe(false);
+    expect(redisHashes.has('community:design:cd-2')).toBe(false);
+  });
+
   it('removes the deleted user from every design they reported', async () => {
     seedCommunityDesign('reported-cd', 'other-author', { reports: ['user-1', 'user-9'] });
     setSet('community:published:user-2', ['reported-cd']);
@@ -663,6 +709,7 @@ describe('DELETE /api/sync/account', () => {
   // it left the most personally-identifiable content of all in place forever.
   describe('community prints', () => {
     const PHOTO = 'https://blob.example/community/prints/design-a-photo-0.webp';
+    const THUMB = 'https://blob.example/community/prints/design-a-photo-0-t.webp';
 
     function seedOwnPrint(designId: string, authorPublicId: string): void {
       setHash(`community:print:${designId}:${authorPublicId}`, {
@@ -670,6 +717,7 @@ describe('DELETE /api/sync/account', () => {
         authorPublicId,
         authorName: 'Printer Pat',
         photos: JSON.stringify([PHOTO]),
+        photoThumbs: JSON.stringify([THUMB]),
         material: 'pla',
         nozzleMm: '0.4',
         layerHeightMm: '0.2',
@@ -702,13 +750,15 @@ describe('DELETE /api/sync/account', () => {
       expect(author).not.toBeNull();
       seedOwnPrint('design-a', String(author));
       blobStore.set(PHOTO, {});
+      blobStore.set(THUMB, {});
 
       await runCascade();
 
       expect(redisHashes.has(`community:print:design-a:${String(author)}`)).toBe(false);
       expect(redisZsets.get('community:prints:design-a')?.size ?? 0).toBe(0);
       expect(redisSets.has('community:printed:user-1')).toBe(false);
-      expect(deleteBlobMock).toHaveBeenCalledWith(PHOTO);
+      expect(blobStore.has(PHOTO)).toBe(false);
+      expect(blobStore.has(THUMB)).toBe(false);
     });
 
     it('resyncs the surviving design print count', async () => {

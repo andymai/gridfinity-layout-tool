@@ -5,9 +5,7 @@ import { logger } from '../_lib/logger.js';
 import { clearSessionCookie } from '../_lib/cookies.js';
 import { deleteBlob } from '../_lib/blobStore.js';
 import {
-  COMMUNITY_INDEX_SORTS,
   communityAuthorKey,
-  communityChildrenKey,
   communityDesignKey,
   communityIndexKey,
   communityLikedKey,
@@ -17,7 +15,6 @@ import {
   communityPrintReportsKey,
   communityPublishedKey,
   communityReportedKey,
-  communityReportReasonKey,
   communityReportsKey,
   sessionKey,
   userIndexKey,
@@ -31,17 +28,18 @@ import {
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
-  adjustRemixCredit,
   communityDesignBlobPath,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
 } from '../_lib/communityStore.js';
 import {
   clearCommunityCoverIfFromPhotos,
+  communityPrintAssetUrls,
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
 } from '../_lib/communityPrintStore.js';
+import { removeCommunityDesignState } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
@@ -60,7 +58,7 @@ import { requireSyncContext } from './_lib/requireSyncContext.js';
  *                   cutoutItems/{id}.json, cutoutFolders/{id}.json, settings/{id}.json
  *   3. Community  : delete each published design (record/thumbnail/mesh blobs,
  *                   card hash, per-design sets, membership in the parent's
- *                   children set, every liker's reverse liked set, sort-index
+ *                   children set, the reverse set of each liker and reporter, sort-index
  *                   memberships), un-like everything
  *                   in the reverse liked set, un-report everything in the
  *                   reverse reported set
@@ -150,47 +148,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       })
     );
 
-    if (publishedIds.length > 0) {
-      // Mirrors the single-design DELETE handler: each liker's reverse liked
-      // set must drop these ids before the likes sets are deleted, or other
-      // users keep phantom hearts pointing at dead designs forever.
-      const likerSets = await Promise.all(
-        publishedIds.map((id) => redis.smembers(communityLikesKey(id)))
-      );
-      await Promise.all(
-        publishedIds.flatMap((id, i) =>
-          likerSets[i].map((liker) => redis.srem(communityLikedKey(liker), id))
-        )
-      );
-      await Promise.all(
-        COMMUNITY_INDEX_SORTS.map((sort) => redis.zrem(communityIndexKey(sort), ...publishedIds))
-      );
-      // A remix must also leave its parent's children set, mirroring the
-      // single-design DELETE handler; otherwise a live parent keeps a
-      // dangling child id forever.
-      await Promise.all(
-        publishedIds.flatMap((id, i) => {
-          const parentId = records[i]?.lineage?.parentId;
-          return parentId === undefined ? [] : [redis.srem(communityChildrenKey(parentId), id)];
-        })
-      );
-      // A1: deleting a remix returns its credit to the parent and root,
-      // matching the single-design DELETE handler.
-      await Promise.all(
-        publishedIds.flatMap((_id, i) => {
-          const lineage = records[i]?.lineage;
-          return !lineage ? [] : [adjustRemixCredit(redis, lineage.parentId, lineage.rootId, -1)];
-        })
-      );
-      await redis.del(
-        ...publishedIds.flatMap((id) => [
-          communityDesignKey(id),
-          communityLikesKey(id),
-          communityChildrenKey(id),
-          communityReportsKey(id),
-          communityReportReasonKey(id),
-        ])
-      );
+    for (const [i, id] of publishedIds.entries()) {
+      await removeCommunityDesignState(redis, id, records[i], userId);
     }
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
@@ -354,20 +313,13 @@ async function purgeCommunityPrints(
 
     await deleteCommunityPrint(redis, designId, authorPublicId, userId);
 
-    // Resync only a design whose card still exists. The community cascade
-    // above has already DEL'd the cards for designs this user published, and
-    // HSET would recreate one as a malformed, never-expiring hash holding
-    // nothing but `prints` — the exact index/blob drift `pnpm sync-admin`
-    // exists to hunt. A user printing their own design is the common case.
-    if ((await redis.exists(communityDesignKey(designId))) === 1) {
-      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
-    }
+    await syncCommunityPrintCount(redis, designId).catch(() => undefined);
 
     if (print.photos.length > 0) {
       // A design's cover can point at one of these photos; clearing it keeps
       // the gallery card from rendering a now-deleted image.
       await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
-      await Promise.all(print.photos.map((url) => deleteBlobSafe(url, userId)));
+      await Promise.all(communityPrintAssetUrls(print).map((url) => deleteBlobSafe(url, userId)));
     }
   }
 

@@ -285,11 +285,21 @@ async function execPrintPipeline(pipeline: ChainableCommander, context: string):
  */
 export async function syncCommunityPrintCount(redis: Redis, designId: string): Promise<number> {
   const count = await redis.zcard(communityPrintsKey(designId));
+  // A print can outlive its design, and HSET would bring the card back as a
+  // hash with nothing but `prints` in it.
+  if ((await redis.exists(communityDesignKey(designId))) !== 1) return count;
   const pipeline = redis.pipeline();
   pipeline.hset(communityDesignKey(designId), { prints: String(count) });
   pipeline.zadd(communityPrintsIndexKey(), 'XX', count, designId);
   await execPrintPipeline(pipeline, 'Community print count sync failed');
   return count;
+}
+
+/** Every blob a print owns. */
+export function communityPrintAssetUrls(
+  print: Pick<CommunityPrintRecord, 'photos' | 'photoThumbs'>
+): string[] {
+  return [...print.photos, ...print.photoThumbs].filter((url) => url !== '');
 }
 
 /**
