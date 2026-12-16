@@ -1,6 +1,6 @@
 /**
  * Update bin fields. Validates merged placement against the layout when
- * spatial fields change (same gate as the v1 store action); the event
+ * spatial fields change; the event
  * carries both `changes` and `previous` so undo can revert in either
  * direction.
  */

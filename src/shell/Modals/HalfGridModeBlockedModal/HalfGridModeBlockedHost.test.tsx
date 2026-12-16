@@ -8,9 +8,11 @@ import { STAGING_ID } from '@/core/constants';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { BinId } from '@/core/types';
 import { resetAllStores, getBinId } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 function addBin(x: number, width: number): BinId {
-  const { layout, addBin: add } = useLayoutStore.getState();
+  const { layout } = useLayoutStore.getState();
+  const { addBin: add } = layoutCommands;
   return getBinId(
     add({
       layerId: layout.layers[0].id,
@@ -139,11 +141,12 @@ describe('HalfGridModeBlockedHost', () => {
   it('undoes the stash and the turn-off as one move to the stash', () => {
     const half = addBin(0, 1.5);
     const halfAgain = addBin(3, 2.5);
+    const before = useHistoryStore.getState().past.length;
     useHalfGridModeStore.getState().requestHalfGridToggle();
     render(<HalfGridModeBlockedHost />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Move to stash and turn off' }));
-    expect(useHistoryStore.getState().past).toHaveLength(1);
+    expect(useHistoryStore.getState().past).toHaveLength(before + 1);
 
     act(() => {
       useHistoryStore.getState().undo();
@@ -185,8 +188,8 @@ describe('HalfGridModeBlockedHost', () => {
     render(<HalfGridModeBlockedHost />);
 
     act(() => {
-      useLayoutStore.getState().deleteBin(deleted);
-      useLayoutStore.getState().updateBin(resized, { width: gridUnits(2) });
+      layoutCommands.deleteBin(deleted);
+      layoutCommands.updateBin(resized, { width: gridUnits(2) });
     });
     fireEvent.click(screen.getByRole('button', { name: 'Move to stash and turn off' }));
 
@@ -201,7 +204,7 @@ describe('HalfGridModeBlockedHost', () => {
     render(<HalfGridModeBlockedHost />);
 
     act(() => {
-      useLayoutStore.getState().deleteBin(half);
+      layoutCommands.deleteBin(half);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Move to stash and turn off' }));
 

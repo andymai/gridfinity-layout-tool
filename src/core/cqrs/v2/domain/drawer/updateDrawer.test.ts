@@ -19,6 +19,34 @@ describe('v2 drawer.update', () => {
     expect(result.value.event.payload.changes.width).toBe(gridUnits(CONSTRAINTS.GRID_MAX));
   });
 
+  it('clamps an empty drawer to the smallest grid and the lowest layer', () => {
+    const layout = makeLayout({ bins: [] });
+    const result = updateDrawer.handle(
+      { width: 0.1, depth: 0.1, height: 1 },
+      { aggregate: layout }
+    );
+    if (!isOk(result)) throw new Error('handle failed');
+    expect(result.value.event.payload.changes).toMatchObject({
+      width: CONSTRAINTS.GRID_MIN,
+      depth: CONSTRAINTS.GRID_MIN,
+      height: CONSTRAINTS.MIN_LAYER_HEIGHT,
+    });
+  });
+
+  it('stores the edges that hold the partial cells', () => {
+    const layout = makeLayout();
+    const result = updateDrawer.handle(
+      { fractionalEdgeX: 'start', fractionalEdgeY: 'start' },
+      { aggregate: layout }
+    );
+    if (!isOk(result)) throw new Error('handle failed');
+    const { payload } = result.value.event;
+    const after = produce(layout, (draft) => {
+      updateDrawer.apply({ type: 'drawer.updated', payload }, draft);
+    });
+    expect(after.drawer).toMatchObject({ fractionalEdgeX: 'start', fractionalEdgeY: 'start' });
+  });
+
   it('clamps height to the tallest stack, not the sum of layer heights', () => {
     const layout = makeLayout({
       layers: [

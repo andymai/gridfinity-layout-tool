@@ -3,7 +3,6 @@ import { renderHook, act } from '@testing-library/react';
 import { useSplitPreview } from './useSplitPreview';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
-import { useLayoutStore } from '@/core/store/layout';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_UI_STATE,
@@ -12,6 +11,7 @@ import {
 import type { GenerationStatus } from '@/features/bin-designer/types';
 import { liveBuilding } from '../utils/bridgeLease';
 import { liveExactSplitParams } from '../utils/splitPieces';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // ── Bridge mock ──────────────────────────────────────────────────────────────
 
@@ -142,7 +142,7 @@ function resetStores() {
       defaultGridUnitMm: 42,
     },
   }));
-  useLayoutStore.getState().setPrintBedSize(256);
+  layoutCommands.setPrintBedSize(256);
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────

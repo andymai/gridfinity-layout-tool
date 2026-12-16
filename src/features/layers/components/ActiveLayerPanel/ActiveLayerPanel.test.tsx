@@ -8,6 +8,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/components/ConfirmDialog', () => ({
   ConfirmDialog: ({
@@ -244,7 +245,7 @@ describe('ActiveLayerPanel', () => {
 
     it('disables fill gaps when no empty cells', () => {
       // Fill the layer completely
-      useLayoutStore.getState().fillLayer(layerId('layer1'), 2, 2, categoryId('coral'), false);
+      layoutCommands.fillLayer(layerId('layer1'), 2, 2, categoryId('coral'), false);
 
       render(<ActiveLayerPanel />);
 
@@ -254,7 +255,7 @@ describe('ActiveLayerPanel', () => {
 
     it('fills gaps when button clicked', () => {
       // Add one bin to leave gaps
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -277,7 +278,7 @@ describe('ActiveLayerPanel', () => {
   describe('clear layer', () => {
     it('shows clear button with bin count', () => {
       // Add some bins
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -288,7 +289,7 @@ describe('ActiveLayerPanel', () => {
         label: '',
         notes: '',
       });
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(2),
         y: gridUnits(0),
@@ -313,7 +314,7 @@ describe('ActiveLayerPanel', () => {
     });
 
     it('shows confirmation dialog on clear click', () => {
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),
@@ -332,7 +333,7 @@ describe('ActiveLayerPanel', () => {
     });
 
     it('moves the bins to the stash on confirm', () => {
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layerId('layer1'),
         x: gridUnits(0),
         y: gridUnits(0),

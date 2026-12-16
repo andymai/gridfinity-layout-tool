@@ -1,6 +1,6 @@
+import { commandBus, createCommand } from '@/core/cqrs';
 import { isOk } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { binId } from '@/core/types';
 import type { TFunction } from '@/i18n';
@@ -49,8 +49,12 @@ export async function saveFirstDesign(
   registerDesign(result.value);
 
   if (pendingBinLink) {
-    const { updateBin } = useLayoutStore.getState();
-    const linked = updateBin(binId(pendingBinLink), { linkedDesignId: result.value.id });
+    const linked = commandBus.dispatch(
+      createCommand('bin.update', {
+        id: binId(pendingBinLink),
+        updates: { linkedDesignId: result.value.id },
+      })
+    );
     if (open) designer.clearPendingBinLink();
     if (isOk(linked)) {
       useToastStore.getState().addToast({

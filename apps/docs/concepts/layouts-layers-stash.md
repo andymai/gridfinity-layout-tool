@@ -9,7 +9,7 @@ sources:
   - src/core/types/layout.ts
   - src/core/constants.ts
   - src/shared/utils/restingStack.ts
-  - src/core/store/layout/drawerActions.ts
+  - src/core/cqrs/v2/domain/drawer/updateDrawer.ts
   - src/features/staging/
   - src/features/layers/
   - src/shared/hooks/useExplodedLayerView.ts

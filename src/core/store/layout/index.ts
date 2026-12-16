@@ -1,11 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { Layout, Mm, GridUnits, HeightUnits } from '@/core/types';
-import { createBinActions } from './binActions';
-import { createLayerActions } from './layerActions';
-import { createCategoryActions } from './categoryActions';
-import { createDrawerActions } from './drawerActions';
-import { createBulkActions } from './bulkActions';
 import { createCoreActions } from './coreActions';
 import type { LayoutState } from './types';
 
@@ -41,11 +36,11 @@ const PLACEHOLDER_LAYOUT: Layout = {
 
 /**
  * Layout store — the single source of truth for the active layout's data model.
- * Contains drawer dimensions, bins, layers, categories, and all mutations.
- * Mutations return `Result<T, LayoutError>` for explicit error handling.
+ * Edits go through the command bus (`useMutations`), which the undo steps and
+ * the events come from; the store itself only loads a layout and holds it.
  */
 export const useLayoutStore = create<LayoutState>()(
-  immer((set, get) => {
+  immer((set) => {
     const setLocal = (fn: (state: LayoutState) => void): void => {
       set((state) => {
         fn(state);
@@ -58,12 +53,7 @@ export const useLayoutStore = create<LayoutState>()(
       activeLayoutId: null,
       lastEditSource: null,
 
-      ...createBinActions(setLocal, get),
-      ...createLayerActions(setLocal, get),
-      ...createCategoryActions(setLocal, get),
-      ...createDrawerActions(setLocal),
-      ...createBulkActions(setLocal, get),
-      ...createCoreActions(setLocal, set, get),
+      ...createCoreActions(setLocal, set),
     };
   })
 );

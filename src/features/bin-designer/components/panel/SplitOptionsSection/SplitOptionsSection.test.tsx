@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { SplitOptionsSection } from './SplitOptionsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
-import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('SplitOptionsSection', () => {
   beforeEach(() => {
@@ -22,7 +22,7 @@ describe('SplitOptionsSection', () => {
         splitMode: 'equal',
       },
     });
-    useLayoutStore.getState().setPrintBedSize(256);
+    layoutCommands.setPrintBedSize(256);
   });
 
   it('shows only the split switch when the bin fits the print bed', () => {
@@ -50,7 +50,7 @@ describe('SplitOptionsSection', () => {
 
   it('says when grid lines give way to equal pieces on a hollow bin', () => {
     // A 189mm bed fits 4.5 units: grid lines would cut 9x9 into 3x3, equal into 2x2.
-    useLayoutStore.getState().setPrintBedSize(189);
+    layoutCommands.setPrintBedSize(189);
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 9, depth: 9, splitMode: 'gridLines' },
     });

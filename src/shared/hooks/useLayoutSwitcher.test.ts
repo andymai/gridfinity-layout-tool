@@ -27,6 +27,7 @@ import {
   storageUnavailable,
 } from '@/core/result';
 import { isPulledCopy, notePulledCopy, readOpenLayout } from '@/core/store/openLayoutSaves';
+import { layoutCommands } from '@/test/layoutCommands';
 
 const LIMIT_MESSAGE =
   'Layout limit reached (500). Delete a layout you no longer need, then try again.';
@@ -344,7 +345,7 @@ describe('useLayoutSwitcher', () => {
       const pulled = useLayoutStore.getState().layout;
       notePulledCopy(openId, Date.now(), pulled);
       act(() => {
-        useLayoutStore.getState().setName('edited');
+        layoutCommands.setName('edited');
       });
       vi.mocked(storage.switchActiveLayout).mockResolvedValueOnce(
         err(storageUnavailable('indexedDB'))

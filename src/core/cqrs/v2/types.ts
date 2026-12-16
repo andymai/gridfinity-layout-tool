@@ -6,9 +6,6 @@
  * command definition can drive end-to-end type inference for payload,
  * value, error union, event payload, and the auto-derived `Mutations`
  * surface, without inference collapsing or compile-time regressing.
- *
- * v1 (the existing surface under cqrs/commands, cqrs/handlers, etc.)
- * remains the source of truth until per-domain migrations land.
  */
 
 import type { z } from 'zod';

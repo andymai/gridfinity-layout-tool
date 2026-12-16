@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { resetAllStores } from '@/test/testUtils';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('PrintFitSection', () => {
   beforeEach(() => {
@@ -14,7 +15,7 @@ describe('PrintFitSection', () => {
       params: { ...DEFAULT_BIN_PARAMS },
       ui: { ...DEFAULT_UI_STATE },
     });
-    useLayoutStore.getState().setPrintBedSize(256);
+    layoutCommands.setPrintBedSize(256);
   });
 
   afterEach(() => {
@@ -31,7 +32,7 @@ describe('PrintFitSection', () => {
 
   it("reads the layout's bed, not the default for new layouts", () => {
     useSettingsStore.getState().updateSettings({ defaultPrintBedSize: 256 });
-    useLayoutStore.getState().setPrintBedSize(220, 180);
+    layoutCommands.setPrintBedSize(220, 180);
     render(<PrintFitSection />);
     expect(screen.getByText('Fits a 220 × 180 mm bed')).toBeInTheDocument();
   });

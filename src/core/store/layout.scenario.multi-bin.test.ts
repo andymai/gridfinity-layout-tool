@@ -3,6 +3,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { gridUnits, heightUnits } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('multi-bin operations', () => {
   beforeEach(() => {
@@ -11,7 +12,8 @@ describe('multi-bin operations', () => {
 
   describe('bulk move validation', () => {
     it('allows moving multiple bins to valid positions', () => {
-      const { addBin, updateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -52,7 +54,8 @@ describe('multi-bin operations', () => {
     });
 
     it('detects collision when bulk move would cause overlap', () => {
-      const { addBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -102,7 +105,8 @@ describe('multi-bin operations', () => {
 
   describe('duplicate bin ID remapping', () => {
     it('generates unique ID when duplicating bin', () => {
-      const { addBin, duplicateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, duplicateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -135,7 +139,8 @@ describe('multi-bin operations', () => {
     });
 
     it('copies all bin properties except ID and position', () => {
-      const { addBin, duplicateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, duplicateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -174,7 +179,8 @@ describe('multi-bin operations', () => {
     });
 
     it('generates unique IDs across multiple duplications', () => {
-      const { addBin, duplicateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, duplicateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -211,7 +217,8 @@ describe('multi-bin operations', () => {
 
   describe('delete cascade to staging cleanup', () => {
     it('removes bin from staging when deleted', () => {
-      const { addBin, deleteBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, deleteBin } = layoutCommands;
       const categoryId = layout.categories[0].id;
 
       // Add bin directly to staging
@@ -236,7 +243,8 @@ describe('multi-bin operations', () => {
     });
 
     it('clears all staging bins when using clearLayer on grid layer', () => {
-      const { addBin, clearLayer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, clearLayer } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -289,7 +297,8 @@ describe('multi-bin operations', () => {
     });
 
     it('stages bins from deleted layer without affecting existing staging bins', () => {
-      const { addBin, addLayer, deleteLayer, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, addLayer, deleteLayer } = layoutCommands;
       const layer1Id = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -357,7 +366,8 @@ describe('multi-bin operations', () => {
 
   describe('bulk resize scenarios', () => {
     it('allows resizing bin when space is available', () => {
-      const { addBin, updateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -384,7 +394,8 @@ describe('multi-bin operations', () => {
     });
 
     it('preserves bin position when resizing', () => {
-      const { addBin, updateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -412,7 +423,8 @@ describe('multi-bin operations', () => {
 
   describe('multi-bin selection operations', () => {
     it('deletes multiple bins in sequence', () => {
-      const { addBin, deleteBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, deleteBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
 
@@ -466,7 +478,8 @@ describe('multi-bin operations', () => {
     });
 
     it('handles batch updates to multiple bins', () => {
-      const { addBin, updateBin, layout } = useLayoutStore.getState();
+      const { layout } = useLayoutStore.getState();
+      const { addBin, updateBin } = layoutCommands;
       const layerId = layout.layers[0].id;
       const categoryId = layout.categories[0].id;
       const newCategoryId = layout.categories[1].id;

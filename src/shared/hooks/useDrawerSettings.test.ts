@@ -16,6 +16,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { gridUnits, heightUnits, mm } from '@/core/types';
+import { layoutCommands } from '@/test/layoutCommands';
 
 describe('useDrawerSettings', () => {
   beforeEach(() => {
@@ -163,7 +164,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional width', () => {
-      useLayoutStore.getState().updateDrawer({ width: gridUnits(10.5) });
+      layoutCommands.updateDrawer({ width: gridUnits(10.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.widthStep).toBe(0.5);
@@ -171,7 +172,7 @@ describe('useDrawerSettings', () => {
     });
 
     it('uses 0.5 step when drawer has fractional depth', () => {
-      useLayoutStore.getState().updateDrawer({ depth: gridUnits(8.5) });
+      layoutCommands.updateDrawer({ depth: gridUnits(8.5) });
       const { result } = renderHook(() => useDrawerSettings());
 
       expect(result.current.depthStep).toBe(0.5);
@@ -192,7 +193,7 @@ describe('useDrawerSettings', () => {
       useHalfGridModeStore.getState().setHalfGridMode(true);
 
       const layout = useLayoutStore.getState().layout;
-      useLayoutStore.getState().addBin({
+      layoutCommands.addBin({
         layerId: layout.layers[0].id,
         x: gridUnits(0),
         y: gridUnits(0),

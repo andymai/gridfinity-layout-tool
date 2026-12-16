@@ -1,11 +1,8 @@
 /**
  * v2 Command Registry
  *
- * Lists all migrated v2 commands. Imported by `handlers/index.ts` to
- * install v2 wrapped handlers, overriding the corresponding v1 entries.
- *
- * As more domains migrate, add their commands here. Once all v1 entries
- * are gone, the v1 handler imports in `handlers/index.ts` can be removed.
+ * `handlers/index.ts` installs these, beside the few handlers in `handlers/`
+ * that stay outside `defineCommand` by design.
  */
 
 import type { CommandResult, CommandMeta } from '../types';
@@ -61,9 +58,7 @@ type V2HandlerFn = (command: {
 }) => CommandResult<unknown, DomainEvent>;
 
 /**
- * Map of v2 command type → wrapped handler. Spread into the existing
- * handler registry in `handlers/index.ts` so the bus dispatches v2
- * commands through the new path while v1 commands keep working unchanged.
+ * Map of v2 command type → wrapped handler.
  *
  * Built as a literal object (not from a `v2Commands` array) so each
  * `wrapV2Handler` call receives a concrete `CommandDefShape<...>` rather

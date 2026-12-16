@@ -14,6 +14,7 @@ import { useEffect, useRef } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { batch } from '@/core/cqrs';
 import { isOk } from '@/core/result';
+import { useMutations } from '@/shared/contexts';
 import { STAGING_ID } from '@/core/constants';
 import { gridUnits, heightUnits, type Bin, type GridUnits } from '@/core/types';
 import { pairPartner } from '@/shared/utils/binPairs';
@@ -51,10 +52,11 @@ function restPosition(
 export function useKnifeRestPairing(): void {
   const registry = useCustomBins();
   const bins = useLayoutStore((state) => state.layout.bins);
+  const { addBin, updateBin, deleteBin } = useMutations();
   const attempted = useRef(new Set<string>());
 
   useEffect(() => {
-    const { layout, addBin, updateBin, deleteBin } = useLayoutStore.getState();
+    const { layout } = useLayoutStore.getState();
     const byDesign = new Map(registry.map((ref) => [ref.id, ref]));
 
     for (const bin of layout.bins) {
@@ -66,7 +68,7 @@ export function useKnifeRestPairing(): void {
         const block = pairPartner(bin, layout.bins);
         batch(() => {
           deleteBin(bin.id);
-          if (block) updateBin(block.id, { pairId: undefined, pairRole: undefined });
+          if (block) updateBin(block.id, { pairId: null, pairRole: null });
         });
         continue;
       }
@@ -110,5 +112,5 @@ export function useKnifeRestPairing(): void {
         }
       });
     }
-  }, [bins, registry]);
+  }, [bins, registry, addBin, updateBin, deleteBin]);
 }

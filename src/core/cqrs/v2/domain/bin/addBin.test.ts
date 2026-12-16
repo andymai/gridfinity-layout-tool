@@ -8,9 +8,8 @@
  *    identical output (modulo the freshly-generated BinId).
  *
  * 2. apply() round-trip — applying the event produced by handle() to the
- *    same starting layout must produce the same Layout state as the v1
- *    native execution. This is the core invariant of v2: "the event payload
- *    + apply alone reproduce the mutation."
+ *    same starting layout must give the layout that holds the new bin: the
+ *    event payload and apply alone reproduce the mutation.
  */
 
 import { describe, it, expect, afterEach } from 'vitest';

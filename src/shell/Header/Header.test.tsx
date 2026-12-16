@@ -7,6 +7,7 @@ import { useViewStore } from '@/core/store/view';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
 import type * as SharedHooks from '@/shared/hooks';
+import { layoutCommands } from '@/test/layoutCommands';
 
 // Mock the LayoutManagerModal to avoid deep component tree
 // Note: Module is lazy-loaded in Header, so mock must be set up before import
@@ -136,7 +137,7 @@ describe('Header', () => {
     });
 
     it('renders layout name', () => {
-      useLayoutStore.getState().setName('Test Layout');
+      layoutCommands.setName('Test Layout');
       render(<Header {...defaultProps} />);
 
       expect(screen.getByText('Test Layout')).toBeInTheDocument();
@@ -169,7 +170,7 @@ describe('Header', () => {
 
   describe('layout name editing', () => {
     it('enters edit mode on name click', () => {
-      useLayoutStore.getState().setName('Test Layout');
+      layoutCommands.setName('Test Layout');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Test Layout'));
@@ -178,7 +179,7 @@ describe('Header', () => {
     });
 
     it('updates name on blur', () => {
-      useLayoutStore.getState().setName('Old Name');
+      layoutCommands.setName('Old Name');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Old Name'));
@@ -190,7 +191,7 @@ describe('Header', () => {
     });
 
     it('updates name on Enter', () => {
-      useLayoutStore.getState().setName('Old Name');
+      layoutCommands.setName('Old Name');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Old Name'));
@@ -202,7 +203,7 @@ describe('Header', () => {
     });
 
     it('cancels edit on Escape', () => {
-      useLayoutStore.getState().setName('Old Name');
+      layoutCommands.setName('Old Name');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Old Name'));
@@ -216,7 +217,7 @@ describe('Header', () => {
     });
 
     it('uses default name when empty', () => {
-      useLayoutStore.getState().setName('Test');
+      layoutCommands.setName('Test');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Test'));
@@ -228,7 +229,7 @@ describe('Header', () => {
     });
 
     it('trims whitespace from name', () => {
-      useLayoutStore.getState().setName('Test');
+      layoutCommands.setName('Test');
       render(<Header {...defaultProps} />);
 
       fireEvent.click(screen.getByText('Test'));
@@ -319,9 +320,9 @@ describe('Header', () => {
     it('undo button calls undo when enabled', () => {
       // Set up initial state and simulate an undoable action
       // Pattern: push current state BEFORE action, then do action
-      useLayoutStore.getState().setName('Original');
+      layoutCommands.setName('Original');
       useHistoryStore.getState().push(useLayoutStore.getState().layout);
-      useLayoutStore.getState().setName('Changed');
+      layoutCommands.setName('Changed');
 
       expect(useLayoutStore.getState().layout.name).toBe('Changed');
       expect(useHistoryStore.getState().canUndo).toBe(true);

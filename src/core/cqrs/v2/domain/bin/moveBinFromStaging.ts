@@ -49,10 +49,6 @@ export const moveBinFromStaging = defineCommand({
       return err(layoutInvalidOperation('moveBinFromStaging', `Bin ${id} not found`));
     }
 
-    // Tighten v2 vs v1: the command name implies the source is in staging.
-    // v1 silently re-moved bins regardless of source layer. Reject
-    // explicitly so the caller picks a more appropriate command (e.g.
-    // bin.update for cross-layer moves).
     if (bin.layerId !== STAGING_ID) {
       return err(
         layoutInvalidOperation(
@@ -93,10 +89,7 @@ export const moveBinFromStaging = defineCommand({
     bin.layerId = event.payload.layerId;
     bin.x = event.payload.x;
     bin.y = event.payload.y;
-    // Defensive: height is always populated by the v2 handler, but the
-    // event-payload type marks it optional for v1-replay back-compat.
-    // Don't assume the field is present on a future replay path.
-    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see comment
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TECH-DEBT: stored events from older versions have no height
     if (event.payload.height !== undefined) {
       bin.height = event.payload.height;
     }

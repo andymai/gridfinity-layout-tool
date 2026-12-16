@@ -22,6 +22,7 @@ import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
+import { layoutCommands } from '@/test/layoutCommands';
 // The shell composition root feeds the registry's split switches to the layout.
 import '@/shell/registrations/LinkedRiseRegistration';
 
@@ -656,7 +657,8 @@ describe('usePrintList', () => {
 
       // Add a bin
       act(() => {
-        const { addBin, layout: currentLayout } = useLayoutStore.getState();
+        const { layout: currentLayout } = useLayoutStore.getState();
+        const { addBin } = layoutCommands;
         addBin({
           layerId: currentLayout.layers[0].id,
           x: gridUnits(0),
@@ -684,7 +686,7 @@ describe('usePrintList', () => {
 
       // Remove the bin
       act(() => {
-        useLayoutStore.getState().deleteBin(binId('bin1'));
+        layoutCommands.deleteBin(binId('bin1'));
       });
 
       expect(result.current.totalBins).toBe(0);

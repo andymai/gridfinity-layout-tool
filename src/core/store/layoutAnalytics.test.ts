@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store/interaction';
 import { resetAllStores } from '@/test/testUtils';
 import { initLayoutAnalytics } from './layoutAnalytics';
+import { layoutCommands } from '@/test/layoutCommands';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
-    trackFill: vi.fn(),
+    recordAction: vi.fn(),
   },
 }));
 
@@ -38,7 +38,7 @@ describe('layoutAnalytics', () => {
   it('tracks multi-layer usage when adding 2nd layer', async () => {
     const { markFeatureUsed } = await import('@/shared/analytics/posthog');
 
-    useLayoutStore.getState().addLayer();
+    layoutCommands.addLayer();
 
     expect(markFeatureUsed).toHaveBeenCalledWith('multi_layer');
   });
@@ -46,14 +46,10 @@ describe('layoutAnalytics', () => {
   it('tracks custom categories when adding a category', async () => {
     const { markFeatureUsed } = await import('@/shared/analytics/posthog');
 
-    useLayoutStore.getState().addCategory({ name: 'Custom', color: '#ff0' });
+    layoutCommands.addCategory({ name: 'Custom', color: '#ffff00' });
 
     expect(markFeatureUsed).toHaveBeenCalledWith('custom_categories');
   });
-
-  // Fill-operation analytics moved to cqrs/subscribers/fillAnalytics.ts as
-  // part of the v2 defineCommand migration; covered by that subscriber's
-  // own tests against the bin.layerFilled event.
 
   it('tracks paint mode entry and exit', async () => {
     const { trackPaintMode } = await import('@/shared/analytics/posthog');
