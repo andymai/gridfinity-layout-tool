@@ -5,7 +5,6 @@ import {
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { DEFAULT_LID_CONFIG, DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import { trayNestMm } from './binDimensions';
 import { withSyncedLidHeight } from './lidHeightUnits';
 
 /** The settings that tell how far a seated lid stands above the rim, in any height unit. */
@@ -29,7 +28,6 @@ export interface SavedRise {
   readonly trayExtraHeightMm?: number;
   readonly nestingMagnetMm?: number;
   readonly raisedTrayMagnetMm?: number;
-  readonly trayNestMm?: number;
   readonly slant?: Pick<DesignSlantFacts, 'heightUnitMm'>;
 }
 
@@ -63,15 +61,15 @@ function lidAboveRimMm(source: AssembledHeightSource): number {
   return assembledHeight(source).totalMm - assembledHeight(open).totalMm;
 }
 
-function bareTray(ref: SavedRise, heightUnitMm: number) {
+function traySkirtMm(ref: SavedRise, heightUnitMm: number): number {
   const { trayExtraHeightMm, nestingMagnetMm, raisedTrayMagnetMm } = ref;
-  if (trayExtraHeightMm === undefined && nestingMagnetMm === undefined) return undefined;
+  if (trayExtraHeightMm === undefined && nestingMagnetMm === undefined) return 0;
   const magnetMm = nestingMagnetMm ?? raisedTrayMagnetMm;
   const retentionMagnet = {
     ...DEFAULT_LID_CONFIG.retentionMagnet,
     ...(magnetMm === undefined ? {} : { depth: magnetMm }),
   };
-  return {
+  return assembledHeight({
     height: 0,
     heightUnitMm,
     wallThickness: 0,
@@ -88,31 +86,7 @@ function bareTray(ref: SavedRise, heightUnitMm: number) {
       },
     },
     lid: { ...DEFAULT_LID_CONFIG, retentionMagnet },
-  } satisfies AssembledHeightSource;
-}
-
-/** How much more of a tray base `measure` finds in the layout's height unit than in its own. */
-function trayGrowthMm(
-  ref: SavedRise,
-  heightUnitMm: number,
-  measure: (tray: NonNullable<ReturnType<typeof bareTray>>) => number
-): number {
-  const saved = bareTray(ref, savedHeightUnitMm(ref));
-  const placed = bareTray(ref, heightUnitMm);
-  return saved && placed ? measure(placed) - measure(saved) : 0;
-}
-
-function savedHeightUnitMm(ref: SavedRise): number {
-  return ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
-}
-
-/**
- * How far a placed tray base sinks below the rim of the bin it caps, in mm.
- * Undefined for another base, and for an entry saved without it.
- */
-export function linkedTrayNestMm(ref: SavedRise, heightUnitMm: number): number | undefined {
-  if (ref.trayNestMm === undefined || !isRebuiltInLayout(ref)) return undefined;
-  return ref.trayNestMm + trayGrowthMm(ref, heightUnitMm, trayNestMm);
+  }).totalMm;
 }
 
 /**
@@ -127,14 +101,10 @@ export function linkedRiseMm(
   layout: { readonly heightUnitMm: number; readonly lowProfileBase?: boolean }
 ): number | undefined {
   if (ref.assembledRiseMm === undefined || !isRebuiltInLayout(ref)) return ref.assembledRiseMm;
-  const savedUnitMm = savedHeightUnitMm(ref);
+  const savedUnitMm = ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
   const low = layout.lowProfileBase === true;
   const grownMm = (ref.riseHeightUnits ?? ref.height) * (layout.heightUnitMm - savedUnitMm);
-  const skirtGrownMm = trayGrowthMm(
-    ref,
-    layout.heightUnitMm,
-    (tray) => assembledHeight(tray).totalMm
-  );
+  const skirtGrownMm = traySkirtMm(ref, layout.heightUnitMm) - traySkirtMm(ref, savedUnitMm);
   const riseMm =
     ref.assembledRiseMm + grownMm + skirtGrownMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0);
   if (ref.seatedLid === undefined) return riseMm;

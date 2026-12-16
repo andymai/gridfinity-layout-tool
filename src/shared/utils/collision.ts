@@ -1,5 +1,4 @@
 import type { Bin } from '@/core/types';
-import { hashMask } from './cellMask';
 import { footprintRects, type Footprint, type FootprintRect } from './binShape';
 
 /**
@@ -62,13 +61,6 @@ export function linkedExcessUnits(bin: Bin): number {
 
 function rectsOverlap(a: FootprintRect, b: FootprintRect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.depth && b.y < a.y + a.depth;
-}
-
-/** Whether two footprints cover exactly the same area. */
-export function sameFootprint(a: Footprint, b: Footprint): boolean {
-  const sizes = a.x === b.x && a.y === b.y && a.width === b.width && a.depth === b.depth;
-  const shape = ({ cellMask }: Footprint) => (cellMask ? hashMask(cellMask) : undefined);
-  return sizes && shape(a) === shape(b);
 }
 
 /**

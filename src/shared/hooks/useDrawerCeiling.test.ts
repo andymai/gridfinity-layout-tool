@@ -82,31 +82,6 @@ describe('useDrawerCeiling', () => {
     expect(tallest({ kind: 'assembly' })).toBeCloseTo(80, 5);
   });
 
-  it('sinks a tray base onto the bin it caps, but not onto a lid', () => {
-    const under = designId('under');
-    const tallest = (below: Partial<CustomBinRef>): number | undefined => {
-      vi.mocked(useCustomBins).mockReturnValue([
-        ref({ assembledRiseMm: 40, socketless: true, trayExtraHeightMm: 0, trayNestMm: 5 }),
-        ref({ id: under, assembledRiseMm: 30, ...below }),
-      ]);
-      return renderHook(() => useDrawerCeiling()).result.current?.tallestMm;
-    };
-    seed(100, LINKED);
-    const { layout } = useLayoutStore.getState();
-    const [tray] = layout.bins;
-    const lower = createTestBin({ ...tray, id: binId('b0'), linkedDesignId: under });
-    const upperLayer = { ...layout.layers[0], id: layerId('layer2') };
-    useLayoutStore.setState({
-      layout: {
-        ...layout,
-        layers: [layout.layers[0], upperLayer],
-        bins: [lower, { ...tray, layerId: upperLayer.id }],
-      },
-    });
-    expect(tallest({})).toBeCloseTo(30 - 5 + 40, 5);
-    expect(tallest({ seatedLid: { plateMm: 0.8, extraHeightMm: 0 } })).toBeCloseTo(30 + 40, 5);
-  });
-
   // A design saved before the field existed, or an imported mesh with no params
   // to derive one from, must not read as a zero-height bin.
   it('falls back to the plain-bin height when the entry carries no rise', () => {

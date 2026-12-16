@@ -24,7 +24,6 @@ import {
   LID_MATE_CLEARANCE_MAX_MM,
 } from '@/shared/types/bin';
 import type { BinParams, LidAttachment, TrayAttachment } from '@/shared/types/bin';
-import { trayNestMm } from '@/shared/utils/binDimensions';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -107,11 +106,11 @@ it.each([0, 1, 4])(
 function stackedTray(
   receiver: BinParams,
   tray: BinParams
-): { lower: MeshData; upper: MeshData; junctionMm: number; dz: number } {
+): { lower: MeshData; upper: MeshData; dz: number } {
   const lower = getGenerateBin()(receiver, undefined, true);
   const upper = getGenerateBin()(tray, undefined, true);
   const { junctionMm } = stackSeat(upper, lower);
-  return { lower, upper, junctionMm, dz: boundingBox(lower.vertices).maxZ - junctionMm };
+  return { lower, upper, dz: boundingBox(lower.vertices).maxZ - junctionMm };
 }
 
 function receiverFor(tray: BinParams): BinParams {
@@ -154,12 +153,9 @@ describe.each([
     (heightUnitMm, magnetDepth) => {
       const tray = magneticTray(heightUnitMm, floorAtBed, magnetDepth);
       const receiver = receiverFor(tray);
-      const { lower, upper, junctionMm, dz } = stackedTray(receiver, tray);
+      const { lower, upper, dz } = stackedTray(receiver, tray);
       expect(worstSeatInterference(lower, upper, dz).mm).toBeLessThan(0.05);
       expect(magnetSeatGap(lower, upper, receiver, dz)).toBeCloseTo(gapAtRestMm, 1);
-      // The drawer check must not let it sink deeper than it does.
-      expect(junctionMm - trayNestMm(tray)).toBeGreaterThan(-0.05);
-      expect(junctionMm - trayNestMm(tray)).toBeLessThan(0.5);
     },
     120_000
   );

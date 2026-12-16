@@ -24,7 +24,6 @@ import {
   hasSeatedLid,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
-import { trayNestMm } from '@/shared/utils/binDimensions';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
@@ -124,11 +123,9 @@ export interface CustomBinRef {
   readonly nestingMagnetMm?: number;
   /** The same of a raised tray base, whose bosses end a little higher. */
   readonly raisedTrayMagnetMm?: number;
-  /** How far a tray base sinks below the rim of the bin it caps. */
-  readonly trayNestMm?: number;
   /**
-   * Whether the base has no socket. Such a design does not seat in a baseplate,
-   * and only a tray base sinks into a bin below it.
+   * Whether the base has no socket. Such a design neither nests into the bin
+   * below nor seats in a baseplate, so it stands on whatever is under it.
    */
   readonly socketless?: boolean;
   /**
@@ -268,7 +265,6 @@ export function registryHeightFields(
   | 'trayExtraHeightMm'
   | 'nestingMagnetMm'
   | 'raisedTrayMagnetMm'
-  | 'trayNestMm'
   | 'socketless'
   | 'hasLip'
 > {
@@ -292,7 +288,6 @@ export function registryHeightFields(
     ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
     ...(hasSeatedLid(standard) ? { seatedLid: seatedLidFacts(standard) } : {}),
     ...traySkirtFacts(standard),
-    ...(standard.base.style === 'lid' ? { trayNestMm: trayNestMm(standard) } : {}),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -493,7 +488,6 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     trayExtraHeightMm,
     nestingMagnetMm,
     raisedTrayMagnetMm,
-    trayNestMm: savedTrayNestMm,
     socketless,
     hasLip,
     knifeRest,
@@ -552,9 +546,6 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     ...(typeof nestingMagnetMm === 'number' && nestingMagnetMm > 0 ? { nestingMagnetMm } : {}),
     ...(typeof raisedTrayMagnetMm === 'number' && raisedTrayMagnetMm > 0
       ? { raisedTrayMagnetMm }
-      : {}),
-    ...(typeof savedTrayNestMm === 'number' && savedTrayNestMm >= 0
-      ? { trayNestMm: savedTrayNestMm }
       : {}),
     ...(() => {
       const facts = parseSeatedLid(seatedLid);
