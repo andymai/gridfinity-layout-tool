@@ -125,6 +125,10 @@ describe('errorFingerprint', () => {
         spike.replace(`custom-rule%3A${rule}`, 'custom-rule%3Anot-a-rule')
       )
     ).toBeNull();
+    expect(errorFingerprint('app/posthog', spike.replace(rule, `${rule}f`))).toBeNull();
+    expect(
+      errorFingerprint('app/posthog', ERROR_BODY.replace(FINGERPRINT, `${FINGERPRINT}g`))
+    ).toBeNull();
   });
 });
 

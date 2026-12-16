@@ -39,7 +39,7 @@ export const ERROR_TRACKER = 'posthog[bot]';
 // An issue that a grouping rule collects has the fingerprint custom-rule:<rule id>,
 // URL-encoded in the link.
 const FINGERPRINT_LINK =
-  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/(custom-rule%3[Aa][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})/gm;
+  /^\[View in PostHog\]\(https:\/\/[a-z]+\.posthog\.com\/project\/\d+\/error[-_]tracking\/fingerprint\/(custom-rule%3[Aa][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})(?=[?#)])/gm;
 
 export function errorFingerprint(author: string, body: string): string | null {
   if (normalizeLogin(author) !== ERROR_TRACKER) return null;
