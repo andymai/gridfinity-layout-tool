@@ -95,11 +95,41 @@ describe('a clear in another tab', () => {
       expect(replace).toHaveBeenCalledExactlyOnceWith('/');
     });
 
-    it('starts a tab again that opened meanwhile', async () => {
+    it('is waited for once when its tab is gone, also by a tab that opened meanwhile', async () => {
+      stop();
+      await loadTab();
+      stop = tab.followClearsInOtherTabs();
+      vi.advanceTimersByTime(10_000);
+      expect(replace).toHaveBeenCalledOnce();
+
       stop();
       await loadTab();
       stop = tab.followClearsInOtherTabs();
       expect(tab.isPageLeaving()).toBe(false);
+      vi.advanceTimersByTime(10_000);
+      expect(replace).toHaveBeenCalledOnce();
+    });
+
+    it('goes on in its own tab when the others stop waiting for it', async () => {
+      const waiting = tab;
+      localStorage.removeItem(KEY);
+      await loadTab();
+      const stopClearing = tab.followClearsInOtherTabs();
+      tab.beginDataClear(false);
+      sendStorageEvent();
+      vi.advanceTimersByTime(10_000);
+      expect(replace).toHaveBeenCalledOnce();
+      expect(waiting.isPageLeaving()).toBe(true);
+      expect(tab.isPageLeaving()).toBe(false);
+      stopClearing();
+    });
+
+    it('keeps a tab that opened meanwhile from the data, and starts it again when it ends', async () => {
+      stop();
+      await loadTab();
+      stop = tab.followClearsInOtherTabs();
+      expect(tab.isPageLeaving()).toBe(true);
+      expect(replace).not.toHaveBeenCalled();
       localStorage.setItem(KEY, 'another chats done');
       sendStorageEvent();
       expect(replace).toHaveBeenCalledExactlyOnceWith('/');

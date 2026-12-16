@@ -24,6 +24,7 @@
 import type { IDBPDatabase } from 'idb';
 import type { ResolvedBaseplateParams, ExportFileFormat } from '@/shared/types/bin';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { BASEPLATE_EXPORT_DB_NAME } from '@/core/storage/storageKeys';
 
 const DB_NAME = BASEPLATE_EXPORT_DB_NAME;
@@ -147,7 +148,7 @@ export async function putCachedExports(
   if (entries.length === 0) return;
   try {
     await exportDb.run(async (db) => {
-      if (!db) return;
+      if (!db || isAppDataCleared()) return;
       const tx = db.transaction(STORE, 'readwrite');
       // Distinct, increasing ts per entry so intra-batch eviction order is
       // deterministic (a shared stamp would tie-break by key, not recency).

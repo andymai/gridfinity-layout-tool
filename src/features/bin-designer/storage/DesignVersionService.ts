@@ -96,14 +96,8 @@ export async function createDesignVersion(
     const db = await getDb();
     const existing = await readAll(designId);
 
-    const evicted: DesignVersionSummary[] = [];
-    const overBy = existing.length - MAX_VERSIONS_PER_DESIGN + 1;
-    if (overBy > 0) {
-      for (const victim of evictionOrder(existing).slice(0, overBy)) {
-        await db.delete(DESIGN_VERSIONS_STORE, victim.id);
-        evicted.push(toSummary(victim));
-      }
-    }
+    const overBy = Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1);
+    const evicted = evictionOrder(existing).slice(0, overBy).map(toSummary);
 
     const version: DesignVersion = {
       id: generateUUID(),
@@ -115,7 +109,12 @@ export async function createDesignVersion(
       origin,
     };
     if (isAppDataCleared()) return ok({ version: toSummary(version), evicted });
-    await db.put(DESIGN_VERSIONS_STORE, version);
+    const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
+    await Promise.all([
+      ...evicted.map((victim) => tx.store.delete(victim.id)),
+      tx.store.put(version),
+      tx.done,
+    ]);
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {
       announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });

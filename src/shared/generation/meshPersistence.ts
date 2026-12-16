@@ -18,6 +18,7 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { MESH_CACHE_DB_NAME } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/shared/types/bin';
 import type { GridfinityItem } from '@/shared/types/item';
@@ -370,6 +371,7 @@ async function persistMesh(key: string, mesh: MeshData): Promise<void> {
   try {
     const meta: MeshMeta = { key, byteSize: meshDataByteSize(mesh), ts: nextStamp() };
     await meshDb.run(async (db) => {
+      if (isAppDataCleared()) return;
       const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
       await Promise.all([
         writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh),

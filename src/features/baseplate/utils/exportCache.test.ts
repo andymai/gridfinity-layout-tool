@@ -9,6 +9,7 @@ import {
   setExportCacheMaxBytesForTests,
 } from './exportCache';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 
 const params = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
   width: 6,
@@ -94,6 +95,13 @@ describe('export cache roundtrip', () => {
     const [a, b] = await getCachedExports([k1, k2]);
     expect(a).toBeDefined();
     expect(b).toBeUndefined();
+  });
+
+  it('keeps no export that finishes during a data clear', async () => {
+    beginDataClear(false);
+    await putCachedExports([{ key: 'late', data: buf(4) }]);
+    _resetAppDataCleared();
+    expect(await getCachedExport('late')).toBeUndefined();
   });
 
   it('clears all entries', async () => {

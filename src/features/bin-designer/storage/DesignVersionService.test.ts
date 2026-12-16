@@ -153,6 +153,18 @@ describe('DesignVersionService', () => {
       expect(names).toContain('oldest but named');
     });
 
+    it('drops no version for a save that comes during a clear', async () => {
+      for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) await save(`v${i}`);
+      beginDataClear(false);
+      await save('too late');
+      _resetAppDataCleared();
+
+      const names = expectOk(await listDesignVersions(DESIGN)).map((v) => v.name);
+      expect(names).toHaveLength(MAX_VERSIONS_PER_DESIGN);
+      expect(names).toContain('v0');
+      expect(names).not.toContain('too late');
+    });
+
     it('never evicts a pinned version', async () => {
       const { version: first } = await save('pin me');
       expectOk(await setDesignVersionPinned(first.id, true));

@@ -30,20 +30,25 @@ function readSignal(): ClearSignal | null {
 
 /**
  * Read as the page loads, so a clear that happens while the app starts shows as
- * a change. A reload during a clear keeps the chat that the clear removes.
+ * a change. So does one that still runs: a page that starts during a clear
+ * would save back what it removes.
  */
 function signalAtStart(): ClearSignal | null {
   const signal = readSignal();
-  return signal?.running ? { ...signal, chats: '' } : signal;
+  return signal?.running ? null : signal;
 }
 
 let own = signalAtStart();
 
+function writeSignal({ id, chats, running }: ClearSignal): void {
+  localStorage.setItem(DATA_CLEAR_KEY, `${id} ${chats} ${running ? 'running' : 'done'}`);
+}
+
 function signalOtherTabs(chats: string, running: boolean): void {
-  const id = generateUUID();
+  const signal = { id: generateUUID(), chats, running };
   try {
-    localStorage.setItem(DATA_CLEAR_KEY, `${id} ${chats} ${running ? 'running' : 'done'}`);
-    own = { id, chats, running };
+    writeSignal(signal);
+    own = signal;
   } catch {
     // The other tabs keep their page, and an older signal must not stop this one.
     own = readSignal();
@@ -150,9 +155,19 @@ export function followClearsInOtherTabs(): () => void {
     if ((readSignal()?.chats ?? '') !== (own?.chats ?? '')) clearChatSession();
     restartApp();
   };
+  // The id stays, so a clear that is only slow goes on in its own tab.
+  const stopWaiting = (): void => {
+    const signal = readSignal();
+    try {
+      if (signal?.running) writeSignal({ ...signal, running: false });
+    } catch {
+      /* The next page waits once more. */
+    }
+    start();
+  };
   const follow = (): void => {
     if (!isPageLeaving()) return;
-    if (readSignal()?.running) giveUp ??= setTimeout(start, LONGEST_CLEAR_MS);
+    if (readSignal()?.running) giveUp ??= setTimeout(stopWaiting, LONGEST_CLEAR_MS);
     else start();
   };
   const onStorage = (event: StorageEvent): void => {
