@@ -3,7 +3,7 @@
  *
  * This is a destructive action that removes:
  * - All layouts and their IndexedDB data
- * - All snapshots
+ * - All snapshots, and the log of every edit
  * - ML data and shared-with-me entries
  * - The Ask AI chat history, and the open chat of this tab
  * - Analytics data
@@ -24,6 +24,10 @@ import {
   ASK_AI_SESSION_KEY_PREFIXES,
 } from './storageKeys';
 import { markAppDataCleared } from './dataCleared';
+import { clearEventLog } from '@/core/cqrs/store/eventDb';
+import { createLogger } from '@/core/logger';
+
+const log = createLogger('clearAppData');
 
 /** Delete a whole IndexedDB database, resolving regardless of outcome. */
 function deleteDatabase(name: string): Promise<void> {
@@ -85,6 +89,9 @@ export async function clearAllAppData(): Promise<void> {
   }
 
   await clearIndexedDB();
+  await clearEventLog().catch((error: unknown) => {
+    log.warn('The event log was not cleared', { error: String(error) });
+  });
   // The baseplate export byte cache lives in its own database — drop it whole.
   await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
   await deleteDatabase(ASK_AI_HISTORY_DB_NAME);

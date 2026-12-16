@@ -20,6 +20,7 @@ const apiSignOutMock = vi.fn();
 const clearOutboxMock = vi.fn();
 const stopEngineMock = vi.fn();
 const resetPullStateMock = vi.fn();
+const clearEventLogMock = vi.fn(async (): Promise<void> => undefined);
 const holdPullsMock = vi.fn((): { ended: Promise<void>; release: () => void } => ({
   ended: Promise.resolve(),
   release: () => undefined,
@@ -38,6 +39,10 @@ vi.mock('./engine', () => ({
 
 vi.mock('./session/sessionApi', () => ({
   signOut: () => apiSignOutMock(),
+}));
+
+vi.mock('@/core/cqrs/store/eventDb', () => ({
+  clearEventLog: () => clearEventLogMock(),
 }));
 
 vi.mock('./outbox', () => ({
@@ -112,6 +117,7 @@ describe('runSignOut — keep path (default)', () => {
     expect(result.status).toBe('kept');
     expect(layouts.applyRemoteDelete).not.toHaveBeenCalled();
     expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(clearEventLogMock).not.toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(apiSignOutMock).toHaveBeenCalled();
     expect(onAnonymous).toHaveBeenCalled();
@@ -138,6 +144,24 @@ describe('runSignOut — keep path (default)', () => {
 });
 
 describe('runSignOut — wipe path', () => {
+  it('empties the event log after the layouts are gone', async () => {
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    clearEventLogMock.mockImplementationOnce(async () => {
+      expect(layouts.items.size).toBe(0);
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(clearEventLogMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('signs out when the event log cannot be emptied', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    clearEventLogMock.mockRejectedValueOnce(new Error('no database'));
+    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(result.status).toBe('wiped');
+    expect(onAnonymous).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {
     layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     designs.items.set('d', { id: 'd', payload: {}, modifiedAt: 1000 });

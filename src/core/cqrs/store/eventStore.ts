@@ -6,32 +6,16 @@
  * failures are logged but never block the command pipeline.
  */
 
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import type { LayoutId } from '@/core/types';
 import type { DomainEvent } from '../events';
 import type { CorrelationId } from '../types';
 import { eventBus } from '../bus/eventBus';
 import { migrateEvent } from '../versioning';
+import { EVENTS_STORE, clearEventLog, eventDb } from './eventDb';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
 
-const DB_NAME = 'gridfinity-events-db';
-const DB_VERSION = 1;
-const EVENTS_STORE = 'events';
 const MAX_EVENTS_PER_AGGREGATE = 10_000;
-
-const eventDb = createDbAccessor({
-  name: DB_NAME,
-  version: DB_VERSION,
-  upgrade(db) {
-    if (!db.objectStoreNames.contains(EVENTS_STORE)) {
-      const store = db.createObjectStore(EVENTS_STORE, { keyPath: 'meta.id' });
-      store.createIndex('byAggregate', 'meta.aggregateId', { unique: false });
-      store.createIndex('byTimestamp', 'meta.timestamp', { unique: false });
-      store.createIndex('byCorrelation', 'meta.correlationId', { unique: false });
-    }
-  },
-});
 
 export interface EventStoreQuery {
   after?: number;
@@ -58,7 +42,6 @@ export interface EventStore {
   /** Evict oldest events for an aggregate, keeping the most recent `keepCount` */
   evict(aggregateId: LayoutId, keepCount?: number): Promise<number>;
 
-  /** Clear all events (for testing) */
   clear(): Promise<void>;
 }
 
@@ -209,9 +192,7 @@ function createEventStore(): EventStore {
       });
     },
 
-    async clear() {
-      await eventDb.run((db) => db.clear(EVENTS_STORE));
-    },
+    clear: clearEventLog,
   };
 }
 

@@ -5,6 +5,10 @@ import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters, SyncKind } from './adapters/types';
+import { clearEventLog } from '@/core/cqrs/store/eventDb';
+import { createLogger } from '@/core/logger';
+
+const log = createLogger('signOut');
 
 const FLUSH_TIMEOUT_MS = 5_000;
 
@@ -52,6 +56,7 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       // safety order as claim.ts's discard path.
       await clearOutbox();
       await wipeLocal(ctx.adapters);
+      await clearEventLogBestEffort();
       clearLastSignedInUserId();
     } else {
       // Keep path: give in-flight pushes 5s to land before the cookie
@@ -87,6 +92,15 @@ async function flushOutboxBestEffort(): Promise<void> {
     ]);
   } catch {
     /* swallow — see comment above */
+  }
+}
+
+/** The log repeats the layouts' edits. A failure must not stop the sign-out. */
+async function clearEventLogBestEffort(): Promise<void> {
+  try {
+    await clearEventLog();
+  } catch (error: unknown) {
+    log.warn('The event log was not cleared', { error: String(error) });
   }
 }
 

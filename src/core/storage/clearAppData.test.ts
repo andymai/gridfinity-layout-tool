@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData } from './clearAppData';
+import { EVENTS_STORE, eventDb } from '@/core/cqrs/store/eventDb';
 
 const mockClearIndexedDB = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockPruneAnalyticsData = vi.hoisted(() => vi.fn());
@@ -111,6 +112,30 @@ describe('clearAllAppData', () => {
       await clearAllAppData();
       expect(localStorage.length).toBe(1);
       expect(localStorage.getItem('gridfinity-settings-v1')).toBe('{"theme":"light"}');
+    });
+  });
+
+  describe('event log', () => {
+    const logged = () => eventDb.run((db) => db.count(EVENTS_STORE));
+
+    it('empties the log of edits', async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+      expect(await logged()).toBe(1);
+
+      await clearAllAppData();
+
+      expect(await logged()).toBe(0);
+    });
+
+    it('clears the rest when the log fails', async () => {
+      const run = vi.spyOn(eventDb, 'run').mockRejectedValue(new Error('no database'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      await expect(clearAllAppData()).resolves.toBeUndefined();
+
+      expect(warn).toHaveBeenCalled();
+      run.mockRestore();
+      warn.mockRestore();
     });
   });
 
