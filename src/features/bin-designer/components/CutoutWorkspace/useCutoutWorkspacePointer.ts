@@ -3,9 +3,9 @@
  *
  * Owns:
  *   - marquee selection state (mm world coords)
- *   - middle-click and Space-to-pan refs
+ *   - middle-click and Space pan, through `useCanvasPan`
  *   - cursor world position for the coordinate display
- *   - keyboard shortcuts: Space (pan), Ctrl/Cmd+0 (fit-to-view)
+ *   - keyboard shortcut: Ctrl/Cmd+0 (fit-to-view)
  *
  * Routes pointer events through the interaction state machine
  * (`useCutoutInteraction`) when the current mode is non-idle, otherwise
@@ -13,14 +13,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCanvasPan } from '@/features/bin-designer/hooks/useCanvasPan';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { isWithin } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { InteractionMode } from '../panel/CutoutsSection/cutoutInteractionTypes';
-import { focusOwnsKeys } from '../panel/CutoutsSection/handlers';
-
-/** `PointerEvent.buttons` bit for the middle button. */
-const MIDDLE_BUTTON_HELD = 4;
 
 interface UseCutoutWorkspacePointerArgs {
   mode: InteractionMode;
@@ -77,61 +74,28 @@ export function useCutoutWorkspacePointer({
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
   const marqueeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Middle-click pan state
-  const isPanningRef = useRef(false);
-  const panStartRef = useRef({ x: 0, y: 0 });
-
-  // Space-to-pan state
-  const [spaceHeld, setSpaceHeld] = useState(false);
-  const spacePanRef = useRef(false);
+  const { spaceHeld, isPanning, onPointerDown: startPan } = useCanvasPan(setCameraCenter, zoom);
 
   // Cursor world position for coordinate display
   const [cursorWorldPos, setCursorWorldPos] = useState<{ x: number; y: number } | null>(null);
 
-  // Keyboard shortcuts: Space-to-pan, Ctrl+0 fit-to-view
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat && !focusOwnsKeys(e.target)) {
-        e.preventDefault();
-        setSpaceHeld(true);
-      }
       if (e.key === '0' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         fitToView();
       }
     };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        setSpaceHeld(false);
-        spacePanRef.current = false;
-      }
-    };
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
     };
   }, [fitToView]);
 
   // Background click handler — receives world-space mm coords from R3F
   const handleBackgroundPointerDown = useCallback(
     (worldX: number, worldY: number, nativeEvent: PointerEvent) => {
-      // Middle-click starts pan
-      if (nativeEvent.button === 1) {
-        nativeEvent.preventDefault();
-        isPanningRef.current = true;
-        panStartRef.current = { x: nativeEvent.clientX, y: nativeEvent.clientY };
-        return;
-      }
-
-      // Space+click starts pan
-      if (spaceHeld && nativeEvent.button === 0) {
-        nativeEvent.preventDefault();
-        spacePanRef.current = true;
-        panStartRef.current = { x: nativeEvent.clientX, y: nativeEvent.clientY };
-        return;
-      }
+      if (startPan(nativeEvent)) return;
 
       // Ruler tool: sticky mode (toolbar) or Shift+drag quick measurement
       if (mode.type === 'ruler-ready' || (nativeEvent.shiftKey && mode.type === 'idle')) {
@@ -164,7 +128,7 @@ export function useCutoutWorkspacePointer({
       marqueeStartRef.current = { x: worldX, y: worldY };
       setMarquee({ x: worldX, y: worldY, w: 0, h: 0 });
     },
-    [mode, setMode, deselectAll, spaceHeld, handlePathBackgroundDown, handleVertexBackgroundDown]
+    [mode, setMode, deselectAll, startPan, handlePathBackgroundDown, handleVertexBackgroundDown]
   );
 
   // Pointer move — receives world-space mm coords from R3F
@@ -173,23 +137,7 @@ export function useCutoutWorkspacePointer({
       // Track cursor world position for coordinate display
       setCursorWorldPos({ x: worldX, y: worldY });
 
-      // The canvas never sees a middle release outside it, so a move with the
-      // button already up is where that pan ends.
-      if (isPanningRef.current && (nativeEvent.buttons & MIDDLE_BUTTON_HELD) === 0) {
-        isPanningRef.current = false;
-      }
-
-      if (isPanningRef.current || spacePanRef.current) {
-        const dx = nativeEvent.clientX - panStartRef.current.x;
-        const dy = nativeEvent.clientY - panStartRef.current.y;
-        panStartRef.current = { x: nativeEvent.clientX, y: nativeEvent.clientY };
-        // Pan: adjust camera center
-        setCameraCenter((prev) => ({
-          x: prev.x - dx / zoom,
-          y: prev.y + dy / zoom,
-        }));
-        return;
-      }
+      if (isPanning) return;
 
       if (
         mode.type === 'pending-place' ||
@@ -222,18 +170,11 @@ export function useCutoutWorkspacePointer({
         h: worldY - marqueeStartRef.current.y,
       });
     },
-    [mode, handlePointerMove, zoom, setCameraCenter]
+    [mode, handlePointerMove, isPanning]
   );
 
   const handleCanvasPointerUp = useCallback(() => {
-    if (isPanningRef.current) {
-      isPanningRef.current = false;
-      return;
-    }
-    if (spacePanRef.current) {
-      spacePanRef.current = false;
-      return;
-    }
+    if (isPanning) return;
 
     if (
       mode.type === 'pending-place' ||
@@ -279,7 +220,7 @@ export function useCutoutWorkspacePointer({
 
     marqueeStartRef.current = null;
     setMarquee(null);
-  }, [mode, handlePointerUp, marquee, cutouts, selectCutout]);
+  }, [mode, handlePointerUp, isPanning, marquee, cutouts, selectCutout]);
 
   return {
     marquee,

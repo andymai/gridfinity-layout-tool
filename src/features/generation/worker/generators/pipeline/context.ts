@@ -16,7 +16,6 @@ import {
 import type { BinParams } from '@/shared/types/bin';
 import {
   hasDetachableFeet,
-  hasDividerLean,
   isUndersideRelief,
   resolveLipTip,
   resolveTileFloorThickness,
@@ -43,16 +42,8 @@ import {
   MIN_BODY_WALL_MM,
   lipSupportDepthMm,
 } from '../generatorConstants';
-import {
-  buildCompartmentsCacheKey,
-  compartmentCavitiesAreViable,
-  compartmentCavitiesAreViableWithOverrides,
-  compartmentCornersRoundCleanly,
-  compartmentEdgesAreSinglePair,
-  compartmentsAreRectangular,
-  hasDividerOverrides,
-  hasMultipleCompartments,
-} from '../compartmentBuilder';
+import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
+import { buildCompartmentsCacheKey } from '../compartmentBuilder';
 import { planSpanningDividerClips, spanningDividerClipsKey } from '../labelTabBuilder';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from '../labelSocketKeepouts';
 // HEIGHT_UNIT is kept as a fallback default for backwards compatibility with
@@ -264,55 +255,12 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   const wallTopZ = baseOffsetZ + wallHeight + tileFloorHeight + collarHeight;
   const lipTopZ = wallTopZ + (hasLip ? LIP_HEIGHT : 0);
 
-  // Bake compartment walls into the shell as a single multi-cavity cut when
-  // the shape is amenable to that path: rectangular footprint (no polygon
-  // mask), not solid mode, not slotted, the compartments are rectangles
-  // (their cells fill their bounding box), and every per-compartment cavity
-  // has viable post-inset dimensions. This avoids the fuse T-junction at
-  // the cavity floor that BambuStudio flagged as non-manifold.
-  //
-  // Polygon-mask bins (L/T/U footprints) do not take the additive-fuse path
-  // either — they get NO dividers at all. `featuresStage` runs only builders
-  // declaring `supportsCellMask` once the mask is partial, and
-  // `compartmentWallsFeature` does not declare it, so a masked bin carrying a
-  // populated `compartments` grid exports as an undivided shell. The mask
-  // check below is therefore about which of two divider paths a RECTANGULAR
-  // bin takes, not about masked bins having a fallback.
-  // Locked in by `compartmentBuilder.scenario.polygonGap.test.ts`.
-  const overridesAllowCutPath =
-    !hasDividerOverrides(params) ||
-    (compartmentEdgesAreSinglePair(params) &&
-      compartmentCavitiesAreViableWithOverrides(params, innerW, innerD));
-  // A partial divider height can't be expressed by the cut-based multi-cavity
-  // shell (cut pockets reach the rim, so the leftover divider is always full
-  // height). A numeric height below the full interior height therefore always
-  // routes to the additive divider-wall path (short wall boxes from the floor).
-  // A numeric value that clamps up to the full interior height is treated as
-  // full so it keeps the faster cut-path. (Contrast tilt overrides, which only
-  // fall back to the additive path for some layouts — see overridesAllowCutPath.)
-  const { dividerHeight } = params.compartments;
-  const dividerHeightIsFull =
-    dividerHeight === undefined ||
-    dividerHeight === 'auto' ||
-    (typeof dividerHeight === 'number' && dividerHeight >= interiorHeight);
+  // A polygon mask gets no dividers at all, by either path: `featuresStage` runs
+  // only builders that declare `supportsCellMask`, and the divider walls do not.
   const compartmentsBakedIntoShell =
     !isSlotted &&
     !solid &&
-    !isPartialMask(params.cellMask) &&
-    hasMultipleCompartments(params) &&
-    compartmentsAreRectangular(params) &&
-    compartmentCavitiesAreViable(params, innerW, innerD) &&
-    compartmentCornersRoundCleanly(params, innerW, innerD) &&
-    overridesAllowCutPath &&
-    dividerHeightIsFull &&
-    // A leaning divider is a plane, and a cut pocket is a Z-extrusion, so the
-    // cut path cannot express one at all. Same fallback a partial height takes.
-    !hasDividerLean(params.compartments) &&
-    // A collar builds the shell taller than the interior; the multi-cavity cut
-    // path would cut pockets to the raised rim, making dividers full-height to
-    // the new top. Route to the additive path (short divider boxes from the
-    // floor) so dividers stay at the nominal interior height.
-    collarHeight === 0;
+    compartmentsBakeIntoShell(params, { innerW, innerD, interiorHeight, collarHeight });
 
   // Shell cache key — versioned + quantized for deterministic matching.
   // Mask hash is included only when the mask triggers the polygon path so

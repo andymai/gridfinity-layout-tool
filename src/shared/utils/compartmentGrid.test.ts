@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   compartmentsAreAdjacent,
+  dividersFit,
   getCompartmentBounds,
   getCompartmentIds,
   isRectangularCompartment,
@@ -24,6 +25,13 @@ describe('compartmentGrid', () => {
   it('tells an L-shaped compartment from a rectangular one', () => {
     expect(isRectangularCompartment(L, 0)).toBe(false);
     expect(isRectangularCompartment(L, 2)).toBe(true);
+  });
+
+  it('fits dividers only where every cell is two dividers wide on both axes', () => {
+    const grid = { cols: 2, rows: 1, thickness: 2 };
+    expect(dividersFit(grid, 10, 4)).toBe(true);
+    expect(dividersFit(grid, 9.9, 4)).toBe(false);
+    expect(dividersFit(grid, 10, 3.9)).toBe(false);
   });
 
   it('tells compartments that share an edge from those that do not', () => {

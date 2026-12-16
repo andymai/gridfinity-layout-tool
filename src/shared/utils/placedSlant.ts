@@ -1,6 +1,6 @@
 import type { Bin, FractionalEdge, Layout, Rect, SlantConfig, SlantSide } from '@/core/types';
 import { SLANT_WARN_DEG, effectiveGridUnitMmY, gridUnits } from '@/core/types';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { STAGING_ID } from '@/core/constants';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { footprintsOverlap } from './collision';
 import { resolveBinOverhang } from './drawerMargin';
@@ -95,12 +95,6 @@ function quarterTurnedFacts(bin: Bin, facts: LinkedSlantFacts): LinkedSlantFacts
     // The quarter turn carries the design's +X side to the back and its +Y side to the left.
     fractionalEdgeX: otherEdge(facts.fractionalEdgeY),
     fractionalEdgeY: facts.fractionalEdgeX,
-    ...(facts.gridUnitMmY !== undefined
-      ? {
-          gridUnitMm: facts.gridUnitMmY,
-          gridUnitMmY: facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        }
-      : {}),
   };
 }
 
@@ -124,19 +118,8 @@ export function placedSlant(
   if (!plan) return null;
   if (resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null) return null;
 
-  // The export builds a linked design at its own height and in its own units,
-  // which a placement keeps until the next resync and the layout's can differ from.
-  const units = facts
-    ? {
-        gridUnitMm: facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        gridUnitMmY: facts.gridUnitMmY ?? facts.gridUnitMm ?? CONSTRAINTS.GRID_UNIT_MM_DEFAULT,
-        heightUnitMm: facts.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT,
-      }
-    : {
-        gridUnitMm: layout.gridUnitMm,
-        gridUnitMmY: effectiveGridUnitMmY(layout),
-        heightUnitMm: layout.heightUnitMm,
-      };
+  // The export builds a linked design in the layout's units but at its own
+  // height, which the placement's can differ from until the next resync.
   const span = slantSpanZFor({
     flatBase: facts?.flatBase === true,
     lowProfile: layout.lowProfileBase === true,
@@ -144,7 +127,7 @@ export function placedSlant(
       resizedTo !== undefined
         ? Math.max(resizedTo, facts?.height ?? resizedTo)
         : (facts?.height ?? bin.height),
-    heightUnitMm: units.heightUnitMm,
+    heightUnitMm: layout.heightUnitMm,
     extraWallHeightMm: facts?.extraWallMm,
   });
   const topOffsetMm = plan.k * Math.max(0, span.topZ - span.pivotZ);
@@ -159,8 +142,8 @@ export function placedSlant(
     fractionalEdgeY:
       facts?.fractionalEdgeY ??
       edgeForPosition(bin.y, layout.drawer.depth, layout.drawer.fractionalEdgeY),
-    gridUnitMm: units.gridUnitMm,
-    gridUnitMmY: units.gridUnitMmY,
+    gridUnitMm: layout.gridUnitMm,
+    gridUnitMmY: effectiveGridUnitMmY(layout),
   });
   return {
     plan,

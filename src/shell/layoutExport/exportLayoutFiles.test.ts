@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { designId, gridUnits } from '@/core/types';
-import type { DesignId } from '@/core/types';
+import { binId as toBinId, designId, gridUnits, mm } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { clearExportCache } from '@/features/baseplate/utils/exportCache';
@@ -166,6 +166,40 @@ describe('exportLayoutFiles', () => {
       'labels/label-plates_1.stl',
     ]);
     expect(strFromU8(files['manifest.txt'])).toContain('Sheets for 2 designs:');
+  });
+
+  it('makes no plates for a bin that it cannot build', async () => {
+    const id = designId('screws');
+    const { params, ...rest } = socketDesign(id, 'Screws');
+    const cols = 12;
+    const compartments = {
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols,
+      rows: 1,
+      cells: Array.from({ length: cols }, (_, i) => i),
+    };
+    const design = { ...rest, params: { ...params, width: 4, depth: 3, compartments } };
+    const bin = (binId: string, width: number, depth: number): Bin =>
+      createTestBin({
+        id: toBinId(binId),
+        linkedDesignId: id,
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+      });
+    const platesWith = async (bins: Bin[], gridUnitMmY: number): Promise<number> => {
+      const layout = createTestLayout({ bins, gridUnitMm: mm(42), gridUnitMmY: mm(gridUnitMmY) });
+      const req = socketRequest({ layout, loaded: [{ id, design }] });
+      await exportLayoutFiles(req);
+      return vi.mocked(req.bridge.exportLabelPlates).mock.calls.flatMap(([plates]) => plates)
+        .length;
+    };
+    const asDesigned = bin('as-designed', 4, 3);
+    const turned = bin('turned', 3, 4);
+
+    const plates = await platesWith([asDesigned], 10);
+    expect(plates).toBeGreaterThan(0);
+    expect(await platesWith([asDesigned, turned], 42)).toBe(2 * plates);
+    expect(await platesWith([asDesigned, turned], 10)).toBe(plates);
   });
 
   it('gives each design its own label sheets when asked', async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
-import { binId, designId, heightUnits, layerId } from '@/core/types';
+import { binId, designId, heightUnits, layerId, mm } from '@/core/types';
 import { useCustomBins, type CustomBinRef } from '@/features/bin-designer';
 import { useDrawerCeiling } from './useDrawerCeiling';
 import { LIP_PROTRUSION_MM } from '@/shared/utils/heightUnits';
@@ -66,6 +66,20 @@ describe('useDrawerCeiling', () => {
     vi.mocked(useCustomBins).mockReturnValue([ref({ assembledRiseMm: 80 })]);
     seed(100, LINKED);
     expect(renderHook(() => useDrawerCeiling()).result.current?.tallestMm).toBeCloseTo(80, 5);
+  });
+
+  it("measures a linked bin in the layout's height unit, not the one it was saved with", () => {
+    const tallest = (entry: Partial<CustomBinRef>): number | undefined => {
+      vi.mocked(useCustomBins).mockReturnValue([ref({ assembledRiseMm: 80, height: 6, ...entry })]);
+      return renderHook(() => useDrawerCeiling()).result.current?.tallestMm;
+    };
+    seed(100, LINKED);
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({ layout: { ...layout, heightUnitMm: mm(10) } });
+    expect(tallest({})).toBeCloseTo(80 + 6 * 3, 5);
+    expect(tallest({ riseHeightUnits: 8 })).toBeCloseTo(80 + 8 * 3, 5);
+    expect(tallest({ slant: { heightUnitMm: 10 } })).toBeCloseTo(80, 5);
+    expect(tallest({ kind: 'assembly' })).toBeCloseTo(80, 5);
   });
 
   // A design saved before the field existed, or an imported mesh with no params

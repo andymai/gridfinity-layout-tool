@@ -15,8 +15,9 @@ import {
   layoutId,
   mm,
 } from '@/core/types';
-import type { Layout, Bin } from '@/core/types';
+import type { Bin, DesignId, Layout } from '@/core/types';
 import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
+import type { DesignLabelInfo, DesignPlateSet } from '@/shared/hooks/useLabelPlateCounts';
 import { useLinkedDesignOverhangs } from '@/shared/hooks/useLinkedDesignOverhangs';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -41,6 +42,13 @@ vi.mock('@/shared/hooks/useLinkedDesignKinds', () => ({
 }));
 
 const mockUseLabelPlateCounts = vi.mocked(useLabelPlateCounts);
+
+const mockLabelInfo = (design: DesignId, info: DesignLabelInfo): void => {
+  mockUseLabelPlateCounts.mockImplementation(
+    (bins) =>
+      new Map(bins.flatMap((bin) => (bin.linkedDesignId === design ? [[bin.id, info]] : [])))
+  );
+};
 const mockUseLinkedDesignOverhangs = vi.mocked(useLinkedDesignOverhangs);
 const mockUseLinkedDesignKinds = vi.mocked(useLinkedDesignKinds);
 
@@ -557,19 +565,11 @@ describe('usePrintList', () => {
     });
 
     it('multiplies per-bin plates by bin count and aggregates widths', () => {
-      mockUseLabelPlateCounts.mockImplementation(
-        () =>
-          new Map([
-            [
-              D1,
-              {
-                plateSet: { perBin: 2, widthsU: [1, 2] as const },
-                tabsWithoutText: false,
-                blankCaptionTakesBinLabel: false,
-              },
-            ],
-          ])
-      );
+      mockLabelInfo(D1, {
+        plateSet: { perBin: 2, widthsU: [1, 2] as const },
+        tabsWithoutText: false,
+        blankCaptionTakesBinLabel: false,
+      });
       const layout = createTestLayout([
         createTestBin({ linkedDesignId: D1, width: gridUnits(2) }),
         createTestBin({ linkedDesignId: D1, width: gridUnits(2), x: gridUnits(2) }),
@@ -585,20 +585,39 @@ describe('usePrintList', () => {
       expect(result.current.labelPlateWidthSummary).toBe('2× 1U, 2× 2U');
     });
 
-    it('excludes hidden categories from plate totals', () => {
+    it('adds up the plates of bins in one row that need different ones', () => {
+      const [first, second] = [0, 2].map((x) =>
+        createTestBin({ linkedDesignId: D1, width: gridUnits(2), x: gridUnits(x) })
+      );
+      const info = (widthsU: DesignPlateSet['widthsU']): DesignLabelInfo => ({
+        plateSet: { perBin: widthsU.length, widthsU },
+        tabsWithoutText: false,
+        blankCaptionTakesBinLabel: false,
+      });
       mockUseLabelPlateCounts.mockImplementation(
         () =>
           new Map([
-            [
-              D1,
-              {
-                plateSet: { perBin: 1, widthsU: [1] as const },
-                tabsWithoutText: false,
-                blankCaptionTakesBinLabel: false,
-              },
-            ],
+            [first.id, info([2, 2])],
+            [second.id, info([1])],
           ])
       );
+      useLayoutStore.setState({ layout: createTestLayout([first, second]) });
+
+      const { result } = renderHook(() => usePrintList());
+
+      expect(result.current.rows.map((row) => [row.binCount, row.labelPlateCount])).toEqual([
+        [2, 3],
+      ]);
+      expect(result.current.totalLabelPlates).toBe(3);
+      expect(result.current.labelPlateWidthSummary).toBe('1× 1U, 2× 2U');
+    });
+
+    it('excludes hidden categories from plate totals', () => {
+      mockLabelInfo(D1, {
+        plateSet: { perBin: 1, widthsU: [1] as const },
+        tabsWithoutText: false,
+        blankCaptionTakesBinLabel: false,
+      });
       const layout = createTestLayout([createTestBin({ linkedDesignId: D1 })]);
       useLayoutStore.setState({ layout });
 
@@ -617,9 +636,7 @@ describe('usePrintList', () => {
     const D1 = designId('design-1');
 
     function render(blankCaptionTakesBinLabel: boolean) {
-      mockUseLabelPlateCounts.mockImplementation(
-        () => new Map([[D1, { plateSet: null, tabsWithoutText: true, blankCaptionTakesBinLabel }]])
-      );
+      mockLabelInfo(D1, { plateSet: null, tabsWithoutText: true, blankCaptionTakesBinLabel });
       useLayoutStore.setState({
         layout: createTestLayout([
           createTestBin({ linkedDesignId: D1, label: 'Screws' }),

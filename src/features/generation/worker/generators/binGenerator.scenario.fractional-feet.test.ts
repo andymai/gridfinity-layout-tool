@@ -14,7 +14,7 @@ import { mesh } from 'brepjs';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { assertStructurallyValid, boundingBox } from './__kernel-tests__/meshAssertions';
-import { MIN_FOOT_TILE_MM, DEFAULT_SOCKET_CELL_PLAN } from './socketBuilder';
+import { DEFAULT_SOCKET_CELL_PLAN, MIN_FOOT_TILE_MM } from '@/shared/generation/socketCellPlan';
 
 beforeAll(async () => {
   await initBrepjs();

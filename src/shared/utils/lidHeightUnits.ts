@@ -8,7 +8,7 @@ import {
   LID_EXTRA_HEIGHT_MIN_MM,
   LID_HEIGHT_UNITS_MAX,
   LID_HEIGHT_UNITS_MIN,
-} from '@/features/bin-designer/types/lid';
+} from '@/shared/types/bin';
 
 export interface LidUnitRange {
   readonly min: number;

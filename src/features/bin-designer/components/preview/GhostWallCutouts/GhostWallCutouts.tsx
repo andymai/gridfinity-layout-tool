@@ -8,13 +8,12 @@
  */
 
 import { useMemo } from 'react';
-import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { GRIDFINITY_SPEC, baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { CUT_RIM_CLEARANCE } from '@/shared/generation/generatorConstants';
 import {
   computeCutoutCenter,

@@ -6,6 +6,7 @@ import { createTestBin } from '@/test/testUtils';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import { quarterTurnUpdates } from '@/shared/utils/rotation';
 import {
+  designMeshTransform,
   placementTurnRadians,
   isRotatedPlacement,
   designEntryFor,
@@ -33,6 +34,44 @@ function makeBinData(overrides: Partial<BinRenderData> = {}): BinRenderData {
 function makeEntry(): DesignGeometryEntry {
   return { sig: 'd1:t1', geometry: new THREE.BufferGeometry(), width: 2, depth: 1 };
 }
+
+describe('designMeshTransform', () => {
+  const X = 42;
+  const Y = 22;
+
+  /** World size of a design's mm box, inside the scene's stretched bin group. */
+  function worldSize(
+    bin: { width: number; depth: number; halfTurned?: boolean },
+    boxMm: readonly [number, number, number]
+  ): THREE.Vector3 {
+    const { turn, scale } = designMeshTransform(bin, { width: 2, depth: 1 }, X, Y);
+    const scene = new THREE.Group();
+    scene.scale.set(1, Y / X, 1);
+    const placed = new THREE.Group();
+    placed.rotation.z = turn;
+    placed.scale.set(...scale);
+    placed.add(new THREE.Mesh(new THREE.BoxGeometry(...boxMm)));
+    scene.add(placed);
+    scene.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+  }
+
+  it.each([
+    { name: 'as designed', bin: { width: 2, depth: 1 }, box: [2 * X, Y, 21] as const },
+    {
+      name: 'half a turn round',
+      bin: { width: 2, depth: 1, halfTurned: true },
+      box: [2 * X, Y, 21] as const,
+    },
+    // Turned, the design is built with the pitches swapped.
+    { name: 'a quarter turn round', bin: { width: 1, depth: 2 }, box: [2 * Y, X, 21] as const },
+  ])('fills the cells of a non-square grid $name', ({ bin, box }) => {
+    const size = worldSize(bin, box);
+    expect(size.x).toBeCloseTo(bin.width, 6);
+    expect(size.y).toBeCloseTo((bin.depth * Y) / X, 6);
+    expect(size.z).toBeCloseTo(21 / X, 6);
+  });
+});
 
 describe('isRotatedPlacement', () => {
   it('is false when bin matches the design footprint', () => {

@@ -6,11 +6,8 @@ import type { PipelineContext } from './pipeline/types';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { buildOutlineDrawing } from './lidProfile';
 import { LIP_BIG_TAPER } from './generatorConstants';
-import {
-  buildCompartmentCavityDrawings,
-  buildCompartmentWalls,
-  compartmentsAreRectangular,
-} from './compartmentBuilder';
+import { compartmentsAreRectangular } from '@/shared/utils/compartmentCavities';
+import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compartmentBuilder';
 
 // Overlap the old floor just enough to avoid coincident Boolean faces.
 const FLOOR_OVERLAP_MM = 0.01;

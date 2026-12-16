@@ -23,7 +23,7 @@ import {
   cutoutWallHeightMm,
   maxCutoutTopOffsetMm,
   topOffsetForFillHeight,
-} from '@/features/bin-designer/utils/cutoutFill';
+} from '@/shared/utils/cutoutFill';
 import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
 
 function fmt(mm: number): string {
