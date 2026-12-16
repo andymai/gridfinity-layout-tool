@@ -34,9 +34,6 @@ export function BentoWorkspace() {
     compartments,
     width,
     depth,
-    gridUnitMm,
-    gridUnitMmY,
-    wallThickness,
     dividerTiltPreview,
     canUndo,
     canRedo,
@@ -176,10 +173,7 @@ export function BentoWorkspace() {
                 <BentoGridSetup
                   width={width}
                   depth={depth}
-                  wallThickness={wallThickness}
                   compartmentThickness={compartments.thickness}
-                  gridUnitMm={gridUnitMm}
-                  gridUnitMmY={gridUnitMmY}
                   interiorW={interiorW}
                   interiorD={interiorD}
                   onPick={handleGridChange}

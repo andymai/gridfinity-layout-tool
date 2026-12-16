@@ -11,7 +11,7 @@ import {
   shouldGenerateSlideTray,
   slideInputForParams,
 } from './slideOrchestrator';
-import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
+import { resolveSlideGeometry, sectionBounds } from '@/shared/utils/slideGeometry';
 
 const enabled = { ...DEFAULT_BIN_PARAMS.slide, enabled: true };
 
@@ -63,6 +63,23 @@ describe('slide tray export', () => {
     expect(g.rejection).toBeNull();
     expect(g.tray).not.toBeNull();
     expect(g.rails.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the rim track clear of the tray on a bin with an overhang', () => {
+    const params = buildParams({
+      width: 3,
+      depth: 2,
+      height: 6,
+      slide: { ...enabled, railMount: 'rim' },
+      overhang: { enabled: true, left: 0, right: 0, front: 6, back: 6, feet: false },
+    });
+    const g = resolveSlideGeometry(slideInputForParams(params));
+    const half = (g.tray?.depthMm ?? 0) / 2;
+    const inTheWay = g.rails
+      .map(sectionBounds)
+      .filter((b) => b.zMax > (g.tray?.restZ ?? 0) + 1 && b.yMin < half && b.yMax > -half);
+    expect(half).toBeGreaterThan(0);
+    expect(inTheWay).toEqual([]);
   });
 
   it('gives the preview the XY where the STEP assembly seats the tray', () => {

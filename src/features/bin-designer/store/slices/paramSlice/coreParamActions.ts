@@ -7,7 +7,7 @@
 import { castDraft, current } from 'immer';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isErr } from '@/core/result';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import {
   applyCutoutFillAnchor,
   captureCutoutFill,
@@ -31,17 +31,7 @@ export function createCoreParamActions(set: Set, get: Get) {
       // Guard compartment configuration changes against degenerate cell sizes
       if (key === 'compartments') {
         const { params } = get();
-        const newCompartments = value as BinParams['compartments'];
-        const result = validateCompartmentSizes(
-          params.width,
-          params.depth,
-          params.wallThickness,
-          newCompartments.cols,
-          newCompartments.rows,
-          newCompartments.thickness,
-          params.gridUnitMm,
-          params.gridUnitMmY
-        );
+        const result = validateParamsCompartments(params, value as BinParams['compartments']);
         if (isErr(result)) return;
       }
 
@@ -72,21 +62,7 @@ export function createCoreParamActions(set: Set, get: Get) {
       // Guard compartment configuration changes against degenerate cell sizes
       if (partial.compartments) {
         const { params } = get();
-        const width = partial.width ?? params.width;
-        const depth = partial.depth ?? params.depth;
-        const wallThickness = partial.wallThickness ?? params.wallThickness;
-        const gridUnitMm = partial.gridUnitMm ?? params.gridUnitMm;
-        const gridUnitMmY = partial.gridUnitMmY ?? params.gridUnitMmY;
-        const result = validateCompartmentSizes(
-          width,
-          depth,
-          wallThickness,
-          partial.compartments.cols,
-          partial.compartments.rows,
-          partial.compartments.thickness,
-          gridUnitMm,
-          gridUnitMmY
-        );
+        const result = validateParamsCompartments({ ...params, ...partial });
         if (isErr(result)) return;
       }
 

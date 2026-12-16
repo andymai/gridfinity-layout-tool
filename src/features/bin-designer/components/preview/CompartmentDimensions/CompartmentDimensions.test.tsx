@@ -5,7 +5,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
-import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   compartmentCavityExact,
   formatCompactMm,
@@ -99,7 +99,7 @@ describe('CompartmentDimensions', () => {
     }));
     render(<CompartmentDimensions />);
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const pinned = compartmentCavityExact(params.compartments, 3, innerW, innerD);
     const labels = screen.getAllByTestId('r3f-text');
     expect(labels).toHaveLength(3);
@@ -134,7 +134,7 @@ describe('CompartmentDimensions', () => {
     expect(screen.getAllByTestId('r3f-text')).toHaveLength(6 * 2);
     expect(screen.getAllByTestId('line')).toHaveLength(6 * 6);
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const expected = [0, 1, 2, 3, 4, 5].flatMap((id) => {
       const c = compartmentCavityExact(params.compartments, id, innerW, innerD);
       return [`${formatCompactMm(c?.width ?? 0)} mm`, `${formatCompactMm(c?.depth ?? 0)} mm`];
@@ -152,7 +152,7 @@ describe('CompartmentDimensions', () => {
     rerender(<CompartmentDimensions />);
 
     const { params } = useDesignerStore.getState();
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const exact = compartmentCavityExact(params.compartments, 0, innerW, innerD);
     expect(width()).not.toBe(straight);
     expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)} mm`);

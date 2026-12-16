@@ -23,8 +23,6 @@ function input(slide: Partial<SlideConfig> = {}): SlideGeometryInput {
     slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true, ...slide },
     innerW: outerW - 2 * WT,
     innerD: outerD - 2 * WT,
-    outerW,
-    outerD,
     wallThickness: WT,
     wallHeight: 42,
     collarHeight: 0,

@@ -33,5 +33,5 @@ export {
 export type { ThumbnailCaptureOptions, BinFramingDimensions } from './thumbnail';
 export { communityToDesign, lineageFromParent } from './communityToDesign';
 export { findLocalDesignByPublishedId } from './findLocalDesignByPublishedId';
-export { validateBinParams, computeMinCellSize, validateCompartmentSizes } from './validation';
-export type { DesignerValidationError, MinCellSize } from './validation';
+export { validateBinParams, validateCompartmentSizes } from './validation';
+export type { DesignerValidationError } from './validation';

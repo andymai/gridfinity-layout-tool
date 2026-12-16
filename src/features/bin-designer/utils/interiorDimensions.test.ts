@@ -47,6 +47,10 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
         overhang: { left: 3, right: 5, front: 2, back: 4, feet: false },
       },
     ],
+    [
+      'socketed bin with an overhang',
+      { ...DEFAULT_BIN_PARAMS, overhang: { left: 4, right: 0, front: 2, back: 2, feet: false } },
+    ],
     ['low-profile feet', withBase({ lowProfile: true })],
     ['detachable feet', withBase({ feet: 'detachable' })],
     ['exterior-wall collar', { ...DEFAULT_BIN_PARAMS, extraWallHeightMm: 8 }],
@@ -64,15 +68,9 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     const mouthW = mouth ? mouth.lidOuterW - 2 * mouth.cavityInset : Infinity;
     const mouthD = mouth ? mouth.lidOuterD - 2 * mouth.cavityInset : Infinity;
 
-    // The narrowest cavity is the one without an overhang's extra width.
-    const nominal = createInitialContext({
-      ...params,
-      overhang: DEFAULT_BIN_PARAMS.overhang,
-    }).dimensions;
-
     expect(inside).not.toBeNull();
-    expect(inside?.widthMm).toBeCloseTo(Math.min(nominal.innerW, mouthW), 6);
-    expect(inside?.depthMm).toBeCloseTo(Math.min(nominal.innerD, mouthD), 6);
+    expect(inside?.widthMm).toBeCloseTo(Math.min(dim.innerW, mouthW), 6);
+    expect(inside?.depthMm).toBeCloseTo(Math.min(dim.innerD, mouthD), 6);
     // A nesting body's floor sits on the bed, not on the skirt the others seat on.
     const floorTopZ = isNestingBase(params.base)
       ? dim.floorThickness
@@ -100,13 +98,13 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     expect(flat?.heightMm).toBeGreaterThan(socketed?.heightMm ?? Infinity);
   });
 
-  it('reports the narrowest cavity when an overhang widens the upper body', () => {
-    const plain = binInteriorDimensions(DEFAULT_BIN_PARAMS);
-    const flared = binInteriorDimensions({
-      ...DEFAULT_BIN_PARAMS,
-      overhang: { left: 4, right: 4, front: 2, back: 2, feet: false },
-    });
-    expect(flared).toEqual(plain);
+  it('measures a tapered wall where it meets the floor', () => {
+    const sides = { left: 10, right: 0, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides, left: 8 };
+    const params = { ...DEFAULT_BIN_PARAMS, overhang: { ...sides, taper } };
+    const { innerW, floorThickness } = createInitialContext(params).dimensions;
+    const standsIn = 8 * (1 - floorThickness / 10);
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(innerW - standsIn, 6);
   });
 
   describe('has no single cavity to report', () => {

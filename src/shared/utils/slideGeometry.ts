@@ -169,8 +169,6 @@ export interface SlideGeometryInput {
   readonly isPolygon?: boolean;
   readonly innerW: number;
   readonly innerD: number;
-  readonly outerW: number;
-  readonly outerD: number;
   readonly wallThickness: number;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -255,8 +253,6 @@ export function slideInputFromDims(
   dim: {
     innerW: number;
     innerD: number;
-    outerW: number;
-    outerD: number;
     wallHeight: number;
     collarHeight: number;
     hasLip: boolean;
@@ -273,8 +269,6 @@ export function slideInputFromDims(
     isPolygon,
     innerW: dim.innerW,
     innerD: dim.innerD,
-    outerW: dim.outerW,
-    outerD: dim.outerD,
     wallThickness: params.wallThickness,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -284,7 +278,7 @@ export function slideInputFromDims(
 }
 
 export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
-  const { slide, innerW, innerD, outerD, wallThickness, wallHeight } = input;
+  const { slide, innerW, innerD, wallThickness, wallHeight } = input;
   const none = (rejection: SlideRejection): SlideGeometry => ({
     rails: [],
     tray: null,
@@ -365,10 +359,11 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
   // Keep the bars on the straight part of the wall: the footprint's corners are
   // arcs of BOX_CORNER_RADIUS, and a bar run into them would hang off the
   // silhouette. The gap is also what lets a neighbour's rail pick the track up.
-  const xEnd = input.outerW / 2 - BOX_CORNER_RADIUS;
+  const xEnd = innerW / 2 + wallThickness - BOX_CORNER_RADIUS;
   if (xEnd <= 0) return none('bin-too-narrow');
 
   const innerHalf = innerD / 2;
+  const outerHalf = innerHalf + wallThickness;
   const shelfInnerY = innerHalf - protrusion;
   if (shelfInnerY <= 0) return none('bin-too-shallow');
 
@@ -401,8 +396,8 @@ export function resolveSlideGeometry(input: SlideGeometryInput): SlideGeometry {
     ),
     // Guides stand on the wall band only, so they never overhang the opening
     // and the tray's edge runs against their inner faces.
-    boxSection(-xEnd, xEnd, -outerD / 2, -innerHalf, shelfTop, shelfTop + thickness),
-    boxSection(-xEnd, xEnd, innerHalf, outerD / 2, shelfTop, shelfTop + thickness),
+    boxSection(-xEnd, xEnd, -outerHalf, -innerHalf, shelfTop, shelfTop + thickness),
+    boxSection(-xEnd, xEnd, innerHalf, outerHalf, shelfTop, shelfTop + thickness),
   ];
 
   // End stops sit ON the shelf at both extremities, inside the guides, so they

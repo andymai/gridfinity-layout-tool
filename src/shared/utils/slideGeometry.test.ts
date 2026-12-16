@@ -24,8 +24,6 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     slide: { ...DEFAULT_SLIDE_CONFIG, enabled: true, ...slide },
     innerW: outerW - 2 * wallThickness,
     innerD: outerD - 2 * wallThickness,
-    outerW,
-    outerD,
     wallThickness,
     wallHeight: 42,
     collarHeight: 0,
@@ -134,7 +132,7 @@ describe('resolveSlideGeometry', () => {
 
     it('rejects a bin too shallow for the ledges to leave a floor', () => {
       const g = resolveSlideGeometry(
-        input({ railMount: 'interior', railProtrusionMm: 6 }, { innerD: 10, outerD: 12.4 })
+        input({ railMount: 'interior', railProtrusionMm: 6 }, { innerD: 10 })
       );
       expect(g.rejection).toBe('bin-too-shallow');
     });
@@ -189,7 +187,7 @@ describe('resolveSlideGeometry', () => {
     it('stops the bars short of the corner arcs', () => {
       const g = rim();
       const inp = input({ railMount: 'rim' });
-      expect(g.rails[0].xMax).toBeCloseTo(inp.outerW / 2 - 3.75, 9);
+      expect(g.rails[0].xMax).toBeCloseTo(inp.innerW / 2 + inp.wallThickness - 3.75, 9);
     });
 
     it('sizes the tray from grid units, not from the host bin', () => {
@@ -197,7 +195,7 @@ describe('resolveSlideGeometry', () => {
       // is the whole point, so nothing may clamp it to the bin.
       const wide = rim({ trayWidthUnits: 6 });
       const inp = input({ railMount: 'rim' });
-      expect(wide.tray?.widthMm).toBeGreaterThan(inp.outerW);
+      expect(wide.tray?.widthMm).toBeGreaterThan(inp.innerW + 2 * inp.wallThickness);
       expect(wide.tray?.widthMm).toBeCloseTo(6 * 42 - DEFAULT_SLIDE_CONFIG.clearanceMm, 9);
     });
 
@@ -272,7 +270,7 @@ describe('resolveSlideGeometry', () => {
 
     it('never lets a stop outgrow the track it sits on', () => {
       // A tiny bin would otherwise get stops longer than the rail.
-      const g = resolveSlideGeometry(input({ railMount: 'rim' }, { outerW: 42, innerW: 39.6 }));
+      const g = resolveSlideGeometry(input({ railMount: 'rim' }, { innerW: 39.6 }));
       for (const rail of g.rails) {
         expect(rail.xMax - rail.xMin).toBeGreaterThan(0);
         expect(rail.xMax).toBeLessThanOrEqual(42 / 2 - 3.75 + 1e-9);

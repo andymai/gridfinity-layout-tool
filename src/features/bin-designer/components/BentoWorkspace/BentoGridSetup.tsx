@@ -17,11 +17,8 @@ export interface BentoGridSetupProps {
   /** Bin footprint in grid units. */
   readonly width: number;
   readonly depth: number;
-  readonly wallThickness: number;
   readonly compartmentThickness: number;
-  readonly gridUnitMm: number;
-  readonly gridUnitMmY?: number;
-  /** Interior mm, for the per-cell size captions. */
+  /** Interior mm. */
   readonly interiorW: number;
   readonly interiorD: number;
   readonly onPick: (cols: number, rows: number) => void;
@@ -37,10 +34,7 @@ interface GridOption {
 export function BentoGridSetup({
   width,
   depth,
-  wallThickness,
   compartmentThickness,
-  gridUnitMm,
-  gridUnitMmY,
   interiorW,
   interiorD,
   onPick,
@@ -63,14 +57,8 @@ export function BentoGridSetup({
       if (seen.has(key)) continue;
       const valid = isOk(
         validateCompartmentSizes(
-          width,
-          depth,
-          wallThickness,
-          cols,
-          rows,
-          compartmentThickness,
-          gridUnitMm,
-          gridUnitMmY
+          { innerW: interiorW, innerD: interiorD },
+          { cols, rows, thickness: compartmentThickness }
         )
       );
       if (!valid) continue;
@@ -78,16 +66,7 @@ export function BentoGridSetup({
       out.push({ cols, rows, cellW: interiorW / cols, cellH: interiorD / rows });
     }
     return out;
-  }, [
-    width,
-    depth,
-    wallThickness,
-    compartmentThickness,
-    gridUnitMm,
-    gridUnitMmY,
-    interiorW,
-    interiorD,
-  ]);
+  }, [width, depth, compartmentThickness, interiorW, interiorD]);
 
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">

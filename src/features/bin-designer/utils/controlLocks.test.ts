@@ -11,6 +11,7 @@ import {
   dividerPatternLock,
   footLatticeLocks,
   lidLock,
+  slideTrayProbe,
 } from './controlLocks';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 
@@ -306,6 +307,19 @@ describe('controlLocks', () => {
       'binDesigner.walls.pattern.dividers.noSlots'
     );
   });
+});
+
+describe('slideTrayProbe', () => {
+  it.each(['interior', 'rim'] as const)(
+    'plans %s rails over a cavity that an overhang widens',
+    (railMount) => {
+      const slide = { ...DEFAULT_BIN_PARAMS.slide, railMount };
+      const overhang = { left: 0, right: 42, front: 0, back: 42 };
+      const overhung = slideTrayProbe(bin({ height: 6, slide, overhang }));
+      expect(overhung.tray).not.toBeNull();
+      expect(overhung).toEqual(slideTrayProbe(bin({ height: 6, slide, width: 3, depth: 3 })));
+    }
+  );
 });
 
 describe('footLatticeLocks', () => {

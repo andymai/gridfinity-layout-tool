@@ -359,15 +359,14 @@ export function customShapeLock(
  */
 export function slideTrayProbe(params: BinParams): SlideGeometry {
   const dim = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
   return resolveSlideGeometry({
     slide: { ...params.slide, enabled: true },
     isSlotted: params.style === 'slotted',
     isSolid: params.base.solid,
     isPolygon: isPartialMask(params.cellMask),
-    innerW: dim.innerW,
-    innerD: dim.innerD,
-    outerW: dim.outerW,
-    outerD: dim.outerD,
+    innerW,
+    innerD,
     wallThickness: params.wallThickness,
     wallHeight: dim.wallHeight,
     collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),

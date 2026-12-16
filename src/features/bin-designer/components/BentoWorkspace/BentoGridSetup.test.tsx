@@ -8,9 +8,7 @@ function makeProps(overrides: Partial<BentoGridSetupProps> = {}): BentoGridSetup
   return {
     width: 2,
     depth: 2,
-    wallThickness: 1.2,
     compartmentThickness: 1.2,
-    gridUnitMm: 42,
     interiorW: 81,
     interiorD: 81,
     onPick: vi.fn(),

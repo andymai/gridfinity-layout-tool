@@ -4,7 +4,12 @@ import { isNestingBase } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { binDimensions, expandInteriorForOverhang } from '@/shared/utils/binDimensions';
+import {
+  binDimensions,
+  cutoutInterior,
+  expandInteriorForOverhang,
+} from '@/shared/utils/binDimensions';
+import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 
 export interface InteriorDimensions {
   readonly widthMm: number;
@@ -27,21 +32,41 @@ function nestingMouth(params: BinParams): { widthMm: number; depthMm: number } {
   return { widthMm: innerW, depthMm: innerD };
 }
 
-/** Floor top to wall top. Zero or less where the floor fills the wall. */
-export function cavityHeightMm(params: BinParams): number {
-  const { wallHeight, floorZ } = binDimensions(params);
+/** Z of the floor's top above the body's underside. */
+function floorTopMm(params: BinParams): number {
   const floorMm = resolveBinFloorMm(params);
   // A Nesting body drops its floor onto the bed, under the skirt every other
   // lid-mating base seats its floor on.
-  const floorTopZ = isNestingBase(params.base) ? floorMm : floorZ + floorMm;
-  return floorZ + wallHeight + collarHeightMm(params) - floorTopZ;
+  return isNestingBase(params.base) ? floorMm - binDimensions(params).floorZ : floorMm;
+}
+
+function bodyHeightMm(params: BinParams): number {
+  return binDimensions(params).wallHeight + collarHeightMm(params);
+}
+
+/** Floor top to wall top. Zero or less where the floor fills the wall. */
+export function cavityHeightMm(params: BinParams): number {
+  return bodyHeightMm(params) - floorTopMm(params);
+}
+
+/** The cavity at its floor, where a tapered wall stands furthest in. */
+function cavityAtFloor(params: BinParams): { innerW: number; innerD: number } {
+  const { innerW, innerD } = cutoutInterior(params);
+  const { taper } = resolveOverhang(params.overhang);
+  if (!taper) return { innerW, innerD };
+  const z = Math.max(0, floorTopMm(params));
+  const inset = (side: number): number => taperInsetAt(taper, side, z, bodyHeightMm(params));
+  return {
+    innerW: innerW - inset(taper.left) - inset(taper.right),
+    innerD: innerD - inset(taper.front) - inset(taper.back),
+  };
 }
 
 /**
  * Clear size of the empty cavity: floor top to wall top, wall to wall.
  *
- * Width and depth are the narrowest the cavity gets, so an overhang's wider
- * upper cavity is not counted. Height stops at the wall top; the stacking lip
+ * Width and depth are the narrowest the cavity gets, so a tapered wall counts
+ * where it meets the floor. Height stops at the wall top; the stacking lip
  * rises above it. Mirrors `deriveDimensions` (`wallTopZ` less the floor top);
  * `interiorDimensions.test.ts` holds the two together.
  *
@@ -51,9 +76,9 @@ export function cavityHeightMm(params: BinParams): number {
 export function binInteriorDimensions(params: BinParams): InteriorDimensions | null {
   if (params.base.solid || isLiteFloorOpen(params) || isPartialMask(params.cellMask)) return null;
 
-  const { innerW, innerD, wallHeight } = binDimensions(params);
-  if (wallHeight <= 0) return null;
+  if (binDimensions(params).wallHeight <= 0) return null;
 
+  const { innerW, innerD } = cavityAtFloor(params);
   const heightMm = cavityHeightMm(params);
   const mouth = isNestingBase(params.base) ? nestingMouth(params) : null;
   const widthMm = Math.min(innerW, mouth?.widthMm ?? innerW);

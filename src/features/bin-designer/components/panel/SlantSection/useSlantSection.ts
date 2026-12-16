@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { SLANT_MAX_DEG, SLANT_WARN_DEG } from '@/core/types';
 import type { SlantConfig, SlantSide } from '@/core/types';
@@ -110,7 +110,8 @@ export function useSlantSection() {
       dims.floorZ -
       resolveBinFloorMm(params) -
       lowestRaise;
-    const inner = plan.axis === 'x' ? dims.innerW : dims.innerD;
+    const { innerW, innerD } = cutoutInterior(params);
+    const inner = plan.axis === 'x' ? innerW : innerD;
     // The cavity is a parallelogram along the lean; its longer diagonal runs
     // from the low floor corner to the top corner the lean carried out.
     const longestItemMm = Math.hypot(inner + plan.k * cavityH, cavityH);

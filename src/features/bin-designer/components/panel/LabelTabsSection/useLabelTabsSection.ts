@@ -4,7 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { useTranslation } from '@/i18n';
 import { spanningCaptionRows } from '@/features/bin-designer/utils/labelTabText';
 import { getFeatureStatus } from '@/shared/constraints';
@@ -262,7 +262,7 @@ export function useLabelTabsSection() {
   );
 
   const tabWidthMm = useMemo(() => {
-    const { innerW } = binDimensions(params);
+    const { innerW } = cutoutInterior(params);
     const cellW = innerW / compartments.cols;
     let availableWidth = cellW;
     if (compartments.cols === 2) {
@@ -338,7 +338,7 @@ export function useLabelTabsSection() {
   // `tabDepth >= innerD`, so the UI clamps at innerD-1 and never wider than
   // the static MAX. This prevents the user from configuring a depth that
   // silently produces no tabs on a small bin.
-  const { innerD } = useMemo(() => binDimensions(params), [params]);
+  const { innerD } = useMemo(() => cutoutInterior(params), [params]);
   const tabDepthMax = Math.min(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_DEPTH, Math.floor(innerD - 1));
 
   // Dynamic max for the inset stepper. Constrained by:
