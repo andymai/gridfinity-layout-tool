@@ -146,8 +146,9 @@ export function usePrintList(): UsePrintListReturn {
         const linkedId = bin.linkedDesignId;
         const linkedKind = linkedId === undefined ? undefined : designKinds.get(linkedId);
         const drawer = { width: drawerWidth, depth: drawerDepth };
+        const placement = { drawer, baseplateParams, heightUnitMm, lowProfileBase };
         return (
-          resolveBinOverhang(bin, drawer, baseplateParams, linkedKind) ??
+          resolveBinOverhang(bin, placement, linkedKind) ??
           (linkedId === undefined ? undefined : designOverhangs.get(linkedId))
         );
       },

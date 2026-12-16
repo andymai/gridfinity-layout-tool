@@ -90,7 +90,11 @@ async function mate(stored: StoredBaseplateParams, lowProfile = false): Promise<
     0,
     lowProfile
   );
-  const overhang = resolveBinMarginOverhang(BIN, DRAWER, stored);
+  const overhang = resolveBinMarginOverhang(BIN, {
+    drawer: DRAWER,
+    baseplateParams: stored,
+    heightUnitMm: DEFAULT_BIN_PARAMS.heightUnitMm,
+  });
   if (!overhang) throw new Error('expected the corner bin to extend');
   expect(overhang).toMatchObject({ left: LEFT_MM, front: FRONT_MM, right: 0, back: 0 });
 

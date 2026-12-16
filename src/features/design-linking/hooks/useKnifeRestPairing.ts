@@ -16,7 +16,14 @@ import { batch } from '@/core/cqrs';
 import { isOk } from '@/core/result';
 import { useMutations } from '@/shared/contexts';
 import { STAGING_ID } from '@/core/constants';
-import { gridUnits, heightUnits, type Bin, type DesignId, type GridUnits } from '@/core/types';
+import {
+  effectiveGridUnitMmY,
+  gridUnits,
+  heightUnits,
+  type Bin,
+  type DesignId,
+  type GridUnits,
+} from '@/core/types';
 import { pairPartner } from '@/shared/utils/binPairs';
 import {
   loadRegistry,
@@ -114,7 +121,11 @@ export function useKnifeRestPairing(): void {
       if (!settle(bin.linkedDesignId, key)) continue;
 
       const rest = restFootprint(meta);
-      const gapU = Math.max(0, Math.round((meta.gapMm / layout.gridUnitMm) * 2) / 2);
+      const pitchMm =
+        meta.side === 'left' || meta.side === 'right'
+          ? layout.gridUnitMm
+          : effectiveGridUnitMmY(layout);
+      const gapU = Math.max(0, Math.round((meta.gapMm / pitchMm) * 2) / 2);
       const at = restPosition(bin, meta, gapU, rest);
       const pairId = generateUUID();
       batch(() => {

@@ -782,6 +782,14 @@ describe('customBinRegistry', () => {
       expect(fields).toEqual({ slant: { heightUnitMm: 10 } });
     });
 
+    it('records a design that is a base alone, and reads it back', () => {
+      const base = { ...DEFAULT_BIN_PARAMS.base, tile: true };
+      const fields = registrySlantFields({ ...DEFAULT_BIN_PARAMS, base });
+      expect(fields.slant?.baseOnly).toBe(true);
+      upsertRegistryEntry({ ...makeRef('d1'), ...fields });
+      expect(loadRegistry()[0]?.slant?.baseOnly).toBe(true);
+    });
+
     it('records a design that keeps any slant off', () => {
       const fields = registrySlantFields({
         ...DEFAULT_BIN_PARAMS,
