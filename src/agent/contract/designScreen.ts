@@ -46,10 +46,21 @@ const platesNotPreviewed = z
   .object({ code: z.literal('platesNotPreviewed'), shown: count, total: count })
   .strict();
 
+const meshFilesPending = z
+  .object({
+    code: z.literal('meshFilesPending'),
+    /** STL imprint pockets that the build leaves out, by their read_my_cutouts ids. */
+    ids: z.array(z.string().max(64)).max(DESIGN_SCREEN_LIMITS.POCKET_IDS),
+    /** All that it leaves out, the named ones included. */
+    total: count,
+  })
+  .strict();
+
 export const designWarning = z.discriminatedUnion('code', [
   captionDropped,
   thinStrokes,
   platesNotPreviewed,
+  meshFilesPending,
 ]);
 export type DesignWarning = z.infer<typeof designWarning>;
 
@@ -116,7 +127,9 @@ export const designApplied = {
 const quote = (text: string): string => JSON.stringify(text);
 
 const listed = (items: readonly string[]): string =>
-  `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
+  items.length < 2
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 
 function formatWarning(warning: DesignWarning): string {
   switch (warning.code) {
@@ -145,6 +158,15 @@ function formatWarning(warning: DesignWarning): string {
     }
     case 'platesNotPreviewed':
       return `- The preview shows ${warning.shown} of ${warning.total} label plates.`;
+    case 'meshFilesPending': {
+      const more = warning.total - warning.ids.length;
+      const named = [...warning.ids.map(quote), ...(more > 0 ? [`${more} more`] : [])];
+      const [pockets, files] =
+        warning.total === 1
+          ? ['pocket', 'its model file is']
+          : ['pockets', 'their model files are'];
+      return `- The preview leaves out the STL imprint ${pockets} ${listed(named)}: ${files} not on this device yet. The bin designer builds the bin again with them once the files arrive.`;
+    }
   }
 }
 
