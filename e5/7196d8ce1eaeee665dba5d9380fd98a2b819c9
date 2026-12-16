@@ -1,0 +1,37 @@
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_fcca9ef50ff128 116
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_37d1e98be2413d::t_51941e06503588 11,36,84
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_37d1e98be2413d::t_fcca9ef50ff128 5,104,336
+src/agent/client/exchange.ts
+  s_37d1e98be2413d::t_fcca9ef50ff128 40,43-45
+  s_37d1e98be2413d::t_09d88c81d8ff7c 46
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
+  s_37d1e98be2413d::t_51941e06503588 148-185
+src/agent/client/session.test.ts
+  s_37d1e98be2413d::t_fcca9ef50ff128 3,1569
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_37d1e98be2413d::t_fcca9ef50ff128 19,109-113,115-116,279,281,289
+  s_37d1e98be2413d::t_d4b3f8d209bf4f 114
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_37d1e98be2413d::t_51941e06503588 15
+src/agent/client/session.ts
+  s_37d1e98be2413d::t_fcca9ef50ff128 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e57196d8ce1eaeee665dba5d9380fd98a2b819c9",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
