@@ -26,6 +26,7 @@ import {
 import {
   countLabelPlates,
   designForFiles,
+  buildableLayout,
   linkedDesignsForFiles,
 } from '@/features/bin-designer/domain';
 import type { DesignForFilesRefusal } from '@/features/bin-designer/domain';
@@ -205,27 +206,27 @@ export function layoutExportForFiles(
   if (!read.ok) return read;
   const layout = read.value;
   const { linkedDesigns } = JSON.parse(json) as { linkedDesigns?: unknown };
-  const loaded = linkedDesignsForFiles(linkedDesigns, layout).map(
-    ({ id, read: design }): LoadedDesign => ({
-      id,
-      design: design.ok
-        ? {
-            id,
-            ...design.value,
-            thumbnail: null,
-            createdAt: FILE_TIME,
-            updatedAt: FILE_TIME,
-            exportFileNameConfig: null,
-          }
-        : null,
-    })
-  );
+  const reads = linkedDesignsForFiles(linkedDesigns, layout);
+  const loaded = reads.map(({ id, read: design }): LoadedDesign => ({
+    id,
+    design: design.ok
+      ? {
+          id,
+          ...design.value,
+          thumbnail: null,
+          createdAt: FILE_TIME,
+          updatedAt: FILE_TIME,
+          exportFileNameConfig: null,
+        }
+      : null,
+  }));
   const params = new Map(
     loaded.flatMap(({ id, design }) => (design ? [[id, design.params] as const] : []))
   );
   const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
-  const binFiles = countLayoutBinFiles(layout, paramsOf);
-  const labelPlates = countLabelPlates(layout, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
+  const made = buildableLayout(layout, reads);
+  const binFiles = countLayoutBinFiles(made, paramsOf);
+  const labelPlates = countLabelPlates(made, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm);
   const tooLarge = layoutFileTooLarge({ binFiles, labelPlates });
   if (tooLarge !== null) return err({ reason: tooLarge });
   return ok({ layout, loaded, binFiles });

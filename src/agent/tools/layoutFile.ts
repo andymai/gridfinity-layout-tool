@@ -10,7 +10,11 @@ import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { checkLayout } from '../changes/layoutChecks';
-import { countLabelPlates, linkedDesignsForFiles } from '@/features/bin-designer/domain';
+import {
+  buildableLayout,
+  countLabelPlates,
+  linkedDesignsForFiles,
+} from '@/features/bin-designer/domain';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
 
@@ -45,19 +49,23 @@ async function layoutFileLink(
   const format = input.exportFormat;
   if (format === undefined || context.printFileLink === undefined) return { link: null, lines: [] };
   const reads = linkedDesignsForFiles(input.layout.linkedDesigns, layout);
-  const refusals = reads.flatMap(({ read }) =>
-    read.ok
-      ? []
-      : [`The server makes no print file for the bins of ${read.error.label}: ${read.error.reason}`]
-  );
+  const refusals = reads.flatMap(({ label, binCount, read, unbuildable }) => {
+    const none = (count: number, reason: string): string => {
+      const bins = count === binCount ? 'the bins' : `${count} of the ${binCount} bins`;
+      return `The server makes no print file for ${bins} of ${label}: ${reason}`;
+    };
+    if (!read.ok) return [none(binCount, read.error.reason)];
+    return [...unbuildable].map(([reason, bins]) => none(bins.length, reason));
+  });
   const params = new Map(
     reads.flatMap(({ id, read }) => (read.ok ? [[id, read.value.params] as const] : []))
   );
   const paramsOf = (id: DesignId): BinParams | null => params.get(id) ?? null;
-  const count = countLayoutBinFiles(layout, paramsOf);
+  const made = buildableLayout(layout, reads);
+  const count = countLayoutBinFiles(made, paramsOf);
   const tooLarge = layoutFileTooLarge({
     binFiles: count,
-    labelPlates: countLabelPlates(layout, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm),
+    labelPlates: countLabelPlates(made, paramsOf, DEFAULT_PRINT_SETTINGS.nozzleSizeMm),
   });
   if (tooLarge !== null) {
     return {

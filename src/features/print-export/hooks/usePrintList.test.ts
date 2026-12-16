@@ -17,7 +17,7 @@ import {
 } from '@/core/types';
 import type { Bin, DesignId, Layout } from '@/core/types';
 import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
-import type { DesignLabelInfo } from '@/shared/hooks/useLabelPlateCounts';
+import type { DesignLabelInfo, DesignPlateSet } from '@/shared/hooks/useLabelPlateCounts';
 import { useLinkedDesignOverhangs } from '@/shared/hooks/useLinkedDesignOverhangs';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -583,6 +583,33 @@ describe('usePrintList', () => {
       expect(linkedRow?.labelPlateCount).toBe(4);
       expect(result.current.totalLabelPlates).toBe(4);
       expect(result.current.labelPlateWidthSummary).toBe('2× 1U, 2× 2U');
+    });
+
+    it('adds up the plates of bins in one row that need different ones', () => {
+      const [first, second] = [0, 2].map((x) =>
+        createTestBin({ linkedDesignId: D1, width: gridUnits(2), x: gridUnits(x) })
+      );
+      const info = (widthsU: DesignPlateSet['widthsU']): DesignLabelInfo => ({
+        plateSet: { perBin: widthsU.length, widthsU },
+        tabsWithoutText: false,
+        blankCaptionTakesBinLabel: false,
+      });
+      mockUseLabelPlateCounts.mockImplementation(
+        () =>
+          new Map([
+            [first.id, info([2, 2])],
+            [second.id, info([1])],
+          ])
+      );
+      useLayoutStore.setState({ layout: createTestLayout([first, second]) });
+
+      const { result } = renderHook(() => usePrintList());
+
+      expect(result.current.rows.map((row) => [row.binCount, row.labelPlateCount])).toEqual([
+        [2, 3],
+      ]);
+      expect(result.current.totalLabelPlates).toBe(3);
+      expect(result.current.labelPlateWidthSummary).toBe('1× 1U, 2× 2U');
     });
 
     it('excludes hidden categories from plate totals', () => {

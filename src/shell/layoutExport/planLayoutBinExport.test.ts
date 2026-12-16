@@ -269,7 +269,7 @@ describe('planLayoutBinExport', () => {
       expect(plan.skipped.unbuildable).toEqual([
         { designName: 'Long', problem: 'compartments', positions: [{ x: 3, y: 0 }] },
       ]);
-      expect(plan.unbuildableBinIds).toEqual(new Set([turned.id]));
+      expect([...plan.unbuildableBins]).toEqual([turned]);
     });
   });
 

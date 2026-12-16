@@ -297,7 +297,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
   const platePlan = planLabelPlateExport(
-    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBinIds.has(bin.id)) },
+    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBins.has(bin)) },
     loaded,
     printSettings.nozzleSizeMm,
     { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }

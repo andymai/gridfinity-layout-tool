@@ -191,6 +191,35 @@ describe('runCheckLayout', () => {
       );
     });
 
+    it('counts the bins of a design that cannot be built as they stand, and gives the link for the others', async () => {
+      const long = {
+        ...CUP,
+        width: 2,
+        compartments: { cols: 5, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4] },
+      };
+      const layout = {
+        ...designed(),
+        drawer: { width: 4, depth: 2, height: 10 },
+        gridUnitMm: 42,
+        gridUnitMmY: 8,
+        bins: [
+          bin('a', 'base', 0, 0, { width: 2, depth: 1, linkedDesignId: 'd1' }),
+          bin('b', 'base', 2, 0, { width: 1, depth: 2, linkedDesignId: 'd1' }),
+        ],
+        linkedDesigns: [{ id: 'd1', name: 'Long', params: long }],
+      };
+      const result = await withFile(layout, 'stl');
+      expect(result.data?.fileLink).toBeDefined();
+      expect(result.content).toContain(
+        'The server makes no print file for 1 of the 2 bins of "Long": compartments: '
+      );
+      const none = await withFile({ ...layout, bins: layout.bins.slice(1) }, 'stl');
+      expect(none.data?.fileLink).toBeUndefined();
+      expect(none.content).toContain(
+        'The server makes no print file for the bins of "Long": compartments: '
+      );
+    });
+
     it('asks for no file when the export makes more bin files than one link makes', async () => {
       // One design, but its label tab prints each bin's own caption: a file for each bin.
       const count = LAYOUT_FILE_BIN_FILES_MAX + 1;

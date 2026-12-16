@@ -7,7 +7,7 @@
  * (no bridge, no IndexedDB) so the orchestration hook stays a thin shell.
  */
 
-import type { Bin, BinId, DesignId } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
 import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
@@ -109,7 +109,7 @@ export interface LayoutBinExportPlan {
   readonly itemExportable: readonly LayoutItemExportable[];
   readonly manifestBins: ManifestBinEntry[];
   readonly skipped: ManifestSkipped;
-  readonly unbuildableBinIds: ReadonlySet<BinId>;
+  readonly unbuildableBins: ReadonlySet<Bin>;
   readonly totals: { readonly filamentGrams: number; readonly printTimeMinutes: number };
 }
 
@@ -500,9 +500,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
     },
-    unbuildableBinIds: new Set(
-      [...unbuildable.values()].flatMap((skipped) => skipped.bins.map((bin) => bin.id))
-    ),
+    unbuildableBins: new Set([...unbuildable.values()].flatMap((skipped) => skipped.bins)),
     totals: { filamentGrams: totalGrams, printTimeMinutes: totalMinutes },
   };
 }

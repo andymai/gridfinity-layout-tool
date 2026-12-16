@@ -10,6 +10,7 @@ import { createDefaultCutout } from '@/features/bin-designer/components/panel/Cu
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { expectOk, expectErr } from '@/test/testUtils';
@@ -863,6 +864,22 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams({ ...lite, heightUnitMm: 3.5 }))).toBeNull();
   });
 
+  it('takes a nesting bin whose floor lies on the bed, under the wall', () => {
+    const tray = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic' as const, floorAtBed: true };
+    const nesting = {
+      base: base({ style: 'lid', stackingLip: false, trayBottom: tray }),
+      height: 2,
+      heightUnitMm: 1,
+      wallThickness: 2.4,
+    };
+    expect(placedBuildProblem(makeParams(nesting))).toBeNull();
+    const raised = {
+      ...nesting,
+      base: base({ ...nesting.base, trayBottom: { ...tray, floorAtBed: false } }),
+    };
+    expect(placedBuildProblem(makeParams(raised))).toBe('height');
+  });
+
   it('refuses pockets that have no fill left to be cut from', () => {
     const cutouts = [createDefaultCutout('c1', 'circle', 5, 5, 10, 10)];
     const cutoutConfig = { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: 20 };
@@ -876,6 +893,9 @@ describe('placedBuildProblem', () => {
     expect(placedBuildProblem(makeParams({ ...thin, cutouts: through }))).toBeNull();
     const text = cutouts.map((cutout) => ({ ...cutout, shape: 'text' as const, label: 'M3' }));
     expect(placedBuildProblem(makeParams({ ...thin, cutouts: text }))).toBeNull();
+    // An imprint goes on down into the feet.
+    const imprint = cutouts.map((cutout) => ({ ...cutout, shape: 'mesh' as const }));
+    expect(placedBuildProblem(makeParams({ ...thin, cutouts: imprint }))).toBeNull();
     const hidden = cutouts.map((cutout) => ({ ...cutout, hidden: true }));
     const unseen = { ...block, heightUnitMm: 3, cutouts: hidden };
     expect(placedBuildProblem(makeParams(unseen))).toBeNull();

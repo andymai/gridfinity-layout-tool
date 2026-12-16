@@ -6,7 +6,7 @@
 
 import type { Result } from '@/core/result';
 import { ok, err } from '@/core/result';
-import type { BinParams } from '../types';
+import type { BinParams, Cutout } from '../types';
 import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
   DESIGNER_CONSTRAINTS,
@@ -18,6 +18,7 @@ import {
   minHeightUnits,
 } from '../constants';
 import { binDimensions, cutoutInterior } from './binDimensions';
+import { cavityHeightMm } from './interiorDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
@@ -25,7 +26,7 @@ import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils
 import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
-import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { isLiteFloorOpen } from '@/shared/utils/slotMath';
 import { HEIGHT_UNIT_STEP } from '@/core/types';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 
@@ -463,21 +464,23 @@ function asksForDividers(params: BinParams): boolean {
 
 function losesPockets(params: BinParams): boolean {
   const deepest = maxPocketDepthMm(params);
-  const { fillDepthMm } = cutoutDepthFrame(params);
+  const { fillDepthMm, solidTopMm } = cutoutDepthFrame(params);
+  const roomMm = (cutout: Cutout): number => {
+    // An imprint may go on down into the feet.
+    if (cutout.shape === 'mesh') return solidTopMm;
+    return isThroughCut(cutout, params) ? fillDepthMm : deepest;
+  };
   return params.cutouts.some(
-    (cutout) =>
-      cutout.hidden !== true &&
-      cutout.shape !== 'text' &&
-      (isThroughCut(cutout, params) ? fillDepthMm : deepest) <= 0
+    (cutout) => cutout.hidden !== true && cutout.shape !== 'text' && roomMm(cutout) <= 0
   );
 }
 
 /** Whether the floor slab takes up the wall, or stands above it and makes the part taller. */
-function isFilledByFloor(params: BinParams, wallMm: number): boolean {
+function isFilledByFloor(params: BinParams): boolean {
   const { base } = params;
   // The designer offers a spacer down to MIN_BODY_WALL_MM.
   if (base.spacer && !isSocketlessBase(base.style)) return false;
-  const roomMm = wallMm + collarHeightMm(params) - resolveBinFloorMm(params);
+  const roomMm = cavityHeightMm(params);
   // An open floor needs no room above it.
   return isLiteFloorOpen(params) ? roomMm < -EPSILON : roomMm <= EPSILON;
 }
@@ -509,6 +512,6 @@ export function placedBuildProblem(params: BinParams): PlacedBuildProblem | null
   }
   const tooShort =
     wallMm < DESIGNER_CONSTRAINTS.MIN_BODY_WALL_MM ||
-    (params.base.solid ? losesPockets(params) : isFilledByFloor(params, wallMm));
+    (params.base.solid ? losesPockets(params) : isFilledByFloor(params));
   return tooShort ? 'height' : null;
 }

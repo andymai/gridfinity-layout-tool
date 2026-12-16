@@ -269,10 +269,12 @@ const SOCKET_BIN: BinParams = {
   compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
 };
 
-function firstDesign(file: object): unknown {
+/** How many bin files the export makes, where a bin that cannot be built gets none. */
+function binFilesOf(file: object): number {
   const result = layoutExportForFiles(JSON.stringify(file));
   if (!result.ok) throw new Error(result.error.reason);
-  return result.value.loaded[0].design;
+  expect(result.value.loaded[0].design).not.toBeNull();
+  return result.value.binFiles;
 }
 
 describe('layoutExportForFiles', () => {
@@ -316,17 +318,17 @@ describe('layoutExportForFiles', () => {
       },
     };
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params: split }])) as object;
-    expect(firstDesign({ ...file })).not.toBeNull();
-    expect(firstDesign({ ...file, gridUnitMm: 30 })).not.toBeNull();
-    expect(firstDesign({ ...file, gridUnitMm: 8 })).toBeNull();
+    expect(binFilesOf({ ...file })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 30 })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 8 })).toBe(0);
   });
 
   it('refuses a hollow bin that the grid unit leaves no cavity in, and says why', () => {
     const file = JSON.parse(
       layoutFile([{ id: 'd1', name: 'Cup', params: { ...SMALL_BIN, wallThickness: 2.4 } }])
     ) as object;
-    expect(firstDesign({ ...file, gridUnitMm: 8 })).not.toBeNull();
-    expect(firstDesign({ ...file, gridUnitMm: 5 })).toBeNull();
+    expect(binFilesOf({ ...file, gridUnitMm: 8 })).toBe(1);
+    expect(binFilesOf({ ...file, gridUnitMm: 5 })).toBe(0);
   });
 
   it('takes a bin whose overhang makes room for its compartments', () => {
@@ -335,13 +337,13 @@ describe('layoutExportForFiles', () => {
       compartments: { ...SMALL_BIN.compartments, cols: 3, rows: 1, cells: [0, 1, 2] },
     };
     const wide = { ...split, overhang: { left: 4, right: 4, front: 0, back: 0 } };
-    const at = (params: object): unknown =>
-      firstDesign({
+    const at = (params: object): number =>
+      binFilesOf({
         ...(JSON.parse(layoutFile([{ id: 'd1', name: 'Split', params }])) as object),
         gridUnitMm: 10,
       });
-    expect(at(split)).toBeNull();
-    expect(at(wide)).not.toBeNull();
+    expect(at(split)).toBe(0);
+    expect(at(wide)).toBe(1);
   });
 
   it('takes a bin that reaches into the drawer margin far enough for its compartments', () => {
@@ -360,18 +362,18 @@ describe('layoutExportForFiles', () => {
     });
     const plain = createTestBin({ x: gridUnits(1), linkedDesignId: designId('d1') });
     const reaching = createTestBin({ overhang: wide, linkedDesignId: designId('d1') });
-    expect(firstDesign(layoutWith([reaching]))).not.toBeNull();
-    expect(firstDesign(layoutWith([plain]))).toBeNull();
-    expect(firstDesign(layoutWith([reaching, plain]))).toBeNull();
+    expect(binFilesOf(layoutWith([reaching]))).toBe(1);
+    expect(binFilesOf(layoutWith([plain]))).toBe(0);
+    expect(binFilesOf(layoutWith([reaching, plain]))).toBe(1);
   });
 
   it("refuses a bin too short for its base at the layout's height unit", () => {
     const file = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: SMALL_BIN }])) as object;
     const short = { ...SMALL_BIN, height: 2 };
     const low = JSON.parse(layoutFile([{ id: 'd1', name: 'Low', params: short }])) as object;
-    expect(firstDesign({ ...file, heightUnitMm: 3 })).not.toBeNull();
-    expect(firstDesign({ ...low, heightUnitMm: 4 })).not.toBeNull();
-    expect(firstDesign({ ...low, heightUnitMm: 3 })).toBeNull();
+    expect(binFilesOf({ ...file, heightUnitMm: 3 })).toBe(1);
+    expect(binFilesOf({ ...low, heightUnitMm: 4 })).toBe(1);
+    expect(binFilesOf({ ...low, heightUnitMm: 3 })).toBe(0);
   });
 
   it('checks a design the way that each of its bins stands', () => {
@@ -395,14 +397,12 @@ describe('layoutExportForFiles', () => {
       depth: gridUnits(2),
       linkedDesignId: designId('d1'),
     });
-    expect(firstDesign(layoutWith([42, 8], [asDesigned]))).not.toBeNull();
-    expect(firstDesign(layoutWith([42, 8], [asDesigned, turned]))).toBeNull();
-    expect(firstDesign(layoutWith([8, 42], [turned]))).not.toBeNull();
-    expect(firstDesign(layoutWith([8, 42], [asDesigned, turned]))).toBeNull();
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned]))).toBe(1);
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned, turned]))).toBe(1);
+    expect(binFilesOf(layoutWith([8, 42], [turned]))).toBe(1);
+    expect(binFilesOf(layoutWith([8, 42], [asDesigned, turned]))).toBe(1);
     // A knife rest has its block's design, and a footprint of its own.
-    expect(
-      firstDesign(layoutWith([42, 8], [asDesigned, { ...turned, pairRole: 'rest' }]))
-    ).not.toBeNull();
+    expect(binFilesOf(layoutWith([42, 8], [asDesigned, { ...turned, pairRole: 'rest' }]))).toBe(1);
   });
 
   it('refuses a layout whose export makes more bin files than one link makes', () => {
