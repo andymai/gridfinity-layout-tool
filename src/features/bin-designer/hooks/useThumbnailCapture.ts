@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { updateDesignThumbnail } from '../storage/DesignerStorage';
-import { upsertRegistryEntry, registryEdgeFields } from '../store/customBinRegistry';
+import { upsertRegistryEntry, registryParamsEntry } from '../store/customBinRegistry';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { isOk } from '@/core/result';
 import { designId } from '@/core/types';
@@ -27,14 +27,13 @@ import { designId } from '@/core/types';
 export function useThumbnailCapture(): void {
   const prevStatusRef = useRef<string>('');
 
-  const { generationStatus, needsThumbnailUpdate, currentDesignId, params, designName, itemKind } =
+  const { generationStatus, needsThumbnailUpdate, currentDesignId, params, itemKind } =
     useDesignerStore(
       useShallow((s) => ({
         generationStatus: s.generation.status,
         needsThumbnailUpdate: s.needsThumbnailUpdate,
         currentDesignId: s.currentDesignId,
         params: s.params,
-        designName: s.designName,
         itemKind: s.itemKind,
       }))
     );
@@ -73,21 +72,8 @@ export function useThumbnailCapture(): void {
       const id = designId(currentDesignId);
       void updateDesignThumbnail(id, thumbnail).then((result) => {
         if (isOk(result)) {
-          // Update registry (lightweight ref, no thumbnail)
-          upsertRegistryEntry({
-            id,
-            name: designName,
-            width: params.width,
-            depth: params.depth,
-            height: params.height,
-            ...registryEdgeFields({
-              fractionalEdgeX: params.fractionalEdgeX,
-              fractionalEdgeY: params.fractionalEdgeY,
-              fractionalEdgeManualX: params.fractionalEdgeManualX,
-              fractionalEdgeManualY: params.fractionalEdgeManualY,
-            }),
-            updatedAt: result.value.updatedAt,
-          });
+          const entry = registryParamsEntry(result.value);
+          if (entry) upsertRegistryEntry(entry);
 
           // Keep in-memory thumbnail cache fresh
           updateThumbnailCache(currentDesignId, thumbnail);
@@ -110,11 +96,6 @@ export function useThumbnailCapture(): void {
     params.gridUnitMm,
     params.gridUnitMmY,
     params.heightUnitMm,
-    params.fractionalEdgeX,
-    params.fractionalEdgeY,
-    params.fractionalEdgeManualX,
-    params.fractionalEdgeManualY,
-    designName,
     setNeedsThumbnailUpdate,
   ]);
 }
