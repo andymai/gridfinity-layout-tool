@@ -25,18 +25,18 @@ describe('formatBaseplateScreen', () => {
   });
 
   it('words a failed build with its message, and an engine that did not load as no setting', () => {
-    const failure = { message: 'Fuse failed', engine: false, earlierPlate: false };
+    const failure = { message: 'Fuse failed', engine: false, keptPlate: false };
     const failed = screen({ build: 'failed', failure });
     expect(formatBaseplateScreen(failed)[1]).toBe(
       '- The build failed with the message "Fuse failed".'
     );
-    const kept = screen({ build: 'failed', failure: { ...failure, earlierPlate: true } });
+    const kept = screen({ build: 'failed', failure: { ...failure, keptPlate: true } });
     expect(formatBaseplateScreen(kept)[1]).toBe(
-      '- The build failed with the message "Fuse failed". The plate on screen is from an earlier build.'
+      '- The build failed with the message "Fuse failed". The plate on screen is the one shown before the failure: a draft of these settings or an earlier build.'
     );
     const engine = screen({
       build: 'failed',
-      failure: { message: 'No engine.', engine: true, earlierPlate: false },
+      failure: { message: 'No engine.', engine: true, keptPlate: false },
     });
     expect(formatBaseplateScreen(engine)[1]).toContain('so no setting causes it');
   });
@@ -48,7 +48,7 @@ describe('formatBaseplateScreen', () => {
     const proposal = formatBaseplateScreen(screen({ proposal: true }));
     expect(proposal[1]).toContain('previews a proposed change that the reader has not applied');
     expect(proposal[2]).toBe('- The panel shows no warnings for these settings.');
-    const failure = { message: 'Fuse failed', engine: false, earlierPlate: false };
+    const failure = { message: 'Fuse failed', engine: false, keptPlate: false };
     expect(formatBaseplateScreen(screen({ proposal: true, build: 'failed', failure }))[2]).toBe(
       '- The proposed change\'s build failed with the message "Fuse failed".'
     );

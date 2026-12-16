@@ -53,7 +53,7 @@ describe('baseplateScreenOf', () => {
     expect(failed.failure).toEqual({
       message: 'x'.repeat(300),
       engine: false,
-      earlierPlate: false,
+      keptPlate: false,
     });
     expect(baseplateScreen.safeParse(failed).success).toBe(true);
     const bare = page({ generation: { status: 'error', mesh: null, epoch: 3 } });
@@ -87,7 +87,7 @@ describe('baseplateScreenOf', () => {
       expect(baseplateScreenOf(page({ ...preview, ...failing }), [warned])).toEqual({
         build: 'failed',
         proposal: true,
-        failure: { message: 'No', engine: false, earlierPlate: false },
+        failure: { message: 'No', engine: false, keptPlate: false },
         findings: [warned],
       });
     }
@@ -98,7 +98,7 @@ describe('baseplateScreenOf', () => {
     expect(screen).toEqual({
       build: 'failed',
       proposal: false,
-      failure: { message: 'Fuse failed', engine: false, earlierPlate: true },
+      failure: { message: 'Fuse failed', engine: false, keptPlate: true },
       findings: [],
     });
     expect(baseplateScreen.safeParse(screen).success).toBe(true);

@@ -65,18 +65,18 @@ export function baseplateScreenOf(
     return {
       build: 'failed',
       proposal,
-      failure: { message: engine, engine: true, earlierPlate: false },
+      failure: { message: engine, engine: true, keptPlate: false },
       findings: listed,
     };
   }
   const { status, mesh } = page.generation;
-  const failedWith = (message: string | null, earlierPlate: boolean): BaseplateScreen => ({
+  const failedWith = (message: string | null, keptPlate: boolean): BaseplateScreen => ({
     build: 'failed',
     proposal,
     failure:
       message === null
         ? null
-        : { message: message.slice(0, DESIGN_SCREEN_LIMITS.MESSAGE), engine: false, earlierPlate },
+        : { message: message.slice(0, DESIGN_SCREEN_LIMITS.MESSAGE), engine: false, keptPlate },
     findings: listed,
   });
   if (status === 'error') return failedWith(mesh?.error ?? null, false);

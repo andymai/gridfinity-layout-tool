@@ -451,7 +451,7 @@ describe('the design reads', () => {
     const screen = {
       build: 'failed' as const,
       proposal: false,
-      failure: { message: 'Fuse failed', engine: false, earlierPlate: false },
+      failure: { message: 'Fuse failed', engine: false, keptPlate: false },
       findings: [{ code: 'paddingIgnored' as const, severity: 'warning' as const }],
     };
     const shown = await runDesignReaderTool(

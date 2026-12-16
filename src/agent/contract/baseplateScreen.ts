@@ -14,8 +14,8 @@ export const baseplateScreen = z
         message: z.string().max(DESIGN_SCREEN_LIMITS.MESSAGE),
         /** The 3D engine did not load, so no setting causes the failure. */
         engine: z.boolean(),
-        /** The page kept an earlier plate on screen after the failure. */
-        earlierPlate: z.boolean(),
+        /** The page kept the plate that was on screen: a draft of these settings or an earlier build. */
+        keptPlate: z.boolean(),
       })
       .strict()
       .nullable(),
@@ -37,7 +37,9 @@ export function formatBaseplateScreen(screen: BaseplateScreen): string[] {
     const { failure } = screen;
     const message = failure === null ? '' : ` with the message ${JSON.stringify(failure.message)}`;
     const cause = failure?.engine ? ' The 3D engine did not load, so no setting causes it.' : '';
-    const kept = failure?.earlierPlate ? ' The plate on screen is from an earlier build.' : '';
+    const kept = failure?.keptPlate
+      ? ' The plate on screen is the one shown before the failure: a draft of these settings or an earlier build.'
+      : '';
     lines.push(`- ${subject} failed${message}.${cause}${kept}`);
   } else if (screen.build === 'building') {
     lines.push(
