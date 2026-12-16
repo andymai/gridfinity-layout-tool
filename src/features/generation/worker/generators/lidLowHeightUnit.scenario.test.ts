@@ -102,8 +102,13 @@ describe.each([
     'stands on the bed with its deepest magnets, under a %s mm unit',
     (heightUnitMm) => {
       const { lid, base } = DEFAULT_BIN_PARAMS;
-      const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic' as const, floorAtBed };
       const retentionMagnet = { ...lid.retentionMagnet, depth: LID_MAGNET_DEPTH_MAX_MM };
+      const trayBottom = {
+        ...DEFAULT_TRAY_BOTTOM,
+        attachment: 'magnetic' as const,
+        floorAtBed,
+        retentionMagnet,
+      };
       const params: BinParams = {
         ...DEFAULT_BIN_PARAMS,
         width: 2,
