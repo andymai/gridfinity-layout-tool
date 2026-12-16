@@ -1,12 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { isOk, isErr } from '@/core/result';
-import {
-  arcGeometry,
-  flattenOutline,
-  polylineSignedArea,
-} from '@/shared/utils/drawerOutlineGeometry';
+import { arcGeometry, flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { validateOutline } from '@/shared/utils/drawerOutline';
 import { parseDxfString } from './dxfParser';
+import { polygonArea } from '@/shared/utils/polygon';
 
 /** Build a group-code stream from (code, value) pairs. */
 function dxf(...pairs: [number | string, string | number][]): string {
@@ -36,7 +33,7 @@ function square(bulge?: number): string {
 }
 
 const area = (vertices: Parameters<typeof flattenOutline>[0]['vertices']) =>
-  Math.abs(polylineSignedArea(flattenOutline({ vertices })));
+  polygonArea(flattenOutline({ vertices }));
 
 describe('parseDxfString', () => {
   it('reads a closed LWPOLYLINE', () => {

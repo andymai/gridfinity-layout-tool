@@ -151,6 +151,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   return (
     <Dialog.Root open onClose={onClose} size="lg">
       <Dialog.Header
+        closeAriaLabel={t('common.closeDialog')}
         title={t(editing ? 'binDesigner.toolSets.editTitle' : 'binDesigner.toolSets.addTitle')}
       />
       <Dialog.Body>

@@ -11,6 +11,7 @@
  */
 
 import type { Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const DEFAULT_MIN_SCORE = 0.9;
 const RESAMPLE_N = 160;
@@ -85,18 +86,6 @@ function reflect(p: Point, c: Point, angle: number): Point {
   const cos2 = Math.cos(2 * angle);
   const sin2 = Math.sin(2 * angle);
   return { x: c.x + dx * cos2 + dy * sin2, y: c.y + dx * sin2 - dy * cos2 };
-}
-
-function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 /** Overlap (IoU) of the polygon and its reflection, by rasterizing a small grid. */

@@ -30,6 +30,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { polygonArea } from '@/shared/utils/polygon';
 
 /** One layer. A chamfered design's floor sits higher, see {@link fitTestThicknessRangeMm}. */
 export const FIT_TEST_MIN_THICKNESS_MM = 0.2;
@@ -576,18 +577,6 @@ export function planFitTestSplit(
     pieceCount: (planX.planes.length + 1) * (planY.planes.length + 1),
     blockedSeams: planX.blocked + planY.blocked,
   };
-}
-
-/** Shoelace area of a closed polygon, sign-independent. */
-function polygonArea(points: readonly { readonly x: number; readonly y: number }[]): number {
-  if (points.length < 3) return 0;
-  let twice = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    twice += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(twice) / 2;
 }
 
 /** Area (mm²) a cutout's opening removes from the card's top face. */

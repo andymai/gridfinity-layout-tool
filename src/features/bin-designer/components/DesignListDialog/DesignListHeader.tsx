@@ -1,7 +1,7 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { ItemKind } from '@/shared/types/item';
 import { useTranslation } from '@/i18n';
-import { Button, IconButton, XIcon } from '@/design-system';
+import { Button, Dialog, IconButton } from '@/design-system';
 
 interface DesignListHeaderProps {
   showSelectButton: boolean;
@@ -11,7 +11,6 @@ interface DesignListHeaderProps {
   onShowImport: () => void;
   onNewDesign: (kind?: ItemKind) => void;
   onOpenOptionsMenu: (e: ReactMouseEvent<HTMLButtonElement>) => void;
-  onClose: () => void;
 }
 
 /** Header bar for the design list dialog: title plus select/import/new/options/close controls. */
@@ -23,13 +22,15 @@ export function DesignListHeader({
   onShowImport,
   onNewDesign,
   onOpenOptionsMenu,
-  onClose,
 }: DesignListHeaderProps) {
   const t = useTranslation();
 
   return (
-    <div className="flex items-center justify-between border-b border-stroke-subtle px-5 py-4">
-      <h2 className="text-page font-semibold text-content">{t('binDesigner.savedDesigns')}</h2>
+    <Dialog.Header
+      title={t('binDesigner.savedDesigns')}
+      bordered
+      closeAriaLabel={t('common.close')}
+    >
       <div className="flex flex-wrap items-center gap-2">
         {showSelectButton && (
           <Button
@@ -97,16 +98,7 @@ export function DesignListHeader({
             />
           )}
         </IconButton>
-        <IconButton
-          size="sm"
-          touchTarget={false}
-          onClick={onClose}
-          className="h-auto w-auto rounded-md p-1 text-content-secondary hover:bg-surface-hover hover:text-content"
-          aria-label={t('common.close')}
-        >
-          <XIcon className="h-5 w-5" />
-        </IconButton>
       </div>
-    </div>
+    </Dialog.Header>
   );
 }

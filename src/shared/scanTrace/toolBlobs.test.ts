@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { findToolBlobs, interiorSeed, pointInPolygon } from './toolBlobs';
+import { findToolBlobs, interiorSeed } from './toolBlobs';
 import type { Mask, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 function maskOf(width: number, height: number, inside: (x: number, y: number) => boolean): Mask {
   const data = new Uint8Array(width * height);

@@ -4,7 +4,6 @@ import { serverTraceAllowed } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
-  pointInPolygon,
   referenceBesideOutlines,
   sameReference,
   seededAgrees,
@@ -24,6 +23,7 @@ import {
   type SceneTraceOptions,
   type SoftMask,
 } from '@/shared/scanTrace';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 export { cardOptions } from './cardSize';
 export {

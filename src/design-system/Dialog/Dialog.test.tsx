@@ -14,7 +14,7 @@ describe('Dialog', () => {
     it('returns null when closed', () => {
       const { container } = render(
         <Dialog.Root open={false} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -24,7 +24,7 @@ describe('Dialog', () => {
     it('renders dialog when open', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -34,7 +34,7 @@ describe('Dialog', () => {
     it('displays title', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Confirm Delete" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Confirm Delete" />
           <Dialog.Body>Are you sure?</Dialog.Body>
         </Dialog.Root>
       );
@@ -44,7 +44,7 @@ describe('Dialog', () => {
     it('displays body content', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Body content here</Dialog.Body>
         </Dialog.Root>
       );
@@ -54,7 +54,7 @@ describe('Dialog', () => {
     it('renders footer', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer>
             <button>Cancel</button>
@@ -69,7 +69,7 @@ describe('Dialog', () => {
     const renderWithSize = (size: 'full' | '2xl' | '3xl' | '4xl' | '5xl') => {
       const result = render(
         <Dialog.Root open={true} onClose={vi.fn()} size={size}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -107,7 +107,7 @@ describe('Dialog', () => {
     it('defaults to auto height with max-h cap', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -119,7 +119,7 @@ describe('Dialog', () => {
     it('applies fixed height classes', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} height="fixed">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -131,7 +131,7 @@ describe('Dialog', () => {
     it('applies sheet classes and renders the drag handle', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} mobilePresentation="sheet">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -144,7 +144,7 @@ describe('Dialog', () => {
     it('does not render the drag handle for dialog presentation', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -154,7 +154,7 @@ describe('Dialog', () => {
     it('applies mobile full-screen classes', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} fullScreen="mobile">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -167,7 +167,7 @@ describe('Dialog', () => {
     it('fills the viewport at every width', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} size="5xl" fullScreen="always">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -183,7 +183,7 @@ describe('Dialog', () => {
     it('applies overlayClassName to the overlay', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} overlayClassName="backdrop-blur-sm">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -194,7 +194,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -208,7 +208,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -220,7 +220,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -232,7 +232,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>
             <input aria-label="Field" />
           </Dialog.Body>
@@ -268,7 +268,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose} closeOnEscape={false}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -292,7 +292,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose} dismissable={false}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>
             <input aria-label="Field" />
           </Dialog.Body>
@@ -307,7 +307,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose} dismissable={false}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -319,7 +319,7 @@ describe('Dialog', () => {
       const onClose = vi.fn();
       render(
         <Dialog.Root open={true} onClose={onClose} dismissable={false}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -337,7 +337,7 @@ describe('Dialog', () => {
       opener.focus();
       const { unmount } = render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -352,7 +352,7 @@ describe('Dialog', () => {
     it('focuses the first focusable element by default', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -362,7 +362,7 @@ describe('Dialog', () => {
     it('focuses the container when initialFocus is container', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} initialFocus="container">
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -374,7 +374,7 @@ describe('Dialog', () => {
         const targetRef = useRef<HTMLElement | null>(null);
         return (
           <Dialog.Root open={true} onClose={vi.fn()} initialFocus={targetRef}>
-            <Dialog.Header title="Test" />
+            <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
             <Dialog.Body>
               <button>First</button>
               <button
@@ -441,7 +441,7 @@ describe('Dialog', () => {
       document.addEventListener('keydown', documentSpy);
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>
             <input aria-label="Field" />
           </Dialog.Body>
@@ -516,22 +516,6 @@ describe('Dialog', () => {
         expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
       });
     });
-
-    it('lets keydown propagate when containKeyboard is false', () => {
-      const documentSpy = vi.fn();
-      document.addEventListener('keydown', documentSpy);
-      render(
-        <Dialog.Root open={true} onClose={vi.fn()} containKeyboard={false}>
-          <Dialog.Header title="Test" />
-          <Dialog.Body>
-            <input aria-label="Field" />
-          </Dialog.Body>
-        </Dialog.Root>
-      );
-      fireEvent.keyDown(screen.getByLabelText('Field'), { key: 'a' });
-      expect(documentSpy).toHaveBeenCalledTimes(1);
-      document.removeEventListener('keydown', documentSpy);
-    });
   });
 
   describe('stacking', () => {
@@ -541,11 +525,11 @@ describe('Dialog', () => {
       render(
         <>
           <Dialog.Root open={true} onClose={onCloseOuter}>
-            <Dialog.Header title="Outer" />
+            <Dialog.Header closeAriaLabel="Close dialog" title="Outer" />
             <Dialog.Body>Outer content</Dialog.Body>
           </Dialog.Root>
           <Dialog.Root open={true} onClose={onCloseInner}>
-            <Dialog.Header title="Inner" />
+            <Dialog.Header closeAriaLabel="Close dialog" title="Inner" />
             <Dialog.Body>Inner content</Dialog.Body>
           </Dialog.Root>
         </>
@@ -559,11 +543,11 @@ describe('Dialog', () => {
       render(
         <>
           <Dialog.Root open={true} onClose={vi.fn()}>
-            <Dialog.Header title="Outer" />
+            <Dialog.Header closeAriaLabel="Close dialog" title="Outer" />
             <Dialog.Body>Outer content</Dialog.Body>
           </Dialog.Root>
           <Dialog.Root open={true} onClose={vi.fn()}>
-            <Dialog.Header title="Inner" />
+            <Dialog.Header closeAriaLabel="Close dialog" title="Inner" />
             <Dialog.Body>Inner content</Dialog.Body>
           </Dialog.Root>
         </>
@@ -581,7 +565,7 @@ describe('Dialog', () => {
     it('renders the leading slot', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" leading={<span>Back</span>} />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" leading={<span>Back</span>} />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -591,7 +575,7 @@ describe('Dialog', () => {
     it('applies bordered header classes', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" bordered />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" bordered />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -602,7 +586,7 @@ describe('Dialog', () => {
     it('accepts a ReactNode title', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title={<em>Fancy</em>} />
+          <Dialog.Header closeAriaLabel="Close dialog" title={<em>Fancy</em>} />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -612,7 +596,7 @@ describe('Dialog', () => {
     it('keeps the default density roomy', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" bordered />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" bordered />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -624,7 +608,7 @@ describe('Dialog', () => {
     it('drops the bottom inset at compact density so a tab row sits on the border', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" bordered density="compact">
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" bordered density="compact">
             <span>Tabs</span>
           </Dialog.Header>
           <Dialog.Body>Content</Dialog.Body>
@@ -643,7 +627,7 @@ describe('Dialog', () => {
     it('renders children with the separator row classes', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.SubHeader>
             <span>Tabs go here</span>
           </Dialog.SubHeader>
@@ -660,7 +644,7 @@ describe('Dialog', () => {
     it('removes padding with padding none', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body padding="none">Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -672,7 +656,7 @@ describe('Dialog', () => {
     it('becomes an overflow-hidden flex container when scroll is false', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body scroll={false}>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -684,7 +668,7 @@ describe('Dialog', () => {
     it('supplies the bottom inset itself when the dialog has no footer', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -694,7 +678,7 @@ describe('Dialog', () => {
     it('leaves the bottom inset to the footer when one is mounted', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer>
             <button type="button">OK</button>
@@ -707,7 +691,7 @@ describe('Dialog', () => {
     it('does not add a bottom inset to a padding-none body, which owns its own', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body padding="none">Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -719,7 +703,7 @@ describe('Dialog', () => {
     it('renders Split, Sidebar, and Pane structure', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Split>
             <Dialog.Sidebar>Nav rail</Dialog.Sidebar>
             <Dialog.Pane>Main pane</Dialog.Pane>
@@ -740,7 +724,7 @@ describe('Dialog', () => {
     it('supports the small sidebar width', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Split>
             <Dialog.Sidebar width="sm">Nav rail</Dialog.Sidebar>
             <Dialog.Pane>Main pane</Dialog.Pane>
@@ -755,7 +739,7 @@ describe('Dialog', () => {
     it('defaults to end justification', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer>
             <button>Go</button>
@@ -768,7 +752,7 @@ describe('Dialog', () => {
     it('supports between justification', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer justify="between">
             <button>Go</button>
@@ -781,7 +765,7 @@ describe('Dialog', () => {
     it('applies bordered footer classes', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer bordered>
             <button>Go</button>
@@ -794,7 +778,7 @@ describe('Dialog', () => {
     it('renders the leading slot at the start', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
           <Dialog.Footer leading={<span>No layers selected</span>}>
             <button>Go</button>
@@ -811,7 +795,7 @@ describe('Dialog', () => {
     it('has aria-modal', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -821,7 +805,7 @@ describe('Dialog', () => {
     it('has aria-labelledby pointing to title', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="My Title" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="My Title" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -846,7 +830,7 @@ describe('Dialog', () => {
     it('prefers the Header title over aria-label', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()} aria-label="Fallback">
-          <Dialog.Header title="Real Title" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Real Title" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -858,7 +842,7 @@ describe('Dialog', () => {
     it('omits aria-describedby when no Body mounts', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <div>Raw content</div>
         </Dialog.Root>
       );
@@ -868,7 +852,7 @@ describe('Dialog', () => {
     it('sets aria-describedby when a Body mounts', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -881,7 +865,7 @@ describe('Dialog', () => {
     it('locks body scroll when open', () => {
       render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -891,7 +875,7 @@ describe('Dialog', () => {
     it('restores body scroll on unmount', () => {
       const { unmount } = render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Test" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Test" />
           <Dialog.Body>Content</Dialog.Body>
         </Dialog.Root>
       );
@@ -902,13 +886,13 @@ describe('Dialog', () => {
     it('keeps body locked when concurrent dialogs close in non-LIFO order', () => {
       const first = render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="First" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="First" />
           <Dialog.Body>First</Dialog.Body>
         </Dialog.Root>
       );
       const second = render(
         <Dialog.Root open={true} onClose={vi.fn()}>
-          <Dialog.Header title="Second" />
+          <Dialog.Header closeAriaLabel="Close dialog" title="Second" />
           <Dialog.Body>Second</Dialog.Body>
         </Dialog.Root>
       );
@@ -923,9 +907,12 @@ describe('Dialog', () => {
 });
 
 describe('ConfirmDialog', () => {
+  const labels = { confirmText: 'Confirm', cancelText: 'Cancel' };
+
   it('renders title and message', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Delete Item"
         message="This cannot be undone."
@@ -937,23 +924,10 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('This cannot be undone.')).toBeInTheDocument();
   });
 
-  it('renders default button labels', () => {
-    render(
-      <ConfirmDialog
-        isOpen={true}
-        title="Test"
-        message="Test message"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />
-    );
-    expect(screen.getByText('Confirm')).toBeInTheDocument();
-    expect(screen.getByText('Cancel')).toBeInTheDocument();
-  });
-
   it('renders custom button labels', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test message"
@@ -971,6 +945,7 @@ describe('ConfirmDialog', () => {
     const onConfirm = vi.fn();
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -986,6 +961,7 @@ describe('ConfirmDialog', () => {
     const onCancel = vi.fn();
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1000,6 +976,7 @@ describe('ConfirmDialog', () => {
   it('returns null when closed', () => {
     const { container } = render(
       <ConfirmDialog
+        {...labels}
         isOpen={false}
         title="Test"
         message="Test"
@@ -1013,6 +990,7 @@ describe('ConfirmDialog', () => {
   it('opens with the focus on Cancel', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1027,6 +1005,7 @@ describe('ConfirmDialog', () => {
   it('renders children between the message and the error', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="The message"
@@ -1043,6 +1022,7 @@ describe('ConfirmDialog', () => {
   it('disables both buttons and shows busy state when busy', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1062,6 +1042,7 @@ describe('ConfirmDialog', () => {
     const onCancel = vi.fn();
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1078,6 +1059,7 @@ describe('ConfirmDialog', () => {
   it('renders the error line as an alert', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1092,6 +1074,7 @@ describe('ConfirmDialog', () => {
   it('renders the icon in a tinted circle', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"
@@ -1108,6 +1091,7 @@ describe('ConfirmDialog', () => {
   it('tints the icon circle with the error intent when destructive', () => {
     render(
       <ConfirmDialog
+        {...labels}
         isOpen={true}
         title="Test"
         message="Test"

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { flattenOutline, polylineSignedArea } from '@/shared/utils/drawerOutlineGeometry';
+import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { chainEdges, type Edge } from './chainEdges';
+import { polygonArea } from '@/shared/utils/polygon';
 
 const edge = (ax: number, ay: number, bx: number, by: number, bulge = 0): Edge => ({
   a: { x: ax, y: ay },
@@ -9,7 +10,7 @@ const edge = (ax: number, ay: number, bx: number, by: number, bulge = 0): Edge =
 });
 
 const area = (vertices: Parameters<typeof flattenOutline>[0]['vertices']) =>
-  Math.abs(polylineSignedArea(flattenOutline({ vertices })));
+  polygonArea(flattenOutline({ vertices }));
 
 /** Four sides of a 100 × 80 rectangle, already head-to-tail. */
 const SQUARE: Edge[] = [

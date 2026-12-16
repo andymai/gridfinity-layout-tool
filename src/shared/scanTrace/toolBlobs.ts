@@ -11,6 +11,7 @@ import type { Mask, Point } from './types';
 import { labelComponents } from './components';
 import { traceContour } from './contour';
 import { fillPolygon } from './colorSegment';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 /** Pieces smaller than this share of the largest are specks, not tools. */
 const SPECK_SHARE = 0.01;
@@ -30,18 +31,6 @@ export interface ToolBlob {
    * only when holes are, or it would be a pocket inside a pocket.
    */
   readonly inHole: boolean;
-}
-
-export function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 interface Region {

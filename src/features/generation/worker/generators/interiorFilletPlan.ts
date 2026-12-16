@@ -27,6 +27,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { BOX_CORNER_RADIUS, CLEARANCE, capSectionRadius } from './generatorConstants';
 import { cavityCorners } from './compartmentCavities';
 import { maskOuterLoopAtInset } from './maskPolygon';
+import { signedArea } from '@/shared/utils/polygon';
 
 export interface FilletPt {
   readonly x: number;
@@ -238,16 +239,6 @@ function pointSegmentDistance(p: FilletPt, a: FilletPt, b: FilletPt): number {
   const len2 = dx * dx + dy * dy;
   const t = len2 < EPS ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
-
-function signedArea(loop: readonly FilletPt[]): number {
-  let a = 0;
-  for (let i = 0; i < loop.length; i++) {
-    const p = loop[i];
-    const q = loop[(i + 1) % loop.length];
-    a += p.x * q.y - q.x * p.y;
-  }
-  return a / 2;
 }
 
 function segmentsCross(a: FilletPt, b: FilletPt, c: FilletPt, d: FilletPt): boolean {

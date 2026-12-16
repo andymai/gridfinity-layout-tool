@@ -16,6 +16,7 @@ import {
 } from './calibrationGrid';
 import type { SoftMask } from './softContour';
 import type { ImageDataLike, Point } from './types';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 const W = 600;
 const H = 780;
@@ -73,18 +74,6 @@ function markerSquares(): Point[][] {
     { x: n.x + half, y: n.y + half },
     { x: n.x - half, y: n.y + half },
   ]);
-}
-
-function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 const toolImage = project(TOOL_MM);

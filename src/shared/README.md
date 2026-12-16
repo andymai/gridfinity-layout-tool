@@ -36,7 +36,7 @@ graph TB
 | -------------------------- | -------------------------------------------------------------------------------------- |
 | `DeferredNumberInput`      | Number input that commits on blur/Enter (prevents mid-type validation)                 |
 | `ItemListShell`            | Generic searchable, sortable, filterable list container (grid/list view)               |
-| `ConfirmDialog`            | Modal with focus trap, Escape handling, portal rendering                               |
+| `ConfirmDialog`            | A yes or no question that closes on either answer                                      |
 | `Toast` / `ToastContainer` | Auto-dismiss notifications with pause-on-hover                                         |
 | `ContextMenu*`             | Framework for consistent right-click menus                                             |
 | `CollapsibleSection`       | Expandable container with arrow indicator                                              |

@@ -104,7 +104,7 @@ Complex components use the compound pattern:
 ```tsx
 // Dialog
 <Dialog.Root open={isOpen} onClose={close}>
-  <Dialog.Header title="Confirm" />
+  <Dialog.Header title="Confirm" closeAriaLabel={t('common.closeDialog')} />
   <Dialog.Body>Content here</Dialog.Body>
   <Dialog.Footer>
     <Button onClick={close}>Cancel</Button>

@@ -55,6 +55,7 @@ import { SCAN_CLEARANCE_MM } from '@/shared/scanReview';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
 import { timeBudget } from '@/test/timeBudget';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 type Settings = Record<string, unknown>;
 
@@ -664,17 +665,6 @@ describe('an Outline cleanup', () => {
         const [x, y] = rotateAbout(p.x, p.y, c.x + c.width / 2, c.y + c.depth / 2, c.rotation);
         return { x, y };
       });
-    const inside = (poly: Pt[], p: Pt) => {
-      let odd = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const a = poly[i];
-        const b = poly[j];
-        if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-          odd = !odd;
-        }
-      }
-      return odd;
-    };
     const gap = (poly: Pt[], p: Pt) =>
       Math.min(
         ...poly.map((a, i) => {
@@ -692,7 +682,7 @@ describe('an Outline cleanup', () => {
       if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
       const cut = inBin((step.params.cutouts as Cutout[])[0]);
       const outside = ringAlong(inBin(original), 0.02).reduce(
-        (worst, p) => (inside(cut, p) ? worst : Math.max(worst, gap(cut, p))),
+        (worst, p) => (pointInPolygon(p, cut) ? worst : Math.max(worst, gap(cut, p))),
         0
       );
       expect(outside, JSON.stringify(op)).toBeLessThan(1e-3);

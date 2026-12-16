@@ -13,6 +13,7 @@ import { buildMask } from './mask';
 import { largestComponent } from './components';
 import { traceContour } from './contour';
 import { simplifyRdp } from './simplify';
+import { polygonArea } from '@/shared/utils/polygon';
 
 function defaultMinArea(width: number, height: number): number {
   return Math.max(16, Math.round(width * height * 0.0008));
@@ -21,17 +22,6 @@ function defaultMinArea(width: number, height: number): number {
 function defaultTolerance(width: number, height: number): number {
   const diag = Math.sqrt(width * width + height * height);
   return Math.max(1, diag * 0.004);
-}
-
-/** Shoelace area of a polygon (absolute value, in px²). */
-export function polygonArea(points: readonly Point[]): number {
-  let sum = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    sum += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(sum) / 2;
 }
 
 /** Geometry-only pipeline: image → simplified outer-contour points. */

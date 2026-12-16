@@ -9,7 +9,7 @@ import { getPathBounds } from '../pathGeometry';
 import { rotateAbout } from '@/shared/utils/cutoutOutline';
 import { cuttablePolyline } from '@/shared/utils/pathCutoutOutline';
 import { outlinesTouch, touchesItself } from '@/shared/utils/outlineSegments';
-import { pointInPolygon } from '@/shared/scanTrace';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 export type DragSource = Pick<Cutout, 'path' | 'holes' | 'rotation'>;
 

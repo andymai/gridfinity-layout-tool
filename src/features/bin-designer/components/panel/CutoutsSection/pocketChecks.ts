@@ -39,7 +39,8 @@ import { applyGroupOp, combineGroupPolygons, regionRings, type Ring } from './bo
 import { placedMeshRings } from './meshOpeningRings';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
 import { placedCopies, shapedGroups, type PlacedCopy } from './placedCopies';
-import { boxGap, boxOf, enclosed, ringsGap, pointInRing, type Box, type Pt } from './ringDistance';
+import { boxGap, boxOf, enclosed, ringsGap, type Box, type Pt } from './ringDistance';
+import { pointInPolygon } from '@/shared/utils/polygon';
 
 /** Three 0.4 mm perimeters: less than this between two cuts prints weak. */
 export const MIN_MATERIAL_MM = 1.2;
@@ -409,7 +410,7 @@ function clippedCorners(rings: readonly (readonly Pt[])[], w: number, d: number)
     { x: w, y: d },
     { x: 0, y: d },
   ]) {
-    if (rings.some((ring) => pointInRing(ring, corner))) out.push(corner);
+    if (rings.some((ring) => pointInPolygon(corner, ring))) out.push(corner);
   }
   return out;
 }
@@ -609,7 +610,7 @@ function checkIslands(pockets: readonly IslandCopy[], book: IssueBook): void {
     const place = onBoard(cutout);
     const printed = (p: Pt): boolean => {
       const [x, y] = place(p);
-      return within === undefined || within.some((ring) => pointInRing(ring, { x, y }));
+      return within === undefined || within.some((ring) => pointInPolygon({ x, y }, ring));
     };
     const thin = pathHoleCuts(cutout, clearance, entryChamferWidth(cutout))
       .filter((cut) => cut.rim.length > 0 && printed(cut.rim[0]))
