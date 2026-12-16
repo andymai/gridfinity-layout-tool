@@ -45,6 +45,7 @@ import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import { Collapsible, SliderInput, NumberField } from '@/design-system';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { FeatureTip } from '../FeatureTip';
+import { getEffective } from './effectiveField';
 
 /**
  * Compact at-a-glance array summary, e.g. `6×3 · 18` (grid) or `⟳ 8` (radial).
@@ -54,17 +55,6 @@ function formatArraySummary(config: CutoutArrayConfig): string {
   const count = arrayInstanceCount(config);
   if (config.mode === 'radial') return `⟳ ${count}`;
   return `${config.cols}×${config.rows} · ${count}`;
-}
-
-/** Effective field value, merging this cutout's live preview override. */
-function getEffective<K extends keyof Cutout>(
-  cutout: Cutout,
-  preview: ReadonlyMap<string, Partial<Cutout>>,
-  key: K
-): Cutout[K] {
-  const override = preview.get(cutout.id);
-  if (override && key in override) return override[key] as Cutout[K];
-  return cutout[key];
 }
 
 interface SingleCutoutInspectorProps {

@@ -3,7 +3,6 @@ import { resolveConstraints } from '@/shared/constraints';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { resolveSlant } from '@/shared/utils/slantPlan';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import {
   MASK_CELLS_PER_UNIT,
@@ -12,6 +11,7 @@ import {
   resizeMask,
   validateMask,
 } from '@/shared/utils/cellMask';
+import { normalizeSlant } from '@/shared/utils/slantPlan';
 
 /**
  * Resize a cellMask to match new `width × depth` (in grid units). If the
@@ -34,17 +34,9 @@ export function reshapeOrClearMask(
   return resized;
 }
 
-/** A slanted bin has no stacking lip; every store write drops it. */
-export function withoutSlantLip(params: BinParams): BinParams {
-  if (!params.base.stackingLip || resolveSlant(params) === null) return params;
-  return { ...params, base: { ...params.base, stackingLip: false } };
-}
-
 /** What every store write derives from the params, in the store's order. */
 export function withStoreSyncs(params: BinParams): BinParams {
-  return withResolvedCutoutDepths(
-    withSyncedWallDraft(withoutSlantLip(withSyncedLidHeight(params)))
-  );
+  return withResolvedCutoutDepths(withSyncedWallDraft(normalizeSlant(withSyncedLidHeight(params))));
 }
 
 /**

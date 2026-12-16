@@ -25,6 +25,7 @@ import type { MeshData } from '@/shared/types/generation';
 import { meshDataByteSize } from './meshBytes';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
+import { djb2 } from '@/shared/utils/djb2';
 
 const logger = createLogger('MeshPersistence');
 
@@ -284,15 +285,6 @@ function stableStringify(value: unknown): string {
     }
     return val;
   });
-}
-
-/** djb2 string hash → unsigned 32-bit hex (matches useSnapshotAutoSave's pattern). */
-function djb2(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
 }
 
 /**

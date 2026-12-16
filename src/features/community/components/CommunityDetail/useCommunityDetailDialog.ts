@@ -24,6 +24,7 @@ import { usePrintDialogStore } from '../../store/printDialogStore';
 import type { OwnerModeration, ParentResolution } from './CommunityDetailContent';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useRetryOnReconnect } from '@/shared/hooks/useRetryOnReconnect';
+import { publicDesignUrl } from '../../utils/publicDesignUrl';
 
 type DetailPhase = 'loading' | 'ready' | 'gone' | 'error';
 
@@ -36,11 +37,6 @@ type BusyAction = 'remix' | 'edit' | 'duplicate' | null;
 interface DetailStats {
   counts: CommunityDesignCounts;
   likedByMe: boolean;
-}
-
-function publicDesignUrl(id: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/community/d/${id}`;
 }
 
 export interface CommunityDetailDialogProps extends CommunityDetailProps {

@@ -328,7 +328,7 @@ function maxEncodedLength(maxDecodedBytes: number): number {
   return Math.ceil(maxDecodedBytes / 3) * 4 + 4;
 }
 
-function decodedBase64Bytes(base64: string): number {
+export function decodedBase64Bytes(base64: string): number {
   const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
   return Math.floor((base64.length * 3) / 4) - padding;
 }

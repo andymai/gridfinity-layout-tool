@@ -31,7 +31,7 @@ const RULER_MM = 100;
 
 export const MEASURING_STRIPS_FILENAME = 'gridfinity-measuring-strips.svg';
 
-function escapeXml(text: string): string {
+export function escapeXml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
