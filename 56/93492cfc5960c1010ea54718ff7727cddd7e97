@@ -1,0 +1,119 @@
+src/features/ask-ai/adapter.ts
+  s_37d1e98be2413d::t_2fcff5b9787d6a 11,72-73
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_37d1e98be2413d::t_cac8db89943c98 287-305
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_8993b9d56e05fd 143
+src/agent/contract/checks.ts
+  s_37d1e98be2413d::t_5c5a9dc0b7d07a 267
+  s_37d1e98be2413d::t_5f87a2f76aa6fa 174,176,178,180,184
+  s_37d1e98be2413d::t_634ab95857dfde 19-25,171-173,175,177,179,181-183
+src/features/design-linking/index.ts
+  s_37d1e98be2413d::t_420a783e859deb 60
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_fd60b5749063bc 7741-7747
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6169-6175
+api/_lib/docsAsk/compact.test.ts
+  s_37d1e98be2413d::t_0e5f89d2060a6e 2,214-227
+  s_37d1e98be2413d::t_435a5095c96ab7 228-229
+api/_lib/docsAsk/clientTools.ts
+  s_37d1e98be2413d::t_06947dcb6e145d 49,65,99,134-135
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6676-6682
+src/features/ask-ai/utils/browserCalls.ts
+  s_37d1e98be2413d::t_10f56724087852 35,49,174,188,405,453-454
+  s_37d1e98be2413d::t_3cc23ed819f698 381,406
+  s_37d1e98be2413d::t_840215edaee487 329-330
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/shell/AskAi/adapters/index.ts
+  s_37d1e98be2413d::t_5c5a9dc0b7d07a 56-60
+  s_37d1e98be2413d::t_2e6dd849d092f0 15,26-41,43-46,55,61-62,66,69
+  s_37d1e98be2413d::t_eeb22fbe4b5438 2,42
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6169-6175
+src/features/ask-ai/utils/findingRows.ts
+  s_37d1e98be2413d::t_fd60b5749063bc 11-17
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_78833c48c32123 163-169
+api/_lib/agent/index.ts
+  s_37d1e98be2413d::t_65079653dc4dff 145,235
+src/agent/contract/layoutScreen.test.ts
+  s_37d1e98be2413d::t_f3106435a1ba5b 1-52
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_2fcff5b9787d6a 85-86
+  s_37d1e98be2413d::t_77240274e8e13f 50-53
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/agent/contract/reader.ts
+  s_37d1e98be2413d::t_a2771762172c0c 4,173-181,294,298-300
+  s_37d1e98be2413d::t_f4c1ad65b88fc1 301
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_37d1e98be2413d::t_4e6749882cbe68 102-126
+src/agent/contract/index.ts
+  s_37d1e98be2413d::t_a2771762172c0c 9,21
+src/agent/reader/readers.test.ts
+  s_37d1e98be2413d::t_b0d12ab333601a 16,23,242-261
+  s_37d1e98be2413d::t_d663afe7b7ec38 262-263
+api/_lib/docsAsk/prompt.test.ts
+  s_37d1e98be2413d::t_f6681175ec09e8 112-113,116-120
+src/shell/AskAi/adapters/layoutCheck.ts
+  s_37d1e98be2413d::t_fd60b5749063bc 8,111-114
+  s_37d1e98be2413d::t_420a783e859deb 42-44
+  s_37d1e98be2413d::t_2f4808d2ecd8a7 2,4-7,10-11,15-41,45-79,86-93,109-110,115-126
+src/agent/contract/layoutScreen.ts
+  s_37d1e98be2413d::t_7f7f70377ee14f 1-20
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6676-6682
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_21c41d19b3f5b6 170,174
+src/agent/changes/layoutChecks.ts
+  s_37d1e98be2413d::t_2f4808d2ecd8a7 16
+src/agent/reader/readers.ts
+  s_37d1e98be2413d::t_e43d820bab6be5 14,19,40-41,94,128,130,132-137
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_37d1e98be2413d::t_2fc0ef130bb4d1 101-109
+  s_37d1e98be2413d::t_9a5d4c4aa98e04 5-9,17,147-274
+  s_37d1e98be2413d::t_128acd04d1edf3 275
+src/shell/AskAi/adapters/index.test.ts
+  s_37d1e98be2413d::t_f5d8a443b2fcf9 128-153
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6509-6515
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6169-6175
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_c5ea8f931da209 6338-6344
+src/agent/server.ts
+  s_37d1e98be2413d::t_06947dcb6e145d 46,71
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_37d1e98be2413d::t_bb764d0e841a39 1207-1213,2388-2394,3334-3340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5693492cfc5960c1010ea54718ff7727cddd7e97",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
