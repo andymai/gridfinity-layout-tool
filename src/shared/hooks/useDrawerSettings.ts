@@ -102,18 +102,12 @@ export interface UseDrawerSettingsReturn {
   // Half-bin mode handlers
   handleHalfBinToggle: () => void;
 
-  // Save defaults handler
-  handleSaveDefaults: () => void;
-
   // Physical unit handlers
   /** Set the grid pitch — `y` undefined means a square grid (clears the Y pitch). */
   handleGridUnitChange: (x: number, y?: number) => void;
   setHeightUnitMm: (value: number) => void;
   setPrintBedSize: (value: number, depth?: number) => void;
   resetGridfinityStandard: () => void;
-
-  showSaveDefaultsConfirm: boolean;
-  setShowSaveDefaultsConfirm: (show: boolean) => void;
 
   // Category defaults
   currentCategories: Category[];
@@ -131,7 +125,7 @@ export interface UseDrawerSettingsReturn {
  * - Fractional edge position management
  * - Half-bin mode toggle
  * - Physical unit settings (grid unit, height unit, print bed)
- * - Save as defaults functionality
+ * - Saving the categories as defaults
  *
  * @example
  * ```tsx
@@ -158,7 +152,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const { width: drawerWidth, depth: drawerDepth } = useShownDrawer();
   const t = useTranslation();
 
-  const [showSaveDefaultsConfirm, setShowSaveDefaultsConfirm] = useState(false);
   const [showSaveCategoriesConfirm, setShowSaveCategoriesConfirm] = useState(false);
   // Layout store selectors
   const {
@@ -200,10 +193,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const activeLayerId = useSelectionStore((state) => state.activeLayerId);
   const activeLayoutId = useLibraryStore((state) => state.library.activeLayoutId);
 
-  const { settings, saveCurrentAsDefaults, saveCategoriesAsDefaults } = useSettingsStore(
+  const { settings, saveCategoriesAsDefaults } = useSettingsStore(
     useShallow((state) => ({
       settings: state.settings,
-      saveCurrentAsDefaults: state.saveCurrentAsDefaults,
       saveCategoriesAsDefaults: state.saveCategoriesAsDefaults,
     }))
   );
@@ -373,29 +365,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     [updateDrawer]
   );
 
-  // Save current settings as defaults
-  const handleSaveDefaults = useCallback(() => {
-    saveCurrentAsDefaults(
-      { width: drawerWidth, depth: drawerDepth, height: drawerHeight },
-      printBedSize,
-      gridUnitMm,
-      heightUnitMm,
-      activeLayerHeight,
-      printBedDepth !== printBedSize ? printBedDepth : undefined
-    );
-    setShowSaveDefaultsConfirm(false);
-  }, [
-    saveCurrentAsDefaults,
-    drawerWidth,
-    drawerDepth,
-    drawerHeight,
-    printBedSize,
-    printBedDepth,
-    gridUnitMm,
-    heightUnitMm,
-    activeLayerHeight,
-  ]);
-
   const resetGridfinityStandard = useCallback(() => {
     batch(() => {
       setGridUnitMm(CONSTRAINTS.GRID_UNIT_MM_DEFAULT);
@@ -469,14 +438,10 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     handleDrawerDepthInput,
     handleFractionalEdgeChange,
     handleHalfBinToggle: requestHalfGridToggle,
-    handleSaveDefaults,
     handleGridUnitChange,
     setHeightUnitMm,
     setPrintBedSize,
     resetGridfinityStandard,
-
-    showSaveDefaultsConfirm,
-    setShowSaveDefaultsConfirm,
 
     // Category defaults
     currentCategories,

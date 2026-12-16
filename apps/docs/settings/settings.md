@@ -87,7 +87,7 @@ These tabs set the values that a new layout or a new bin starts with. Your exist
 | <Ui k="settings.defaultPrintBedSize" /> | Millimeters                                              |
 | <Ui k="settings.defaultGridUnit" />     | Millimeters, from 20 to 60. Standard Gridfinity is 42.   |
 
-Not sure about the grid unit? Keep 42 mm, unless your other parts use a size that is not standard. After you set up one drawer the way you like, <Ui k="settings.copyFromCurrentLayout" /> copies these values from the open layout. See [Units](../concepts/units).
+Not sure about the grid unit? Keep 42 mm, unless your other parts use a size that is not standard. After you set up one drawer the way you like, <Ui k="settings.copyFromCurrentLayout" /> copies these values and the height unit from the open layout. See [Units](../concepts/units).
 
 <Screenshot id="settings-settings-defaults" alt="The Layout defaults tab in Settings, with the drawer size, the layer height, the print bed size, the grid unit and the Copy from current layout button." spec="Settings, Layout defaults tab, desktop, default values. Crop to the tab content down to the Copy from current layout button." />
 
