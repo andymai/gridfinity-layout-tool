@@ -1,0 +1,67 @@
+src/agent/contract/baseplateScreen.ts
+  s_37d1e98be2413d::t_38ab102feae175 8-11,17-18,30-35,40-41,48
+  s_37d1e98be2413d::t_46c23697298b02 44-46
+src/features/baseplate/store/baseplatePageStore.ts
+  s_37d1e98be2413d::t_52d639648b0a64 149-150,233,235
+  s_37d1e98be2413d::t_38ab102feae175 140-145,213,220,234,236
+  s_37d1e98be2413d::t_8b65442f1231d0 237-239
+src/shell/AskAi/adapters/baseplateAdapter.test.ts
+  s_37d1e98be2413d::t_5b8f28a90db5d1 37,40,210-231
+  s_37d1e98be2413d::t_cb5d5cbfe5d0a3 240-245
+  s_37d1e98be2413d::t_d4100e9fe5414b 232-233
+src/features/baseplate/hooks/useBaseplateGeneration.ts
+  s_37d1e98be2413d::t_52d639648b0a64 448
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_37d1e98be2413d::t_75e40901a7f002 60
+src/features/ask-ai/utils/baseplateCalls.ts
+  s_37d1e98be2413d::t_5b8f28a90db5d1 48,133-137
+src/shell/AskAi/adapters/baseplateScreen.test.ts
+  s_37d1e98be2413d::t_cb5d5cbfe5d0a3 25,35,53-57,73,80-85,88-90,95-109
+  s_37d1e98be2413d::t_46c23697298b02 141
+  s_37d1e98be2413d::t_cef776094ff5cf 110
+src/shell/AskAi/adapters/baseplateScreen.ts
+  s_37d1e98be2413d::t_38ab102feae175 52-57,62,67-68,72-89
+src/agent/reader/designs.ts
+  s_37d1e98be2413d::t_6528f5f1fd4606 75-76
+src/features/ask-ai/adapter.ts
+  s_37d1e98be2413d::t_5b8f28a90db5d1 19-20
+src/features/ask-ai/utils/baseplateCalls.test.ts
+  s_37d1e98be2413d::t_6832c79a826cb6 65-70,77-82,205-210,354-363
+  s_37d1e98be2413d::t_7fb69398e232cf 364-365
+src/agent/reader/designs.test.ts
+  s_37d1e98be2413d::t_46c23697298b02 1,476-481
+  s_37d1e98be2413d::t_75e40901a7f002 453-454
+  s_37d1e98be2413d::t_cb5d5cbfe5d0a3 475,482-498
+src/agent/contract/checks.ts
+  s_37d1e98be2413d::t_6528f5f1fd4606 132,246-247
+src/features/baseplate/store/baseplatePageStore.test.ts
+  s_37d1e98be2413d::t_75e40901a7f002 17,77-87
+  s_37d1e98be2413d::t_1f0ed016b17715 88-90
+src/agent/contract/baseplateScreen.test.ts
+  s_37d1e98be2413d::t_75e40901a7f002 12,28-29,33-40,48-52
+  s_37d1e98be2413d::t_cb5d5cbfe5d0a3 53
+src/shell/AskAi/adapters/baseplateAdapter.ts
+  s_37d1e98be2413d::t_e57f4e50d006db 36-38
+  s_37d1e98be2413d::t_5b8f28a90db5d1 42-43,45,51-52,150,152-155
+  s_37d1e98be2413d::t_206af057b11d59 59
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_37d1e98be2413d::t_75e40901a7f002 507
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_37d1e98be2413d::t_0a02fffa246ae9 1214-1218,2387-2391,3325-3329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a34629e7a409eac18bb7f82f078117529bef552c",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
