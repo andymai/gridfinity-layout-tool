@@ -1148,9 +1148,6 @@ const en: Record<string, string> = {
   'settings.defaultPreferences': 'Default preferences',
   'settings.defaultPreferencesHint': 'New layouts will use these settings:',
   'settings.printBed': 'Print bed',
-  'settings.confirmSaveDefaults.title': 'Save as defaults',
-  'settings.confirmSaveDefaults.message':
-    'Save current settings as defaults for new layouts?\n\nDrawer: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm',
   'settings.privacy': 'Privacy',
   'settings.helpImprove': 'Help improve suggestions',
   'settings.helpImproveHint':
@@ -1296,7 +1293,7 @@ const en: Record<string, string> = {
   'settings.copyFromCurrentLayout': 'Copy from current layout',
   'settings.confirmCopyFromLayout.title': 'Copy from current layout',
   'settings.confirmCopyFromLayout.message':
-    'Replace all default values with your current layout settings?\n\nCurrent layout: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm',
+    'Replace all default values with your current layout settings?\n\nCurrent layout: {width}×{depth}×{height}u\nLayer height: {layerHeight}u\nPrint bed: {printBed}mm\nGrid unit: {gridUnit}mm\nHeight unit: {heightUnit}mm',
   'settings.confirmCopyFromLayout.confirm': 'Copy',
   'settings.defaultLayerHeight': 'Default layer height',
   'settings.defaultPrintBedSize': 'Print bed',

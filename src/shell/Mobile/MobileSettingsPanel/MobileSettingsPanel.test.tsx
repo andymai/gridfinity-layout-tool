@@ -80,13 +80,10 @@ vi.mock('@/shared/hooks/useDrawerSettings', () => ({
     handleDrawerWidthInput: vi.fn(),
     handleDrawerDepthInput: vi.fn(),
     handleHalfBinToggle: vi.fn(),
-    handleSaveDefaults: vi.fn(),
     handleFractionalEdgeChange: vi.fn(),
     handleGridUnitChange: vi.fn(),
     setHeightUnitMm: vi.fn(),
     setPrintBedSize: vi.fn(),
-    showSaveDefaultsConfirm: false,
-    setShowSaveDefaultsConfirm: vi.fn(),
   }),
 }));
 

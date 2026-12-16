@@ -182,47 +182,6 @@ describe('settings store', () => {
     });
   });
 
-  describe('saveCurrentAsDefaults', () => {
-    it('saves drawer dimensions and settings', () => {
-      const { saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultDrawerWidth).toBe(25);
-      expect(settings.defaultDrawerDepth).toBe(20);
-      expect(settings.defaultDrawerHeight).toBe(15);
-      expect(settings.defaultLayerHeight).toBe(5);
-      expect(settings.defaultPrintBedSize).toBe(300);
-      expect(settings.defaultGridUnitMm).toBe(50);
-      expect(settings.defaultHeightUnitMm).toBe(10);
-    });
-
-    it('preserves non-layout settings', () => {
-      const { updateSetting, saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      // Set a non-layout setting
-      updateSetting('defaultZoom', 1.5);
-
-      // Save layout defaults
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const settings = useSettingsStore.getState().settings;
-      expect(settings.defaultZoom).toBe(1.5);
-    });
-
-    it('persists to localStorage', () => {
-      const { saveCurrentAsDefaults } = useSettingsStore.getState();
-
-      saveCurrentAsDefaults({ width: 25, depth: 20, height: 15 }, 300, 50, 10, 5);
-
-      const savedData = JSON.parse(localStorageMock.mock._store['gridfinity-settings-v1']);
-      expect(savedData.defaultDrawerWidth).toBe(25);
-      expect(savedData.defaultLayerHeight).toBe(5);
-      expect(savedData.defaultPrintBedSize).toBe(300);
-    });
-  });
-
   describe('DEFAULT_SETTINGS', () => {
     it('matches createDefaultLayout values', () => {
       // These should match the values in createDefaultLayout in constants.ts
