@@ -135,6 +135,10 @@ describe('discInsideOutline', () => {
     expect(discInsideOutline(L_SHAPE, 2 * U - 5, 3 * U, 5.1)).toBe(false);
   });
 
+  it('takes a disc that touches an edge, where the sum can be a hair too large', () => {
+    expect(discInsideOutline(L_SHAPE, 4 + 1.2, 2 * U, 4 + 1.2 + 1e-9)).toBe(true);
+  });
+
   it('refuses a disc that the notch corner reaches into', () => {
     expect(discInsideOutline(L_SHAPE, 2 * U - 3, 2 * U - 3, 4)).toBe(true);
     expect(discInsideOutline(L_SHAPE, 2 * U - 3, 2 * U - 3, 4.3)).toBe(false);

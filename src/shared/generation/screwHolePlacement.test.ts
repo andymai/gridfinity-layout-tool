@@ -489,6 +489,18 @@ describe('a plate whose shape cuts its corners off', () => {
     expect(pieceScrewsNeedPad(params)).toBe(false);
   });
 
+  it('keeps a full wall between the head and a chamfer', () => {
+    const chamfered = (size: number): ResolvedBaseplateParams => {
+      const none = { kind: 'none' } as const;
+      const bl = { kind: 'chamfer', size } as const;
+      const vertices = cornerCutVertices(SIDE, SIDE, { tl: none, tr: none, bl, br: none });
+      return { ...shaped('none', COUNTERSINK), outline: { vertices } };
+    };
+    // The head stays inside either chamfer. Beside the larger one, 0.4 mm of wall is left.
+    expect(sitesOf(chamfered(4))).toEqual(['margin', 'margin', 'margin', 'margin']);
+    expect(sitesOf(chamfered(6))).toEqual(['floor', 'margin', 'margin', 'margin']);
+  });
+
   it('finds the shape on a piece with uneven padding', () => {
     const params = { ...shaped('radius', COUNTERSINK), paddingLeft: 20, paddingRight: 8 };
     expect(sitesOf(params)).not.toContain('margin');

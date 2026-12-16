@@ -311,7 +311,7 @@ function distanceToSegment(a: OutlinePoint, b: OutlinePoint, x: number, y: numbe
   return Math.hypot(a.x + t * dx - x, a.y + t * dy - y);
 }
 
-/** Whether a disc lies wholly inside the outline (drawer-local mm). */
+/** Whether a disc lies inside the outline (drawer-local mm), within {@link BOUNDARY_EPS}. */
 export function discInsideOutline(
   outline: DrawerOutline,
   x: number,
@@ -321,7 +321,9 @@ export function discInsideOutline(
   const pts = flattenOutline(outline);
   return (
     pointInPolyline(pts, x, y) &&
-    pts.every((p, i) => distanceToSegment(p, pts[(i + 1) % pts.length], x, y) >= radius)
+    pts.every(
+      (p, i) => distanceToSegment(p, pts[(i + 1) % pts.length], x, y) >= radius - BOUNDARY_EPS
+    )
   );
 }
 
