@@ -37,7 +37,7 @@ import { MeshBuilder, CORNER_SEGMENTS } from './directMeshBuilder';
 import { roundedRectPoints } from './directMeshShapes';
 import { addOuterWalls } from './directMeshWalls';
 import { creaseEdges } from './utils/creaseEdges';
-import { forEachSocketCell, resolveSocketCellPlan } from './socketBuilder';
+import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import {

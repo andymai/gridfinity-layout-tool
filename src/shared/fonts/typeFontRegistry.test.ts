@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { getFont, loadFont } from 'brepjs/text';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { readTestFont } from '@/test/testTypeMeasurer';
+import { createTypeMeasurer, type GlyphFont } from '@/shared/utils/typePlan';
 import {
   areTypeFontsLoaded,
   didTypeFontsFail,
@@ -15,7 +19,7 @@ import {
  * every accessor has to answer honestly before the fetch lands.
  *
  * Every load here is awaited through `vi.waitFor`, never through a fixed number
- * of ticks. `loadFamily` awaits `import('brepjs/text')` BEFORE it reaches
+ * of ticks. `loadFamily` awaits `import('opentype.js')` BEFORE it reaches
  * `fetch`, and a dynamic import is not bounded by macrotask count: on a loaded
  * machine it can still be pending after several. A `setTimeout(0)` budget read
  * a `fetch` that had not happened yet and failed about 1 run in 3 in a full
@@ -77,6 +81,27 @@ describe('designer type font registry', () => {
       ensureTypeFonts(['atkinson']);
       expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
     }, WAIT);
+  });
+
+  it('measures a caption as the geometry worker does', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(readTestFont('atkinson'))));
+    ensureTypeFonts(['atkinson']);
+    await vi.waitFor(() => expect(areTypeFontsLoaded(['atkinson'])).toBe(true), WAIT);
+
+    await loadFont(readTestFont('atkinson'), 'atkinson');
+    const worker = createTypeMeasurer((family) => getFont(family) as GlyphFont | undefined);
+    const run = getTypeMeasurer()?.run('AV 10 mm', 'atkinson');
+    expect(run?.advance).toBeGreaterThan(0);
+    expect(run).toEqual(worker.run('AV 10 mm', 'atkinson'));
+  });
+
+  it('reads fonts with the version of opentype that brepjs gives the worker', () => {
+    const dependencies = (file: string): Record<string, string> =>
+      (JSON.parse(readFileSync(file, 'utf-8')) as { dependencies: Record<string, string> })
+        .dependencies;
+    expect(dependencies('package.json')['opentype.js']).toBe(
+      dependencies('node_modules/brepjs/package.json')['opentype.js']
+    );
   });
 
   it('reports a failed family until a retry starts', async () => {
