@@ -1,0 +1,40 @@
+src/features/ask-ai/utils/pocketRows.ts
+  s_37d1e98be2413d::t_f1cccfde23a459 51,183-187,193
+src/agent/contract/cutoutChanges.ts
+  s_37d1e98be2413d::t_3e50663b3ce75a 5,17
+  s_37d1e98be2413d::t_f1cccfde23a459 35,484
+src/agent/reader/cutoutChanges.test.ts
+  s_37d1e98be2413d::t_34a4b1dd7fa788 324-348
+  s_37d1e98be2413d::t_348d126b7a21bc 21
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_37d1e98be2413d::t_64e1fbf206375b 109
+  s_37d1e98be2413d::t_34a4b1dd7fa788 100-108,110-111
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_fffbd804709603 70
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_37d1e98be2413d::t_d2c211fe7bb2e0 124-134
+src/agent/contract/designBin.ts
+  s_37d1e98be2413d::t_bcedae286bc254 62
+src/agent/tools/designBin.test.ts
+  s_37d1e98be2413d::t_99bfddf40a4b53 748-770
+src/agent/contract/cutoutChangeLimits.ts
+  s_37d1e98be2413d::t_3e50663b3ce75a 1-56
+src/agent/reader/cutoutChanges.ts
+  s_37d1e98be2413d::t_f1cccfde23a459 118-125,147,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "902256da11c8e844881288854fd98bba1fd83981",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
