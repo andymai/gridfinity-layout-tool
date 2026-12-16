@@ -1,6 +1,6 @@
 /** Material removed by wall, divider and floor patterns, for print estimates. */
 
-import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
+import { baseWallHeight, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, WallPatternType } from '@/features/bin-designer/types';
 import { isSocketlessBase, isUndersideRelief } from '@/features/bin-designer/types/base';
 import {
@@ -12,7 +12,7 @@ import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
-import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import {
@@ -21,6 +21,7 @@ import {
   TOP_KEEP_OUT,
 } from '@/shared/constants/wallBands';
 import { FLOOR_PATTERN_BORDER, floorWindowSpan } from '@/shared/generation/floorPatternMetrics';
+import type { FootGroup } from './printBaseVolume';
 import {
   stampPatternOpenArea,
   wallPatternElementMetrics,
@@ -236,19 +237,9 @@ function dividerPatternReduction(
 }
 
 /**
- * Volume removed by the floor pattern.
- *
- * Two cut depths, priced two ways. A SOCKETED integral base is cut straight
- * through feet and slab, so the removal is the open share of the base
- * component (`standardBinSolidComponents.base`, solid-calibrated per #3528 —
- * a foot is not a prism, so a share of the measured term beats an area×depth
- * model). Every SLAB-ONLY base — flat, the underside relief (whose cavity is
- * already open below the slab) and detachable feet (whose body floor sits at
- * Z=0) — only loses its slab under each hole, so the removal is the open
- * area times the slab, priced directly. Booking the full-socket share for those
- * cut a 3x3 estimate roughly in half for a pattern that removes ~4mm³ per cm²
- * of window. A flat base's slab is its whole floor, which a divider groove
- * thickens past the wall.
+ * Volume removed by the floor pattern: the open area of every window times what
+ * its holes run through. Under a flat base, an underside relief and detachable
+ * feet that is the floor alone; an integral foot adds its whole depth.
  *
  * Open area is measured from the real element placement rather than a
  * fraction-of-area model: a per-foot window is only ~33mm across, and over a box
@@ -259,9 +250,10 @@ function dividerPatternReduction(
  */
 export function computeFloorPatternReduction(
   params: BinParams,
-  wallThickness: number,
+  innerW: number,
+  innerD: number,
   floorThickness: number,
-  baseVolume: number,
+  feet: readonly FootGroup[],
   feetDetach: boolean
 ): number {
   const floorPattern = params.floorPattern;
@@ -286,47 +278,21 @@ export function computeFloorPatternReduction(
   const openArea = (w: number, h: number): number =>
     stampPatternOpenArea(floorPattern.pattern, params.height, scale, w, h);
 
-  const outerW = params.width * params.gridUnitMm - GRIDFINITY.TOLERANCE;
-  const outerD = params.depth * gridUnitMmY - GRIDFINITY.TOLERANCE;
-  // A flat base has no feet to thread the holes through, so the whole cavity
-  // floor is one window; a socket bin gets one window per foot — and
-  // `halfSockets` quarters every foot, so each cell carries four much smaller
-  // windows rather than one big one. Assuming full-cell windows there would
-  // over-report the open area several times over, since a window that small
-  // fits disproportionately fewer elements.
-  const cellUnits = params.base.halfSockets ? 0.5 : 1;
-  const windowsPerCell = params.base.halfSockets ? 4 : 1;
-  // A custom footprint only grows feet on its filled cells, so only those carry
-  // windows. Scaling by the filled fraction tracks that without re-deriving the
-  // socket builder's per-cell decomposition here — and it cancels the fact that
-  // `baseVolume` counts the full bounding rectangle, leaving the reduction
-  // proportional to the cells that actually exist.
-  const filledFraction = isPartialMask(params.cellMask)
-    ? countFilled(params.cellMask) / (params.cellMask.cols * params.cellMask.rows)
-    : 1;
-  const totalOpenArea = isFlat
-    ? openArea(
-        outerW - 2 * wallThickness - 2 * FLOOR_PATTERN_BORDER,
-        outerD - 2 * wallThickness - 2 * FLOOR_PATTERN_BORDER
-      )
-    : params.width *
-      params.depth *
-      filledFraction *
-      windowsPerCell *
-      openArea(
-        floorWindowSpan(cellUnits, params.gridUnitMm, params.wallThickness),
-        floorWindowSpan(cellUnits, gridUnitMmY, params.wallThickness)
-      );
-  if (totalOpenArea <= 0) return 0;
-
-  const planArea = params.width * params.depth * params.gridUnitMm * gridUnitMmY;
-  // See the docstring: slab-only cuts are priced as the direct prism, the
-  // socketed full-depth cut as a share of the measured base term.
-  const slabOnly = isFlat || isUndersideRelief(params.base) || feetDetach;
-  if (slabOnly) {
-    return Math.min(totalOpenArea, planArea) * (isFlat ? floorThickness : wallThickness);
+  if (isFlat) {
+    const border = 2 * FLOOR_PATTERN_BORDER;
+    return openArea(innerW - border, innerD - border) * floorThickness;
   }
-  return baseVolume * Math.min(1, totalOpenArea / planArea);
+  const footWindow = (units: number, pitch: number): number =>
+    floorWindowSpan(units, pitch, params.wallThickness);
+  const open = feet.reduce(
+    (sum, { widthUnits, depthUnits, count }) =>
+      sum +
+      count *
+        openArea(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY)),
+    0
+  );
+  const slabOnly = isUndersideRelief(params.base) || feetDetach;
+  return open * (floorThickness + (slabOnly ? 0 : socketHeightMm(params.base.lowProfile)));
 }
 
 /**

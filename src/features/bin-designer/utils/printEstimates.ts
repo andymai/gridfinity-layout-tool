@@ -15,7 +15,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import {
   isNestingBase,
   isSocketlessBase,
-  isUndersideRelief,
+  resolveTileFloorThickness,
   resolveTrayBottomConfig,
 } from '@/features/bin-designer/types/base';
 import { retentionBossRadius, retentionMagnetInset } from '@/features/bin-designer/types/lid';
@@ -43,11 +43,7 @@ import {
   MINUTES_PER_METER,
   DEFAULT_PRINT_SETTINGS,
   scalePrintTime,
-  standardBinSolidComponents,
-  lightweightBaseSaving,
-  lowProfileBaseSaving,
   LOW_PROFILE_DETACHABLE_FEET_SCALE,
-  integralFeetVolume,
   detachableFeetVolume,
   type PrintSettings,
 } from '@/shared/printSettings';
@@ -66,12 +62,12 @@ import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
+import { socketBaseVolume, socketFeet } from './printBaseVolume';
 import {
-  flatShellVolume,
+  bodyShellVolume,
   nestingPlugFillVolume,
-  stackingLipVolume,
+  slabVolume,
   traySkirtVolume,
-  wallThicknessDelta,
 } from './printShellVolume';
 import {
   computeWallPatternReduction,
@@ -157,16 +153,10 @@ export function formatFilament(meters: number): string {
 }
 
 /**
- * The outline a socketless bin's shell is built on. A custom shape keeps its
- * mask and takes no overhang, in the body and lid builders alike; a rectangle
- * grows by the overhang.
+ * The outline the body is built on. A custom shape keeps its
+ * mask, in the body and lid builders alike.
  */
-function socketlessFootprint(
-  params: BinParams,
-  outerW: number,
-  outerD: number,
-  overhang: ResolvedOverhang
-): ShellFootprint {
+function bodyFootprint(params: BinParams, outerW: number, outerD: number): ShellFootprint {
   if (isPartialMask(params.cellMask)) {
     return maskFootprint(
       params.cellMask,
@@ -174,8 +164,7 @@ function socketlessFootprint(
       params.gridUnitMmY ?? params.gridUnitMm
     );
   }
-  const growth = overhangExpansion(overhang);
-  return rectFootprint(outerW + growth.addW, outerD + growth.addD);
+  return rectFootprint(outerW, outerD);
 }
 
 /**
@@ -250,20 +239,9 @@ function trayBottomSkirt(
 }
 
 /**
- * Computes total material volume analytically from bin parameters.
- *
- * The standard bin shell (perimeter walls + floor + base socket feet +
- * stacking lip) reuses the shared, OCCT-calibrated estimator
- * (`standardBinSolidComponents`) so the designer and print-export agree on the
- * base geometry. Feature deltas are layered on top:
- *   + Divider walls
- *   + Label tabs
- *   + Scoop ramps (fill the wall-floor corner of each compartment)
- *   + Interior fillet (rounds every compartment's floor edges and corners)
- *   − Honeycomb wall reduction
- *
- * (The previous local hollow-box model treated the bottom 7mm as a solid slab,
- * over-reporting standard bins by ~3–6×.)
+ * The solid volume of the bin as the worker builds it: the body's shell, the
+ * feet or the skirt under it, and each feature that adds or removes material.
+ * Attachment holes, cutouts in walls and handles are left out.
  */
 function computeBinVolume(params: BinParams): number {
   const wallThickness =
@@ -273,149 +251,53 @@ function computeBinVolume(params: BinParams): number {
   // Y axis uses gridUnitMmY when set (non-square grid); otherwise it equals the
   // X pitch, so square bins are unchanged.
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
-  // Outer dimensions in mm
-  const outerW = params.width * params.gridUnitMm - GRIDFINITY.TOLERANCE;
-  const outerD = params.depth * gridUnitMmY - GRIDFINITY.TOLERANCE;
-  // Height units INCLUDE the base (first unit = base, no cavity)
+  const overhang = estimateOverhang(params);
+  const growth = overhangExpansion(overhang);
+  const outerW = params.width * params.gridUnitMm - GRIDFINITY.TOLERANCE + growth.addW;
+  const outerD = params.depth * gridUnitMmY - GRIDFINITY.TOLERANCE + growth.addD;
   const totalH = params.height * params.heightUnitMm;
-
-  // Base height (7mm dead space: profile + bridge + floor, no cavity here)
-  const bottomH = GRIDFINITY.BASE_HEIGHT;
-
-  // Standard bin shell: walls + floor + base feet (+ lip when enabled),
-  // from the shared OCCT-calibrated model.
-  const shell = standardBinSolidComponents(
-    params.width,
-    params.depth,
-    params.height,
-    params.gridUnitMm,
-    params.heightUnitMm,
-    gridUnitMmY
-  );
+  const wallHeight = baseWallHeight(params.base, totalH);
   const floorThickness = resolveBinFloorMm({ ...params, wallThickness });
   const socketless = isSocketlessBase(params.base.style);
-  let volume: number;
-  if (socketless) {
-    const overhang = estimateOverhang(params);
-    const footprint = socketlessFootprint(params, outerW, outerD, overhang);
-    const wallHeight = baseWallHeight(params.base, totalH);
-    volume = flatShellVolume(
-      footprint,
-      wallHeight,
-      wallThickness,
-      floorThickness,
-      params.base.stackingLip
-    );
-    const growth = overhangExpansion(overhang);
-    volume -= taperRelief(
-      overhang,
-      outerW + growth.addW,
-      outerD + growth.addD,
-      0,
-      floorThickness,
-      wallHeight
-    );
-    if (params.base.style === 'lid') volume += trayBottomSkirt(params, footprint, overhang);
-  } else {
-    volume = shell.walls + shell.base + (params.base.stackingLip ? shell.lip : 0);
-  }
+  const footprint = bodyFootprint(params, outerW, outerD);
+  const feet = socketless ? null : socketFeet(params, overhang);
 
-  // The geometry follows the PLAN, not the flag: with detachable feet
-  // requested but no pocket-aligned whole cell to anchor one (a half-lattice
-  // 1-wide bin), the plan places nothing, the pipeline keeps the integral
-  // socket, and every estimate branch below has to agree — or a bin whose
-  // socket is fully present loses its whole foot volume from the readout.
+  // The geometry follows the PLAN, not the flag: with detachable feet requested
+  // but no pocket-aligned whole cell to anchor one (a half-lattice 1-wide bin),
+  // the plan places nothing and the pipeline keeps the integral socket.
   const detachablePlacements = hasDetachableFeet(params.base)
     ? resolveDetachableFeet(params).placements
     : [];
   const feetDetach = detachablePlacements.length > 0;
-
-  // A lightweight base shells the feet, which is a per-cell saving on the
-  // `base` component and nothing else. Applied before the base-only return
-  // below, because that mode is almost entirely base — it is where the relief
-  // pays off most. A spacer is deliberately not modelled here: it removes the
-  // floor as well as shelling the feet, so it is a different figure that no
-  // measurement in this file covers.
-  // NOT `|| feetDetach`: the two are mutually exclusive in the geometry
-  // (`deriveDimensions` makes lightweight inert when the feet detach) but both
-  // flags can be STORED at once, because the panel locks lightweight rather
-  // than clearing it. Subtracting both took the base term negative and reported
-  // a 91% saving on a bin that saves 46%.
-  if (
-    params.base.lightweight &&
-    !params.base.spacer &&
-    !isSocketlessBase(params.base.style) &&
-    !feetDetach
-  ) {
-    volume -= lightweightBaseSaving(
-      params.width,
-      params.depth,
-      isUndersideRelief(params.base),
-      params.base.halfSockets,
-      params.gridUnitMm,
-      gridUnitMmY
-    );
-  }
-
-  // A low-profile base cuts the vertical band out of feet that are solid,
-  // shelled or relieved, and each saves a different amount. Detachable feet
-  // are priced by their own kind below, scaled for the shorter foot there.
-  if (params.base.lowProfile === true && !isSocketlessBase(params.base.style) && !feetDetach) {
-    const relief =
-      params.base.lightweight || params.base.spacer
-        ? isUndersideRelief(params.base)
-          ? 'underside'
-          : 'interior'
-        : 'solid';
-    volume -= lowProfileBaseSaving(
-      params.width,
-      params.depth,
-      relief,
-      params.base.halfSockets,
-      params.gridUnitMm,
-      gridUnitMmY
-    );
-  }
-
-  // Detachable feet: the socket's feet leave the bin and come back as separate
-  // parts, so the base term loses its foot component and they are added back by
-  // what each one actually is. A bar clipped against a cell edge and one centred
-  // mid-run are both bars and are different volumes, which is why the count
-  // alone would not do.
-  if (feetDetach) {
-    volume -= integralFeetVolume(params.width, params.depth, params.gridUnitMm, gridUnitMmY);
-    volume +=
+  let base = 0;
+  if (params.base.style === 'lid') {
+    base = trayBottomSkirt(params, footprint, overhang);
+  } else if (feetDetach) {
+    base =
       detachableFeetVolume(detachablePlacements.map(footKind), params.gridUnitMm, gridUnitMmY) *
       (params.base.lowProfile === true ? LOW_PROFILE_DETACHABLE_FEET_SCALE : 1);
+  } else if (feet) {
+    base = socketBaseVolume(params, feet, floorThickness);
   }
 
-  // A base-only bin IS feet + floor slab + an optional lip, which is exactly
-  // what the `base` component is calibrated to. Every other term is fabricated
-  // here: `walls` prices a `height`-tall wall the tray never builds, out of a
-  // `height` that is inert on a tray, and the constraint engine rules out each
-  // feature delta below. Returning early keeps the estimate honest without
-  // teaching the whole function about a mode with no interior.
-  if (params.base.tile === true && !isSocketlessBase(params.base.style)) {
-    return volume - shell.walls;
+  // A base-only bin is a slab on its feet. Its `height` is inert, and the
+  // constraint engine rules out each feature below.
+  if (params.base.tile === true && !socketless) {
+    const slab = resolveTileFloorThickness(params.wallThickness);
+    const relief = taperRelief(overhang, outerW, outerD, 0, slab, slab);
+    return base + slabVolume(footprint, slab, params.base.stackingLip) - relief;
   }
 
-  if (!socketless) {
-    if (!params.base.stackingLip) volume -= stackingLipVolume(outerW, outerD) - shell.lip;
-    volume += wallThicknessDelta(
-      outerW,
-      outerD,
-      baseWallHeight(params.base, totalH),
-      wallThickness,
-      floorThickness,
-      params.base.stackingLip
-    );
-  }
+  let volume =
+    base +
+    bodyShellVolume(footprint, wallHeight, wallThickness, floorThickness, params.base.stackingLip) -
+    taperRelief(overhang, outerW, outerD, 0, floorThickness, wallHeight);
 
   // A solid bin fills the cavity the shell model leaves empty. Without this
   // term every solid bin was priced as the hollow one it is not — measured at
   // 3.1x to 5.3x low across sizes, and completely unmoved by cutouts, so a
   // shadow board reported the same figure however much was carved out of it.
-  volume += solidFillVolume(params, outerW, outerD, wallThickness);
+  volume += solidFillVolume(params, outerW, outerD, wallThickness, overhang);
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
@@ -439,26 +321,30 @@ function computeBinVolume(params: BinParams): number {
 
   // Wall pattern: perforation reduces wall material (all pattern types).
   if (params.wallPattern.enabled) {
-    volume -= computeWallPatternReduction(params, outerW, outerD, totalH, wallThickness, bottomH);
+    volume -= computeWallPatternReduction(
+      params,
+      outerW,
+      outerD,
+      totalH,
+      wallThickness,
+      GRIDFINITY.BASE_HEIGHT
+    );
   }
 
-  // Floor pattern: drainage holes remove floor slab AND foot material.
   volume -= computeFloorPatternReduction(
     params,
-    wallThickness,
+    outerW - 2 * wallThickness,
+    outerD - 2 * wallThickness,
     floorThickness,
-    shell.base,
+    feet?.own ?? [],
     feetDetach
   );
 
-  // Exterior-wall collar: a walled ring raised above the nominal
-  // body — perimeter wall material only, no floor/interior. Ring cross-section
-  // (outer area − inner area) × collar height.
   const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
   if (collarMm > 0) {
-    const innerW = Math.max(0, outerW - 2 * wallThickness);
-    const innerD = Math.max(0, outerD - 2 * wallThickness);
-    volume += (outerW * outerD - innerW * innerD) * collarMm;
+    const box = GRIDFINITY.BOX_CORNER_RADIUS;
+    const cavity = footprint.section(wallThickness, Math.max(box - wallThickness, 0));
+    volume += (footprint.section(0, box) - cavity) * collarMm;
   }
 
   return Math.max(0, volume);
@@ -493,7 +379,8 @@ function solidFillVolume(
   params: BinParams,
   outerW: number,
   outerD: number,
-  wallThickness: number
+  wallThickness: number,
+  overhang: ResolvedOverhang
 ): number {
   // `base.solid` alone, as `deriveDimensions` reads it. The constraint engine
   // keeps `style` in lockstep, but a crafted design can carry `style: 'solid'`
@@ -510,12 +397,8 @@ function solidFillVolume(
   const fillHeight = wallHeight - floorThickness - Math.max(0, params.cutoutConfig.topOffset);
   if (fillHeight <= 0) return 0;
 
-  // Out to the overhang's walls on every base: the body grows above a socket
-  // as it does on a flat bin, and the fill follows a taper's walls in.
-  const overhang = estimateOverhang(params);
-  const growth = overhangExpansion(overhang);
-  const innerW = Math.max(0, outerW + growth.addW - 2 * wallThickness);
-  const innerD = Math.max(0, outerD + growth.addD - 2 * wallThickness);
+  const innerW = Math.max(0, outerW - 2 * wallThickness);
+  const innerD = Math.max(0, outerD - 2 * wallThickness);
   // Sampled over the band only: above it the inset is zero.
   const taperTop = Math.min(
     floorThickness + fillHeight,

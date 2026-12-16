@@ -1,9 +1,10 @@
 /**
- * The outline a socketless bin's shell is priced on: a rounded rectangle, or a
+ * The outline a bin's shell is priced on: a rounded rectangle, or a
  * custom shape's mask outline, mirroring how the body builder draws each.
  */
 
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import type { TaperProfile } from '@/shared/generation/generatorConstants';
 import { maskToPolygon, type CellMask, type MaskLoop } from '@/shared/utils/cellMask';
 
 /** The body builder's corner-radius cap, as a fraction of the shorter side. */
@@ -38,6 +39,29 @@ export interface ShellFootprint {
 
 export function roundedRectArea(w: number, d: number, r: number): number {
   return Math.max(0, w) * Math.max(0, d) - (4 - Math.PI) * r * r;
+}
+
+/**
+ * Volume (mm³) of an outline swept down a taper profile, `to` a depth below its
+ * top face. Simpson is exact here: the section is quadratic in an inset that
+ * runs straight between the profile's points.
+ */
+export function sweptVolume(
+  section: (inset: number) => number,
+  profile: TaperProfile,
+  to = Infinity
+): number {
+  let volume = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const [top, insetAtTop] = profile[i - 1];
+    const [end, insetAtEnd] = profile[i];
+    const bottom = Math.min(end, to);
+    if (bottom <= top) continue;
+    const insetAtBottom = insetAtTop + ((insetAtEnd - insetAtTop) * (bottom - top)) / (end - top);
+    const middle = section((insetAtTop + insetAtBottom) / 2);
+    volume += ((bottom - top) / 6) * (section(insetAtTop) + 4 * middle + section(insetAtBottom));
+  }
+  return volume;
 }
 
 export function rectFootprint(outerW: number, outerD: number): ShellFootprint {

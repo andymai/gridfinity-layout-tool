@@ -43,7 +43,7 @@ import {
   overhangFootCells,
   type FractionalEdge,
   type SocketCellPlan,
-} from './socketBuilder';
+} from '@/shared/generation/socketCellPlan';
 
 /** How far the relief reaches above the underside, in mm. */
 export const RIDGE_RELIEF_MM = CLEARANCE / 2 + (SOCKET_HEIGHT - PLATE_PROFILE_HEIGHT);

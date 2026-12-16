@@ -1,9 +1,8 @@
 /**
  * Shared print estimation constants, types, and scaling helpers.
  *
- * Used by both the bin-designer and print-export estimators (via
- * `standardBinSolidComponents`) so they agree on geometry, defaults, and
- * parametric time scaling.
+ * Used by both the bin-designer and print-export estimators, so they agree on
+ * defaults and parametric time scaling.
  *
  * Volume constants are calibrated to ground-truth solid volumes measured from
  * the real OCCT generator (see `standardBinVolume.ts`). Time constants are

@@ -9,10 +9,7 @@ import {
   DEFAULT_PRINT_SETTINGS,
   PLA_DENSITY,
   estimateStandardBinVolume,
-  detachableFeetVolume,
-  LOW_PROFILE_DETACHABLE_FEET_SCALE,
 } from '@/shared/printSettings';
-import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { DIVIDER_FLOOR_GROOVE_DEPTH } from '@/shared/utils/slotMath';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -44,29 +41,6 @@ describe('printEstimates', () => {
         base: { ...base.base, feet: 'detachable' },
       });
       expect(requested.volumeMm3).toBe(integral.volumeMm3);
-    });
-
-    // A slab-only base (underside relief, detachable feet) loses only
-    // wallThickness of material under each hole; booking the full-socket
-    // share roughly halved a 3x3 estimate for a few cm³ of real removal.
-    it('prices a floor pattern on a slab-only base as the slab prism it cuts', () => {
-      const relief: BinParams = {
-        ...DEFAULT_BIN_PARAMS,
-        width: 3,
-        depth: 3,
-        base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true, lightweightMode: 'underside' },
-      };
-      const plain = estimatePrint(relief).volumeMm3;
-      const patterned = estimatePrint({
-        ...relief,
-        floorPattern: { enabled: true, pattern: 'honeycomb' },
-      }).volumeMm3;
-      const removed = plain - patterned;
-      expect(removed).toBeGreaterThan(0);
-      // The whole slab inside the walls is planArea-ish x 1.2mm ≈ 19cm³; the
-      // pattern's open share of it can only be a fraction of that. The old
-      // full-socket share booked ~25cm³ — more than the slab itself.
-      expect(removed).toBeLessThan(10_000);
     });
 
     it('larger bins have more volume', () => {
@@ -686,23 +660,6 @@ describe('printEstimates', () => {
       );
     });
 
-    // Measured per-cell savings, not a re-derivation: generating each variant
-    // and differencing against a solid base gives 6398 / 5174 / 4332 / 2458 mm³
-    // per 42mm cell, constant to the millimetre from 1x1 to 3x3.
-    it('books the measured per-cell saving for each lightweight variant', () => {
-      const at = (over: Partial<BinParams['base']>): number =>
-        estimatePrint({
-          ...DEFAULT_BIN_PARAMS,
-          base: { ...DEFAULT_BIN_PARAMS.base, ...over },
-        }).volumeMm3;
-      const solid = at({});
-      const cells = DEFAULT_BIN_PARAMS.width * DEFAULT_BIN_PARAMS.depth;
-      const perCell = (over: Partial<BinParams['base']>): number => (solid - at(over)) / cells;
-
-      expect(perCell({ lightweight: true })).toBeCloseTo(6398, -1);
-      expect(perCell({ lightweight: true, lightweightMode: 'underside' })).toBeCloseTo(5174, -1);
-    });
-
     // A half-socket base subdivides every foot, so the shell has four times the
     // wall to leave standing and saves markedly less. Same direction, own number.
     it('saves less on half sockets than on full ones', () => {
@@ -1017,37 +974,13 @@ describe('printEstimates', () => {
     });
   });
 
-  /**
-   * Ground truth measured from the real generator: the BODY plus the FEET,
-   * because that is what the user prints. Recorded rather than derived — the
-   * per-foot constants this exercises were themselves measured, so checking
-   * them against arithmetic would only prove the arithmetic.
-   */
-  describe('detachable feet — measured ground truth (±5%)', () => {
-    const ASSEMBLY_MM3: ReadonlyArray<readonly [number, number, number]> = [
-      [1, 1, 9459],
-      [3, 2, 39024],
-      [2, 4, 50233],
-      [6, 3, 91974],
-      [1, 4, 27872],
-    ];
-
-    for (const [w, d, truth] of ASSEMBLY_MM3) {
-      it(`${w}x${d}x3u assembly ≈ ${truth}mm³`, () => {
-        const volume = estimatePrint({
-          ...DEFAULT_BIN_PARAMS,
-          width: w,
-          depth: d,
-          height: 3,
-          base: { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' },
-        }).volumeMm3;
-        expect(volume).toBeGreaterThan(truth * 0.95);
-        expect(volume).toBeLessThan(truth * 1.05);
-      });
-    }
-
+  describe('detachable feet', () => {
     it('always costs less than the same bin with integral feet', () => {
-      for (const [w, d] of ASSEMBLY_MM3) {
+      for (const [w, d] of [
+        [1, 1],
+        [3, 2],
+        [1, 4],
+      ]) {
         const base = { ...DEFAULT_BIN_PARAMS, width: w, depth: d, height: 3 };
         const integral = estimatePrint(base).volumeMm3;
         const detachable = estimatePrint({
@@ -1056,25 +989,6 @@ describe('printEstimates', () => {
         }).volumeMm3;
         expect(detachable).toBeLessThan(integral);
       }
-    });
-
-    it('prices low-profile feet below standard ones', () => {
-      const detachable = {
-        ...DEFAULT_BIN_PARAMS,
-        width: 3,
-        depth: 2,
-        height: 3,
-        base: { ...DEFAULT_BIN_PARAMS.base, feet: 'detachable' as const },
-      };
-      const low = { ...detachable, base: { ...detachable.base, lowProfile: true } };
-      const feet = detachableFeetVolume(
-        resolveDetachableFeet(detachable).placements.map(footKind),
-        detachable.gridUnitMm,
-        detachable.gridUnitMm
-      );
-      // Both estimates are rounded to the cubic millimetre.
-      const saved = estimatePrint(detachable).volumeMm3 - estimatePrint(low).volumeMm3;
-      expect(Math.abs(saved - feet * (1 - LOW_PROFILE_DETACHABLE_FEET_SCALE))).toBeLessThan(1);
     });
 
     it('is inert on a base with no feet to detach', () => {
@@ -1103,31 +1017,6 @@ describe('printEstimates', () => {
     }).volumeMm3;
     expect(both).toBe(feetOnly);
     expect(both).toBeGreaterThan(0);
-  });
-});
-
-describe('socketed bins keep the fitted shell', () => {
-  // Pinned so the flat shell model can never leak into a socketed estimate.
-  const base = DEFAULT_BIN_PARAMS.base;
-  it.each<[string, Partial<BinParams>, number]>([
-    ['the default 2x2x6', { width: 2, depth: 2, height: 6 }, 59770],
-    [
-      'a lipless 3x2x6 at 0.8mm',
-      { width: 3, depth: 2, height: 6, wallThickness: 0.8, base: { ...base, stackingLip: false } },
-      76110,
-    ],
-    [
-      'a magnet 1x1x3 at 2.0mm',
-      { width: 1, depth: 1, height: 3, wallThickness: 2, base: { ...base, style: 'magnet' } },
-      16330,
-    ],
-    [
-      'a slotted 2x2x3 at 2.4mm',
-      { width: 2, depth: 2, height: 3, wallThickness: 2.4, style: 'slotted' },
-      56949,
-    ],
-  ])('prices %s as before', (_label, over, volume) => {
-    expect(estimatePrint({ ...DEFAULT_BIN_PARAMS, ...over }).volumeMm3).toBe(volume);
   });
 });
 

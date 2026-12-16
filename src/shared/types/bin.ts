@@ -336,6 +336,7 @@ export {
   isUndersideRelief,
   isSocketlessBase,
   UNDERSIDE_RELIEF_BORDER_MM,
+  UNDERSIDE_SUPPORT_RIB_MM,
   // Detachable feet: the predicate the worker gates on, plus the pin dimensions
   // the foot builder and the floor's hole cutter both have to agree about.
   hasDetachableFeet,

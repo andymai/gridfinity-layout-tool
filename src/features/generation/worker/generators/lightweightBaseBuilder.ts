@@ -93,7 +93,7 @@ import {
   type SocketCellPlan,
 } from './socketBuilder';
 import { isPartialMask, isRegionFilled, type CellMask } from '@/shared/utils/cellMask';
-import { UNDERSIDE_RELIEF_BORDER_MM } from '@/shared/types/bin';
+import { UNDERSIDE_RELIEF_BORDER_MM, UNDERSIDE_SUPPORT_RIB_MM } from '@/shared/types/bin';
 
 /** Solid margin of plastic around each magnet/screw hole in a retained pad. */
 const PAD_MARGIN = 1.2;
@@ -119,9 +119,6 @@ const PAD_CORNER_GAP_MM = FOOT_HOLE_MIN_WALL_MM;
 export function padTakesChamfer(style: MagnetHoleStyle): boolean {
   return style.chamfer && magnetChamferFits(PAD_MARGIN);
 }
-
-/** Cross-web thickness that limits each underside bridge to half a cell. */
-export const UNDERSIDE_SUPPORT_RIB_MM = 1.2;
 
 /** Which side of the base the lite shell opens toward — or both, for a spacer. */
 export type LightweightOpenDirection = 'up' | 'down' | 'through' | 'underside';
