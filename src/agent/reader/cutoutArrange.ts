@@ -86,9 +86,11 @@ const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
 // The names of a repeat's copies move no copy.
 const repeatOf = ({ array }: Cutout): string =>
   array === undefined ? '' : JSON.stringify({ ...array, labels: undefined });
-const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)}`;
+// A shown pocket cuts again, so a Show is a new place to check, as a move is.
+const footprintOf = (c: Cutout): string =>
+  `${placeOf(c)},${c.width},${c.depth},${repeatOf(c)},${c.hidden === true}`;
 
-/** The moved pockets that end in another place, size or repeat than they had, by the op that moved them. */
+/** The moved pockets that end in another place, size, repeat or cut than they had, by the op that moved them. */
 function changedBy(
   open: Settings,
   after: Settings,
