@@ -63,9 +63,13 @@ export function connectHistory(bus: Pick<CommandBus, 'dispatch'>): void {
   restoreBus = bus;
 }
 
-function dispatchRestore(payload: RestoreLayoutCommand['payload']): void {
-  if (!restoreBus) throw new Error('Undo ran before the command bus loaded');
-  restoreBus.dispatch(createCommand('layout.restore', payload));
+/** Taken before the stacks move, so a failure leaves them as they were. */
+function restorer(): (payload: RestoreLayoutCommand['payload']) => void {
+  const bus = restoreBus;
+  if (!bus) throw new Error('Undo ran before the command bus loaded');
+  return (payload) => {
+    bus.dispatch(createCommand('layout.restore', payload));
+  };
 }
 
 interface HistoryState {
@@ -125,6 +129,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   undo: () => {
     const { past } = get();
     if (past.length === 0) return;
+    const restore = restorer();
 
     const previousEntry = past[past.length - 1];
     const reverse = entryForCurrentState(previousEntry);
@@ -138,7 +143,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       canRedo: true,
     }));
 
-    dispatchRestore({
+    restore({
       layout: previous,
       direction: 'undo',
       selection: previousEntry.selection,
@@ -162,6 +167,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   redo: () => {
     const { future } = get();
     if (future.length === 0) return;
+    const restore = restorer();
 
     const nextEntry = future[0];
     const { layout: next, commandType, commandCount } = nextEntry;
@@ -173,7 +179,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       canRedo: state.future.length > 1,
     }));
 
-    dispatchRestore({
+    restore({
       layout: next,
       direction: 'redo',
       selection: nextEntry.selection,
