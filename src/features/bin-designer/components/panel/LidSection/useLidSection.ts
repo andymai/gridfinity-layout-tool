@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import {
+  lidCutoutsLock,
   lidLock,
   lidNeedsStackingLip,
   relieveInteriorLock,
@@ -61,7 +62,6 @@ import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/
 import { matchingTrayParams } from '@/features/bin-designer/utils/matchingTray';
 import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { lidWallBottomZ } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
-import { lidCutoutsAllowed } from '@/shared/utils/lidCutoutPlan';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import {
@@ -914,11 +914,10 @@ export function useLidSection() {
       slideSagThicknessMm: slidePlan.geometry
         ? slideSagSafeThicknessMm(slidePlan.geometry.freeSpanMm)
         : null,
-      // Lid cutouts: whether the host can take them at all, and how many it has.
-      // `allowed` is the plan's own gate rather than a restatement of it, so the
-      // button cannot offer an editor the worker would refuse to cut.
+      // The plan's own gate, so the button cannot offer an editor the worker
+      // would refuse to cut.
       cutouts: {
-        allowed: lidCutoutsAllowed(params),
+        lock: lidCutoutsLock(params, t),
         count: lid.cutouts?.length ?? 0,
         // The store refuses past the cap and the server rejects an oversized
         // payload, so the limit has to be legible BEFORE a shape silently fails

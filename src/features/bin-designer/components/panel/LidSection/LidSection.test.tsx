@@ -50,6 +50,21 @@ describe('LidSection', () => {
     }
   );
 
+  it('locks the cutout editor, with its reason, where the lid has no face to cut', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    resetStore({ lid, base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } });
+    render(<LidSection />);
+    expect(screen.getByRole('button', { name: en['binDesigner.lid.editCutouts'] })).toBeDisabled();
+    expect(screen.getByText(en['binDesigner.lid.editCutoutsBlocked'])).toBeInTheDocument();
+  });
+
+  it('offers the cutout editor on a lid with a face to cut', () => {
+    resetStore({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+    render(<LidSection />);
+    expect(screen.getByRole('button', { name: en['binDesigner.lid.editCutouts'] })).toBeEnabled();
+    expect(screen.queryByText(en['binDesigner.lid.editCutoutsBlocked'])).toBeNull();
+  });
+
   it('toggles lid enabled', () => {
     render(<LidSection />);
     fireEvent.click(screen.getByRole('switch', { name: ENABLE }));
