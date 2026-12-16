@@ -1,12 +1,3 @@
-/**
- * The shell of a bin's body, for print estimates.
- *
- * The lip figures were measured on the exported BREP solid (`exportBin` then
- * `measureVolume`). The preview mesh is not a substitute: below a 1mm wall its
- * socket and box are separate overlapping shells, so its signed volume counts
- * the overlap twice.
- */
-
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import type { TrayBottomConfig } from '@/features/bin-designer/types/base';
 import {
@@ -40,7 +31,11 @@ const SHELL_REFERENCE_WALL_MM = 1.2;
  */
 const LIP_BAND_MM = 2.15;
 
-/** Lip cross-section per mm of outer perimeter, and what the rounded corners take back. */
+/**
+ * Lip cross-section per mm of outer perimeter, and what the rounded corners take
+ * back. Fitted on exported solids: a preview mesh holds the socket and the box
+ * as overlapping shells, so its volume counts the overlap twice.
+ */
 const LIP_SECTION_MM2 = 9.462;
 const LIP_CORNER_DEFICIT_MM3 = 131;
 
@@ -92,10 +87,7 @@ const LIP_PROFILE: TaperProfile = [
   [LIP_HEIGHT, LIP_TAPER_WIDTH],
 ];
 
-/**
- * A base-only bin's body (mm³): the slab over its feet, and a lip that stands on
- * the slab without the support a wall gives it.
- */
+/** A base-only bin's body (mm³). Its lip stands on the slab without the support a wall gives it. */
 export function slabVolume(footprint: ShellFootprint, slab: number, stackingLip: boolean): number {
   const box = GRIDFINITY.BOX_CORNER_RADIUS;
   const outline = footprint.section(0, box);

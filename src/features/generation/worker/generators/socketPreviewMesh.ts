@@ -31,7 +31,8 @@ import {
   type FractionalEdge,
   type SocketCellPlan,
 } from './socketBuilder';
-import { socketHoleCutters, socketHoleSites, type SocketHoleSite } from './socketHoles';
+import { socketHoleCutters } from './socketHoles';
+import { socketHoleSites, type SocketHoleSite } from '@/shared/generation/socketHoleSites';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
 import { creaseEdges } from './utils';

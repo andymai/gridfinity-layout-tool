@@ -61,7 +61,7 @@ The nozzle size changes only the time. A bin uses the same amount of plastic wit
 
 The bin list and the layout manifest know only the width, depth and height of each bin. So they count a standard bin: the walls, the floor, the feet and the stacking lip. They don't count cutouts, dividers or compartments. For standard bins from 1 by 1 by 2 to 4 by 4 by 6, this model is within about 2% of the real volume.
 
-The estimate in the bin designer uses the full design. It counts the type of base, a custom shape, an overhang, the dividers, the label tabs and the scoops. Use it when a bin has many features. It doesn't take off the material that magnet holes, screw holes, handles and wall cutouts remove.
+The estimate in the bin designer uses the full design. It counts the type of base, a custom shape, an overhang, the dividers, the label tabs and the scoops. It takes off the magnet holes and the screw holes, but not the material that handles and wall cutouts remove. Use it when a bin has many features.
 
 A few cases change the count:
 

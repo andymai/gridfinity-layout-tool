@@ -21,7 +21,7 @@ import {
   TOP_KEEP_OUT,
 } from '@/shared/constants/wallBands';
 import { FLOOR_PATTERN_BORDER, floorWindowSpan } from '@/shared/generation/floorPatternMetrics';
-import type { FootGroup } from './printBaseVolume';
+import type { CellInfo } from '@/shared/generation/cellDecomposition';
 import {
   stampPatternOpenArea,
   wallPatternElementMetrics,
@@ -253,7 +253,7 @@ export function computeFloorPatternReduction(
   innerW: number,
   innerD: number,
   floorThickness: number,
-  feet: readonly FootGroup[],
+  feet: readonly CellInfo[],
   feetDetach: boolean
 ): number {
   const floorPattern = params.floorPattern;
@@ -284,13 +284,15 @@ export function computeFloorPatternReduction(
   }
   const footWindow = (units: number, pitch: number): number =>
     floorWindowSpan(units, pitch, params.wallThickness);
-  const open = feet.reduce(
-    (sum, { widthUnits, depthUnits, count }) =>
-      sum +
-      count *
-        openArea(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY)),
-    0
-  );
+  const openPerSize = new Map<string, number>();
+  const open = feet.reduce((sum, { widthUnits, depthUnits }) => {
+    const key = `${widthUnits}x${depthUnits}`;
+    const area =
+      openPerSize.get(key) ??
+      openArea(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY));
+    openPerSize.set(key, area);
+    return sum + area;
+  }, 0);
   const slabOnly = isUndersideRelief(params.base) || feetDetach;
   return open * (floorThickness + (slabOnly ? 0 : socketHeightMm(params.base.lowProfile)));
 }
@@ -314,33 +316,62 @@ export function effectiveDividerHeight(params: BinParams): number {
   return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
 }
 
-/** Summed length of every interior divider wall segment (mm). */
-export function totalDividerLength(params: BinParams, innerW: number, innerD: number): number {
+/** One cell's length of a divider, in mm from the interior's centre. */
+interface DividerSegment {
+  /** The axis it runs along. */
+  readonly axis: 'x' | 'y';
+  /** Where it crosses the other axis. */
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+}
+
+export function dividerSegments(
+  params: BinParams,
+  innerW: number,
+  innerD: number
+): readonly DividerSegment[] {
   const { cols, rows, cells } = params.compartments;
-  if (cols <= 1 && rows <= 1) return 0;
   const cellW = innerW / cols;
   const cellD = innerD / rows;
-  let totalLength = 0;
-
-  for (let colBoundary = 1; colBoundary < cols; colBoundary++) {
-    for (let row = 0; row < rows; row++) {
-      const leftId = cells[row * cols + (colBoundary - 1)];
-      const rightId = cells[row * cols + colBoundary];
-      if (leftId !== rightId) {
-        totalLength += cellD;
-      }
-    }
-  }
-
-  for (let rowBoundary = 1; rowBoundary < rows; rowBoundary++) {
+  const segments: DividerSegment[] = [];
+  for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const topId = cells[(rowBoundary - 1) * cols + col];
-      const bottomId = cells[rowBoundary * cols + col];
-      if (topId !== bottomId) {
-        totalLength += cellW;
+      const id = cells[row * cols + col];
+      const x = col * cellW - innerW / 2;
+      const y = row * cellD - innerD / 2;
+      if (col > 0 && cells[row * cols + col - 1] !== id) {
+        segments.push({ axis: 'y', at: x, from: y, to: y + cellD });
+      }
+      if (row > 0 && cells[(row - 1) * cols + col] !== id) {
+        segments.push({ axis: 'x', at: y, from: x, to: x + cellW });
       }
     }
   }
+  return segments;
+}
 
-  return totalLength;
+/** Summed length of every interior divider wall segment (mm). */
+export function totalDividerLength(params: BinParams, innerW: number, innerD: number): number {
+  return dividerSegments(params, innerW, innerD).reduce((sum, s) => sum + s.to - s.from, 0);
+}
+
+/**
+ * Crossings of the grid, each as the share of a `thickness` square that the
+ * segments meeting there cover twice: half at a T, all of it at a cross.
+ */
+export function dividerCrossings({ compartments }: BinParams): number {
+  const { cols, rows, cells } = compartments;
+  let crossings = 0;
+  for (let row = 1; row < rows; row++) {
+    for (let col = 1; col < cols; col++) {
+      const a = cells[(row - 1) * cols + col - 1];
+      const b = cells[(row - 1) * cols + col];
+      const c = cells[row * cols + col];
+      const d = cells[row * cols + col - 1];
+      const meeting = Number(a !== b) + Number(b !== c) + Number(c !== d) + Number(d !== a);
+      crossings += Math.max(0, meeting / 2 - 1);
+    }
+  }
+  return crossings;
 }

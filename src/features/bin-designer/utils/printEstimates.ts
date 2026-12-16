@@ -59,10 +59,11 @@ import {
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
+import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
-import { socketBaseVolume, socketFeet } from './printBaseVolume';
+import { socketBaseVolume, socketFeet, socketHoleVolume } from './printBaseVolume';
 import {
   bodyShellVolume,
   nestingPlugFillVolume,
@@ -72,8 +73,9 @@ import {
 import {
   computeWallPatternReduction,
   computeFloorPatternReduction,
+  dividerCrossings,
+  dividerSegments,
   effectiveDividerHeight,
-  totalDividerLength,
 } from './printPatternSavings';
 export interface PrintEstimate {
   /** Estimated material volume in mm³ */
@@ -177,11 +179,21 @@ function estimateOverhang(params: BinParams): ResolvedOverhang {
     : resolveOverhang(params.overhang);
 }
 
+const HEIGHT_STEPS = 16;
+
+/** Volume of a section that changes between two heights (mm³). */
+function overHeight(z0: number, z1: number, section: (z: number) => number): number {
+  const dz = (z1 - z0) / HEIGHT_STEPS;
+  let volume = 0;
+  for (let i = 0; i < HEIGHT_STEPS; i++) volume += section(z0 + (i + 0.5) * dz) * dz;
+  return volume;
+}
+
 /**
- * Material a tapered overhang takes back between `z0` and `z1` above the body
- * bottom. The whole body follows the taper in, so at each height a `w` by `d`
- * section is narrowed on both axes before the two are multiplied: two adjacent
- * tapered walls share their corner rather than each taking it.
+ * What a tapered overhang takes off a `w` by `d` column between `z0` and `z1`
+ * above the body bottom. Each height is narrowed on both axes before the two
+ * are multiplied: two adjacent tapered walls share their corner rather than
+ * each taking it.
  */
 function taperRelief(
   overhang: ResolvedOverhang,
@@ -193,17 +205,12 @@ function taperRelief(
 ): number {
   const taper = overhang.taper;
   if (!taper || z1 <= z0) return 0;
-  const steps = 16;
-  const dz = (z1 - z0) / steps;
-  let relief = 0;
-  for (let i = 0; i < steps; i++) {
-    const z = z0 + (i + 0.5) * dz;
+  return overHeight(z0, z1, (z) => {
     const inset = (side: number): number => taperInsetAt(taper, side, z, wallHeight);
     const narrowW = Math.max(0, w - inset(taper.left) - inset(taper.right));
     const narrowD = Math.max(0, d - inset(taper.front) - inset(taper.back));
-    relief += (w * d - narrowW * narrowD) * dz;
-  }
-  return relief;
+    return w * d - narrowW * narrowD;
+  });
 }
 
 /**
@@ -241,7 +248,7 @@ function trayBottomSkirt(
 /**
  * The solid volume of the bin as the worker builds it: the body's shell, the
  * feet or the skirt under it, and each feature that adds or removes material.
- * Attachment holes, cutouts in walls and handles are left out.
+ * Cutouts in walls and handles are left out.
  */
 function computeBinVolume(params: BinParams): number {
   const wallThickness =
@@ -277,7 +284,7 @@ function computeBinVolume(params: BinParams): number {
       detachableFeetVolume(detachablePlacements.map(footKind), params.gridUnitMm, gridUnitMmY) *
       (params.base.lowProfile === true ? LOW_PROFILE_DETACHABLE_FEET_SCALE : 1);
   } else if (feet) {
-    base = socketBaseVolume(params, feet, floorThickness);
+    base = socketBaseVolume(params, feet, floorThickness) - socketHoleVolume(params);
   }
 
   // A base-only bin is a slab on its feet. Its `height` is inert, and the
@@ -288,10 +295,15 @@ function computeBinVolume(params: BinParams): number {
     return base + slabVolume(footprint, slab, params.base.stackingLip) - relief;
   }
 
+  const innerW = outerW - 2 * wallThickness;
+  const innerD = outerD - 2 * wallThickness;
+  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
+  const wallTop = wallHeight + collarMm;
   let volume =
     base +
-    bodyShellVolume(footprint, wallHeight, wallThickness, floorThickness, params.base.stackingLip) -
-    taperRelief(overhang, outerW, outerD, 0, floorThickness, wallHeight);
+    bodyShellVolume(footprint, wallTop, wallThickness, floorThickness, params.base.stackingLip) -
+    taperRelief(overhang, outerW, outerD, 0, wallTop, wallTop) +
+    taperRelief(overhang, innerW, innerD, floorThickness, wallTop, wallTop);
 
   // A solid bin fills the cavity the shell model leaves empty. Without this
   // term every solid bin was priced as the hollow one it is not — measured at
@@ -301,7 +313,7 @@ function computeBinVolume(params: BinParams): number {
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    volume += computeDividerVolume(params, outerW, outerD, wallThickness);
+    volume += computeDividerVolume(params, overhang, innerW, innerD, floorThickness, wallTop);
     volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
   }
 
@@ -333,19 +345,12 @@ function computeBinVolume(params: BinParams): number {
 
   volume -= computeFloorPatternReduction(
     params,
-    outerW - 2 * wallThickness,
-    outerD - 2 * wallThickness,
+    innerW,
+    innerD,
     floorThickness,
     feet?.own ?? [],
     feetDetach
   );
-
-  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
-  if (collarMm > 0) {
-    const box = GRIDFINITY.BOX_CORNER_RADIUS;
-    const cavity = footprint.section(wallThickness, Math.max(box - wallThickness, 0));
-    volume += (footprint.section(0, box) - cavity) * collarMm;
-  }
 
   return Math.max(0, volume);
 }
@@ -444,22 +449,48 @@ function raisedFloorVolume(
 }
 
 /**
- * Volume of all divider walls inside the cavity.
+ * The dividers above the floor, cut off where a tapered wall comes in. The
+ * dividers that the body is cut around reach the wall's top, past the interior
+ * ceiling that `effectiveDividerHeight` stops at.
  */
 function computeDividerVolume(
   params: BinParams,
-  outerW: number,
-  outerD: number,
-  wallThickness: number
+  overhang: ResolvedOverhang,
+  innerW: number,
+  innerD: number,
+  floorThickness: number,
+  wallTop: number
 ): number {
-  const innerW = outerW - 2 * wallThickness;
-  const innerD = outerD - 2 * wallThickness;
-  const { cols, rows, thickness } = params.compartments;
+  const { thickness } = params.compartments;
+  const segments = dividerSegments(params, innerW, innerD);
+  if (segments.length === 0) return 0;
+  const collarHeight = Math.max(0, params.extraWallHeightMm ?? 0);
+  const interiorHeight = computeInteriorHeight(
+    wallTop - collarHeight,
+    params.base.stackingLip,
+    GRIDFINITY.LIP_SMALL_TAPER
+  );
+  const interior = { innerW, innerD, interiorHeight, collarHeight };
+  const top = compartmentsBakeIntoShell(params, interior)
+    ? wallTop
+    : effectiveDividerHeight(params);
+  if (top <= floorThickness) return 0;
 
-  if (cols <= 1 && rows <= 1) return 0;
-
-  // Volume = total wall length × thickness × height
-  return totalDividerLength(params, innerW, innerD) * thickness * effectiveDividerHeight(params);
+  const crossings = dividerCrossings(params) * thickness ** 2;
+  const taper = overhang.taper;
+  return overHeight(floorThickness, top, (z) => {
+    const inset = (side: number): number => (taper ? taperInsetAt(taper, side, z, wallTop) : 0);
+    const x0 = -innerW / 2 + inset(taper?.left ?? 0);
+    const x1 = innerW / 2 - inset(taper?.right ?? 0);
+    const y0 = -innerD / 2 + inset(taper?.front ?? 0);
+    const y1 = innerD / 2 - inset(taper?.back ?? 0);
+    const length = segments.reduce((sum, { axis, at, from, to }) => {
+      const [low, high, start, end] = axis === 'x' ? [y0, y1, x0, x1] : [x0, x1, y0, y1];
+      if (at <= low || at >= high) return sum;
+      return sum + Math.max(0, Math.min(to, end) - Math.max(from, start));
+    }, 0);
+    return Math.max(0, length * thickness - crossings);
+  });
 }
 
 /**

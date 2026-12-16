@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** The print estimate against the volume of the exported solid, for what stands under a bin. */
+/** The print estimate against the volume of the exported solid. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -20,7 +20,7 @@ beforeAll(async () => {
     .buildAssembledFeetSolids;
 }, 30000);
 
-const MAX_RESIDUAL = 0.02;
+const MAX_RESIDUAL = 0.015;
 
 const P = DEFAULT_BIN_PARAMS;
 const SPREAD = { left: 21, right: 10, front: 5, back: 0, feet: false };
@@ -41,18 +41,46 @@ const on = (base: Partial<BaseConfig>, rest: Partial<BinParams> = {}): BinParams
   base: { ...P.base, ...base },
 });
 
+const grid = (
+  cols: number,
+  rows: number,
+  rest: Partial<BinParams['compartments']> = {}
+): Pick<BinParams, 'compartments'> => ({
+  compartments: {
+    cols,
+    rows,
+    thickness: 1.2,
+    cells: Array.from({ length: cols * rows }, (_, i) => i),
+    ...rest,
+  },
+});
+
+/** Every wall leans over its whole height, from the grid's footprint to a rim `flare` wider. */
+const leaning = (flare: number): Partial<BinParams> => {
+  const sides = { left: flare, right: flare, front: flare, back: flare };
+  return {
+    overhang: { ...sides, taper: { enabled: true, profile: 'draft', bandHeight: 200, ...sides } },
+  };
+};
+
 async function printedVolume(params: BinParams): Promise<number> {
   clearAllCaches();
   await exportBin(params, 'stl');
   const body = getLastSolid();
   if (!body) throw new Error('export left no solid');
   const feet = buildAssembledFeetSolids(params) ?? [];
-  return [body, ...feet].reduce((sum, solid) => sum + unwrap(measureVolume(solid)), 0);
+  try {
+    return [body, ...feet].reduce((sum, solid) => sum + unwrap(measureVolume(solid)), 0);
+  } finally {
+    for (const foot of feet) foot.delete();
+  }
 }
 
-describe('print estimate — bases, shapes and overhangs', () => {
+describe('print estimate against the exported solid', () => {
   const underside = { lightweight: true, lightweightMode: 'underside' } as const;
   const honeycomb = { enabled: true, pattern: 'honeycomb' } as const;
+  const magnets = { style: 'magnet' } as const;
+  const both = { style: 'magnet_and_screw' } as const;
   it.each<[string, BinParams]>([
     ['a standard base', on({})],
     ['half sockets', on({ halfSockets: true })],
@@ -69,7 +97,26 @@ describe('print estimate — bases, shapes and overhangs', () => {
     ['a lightweight base under a solid bin', on({ lightweight: true, solid: true })],
     ['an underside relief', on(underside)],
     ['an underside relief on half sockets', on({ ...underside, halfSockets: true })],
+    [
+      'an underside relief in feet too small for its ribs',
+      on({ ...underside, halfSockets: true }, { gridUnitMm: 22, gridUnitMmY: 22 }),
+    ],
     ['a spacer', on({ lightweight: true, spacer: true })],
+    ['dividers', on({}, grid(4, 4, { thickness: 3 }))],
+    ['dividers shorter than the bin', on({}, grid(2, 2, { dividerHeight: 10 }))],
+    ['dividers across lightweight feet', on({ lightweight: true }, grid(3, 3))],
+    [
+      'dividers across lightweight half feet',
+      on({ lightweight: true, halfSockets: true }, grid(3, 3)),
+    ],
+    ['magnet holes', on(magnets)],
+    ['magnet and screw holes', on(both)],
+    ['magnet holes in the corners', on({ ...magnets, cornerHolesOnly: true })],
+    ['magnet pads in a lightweight base', on({ ...magnets, lightweight: true })],
+    ['screw pads in a lightweight base', on({ style: 'screw', lightweight: true })],
+    ['pads in an underside relief', on({ ...both, ...underside })],
+    ['pads in half feet with a relief', on({ ...magnets, ...underside, halfSockets: true })],
+    ['pads under a solid bin', on({ ...magnets, lightweight: true, solid: true })],
     ['a base alone', on({ tile: true })],
     ['a base alone without a lip', on({ tile: true, stackingLip: false })],
     ['a base alone in a custom shape', on({ tile: true }, { cellMask: L_SHAPE })],
@@ -89,6 +136,9 @@ describe('print estimate — bases, shapes and overhangs', () => {
         { overhang: { ...SPREAD, taper: { ...TAPER, left: 21, right: 10, front: 5, back: 0 } } }
       ),
     ],
+    ['a tall bin with leaning walls', on({}, { width: 1, depth: 1, height: 10, ...leaning(21) })],
+    ['leaning walls under a collar', on({}, { height: 8, extraWallHeightMm: 10, ...leaning(15) })],
+    ['leaning walls around dividers', on({}, { height: 10, ...leaning(21), ...grid(3, 3) })],
     ['an overhang over a base alone', on({ tile: true }, { overhang: WITH_FEET })],
     [
       'an overhang over a flat floor pattern',

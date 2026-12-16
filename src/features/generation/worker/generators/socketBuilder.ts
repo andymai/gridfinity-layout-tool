@@ -39,7 +39,8 @@ import {
 } from './shapeCache';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
 import { resolvePitch, type GridUnitInput } from './gridPitch';
-import { socketHoleCutters, socketHoleSites } from './socketHoles';
+import { socketHoleCutters } from './socketHoles';
+import { socketHoleSites } from '@/shared/generation/socketHoleSites';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { PLAIN_MAGNET_HOLE, magnetHoleStyleKey } from '@/shared/generation/magnetHoleStyle';
 import type { MagnetAnchor } from '@/core/types';
