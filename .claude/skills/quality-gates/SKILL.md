@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom lint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), the React Compiler lint (preserve-manual-memoization, refs), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("switch on X missing cases", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
+description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom lint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), the React Compiler lint (preserve-manual-memoization, refs), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("Switch is not exhaustive", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
 ---
 
 # Quality Gates
@@ -19,7 +19,7 @@ Four independent gate layers; each catches things the others miss:
 | Layer                      | Trigger                    | Source of truth                                                                                                                                                                                                                                            |
 | -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. lint-staged             | any `git commit`           | `package.json` `lint-staged` block (oxlint --fix, eslint for the i18n rule, oxfmt on staged files)                                                                                                                                                         |
-| 2. Husky scripts           | any `git commit`           | `.husky/pre-commit` — boundaries:staged, design-system:staged, 3× i18n (+ i18n:unused only if `src/i18n/` staged), exhaustiveness (staged), component-structure; warn-only: missing-tests, readme-reminders                                                |
+| 2. Husky scripts           | any `git commit`           | `.husky/pre-commit` — boundaries:staged, design-system:staged, 4× i18n, component-structure, whats-new, user-docs, doc-drift (if a `.md` is staged); warn-only: missing-tests, readme-reminders                                                            |
 | 3. Claude PreToolUse hooks | Claude typing `git commit` | `.claude/settings.json` — blockers (exit 2): `a11y-check.sh`, `suppression-guard.sh`, `dangerous-patterns.sh`, `result-exhaustion-check.sh`, `union-exhaustiveness-check.sh`; warn-only: `coverage-check.sh`, `pre-pr-review.sh` (fires on `gh pr create`) |
 | 4. CI                      | push/PR                    | `.github/workflows/ci.yml` — see the release-and-ci skill                                                                                                                                                                                                  |
 
@@ -44,7 +44,7 @@ An oxlint override **replaces** a rule's options instead of merging them: the Re
 
 ## Unblock playbook (symptom → fix)
 
-**"switch on `<Type>` missing cases: ..."** — `scripts/check-union-exhaustiveness.sh` (husky) or `.claude/hooks/union-exhaustiveness-check.sh` tracks hardcoded members of `ValidationReason`, `ToastType`, `LayerViewMode`, `DropTarget`, `EditSource`, `MobileLayersTab`. Add the missing `case`s, or a `default`, or an exhaustive check (the grep accepts `assertNever`, `exhaustive`, or `: never` in the switch body). Adding a new union member? Follow the recipe below — the member lists live in TWO files.
+**"Switch is not exhaustive. Cases not matched: ..."** — oxlint's `typescript/switch-exhaustiveness-check`, which reads the type itself, so it covers every union. Add the missing `case`s, also the ones with nothing to do. A `default` satisfies it too, but then a new member passes unseen. `.claude/hooks/union-exhaustiveness-check.sh` ("switch on `<Type>` missing cases") is an older check with its own list of six unions; it needs bash 4, so on a Mac it passes everything.
 
 **"Use @ts-expect-error instead of @ts-ignore" / "without justification"** — `.claude/hooks/suppression-guard.sh`. `@ts-ignore` and `@ts-nocheck` are banned outright. Every `@ts-expect-error` / `oxlint-disable*` / `eslint-disable*` needs a justification matching `TECH-DEBT:`, `#123`, `GH-123`, `TODO(name):`, or `-- reason`. Prefer fixing the error; otherwise: `// @ts-expect-error TECH-DEBT: reason` or `// oxlint-disable-next-line rule -- TECH-DEBT: reason`. Only `i18next/no-literal-string` takes `eslint-disable*`: ESLint reports a disable comment that names a rule it does not load.
 
@@ -63,17 +63,9 @@ An oxlint override **replaces** a rule's options instead of merging them: the Re
 
 The rules sit in an override for files in the repo, so a copy linted from the scratchpad reports nothing. Test a variant in place, and restore the file from a copy.
 
-**i18n check fails** — see the i18n-changes skill for the four checks and their exact unblocks. One layering fact belongs here: `check:i18n:unused` runs only when `src/i18n/` files changed (both pre-commit and CI gate on that), so a deleted `t()` call can leave an orphan key that only fails some later i18n PR. Also, `src/i18n/locales/` has more locale JSONs on disk than CLAUDE.md lists — iterate the directory, not the doc.
+**i18n check fails** — see the i18n-changes skill for the four checks and their exact unblocks. Also, `src/i18n/locales/` has more locale JSONs on disk than CLAUDE.md lists — iterate the directory, not the doc.
 
 **"no docs page cites this feature" / "a feat PR must change a file under apps/docs/"**: `scripts/check-user-docs.ts`. Each folder in `src/features/` needs a docs page whose `sources` cites the folder or a file in it. If no page describes it, add the folder name and a one-line reason to `scripts/user-docs-coverage-allowlist.json`. Pre-commit and the CI unit test enforce this. On pull requests, `.github/workflows/user-docs.yml` runs the `--pr` mode: a `feat` PR must change a file under `apps/docs/`, or its body needs a line `Docs: none, <reason>`. A body edit runs the check again.
-
-## Recipe: add a member to a tracked union type
-
-1. Add the member to the union type definition.
-2. Update the `UNION_TYPES` array in `scripts/check-union-exhaustiveness.sh`.
-3. Update the duplicate `UNION_TYPES` array in `.claude/hooks/union-exhaustiveness-check.sh` — skipping this leaves the Claude-hook gate checking a stale list.
-4. Find every now-incomplete switch: `pnpm run check:exhaustiveness --all` (pre-commit only checks staged files; CI runs `--all`). No `--` before `--all` — pnpm forwards the literal `--` and the script silently falls back to staged-only mode.
-5. `pnpm run typecheck` — the compiler catches typed exhaustiveness the greps miss.
 
 ## Recipe: fix a failing bundle budget
 
@@ -104,7 +96,6 @@ None of the four gate layers assert these; they recur as user-reported bugs beca
 ```bash
 pnpm run quality                              # tsc -b --noEmit + oxlint + eslint + knip (the only place knip runs)
 pnpm run test:run                             # pre-commit never runs tests; see the testing skill
-pnpm run check:exhaustiveness --all           # what CI's Quality job runs
 pnpm run check:boundaries                     # full scan (pre-commit uses --staged)
 pnpm run check:component-structure
 pnpm run build && pnpm run size               # bundle budgets

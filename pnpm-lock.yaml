@@ -380,10 +380,6 @@ importers:
         version: 7.4.1
 
   apps/docs:
-    dependencies:
-      marked:
-        specifier: 18.4.0
-        version: 18.4.0
     devDependencies:
       vitepress:
         specifier: 2.0.0-alpha.21

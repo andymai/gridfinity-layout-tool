@@ -3,7 +3,7 @@ import type { MobilePanel } from '@/core/store';
 /**
  * Get the title for a mobile panel
  */
-export function getPanelTitle(panel: MobilePanel): string {
+export function getPanelTitle(panel: NonNullable<MobilePanel>): string {
   switch (panel) {
     case 'layers':
       return 'Layers & bins';
@@ -19,7 +19,5 @@ export function getPanelTitle(panel: MobilePanel): string {
       return 'My Layouts';
     case 'participants':
       return 'Collaborators';
-    default:
-      return '';
   }
 }

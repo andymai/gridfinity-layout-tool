@@ -31,7 +31,7 @@ For CQRS commands/undo behind mutations see the state-and-cqrs skill; for compar
 1. Extend `ValidationReason` in `src/core/types.ts`; return it from `canPlaceBin` in `src/shared/utils/validationPlacement.ts` (check order: bounds → layer → height → blocked_zone → collision).
 2. Map it to a user message in `getPlacementErrorMessage` in `src/shared/utils/validation.ts`; add keys per the i18n-changes skill.
 3. Keep the `layerId === STAGING_ID` skip and `excludeBinIds` (group drags) working.
-4. Update switches over the union — `src/features/grid-editor/components/Grid/Overlay/Overlay.tsx` — or `pnpm run check:exhaustiveness` blocks the commit.
+4. Run `pnpm run lint`: it names each switch over the union that misses the new case.
 
 ### Change staging/displacement semantics
 
@@ -48,7 +48,7 @@ For CQRS commands/undo behind mutations see the state-and-cqrs skill; for compar
 ### Add a new interaction mode or drop target
 
 1. Study an existing mode hook in `src/shared/hooks/interactions/` and its README; wire it into `useInteraction.ts` following the ref-of-handlers pattern (`drawModeRef` etc. synced in `useLayoutEffect`).
-2. Extend the `Interaction` union in `src/core/types.ts`; run `pnpm run check:exhaustiveness`.
+2. Extend the `Interaction` union in `src/core/types.ts`; run `pnpm run lint`, which names each switch that misses it.
 3. Drop targets are geometric, not DOM drop events: `Staging.tsx` listens to document `pointermove`, compares client coords to its bounding rect, sets `interactionStore.dropTarget = 'staging'`; `useDragInteraction.handleUp` reads `dropTarget` before grid placement. A new target needs both sides.
 
 ## Verification
@@ -58,7 +58,7 @@ pnpm run test:run src/features/grid-editor
 pnpm run test:run src/shared/hooks/interactions
 pnpm run test:run src/core/store/layout.scenario.displacement
 pnpm run test:run src/core/store/layout.scenario.half-grid
-pnpm run check:exhaustiveness
+pnpm run lint
 pnpm run test:e2e
 ```
 

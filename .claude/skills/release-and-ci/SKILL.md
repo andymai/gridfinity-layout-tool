@@ -19,7 +19,7 @@ description: 'PR-to-production pipeline — failed CI checks (Build, Unit Tests 
 3. Vercel deploys main **only on release merges or a `[deploy]` commit** (`scripts/vercel-ignore.sh`) — merges accumulate and ship with the next scheduled release, so production deploys ≤2x/day. The cap is for the Vercel edge-request bill and CHANGELOG coherence, not user protection: a deploy never interrupts a live tab (`skipWaiting` and `clientsClaim` both false, `usePWAUpdate` polls hourly behind a smoke gate), and old tabs recover from a deleted chunk through `recoverStaleBundle`. Vercel Skew Protection is on in the dashboard but does nothing here: Vite sends no deployment ID, so every request reads `skew_protection: inactive`, and a `__vdpl` cookie would pin `/sw.js` and the precache too. The cron is hourly because GitHub starts scheduled runs hours late, and a fixed slot drifts into the peak. To ship sooner: trigger the Release workflow manually, or put `[deploy]` in the squash commit message (that is also the route for a `vercel.json`-only change, which bumps no release).
 4. Two smoke layers, one spec (`e2e/smoke/pwa-smoke.spec.ts` via `playwright.smoke.config.ts`): `smoke-preview.yml` polls the GitHub deployments API for the Vercel preview URL on PRs; `smoke-postpromote.yml` smokes `https://gridfinitylayouttool.com` after each production deploy and on failure runs `vercel rollback` and files a `priority: critical` issue.
 5. CI is stricter on main than on PRs: PRs run `core` shards, and `generators` shards on the Mac mini or, when it is full, the cloud; main runs the full suite **with coverage thresholds** plus the fail-closed OSV scan. A PR can merge green and still break main.
-6. Every CI job carries `if: !startsWith(github.head_ref, 'release-please--')`. Any new required workflow MUST copy this guard, or the release PR waits forever on a check that never runs and all releases silently stall. Branch protection requires the aggregate `Unit Tests Complete` (`test-gate` job in `ci.yml`), not shard names — change shard counts freely, never rename that job.
+6. Every CI job carries `if: !startsWith(github.head_ref, 'release-please--')`. Any new required workflow MUST copy this guard, or the release PR waits forever on a check that never runs and all releases silently stall. Branch protection requires six checks: Conventional Commit, Build, Unit Tests Complete (the `test-gate` job in `ci.yml`), Quality, Panel layout and Factory gate. Change shard counts freely, never rename a required job.
 
 The workflow files themselves (`ci.yml`, `release.yml`, `smoke-*.yml`, `vite.config.ts`) carry incident-history comments — read them before editing; they explain traps this file only indexes.
 
@@ -34,9 +34,9 @@ The workflow files themselves (`ci.yml`, `release.yml`, `smoke-*.yml`, `vite.con
    pnpm vitest run --project=generators        # generators shard
    pnpm vitest run --project=unit --project=dom  # core shard
    ```
-   `build:en-locale` is mandatory first — `en.json` is generated and gitignored. CI runs vitest with `-u`, so snapshot mismatches can NEVER fail CI; rule them out. See the **testing** skill for the project layout.
+   `build:en-locale` is mandatory first — `en.json` is generated and gitignored. A snapshot mismatch fails CI: check the geometry, then update with `-u`. See the **testing** skill for the project layout.
 5. **Build** at "Check bundle size" → bundle-budget recipe below.
-6. **PWA Smoke Test** timeout ("Timed out waiting for Vercel preview") → check the Vercel dashboard for a failed preview build; if the PR is infra-only and should skip, confirm its paths are absent from `scripts/vercel-ignore.sh`. For real test failures, download the trace artifact, or run locally:
+6. **PWA Smoke Test** timeout ("Timed out waiting for Vercel preview") → check the Vercel dashboard for a failed preview build. Previews are opt-in: a `preview/*` branch, or `[preview]` in the head commit message. For real test failures, download the trace artifact, or run locally:
    ```bash
    PLAYWRIGHT_TEST_BASE_URL=<preview-url> pnpm exec playwright test --config=playwright.smoke.config.ts
    ```
@@ -53,8 +53,8 @@ The workflow files themselves (`ci.yml`, `release.yml`, `smoke-*.yml`, `vite.con
 
 1. Branch off main (protected; PRs only). Pre-commit (`.husky/pre-commit`) does NOT run tests — run `pnpm run test:run` and `pnpm run quality` yourself before pushing.
 2. Title the PR as a conventional commit, lowercase subject, scope = the touched slice (recent scopes: baseplate, bin-designer, generation, scan, design-system, deps, ci, api, shared). This exact string ships in the CHANGELOG.
-3. Wait for checks (smoke-preview adds ~5 min for the Vercel preview), squash-merge.
-4. If SPA paths changed, production deploys immediately; post-promote smoke guards it. release.yml then updates/merges the release PR unattended. Users see the new version (`version.json` / `__APP_VERSION__`, emitted by `scripts/vite-plugin-version.ts`) after the release-merge deploy.
+3. Wait for checks, squash-merge.
+4. The change ships with the next release merge, or at once with `[deploy]` in the squash message. release.yml updates/merges the release PR unattended. Users see the new version (`version.json` / `__APP_VERSION__`, emitted by `scripts/vite-plugin-version.ts`) after the release-merge deploy.
 5. Verify production: `curl -s https://gridfinitylayouttool.com/version.json` — `gitSha` should match the deployed commit (the file is no-store by `vercel.json` design).
 
 ## Docker image
@@ -88,15 +88,15 @@ Symptom: a `chore(main): release gridfinity-layout-tool x.y.z` PR sits open; no 
 
 ## Traps
 
-| Symptom                                                      | Cause                                                                                       | Fix                                                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Main CI red right after a green PR merged                    | Coverage thresholds and fail-closed OSV run only on main                                    | Coverage step → add tests; OSV → bump/override the vulnerable dep. Not snapshots (CI passes `-u`)       |
-| Deploy didn't happen after merging                           | `scripts/vercel-ignore.sh` builds main only on release merges or `[deploy]` commits         | Wait for the next scheduled release, run the Release workflow manually, or use `[deploy]`               |
-| Release deploy fails within a minute while CI's Build passes | Vercel restores `node_modules`; an incremental install skips a newly added patch            | Read `npx vercel inspect <dpl> --logs`; `scripts/vercel-install.sh` installs a fresh tree               |
-| `pnpm install` can't resolve a version visible on npm        | `minimumReleaseAge: 10080` in `pnpm-workspace.yaml` (7-day supply-chain cooldown)           | Wait, pin the previous version, or add to `minimumReleaseAgeExclude` with justification per SECURITY.md |
-| CHANGELOG entry / version bump missing for a merged PR       | PR title used a hidden type (chore/refactor/etc.)                                           | Titles are baked in at squash; land a follow-up correctly-typed commit if a bump is needed              |
-| Green "PWA Smoke Test" but no preview was actually tested    | Vercel legitimately ignored the build (docs/CI-only PR) or Dependabot PR (no bypass secret) | Expected; the job passes with a warning by design                                                       |
-| Unminified production stack traces in PostHog                | Maps upload from the Vercel production build (`scripts/vercel-build.sh`), never from CI     | Check the deploy log; needs POSTHOG_CLI_API_KEY / POSTHOG_CLI_PROJECT_ID in Vercel                      |
-| Fresh clone: bare `pnpm vitest` fails with lazy-load errors  | `en.json` is generated and gitignored                                                       | `pnpm run build:en-locale` first                                                                        |
+| Symptom                                                      | Cause                                                                                   | Fix                                                                                                     |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Main CI red right after a green PR merged                    | Coverage thresholds and fail-closed OSV run only on main                                | Coverage step → add tests; OSV → bump/override the vulnerable dep                                       |
+| Deploy didn't happen after merging                           | `scripts/vercel-ignore.sh` builds main only on release merges or `[deploy]` commits     | Wait for the next scheduled release, run the Release workflow manually, or use `[deploy]`               |
+| Release deploy fails within a minute while CI's Build passes | Vercel restores `node_modules`; an incremental install skips a newly added patch        | Read `npx vercel inspect <dpl> --logs`; `scripts/vercel-install.sh` installs a fresh tree               |
+| `pnpm install` can't resolve a version visible on npm        | `minimumReleaseAge: 10080` in `pnpm-workspace.yaml` (7-day supply-chain cooldown)       | Wait, pin the previous version, or add to `minimumReleaseAgeExclude` with justification per SECURITY.md |
+| CHANGELOG entry / version bump missing for a merged PR       | PR title used a hidden type (chore/refactor/etc.)                                       | Titles are baked in at squash; land a follow-up correctly-typed commit if a bump is needed              |
+| Green "PWA Smoke Test" but no preview was actually tested    | The PR did not ask for a preview, or it is a Dependabot PR (no bypass secret)           | Expected; the job passes with a warning by design                                                       |
+| Unminified production stack traces in PostHog                | Maps upload from the Vercel production build (`scripts/vercel-build.sh`), never from CI | Check the deploy log; needs POSTHOG_CLI_API_KEY / POSTHOG_CLI_PROJECT_ID in Vercel                      |
+| Fresh clone: bare `pnpm vitest` fails with lazy-load errors  | `en.json` is generated and gitignored                                                   | `pnpm run build:en-locale` first                                                                        |
 
 For share/collab runtime env vars on Vercel, see the **share-api-collab** skill. For pre-commit gate internals and unblocks, see **quality-gates**.

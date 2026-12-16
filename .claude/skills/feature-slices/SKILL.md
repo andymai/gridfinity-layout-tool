@@ -37,7 +37,7 @@ Render inside `<Suspense>` gated by a boolean so the chunk fetches on demand (se
 
 ## Recipe: expose a surface on mobile (new mobile panel)
 
-1. Add the panel ID to the `MobilePanel` union in `src/core/store/mobile.ts` (currently `'layers' | 'inspector' | 'categories' | 'print' | 'settings' | 'layouts' | 'participants' | null`). No gate catches a missed switch: `check:exhaustiveness` only checks the hardcoded `UNION_TYPES` map in `scripts/check-union-exhaustiveness.sh`, which omits `MobilePanel`, and both switches below have `default` cases (`MobilePanelContent` even types `panel` as plain `string`). Steps 3–4 are manual — skip one and the panel opens as an empty `BottomSheet` with no title and no error. Alternatively, add `MobilePanel` to `UNION_TYPES`.
+1. Add the panel ID to the `MobilePanel` union in `src/core/store/mobile.ts` (currently `'layers' | 'inspector' | 'categories' | 'print' | 'settings' | 'layouts' | 'participants' | null`). `pnpm run lint` then names the two switches below.
 2. Create `src/shell/Mobile/<MobileXPanel>/` as a thin wrapper around the existing feature component — never duplicate feature logic (see `MobileLayersPanel` as the pattern). Named folder + sibling test rules apply.
 3. Add a title case to `getPanelTitle` in `src/shell/Mobile/panelUtils.ts`; export from `src/shell/Mobile/index.ts`.
 4. Mount in `src/shell/layouts/MobileLayout.tsx`: add a case to the `MobilePanelContent` switch — the `BottomSheet` renders it keyed by `activeMobilePanel`; open via `toggleMobilePanel`/`setActiveMobilePanel`. Extend `BottomNavBar` only if it deserves a tab.

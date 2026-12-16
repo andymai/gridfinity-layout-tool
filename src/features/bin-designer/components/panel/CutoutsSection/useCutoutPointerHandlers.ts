@@ -241,6 +241,12 @@ export function useCutoutPointerHandlers(
           setRulerMeasurement(line);
           break;
         }
+
+        case 'idle':
+        case 'marquee':
+        case 'placing':
+        case 'ruler-ready':
+          break;
       }
     },
     [
@@ -437,6 +443,12 @@ export function useCutoutPointerHandlers(
         setMode({ type: mode.sticky ? 'ruler-ready' : 'idle' });
         return;
       }
+
+      case 'idle':
+      case 'marquee':
+      case 'placing':
+      case 'ruler-ready':
+        return;
     }
   }, [
     mode,

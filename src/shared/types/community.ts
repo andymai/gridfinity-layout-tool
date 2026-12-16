@@ -46,7 +46,6 @@ export type CommunityDesignStatus = 'live' | 'hidden' | 'removed';
  * and owner detail fetches so the Mine view can badge a report auto-hide
  * differently from a deny-list sweep or a manual moderation takedown.
  * MIRROR: must match `CommunityHiddenReason` in `api/_lib/communityStore.ts`.
- * Registered in scripts/check-union-exhaustiveness.sh.
  */
 export type CommunityHiddenReason = 'reports' | 'denylist' | 'moderation';
 
@@ -54,7 +53,6 @@ export type CommunityHiddenReason = 'reports' | 'denylist' | 'moderation';
  * MIRROR: must match `COMMUNITY_REPORT_REASONS`/`CommunityReportReason` and
  * `COMMUNITY_REPORT_NOTE_MAX_LENGTH` in `api/_lib/communityValidation.ts`
  * (api/ cannot import from src/, so the members are duplicated, not shared).
- * Registered in scripts/check-union-exhaustiveness.sh.
  */
 export const COMMUNITY_REPORT_REASONS = ['inappropriate', 'spam', 'broken', 'stolen'] as const;
 
@@ -65,7 +63,7 @@ export const COMMUNITY_REPORT_NOTE_MAX_LENGTH = 500;
 /**
  * One-time local celebrations derived from the owner's mine-list counts.
  * The values double as the `kind` property of the `community_milestone`
- * analytics event. Registered in scripts/check-union-exhaustiveness.sh.
+ * analytics event.
  */
 export const COMMUNITY_MILESTONE_KINDS = [
   'first_publish',
@@ -86,8 +84,7 @@ export type CommunityMilestoneKind = (typeof COMMUNITY_MILESTONE_KINDS)[number];
  * legible signal in the feature.
  *
  * MIRROR: must match `COMMUNITY_FEATURE_REASONS` in
- * `api/_lib/communityValidation.ts`. Registered in
- * scripts/check-union-exhaustiveness.sh.
+ * `api/_lib/communityValidation.ts`.
  */
 export const COMMUNITY_FEATURE_REASONS = [
   'well-made',

@@ -46,8 +46,7 @@ export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number];
 
 /**
  * Closed union of report reasons, matching the detail view's radio options
- * (Inappropriate, Spam, Doesn't generate correctly, Stolen work). Registered
- * in scripts/check-union-exhaustiveness.sh.
+ * (Inappropriate, Spam, Doesn't generate correctly, Stolen work).
  */
 export const COMMUNITY_REPORT_REASONS = ['inappropriate', 'spam', 'broken', 'stolen'] as const;
 export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
