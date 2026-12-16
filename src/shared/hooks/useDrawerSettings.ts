@@ -11,6 +11,7 @@ import {
 } from '@/core/store';
 import { useMutations } from '@/shared/contexts';
 import { useGridUnitChange } from './useGridUnitChange';
+import { useShownDrawer } from './useShownDrawer';
 import { calcMaxGridUnits, CONSTRAINTS, snapToHalf, isFractional } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
@@ -154,6 +155,7 @@ export interface UseDrawerSettingsReturn {
  * ```
  */
 export function useDrawerSettings(): UseDrawerSettingsReturn {
+  const { width: drawerWidth, depth: drawerDepth } = useShownDrawer();
   const t = useTranslation();
 
   const [showSaveDefaultsConfirm, setShowSaveDefaultsConfirm] = useState(false);
@@ -166,8 +168,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     heightUnitMm,
     printBedSize,
     printBedDepth,
-    drawerWidth,
-    drawerDepth,
     drawerHeight,
     fractionalEdgeX,
     fractionalEdgeY,
@@ -180,8 +180,6 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
       heightUnitMm: state.layout.heightUnitMm,
       printBedSize: state.layout.printBedSize,
       printBedDepth: state.layout.printBedDepth ?? state.layout.printBedSize,
-      drawerWidth: state.layout.drawer.width,
-      drawerDepth: state.layout.drawer.depth,
       drawerHeight: state.layout.drawer.height,
       fractionalEdgeX: state.layout.drawer.fractionalEdgeX ?? 'end',
       fractionalEdgeY: state.layout.drawer.fractionalEdgeY ?? 'end',
