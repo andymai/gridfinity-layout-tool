@@ -36,12 +36,8 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Bin, BinId, DesignId, SlantConfig } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
-import {
-  binDimensions,
-  loadDesign,
-  useCustomBins,
-  type SavedDesign,
-} from '@/features/bin-designer';
+import { loadDesign, useCustomBins, type SavedDesign } from '@/features/bin-designer';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { holderMeshHashes, resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';

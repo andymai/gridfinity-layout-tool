@@ -143,7 +143,7 @@ import {
 } from '@/features/bin-designer/types/lid';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { LidHingeCatch, LidRailSide } from '@/features/bin-designer/types/lid';
-import type { LidCompatibilitySide } from '@/features/bin-designer/utils/lidCompatibility';
+import type { LidCompatibilitySide } from './lidCompatibility';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';

@@ -37,7 +37,7 @@
  */
 
 import { columnCrossings, triangleArea, triangleNormalZ } from './meshAssertions';
-import { slideLidPlanForParams } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import type { SlideLidGeometry } from '@/shared/utils/slideLidPlan';
 import type { BinParams } from '@/shared/types/bin';
 import type { Shape3D, ValidSolid } from 'brepjs';

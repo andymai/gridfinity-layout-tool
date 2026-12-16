@@ -5,7 +5,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   compartmentCavityExact,
   formatCompactMm,

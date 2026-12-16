@@ -1778,7 +1778,7 @@ async function boardBox(s: DocsSession): Promise<Rect> {
       '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+      '/src/shared/utils/binDimensions.ts' satisfies string
     )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     const rulers = [...document.querySelectorAll('svg')].filter((svg) => {
@@ -1939,7 +1939,7 @@ async function pocketTools(s: DocsSession, fingers = true): Promise<void> {
         planFingerAccess: (pocket: Cut, board: unknown, maxCutDepth: number) => object | null;
       };
       const { binDimensions } = (await import(
-        '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+        '/src/shared/utils/binDimensions.ts' satisfies string
       )) as { binDimensions: (params: unknown) => { wallHeight: number } };
       const store = useDesignerStore;
       const tools = store.getState().params.cutouts;

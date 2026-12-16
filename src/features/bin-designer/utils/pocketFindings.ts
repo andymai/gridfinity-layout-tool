@@ -6,7 +6,7 @@ import { binBoard, offFloorIds } from '../components/panel/CutoutsSection/packIn
 import { checkPockets, type PrintIssueKind } from '../components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '../types';
 import { isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 

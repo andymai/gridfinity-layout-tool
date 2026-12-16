@@ -8,10 +8,10 @@ import {
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { DEFAULT_LID_CONFIG } from '@/features/bin-designer/types';
-import type { LidCompatibilityIssue } from '@/features/bin-designer/utils/lidCompatibility';
+import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import type { useTranslation } from '@/i18n';
 
 // Identity translator: returns the key so assertions can pin the chosen branch.

@@ -8,7 +8,7 @@ import {
 } from '@/shared/utils/slotMath';
 import { INTERIOR_FILLET_HEADROOM_MM, narrowestCavitySpansMm } from '@/shared/utils/interiorFillet';
 import { slottedFilletLimitMm } from '@/shared/utils/slottedFillet';
-import { binDimensions } from './binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { builtCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 
 /**

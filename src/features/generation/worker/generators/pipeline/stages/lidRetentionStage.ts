@@ -37,7 +37,7 @@ import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import { magnetChamferFits, magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
 import { buildMagnetHoleCutter } from '../../magnetHoleCutter';
 import type { PipelineContext, PipelineStage } from '../types';
-import { shouldGenerateLid } from '@/shared/types/bin';
+import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { checkCancelled } from '../../utils/abort';
 import { BOX_CORNER_RADIUS } from '../../generatorConstants';
 import {

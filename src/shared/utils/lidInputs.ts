@@ -10,17 +10,15 @@ import type {
   BinParams,
   Cutout,
   LidAttachment,
-  LidCompatibilitySide,
   LidGripMode,
   LidGripSides,
   TextQuarterTurn,
   TextStyleDefaults,
 } from '@/shared/types/bin';
+import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import type { MagnetAnchor } from '@/core/types';
 import type { LidRailSide } from '@/shared/types/bin';
 import {
-  checkLidCompatibility,
-  computeDisabledRails,
   resolveLidMateRelief,
   resolveLidPlateThickness,
   resolveLidCavityExtraMm,
@@ -31,6 +29,7 @@ import {
   lidFillBottomZ,
   resolveLidTextStyle,
 } from '@/shared/types/bin';
+import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
@@ -50,7 +49,8 @@ import { magnetHoleStyleFrom } from '@/shared/generation/magnetHoleStyle';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { LidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
-import { isSlideLid, slideLidPlanForParams } from '@/shared/types/bin';
+import { isSlideLid } from '@/shared/types/bin';
+import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_DETENT_COVERAGE } from '@/shared/types/bin';
 import type { SlideLidGeometry } from '@/shared/utils/slideLidPlan';

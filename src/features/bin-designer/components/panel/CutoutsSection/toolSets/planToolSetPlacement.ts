@@ -1,6 +1,6 @@
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type { OutlineBounds } from '@/shared/utils/cutoutOutline';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';

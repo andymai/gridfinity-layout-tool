@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
 import { wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
 import { getFeatureStatus } from '@/shared/constraints';
-import { isLidBlockedBySection } from '@/features/bin-designer/utils/lidCompatibility';
+import { isLidBlockedBySection } from '@/shared/utils/lidCompatibility';
 import type {
   BinParams,
   WallSide,

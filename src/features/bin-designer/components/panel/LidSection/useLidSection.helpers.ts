@@ -5,8 +5,8 @@ import {
   type Cutout,
   type LidConfig,
 } from '@/features/bin-designer/types';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { slideLidFillOffsetMm } from '@/features/bin-designer/utils/slideLidPlanForParams';
+import { binDimensions } from '@/shared/utils/binDimensions';
+import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { planNestedOpenings, type NestedOpening } from '@/shared/utils/nestedCutoutOpenings';
@@ -15,10 +15,7 @@ import { formatMagnetDiameter } from '@/shared/utils/magnetDiameter';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { lidRails } from '@/shared/utils/lidRailPlan';
 import type { useTranslation } from '@/i18n';
-import type {
-  LidCompatibilityId,
-  LidCompatibilityIssue,
-} from '@/features/bin-designer/utils/lidCompatibility';
+import type { LidCompatibilityId, LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 /**
  * View-layer projection of the lid's top-face treatment. The persisted model
  * keeps `stackableTop` and `tray.enabled` as independent booleans (whose mutual

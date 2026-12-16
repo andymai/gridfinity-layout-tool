@@ -10,7 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
-import { cutoutTaperBand } from './binDimensions';
+import { cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { connectHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { createDefaultLayout, CONSTRAINTS } from '@/core/constants';
@@ -723,6 +723,42 @@ describe('history store', () => {
 
       useHistoryStore.getState().undo();
       expect(lastToast()).toBe('↩ Undid: Updated bin');
+    });
+  });
+
+  describe('the bus it restores through', () => {
+    it('sends one restore for an undo and one for a redo, each with its layout and direction', () => {
+      const dispatch = vi.fn(commandBus.dispatch);
+      connectHistory({ dispatch });
+      try {
+        const before = createTestLayout({ name: 'Before' });
+        useLayoutStore.setState({ layout: createTestLayout({ name: 'After' }) });
+        useHistoryStore.getState().push(before, 'bin.add');
+
+        useHistoryStore.getState().undo();
+        useHistoryStore.getState().redo();
+      } finally {
+        connectHistory(commandBus);
+      }
+
+      const sent = dispatch.mock.calls.map(([command]) => command);
+      expect(sent).toMatchObject([
+        { type: 'layout.restore', payload: { direction: 'undo', layout: { name: 'Before' } } },
+        { type: 'layout.restore', payload: { direction: 'redo', layout: { name: 'After' } } },
+      ]);
+      expect(sent).toHaveLength(2);
+    });
+
+    it('refuses to undo or redo with no bus, and keeps both stacks', async () => {
+      vi.resetModules();
+      const { useHistoryStore: unconnected } = await import('./historyStore');
+      const entry = { layout: createTestLayout(), commandType: 'bin.add' as const };
+      const stacks = { past: [entry], future: [entry], canUndo: true, canRedo: true };
+      unconnected.setState(stacks);
+
+      expect(() => unconnected.getState().undo()).toThrow('command bus');
+      expect(() => unconnected.getState().redo()).toThrow('command bus');
+      expect(unconnected.getState()).toMatchObject(stacks);
     });
   });
 });

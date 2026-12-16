@@ -21,7 +21,7 @@ import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
-import { cutoutInterior } from './utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { binDrawingSvg } from './utils/binDrawing';
 import type { BinDrawing } from './utils/binDrawing';
 import { cutoutRules } from './utils/cutoutRules';
