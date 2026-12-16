@@ -2,12 +2,8 @@
 /**
  * Robustness tests for bin splitting across parameter permutations.
  *
- * The separate-lip splitting strategy (body + lip split independently, then
- * fused per-piece) was introduced to work around an OCCT bug where intersecting
- * the fused bin+lip solid crashes at non-default wall thicknesses. These tests
- * verify the fix works across the parameter dimensions that affect BREP
- * topology: wall thickness, base style, stacking lip, connector config, plus
- * the original crash regressions.
+ * Covers the parameter dimensions that affect the BREP topology of the cut: wall
+ * thickness, base style, stacking lip, connector config.
  *
  * Cut-topology robustness (interior features, size extremes, split-axis
  * variations) lives in the sibling binGenerator.scenario.split-robustness-

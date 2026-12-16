@@ -1,15 +1,9 @@
 // @vitest-environment node
 /**
- * A split bin's stacking lip is built fresh in `splitBinBuilder` rather than
- * coming out of the pipeline, so anything cut into it has to be positioned in
- * the same interior frame the body was.
- *
- * An overhang moves that frame: it widens the interior and, when the two
- * opposite sides differ, shifts its centre. Sizing the lip's cutters off the
- * nominal footprint instead left a wall cutout passing through the body at one
- * X and through the lip at another — a rim visibly offset from the wall under
- * it. Invisible for a small overhang, because the cutter overshoots its own
- * opening by more than that.
+ * A wall cutout on a split bin passes through the body and the lip at the same
+ * place under an overhang, which widens the interior and, when two opposite
+ * sides differ, shifts its centre. A small overhang would hide a mismatch: the
+ * cutter overshoots its own opening by more than that.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';

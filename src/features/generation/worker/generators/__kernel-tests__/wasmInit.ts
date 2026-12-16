@@ -57,8 +57,7 @@ export type GenerateBinFn = (
   onProgress?: ProgressFn,
   forExport?: boolean,
   signal?: AbortSignal,
-  perfCollector?: PerfCollector,
-  omitLipSolid?: boolean
+  perfCollector?: PerfCollector
 ) => MeshData;
 
 // ─── Baseplate generation ────────────────────────────────────────────────────

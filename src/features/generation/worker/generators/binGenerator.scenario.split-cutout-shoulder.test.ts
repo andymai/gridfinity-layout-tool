@@ -3,11 +3,8 @@
  * Regression test for the wall-cutout shoulder on split bins with a lip.
  *
  * A cutout's top round-over is tangent to the top of the material the cut
- * passes through, which on a lipped bin is the stacking lip's top face. Split
- * bins build the body lipless (to dodge an OCCT crash at the lip-wall
- * junction), so the pipeline seated that curve on the WALL top 4.4mm lower
- * while the separately-built lip kept the correct one. The wall was rounded
- * away under a lip that was not, leaving the lip jutting over open air.
+ * passes through, which on a lipped bin is the stacking lip's top face. Seated
+ * on the wall top instead, it rounds the wall away under a lip that is not.
  *
  * The measure is a delta against the same bin unsplit: below the lip the two
  * openings have to be the same width at every height, whatever radius the
