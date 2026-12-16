@@ -90,7 +90,7 @@ describe('LazyAskAiMount', () => {
     link.value = 'encoded';
     loads.mountThrows = true;
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI changes');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });
 
   it('hides a failed mount while Ask AI is closed, and shows the panel error once it opens', async () => {
@@ -102,7 +102,7 @@ describe('LazyAskAiMount', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
     act(() => useAskAiStore.getState().setOpen(true));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     act(() => useAskAiStore.getState().setOpen(false));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -167,7 +167,7 @@ describe('LazyAskAiMount', () => {
     expect(alert.parentElement).not.toHaveClass('fixed');
   });
 
-  it('keeps the mount mounted after a Retry that loads it', async () => {
+  it('keeps the mount mounted after a second try that loads it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     loads.mountThrows = true;
     useAskAiStore.setState({ available: true });
@@ -175,7 +175,7 @@ describe('LazyAskAiMount', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     await screen.findByRole('alert');
     loads.mountThrows = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     const mount = await screen.findByTestId('mount');
     act(() => useAskAiStore.getState().setOpen(false));
     act(() => useAskAiStore.getState().setOpen(true));

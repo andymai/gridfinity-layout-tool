@@ -7,10 +7,60 @@ import { defineConfig } from 'eslint/config';
 // is a string-literal union, such as `handleAlign('left')`, and oxlint gives JS
 // plugins no type information.
 
-// i18next@6.1.5 anchors each words.exclude entry as a raw `^…$` regex source, so
-// literal metacharacters (+, ., $, ~) must be escaped to match the intended text
-// and to avoid crashing the linter on bare quantifiers like "+".
-const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Words that read the same in every language: technical terms, units, names, keys.
+const UNTRANSLATED_WORDS = [
+  'Gridfinity',
+  'STL',
+  '3MF',
+  'PLA',
+  'JSON',
+  'TSV',
+  'CSV',
+  '3D',
+  'mm',
+  'px',
+  'u',
+  'U',
+  'm',
+  'h',
+  'x',
+  'pcs',
+  'g',
+  'ø',
+  // Axis and size letters on the editors' number fields
+  'X',
+  'Y',
+  'W',
+  // CSS and SVG values
+  'normal',
+  '0.02em',
+  'xMidYMid meet',
+  'xMinYMin meet',
+  'xMinYMid meet',
+  'xMidYMax meet',
+  'Zack Freedman',
+  'Andy Aragon',
+  // Keys
+  'Ctrl',
+  'Shift',
+  'Esc',
+  'Enter',
+  'Space',
+  'WASD',
+  'H',
+  'R',
+  'V',
+  'L',
+  'M',
+];
+
+// Text that holds no other letters than these words, so punctuation and numbers
+// around a translated value pass too. The plugin hands over a template's source,
+// escapes and all.
+const UNTRANSLATED = new RegExp(
+  String.raw`^(?:[^\p{L}]|\\u[0-9a-fA-F]{4}|\\n|(?<!\p{L})(?:${UNTRANSLATED_WORDS.join('|')})(?!\p{L}))*$`,
+  'u'
+);
 
 export default defineConfig([
   {
@@ -31,89 +81,46 @@ export default defineConfig([
         'error',
         {
           mode: 'jsx-only',
+          'should-validate-template': true,
           'jsx-attributes': {
-            include: ['title', 'aria-label', 'placeholder', 'alt'],
+            include: [
+              'title',
+              'aria-label',
+              'placeholder',
+              'alt',
+              // Props of the app's own components that show their text
+              'actionLabel',
+              'ariaLabel',
+              'cancelText',
+              'caption',
+              'closeAriaLabel',
+              'confirmText',
+              'description',
+              'detail',
+              'hint',
+              'info',
+              'label',
+              'message',
+              'text',
+              'valueSummary',
+            ],
           },
           'jsx-components': {
             exclude: ['code', 'kbd', 'Kbd', 'pre'],
           },
           words: {
-            exclude: [
-              // Symbols and punctuation
-              '×',
-              '·',
-              '—',
-              '→',
-              '←',
-              '↔',
-              '↑',
-              '↓',
-              '½',
-              '~',
-              '•',
-              '%',
-              '+',
-              '/',
-              ', ',
-              ':',
-              // Technical terms kept in English
-              'Gridfinity',
-              'STL',
-              '3MF',
-              'PLA',
-              'JSON',
-              'TSV',
-              'CSV',
-              '3D',
-              // Unit abbreviations and numeric fragments
-              'mm',
-              'px',
-              'u',
-              'm',
-              'h',
-              'x',
-              'pcs',
-              '.5',
-              '+.5',
-              'g',
-              // Ordered-list markers and loading ellipsis (presentational, not translatable)
-              '1.',
-              '2.',
-              '3.',
-              '...',
-              // CSS/SVG values
-              'normal',
-              '0.02em',
-              '100%',
-              'xMidYMid meet',
-              'xMinYMin meet',
-              'xMinYMid meet',
-              'xMidYMax meet',
-              // Currency symbol
-              '$',
-              // Numeric indicators
-              '9+',
-              // Brand names
-              'Zack Freedman',
-              'Andy Aragon',
-              // Keyboard shortcuts displayed as-is
-              'Ctrl',
-              'Shift',
-              'Esc',
-              'Enter',
-              'Space',
-              'WASD',
-              'H',
-              'R',
-              'V',
-              'L',
-              'M',
-              // Arrow key display
-              '↑↓←→',
-            ].map(literal),
+            exclude: [UNTRANSLATED],
           },
           callees: {
-            exclude: ['t', 'console.log', 'console.warn', 'console.error', 'Error', 'TypeError'],
+            exclude: [
+              'getStaticTranslation',
+              't',
+              'console.log',
+              'console.warn',
+              'console.error',
+              'Error',
+              'TypeError',
+            ],
           },
         },
       ],

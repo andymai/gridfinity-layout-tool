@@ -137,7 +137,6 @@ export function IsometricPreviewControls({
           } ${showBananaScale ? 'text-yellow-400' : ''}`}
           title={t('grid.bananaForScale')}
         >
-          {/* eslint-disable-next-line i18next/no-literal-string -- emoji icon */}
           <span className={isPreviewExpanded && !isMobile ? 'text-base' : 'text-sm'}>🍌</span>
           {isPreviewExpanded && !isMobile && (
             <span className="text-xs font-medium">{t('grid.bananaForScale')}</span>

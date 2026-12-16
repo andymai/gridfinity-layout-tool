@@ -113,10 +113,7 @@ export function SlicerHandoffPreview({
                   {f.color}
                 </span>
                 <span className="ml-auto truncate text-label text-content-tertiary">
-                  {
-                    // eslint-disable-next-line i18next/no-literal-string -- joiner is punctuation, not user copy
-                    f.zones.join(', ')
-                  }
+                  {f.zones.join(', ')}
                 </span>
               </li>
             ))}

@@ -127,6 +127,7 @@ export function LabelTextList({
   const { isMobile } = useResponsive();
   const t = useTranslation();
   const listId = useId();
+  const overflowId = (index: number): string => `${listId}-overflow-${index}`;
   const [focus, setFocus] = useState<{ index: number; token: number } | null>(null);
 
   // A single compartment has nothing to be numbered against, so the column is
@@ -240,7 +241,7 @@ export function LabelTextList({
       <ul className="flex flex-col gap-1.5">
         {rows.map((row) => {
           const filled = row.value.trim().length > 0;
-          const messageId = `${listId}-overflow-${row.index}`;
+          const messageId = overflowId(row.index);
           return (
             <li key={row.index} className="flex flex-col gap-0.5">
               <div className="flex items-center gap-2">

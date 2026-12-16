@@ -42,10 +42,10 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
     await expect(bottomNav).toBeVisible();
 
-    // Should have the navigation tabs (aria-label includes "panel")
-    await expect(bottomNav.getByRole('button', { name: /layers panel/i })).toBeVisible();
-    await expect(bottomNav.getByRole('button', { name: /categories panel/i })).toBeVisible();
-    await expect(bottomNav.getByRole('button', { name: /bin panel/i })).toBeVisible();
+    // Should have the navigation tabs
+    await expect(bottomNav.getByRole('button', { name: 'Layers', exact: true })).toBeVisible();
+    await expect(bottomNav.getByRole('button', { name: 'Categories', exact: true })).toBeVisible();
+    await expect(bottomNav.getByRole('button', { name: 'Bin', exact: true })).toBeVisible();
   });
 
   test('mobile header shows layout name', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
 
     // Tap layers button
-    await bottomNav.getByRole('button', { name: /layers panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Layers', exact: true }).click();
 
     // Bottom sheet should open - look for the dialog
     await waitForDialog(page);
@@ -71,7 +71,7 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
 
     // Tap categories button
-    await bottomNav.getByRole('button', { name: /categories panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Categories', exact: true }).click();
 
     // Bottom sheet should open
     await waitForDialog(page);
@@ -85,7 +85,7 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
 
     // Open layers panel
-    await bottomNav.getByRole('button', { name: /layers panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Layers', exact: true }).click();
 
     // Sheet should be visible
     await waitForDialog(page);
@@ -124,7 +124,7 @@ test.describe('Mobile Layout', () => {
     await waitForBinSelected(bin);
 
     // Open Bin panel via bottom nav
-    await bottomNav.getByRole('button', { name: /bin panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Bin', exact: true }).click();
 
     // Inspector should open in bottom sheet showing bin details
     await waitForDialog(page);
@@ -138,7 +138,7 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
 
     // Open layers panel
-    await bottomNav.getByRole('button', { name: /layers panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Layers', exact: true }).click();
 
     // Verify layers panel is open
     await waitForDialog(page);
@@ -150,7 +150,7 @@ test.describe('Mobile Layout', () => {
     await waitForDialogClosed(page);
 
     // Now open categories
-    await bottomNav.getByRole('button', { name: /categories panel/i }).click();
+    await bottomNav.getByRole('button', { name: 'Categories', exact: true }).click();
 
     // Categories should now be visible
     await waitForDialog(page);
@@ -199,7 +199,7 @@ test.describe('Mobile Layout', () => {
     const bottomNav = getBottomNav(page);
 
     // Click layers
-    const layersTab = bottomNav.getByRole('button', { name: /layers panel/i });
+    const layersTab = bottomNav.getByRole('button', { name: 'Layers', exact: true });
     await layersTab.click();
     await waitForDialog(page);
 

@@ -34,7 +34,7 @@ import {
   isCutoutEngraveMode,
   isCutoutSocketMode,
 } from '@/shared/utils/cutoutLabelSocketPlan';
-import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
+import { arrayCopyId, expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
 import {
   LABEL_PLATE_CORNER_RADIUS_MM,
   LABEL_PLATE_HEIGHT_MM,
@@ -215,7 +215,7 @@ export function CutoutLabel3D({
           // do, since glyph parts over an opening are cut away. A center
           // anchor's own pocket is exempt — sitting over it is the placement —
           // and a text element has no pocket of its own to exempt.
-          // `::a0` is the master's own footprint when an unlabelled repeat
+          // copy 0 is the master's own footprint when an unlabelled repeat
           // engraves once beside the master box.
           let overlapsPocket = false;
           if (explicit) {
@@ -229,7 +229,7 @@ export function CutoutLabel3D({
             const anchor = resolveCutoutTextAnchor(instance);
             const ownIds =
               instance.shape !== 'text' && anchor === 'center'
-                ? new Set([instance.id, `${instance.id}::a0`])
+                ? new Set([instance.id, arrayCopyId(instance.id, 0)])
                 : null;
             overlapsPocket = pocketAabbs.some(
               (p) => !ownIds?.has(p.id) && aabbsIntersect(p.aabb, box)
