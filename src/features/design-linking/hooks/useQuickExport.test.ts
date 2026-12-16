@@ -66,7 +66,6 @@ function piece(label: string, byte = 0): CombinedExportResult['pieces'][number] 
   return { data: new Uint8Array([byte, byte, byte, byte]).buffer, label };
 }
 
-/** The name of the downloaded ZIP, and the first byte of each file in it. */
 async function downloaded(): Promise<[string, Record<string, number>]> {
   const [blob, name] = vi.mocked(triggerDownload).mock.calls[0];
   const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));

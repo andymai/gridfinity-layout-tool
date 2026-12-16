@@ -1,5 +1,3 @@
-/** The parts that a bin prints as: its body, whole or cut for the bed, and what ships with it. */
-
 import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
