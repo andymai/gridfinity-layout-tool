@@ -27,6 +27,7 @@ import {
   undos,
   variantsOf,
 } from './designCallShared';
+import { markWritten } from './appliedBuild';
 import { changeChecksOf } from './designCheck';
 import { DESIGN_RULES } from './designerChanges';
 import { stablePocketIds } from './pocketIds';
@@ -208,7 +209,11 @@ const sameRows = (
   prepared: Extract<PreparedCutouts, { kind: 'preview' }>
 ): boolean => sameSettings(data.changes, prepared.changes);
 
-export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutoutChangesData> {
+/** With `watchBuild`, `waitForAppliedBuild` must take the build after it. */
+export async function applyCutoutCall(
+  call: PreparedCall,
+  watchBuild = false
+): Promise<ProposeCutoutChangesData> {
   const data = call.data as DesignCallData;
   const open = openBin();
   if (open === null || !sameDesign(open, data)) {
@@ -249,6 +254,7 @@ export async function applyCutoutCall(call: PreparedCall): Promise<ProposeCutout
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
+  if (watchBuild) markWritten(call.id);
   pocketIds.forget(call.id);
   undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>

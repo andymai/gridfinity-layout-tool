@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useGeneration } from './useGeneration';
 import { useDesignerStore } from '../store';
 import { DEFAULT_GENERATION_STATE } from '../constants';
+import { buildsHosted } from '../utils/buildHost';
 import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 
@@ -137,6 +138,13 @@ describe('useGeneration', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('hosts the builds of the store while it is mounted', () => {
+    const { unmount } = renderHook(() => useGeneration());
+    expect(buildsHosted()).toBe(true);
+    unmount();
+    expect(buildsHosted()).toBe(false);
   });
 
   it('initializes the worker on mount', async () => {

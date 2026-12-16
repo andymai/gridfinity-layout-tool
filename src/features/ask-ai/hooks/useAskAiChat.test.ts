@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
+import type { AppliedBuild } from '@/agent/contract/designScreen';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -37,6 +38,8 @@ vi.mock('../utils/photoTrace', () => ({
   readPhotoOutlines: vi.fn(() => Promise.resolve({ photo: null, missing: 'noTool' })),
 }));
 
+const live = new AbortController().signal;
+
 const addBin: PreparedCall = {
   id: 'toolu_add',
   kind: 'change',
@@ -70,7 +73,7 @@ describe('the chat bridge', () => {
       }),
     };
     renderHook(() => useChatBridge(adapter));
-    const result = await (held.bridge as ChatBridge).apply(addBin);
+    const result = await (held.bridge as ChatBridge).apply(addBin, live);
     expect(result).toMatchObject({ outcome: 'applied' });
     expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
     expect(binsAtClear).toEqual([0]);
@@ -81,18 +84,21 @@ describe('the chat bridge', () => {
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
     const { layout } = useLayoutStore.getState();
-    await bridge.apply(addBin);
+    await bridge.apply(addBin, live);
     expect(undoStepOf('toolu_add')).toEqual(layout);
 
     const { width, depth } = layout.drawer;
-    const result = await bridge.apply({
-      ...addBin,
-      id: 'toolu_same',
-      data: {
-        input: { summary: 'Same size', ops: [{ op: 'setGridSize', width, depth }] },
-        layoutId: 'desk',
+    const result = await bridge.apply(
+      {
+        ...addBin,
+        id: 'toolu_same',
+        data: {
+          input: { summary: 'Same size', ops: [{ op: 'setGridSize', width, depth }] },
+          layoutId: 'desk',
+        },
       },
-    });
+      live
+    );
 
     expect(result).toMatchObject({ outcome: 'applied' });
     expect(undoStepOf('toolu_same')).toBeUndefined();
@@ -121,11 +127,62 @@ describe('the chat bridge', () => {
       applyChange: vi.fn(() => Promise.resolve({ outcome: 'applied' })),
     };
     renderHook(() => useChatBridge(adapter));
-    await (held.bridge as ChatBridge).apply(taller);
+    await (held.bridge as ChatBridge).apply(taller, live);
     expect(useAskAiDecisions.getState().decisions.toolu_tall?.rows).toMatchObject({
       tool: 'designer',
       groups: [{ rows: [{ path: 'height', label: 'Height', from: '3', to: '6' }] }],
     });
+  });
+
+  it('records an applied design change before its result waits for the build', async () => {
+    const taller = { ...addBin, id: 'toolu_built', data: { tool: 'design', input: {} } };
+    let built: (build: AppliedBuild) => void = () => undefined;
+    const appliedBuild = vi.fn(
+      (_call: PreparedCall, _signal: AbortSignal) =>
+        new Promise<AppliedBuild>((resolve) => {
+          built = resolve;
+        })
+    );
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      applyChange: vi.fn(() =>
+        Promise.resolve({ outcome: 'applied', created: false, resized: 0, unlinked: 0 })
+      ),
+      appliedBuild,
+    };
+    renderHook(() => useChatBridge(adapter));
+    const stop = new AbortController();
+    const result = (held.bridge as ChatBridge).apply(taller, stop.signal);
+    await vi.waitFor(() => expect(appliedBuild).toHaveBeenCalled());
+    expect(appliedBuild.mock.calls[0][1]).toBe(stop.signal);
+    expect(useAskAiDecisions.getState().decisions.toolu_built).toMatchObject({
+      outcome: 'applied',
+    });
+    const build: AppliedBuild = { state: 'built', failure: null, warnings: [], moreWarnings: 0 };
+    built(build);
+    await expect(result).resolves.toEqual({
+      outcome: 'applied',
+      created: false,
+      resized: 0,
+      unlinked: 0,
+      build,
+    });
+  });
+
+  it('waits for no build after a design change that did not apply', async () => {
+    const appliedBuild = vi.fn();
+    const refused = { outcome: 'refused', path: null, reason: 'No.' };
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      applyChange: vi.fn(() => Promise.resolve(refused)),
+      appliedBuild,
+    };
+    renderHook(() => useChatBridge(adapter));
+    const call = { ...addBin, id: 'toolu_no', data: { tool: 'design', input: {} } };
+    await expect((held.bridge as ChatBridge).apply(call, live)).resolves.toEqual(refused);
+    expect(appliedBuild).not.toHaveBeenCalled();
   });
 
   it('traces the newest photo that the chat holds, also one behind the divider', async () => {
@@ -237,7 +294,7 @@ describe('a change for a tool that is not on screen', () => {
         input: { summary: 'Light', set: [{ path: 'theme', value: 'light' }] },
       },
     ]);
-    const result = await (held.bridge as ChatBridge).apply(card);
+    const result = await (held.bridge as ChatBridge).apply(card, live);
     expect(result).toEqual({ outcome: 'applied' });
     expect(useSettingsStore.getState().settings.theme).toBe('light');
     expect(useAskAiDecisions.getState().decisions.toolu_look).toMatchObject({
@@ -264,7 +321,7 @@ describe('a change for a tool that is not on screen', () => {
       },
     ]);
     expect(openTool).not.toHaveBeenCalled();
-    const result = await (held.bridge as ChatBridge).apply(card);
+    const result = await (held.bridge as ChatBridge).apply(card, live);
     expect(result).toEqual({
       outcome: 'applied',
       kind: 'layout',

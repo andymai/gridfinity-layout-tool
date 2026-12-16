@@ -81,7 +81,7 @@ export type {
   StepKind,
 } from './sessionTypes';
 
-export { isLive } from './exchange';
+export { isLive, isWorking } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -408,7 +408,7 @@ export function createSession(host: SessionHost): Session {
     controller = abort;
     changed();
     const results = await Promise.all(
-      request.calls.map((call) => resultOf(call, answer, host.apply))
+      request.calls.map((call) => resultOf(call, answer, host.apply, abort.signal))
     );
     const asked = new Map(request.calls.map((call) => [call.id, call]));
     target.steps = answeredSteps(target.steps, asked, results, host.declinedLabel);

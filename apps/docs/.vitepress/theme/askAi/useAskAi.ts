@@ -12,7 +12,7 @@ import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
 
-export { isLive } from '@/agent/client/session';
+export { isLive, isWorking } from '@/agent/client/session';
 export type { Exchange, ReaderRequest, StepKind } from '@/agent/client/session';
 
 const ENDPOINT = '/api/docs-ask';

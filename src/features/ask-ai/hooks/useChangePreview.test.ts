@@ -73,6 +73,25 @@ describe('useChangePreview', () => {
     expect(late.preview).not.toHaveBeenCalled();
   });
 
+  it('leaves an applied design change to the design preview, also after a remount', () => {
+    const designChange: PreparedCall = { ...layoutChange, id: 'toolu_d', data: { tool: 'design' } };
+    const tool = adapter();
+    const { rerender } = renderHook(
+      ({ exchanges }) => useChangePreview(exchanges, tool, 'designer'),
+      { initialProps: { exchanges: [exchange('asking', designChange)] } }
+    );
+    expect(tool.preview).toHaveBeenCalledOnce();
+    rerender({ exchanges: [exchange('sending', designChange)] });
+    expect(tool.clearPreview).not.toHaveBeenCalled();
+    useAskAiDecisions.getState().record('toolu_d', { outcome: 'applied', summary: 'Taller' });
+    rerender({ exchanges: [exchange('sending', designChange)] });
+    expect(tool.clearPreview).toHaveBeenCalledOnce();
+
+    const reopened = adapter();
+    renderHook(() => useChangePreview([exchange('sending', designChange)], reopened, 'designer'));
+    expect(reopened.preview).not.toHaveBeenCalled();
+  });
+
   it('shows no preview of a rename in any tool', () => {
     const rename: PreparedCall = {
       ...layoutChange,
