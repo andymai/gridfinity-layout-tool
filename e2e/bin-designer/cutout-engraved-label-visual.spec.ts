@@ -40,10 +40,10 @@ test.describe('Cutout editor — engraved labels', () => {
     await waitForGenerationComplete(page);
 
     // -- Switch interior to Custom Cutouts (solid mode) --
-    await page.getByRole('button', { name: /custom cutouts/i }).click();
+    await page.getByRole('radio', { name: /custom cutouts/i }).click();
 
     // -- Open the full-screen cutout editor ("Cut Editor" CTA) --
-    await page.getByRole('button', { name: /cut editor/i }).click();
+    await page.getByRole('button', { name: /cut editor draw/i }).click();
 
     // Dismiss the first-run quickstart overlay so it doesn't eat canvas clicks.
     const gotIt = page.getByRole('button', { name: /got it/i });

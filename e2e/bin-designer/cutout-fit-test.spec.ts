@@ -20,8 +20,8 @@ async function waitForGenerationComplete(page: Page): Promise<void> {
 
 /** Switch to Custom Cutouts and open the full-screen cutout editor. */
 async function openCutoutEditor(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /custom cutouts/i }).click();
-  await page.getByRole('button', { name: /cut editor/i }).click();
+  await page.getByRole('radio', { name: /custom cutouts/i }).click();
+  await page.getByRole('button', { name: /cut editor draw/i }).click();
 
   const gotIt = page.getByRole('button', { name: /got it/i });
   if (await gotIt.isVisible().catch(() => false)) await gotIt.click();
