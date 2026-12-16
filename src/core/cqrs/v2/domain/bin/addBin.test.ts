@@ -49,6 +49,18 @@ const validPayload = {
 
 describe('v2 bin.add', () => {
   describe('handle()', () => {
+    it('checks the bin with the overhang that it arrives with', () => {
+      const slanted = {
+        ...validPayload,
+        slant: { angleDeg: 40, side: 'front' as const, endSupport: true },
+      };
+      const overhang = { left: 0, right: 0, front: 5, back: 0 };
+      const add = (payload: Parameters<typeof addBin.handle>[0]): boolean =>
+        isOk(addBin.handle(payload, { aggregate: makeLayout() }));
+      expect(add(slanted)).toBe(false);
+      expect(add({ ...slanted, overhang })).toBe(true);
+    });
+
     it('returns ok with new bin in event payload when placement is valid', () => {
       const layout = makeLayout();
       const result = addBin.handle(validPayload, { aggregate: layout });

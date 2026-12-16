@@ -4,7 +4,6 @@
  * lands. It is only the default for new bins, so no placed bin moves.
  */
 
-import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
 import { CONSTRAINTS } from '@/core/constants';
@@ -12,18 +11,7 @@ import { clamp } from '@/shared/utils/math';
 import type { Layer, LayerId } from '@/core/types';
 import { layerId as toLayerId, heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const updatesSchema = z
-  .object({
-    name: z.string().min(1).max(CONSTRAINTS.NAME_MAX_LENGTH),
-    height: z.number().min(CONSTRAINTS.MIN_LAYER_HEIGHT),
-  })
-  .partial();
-
-const payloadSchema = z.object({
-  id: z.string().min(1),
-  updates: updatesSchema,
-});
+import { layerUpdateSchema } from '@/core/cqrs/validation/schemas';
 
 function capturePrevious(layer: Layer, changes: Partial<Layer>): Partial<Layer> {
   const previous: Partial<Layer> = {};
@@ -37,7 +25,7 @@ export const updateLayer = defineCommand({
   type: 'layer.update',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layerUpdateSchema,
   emitted: 'layer.updated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

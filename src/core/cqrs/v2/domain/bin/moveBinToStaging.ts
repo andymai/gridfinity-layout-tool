@@ -4,20 +4,18 @@
  * the prior placement.
  */
 
-import { z } from 'zod';
 import { ok, err } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { layoutInvalidOperation } from '@/core/result';
 import { binId as toBinId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ id: z.string().min(1) });
+import { binMoveToStagingSchema } from '@/core/cqrs/validation/schemas';
 
 export const moveBinToStaging = defineCommand({
   type: 'bin.moveToStaging',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: binMoveToStagingSchema,
   emitted: 'bin.movedToStaging',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

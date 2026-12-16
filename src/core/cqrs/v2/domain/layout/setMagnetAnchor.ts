@@ -1,16 +1,14 @@
 /** Set the layout-scoped magnet anchor. Captures `previousAnchor` for undo. */
 
-import { z } from 'zod';
 import { ok } from '@/core/result';
 import { defineCommand } from '../../defineCommand';
-
-const payloadSchema = z.object({ anchor: z.enum(['edge', 'center']) });
+import { layoutSetMagnetAnchorSchema } from '@/core/cqrs/validation/schemas';
 
 export const setMagnetAnchor = defineCommand({
   type: 'layout.setMagnetAnchor',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: layoutSetMagnetAnchorSchema,
   emitted: 'layout.magnetAnchorSet',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

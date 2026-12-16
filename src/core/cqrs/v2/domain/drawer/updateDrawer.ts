@@ -15,58 +15,19 @@
  * count); replay leaves bin state untouched in that case.
  */
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok } from '@/core/result';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
-import {
-  drawerSizeFloors,
-  isOutlineFullRectangle,
-  GRID_PITCH_MM_MAX,
-} from '@/shared/utils/drawerOutline';
+import { drawerSizeFloors, isOutlineFullRectangle } from '@/shared/utils/drawerOutline';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { drawerHeightFloor } from '@/shared/utils/restingStack';
 import type { BinId, Drawer, GridUnits, Layout, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, heightUnits, mm } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
+import { drawerUpdateSchema } from '@/core/cqrs/validation/schemas';
 import { computeDisplacedBins } from './displacement';
-
-const measuredMmValue = z
-  .number()
-  .min(CONSTRAINTS.MEASURED_MM_MIN)
-  .max(CONSTRAINTS.MEASURED_MM_MAX);
-
-const payloadSchema = z
-  .object({
-    width: z.number().min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX),
-    depth: z.number().min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX),
-    height: z.number().min(0),
-    fractionalEdgeX: z.enum(['start', 'end']),
-    fractionalEdgeY: z.enum(['start', 'end']),
-    // Static bound = half the largest settable pitch (GRID_PITCH_MM_MAX via
-    // setGridUnitMm, NOT the smaller GRID_UNIT_MM_MAX); handle() re-clamps to
-    // the layout's own `drawerFrameShiftLimits`, which is half a pitch until an
-    // oversize perimeter gives the lattice more room than that.
-    gridShiftX: z
-      .number()
-      .min(-GRID_PITCH_MM_MAX / 2)
-      .max(GRID_PITCH_MM_MAX / 2),
-    gridShiftY: z
-      .number()
-      .min(-GRID_PITCH_MM_MAX / 2)
-      .max(GRID_PITCH_MM_MAX / 2),
-    // null clears the stored measurement (same present-key-undefined dance
-    // as the outline: apply() deletes it from the draft).
-    measuredMm: z
-      .object({
-        width: measuredMmValue,
-        depth: measuredMmValue,
-        height: measuredMmValue.optional(),
-      })
-      .nullable(),
-  })
-  .partial();
 
 function clampMeasuredMm(measured: MeasuredDrawerMm): MeasuredDrawerMm {
   const clampMm = (v: number): number =>
@@ -94,7 +55,7 @@ export interface DrawerUpdate {
 /** The values that an update lands on and the bins that it stashes, so a caller can ask before it sends one. */
 export function resolveDrawerUpdate(
   layout: Layout,
-  payload: z.infer<typeof payloadSchema>
+  payload: z.infer<typeof drawerUpdateSchema>
 ): DrawerUpdate {
   const drawer = layout.drawer;
   const gridUnitMmY = effectiveGridUnitMmY(layout);
@@ -210,7 +171,7 @@ export const updateDrawer = defineCommand({
   type: 'drawer.update',
   aggregate: 'layout',
   aggregateId: () => 'layout',
-  payload: payloadSchema,
+  payload: drawerUpdateSchema,
   emitted: 'drawer.updated',
   schemaVersion: 1,
   middleware: { undoCapture: true, validate: true, analytics: true },

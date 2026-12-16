@@ -6,6 +6,19 @@ import { describe, it, expect } from 'vitest';
 import * as z from 'zod';
 import { COMMAND_SCHEMAS, getCommandSchema } from './schemas';
 import type { CommandType } from '../commands';
+import { v2Commands } from '../v2/registry';
+
+const binPayload = {
+  layerId: 'layer_1',
+  x: 0,
+  y: 0,
+  width: 1,
+  depth: 1,
+  height: 3,
+  category: 'cat_1',
+  label: '',
+  notes: '',
+};
 
 // === Schema registry completeness ===
 
@@ -52,6 +65,13 @@ describe('COMMAND_SCHEMAS', () => {
     const registeredCount = Object.keys(COMMAND_SCHEMAS).length;
     expect(registeredCount).toBe(43);
   });
+
+  it.each(v2Commands.map((def) => [def.type, def] as const))(
+    'checks %s with the schema that types its handler',
+    (type, def) => {
+      expect(getCommandSchema(type)).toBe(def.payload);
+    }
+  );
 });
 
 describe('getCommandSchema', () => {
@@ -84,6 +104,15 @@ describe('bin.add schema', () => {
       notes: '',
     });
     expect(result.success).toBe(true);
+  });
+
+  it.each([
+    { overhang: { left: -5, right: 0, front: 0, back: 0 } },
+    { marginTaper: { profile: 'wavy', bandHeight: 2 } },
+    { extendToMargin: 'yes' },
+    { locked: 1 },
+  ])('refuses a malformed %o', (field) => {
+    expect(z.safeParse(schema, { ...binPayload, ...field }).success).toBe(false);
   });
 
   it('keeps a slant on an added bin', () => {
@@ -559,6 +588,26 @@ describe('layout.setBaseplateParams schema', () => {
     expect(result.success).toBe(true);
   });
 
+  it.each([
+    { overTile: 'yes' },
+    { detachMargins: 1 },
+    { magnetCrushRibs: 'on' },
+    { fractionalEdgeX: 'middle' },
+    { connectorFitOffset: 5 },
+  ])('refuses a malformed %o', (field) => {
+    const params = {
+      magnetHoles: true,
+      magnetDiameter: 6.5,
+      magnetDepth: 2,
+      paddingLeft: 0,
+      paddingRight: 0,
+      paddingFront: 0,
+      paddingBack: 0,
+    };
+    expect(z.safeParse(schema, { params }).success).toBe(true);
+    expect(z.safeParse(schema, { params: { ...params, ...field } }).success).toBe(false);
+  });
+
   it('accepts params with optional fields', () => {
     const result = z.safeParse(schema, {
       params: {
@@ -685,17 +734,6 @@ describe('layout.setBaseplateParams schema', () => {
 
 describe('bin item schemas match the commands', () => {
   const items = [{ id: 'i1', name: 'M3 screws', qty: 40 }];
-  const binPayload = {
-    layerId: 'layer_1',
-    x: 0,
-    y: 0,
-    width: 1,
-    depth: 1,
-    height: 3,
-    category: 'cat_1',
-    label: '',
-    notes: '',
-  };
 
   it('accepts items on bin.update and bin.add, so the registry never rejects a valid edit', () => {
     expect(
