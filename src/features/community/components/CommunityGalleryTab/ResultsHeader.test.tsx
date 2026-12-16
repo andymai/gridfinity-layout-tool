@@ -17,14 +17,14 @@ beforeEach(() => {
 describe('ResultsHeader', () => {
   it('reports the filtered count, not the size of the index', () => {
     renderHeader({ count: 3 });
-    expect(screen.getByText('community.gallery.countLabel')).toBeInTheDocument();
+    expect(screen.getByText('community.gallery.countLabel_other')).toBeInTheDocument();
   });
 
   it('announces a count change without moving focus', () => {
     renderHeader();
     // The grid repaints below the fold, so for a screen reader this count is
     // the only report that a filter did anything.
-    const count = screen.getByText('community.gallery.countLabel');
+    const count = screen.getByText('community.gallery.countLabel_other');
     expect(count).toHaveAttribute('aria-live', 'polite');
   });
 
