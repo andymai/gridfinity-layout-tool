@@ -8,6 +8,7 @@ import type { BinParams } from '../types';
 import { causeSearchFits, exportTrial } from './exportTrial';
 
 const mocks = vi.hoisted(() => ({
+  bridgeKernel: 'occt-wasm',
   exportCombined: vi.fn(),
   exportSplitBin: vi.fn(),
   acquirePool: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@/shared/generation/bridge', async () => ({
     await vi.importActual<typeof BridgeTypes>('@/features/generation/bridge/bridgeTypes')
   ).isWorkerRefusal,
   getActiveBridge: () => ({
+    kernel: mocks.bridgeKernel,
     exportCombined: mocks.exportCombined,
     exportSplitBin: mocks.exportSplitBin,
   }),
@@ -102,6 +104,16 @@ describe('exportTrial', () => {
       failure: { error, kernel: 'occt-wasm', stage: 'export' },
     });
     expect(mocks.exportCombined).toHaveBeenCalledTimes(1);
+  });
+
+  it('tags a refusal with the kernel of the bridge, not the engine setting', async () => {
+    mocks.bridgeKernel = 'brepkit';
+    mocks.exportCombined.mockRejectedValue(refusal());
+
+    await expect(trial(DEFAULT_BIN_PARAMS, false)).resolves.toMatchObject({
+      failure: { kernel: 'brepkit' },
+    });
+    mocks.bridgeKernel = 'occt-wasm';
   });
 
   it('stops the search when the engine breaks, runs out or runs out of time', async () => {

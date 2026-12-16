@@ -1,5 +1,5 @@
 import { isErr } from '@/core/result';
-import { getActiveKernel, isWorkerRefusal } from '@/shared/generation/bridge';
+import { getActiveBridge, getActiveKernel, isWorkerRefusal } from '@/shared/generation/bridge';
 import type { GenerationMetricStage } from '@/shared/generation/generationMetrics';
 import { getErrorCode } from '@/shared/utils/errors';
 import type { BinParams, ExportFileFormat } from '../types';
@@ -54,7 +54,9 @@ export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild
       return { built: true };
     } catch (error) {
       if (!causeSearchFits(error)) throw error;
-      return { built: false, failure: { error, kernel: getActiveKernel(), stage } };
+      // The labs setting names the next bridge's engine; this bridge ran the trial.
+      const kernel = getActiveBridge()?.kernel ?? getActiveKernel();
+      return { built: false, failure: { error, kernel, stage } };
     }
   };
 }
