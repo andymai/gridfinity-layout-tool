@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { reduceMotion } from '../../utils/reduceMotion';
 
 export interface AskAiPhotoConsentProps {
   readonly photo: AskPhoto;
@@ -14,10 +15,6 @@ export interface AskAiPhotoConsentProps {
 }
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
-
-const reduceMotion = (): boolean =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The first photo on this device asks once, in the chat, before it goes. */
 export function AskAiPhotoConsent({

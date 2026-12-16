@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { bodyBytes } from './_lib/bodyBytes.js';
 import type { AskCommand, OnScreen } from './_lib/agent/index.js';
 import { changesOn, doorAccess, doorOf } from './_lib/docsAsk/access.js';
 import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
@@ -38,7 +39,6 @@ import type { PreparedChat } from './_lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './_lib/docsAsk/prompt.js';
 import {
   SIZE_BUDGET_TOKENS,
-  bodyBytes,
   chatSize,
   messageTokens,
   overBodyCap,

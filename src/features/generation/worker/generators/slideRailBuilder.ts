@@ -15,13 +15,13 @@ import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGe
 import type { SlideRailSection, SlideGeometryInput } from '@/shared/utils/slideGeometry';
 
 /**
- * Sweep a rail's YZ cross-section along X.
+ * Sweep a YZ cross-section along X.
  *
  * Sketched on YZ and extruded along +X, then translated to the section's start.
  * A box path would not do: a shelf's underside is chamfered, which is what
  * keeps it off the support-material list.
  */
-function railSolid(scope: DisposalScope, bar: SlideRailSection): Shape3D {
+export function sweptBar(scope: DisposalScope, bar: SlideRailSection): Shape3D {
   const [first, ...rest] = bar.section;
   let pen = draw([first[0], first[1]]);
   for (const [y, z] of rest) pen = pen.lineTo([y, z]);
@@ -49,7 +49,7 @@ export function buildSlideRails(input: SlideGeometryInput): Shape3D | null {
   if (geometry.rails.length === 0) return null;
 
   return withScope((scope: DisposalScope): Shape3D | null => {
-    const bars = geometry.rails.map((bar) => railSolid(scope, bar));
+    const bars = geometry.rails.map((bar) => sweptBar(scope, bar));
     if (bars.length === 0) return null;
     // Pairwise: the n-way fuse leaves sealed inner shells where bars overlap
     // end to end, which the export then has to collapse away.

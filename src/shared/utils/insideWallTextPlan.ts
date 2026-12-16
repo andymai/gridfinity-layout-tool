@@ -50,6 +50,7 @@ import {
 } from '@/shared/utils/insideWallObstacles';
 import type { WallRect } from '@/shared/utils/maximalClearRects';
 import { withBuiltFilletRequest } from '@/shared/utils/slottedFillet';
+import { crossingHalfSpan } from '@/shared/utils/dividerRailPlan';
 
 /** Why a wall's inner face cannot carry a caption at all. */
 export type InsideWallTextBlock = 'solid' | 'scoop';
@@ -138,12 +139,6 @@ export function insideWallBounds(
 
   const bounds: WallRect = { minU: -uLimit, maxU: uLimit, minZ, maxZ };
   return bounds.maxU > bounds.minU && bounds.maxZ > bounds.minZ ? bounds : null;
-}
-
-/** Half the footprint a divider of `thickness` leaves where it meets a wall at an angle. */
-function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
-  if (segLen <= 0) return thickness / 2;
-  return (thickness * Math.hypot(segLen, drift)) / segLen / 2;
 }
 
 /**

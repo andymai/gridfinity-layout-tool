@@ -537,7 +537,12 @@ function sideLine(
   return { atFloor: at(zFloor), atTop: at(zTop), dir: { x: ux, y: uy } };
 }
 
-function lineIntersection(p: FilletPt, d: FilletPt, q: FilletPt, e: FilletPt): FilletPt | null {
+export function lineIntersection(
+  p: FilletPt,
+  d: FilletPt,
+  q: FilletPt,
+  e: FilletPt
+): FilletPt | null {
   const den = d.x * e.y - d.y * e.x;
   if (Math.abs(den) < 1e-9) return null;
   const t = ((q.x - p.x) * e.y - (q.y - p.y) * e.x) / den;

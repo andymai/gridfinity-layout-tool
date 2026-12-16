@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Exchange } from '@/agent/client/session';
+import { reduceMotion } from '../utils/reduceMotion';
 
 // Near the end, the panel follows a streaming answer; further up, it offers to jump there.
 const NEAR_END_PX = 160;
@@ -22,10 +23,6 @@ interface Seen {
   height: number;
   view: number;
 }
-
-const reduceMotion = (): boolean =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const nearEnd = (el: HTMLElement): boolean =>
   el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX;

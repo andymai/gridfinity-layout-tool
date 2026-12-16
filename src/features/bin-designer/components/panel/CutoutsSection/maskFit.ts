@@ -127,7 +127,7 @@ function filledRegion(mask: CellMask, cellSize: MaskCellSize): MultiPolygon {
  */
 const RESIDUAL_AREA_EPSILON = 1e-6;
 
-function totalArea(polygons: MultiPolygon): number {
+export function totalArea(polygons: MultiPolygon): number {
   let area = 0;
   for (const polygon of polygons) {
     for (const ring of polygon) {

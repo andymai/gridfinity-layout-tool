@@ -17,14 +17,7 @@ import type { Bin, Layout } from '@/core/types';
 import { binId as toBinId, layerId as toLayerId } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
 import { binRestoreFromStagingSchema } from '@/core/cqrs/validation/schemas';
-
-function cellKeys(bin: Bin): string[] {
-  const keys: string[] = [];
-  for (let x = Math.floor(bin.x); x < Math.ceil(bin.x + bin.width); x++) {
-    for (let y = Math.floor(bin.y); y < Math.ceil(bin.y + bin.depth); y++) keys.push(`${x},${y}`);
-  }
-  return keys;
-}
+import { cellKeys } from '@/shared/utils/restingStack';
 
 /** The bins with a free footprint, each after the ones kept before it. */
 function freeFootprints(layout: Layout, placed: readonly Bin[], restored: readonly Bin[]): Bin[] {
