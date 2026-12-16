@@ -77,7 +77,8 @@ export function useChatBridge(
           },
           photoGone,
           tool?.loadLayoutCheck?.bind(tool),
-          tool?.checkChange
+          tool?.checkChange,
+          () => adapter?.baseplateScreen?.() ?? null
         );
       },
       apply: async (call: PreparedCall) => {

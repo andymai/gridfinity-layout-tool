@@ -14,6 +14,7 @@ describe('baseplatePageStore', () => {
       splitViewMode: 'assembled',
       hoveredPieceLabel: null,
       selectedPieceLabel: null,
+      keptFailure: null,
     });
   });
 
@@ -70,6 +71,20 @@ describe('baseplatePageStore', () => {
       useBaseplatePageStore.getState().setGenerationStatus('generating');
       useBaseplatePageStore.getState().setGenerationStatus('idle');
       expect(useBaseplatePageStore.getState().generation.status).toBe('idle');
+    });
+  });
+
+  describe('keepPlateAfterFailure', () => {
+    it('reads complete with the failure kept, until the next build starts', () => {
+      const store = useBaseplatePageStore.getState();
+      store.setGenerationStatus('generating');
+      store.keepPlateAfterFailure('Fuse failed');
+      expect(useBaseplatePageStore.getState()).toMatchObject({
+        generation: { status: 'complete' },
+        keptFailure: 'Fuse failed',
+      });
+      useBaseplatePageStore.getState().setGenerationStatus('generating');
+      expect(useBaseplatePageStore.getState().keptFailure).toBeNull();
     });
   });
 

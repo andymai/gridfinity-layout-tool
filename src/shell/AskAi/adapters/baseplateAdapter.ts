@@ -22,6 +22,9 @@ import {
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
 import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
+import { plateWarnings } from '@/features/baseplate/utils/plateWarnings';
+import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
+import { baseplateOnScreen, baseplateScreenOf, plateWarningFinding } from './baseplateScreen';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
 const FIT_SLACK_MM = 0.05;
@@ -30,38 +33,41 @@ type StoredBaseplateParams = NonNullable<Layout['baseplateParams']>;
 
 /**
  * The baseplate page's checks, on the layout's own settings even while a
- * preview shows others, or on `params` and `gridShift` when given: pieces past
- * the print bed, and a plate past the measured drawer.
+ * preview shows others, or on `params`, `gridShift` and `lowProfileBase` when
+ * given: pieces past the print bed, a plate past the measured drawer, and the
+ * panel's warnings.
  */
 export function checkBaseplate(
   params?: StoredBaseplateParams,
-  gridShift?: BaseplatePlate['gridShift']
+  gridShift?: BaseplatePlate['gridShift'],
+  lowProfileBase?: boolean
 ): CheckFinding[] {
-  return checkBaseplateMembers(params, gridShift).map((one) => one.finding);
+  return checkBaseplateMembers(params, gridShift, lowProfileBase).map((one) => one.finding);
 }
 
 /** {@link checkBaseplate} with the label of each piece past the print bed. */
 export function checkBaseplateMembers(
   params?: StoredBaseplateParams,
-  gridShift?: BaseplatePlate['gridShift']
+  gridShift?: BaseplatePlate['gridShift'],
+  lowProfileBase?: boolean
 ): MemberedFinding[] {
   const findings: MemberedFinding[] = [];
   const { activeLayoutId, layout: live } = useLayoutStore.getState();
   if (!isRealLayoutId(activeLayoutId)) return findings;
   const layout: Layout = {
     ...live,
+    lowProfileBase: (lowProfileBase ?? live.lowProfileBase === true) ? true : undefined,
     baseplateParams: params ?? live.baseplateParams,
     drawer:
       gridShift === undefined
         ? live.drawer
         : { ...live.drawer, gridShiftX: mm(gridShift.x), gridShiftY: mm(gridShift.y) },
   };
-  const input = layoutGenerationInput(
-    layout,
-    layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
-    useSettingsStore.getState().settings.printSettings.nozzleSizeMm
-  );
-  const over = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm).bedOverages;
+  const stored = layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+  const { nozzleSizeMm, maxPrintHeightMm } = useSettingsStore.getState().settings.printSettings;
+  const input = layoutGenerationInput(layout, stored, nozzleSizeMm);
+  const tiling = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
+  const over = tiling.bedOverages;
   if (over.length > 0) {
     findings.push({
       finding: {
@@ -84,7 +90,30 @@ export function checkBaseplateMembers(
       });
     }
   }
+  const warnings = plateWarnings({
+    layout,
+    stored,
+    tiling,
+    nozzleSizeMm,
+    maxPrintHeightMm,
+    format: useBaseplatePageStore.getState().exportFileNameConfig.format,
+  });
+  for (const warning of warnings)
+    findings.push({ finding: plateWarningFinding(warning), members: [] });
   return findings;
+}
+
+// The hint runs as each question goes, so a check that throws gives no screen and never stops the question.
+function baseplateScreen(): BaseplateScreen | null {
+  if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return null;
+  try {
+    return baseplateScreenOf(
+      useBaseplatePageStore.getState(),
+      checkBaseplate().slice(0, CHECK_LIMITS.FINDINGS)
+    );
+  } catch {
+    return null;
+  }
 }
 
 function baseplateSituation(): AskAiSituation {
@@ -106,6 +135,8 @@ export const baseplateAdapter: AskAiAdapter = {
     get: baseplateSituation,
   },
   openDesign: () => null,
+  baseplateScreen,
+  onScreen: () => baseplateOnScreen(baseplateScreen()),
   preview: (call) => {
     if (!isBaseplateCall(call)) return;
     // On the settings as they are now, and only on the card's own layout, as Apply runs it.
@@ -116,9 +147,12 @@ export const baseplateAdapter: AskAiAdapter = {
   },
   clearPreview: () => setBaseplatePreview(null),
   checkChange: (after, before) => {
-    const found = checkBaseplateMembers(after.params, after.gridShift);
+    const found = checkBaseplateMembers(after.params, after.gridShift, after.lowProfileBase);
     const added = new Set(
-      addedFindings(checkBaseplateMembers(before.params, before.gridShift), found)
+      addedFindings(
+        checkBaseplateMembers(before.params, before.gridShift, before.lowProfileBase),
+        found
+      )
     );
     return {
       findings: found

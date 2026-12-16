@@ -113,6 +113,11 @@ describe('contextMessage', () => {
       'When the reader asked, the tool on screen showed warnings.'
     );
     expect(say('app/designer')).not.toContain('on the open design');
+    const plate = say('app/baseplate', 'warnings');
+    expect(plate).toContain(
+      "When the reader asked, the baseplate tool showed warnings on the open layout's plate."
+    );
+    expect(plate).toContain('read the baseplate with read_my_baseplate before you answer');
     // The docs door never words it.
     expect(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')

@@ -9,6 +9,7 @@ import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wal
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { formatGridShift, gridShiftData } from './gridShift';
 import { formatLowProfileBase } from './lowProfileBase';
+import { baseplateScreen, formatBaseplateScreen } from './baseplateScreen';
 import { designScreen, formatDesignScreen } from './designScreen';
 
 /**
@@ -245,6 +246,8 @@ export const myBaseplateData = z
     split: plateSplit.optional(),
     settings,
     cut: cutList,
+    // Only while the baseplate tool is on screen.
+    screen: baseplateScreen.optional(),
   })
   .strict();
 export type MyBaseplateData = z.infer<typeof myBaseplateData>;
@@ -414,5 +417,6 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   );
   if (plate.cut.length > 0) lines.push(cutShort(plate.cut));
   lines.push(JSON.stringify(plate.settings));
+  if (plate.screen) lines.push(...formatBaseplateScreen(plate.screen));
   return lines.join('\n');
 }

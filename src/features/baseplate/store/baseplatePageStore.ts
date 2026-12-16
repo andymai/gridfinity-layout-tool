@@ -137,9 +137,17 @@ interface BaseplatePageState {
   meshSource: MeshSource | null;
   /** The settings that the build running now reads. */
   buildSource: MeshSource;
+  /**
+   * The message of the last build when it failed but the page kept the plate
+   * that was on screen. The status then reads complete, so only this says that
+   * the plate is not of the current settings.
+   */
+  keptFailure: string | null;
 
   setGenerationStatus: (status: GenerationStatus) => void;
   setGenerationResult: (result: MeshResult) => void;
+  /** A build failed, and the plate that was on screen stays: the status reads complete. */
+  keepPlateAfterFailure: (message: string) => void;
   setWasmStatus: (status: WasmStatus) => void;
   bumpEpoch: () => void;
   setTiling: (tiling: BaseplateTiling | null) => void;
@@ -202,12 +210,14 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     previewLowProfile: null,
     meshSource: null,
     buildSource: 'live',
+    keptFailure: null,
 
     setGenerationStatus: (status) => {
       set((state) => {
         state.generation.status = status;
         if (status === 'generating') {
           state.buildSource = isPreviewShowing(state) ? 'preview' : 'live';
+          state.keptFailure = null;
         }
       });
     },
@@ -217,6 +227,13 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.generation.mesh = result;
         if (result.vertices !== null) state.meshSource = state.buildSource;
         else if (!hasMesh(state)) state.meshSource = null;
+      });
+    },
+
+    keepPlateAfterFailure: (message) => {
+      set((state) => {
+        state.generation.status = 'complete';
+        state.keptFailure = message;
       });
     },
 
