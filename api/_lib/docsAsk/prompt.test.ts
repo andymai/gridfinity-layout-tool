@@ -109,9 +109,15 @@ describe('contextMessage', () => {
     expect(failed).toContain('trust the read where it differs');
     expect(failed).toContain('Do not guess a cause that the read does not give.');
     expect(say('app/designer', 'warnings')).toContain('showed warnings on the open design');
-    expect(say('app/layout', 'warnings')).toContain(
+    // A page with no read of its own gets the bare hint.
+    expect(say('app/other', 'warnings')).toContain(
       'When the reader asked, the tool on screen showed warnings.'
     );
+    const layout = say('app/layout/bin', 'warnings');
+    expect(layout).toContain(
+      'When the reader asked, the layout editor showed warnings on the open layout.'
+    );
+    expect(layout).toContain('read the layout with read_my_layout before you answer');
     expect(say('app/designer')).not.toContain('on the open design');
     const plate = say('app/baseplate', 'warnings');
     expect(plate).toContain(

@@ -43,6 +43,7 @@ export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';
 export {
   READER_LIMITS,
   READER_TOOL_NAMES,
+  appReadMyLayoutData,
   formatMyLayouts,
   formatMySettings,
   formatReadMyLayout,
@@ -67,6 +68,7 @@ export { readStoredBaseplate } from './changes/storedBaseplate';
 export { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/baseplateKeys';
 export { REFUSED_DESIGN_PATHS } from './changes/designChanges';
 export type {
+  AppReadMyLayoutData,
   MyLayoutData,
   MyLayoutsData,
   MySettingsData,

@@ -1,5 +1,5 @@
 import type { Bin, FractionalEdge, Layout, Rect, SlantConfig, SlantSide } from '@/core/types';
-import { effectiveGridUnitMmY, gridUnits } from '@/core/types';
+import { SLANT_WARN_DEG, effectiveGridUnitMmY, gridUnits } from '@/core/types';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { footprintsOverlap } from './collision';
@@ -182,6 +182,16 @@ export function slantHeldUprightBy(bin: Bin, layout: SlantLayout): 'design' | 'o
   return resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) !== null
     ? 'overhang'
     : null;
+}
+
+/** A slant whose leaning wall prints as an unsupported overhang; a bin held upright has none. */
+export function isSteepSlant(bin: Bin, layout: SlantLayout): boolean {
+  const config = bin.slant ?? linkedDesignSlant(bin);
+  return (
+    config !== undefined &&
+    config.angleDeg > SLANT_WARN_DEG &&
+    slantHeldUprightBy(bin, layout) === null
+  );
 }
 
 /** The bin's footprint, plus its end support's cells when it has one. */

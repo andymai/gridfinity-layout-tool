@@ -13,7 +13,7 @@ import type { CheckCode, CheckFinding, MemberedFinding } from '@/agent/contract'
 
 const NAME_MAX = 48;
 
-function finding(
+export function finding(
   code: CheckCode,
   severity: CheckFinding['severity'],
   bins: readonly Bin[],

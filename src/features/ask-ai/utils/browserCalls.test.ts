@@ -99,6 +99,31 @@ describe('prepareCalls', () => {
     expect(read?.preview).toContain('"Pliers" (id "a")');
   });
 
+  it("reads the layout editor's warnings with the open layout, from the tool that gives them", async () => {
+    const screen = {
+      findings: [{ code: 'binsInStash' as const, severity: 'warning' as const, count: 1 }],
+    };
+    const read = (layoutScreen?: () => typeof screen | null) =>
+      prepareCalls(
+        [{ id: 'r', name: 'read_my_layout', input: {} }],
+        t,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        layoutScreen
+      );
+    const [shown] = await read(() => screen);
+    expect(shown?.data).toMatchObject({ screen });
+    expect(shown?.preview).toContain('What the layout editor shows now:');
+    const [plain] = await read();
+    expect(plain?.data).not.toHaveProperty('screen');
+    expect(plain?.preview).not.toContain('What the layout editor shows now:');
+  });
+
   it('names the bins that the editor selects in the read of the open layout', async () => {
     useSelectionStore.getState().setSelectedBin(binId('a'));
     const [read] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);

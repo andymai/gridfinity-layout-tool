@@ -47,6 +47,10 @@ export function useChatBridge(
   const t = useTranslation();
   const locale = useCurrentLocale();
   const mutations = useMutations();
+  // The hint with each question reads the tool's code, which may load apart.
+  useEffect(() => {
+    void adapter?.ready?.();
+  }, [adapter]);
   useEffect(() => {
     setChatBridge({
       settings: () => ({
@@ -60,8 +64,9 @@ export function useChatBridge(
         const changed = toolToOpen(calls);
         const elsewhere = changed !== null && mode !== undefined && changed !== mode;
         const here = (elsewhere ? await openTool?.(changed).catch(() => null) : null) ?? adapter;
-        // A read of the open design waits for the designer's code, which may load late.
-        await here?.ready?.();
+        // A read of the open design waits for the designer's code, which may load late,
+        // and a read of the tool that the reader asked from waits for that tool's code.
+        await Promise.all([here?.ready?.(), adapter?.ready?.()]);
         const tool = here?.loaded?.() ?? here;
         return prepareCalls(
           calls,
@@ -78,7 +83,8 @@ export function useChatBridge(
           photoGone,
           tool?.loadLayoutCheck?.bind(tool),
           tool?.checkChange,
-          () => adapter?.baseplateScreen?.() ?? null
+          () => adapter?.baseplateScreen?.() ?? null,
+          () => adapter?.layoutScreen?.() ?? null
         );
       },
       apply: async (call: PreparedCall) => {

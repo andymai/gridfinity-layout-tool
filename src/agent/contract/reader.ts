@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { folderRef, formatFolderPath } from './folders';
 import { formatGridShift, gridShiftData } from './gridShift';
+import { formatLayoutScreen, layoutScreen } from './layoutScreen';
 import { formatLowProfileBase } from './lowProfileBase';
 
 /**
@@ -169,6 +170,15 @@ export const readMyLayoutData = z
   .strict();
 export type ReadMyLayoutData = z.infer<typeof readMyLayoutData>;
 
+/** The app's read, which the MCP server's lacks: it has no screen. */
+export const appReadMyLayoutData = readMyLayoutData
+  .extend({
+    /** Only for the layout that the layout editor shows. */
+    screen: layoutScreen.optional(),
+  })
+  .strict();
+export type AppReadMyLayoutData = z.infer<typeof appReadMyLayoutData>;
+
 export const mySettingsData = z
   .object({
     measureUnit: z.enum(['mm', 'cm', 'in']),
@@ -281,11 +291,14 @@ const PREVIEW_NOTE =
 const PLAN_NOTE =
   'It is an unsaved plan: propose_changes changes it in place, and it stays unsaved until the reader keeps it with the Save button on its banner.';
 
-export function formatReadMyLayout(data: ReadMyLayoutData): string {
+export function formatReadMyLayout(data: AppReadMyLayoutData): string {
   if (data.layout === null) {
     return `${FRAME}\nThe reader has no layout with that id. Use an id from list_my_layouts.`;
   }
-  if (!data.preview) return formatMyLayout(data.layout);
+  if (!data.preview) {
+    const shown = data.screen === undefined ? [] : formatLayoutScreen(data.screen);
+    return [formatMyLayout(data.layout), ...shown].join('\n');
+  }
   return `${formatMyLayout(data.layout, PREVIEW_FRAME)}\n${data.plan ? PLAN_NOTE : PREVIEW_NOTE}`;
 }
 

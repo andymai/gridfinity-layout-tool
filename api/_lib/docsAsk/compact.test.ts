@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readMyLayoutData } from '../agent/index.js';
+import { appReadMyLayoutData, readMyLayoutData } from '../agent/index.js';
 import type { MyLayoutData } from '../agent/index.js';
 import { CLIENT_TOOLS } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
@@ -209,6 +209,22 @@ describe('compactTurn', () => {
     const data = readMyLayoutData.parse((compact.results?.[0] as { data: unknown }).data);
     expect(data.layout?.bins[0].items).toEqual([]);
     expect(data.preview).toBe(true);
+  });
+
+  it("keeps the editor's screen of a trimmed layout read", () => {
+    const screen = {
+      findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Case'] }],
+    };
+    const shown: ClientResult = {
+      callId: 'toolu_1',
+      status: 'shared',
+      data: { layout: layout(80), screen },
+    };
+    const messages = [[read('toolu_1')], [answer('One bin waits.')]];
+    const compact = compactTurn({ locale: 'en', messages, results: [shown] }, run);
+    const data = appReadMyLayoutData.parse((compact.results?.[0] as { data: unknown }).data);
+    expect(data.layout?.bins[0].items).toEqual([]);
+    expect(data.screen).toEqual(screen);
   });
 
   it('keeps a trimmed layout read valid at the largest item count', () => {
