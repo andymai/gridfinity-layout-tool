@@ -217,6 +217,18 @@ describe('useDragInteraction Alt+drag preview', () => {
     ]);
   });
 
+  it('copies no bin of a selection that does not all fit', () => {
+    const leaning = createTestBin({
+      id: binId('leaning'),
+      height: heightUnits(6),
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+      overhang: { left: 0, right: 0, front: 0, back: 0 },
+    });
+    const beside = createTestBin({ id: binId('beside'), x: gridUnits(1), height: heightUnits(6) });
+    expect(copied([leaning], coord(0, 4))).toHaveLength(1);
+    expect(copied([leaning, beside], coord(0, 4))).toEqual([]);
+  });
+
   it('copies a knife block and its rest as a new pair', () => {
     const [block, rest] = copied([...createTestKnifePair()], coord(4, 0));
     expect(block).toMatchObject({ x: 4, pairRole: 'block', linkedDesignId: 'knives' });

@@ -1,6 +1,8 @@
-import type { Bin, BinId } from '@/core/types';
+import type { Bin, BinId, LayerId, Layout } from '@/core/types';
+import { binId, gridUnits } from '@/core/types';
 import { pairPartner } from './binPairs';
 import { generateUUID } from './uuid';
+import { canPlaceBin } from './validation';
 
 export type BinCopyFields = Omit<Bin, 'id' | 'locked' | 'pairId' | 'pairRole'>;
 
@@ -31,6 +33,31 @@ export function copiesTogether(bins: readonly Bin[]): Omit<Bin, 'id'>[] {
     pairIds.set(bin.pairId, pairId);
     return { ...fields, linkedDesignId: bin.linkedDesignId, pairId, pairRole: bin.pairRole };
   });
+}
+
+/**
+ * {@link copiesTogether}, moved by a shift onto a layer. Null when one of them
+ * does not fit there beside the bins and the other copies: a copy can stand on
+ * cells that its original did not.
+ */
+export function placeCopies(
+  bins: readonly Bin[],
+  shift: { readonly dx: number; readonly dy: number },
+  layerId: LayerId,
+  layout: Layout
+): Omit<Bin, 'id'>[] | null {
+  const copies = copiesTogether(bins).map((copy) => ({
+    ...copy,
+    layerId,
+    x: gridUnits(copy.x + shift.dx),
+    y: gridUnits(copy.y + shift.dy),
+  }));
+  let current = layout;
+  for (const [at, copy] of copies.entries()) {
+    if (!canPlaceBin(copy, layerId, current).valid) return null;
+    current = { ...current, bins: [...current.bins, { ...copy, id: binId(`copy-${at}`) }] };
+  }
+  return copies;
 }
 
 /**

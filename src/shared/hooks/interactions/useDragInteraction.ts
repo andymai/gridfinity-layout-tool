@@ -7,11 +7,10 @@ import { canPlaceShifted, snapGroupDelta } from '@/shared/utils/snap';
 import { constrainGroupDelta } from './selection';
 import { capturePointer } from './interaction';
 import { findBinById, findBinsByIds } from '@/shared/utils/entity';
-import { copiesTogether } from '@/shared/utils/binCopy';
+import { placeCopies } from '@/shared/utils/binCopy';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { STAGING_ID, getBaseCellSize } from '@/core/constants';
 import { isOk } from '@/core/result';
-import { gridUnits } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { useTranslation } from '@/i18n';
 import type { InteractionContext, ModeHandlers, DragStartArgs } from './types';
@@ -379,15 +378,20 @@ export function useDragInteraction(context: InteractionContext): ModeHandlers<Dr
       if (deltaX !== 0 || deltaY !== 0) {
         if (interaction.duplicate) {
           // Duplicate mode: create copies at new position, keep originals in place
+          const copies = placeCopies(
+            findBinsByIds(layout, interaction.binIds),
+            { dx: deltaX, dy: deltaY },
+            activeLayerId,
+            layout
+          );
+          if (!copies) {
+            addToast(getPlacementErrorMessage(t, 'collision'), 'info');
+            return;
+          }
           const newBinIds: BinId[] = [];
           execute(() => {
-            for (const copy of copiesTogether(findBinsByIds(layout, interaction.binIds))) {
-              const addResult = addBin({
-                ...copy,
-                layerId: activeLayerId,
-                x: gridUnits(copy.x + deltaX),
-                y: gridUnits(copy.y + deltaY),
-              });
+            for (const copy of copies) {
+              const addResult = addBin(copy);
               if (isOk(addResult)) {
                 newBinIds.push(addResult.value);
               }
