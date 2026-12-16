@@ -22,18 +22,18 @@ import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backend
 import {
   assembledHeight,
   hasSeatedLid,
-  lidTopAboveRimMm,
   type AssembledHeightSource,
 } from '@/shared/printSettings/assembledHeight';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
-import type { SavedLidUnits } from '@/shared/utils/linkedRise';
+import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
 import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
 import { isSocketlessBase } from '../types/base';
+import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
 import { designFootprint } from '../utils/designKind';
 
@@ -107,12 +107,13 @@ export interface CustomBinRef {
    */
   readonly lowProfileRiseDeltaMm?: number;
   /**
-   * How many height units {@link assembledRiseMm} grows with, so a layout with
-   * another unit can tell the rise there. Absent where that is the height.
+   * How many height units {@link assembledRiseMm} grows with, without its lid,
+   * so a layout with another unit can tell the rise there. Absent where that is
+   * the height.
    */
   readonly riseHeightUnits?: number;
-  /** A lid sized in height units, which another unit resizes within its reach. */
-  readonly lidInUnits?: SavedLidUnits;
+  /** A lid on the rim, whose height does not follow the unit evenly. */
+  readonly seatedLid?: SeatedLidFacts;
   /**
    * Whether the base has no socket. Such a design neither nests into the bin
    * below nor seats in a baseplate, so it stands on whatever is under it.
@@ -215,6 +216,21 @@ export function registryEdgeFields(params: {
   };
 }
 
+function seatedLidFacts(params: AssembledHeightSource): SeatedLidFacts {
+  const { lid } = params;
+  const hinged = isHingeLid(lid);
+  const unhinged = hinged
+    ? { ...params, lid: { ...lid, attachment: 'clickRails' as const } }
+    : params;
+  return {
+    ...(hinged ? { hinged } : {}),
+    ...(lid.stackableTop ? { stackableTop: true } : {}),
+    plateMm: resolveLidPlateThickness(unhinged),
+    extraHeightMm: lid.extraHeightMm,
+    ...(lid.heightUnits !== undefined ? { heightUnits: lid.heightUnits } : {}),
+  };
+}
+
 /** What a linked bin adds to the drawer's height. */
 export function registryHeightFields(
   params: AssembledHeightSource
@@ -223,14 +239,18 @@ export function registryHeightFields(
   | 'assembledRiseMm'
   | 'lowProfileRiseDeltaMm'
   | 'riseHeightUnits'
-  | 'lidInUnits'
+  | 'seatedLid'
   | 'socketless'
   | 'hasLip'
 > {
   const standard = { ...params, base: { ...params.base, lowProfile: undefined } };
   const rise = assembledHeight(standard).totalMm;
-  const taller = { ...standard, heightUnitMm: params.heightUnitMm + 1 };
-  const riseHeightUnits = Math.round((assembledHeight(taller).totalMm - rise) * 1e6) / 1e6;
+  // A bin with a lid has no pull tab, so without its lid it must not gain one.
+  const body = { ...standard, lid: { ...standard.lid, enabled: false }, pullTab: undefined };
+  const measured = hasSeatedLid(standard) ? body : standard;
+  const taller = { ...measured, heightUnitMm: params.heightUnitMm + 1 };
+  const growthMm = assembledHeight(taller).totalMm - assembledHeight(measured).totalMm;
+  const riseHeightUnits = Math.round(growthMm * 1e6) / 1e6;
   const lowRise = assembledHeight({
     ...params,
     base: { ...params.base, lowProfile: true },
@@ -239,18 +259,7 @@ export function registryHeightFields(
     assembledRiseMm: rise,
     ...(Math.abs(rise - lowRise) > 1e-6 ? { lowProfileRiseDeltaMm: rise - lowRise } : {}),
     ...(riseHeightUnits !== params.height ? { riseHeightUnits } : {}),
-    ...(params.lid.heightUnits !== undefined && hasSeatedLid(standard)
-      ? {
-          lidInUnits: {
-            units: params.lid.heightUnits,
-            topMm: lidTopAboveRimMm(standard),
-            stockTopMm: lidTopAboveRimMm({
-              ...standard,
-              lid: { ...standard.lid, extraHeightMm: 0 },
-            }),
-          },
-        }
-      : {}),
+    ...(hasSeatedLid(standard) ? { seatedLid: seatedLidFacts(standard) } : {}),
     socketless: isSocketlessBase(params.base.style),
     hasLip: params.base.stackingLip,
   };
@@ -444,7 +453,7 @@ function parseEntry(raw: unknown): CustomBinRef | null {
     assembledRiseMm,
     lowProfileRiseDeltaMm,
     riseHeightUnits,
-    lidInUnits,
+    seatedLid,
     socketless,
     hasLip,
     knifeRest,
@@ -498,8 +507,8 @@ function parseEntry(raw: unknown): CustomBinRef | null {
       : {}),
     ...(typeof riseHeightUnits === 'number' && riseHeightUnits >= 0 ? { riseHeightUnits } : {}),
     ...(() => {
-      const facts = parseLidInUnits(lidInUnits);
-      return facts ? { lidInUnits: facts } : {};
+      const facts = parseSeatedLid(seatedLid);
+      return facts ? { seatedLid: facts } : {};
     })(),
     ...(typeof socketless === 'boolean' ? { socketless } : {}),
     ...(typeof hasLip === 'boolean' ? { hasLip } : {}),
@@ -570,13 +579,20 @@ function parseSplitGridFacts(raw: unknown): DesignSplitGridFacts | undefined {
   return { halfSockets, latticeX, latticeY, solid };
 }
 
-function parseLidInUnits(raw: unknown): SavedLidUnits | undefined {
+function parseSeatedLid(raw: unknown): SeatedLidFacts | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const { units, topMm, stockTopMm } = raw as Record<string, unknown>;
-  if (typeof units !== 'number' || typeof topMm !== 'number' || typeof stockTopMm !== 'number') {
-    return undefined;
-  }
-  return { units, topMm, stockTopMm };
+  const { hinged, stackableTop, plateMm, extraHeightMm, heightUnits } = raw as Record<
+    string,
+    unknown
+  >;
+  if (typeof plateMm !== 'number' || typeof extraHeightMm !== 'number') return undefined;
+  return {
+    ...(hinged === true ? { hinged } : {}),
+    ...(stackableTop === true ? { stackableTop } : {}),
+    plateMm,
+    extraHeightMm,
+    ...(typeof heightUnits === 'number' ? { heightUnits } : {}),
+  };
 }
 
 function parseSlantFacts(raw: unknown): DesignSlantFacts | undefined {

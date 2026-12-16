@@ -30,6 +30,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { linkedRiseMm } from '@/shared/utils/linkedRise';
+import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 
 function makeRef(id: string, name: string = 'Test Bin'): CustomBinRef {
   return {
@@ -397,13 +398,22 @@ describe('customBinRegistry', () => {
         { lid: { ...lid, heightUnits: 3, stackableTop: true } },
         { lid: { ...lid, heightUnits: 40 } },
         { lid: { ...lid, stackableTop: true } },
+        { lid: { ...lid, stackableTop: true, magnetHoles: true, separateStackPlate: false } },
+        { lid: { ...lid, extraHeightMm: 5, topThicknessMm: 3 } },
+        { lid: { ...lid, tray: { ...lid.tray, enabled: true } } },
+        { lid: { ...lid, attachment: 'magnetic' } },
+        { lid: { ...lid, attachment: 'slide' } },
+        { lid: { ...lid, attachment: 'hinge' } },
+        { lid: { ...lid, attachment: 'hinge', stackableTop: true } },
+        { lid: { ...lid, attachment: 'hinge', heightUnits: 1 } },
+        { lid, pullTab: { ...resolvePullTab(undefined), enabled: true, height: 30 } },
         { base: tray },
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
       ];
       for (const design of designs) {
         const saved = withSyncedLidHeight({ ...DEFAULT_BIN_PARAMS, ...design });
         const ref = { ...makeRef('d1'), height: saved.height, ...registryHeightFields(saved) };
-        for (const heightUnitMm of [5, 7, 10, 22, 50]) {
+        for (const heightUnitMm of [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50]) {
           for (const lowProfile of [false, true]) {
             const placed = withSyncedLidHeight({
               ...saved,

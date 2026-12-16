@@ -1,13 +1,20 @@
 import type { DesignSlantFacts } from '@/core/types';
 import { CONSTRAINTS } from '@/core/constants';
-import { lidTopForUnitsMm } from './lidHeightUnits';
+import {
+  assembledHeight,
+  type AssembledHeightSource,
+} from '@/shared/printSettings/assembledHeight';
+import { DEFAULT_LID_CONFIG } from '@/shared/types/bin';
+import { withSyncedLidHeight } from './lidHeightUnits';
 
-/** A seated lid whose height is set in height units, as the design was saved. */
-export interface SavedLidUnits {
-  readonly units: number;
-  /** Where its top stood above the rim, and where it would with no extra height. */
-  readonly topMm: number;
-  readonly stockTopMm: number;
+/** The settings that tell how far a seated lid stands above the rim, in any height unit. */
+export interface SeatedLidFacts {
+  readonly hinged?: true;
+  readonly stackableTop?: true;
+  /** The plate's thickness before a hinge asks for more, which depends on the height unit. */
+  readonly plateMm: number;
+  readonly extraHeightMm: number;
+  readonly heightUnits?: number;
 }
 
 /** What a design's registry entry records about how far it stands above what it lands on. */
@@ -17,7 +24,7 @@ export interface SavedRise {
   readonly assembledRiseMm?: number;
   readonly lowProfileRiseDeltaMm?: number;
   readonly riseHeightUnits?: number;
-  readonly lidInUnits?: SavedLidUnits;
+  readonly seatedLid?: SeatedLidFacts;
   readonly slant?: Pick<DesignSlantFacts, 'heightUnitMm'>;
 }
 
@@ -26,25 +33,48 @@ export function isRebuiltInLayout(ref: Pick<SavedRise, 'kind'>): boolean {
   return ref.kind === undefined || ref.kind === 'bin';
 }
 
+function bodyUnderLid(facts: SeatedLidFacts, heightUnitMm: number, lowProfile: boolean) {
+  return {
+    height: 1,
+    heightUnitMm,
+    wallThickness: 0,
+    base: { style: 'standard', stackingLip: true, magnetDepth: 0, lowProfile },
+    lid: {
+      ...DEFAULT_LID_CONFIG,
+      enabled: true,
+      attachment: facts.hinged ? 'hinge' : DEFAULT_LID_CONFIG.attachment,
+      stackableTop: facts.stackableTop === true,
+      magnetHoles: false,
+      tray: { ...DEFAULT_LID_CONFIG.tray, enabled: false },
+      topThicknessMm: facts.plateMm,
+      extraHeightMm: facts.extraHeightMm,
+      heightUnits: facts.heightUnits,
+    },
+  } satisfies Partial<AssembledHeightSource>;
+}
+
+function lidAboveRimMm(source: AssembledHeightSource): number {
+  const open = { ...source, lid: { ...source.lid, enabled: false } };
+  return assembledHeight(source).totalMm - assembledHeight(open).totalMm;
+}
+
 /**
  * How far a placed design stands above what it lands on, in mm, or undefined
  * for an entry with no rise. Saved in the design's own height unit, and printed
- * in the layout's. For a layout unit under 5 mm a lid can sink below the rim,
- * and under 7 mm a hinged lid's plate thickens in steps: both are left out.
+ * in the layout's. The body grows evenly with the unit. A lid does not: it can
+ * sink below the rim, and a hinged one thickens in steps.
  */
 export function linkedRiseMm(
   ref: SavedRise,
   layout: { readonly heightUnitMm: number; readonly lowProfileBase?: boolean }
 ): number | undefined {
   if (ref.assembledRiseMm === undefined || !isRebuiltInLayout(ref)) return ref.assembledRiseMm;
-  const { heightUnitMm } = layout;
-  const growthMm = heightUnitMm - (ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT);
-  const lowMm = layout.lowProfileBase === true ? (ref.lowProfileRiseDeltaMm ?? 0) : 0;
-  const riseMm = ref.assembledRiseMm + (ref.riseHeightUnits ?? ref.height) * growthMm - lowMm;
-  const lid = ref.lidInUnits;
-  if (lid === undefined) return riseMm;
-  // That rise keeps the lid's extra height, which its size in units replaces.
-  const keptTopMm = lid.topMm + growthMm - lowMm;
-  const stockTopMm = lid.stockTopMm + growthMm - lowMm;
-  return riseMm - keptTopMm + (lidTopForUnitsMm(lid.units, stockTopMm, heightUnitMm) ?? keptTopMm);
+  const savedUnitMm = ref.slant?.heightUnitMm ?? CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
+  const low = layout.lowProfileBase === true;
+  const grownMm = (ref.riseHeightUnits ?? ref.height) * (layout.heightUnitMm - savedUnitMm);
+  const riseMm = ref.assembledRiseMm + grownMm - (low ? (ref.lowProfileRiseDeltaMm ?? 0) : 0);
+  if (ref.seatedLid === undefined) return riseMm;
+  const saved = bodyUnderLid(ref.seatedLid, savedUnitMm, low);
+  const placed = withSyncedLidHeight(bodyUnderLid(ref.seatedLid, layout.heightUnitMm, low));
+  return riseMm - lidAboveRimMm(saved) + lidAboveRimMm(placed);
 }
