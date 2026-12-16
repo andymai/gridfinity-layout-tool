@@ -17,6 +17,7 @@ import { DrawerDimensions } from '../DrawerDimensions';
 import { ScaleIndicator } from '../ScaleIndicator';
 import { BananaScale } from '../BananaScale';
 import { useSettingsStore } from '@/core/store/settings';
+import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -402,15 +403,9 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(
           onEnd={handleEnd}
         />
 
-        {/* Hemisphere light - sky color from above, dark ground bounce from below
-          Creates natural shadowing where interiors facing down get darker */}
-        <hemisphereLight args={['#ffffff', colors.groundBounce, 0.65]} />
-
-        {/* Key light - main directional for depth and shadows */}
-        <directionalLight position={[-4, 6, 7]} intensity={0.85} color="#fff8f0" />
-
-        {/* Fill light - subtle cool light from opposite side to prevent pitch black */}
-        <directionalLight position={[4, -4, 3]} intensity={0.15} color="#e0e8ff" />
+        <hemisphereLight args={[SKY_LIGHT.color, colors.groundBounce, SKY_LIGHT.intensity]} />
+        <directionalLight {...KEY_LIGHT} position={[-4, 6, 7]} />
+        <directionalLight {...FILL_LIGHT} position={[4, -4, 3]} />
 
         {/* Contact shadows for ground connection - paused during interaction for performance */}
         <ContactShadows
