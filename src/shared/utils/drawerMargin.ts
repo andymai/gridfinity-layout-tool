@@ -174,7 +174,8 @@ export function resolveBinMarginOverhang(
     'x' | 'y' | 'width' | 'depth' | 'extendToMargin' | 'marginTaper' | 'linkedDesignId' | 'height'
   >,
   layout: OverhangLayout,
-  linkedKind?: ItemKind
+  linkedKind?: ItemKind,
+  wall?: DraftWallInputs
 ): OverhangConfig | null {
   if (!bin.extendToMargin || !designKindExtendsToMargin(linkedKind)) return null;
   const { drawer, baseplateParams: baseplate } = layout;
@@ -190,7 +191,7 @@ export function resolveBinMarginOverhang(
   const angle = mt?.profile === 'draft' ? clampDraftAngle(mt.angleDeg ?? 0) : 0;
   const flare =
     mt?.profile === 'draft'
-      ? draftFlareSides(sidesOf(angle), placedTaperWallMm(bin, layout)).left
+      ? draftFlareSides(sidesOf(angle), taperWallHeightMm(wall ?? placedWall(bin, layout))).left
       : Math.max(0, mt?.flare ?? 0);
   const abuts = abuttingEdges(bin, drawer);
   const flareOf = (side: keyof MarginSides): number => (abuts[side] ? flare : 0);
@@ -288,17 +289,21 @@ export function explicitBinOverhang(bin: Pick<OverhangSource, 'overhang'>): Over
  * module boundaries forbid. Returning `null` lets each caller apply its own
  * fallback — and matches the established rule that a resolved placement
  * overhang REPLACES the design's own rather than adding to it.
+ *
+ * A caller that holds the design passes its `wall`: the server has no registry
+ * to find the design's facts in.
  */
 export function resolveBinOverhang(
   bin: OverhangSource,
   layout: OverhangLayout,
-  linkedKind?: ItemKind
+  linkedKind?: ItemKind,
+  wall?: DraftWallInputs
 ): OverhangConfig | null {
   // The generator builds no overhang on a custom shape, so none is drawn for one.
   if (isShapedFootprint(bin)) return null;
   const explicit = explicitBinOverhang(bin);
-  if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind);
-  return withSyncedWallDraft({ ...placedWall(bin, layout), overhang: explicit }).overhang;
+  if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind, wall);
+  return withSyncedWallDraft({ ...(wall ?? placedWall(bin, layout)), overhang: explicit }).overhang;
 }
 
 /**

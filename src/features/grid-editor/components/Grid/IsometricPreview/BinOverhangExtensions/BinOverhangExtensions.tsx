@@ -56,12 +56,14 @@ export function BinOverhangExtensions({
   const strips = useMemo<ColoredStrip[]>(() => {
     return bins.flatMap((bd) => {
       const linkedId = bd.bin.linkedDesignId;
+      // A knife rest finds the entry of its block, whose body is another one.
+      const entry = bd.bin.pairRole === 'rest' ? undefined : designEntryFor(bd, designGeometries);
       return buildBinOverhangStrips(
         {
           id: bd.bin.id,
           placed: bd.bin,
           z: bd.z,
-          body: designEntryFor(bd, designGeometries)?.body ?? {
+          body: entry?.body ?? {
             baseMm: 0,
             heightMm: bd.height * gridUnitMm,
             wallThicknessMm: DEFAULT_BIN_PARAMS.wallThickness,

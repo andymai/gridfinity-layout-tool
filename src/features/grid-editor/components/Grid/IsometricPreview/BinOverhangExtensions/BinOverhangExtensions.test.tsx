@@ -121,8 +121,11 @@ describe('BinOverhangExtensions', () => {
     expect(container.querySelectorAll('mesh')).toHaveLength(2);
   });
 
-  it("runs a linked bin's strip along its design's body, not its own nominal height", () => {
-    const bin = edgeBin({ extendToMargin: true, linkedDesignId: designId('d1') });
+  it.each([
+    ["a linked bin's strip along its design's body", undefined, (4.2 + 90.3 / 2) / 42],
+    ["a knife rest's strip along its own height, not the block's", 'rest', 1],
+  ] as const)('runs %s', (_name, pairRole, centerZ) => {
+    const bin = edgeBin({ extendToMargin: true, linkedDesignId: designId('d1'), pairRole });
     const geometries = new Map<BinId, DesignGeometryEntry>([
       [
         bin.id,
@@ -144,7 +147,7 @@ describe('BinOverhangExtensions', () => {
       />
     );
     const center = container.querySelector('mesh')?.getAttribute('position')?.split(',');
-    expect(Number(center?.[2])).toBeCloseTo((4.2 + 90.3 / 2) / 42, 5);
+    expect(Number(center?.[2])).toBeCloseTo(centerZ, 5);
   });
 
   it('draws a wall that leans past a drawer edge with no padding', () => {
