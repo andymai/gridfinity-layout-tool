@@ -417,6 +417,16 @@ describe('a database that cannot be deleted', () => {
     expect(mockClearIndexedDB).toHaveBeenCalledOnce();
     expect(await databaseNames()).not.toContain('gridfinity-ask-ai-history-v1');
   });
+
+  it('waits for the layouts to go before it reports the failure', async () => {
+    const leavingWhileRemoved = vi.fn();
+    mockClearIndexedDB.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      leavingWhileRemoved(isPageLeaving());
+    });
+    await expect(clearAllAppData()).rejects.toThrow('damaged');
+    expect(leavingWhileRemoved.mock.calls).toEqual([[false]]);
+  });
 });
 
 describe('clearStoredLayouts', () => {

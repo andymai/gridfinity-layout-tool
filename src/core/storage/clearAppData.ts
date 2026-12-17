@@ -57,9 +57,19 @@ function deleteDatabase(name: string): Promise<void> {
   });
 }
 
+/**
+ * Waits for all of them, then fails if one did. The end of a clear blocks every
+ * removal that has not started by then.
+ */
+async function allRemoved(removals: readonly Promise<void>[]): Promise<void> {
+  const results = await Promise.allSettled(removals);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
 /** They hold the shapes of designs, also of deleted ones. */
 async function deleteGeometryCaches(): Promise<void> {
-  await Promise.all([BASEPLATE_EXPORT_DB_NAME, MESH_CACHE_DB_NAME].map(deleteDatabase));
+  await allRemoved([BASEPLATE_EXPORT_DB_NAME, MESH_CACHE_DB_NAME].map(deleteDatabase));
 }
 
 function removeLocalStorageKeys(matches: (key: string) => boolean): void {
@@ -145,7 +155,7 @@ async function clearEverything(): Promise<void> {
   clearChatSession();
 
   // Together, so that one which fails keeps none of the others.
-  await Promise.all([
+  await allRemoved([
     clearIndexedDB(),
     deleteGeometryCaches(),
     deleteDatabase(ASK_AI_HISTORY_DB_NAME),
