@@ -505,3 +505,27 @@ describe('the design on screen', () => {
     expect(designShown({ designId: null, session })).toBe(false);
   });
 });
+
+describe('the export window', () => {
+  it('prepares open_export in the designer, shows no preview, and opens the window at its button', async () => {
+    useDesignerStore.setState({ currentDesignId: 'd1', itemKind: 'bin', designName: 'Screw bin' });
+    useDesignerStore.getState().setExportDialogOpen(false);
+    const card = await designerAdapter.prepareChange?.({
+      id: 'toolu_export',
+      name: 'open_export',
+      input: { kind: 'design', format: '3mf' },
+    });
+    if (card === undefined || card === null) throw new Error('not prepared');
+    expect(card.data).toMatchObject({ tool: 'export', designId: 'd1' });
+
+    designerAdapter.preview?.(card);
+    await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
+    expect(controller.started).toBe(0);
+
+    await expect(
+      designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toMatchObject({ outcome: 'opened', format: '3mf' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
+    expect(useDesignerStore.getState().exportFileNameConfig.format).toBe('3mf');
+  });
+});

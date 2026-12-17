@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Het ontwerp wordt geopend…",
   "askAi.proposal.noDesign": "Dit ontwerp staat nog niet op dit apparaat. Wacht tot de synchronisatie klaar is en bekijk het voorstel dan opnieuw.",
   "askAi.proposal.designRefused": "Deze wijzigingen passen nu niet bij het ontwerp: {reason}",
-  "askAi.proposal.designApplied": "De wijzigingen van de assistent zijn op het ontwerp toegepast. Eén keer Ongedaan maken draait ze terug."
+  "askAi.proposal.designApplied": "De wijzigingen van de assistent zijn op het ontwerp toegepast. Eén keer Ongedaan maken draait ze terug.",
+  "askAi.step.openExport": "Bereidt de export voor",
+  "askAi.step.notOpened": "Niet geopend",
+  "askAi.decision.opened": "Geopend",
+  "askAi.export.titleDesign": "{name} exporteren",
+  "askAi.export.titlePlates": "Labelplaatjes van {name} exporteren",
+  "askAi.export.titleUnknown": "Het geopende ontwerp exporteren",
+  "askAi.export.pieces": "Stukken",
+  "askAi.export.whole": "Eén stuk",
+  "askAi.export.note": "Er wordt niets gedownload tot je in het exportvenster op een downloadknop drukt.",
+  "askAi.export.unavailable": "Deze browser kon de export niet voorbereiden.",
+  "askAi.export.open": "Exportvenster openen",
+  "askAi.export.designerOnly": "Het exportvenster zit in de bakontwerper. Schakel naar {tool} om het te openen."
 }

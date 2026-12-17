@@ -6971,5 +6971,17 @@
   "askAi.proposal.opening": "Otwieranie projektu…",
   "askAi.proposal.noDesign": "Tego projektu nie ma jeszcze na tym urządzeniu. Poczekaj na koniec synchronizacji i przejrzyj propozycję ponownie.",
   "askAi.proposal.designRefused": "Te zmiany nie pasują teraz do projektu: {reason}",
-  "askAi.proposal.designApplied": "Zmiany od asystenta zastosowano w projekcie. Jedno Cofnij je wycofuje."
+  "askAi.proposal.designApplied": "Zmiany od asystenta zastosowano w projekcie. Jedno Cofnij je wycofuje.",
+  "askAi.step.openExport": "Przygotowuje eksport",
+  "askAi.step.notOpened": "Nie otwarto",
+  "askAi.decision.opened": "Otwarto",
+  "askAi.export.titleDesign": "Eksportuj {name}",
+  "askAi.export.titlePlates": "Eksportuj płytki etykiet: {name}",
+  "askAi.export.titleUnknown": "Eksportuj otwarty projekt",
+  "askAi.export.pieces": "Części",
+  "askAi.export.whole": "Jedna część",
+  "askAi.export.note": "Nic się nie pobierze, dopóki nie naciśniesz przycisku Pobierz w oknie eksportu.",
+  "askAi.export.unavailable": "Ta przeglądarka nie mogła przygotować eksportu.",
+  "askAi.export.open": "Otwórz okno eksportu",
+  "askAi.export.designerOnly": "Okno eksportu jest w projektancie binów. Przełącz na {tool}, aby je otworzyć."
 }

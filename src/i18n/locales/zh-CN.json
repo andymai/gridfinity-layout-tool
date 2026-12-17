@@ -6368,5 +6368,17 @@
   "askAi.proposal.opening": "正在打开设计…",
   "askAi.proposal.noDesign": "此设计尚未同步到这台设备。请等待同步完成，然后再次查看该提议。",
   "askAi.proposal.designRefused": "这些更改目前不适用于该设计：{reason}",
-  "askAi.proposal.designApplied": "已将助手的更改应用到该设计。撤销一次即可还原。"
+  "askAi.proposal.designApplied": "已将助手的更改应用到该设计。撤销一次即可还原。",
+  "askAi.step.openExport": "正在准备导出",
+  "askAi.step.notOpened": "未打开",
+  "askAi.decision.opened": "已打开",
+  "askAi.export.titleDesign": "导出{name}",
+  "askAi.export.titlePlates": "导出{name}的标签板",
+  "askAi.export.titleUnknown": "导出打开的设计",
+  "askAi.export.pieces": "分块",
+  "askAi.export.whole": "整块",
+  "askAi.export.note": "在导出窗口中按下载按钮之前，不会下载任何内容。",
+  "askAi.export.unavailable": "此浏览器无法准备导出。",
+  "askAi.export.open": "打开导出窗口",
+  "askAi.export.designerOnly": "导出窗口位于收纳盒设计器中。请切换到{tool}来打开它。"
 }

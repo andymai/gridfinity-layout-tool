@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Apertura del design…",
   "askAi.proposal.noDesign": "Questo design non è ancora su questo dispositivo. Attendi la fine della sincronizzazione, poi rivedi di nuovo la proposta.",
   "askAi.proposal.designRefused": "Queste modifiche ora non sono adatte al design: {reason}",
-  "askAi.proposal.designApplied": "Le modifiche dell'assistente sono applicate al design. Un Annulla le ripristina."
+  "askAi.proposal.designApplied": "Le modifiche dell'assistente sono applicate al design. Un Annulla le ripristina.",
+  "askAi.step.openExport": "Prepara l'esportazione",
+  "askAi.step.notOpened": "Non aperto",
+  "askAi.decision.opened": "Aperto",
+  "askAi.export.titleDesign": "Esporta {name}",
+  "askAi.export.titlePlates": "Esporta le targhette etichetta di {name}",
+  "askAi.export.titleUnknown": "Esporta il design aperto",
+  "askAi.export.pieces": "Pezzi",
+  "askAi.export.whole": "Un pezzo",
+  "askAi.export.note": "Non viene scaricato nulla finché non premi un pulsante Scarica nella finestra di esportazione.",
+  "askAi.export.unavailable": "Questo browser non è riuscito a preparare l'esportazione.",
+  "askAi.export.open": "Apri la finestra di esportazione",
+  "askAi.export.designerOnly": "La finestra di esportazione è nel designer dei bin. Passa a {tool} per aprirla."
 }

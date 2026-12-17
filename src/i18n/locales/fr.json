@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Ouverture du modèle…",
   "askAi.proposal.noDesign": "Ce modèle n'est pas encore sur cet appareil. Attendez la fin de la synchronisation, puis examinez à nouveau la proposition.",
   "askAi.proposal.designRefused": "Ces modifications ne conviennent pas au modèle pour le moment : {reason}",
-  "askAi.proposal.designApplied": "Les modifications de l'assistant sont appliquées au modèle. Une annulation les retire."
+  "askAi.proposal.designApplied": "Les modifications de l'assistant sont appliquées au modèle. Une annulation les retire.",
+  "askAi.step.openExport": "Prépare l'exportation",
+  "askAi.step.notOpened": "Non ouvert",
+  "askAi.decision.opened": "Ouvert",
+  "askAi.export.titleDesign": "Exporter {name}",
+  "askAi.export.titlePlates": "Exporter les plaques d'étiquette de {name}",
+  "askAi.export.titleUnknown": "Exporter le design ouvert",
+  "askAi.export.pieces": "Pièces",
+  "askAi.export.whole": "Une pièce",
+  "askAi.export.note": "Rien n'est téléchargé tant que vous n'appuyez pas sur un bouton Télécharger dans la fenêtre d'exportation.",
+  "askAi.export.unavailable": "Ce navigateur n'a pas pu préparer l'exportation.",
+  "askAi.export.open": "Ouvrir la fenêtre d'exportation",
+  "askAi.export.designerOnly": "La fenêtre d'exportation se trouve dans le concepteur de bacs. Passez à {tool} pour l'ouvrir."
 }

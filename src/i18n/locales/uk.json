@@ -6971,5 +6971,17 @@
   "askAi.proposal.opening": "Відкриваємо дизайн…",
   "askAi.proposal.noDesign": "Цього дизайну ще немає на цьому пристрої. Дочекайтеся завершення синхронізації та перегляньте пропозицію ще раз.",
   "askAi.proposal.designRefused": "Ці зміни зараз не підходять до дизайну: {reason}",
-  "askAi.proposal.designApplied": "Зміни від асистента застосовано до дизайну. Одне Скасувати їх повертає."
+  "askAi.proposal.designApplied": "Зміни від асистента застосовано до дизайну. Одне Скасувати їх повертає.",
+  "askAi.step.openExport": "Готує експорт",
+  "askAi.step.notOpened": "Не відкрито",
+  "askAi.decision.opened": "Відкрито",
+  "askAi.export.titleDesign": "Експорт {name}",
+  "askAi.export.titlePlates": "Експорт пластин етикеток: {name}",
+  "askAi.export.titleUnknown": "Експортувати відкритий дизайн",
+  "askAi.export.pieces": "Частини",
+  "askAi.export.whole": "Одна частина",
+  "askAi.export.note": "Нічого не завантажиться, доки ви не натиснете кнопку «Завантажити» у вікні експорту.",
+  "askAi.export.unavailable": "Цей браузер не зміг підготувати експорт.",
+  "askAi.export.open": "Відкрити вікно експорту",
+  "askAi.export.designerOnly": "Вікно експорту є в конструкторі бінів. Перейдіть до {tool}, щоб відкрити його."
 }

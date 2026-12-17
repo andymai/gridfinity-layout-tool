@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Das Design wird geöffnet…",
   "askAi.proposal.noDesign": "Dieses Design ist noch nicht auf diesem Gerät. Warte, bis die Synchronisierung fertig ist, und prüfe den Vorschlag dann erneut.",
   "askAi.proposal.designRefused": "Diese Änderungen passen jetzt nicht zum Design: {reason}",
-  "askAi.proposal.designApplied": "Die Änderungen des Assistenten wurden auf das Design angewendet. Einmal Rückgängig macht sie rückgängig."
+  "askAi.proposal.designApplied": "Die Änderungen des Assistenten wurden auf das Design angewendet. Einmal Rückgängig macht sie rückgängig.",
+  "askAi.step.openExport": "Bereitet den Export vor",
+  "askAi.step.notOpened": "Nicht geöffnet",
+  "askAi.decision.opened": "Geöffnet",
+  "askAi.export.titleDesign": "{name} exportieren",
+  "askAi.export.titlePlates": "Etikettenplatten von {name} exportieren",
+  "askAi.export.titleUnknown": "Das geöffnete Design exportieren",
+  "askAi.export.pieces": "Teile",
+  "askAi.export.whole": "Ein Teil",
+  "askAi.export.note": "Nichts wird heruntergeladen, bis du im Exportfenster auf eine Download-Schaltfläche klickst.",
+  "askAi.export.unavailable": "Dieser Browser konnte den Export nicht vorbereiten.",
+  "askAi.export.open": "Exportfenster öffnen",
+  "askAi.export.designerOnly": "Das Exportfenster ist im Bin-Designer. Wechsle zu {tool}, um es zu öffnen."
 }

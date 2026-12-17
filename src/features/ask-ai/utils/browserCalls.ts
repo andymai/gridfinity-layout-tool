@@ -1,5 +1,6 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -23,26 +24,23 @@ import type {
   MyDesignsData,
   MyLayoutsData,
   MySettingsData,
-  ProposeAppearanceChangesData,
-  ProposeBaseplateChangesData,
   ProposeChangesData,
-  ProposeCutoutChangesData,
-  ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
   ReadMyDesignData,
   AppReadMyLayoutData,
   ReaderToolName,
-  RenameItemData,
 } from '@/agent/contract';
 import type { AskPhoto, BrowserCall, Exchange, PreparedCall } from '@/agent/client/session';
-import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
+import { appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
-import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
+import { prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
+import { exportTitle, exportUnavailable } from './exportCalls';
+import { CHANGE_REFUSALS, CHANGE_TOOLS, EXPORT_ELSEWHERE } from './changeRefusals';
 import { preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import type { DesignCallData } from './designCalls';
@@ -277,14 +275,7 @@ function toolOfChange(call: BrowserCall): AskAiMode | null {
     : null;
 }
 
-const CHANGES: ReadonlySet<string> = new Set([
-  PROPOSE_CHANGES,
-  PROPOSE_APPEARANCE_CHANGES,
-  PROPOSE_BASEPLATE_CHANGES,
-  PROPOSE_DESIGN_CHANGES,
-  PROPOSE_CUTOUT_CHANGES,
-  RENAME_ITEM,
-]);
+const CHANGES: ReadonlySet<string> = new Set(CHANGE_TOOLS);
 
 /**
  * The tool that the app opens to show the change of a request. Null for a
@@ -324,6 +315,19 @@ async function prepareCall(
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
   if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
+  if (call.name === OPEN_EXPORT) {
+    // Only the bin designer prepares an export, so from another tool the app answers at once.
+    if (prepareChange === undefined) {
+      return {
+        ...exportUnavailable(call),
+        data: null,
+        unavailable: false,
+        settled: EXPORT_ELSEWHERE,
+      };
+    }
+    const prepared = (await prepareChange(call).catch(() => null)) ?? exportUnavailable(call);
+    return { ...prepared, title: exportTitle(prepared, t) };
+  }
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
@@ -400,27 +404,12 @@ export function prepareCalls(
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
-  const kinds = [
-    PROPOSE_CHANGES,
-    PROPOSE_APPEARANCE_CHANGES,
-    PROPOSE_BASEPLATE_CHANGES,
-    PROPOSE_DESIGN_CHANGES,
-    PROPOSE_CUTOUT_CHANGES,
-    RENAME_ITEM,
-  ].filter((name) => count(name) > 0);
+  const kinds = CHANGE_TOOLS.filter((name) => count(name) > 0);
   const mixed = kinds.length > 1;
-  const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
-    [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
-    [PROPOSE_APPEARANCE_CHANGES]: [MIXED_APPEARANCE_SETS, SEVERAL_APPEARANCE_SETS],
-    [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
-    [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
-    [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
-    [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
-  };
   const several: Readonly<Record<string, unknown>> = Object.fromEntries(
     kinds
       .filter((name) => mixed || count(name) > 1)
-      .map((name) => [name, mixed ? refusals[name][0] : refusals[name][1]])
+      .map((name) => [name, CHANGE_REFUSALS[name][mixed ? 0 : 1]])
   );
   return Promise.all(
     calls.map((call) =>
@@ -452,58 +441,6 @@ export function prepareCalls(
 }
 
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
-
-const MIXED =
-  'The layout, the baseplate and the bin design each take their changes in a card of their own, in their own tool. Propose one of them now, and the others in later answers.';
-const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
-const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: MIXED,
-};
-const MIXED_DESIGN_SETS: ProposeDesignChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: MIXED,
-};
-const MIXED_APPEARANCE_SETS: ProposeAppearanceChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason:
-    'Appearance changes take a card of their own, with no layout, baseplate or design change in the same request. Propose one of them now, and the other in a later answer.',
-};
-const SEVERAL_APPEARANCE_SETS: ProposeAppearanceChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of appearance changes at a time. Put every change in one call.',
-};
-const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of design changes at a time. Put every change in one call.',
-};
-const SEVERAL_CUTOUT_SETS: ProposeCutoutChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason: 'The app takes one set of pocket changes at a time. Put every change in one call.',
-};
-const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
-  outcome: 'refused',
-  path: null,
-  reason:
-    'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
-};
-
-const MIXED_RENAMES: RenameItemData = {
-  outcome: 'refused',
-  reason:
-    'A rename takes a card of its own, with no other change in the same request. Propose one of them now, and the other in a later answer.',
-};
-const SEVERAL_RENAMES: RenameItemData = {
-  outcome: 'refused',
-  reason:
-    'The app takes one rename at a time. Rename one item now, and the next in a later answer.',
-};
 
 /**
  * Applies a change that the reader approved, on the layout as it is now: the

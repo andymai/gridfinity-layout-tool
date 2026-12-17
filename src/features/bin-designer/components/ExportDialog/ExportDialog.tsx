@@ -68,10 +68,11 @@ export function ExportDialog() {
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
-  const { exportDialogOpen, params, triangleCount, designName, exportFileNameConfig } =
+  const { exportDialogOpen, exportSplit, params, triangleCount, designName, exportFileNameConfig } =
     useDesignerStore(
       useShallow((state) => ({
         exportDialogOpen: state.ui.exportDialogOpen,
+        exportSplit: state.ui.exportSplit,
         params: state.params,
         triangleCount: state.generation.mesh?.indices
           ? state.generation.mesh.indices.length / 3
@@ -83,6 +84,7 @@ export function ExportDialog() {
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
+  const clearExportSplit = useDesignerStore((s) => s.clearExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
 
   const {
@@ -105,9 +107,17 @@ export function ExportDialog() {
   // offering them here is what keeps a design's plates from going unnoticed.
   const { plates, isExporting: isExportingPlates, downloadPlates } = useLabelPlateExport();
   // Null until the box is ticked or cleared: a bin that only fits lying
-  // diagonally prints whole unless the user asks for pieces.
+  // diagonally prints whole unless the user asks for pieces. A choice that
+  // opened the dialog (Ask AI) holds until the box is touched.
   const [splitChoice, setSplitChoice] = useState<boolean | null>(null);
-  const splitEnabled = splitChoice ?? !fitsDiagonally;
+  const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
+  const chooseSplit = useCallback(
+    (checked: boolean) => {
+      setSplitChoice(checked);
+      clearExportSplit();
+    },
+    [clearExportSplit]
+  );
   const [justExported, setJustExported] = useState(false);
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
@@ -397,7 +407,7 @@ export function ExportDialog() {
               ),
               checkboxLabel: t('binDesigner.splitExport.enableSplit'),
               checked: splitEnabled,
-              onCheckedChange: setSplitChoice,
+              onCheckedChange: chooseSplit,
             }
           : null
       }

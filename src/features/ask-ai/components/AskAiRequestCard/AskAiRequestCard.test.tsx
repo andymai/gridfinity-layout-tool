@@ -374,6 +374,45 @@ describe('AskAiRequestCard', () => {
     }
   });
 
+  it('opens the export window from the bin designer only, with no Apply or Undo words', () => {
+    const exported = request([
+      {
+        id: 'toolu_e',
+        kind: 'change',
+        title: 'Export Screw bin',
+        preview: null,
+        data: {
+          tool: 'export',
+          input: {},
+          designId: 'd1',
+          session: 1,
+          export: { kind: 'design', name: 'Screw bin', format: 'stl', split: null },
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={exported} onAnswer={onAnswer} toolMode="designer" />
+    );
+    expect(screen.getByText('Export Screw bin')).toBeInTheDocument();
+    expect(screen.getByText('Export')).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing changes until you press Apply/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(useAskAiDecisions.getState().decisions.toolu_e).toMatchObject({
+      outcome: 'declined',
+      tool: 'export',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open the export window' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    unmount();
+
+    render(<AskAiRequestCard request={exported} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByText(/The export window is in the bin designer/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the export window' })).toBeDisabled();
+  });
+
   it('says what Apply does on the first change card, until the first Apply', () => {
     const change = request([
       {

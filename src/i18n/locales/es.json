@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Abriendo el diseño…",
   "askAi.proposal.noDesign": "Este diseño aún no está en este dispositivo. Espera a que termine la sincronización y revisa la propuesta de nuevo.",
   "askAi.proposal.designRefused": "Estos cambios no encajan ahora en el diseño: {reason}",
-  "askAi.proposal.designApplied": "Se aplicaron al diseño los cambios del asistente. Un Deshacer los revierte."
+  "askAi.proposal.designApplied": "Se aplicaron al diseño los cambios del asistente. Un Deshacer los revierte.",
+  "askAi.step.openExport": "Preparando la exportación",
+  "askAi.step.notOpened": "No abierto",
+  "askAi.decision.opened": "Abierto",
+  "askAi.export.titleDesign": "Exportar {name}",
+  "askAi.export.titlePlates": "Exportar las placas de etiqueta de {name}",
+  "askAi.export.titleUnknown": "Exportar el diseño abierto",
+  "askAi.export.pieces": "Piezas",
+  "askAi.export.whole": "Una pieza",
+  "askAi.export.note": "No se descarga nada hasta que pulses un botón Descargar en la ventana de exportación.",
+  "askAi.export.unavailable": "Este navegador no pudo preparar la exportación.",
+  "askAi.export.open": "Abrir la ventana de exportación",
+  "askAi.export.designerOnly": "La ventana de exportación está en el diseñador de bins. Cambia a {tool} para abrirla."
 }

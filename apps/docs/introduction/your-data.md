@@ -183,6 +183,8 @@ A pocket read sends the open design's name, the size and depth of its floor, and
 
 A cause read runs <Ui k="binDesigner.findCause.start" /> on the design open in the bin designer, in this browser. It sends the design's name, the message of the failed build, and the feature or pocket that breaks it, with the pocket's id, shape and label, and the change that fixes it.
 
+When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the design's name, the file format, whether the bin prints in pieces and the number of label plates. It doesn't get the file, and it doesn't learn whether you downloaded it.
+
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat**, open another chat or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.

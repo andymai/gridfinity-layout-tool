@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "დიზაინი იხსნება…",
   "askAi.proposal.noDesign": "ეს დიზაინი ჯერ არ არის ამ მოწყობილობაზე. დაელოდეთ სინქრონიზაციის დასრულებას და შემდეგ ხელახლა განიხილეთ შეთავაზება.",
   "askAi.proposal.designRefused": "ეს ცვლილებები ახლა დიზაინს არ ერგება: {reason}",
-  "askAi.proposal.designApplied": "ასისტენტის ცვლილებები დიზაინზე გამოყენებულია. ერთი გაუქმება მათ აბრუნებს."
+  "askAi.proposal.designApplied": "ასისტენტის ცვლილებები დიზაინზე გამოყენებულია. ერთი გაუქმება მათ აბრუნებს.",
+  "askAi.step.openExport": "ამზადებს ექსპორტს",
+  "askAi.step.notOpened": "არ გახსნილა",
+  "askAi.decision.opened": "გახსნილია",
+  "askAi.export.titleDesign": "„{name}“-ის ექსპორტი",
+  "askAi.export.titlePlates": "„{name}“-ის ეტიკეტის ფირფიტების ექსპორტი",
+  "askAi.export.titleUnknown": "გახსნილი დიზაინის ექსპორტი",
+  "askAi.export.pieces": "ნაწილები",
+  "askAi.export.whole": "ერთი ნაწილი",
+  "askAi.export.note": "არაფერი ჩამოიტვირთება, სანამ ექსპორტის ფანჯარაში ჩამოტვირთვის ღილაკს არ დააჭერთ.",
+  "askAi.export.unavailable": "ამ ბრაუზერმა ვერ მოამზადა ექსპორტი.",
+  "askAi.export.open": "ექსპორტის ფანჯრის გახსნა",
+  "askAi.export.designerOnly": "ექსპორტის ფანჯარა ყუთების დიზაინერშია. მის გასახსნელად გადადით „{tool}“-ზე."
 }

@@ -480,7 +480,9 @@ export interface DesignerState {
   select: (selection: NonNullable<DesignerSelection>) => void;
   /** Drop the selection and restore the category the auto-switch left. */
   clearSelection: () => void;
-  setExportDialogOpen: (open: boolean) => void;
+  /** `split` sets the dialog's split choice for this open only. */
+  setExportDialogOpen: (open: boolean, split?: boolean) => void;
+  clearExportSplit: () => void;
   setDesignListOpen: (open: boolean) => void;
   setVersionsOpen: (open: boolean) => void;
   setWireframeMode: (enabled: boolean) => void;

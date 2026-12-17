@@ -126,6 +126,26 @@ describe('AskAiDecisionRow', () => {
     expect(screen.getByRole('region', { name: 'Not applied' })).toHaveTextContent('Spice bins');
   });
 
+  it('names an export window that opened or did not, with no Undo', () => {
+    const { rerender } = render(
+      <AskAiDecisionRow callId="toolu_e" stored={{ decided: 'opened', summary: 'Screw bin' }} />
+    );
+    expect(screen.getByRole('region', { name: 'Opened' })).toHaveTextContent('Screw bin');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+
+    rerender(
+      <AskAiDecisionRow callId="toolu_e" stored={{ decided: 'notOpened', summary: 'Screw bin' }} />
+    );
+    expect(screen.getByRole('region', { name: 'Not opened' })).toBeInTheDocument();
+
+    useAskAiDecisions
+      .getState()
+      .record('toolu_x', { outcome: 'applied', summary: 'Export Screw bin', tool: 'export' });
+    rerender(<AskAiDecisionRow callId="toolu_x" />);
+    expect(screen.getByRole('region', { name: 'Opened' })).toHaveTextContent('Export Screw bin');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it("shows this tab's own decision in place of the stored one, with its map and Undo", () => {
     useLayoutStore.setState({ layout: { ...layout, name: 'After' } });
     useHistoryStore.getState().push(layout, 'layout.applyChangeSet');

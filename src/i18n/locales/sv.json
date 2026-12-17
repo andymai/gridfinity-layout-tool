@@ -6569,5 +6569,17 @@
   "askAi.proposal.opening": "Öppnar designen…",
   "askAi.proposal.noDesign": "Den här designen finns inte på den här enheten än. Vänta tills synkroniseringen är klar och granska förslaget igen.",
   "askAi.proposal.designRefused": "De här ändringarna passar inte designen nu: {reason}",
-  "askAi.proposal.designApplied": "Ändringarna från assistenten är tillämpade på designen. Ett Ångra återställer dem."
+  "askAi.proposal.designApplied": "Ändringarna från assistenten är tillämpade på designen. Ett Ångra återställer dem.",
+  "askAi.step.openExport": "Förbereder exporten",
+  "askAi.step.notOpened": "Inte öppnad",
+  "askAi.decision.opened": "Öppnad",
+  "askAi.export.titleDesign": "Exportera {name}",
+  "askAi.export.titlePlates": "Exportera etikettplattorna för {name}",
+  "askAi.export.titleUnknown": "Exportera den öppna designen",
+  "askAi.export.pieces": "Delar",
+  "askAi.export.whole": "En del",
+  "askAi.export.note": "Inget laddas ner förrän du trycker på en Ladda ner-knapp i exportfönstret.",
+  "askAi.export.unavailable": "Den här webbläsaren kunde inte förbereda exporten.",
+  "askAi.export.open": "Öppna exportfönstret",
+  "askAi.export.designerOnly": "Exportfönstret finns i fackdesignern. Byt till {tool} för att öppna det."
 }

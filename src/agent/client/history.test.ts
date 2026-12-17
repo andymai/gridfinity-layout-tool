@@ -377,6 +377,30 @@ describe('the change sets of a stored turn', () => {
     ]);
   });
 
+  it('lists an export, named by its design, as opened or not', () => {
+    const messages = [
+      [
+        { type: 'tool_use', id: 'toolu_e', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+        { type: 'tool_use', id: 'toolu_f', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+        { type: 'tool_use', id: 'toolu_g', name: contract.OPEN_EXPORT, input: { kind: 'design' } },
+      ],
+    ];
+    const results = [
+      {
+        callId: 'toolu_e',
+        status: 'shared',
+        data: { outcome: 'opened', kind: 'design', name: 'Screw bin', format: 'stl', split: null },
+      },
+      { callId: 'toolu_f', status: 'declined' },
+      { callId: 'toolu_g', status: 'shared', data: { outcome: 'refused', reason: 'No design.' } },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_e', summary: 'Screw bin', decided: 'opened' },
+      { id: 'toolu_f', summary: '', decided: 'notOpened' },
+      { id: 'toolu_g', summary: '' },
+    ]);
+  });
+
   it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
     const messages = [
       [

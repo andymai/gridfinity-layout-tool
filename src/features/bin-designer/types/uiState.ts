@@ -107,6 +107,8 @@ export interface DesignerUIState {
    */
   readonly returnCategory: DesignerCategory | null;
   readonly exportDialogOpen: boolean;
+  /** The split that the export dialog shows until the reader changes it or closes the dialog. */
+  readonly exportSplit: boolean | null;
   readonly designListOpen: boolean;
   /** Whether the version-history dialog is open. */
   readonly versionsOpen: boolean;

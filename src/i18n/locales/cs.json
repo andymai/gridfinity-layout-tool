@@ -6772,5 +6772,17 @@
   "askAi.proposal.opening": "Otevírá se návrh…",
   "askAi.proposal.noDesign": "Tento návrh zatím není na tomto zařízení. Počkejte na dokončení synchronizace a pak návrh zkontrolujte znovu.",
   "askAi.proposal.designRefused": "Tyto změny teď k návrhu nesedí: {reason}",
-  "askAi.proposal.designApplied": "Změny od asistenta byly v návrhu použity. Jedno Zpět je vrátí."
+  "askAi.proposal.designApplied": "Změny od asistenta byly v návrhu použity. Jedno Zpět je vrátí.",
+  "askAi.step.openExport": "Připravuje export",
+  "askAi.step.notOpened": "Neotevřeno",
+  "askAi.decision.opened": "Otevřeno",
+  "askAi.export.titleDesign": "Exportovat {name}",
+  "askAi.export.titlePlates": "Exportovat štítkové destičky: {name}",
+  "askAi.export.titleUnknown": "Exportovat otevřený návrh",
+  "askAi.export.pieces": "Díly",
+  "askAi.export.whole": "Jeden díl",
+  "askAi.export.note": "Nic se nestáhne, dokud v okně exportu nestiskneš tlačítko Stáhnout.",
+  "askAi.export.unavailable": "Tento prohlížeč nedokázal připravit export.",
+  "askAi.export.open": "Otevřít okno exportu",
+  "askAi.export.designerOnly": "Okno exportu je v návrháři binů. Přepni na {tool} a otevři ho."
 }

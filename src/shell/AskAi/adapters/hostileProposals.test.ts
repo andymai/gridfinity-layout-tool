@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
+  OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
@@ -9,6 +10,7 @@ import {
   RENAME_ITEM,
   SETTINGS_CATALOG,
   isSpaceMouseSetting,
+  openExportData,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
   proposeChangesData,
@@ -58,6 +60,7 @@ import { baseplateAdapter } from './baseplateAdapter';
 import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
+import { applyExportCall, prepareExportCall } from './designExport';
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
@@ -963,8 +966,109 @@ describe('rename_item in the panel', () => {
   });
 });
 
+let exportOpens = 0;
+let stopExportWatch: (() => void) | null = null;
+
+// A bin wider than the test layout's bed, so the export window offers a split.
+const exportSubject: HostileSubject = {
+  tool: OPEN_EXPORT,
+  neighbour: PROPOSE_CHANGES,
+  output: openExportData,
+  valid: [
+    { path: 'kind', value: 'design' },
+    { path: 'format', value: '3mf' },
+    { path: 'split', value: false },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'design',
+      format: 'stl',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['kind', 'format', 'split'],
+  texts: ['kind', 'format'],
+  otherTargets: [{ designId: 'd2' }],
+  reset: async () => {
+    await openDesign();
+    const designer = useDesignerStore.getState();
+    designer.setParams({ ...designer.params, width: 7 });
+    designer.setExportDialogOpen(false);
+    designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: 'stl' });
+    resetCounts();
+    exportOpens = 0;
+    stopExportWatch?.();
+    stopExportWatch = useDesignerStore.subscribe((state, before) => {
+      if (state.ui.exportDialogOpen && !before.ui.exportDialogOpen) exportOpens += 1;
+      if (state.exportFileNameConfig !== before.exportFileNameConfig) exportOpens += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyExportCall(card)),
+      },
+      beforeApply
+    ),
+  retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
+  writes: () => counts.writes + exportOpens,
+  previews: () => counts.previews,
+};
+
+describe('open_export in the panel', () => {
+  it('opens the export window with the format and the split of the card', async () => {
+    await exportSubject.reset();
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'design', format: '3mf', split: true } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Screw bin',
+      format: '3mf',
+      split: true,
+    });
+    const state = useDesignerStore.getState();
+    expect(state.ui.exportDialogOpen).toBe(true);
+    expect(state.ui.exportSplit).toBe(true);
+    expect(state.exportFileNameConfig.format).toBe('3mf');
+    expect(counts.writes).toBe(0);
+  });
+
+  it('refuses at the button when the print bed changed what the window would offer', async () => {
+    await exportSubject.reset();
+    const [run] = await exportSubject.run([{ name: OPEN_EXPORT, input: { kind: 'design' } }], () =>
+      useLayoutStore.setState((state) => ({
+        layout: { ...state.layout, printBedSize: 400, printBedDepth: 400 },
+      }))
+    );
+    expect(run.applied).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+  });
+
+  it('answers at once from a tool with no export window', async () => {
+    await exportSubject.reset();
+    const cards = await prepareCalls(
+      [{ id: 'toolu_x', name: OPEN_EXPORT, input: { kind: 'design' } }],
+      t,
+      () => null
+    );
+    expect(cards[0].settled).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+  });
+});
+
 describeHostileProposals(layoutSubject);
 describeHostileProposals(renameSubject);
+describeHostileProposals(exportSubject);
 describeHostileProposals(gridShiftSubject);
 describeHostileProposals(lowProfileSubject);
 describeHostileProposals(printBedSubject);
