@@ -11,7 +11,7 @@ export const openExportInput = z
     kind: z
       .enum(EXPORT_KINDS)
       .describe(
-        'design: the print file of the bin design open in the bin designer. labelPlates: the swappable label plates of that design, which print apart from the bin. layout: one ZIP of the open layout, with the print files of the saved designs that its bins link to. baseplate: the baseplate of the open layout.'
+        'design: the print file of the bin design open in the bin designer. labelPlates: the swappable label plates of that design, which print apart from the bin. layout: one ZIP of the open layout, with the print files of the saved designs that its bins link to, and its baseplate. baseplate: the baseplate of the open layout.'
       ),
     format: z
       .enum(EXPORT_FORMATS)
@@ -52,7 +52,7 @@ export type OpenExportData = z.infer<typeof openExportData>;
 export const OPEN_EXPORT_DECLINED =
   'The reader chose not to open the export window, so nothing opened. Do not propose it again in this answer.';
 export const OPEN_EXPORT_UNAVAILABLE =
-  'The app could not prepare the export in this browser. Nothing opened. Tell the reader to press Export in the bin designer.';
+  'The app could not prepare the export in this browser. Nothing opened. Tell the reader to press Export in the tool that holds it: the bin designer for a design or its label plates, the layout planner for a layout, or the baseplate page for a baseplate.';
 
 function splitText(split: boolean | null): string {
   if (split === null) return ', to print whole';
@@ -73,7 +73,7 @@ function openedText(
         skipped === 0
           ? ''
           : ` ${skipped} bins link to no saved design, so the ZIP leaves them out.`;
-      return `The reader opened the export window of the layout ${name} with ${format} set. Its ZIP holds the print files of the saved designs that its ${data.bins ?? 0} linked bins use.${left}`;
+      return `The reader opened the export window of the layout ${name} with ${format} set. Its ZIP holds the print files of the saved designs that its ${data.bins ?? 0} linked bins use, and the baseplate.${left}`;
     }
     case 'baseplate':
       return data.stacked === true

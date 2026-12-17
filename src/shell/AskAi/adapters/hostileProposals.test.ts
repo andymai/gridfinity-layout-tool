@@ -1145,6 +1145,12 @@ const layoutExportSubject: HostileSubject = {
   previews: () => counts.previews,
 };
 
+// The page exports a split only when each piece fits the print bed.
+const exportedPlate: StoredBaseplateParams = {
+  ...plate,
+  splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
+};
+
 const baseplateExportSubject: HostileSubject = {
   ...layoutExportSubject,
   name: 'open_export of a baseplate',
@@ -1160,7 +1166,7 @@ const baseplateExportSubject: HostileSubject = {
     useBaseplatePageStore.setState({ exportDialogOpen: false, splitExport: true });
     openLayout(
       createTestLayout({
-        baseplateParams: plate,
+        baseplateParams: exportedPlate,
         drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
       })
     );

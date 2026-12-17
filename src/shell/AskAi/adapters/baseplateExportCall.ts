@@ -3,6 +3,7 @@ import type { OpenExportData } from '@/agent/contract/openExport';
 import { openedExport, prepareBaseplateExport } from '@/agent/reader/openExport';
 import type { BaseplateExportFacts, PreparedExport } from '@/agent/reader/openExport';
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
+import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { exportDataOf } from '@/features/ask-ai/utils/exportCalls';
@@ -18,6 +19,8 @@ const OTHER_LAYOUT =
   'Nothing opened: the reader opened another layout before pressing the button. Call open_export again for the baseplate that is open now.';
 const CHANGED =
   'Nothing opened: the baseplate changed after the card showed, so the export window would differ from the card. Call open_export again.';
+// The card ties itself to the open layout's id, which an unsaved layout does not have.
+const UNSAVED = 'No saved layout is open. Ask the reader to open the layout in the layout planner.';
 const PREVIEW =
   'Nothing opened: the baseplate page shows a proposed change as a preview, and its export stays off until the reader applies or discards it. Tell the reader to do that, then call open_export again.';
 
@@ -40,13 +43,16 @@ export function baseplateExportFacts(): BaseplateExportFacts {
     split: tiling.isSplit,
     splitChoice: page.splitExport,
     stack: stored.stackPrint?.enabled === true,
+    overBed: tiling.bedOverages.length,
   };
 }
 
 export function prepareBaseplateExportCall(call: BrowserCall): PreparedCall {
-  const prepared: PreparedExport = isPreviewShowing(useBaseplatePageStore.getState())
-    ? { kind: 'refused', data: { outcome: 'refused', reason: PREVIEW } }
-    : prepareBaseplateExport(baseplateExportFacts(), call.input);
+  const prepared: PreparedExport = !isRealLayoutId(useLayoutStore.getState().activeLayoutId)
+    ? { kind: 'refused', data: { outcome: 'refused', reason: UNSAVED } }
+    : isPreviewShowing(useBaseplatePageStore.getState())
+      ? { kind: 'refused', data: { outcome: 'refused', reason: PREVIEW } }
+      : prepareBaseplateExport(baseplateExportFacts(), call.input);
   if (prepared.kind === 'refused') {
     return {
       id: call.id,

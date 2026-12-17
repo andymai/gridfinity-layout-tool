@@ -38,6 +38,8 @@ export interface BaseplateExportFacts {
   readonly splitChoice: boolean;
   /** Vertical stack is on, which STL and 3MF print as towers. */
   readonly stack: boolean;
+  /** Pieces of a custom split that the print bed cannot hold: the page keeps its export off. */
+  readonly overBed: number;
 }
 
 export interface PlannedExport {
@@ -208,6 +210,11 @@ export function prepareBaseplateExport(
   const parsed = parseExport(input);
   if (!parsed.ok) return parsed.refusal;
   if (parsed.input.kind !== 'baseplate') return elsewhere(input);
+  if (facts.overBed > 0) {
+    return refused(
+      `${facts.overBed === 1 ? 'One piece' : `${facts.overBed} pieces`} of the plate's split ${facts.overBed === 1 ? 'is' : 'are'} larger than the reader's print bed, so the baseplate page keeps its export off. Tell the reader to change the split on the baseplate page, or reset it.`
+    );
+  }
   const format = parsed.input.format ?? facts.savedFormat;
   // STEP never stacks, as the page plans it.
   const stacked = facts.stack && format !== 'step';

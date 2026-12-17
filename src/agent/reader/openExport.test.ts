@@ -94,6 +94,7 @@ const plate: BaseplateExportFacts = {
   split: true,
   splitChoice: true,
   stack: false,
+  overBed: 0,
 };
 
 describe('prepareLayoutExport', () => {
@@ -143,6 +144,15 @@ describe('prepareBaseplateExport', () => {
     expect(reason(prepareBaseplateExport(fits, { kind: 'baseplate', split: true }))).toContain(
       'fits the reader'
     );
+  });
+
+  it('refuses a split with pieces past the print bed, as the page keeps its export off', () => {
+    expect(reason(prepareBaseplateExport({ ...plate, overBed: 2 }, { kind: 'baseplate' }))).toBe(
+      "2 pieces of the plate's split are larger than the reader's print bed, so the baseplate page keeps its export off. Tell the reader to change the split on the baseplate page, or reset it."
+    );
+    expect(
+      reason(prepareBaseplateExport({ ...plate, overBed: 1 }, { kind: 'baseplate' }))
+    ).toContain("One piece of the plate's split is larger");
   });
 
   it('stacks the plates in STL and 3MF only, as the page does', () => {

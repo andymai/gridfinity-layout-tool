@@ -17,7 +17,7 @@ describe('the baseplate export', () => {
       layout: createTestLayout({
         baseplateParams: {
           ...DEFAULT_BASEPLATE_PARAMS,
-          splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(8)] },
+          splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
         },
         drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
       }),
@@ -48,6 +48,31 @@ describe('the baseplate export', () => {
       splitExport: false,
       exportFileNameConfig: { format: 'step' },
     });
+  });
+
+  it('opens nothing for an unsaved layout, or for a split with a piece past the print bed', async () => {
+    const call = { id: 'toolu_e', name: 'open_export', input: { kind: 'baseplate' } };
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+    useLayoutStore.setState({ activeLayoutId: null, layout: createTestLayout() });
+    await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
+      data: null,
+      settled: { outcome: 'refused', reason: expect.stringContaining('No saved layout is open') },
+    });
+    useLayoutStore.setState({
+      activeLayoutId: layoutId('desk'),
+      layout: createTestLayout({
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          splitOverride: { cols: [gridUnits(10)], rows: [gridUnits(8)] },
+        },
+        drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+      }),
+    });
+    await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
+      data: null,
+      settled: { outcome: 'refused', reason: expect.stringContaining('larger than the reader') },
+    });
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
   });
 
   it('opens nothing while the page shows a preview, at the card or at its button', async () => {
