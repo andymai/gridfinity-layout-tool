@@ -1,0 +1,24 @@
+src/shared/utils/designSizes.test.ts
+  s_37d1e98be2413d::t_9fb5ebb8d0e03c 24-29,32
+  s_37d1e98be2413d::t_74c8dab7f6c3e4 3-4,20-23,30-31,33-34,70-71,112-113,154-169
+  s_37d1e98be2413d::t_57c86e1e3310b1 170
+src/shared/utils/designSizes.ts
+  s_37d1e98be2413d::t_ed2304c2c486a8 114-123,160-162
+  s_37d1e98be2413d::t_4e2ff21ab008cd 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34f44f88fe9ddfa0488f518214e9966c40c1d27a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
