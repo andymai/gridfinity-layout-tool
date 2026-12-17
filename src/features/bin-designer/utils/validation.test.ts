@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateBinParams,
-  computeMinCellSize,
   validateCompartmentSizes,
   maxCompartmentsForInner,
   placedBuildProblem,
@@ -12,7 +11,8 @@ import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/consta
 import type { BinParams, PullTabWall } from '@/features/bin-designer/types';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
-import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { DEFAULT_PULL_TAB, pullTabWallFields } from '@/shared/utils/pullTabPlan';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { expectOk, expectErr } from '@/test/testUtils';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
@@ -611,77 +611,24 @@ describe('validateBinParams', () => {
   });
 });
 
-describe('computeMinCellSize', () => {
-  it('computes correct cell size for single column/row', () => {
-    // 2x2 bin, 1x1 grid, 1.2mm thickness (no dividers)
-    const result = computeMinCellSize(2, 2, 1.2, 1, 1, 1.2);
-    const innerW = 2 * GRIDFINITY.GRID_SIZE - GRIDFINITY.TOLERANCE - 2 * 1.2;
-    expect(result.minCellW).toBeCloseTo(innerW);
-    expect(result.minCellD).toBeCloseTo(innerW);
-  });
-
-  it('accounts for divider thickness with multiple columns', () => {
-    // 2x2 bin, 3 cols, 1 row, 1.2mm dividers
-    const result = computeMinCellSize(2, 2, 1.2, 3, 1, 1.2);
-    const innerW = 2 * GRIDFINITY.GRID_SIZE - GRIDFINITY.TOLERANCE - 2 * 1.2;
-    const expectedCellW = (innerW - 2 * 1.2) / 3; // 2 dividers
-    expect(result.minCellW).toBeCloseTo(expectedCellW);
-  });
-
-  it('accounts for divider thickness with multiple rows', () => {
-    const result = computeMinCellSize(2, 2, 1.2, 1, 4, 1.2);
-    const innerD = 2 * GRIDFINITY.GRID_SIZE - GRIDFINITY.TOLERANCE - 2 * 1.2;
-    const expectedCellD = (innerD - 3 * 1.2) / 4; // 3 dividers
-    expect(result.minCellD).toBeCloseTo(expectedCellD);
-  });
-
-  it('returns small values for degenerate config', () => {
-    // 0.5-unit bin, 8 cols, 2.4mm thick dividers
-    const result = computeMinCellSize(0.5, 0.5, 1.2, 8, 8, 2.4);
-    expect(result.minCellW).toBeLessThan(DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE);
-    expect(result.minCellD).toBeLessThan(DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE);
-  });
-
-  it('returns large values for spacious config', () => {
-    // 8-unit bin, 2 cols, thin dividers
-    const result = computeMinCellSize(8, 8, 0.95, 2, 2, 0.4);
-    expect(result.minCellW).toBeGreaterThan(100);
-    expect(result.minCellD).toBeGreaterThan(100);
-  });
-
-  it('honors a custom gridUnitMm (regression: validator must match mesh frame)', () => {
-    // 2-unit bin, half-pitch 30mm grid, 1x1 grid → innerW = 2 × 30 − 0.5 − 2 × 1.2 = 57.1
-    const result = computeMinCellSize(2, 2, 1.2, 1, 1, 1.2, 30);
-    expect(result.minCellW).toBeCloseTo(57.1, 5);
-    // Same bin with default 42mm would produce 81.1 — confirm we're not falling back
-    expect(result.minCellW).not.toBeCloseTo(81.1, 1);
-  });
-
-  it('rejects a config that fits at 42mm but not at 30mm gridUnitMm', () => {
-    // 1-unit bin × 6 cols × 1.2mm dividers (min compartment size = 5mm)
-    //   42mm: innerW = 42 − 0.5 − 2.4 = 39.1 → minCellW = (39.1 − 5 × 1.2) / 6 ≈ 5.52 (valid)
-    //   30mm: innerW = 30 − 0.5 − 2.4 = 27.1 → minCellW = (27.1 − 5 × 1.2) / 6 ≈ 3.52 (too small)
-    expectOk(validateCompartmentSizes(1, 1, 1.2, 6, 1, 1.2));
-    const halfPitchErr = expectErr(validateCompartmentSizes(1, 1, 1.2, 6, 1, 1.2, 30));
-    expect(halfPitchErr.code).toBe('COMPARTMENT_TOO_SMALL');
-  });
-});
+const interiorOf = (width: number, depth: number, gridUnitMm: number = GRIDFINITY.GRID_SIZE) =>
+  cutoutInterior(makeParams({ width, depth, gridUnitMm, wallThickness: 1.2 }));
 
 describe('validateCompartmentSizes', () => {
   it('returns ok for 1x1 grid (no validation needed)', () => {
-    const result = validateCompartmentSizes(1, 1, 1.2, 1, 1, 2.4);
+    const result = validateCompartmentSizes(interiorOf(1, 1), { cols: 1, rows: 1, thickness: 2.4 });
     expectOk(result);
   });
 
   it('returns ok for viable grid configuration', () => {
     // 2x2 bin, 3x3 grid, 1.2mm dividers — plenty of space
-    const result = validateCompartmentSizes(2, 2, 1.2, 3, 3, 1.2);
+    const result = validateCompartmentSizes(interiorOf(2, 2), { cols: 3, rows: 3, thickness: 1.2 });
     expectOk(result);
   });
 
   it('returns error when cols produce too-small cells', () => {
     // 1-unit bin, 8 cols, 1.2mm dividers → cells ~3.9mm wide
-    const result = validateCompartmentSizes(1, 1, 1.2, 8, 1, 1.2);
+    const result = validateCompartmentSizes(interiorOf(1, 1), { cols: 8, rows: 1, thickness: 1.2 });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_TOO_SMALL');
     expect(error.field).toBe('compartments.cols');
@@ -689,7 +636,7 @@ describe('validateCompartmentSizes', () => {
 
   it('returns error when rows produce too-small cells', () => {
     // 1-unit bin, 1 col, 8 rows, 1.2mm dividers
-    const result = validateCompartmentSizes(1, 1, 1.2, 1, 8, 1.2);
+    const result = validateCompartmentSizes(interiorOf(1, 1), { cols: 1, rows: 8, thickness: 1.2 });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_TOO_SMALL');
     expect(error.field).toBe('compartments.rows');
@@ -697,19 +644,40 @@ describe('validateCompartmentSizes', () => {
 
   it('returns error when thick dividers make cells too small', () => {
     // 1-unit bin, 6 cols, 2.4mm dividers
-    const result = validateCompartmentSizes(1, 1, 1.2, 6, 1, 2.4);
+    const result = validateCompartmentSizes(interiorOf(1, 1), { cols: 6, rows: 1, thickness: 2.4 });
     expectErr(result);
   });
 
   it('accepts large bin with max grid', () => {
     // 8-unit bin, MAX×MAX compartment grid, 1.2mm dividers
     const max = DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID;
-    const result = validateCompartmentSizes(8, 8, 1.2, max, max, 1.2);
+    const result = validateCompartmentSizes(interiorOf(8, 8), {
+      cols: max,
+      rows: max,
+      thickness: 1.2,
+    });
     expectOk(result);
   });
 
+  it('takes a cell of exactly the minimum size, and nothing smaller', () => {
+    const grid = { cols: 3, rows: 1, thickness: 1 };
+    const innerW = 3 * DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE + 2 * grid.thickness;
+    expectOk(validateCompartmentSizes({ innerW, innerD: 40 }, grid));
+    expectErr(validateCompartmentSizes({ innerW: innerW - 0.1, innerD: 40 }, grid));
+  });
+
+  it('counts the grid unit of the design', () => {
+    const grid = { cols: 6, rows: 1, thickness: 1.2 };
+    expectOk(validateCompartmentSizes(interiorOf(1, 1), grid));
+    expectErr(validateCompartmentSizes(interiorOf(1, 1, 30), grid));
+  });
+
   it('includes helpful error message with bin-size suggestion', () => {
-    const result = validateCompartmentSizes(0.5, 0.5, 1.2, 4, 1, 1.2);
+    const result = validateCompartmentSizes(interiorOf(0.5, 0.5), {
+      cols: 4,
+      rows: 1,
+      thickness: 1.2,
+    });
     const error = expectErr(result);
     expect(error.message).toContain('cell-size limit');
     expect(error.message).toContain('5mm minimum');
@@ -717,21 +685,25 @@ describe('validateCompartmentSizes', () => {
   });
 
   it('rejects cols less than 1', () => {
-    const result = validateCompartmentSizes(2, 2, 1.2, 0, 2, 1.2);
+    const result = validateCompartmentSizes(interiorOf(2, 2), { cols: 0, rows: 2, thickness: 1.2 });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_GRID_INVALID');
     expect(error.field).toBe('compartments.cols');
   });
 
   it('rejects rows less than 1', () => {
-    const result = validateCompartmentSizes(2, 2, 1.2, 2, 0, 1.2);
+    const result = validateCompartmentSizes(interiorOf(2, 2), { cols: 2, rows: 0, thickness: 1.2 });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_GRID_INVALID');
     expect(error.field).toBe('compartments.rows');
   });
 
   it('rejects a fractional cols, naming only that axis', () => {
-    const result = validateCompartmentSizes(2, 2, 1.2, 2.5, 3, 1.2);
+    const result = validateCompartmentSizes(interiorOf(2, 2), {
+      cols: 2.5,
+      rows: 3,
+      thickness: 1.2,
+    });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_GRID_INVALID');
     expect(error.field).toBe('compartments.cols');
@@ -739,7 +711,11 @@ describe('validateCompartmentSizes', () => {
   });
 
   it('rejects a fractional rows, naming only that axis', () => {
-    const result = validateCompartmentSizes(2, 2, 1.2, 3, 2.5, 1.2);
+    const result = validateCompartmentSizes(interiorOf(2, 2), {
+      cols: 3,
+      rows: 2.5,
+      thickness: 1.2,
+    });
     const error = expectErr(result);
     expect(error.code).toBe('COMPARTMENT_GRID_INVALID');
     expect(error.field).toBe('compartments.rows');
@@ -747,9 +723,69 @@ describe('validateCompartmentSizes', () => {
   });
 
   it('rejects NaN, which the range check alone lets through', () => {
-    const error = expectErr(validateCompartmentSizes(2, 2, 1.2, Number.NaN, 3, 1.2));
+    const error = expectErr(
+      validateCompartmentSizes(interiorOf(2, 2), { cols: Number.NaN, rows: 3, thickness: 1.2 })
+    );
     expect(error.code).toBe('COMPARTMENT_GRID_INVALID');
     expect(error.field).toBe('compartments.cols');
+  });
+});
+
+describe('validateBinParams on a bin with an overhang', () => {
+  it('divides the cavity that the overhang widens', () => {
+    const compartments = { cols: 6, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] };
+    const narrow = makeParams({ width: 0.5, compartments });
+    const overhang = { left: 0, right: 21, front: 0, back: 0 };
+    expect(expectErr(validateBinParams(narrow)).code).toBe('COMPARTMENT_TOO_SMALL');
+    expectOk(validateBinParams({ ...narrow, overhang }));
+  });
+
+  it('gives a grid no room for the width that a taper takes back at the floor', () => {
+    const grid = (cols: number) => ({
+      cols,
+      rows: 1,
+      thickness: 1.2,
+      cells: Array.from({ length: cols }, (_, i) => i),
+    });
+    const tapered = (cols: number, right: number) =>
+      makeParams({
+        width: 0.5,
+        compartments: grid(cols),
+        overhang: {
+          left: 0,
+          right: 21,
+          front: 0,
+          back: 0,
+          taper: {
+            enabled: true,
+            profile: 'chamfer',
+            bandHeight: 14,
+            left: 0,
+            right,
+            front: 0,
+            back: 0,
+          },
+        },
+      });
+    expectOk(validateBinParams(tapered(3, 21)));
+    expect(expectErr(validateBinParams(tapered(4, 21))).code).toBe('COMPARTMENT_TOO_SMALL');
+    expectOk(validateBinParams(tapered(5, 5)));
+    expect(expectErr(validateBinParams(tapered(6, 5))).code).toBe('COMPARTMENT_TOO_SMALL');
+  });
+});
+
+describe('validateBinParams on a bin with pull tabs', () => {
+  it('allows the grid that the bin may have without them', () => {
+    const compartments = { cols: 6, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] };
+    const pullTab = {
+      ...DEFAULT_PULL_TAB,
+      ...pullTabWallFields(['left', 'right']),
+      enabled: true,
+      thickness: 3,
+    };
+    const tabbed = makeParams({ width: 1, compartments, pullTab });
+    expect(cutoutInterior(tabbed).innerW).toBeCloseTo(35.5, 9);
+    expectOk(validateBinParams(tabbed));
   });
 });
 
@@ -801,7 +837,11 @@ describe('validator surfaces the suggested-cap in the error message', () => {
   it('reports the same N that maxCompartmentsForInner computes', () => {
     // 1×1 bin = ~40mm inner; with 1.2mm dividers, 6 cols max per the helper.
     // Request 12 cols → should fail with "...up to 6 columns."
-    const result = validateCompartmentSizes(1, 1, 1.2, 12, 1, 1.2);
+    const result = validateCompartmentSizes(interiorOf(1, 1), {
+      cols: 12,
+      rows: 1,
+      thickness: 1.2,
+    });
     const error = expectErr(result);
     expect(error.message).toContain('up to 6 columns');
   });

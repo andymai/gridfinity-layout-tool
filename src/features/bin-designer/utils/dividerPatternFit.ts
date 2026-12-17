@@ -14,8 +14,7 @@
 
 import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
-import { binDimensions } from '@/shared/utils/binDimensions';
-import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   calculateDividerPieceHeight,
   dividerGrooveDepth,
@@ -91,11 +90,8 @@ export function assessDividerPatternFit(params: BinParams): DividerPatternFit {
   if (params.base.solid || params.style === 'solid') return 'unavailable';
   if (isPartialMask(params.cellMask)) return 'unavailable';
 
-  const nominal = binDimensions(params);
-  const { wallHeight } = nominal;
-  const { addW, addD } = overhangExpansion(resolveOverhang(params.overhang));
-  const innerW = nominal.innerW + addW;
-  const innerD = nominal.innerD + addD;
+  const { wallHeight } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
   if (innerW <= 0 || innerD <= 0) return 'unavailable';
 
   const { minPatternHeight, shapeRadius } = wallPatternElementMetrics(

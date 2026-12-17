@@ -153,6 +153,7 @@ describe('the design reads', () => {
           tooShort: false,
           fitsAtDepthMm: null,
         },
+        { code: 'slideTrayMissing', reason: 'Reduce the tray width.' },
       ],
       moreWarnings: 0,
     };
@@ -172,6 +173,9 @@ describe('the design reads', () => {
     );
     expect(text).toContain(
       '- The label caption in compartments.compartmentTexts[3] does not print: the caption is too long for its label plate at the smallest text size.'
+    );
+    expect(text).toContain(
+      '- The bin is built without its sliding tray and the rails for it (slide): "Reduce the tray width."'
     );
   });
 

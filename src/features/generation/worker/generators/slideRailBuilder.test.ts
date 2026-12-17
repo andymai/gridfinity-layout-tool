@@ -2,7 +2,13 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { getBounds, withScope, intersect, draw } from 'brepjs';
 import type { DisposalScope, ValidSolid } from 'brepjs';
-import { buildSlideRails, buildSlideTray } from './slideRailBuilder';
+import {
+  buildSlideRails,
+  buildSlideTray,
+  slideInputFromContext,
+  slideRailsFeature,
+} from './slideRailBuilder';
+import { createInitialContext } from './pipeline/context';
 import { resolveSlideGeometry, rimTrackBaseZ, sectionBounds } from '@/shared/utils/slideGeometry';
 import type { SlideGeometryInput } from '@/shared/utils/slideGeometry';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
@@ -23,9 +29,17 @@ function input(slide: Partial<SlideConfig> = {}): SlideGeometryInput {
     slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true, ...slide },
     innerW: outerW - 2 * WT,
     innerD: outerD - 2 * WT,
-    outerW,
-    outerD,
     wallThickness: WT,
+    thickenedMm: { front: 0, back: 0, left: 0, right: 0 },
+    floorMm: 1.2,
+    floorCutMm: 0,
+    trayRoom: {
+      dividers: [],
+      wallCornerMm: 2.55,
+      dividerCornerMm: 0,
+      cornerBehindDividerMm: 2.55,
+    },
+    taper: null,
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,
@@ -287,5 +301,47 @@ describe('style gates', () => {
     expect(triangles({ width: 3, depth: 2, height: 6, slide: withSlide })).toBeGreaterThan(
       triangles({ width: 3, depth: 2, height: 6 })
     );
+  });
+});
+
+describe('slide rails cache key', () => {
+  it('tells an accepted wall from a refused one that rounds to the same input', () => {
+    const contextAt = (left: number) =>
+      createInitialContext(
+        buildParams({
+          width: 3,
+          depth: 2,
+          height: 3,
+          heightUnitMm: 7,
+          wallThickness: WT,
+          base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', stackingLip: false },
+          slide: {
+            ...DEFAULT_BIN_PARAMS.slide,
+            enabled: true,
+            railMount: 'interior',
+            railDropMm: 5,
+            railThicknessMm: 2,
+          },
+          overhang: {
+            left: 21,
+            right: 0,
+            front: 0,
+            back: 0,
+            taper: {
+              enabled: true,
+              profile: 'chamfer',
+              bandHeight: 21,
+              left,
+              right: 0,
+              front: 0,
+              back: 0,
+            },
+          },
+        })
+      );
+    const [accepted, refused] = [contextAt(1.399), contextAt(1.401)];
+    expect(resolveSlideGeometry(slideInputFromContext(accepted)).rejection).toBeNull();
+    expect(resolveSlideGeometry(slideInputFromContext(refused)).rejection).toBe('wall-tapers');
+    expect(slideRailsFeature.cacheKey(refused)).not.toBe(slideRailsFeature.cacheKey(accepted));
   });
 });

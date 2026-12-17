@@ -16,7 +16,7 @@
 import { FEATURE_MANIFESTS, getFeatureStatus, resolveConstraints } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
 import type { BinParams, BodyTypeMemory, ClearedBodySetting } from '@/features/bin-designer/types';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
 import { isOk } from '@/core/result';
 import { bodyTypeParams, deriveBodyType } from './bodyType';
@@ -164,19 +164,7 @@ function enableOn(
 }
 
 function compartmentsFit(params: BinParams): boolean {
-  const { compartments } = params;
-  return isOk(
-    validateCompartmentSizes(
-      params.width,
-      params.depth,
-      params.wallThickness,
-      compartments.cols,
-      compartments.rows,
-      compartments.thickness,
-      params.gridUnitMm,
-      params.gridUnitMmY
-    )
-  );
+  return isOk(validateParamsCompartments(params));
 }
 
 /** `params` with `setting` restored, or null when the body `next` cannot carry it. */

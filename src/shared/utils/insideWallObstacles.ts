@@ -290,14 +290,10 @@ function slideRailObstacles(
       {
         innerW: dims.innerW,
         innerD: dims.innerD,
-        outerW: dims.innerW + 2 * params.wallThickness,
-        outerD: dims.innerD + 2 * params.wallThickness,
         wallHeight: dims.wallHeight,
         collarHeight: collarHeightMm(params),
         hasLip: params.base.stackingLip,
         gridUnitMmX: params.gridUnitMm,
-        isSlotted: params.style === 'slotted',
-        solid: params.base.solid,
       },
       isPartialMask(params.cellMask)
     )

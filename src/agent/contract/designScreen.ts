@@ -56,11 +56,20 @@ const meshFilesPending = z
   })
   .strict();
 
+const slideTrayMissing = z
+  .object({
+    code: z.literal('slideTrayMissing'),
+    /** The reason that the panel gives, in English. */
+    reason: z.string().max(DESIGN_SCREEN_LIMITS.REASON),
+  })
+  .strict();
+
 export const designWarning = z.discriminatedUnion('code', [
   captionDropped,
   thinStrokes,
   platesNotPreviewed,
   meshFilesPending,
+  slideTrayMissing,
 ]);
 export type DesignWarning = z.infer<typeof designWarning>;
 
@@ -156,6 +165,8 @@ function formatWarning(warning: DesignWarning): string {
         : '';
       return `- Thin strokes: the finest caption prints at ${warning.fontSizeMm.toFixed(1)} mm with strokes ${warning.minStemMm.toFixed(2)} mm wide, under the ${warning.printableStemMm.toFixed(2)} mm that the nozzle prints cleanly.${room}`;
     }
+    case 'slideTrayMissing':
+      return `- The bin is built without its sliding tray and the rails for it (slide): ${quote(warning.reason)}`;
     case 'platesNotPreviewed':
       return `- The preview shows ${warning.shown} of ${warning.total} label plates.`;
     case 'meshFilesPending': {

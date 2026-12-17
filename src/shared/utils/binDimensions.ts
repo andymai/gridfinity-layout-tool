@@ -48,10 +48,6 @@ export interface BinDimensions {
   readonly outerW: number;
   /** Outer bin depth in mm */
   readonly outerD: number;
-  /** Interior cavity width in mm (outerW − 2 × wallThickness) */
-  readonly innerW: number;
-  /** Interior cavity depth in mm */
-  readonly innerD: number;
   /** Total bin height in mm (height units × heightUnitMm) */
   readonly totalH: number;
   /**
@@ -171,9 +167,6 @@ export function binDimensions(params: BinParams): BinDimensions {
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
   const outerW = params.width * params.gridUnitMm - GRIDFINITY.TOLERANCE;
   const outerD = params.depth * gridUnitMmY - GRIDFINITY.TOLERANCE;
-  const inset = pullTabWallInset(params);
-  const innerW = outerW - 2 * params.wallThickness - (inset.left + inset.right);
-  const innerD = outerD - 2 * params.wallThickness - (inset.front + inset.back);
   const totalH = params.height * params.heightUnitMm;
   const isFlat = params.base.style === 'flat';
   // Mirrors the worker's `deriveDimensions`. A tray bin is socketless
@@ -188,7 +181,7 @@ export function binDimensions(params: BinParams): BinDimensions {
       ? { ...params.base, feet: DEFAULT_FEET_MODE }
       : params.base;
   const floorZ = baseFloorZ(floorBase, params.heightUnitMm, params.lid, params.cellMask);
-  return { outerW, outerD, innerW, innerD, totalH, wallHeight, floorZ, isFlat };
+  return { outerW, outerD, totalH, wallHeight, floorZ, isFlat };
 }
 
 /**
@@ -233,7 +226,7 @@ export interface CutoutInterior {
 
 /**
  * Interior cavity with any per-side {@link BinParams.overhang} folded in — the
- * floor area cutouts can actually occupy.
+ * floor area that cutouts, dividers, slots and scoops can actually occupy.
  *
  * Overhang grows the bin body outward, so the interior floor grows in lockstep;
  * the cutout coordinate frame runs `[0, innerW] × [0, innerD]` over that
@@ -251,9 +244,14 @@ export interface CutoutInterior {
  * the left or front alone shifts the offset with no overhang at all.
  */
 export function cutoutInterior(params: BinParams): CutoutInterior {
-  const { innerW, innerD } = binDimensions(params);
-  const cavity = expandInteriorForOverhang(innerW, innerD, params.overhang, params.cellMask);
+  const { outerW, outerD } = binDimensions(params);
   const inset = pullTabWallInset(params);
+  const cavity = expandInteriorForOverhang(
+    outerW - 2 * params.wallThickness - (inset.left + inset.right),
+    outerD - 2 * params.wallThickness - (inset.front + inset.back),
+    params.overhang,
+    params.cellMask
+  );
   return {
     ...cavity,
     offsetX: cavity.offsetX - (inset.right - inset.left) / 2,

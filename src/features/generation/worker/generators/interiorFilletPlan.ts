@@ -20,7 +20,11 @@
  * standing in open air.
  */
 
-import { INTERIOR_FILLET_HEADROOM_MM } from '@/shared/utils/interiorFillet';
+import {
+  INTERIOR_FILLET_FACE_RESERVE_MM,
+  INTERIOR_FILLET_HEADROOM_MM,
+  MIN_BUILT_FILLET_MM,
+} from '@/shared/utils/interiorFillet';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, dividerFootDrift, overrideKey } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -80,18 +84,12 @@ export interface InteriorFilletInput {
   readonly pitch: { readonly x: number; readonly y: number };
 }
 
-/** Below this a compartment keeps its sharp junctions. */
-export const MIN_BUILT_FILLET_MM = 0.3;
-
 /**
  * How far the corner radius always stays above the floor radius. Equal radii
  * close each corner with a sphere, whose pole tessellates to a zero-area
  * triangle per corner; a torus this much wider looks the same and has none.
  */
 const CORNER_OVER_FLOOR_MM = 0.1;
-
-/** Flat left between two fillets that would otherwise meet on one face. */
-const FACE_RESERVE_MM = 0.2;
 
 const EPS = 1e-6;
 
@@ -158,7 +156,7 @@ function finishPlan(
       gaps.push(gapBetween(holes[i].floor, holes[j].floor), gapBetween(holes[i].top, holes[j].top));
     }
   }
-  const gapLimit = Math.min(...gaps) / 2 - FACE_RESERVE_MM / 2;
+  const gapLimit = Math.min(...gaps) / 2 - INTERIOR_FILLET_FACE_RESERVE_MM / 2;
   const radius = Math.min(
     input.radius,
     cornerRadius - CORNER_OVER_FLOOR_MM,
@@ -198,7 +196,7 @@ function cornerRadiusLimit(loop: readonly FilletVertex[]): number {
     const reflexReach =
       (a.convex ? 0 : a.bodyRadius * arcReach(loop, i)) +
       (b.convex ? 0 : b.bodyRadius * arcReach(loop, j));
-    const free = Math.hypot(b.x - a.x, b.y - a.y) - reflexReach - FACE_RESERVE_MM;
+    const free = Math.hypot(b.x - a.x, b.y - a.y) - reflexReach - INTERIOR_FILLET_FACE_RESERVE_MM;
     limit = Math.min(limit, free / convexReach);
   }
   return limit;
@@ -257,7 +255,7 @@ function isSimplePolygon(loop: readonly FilletPt[]): boolean {
   for (let i = 0; i < n; i++) {
     const a = loop[i];
     const b = loop[(i + 1) % n];
-    if (Math.hypot(b.x - a.x, b.y - a.y) < FACE_RESERVE_MM) return false;
+    if (Math.hypot(b.x - a.x, b.y - a.y) < INTERIOR_FILLET_FACE_RESERVE_MM) return false;
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
       if (segmentsCross(a, b, loop[j], loop[(j + 1) % n])) return false;

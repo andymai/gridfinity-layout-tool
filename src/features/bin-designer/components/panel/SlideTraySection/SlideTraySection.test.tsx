@@ -71,5 +71,15 @@ describe('SlideTraySection', () => {
     setParams({ style: 'slotted' });
     render(<SlideTraySection />);
     expect(screen.getByText(/divider slots/i)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Sliding tray' })).toBeDisabled();
+  });
+
+  it('lets a tray that the bin can no longer carry be switched off', async () => {
+    const user = userEvent.setup();
+    setParams({ style: 'slotted', slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true } });
+    render(<SlideTraySection />);
+    expect(screen.getByText(/divider slots/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Sliding tray' }));
+    expect(useDesignerStore.getState().params.slide.enabled).toBe(false);
   });
 });

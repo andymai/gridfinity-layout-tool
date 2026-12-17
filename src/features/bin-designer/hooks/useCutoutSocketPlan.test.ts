@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useCutoutSocketPlan } from './useCutoutSocketPlan';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 
 const cutout = (o: Partial<Cutout> = {}): Cutout => ({
@@ -60,13 +60,7 @@ describe('useCutoutSocketPlan', () => {
       params: { ...params, overhang: { left: 0, right: 10, front: 0, back: 0 } },
     });
     const { result } = renderHook(() => useCutoutSocketPlan());
-    expect(result.current.innerW).toBeCloseTo(
-      cutoutInterior(useDesignerStore.getState().params).innerW,
-      5
-    );
-    expect(result.current.innerW).toBeGreaterThan(
-      binDimensions(useDesignerStore.getState().params).innerW + 9
-    );
+    expect(result.current.innerW).toBeCloseTo(cutoutInterior(params).innerW + 10, 5);
   });
 
   it('keys a planned socket by its cutout', () => {

@@ -39,7 +39,7 @@ import {
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG, LID_SLIDE_PULLS } from '@/features/bin-designer/types/lid';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
@@ -562,11 +562,11 @@ describe('sliding lid seating', () => {
     // it, the probe below would pass vacuously.
     expect(wallTop - envTopZ).toBeGreaterThan(1);
 
-    const dims = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     // One column on each divider's centre plane, clear of the cross junction.
     const columns: ReadonlyArray<readonly [number, number]> = [
-      [0, dims.innerD / 4],
-      [dims.innerW / 4, 0],
+      [0, innerD / 4],
+      [innerW / 4, 0],
     ];
     for (const [x, y] of columns) {
       const inBand = columnCrossings(bin, x, y).filter(
@@ -738,9 +738,8 @@ describe('sliding lid seating', () => {
       });
       const { geometry } = slideLidPlanForParams(params);
       if (!geometry) throw new Error(`expected geometry for front=${front}`);
-      const base = binDimensions(params);
-      const innerD = base.innerD + front;
-      const outerD = base.outerD + front;
+      const { innerD } = cutoutInterior(params);
+      const outerD = binDimensions(params).outerD + front;
       const offsetY = -front / 2;
       getGenerateBin()(params, undefined, true);
       const bin = getLastSolid();
@@ -824,7 +823,7 @@ describe('sliding lid on a solid bin', () => {
     const params = thin(offset);
     const exported = getGenerateBin()(params, undefined, true);
     if (!exported) throw new Error('expected the export mesh to build');
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const fillTopZ = binWallTopZ(params) - offset;
     const floorZ = fillTopZ - pocket.cutDepth;
     // Inside the pocket, within the lining's run of the left wall's face.
@@ -844,7 +843,7 @@ describe('sliding lid on a solid bin', () => {
     // coincident face that breaks span pairing.
     const exported = getGenerateBin()(params, undefined, true);
     if (!exported) throw new Error('expected the export mesh to build');
-    const { innerW, innerD } = binDimensions(params);
+    const { innerW, innerD } = cutoutInterior(params);
     const fillTopZ = binWallTopZ(params) - params.cutoutConfig.topOffset;
     const toBin = (x: number, y: number): readonly [number, number] => [
       x - innerW / 2 + 0.13,

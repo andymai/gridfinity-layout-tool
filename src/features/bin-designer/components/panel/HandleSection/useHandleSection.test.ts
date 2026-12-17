@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useHandleSection } from './useHandleSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import type { BinParams } from '@/features/bin-designer/types';
 import { useSettingsStore, DEFAULT_SETTINGS } from '@/core/store/settings';
 
 describe('useHandleSection', () => {
@@ -347,5 +348,18 @@ describe('useHandleSection', () => {
 
     const { result } = renderHook(() => useHandleSection());
     expect(result.current.state.hasCompartments).toBe(false);
+  });
+
+  it('measures the handle over a wall that an overhang makes longer', () => {
+    const { result } = renderHook(() => useHandleSection());
+    const handles = { ...DEFAULT_BIN_PARAMS.handles, enabled: true };
+    const widthOf = (params: Partial<BinParams>): number | null => {
+      act(() => {
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, handles, ...params } });
+      });
+      return result.current.state.handleWidthMm;
+    };
+    const sides = { left: 0, right: 42, front: 0, back: 42 };
+    expect(widthOf({ overhang: sides })).toBe(widthOf({ width: 3, depth: 3 }));
   });
 });
