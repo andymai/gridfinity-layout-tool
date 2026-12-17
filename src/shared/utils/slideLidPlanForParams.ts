@@ -29,7 +29,7 @@ import {
   resolveLipTip,
 } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
-import { binDimensions } from './binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 import {
   CUTOUT_FILL_STEP_MM,
   cutoutWallHeightMm,
@@ -47,14 +47,13 @@ export function slideLidPlanForParams(params: BinParams): SlideLidPlan {
   if (!isSlideLid(params.lid)) return { geometry: null, rejection: 'not-slide' };
 
   const base = binDimensions(params);
+  const cavity = cutoutInterior(params);
   const polygon = isPartialMask(params.cellMask);
   // Polygon footprints suppress overhang, mirroring the box builder — and the
   // plan refuses them anyway, but the expansion has to be right for the
   // rejection to be reported against the shape the user actually has.
   const overhang = resolveOverhang(params.overhang);
-  const expansion = polygon
-    ? { addW: 0, addD: 0, offsetX: 0, offsetY: 0 }
-    : overhangExpansion(overhang);
+  const expansion = polygon ? { addW: 0, addD: 0 } : overhangExpansion(overhang);
 
   const plan = resolveSlideLidPlan(
     slideLidPlanInput(
@@ -65,10 +64,10 @@ export function slideLidPlanForParams(params: BinParams): SlideLidPlan {
       {
         outerW: base.outerW + expansion.addW,
         outerD: base.outerD + expansion.addD,
-        innerW: base.innerW + expansion.addW,
-        innerD: base.innerD + expansion.addD,
-        innerOffsetX: expansion.offsetX,
-        innerOffsetY: expansion.offsetY,
+        innerW: cavity.innerW,
+        innerD: cavity.innerD,
+        innerOffsetX: cavity.offsetX,
+        innerOffsetY: cavity.offsetY,
         wallHeight: base.wallHeight,
         hasLip: params.base.stackingLip,
         solidRecessMm: params.style === 'solid' ? solidRecessMm(params, overhang, polygon) : null,

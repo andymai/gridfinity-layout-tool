@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useScoopSection } from './useScoopSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import type { BinParams } from '@/features/bin-designer/types';
 
 describe('useScoopSection', () => {
   beforeEach(() => {
@@ -241,5 +242,24 @@ describe('useScoopSection', () => {
 
     // Merged compartment is wider → may produce different radius
     expect(result.current.state.autoDisplayText).toMatch(/Auto/);
+  });
+
+  it('takes its limits and its auto radius from a cavity that an overhang widens', () => {
+    const { result } = renderHook(() => useScoopSection());
+    const scoop = { enabled: true, radius: 'auto' as const };
+    const compartments = { cols: 4, rows: 4, thickness: 1.2, cells: [...Array(16).keys()] };
+    const readoutOf = (params: Partial<BinParams>) => {
+      act(() => {
+        useDesignerStore.setState({
+          params: { ...DEFAULT_BIN_PARAMS, height: 8, scoop, compartments, ...params },
+        });
+      });
+      const { bounds, autoDisplayText } = result.current.state;
+      return { bounds, autoDisplayText };
+    };
+    const overhang = { left: 0, right: 42, front: 0, back: 42 };
+    const nominal = readoutOf({});
+    expect(readoutOf({ overhang })).toEqual(readoutOf({ width: 3, depth: 3 }));
+    expect(readoutOf({ overhang })).not.toEqual(nominal);
   });
 });

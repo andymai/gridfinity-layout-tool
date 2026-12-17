@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { designId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
+import type { BinParams } from '@/features/bin-designer/types';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { LABEL_SOCKET_STACK_RELIEF_MM } from '@/shared/constants/labelPlates';
 import en from '@/i18n/locales/en';
@@ -147,6 +148,22 @@ describe('useLabelTabsSection', () => {
     // Default: width=2, gridUnit=42, tolerance=0.5, wallThickness=1.2, 1 col, 100% width
     // outerW = 2*42 - 0.5 = 83.5, innerW = 83.5 - 2*1.2 = 81.1, cellW = 81.1
     expect(result.current.state.tabWidthMm).toBeGreaterThan(0);
+  });
+
+  it('measures the tab in a cavity that an overhang widens', () => {
+    const { result } = renderHook(() => useLabelTabsSection());
+    const readoutOf = (params: Partial<BinParams>) => {
+      act(() => {
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, depth: 0.5, ...params } });
+      });
+      const { tabWidthMm, tabDepthMax } = result.current.state;
+      return { tabWidthMm, tabDepthMax };
+    };
+    const overhang = { left: 0, right: 42, front: 0, back: 21 };
+    const nominal = readoutOf({});
+    const widened = readoutOf({ overhang });
+    expect(widened).toEqual(readoutOf({ width: 3, depth: 1 }));
+    expect(widened.tabDepthMax).toBeGreaterThan(nominal.tabDepthMax);
   });
 
   it('reports the narrowed width in socket mode, not the whole compartment', () => {

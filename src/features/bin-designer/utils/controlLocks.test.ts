@@ -11,6 +11,8 @@ import {
   dividerPatternLock,
   footLatticeLocks,
   lidLock,
+  slideTrayLock,
+  slideTrayProbe,
 } from './controlLocks';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 
@@ -41,7 +43,6 @@ describe('controlLocks', () => {
   it('locks only the add-ons that a plain bin cannot carry', () => {
     expect(locked(bin())).toEqual({
       'knifeRest.enabled': 'binDesigner.knifeRest.needsSlots',
-      'slide.enabled': 'binDesigner.slideTray.unavailable.railBelowFloor',
     });
   });
 
@@ -305,6 +306,76 @@ describe('controlLocks', () => {
     expect(dividerPatternLock(custom([0, 0], true), t)).toBe(
       'binDesigner.walls.pattern.dividers.noSlots'
     );
+  });
+});
+
+describe('slideTrayProbe', () => {
+  it.each(['interior', 'rim'] as const)(
+    'plans %s rails over a cavity that an overhang widens',
+    (railMount) => {
+      const slide = { ...DEFAULT_BIN_PARAMS.slide, railMount };
+      const overhang = { left: 0, right: 42, front: 0, back: 42 };
+      const overhung = slideTrayProbe(bin({ height: 6, slide, overhang }));
+      expect(overhung.tray).not.toBeNull();
+      expect(overhung).toEqual(slideTrayProbe(bin({ height: 6, slide, width: 3, depth: 3 })));
+    }
+  );
+});
+
+describe('slideTrayLock', () => {
+  const slotted = (enabled: boolean) =>
+    bin({ height: 6, style: 'slotted', slide: { ...DEFAULT_BIN_PARAMS.slide, enabled } });
+
+  it('locks the switch of a tray that is off, and leaves one that is on free to turn off', () => {
+    expect(locked(slotted(false))['slide.enabled']).toBe(
+      'binDesigner.slideTray.unavailable.slotConflict'
+    );
+    expect(locked(slotted(true))['slide.enabled']).toBeUndefined();
+  });
+
+  it('leaves the switch open on a nesting bin that kept a slotted style', () => {
+    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
+    const nesting = { ...slotted(false), base: base({ style: 'lid', trayBottom }) };
+    expect(slideTrayProbe(nesting).tray).not.toBeNull();
+    expect(slideTrayLock(nesting, t)).toBeUndefined();
+  });
+
+  it('locks the switch of a base-only bin, which has nothing to slide a tray in', () => {
+    const tile = bin({
+      height: 6,
+      base: base({ tile: true }),
+      slide: { ...DEFAULT_BIN_PARAMS.slide, railMount: 'rim' },
+    });
+    expect(slideTrayLock(tile, t)).toBe('binDesigner.slideTray.unavailable.noCavity');
+  });
+
+  const leaning = {
+    left: 0,
+    right: 0,
+    front: 5,
+    back: 0,
+    taper: { profile: 'chamfer', bandHeight: 25, left: 0, right: 0, front: 5, back: 0 },
+  } as const;
+
+  const threeColumns = {
+    ...DEFAULT_BIN_PARAMS.compartments,
+    cols: 3,
+    rows: 1,
+    cells: [0, 1, 2],
+  };
+
+  it.each([
+    ['rail-below-floor', bin(), { railDropMm: 0 }],
+    ['tray-too-wide', bin({ width: 1, height: 6 }), { trayWidthUnits: 0.5 }],
+    ['tray-meets-divider', bin({ height: 6, compartments: threeColumns }), { trayWidthUnits: 0.5 }],
+    ['wall-tapers', bin({ height: 6, overhang: leaning }), { railDropMm: 0 }],
+    ['rail-below-floor', bin({ gridUnitMm: 8 }), { railDropMm: 0 }],
+  ] as const)('stays open where a setting of the tray solves %s', (rejection, params, way) => {
+    const on = { ...params, slide: { ...params.slide, enabled: true } };
+    expect(slideTrayProbe(on).rejection).toBe(rejection);
+    expect(slideTrayLock(params, t)).toBeUndefined();
+    const solved = slideTrayProbe({ ...on, slide: { ...on.slide, ...way } });
+    expect(solved.tray).not.toBeNull();
   });
 });
 

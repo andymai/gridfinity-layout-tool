@@ -9,9 +9,6 @@ describe('binDimensions', () => {
     // outerW = 2 × 42 − 0.5 = 83.5
     expect(dims.outerW).toBeCloseTo(83.5, 5);
     expect(dims.outerD).toBeCloseTo(83.5, 5);
-    // innerW = 83.5 − 2 × 1.2 = 81.1
-    expect(dims.innerW).toBeCloseTo(81.1, 5);
-    expect(dims.innerD).toBeCloseTo(81.1, 5);
     // totalH = 3 × 7 = 21
     expect(dims.totalH).toBeCloseTo(21, 5);
     // socketed default → wallHeight = 21 − SOCKET_HEIGHT, floorZ = SOCKET_HEIGHT
@@ -31,7 +28,6 @@ describe('binDimensions', () => {
     const dims = binDimensions({ ...DEFAULT_BIN_PARAMS, gridUnitMm: 30 });
     // outerW = 2 × 30 − 0.5 = 59.5 (would be 83.5 with hardcoded 42)
     expect(dims.outerW).toBeCloseTo(59.5, 5);
-    expect(dims.innerW).toBeCloseTo(57.1, 5);
     // Height unchanged
     expect(dims.totalH).toBeCloseTo(21, 5);
   });
@@ -94,8 +90,6 @@ describe('binDimensions', () => {
     });
     // outerW = 1.5 × 30 − 0.5 = 44.5
     expect(dims.outerW).toBeCloseTo(44.5, 5);
-    // innerW = 44.5 − 2 × 2 = 40.5
-    expect(dims.innerW).toBeCloseTo(40.5, 5);
     // outerD = 2 × 30 − 0.5 = 59.5
     expect(dims.outerD).toBeCloseTo(59.5, 5);
     // totalH = 4 × 8 = 32
@@ -106,9 +100,7 @@ describe('binDimensions', () => {
 });
 
 describe('cutoutInterior', () => {
-  // Nominal interior of the default bin, derived (not hard-coded) so the tests
-  // track any change to the default grid pitch / wall thickness / tolerance.
-  const NOMINAL = binDimensions(DEFAULT_BIN_PARAMS).innerW;
+  const NOMINAL = binDimensions(DEFAULT_BIN_PARAMS).outerW - 2 * DEFAULT_BIN_PARAMS.wallThickness;
 
   it('returns the nominal interior when overhang is absent or all-zero', () => {
     const ci = cutoutInterior(DEFAULT_BIN_PARAMS);
@@ -116,6 +108,19 @@ describe('cutoutInterior', () => {
     expect(ci.innerD).toBeCloseTo(NOMINAL, 5);
     expect(ci.offsetX).toBe(0);
     expect(ci.offsetY).toBe(0);
+  });
+
+  it('follows the grid units and the wall of the design', () => {
+    const { innerW, innerD } = cutoutInterior({
+      ...DEFAULT_BIN_PARAMS,
+      width: 1.5,
+      depth: 2,
+      gridUnitMm: 30,
+      gridUnitMmY: 40,
+      wallThickness: 2,
+    });
+    expect(innerW).toBeCloseTo(1.5 * 30 - 0.5 - 4, 5);
+    expect(innerD).toBeCloseTo(2 * 40 - 0.5 - 4, 5);
   });
 
   it('expands the interior by the summed per-side overhang (symmetric → no offset)', () => {

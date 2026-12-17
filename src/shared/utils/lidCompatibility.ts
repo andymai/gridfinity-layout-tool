@@ -65,7 +65,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { binDimensions } from './binDimensions';
+import { binDimensions, cutoutInterior } from './binDimensions';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */
 export type LidCompatibilitySide = 'front' | 'back' | 'left' | 'right';
@@ -215,7 +215,8 @@ function lipBottomZ(interiorHeight: number): number {
  */
 function scoopReachesRailBand(params: BinParams, side: ScoopSide): boolean {
   const { cols, rows, cells } = params.compartments;
-  const { innerW, innerD, wallHeight: boxWallHeight } = binDimensions(params);
+  const { wallHeight: boxWallHeight } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
   // Ramp heights are measured from the interior floor, like the builder's.
   const { wallHeight, interiorHeight } = scoopFrameHeights(
     boxWallHeight,

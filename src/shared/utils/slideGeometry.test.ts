@@ -4,6 +4,7 @@ import {
   interiorRailCeiling,
   rimTrackBaseZ,
   sectionBounds,
+  slideInputFromDims,
 } from './slideGeometry';
 import type { SlideGeometryInput } from './slideGeometry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -13,7 +14,11 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings';
 
 const LIP_HEIGHT = GRIDFINITY_SPEC.LIP_HEIGHT;
 const LIP_TAPER_WIDTH = GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER;
-import type { SlideConfig } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import type { BinParams, SlideConfig } from '@/shared/types/bin';
+import type { ResolvedTaper } from '@/shared/utils/overhang';
+
+const NOT_THICKENED = { front: 0, back: 0, left: 0, right: 0 };
 
 /** A 3x2x6 bin at stock wall thickness. */
 function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInput> = {}) {
@@ -24,9 +29,17 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     slide: { ...DEFAULT_SLIDE_CONFIG, enabled: true, ...slide },
     innerW: outerW - 2 * wallThickness,
     innerD: outerD - 2 * wallThickness,
-    outerW,
-    outerD,
     wallThickness,
+    thickenedMm: NOT_THICKENED,
+    floorMm: 1.2,
+    floorCutMm: 0,
+    trayRoom: {
+      dividers: [],
+      wallCornerMm: 2.55,
+      dividerCornerMm: 0,
+      cornerBehindDividerMm: 2.55,
+    },
+    taper: null,
     wallHeight: 42,
     collarHeight: 0,
     hasLip: true,
@@ -34,6 +47,68 @@ function input(slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInpu
     ...over,
   } satisfies SlideGeometryInput;
 }
+
+function chamferOf(
+  bandHeight: number,
+  sides: Partial<Pick<ResolvedTaper, 'front' | 'back' | 'left' | 'right'>>
+): ResolvedTaper {
+  return { profile: 'chamfer', bandHeight, front: 0, back: 0, left: 0, right: 0, ...sides };
+}
+
+describe('slideInputFromDims', () => {
+  const of = (over: Partial<BinParams>, innerD = 81.1) =>
+    slideInputFromDims(
+      { ...DEFAULT_BIN_PARAMS, ...over },
+      {
+        innerW: 81.1,
+        innerD,
+        wallHeight: 37,
+        collarHeight: 0,
+        hasLip: true,
+        gridUnitMmX: 42,
+      },
+      false
+    );
+  const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true };
+  const nesting = { ...DEFAULT_BIN_PARAMS.base, style: 'lid' as const, trayBottom };
+
+  it('finds the dividers that stand above the rails, and not the lower ones', () => {
+    const divided = (dividerHeight: number) =>
+      of({
+        slide: { ...DEFAULT_SLIDE_CONFIG, enabled: true, railDropMm: 21 },
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 2,
+          rows: 1,
+          cells: [0, 1],
+          dividerHeight,
+        },
+      }).trayRoom?.dividers;
+    // The rails are 16 mm up the 37 mm walls.
+    expect(divided(16)).toEqual([]);
+    expect(divided(17)).toHaveLength(1);
+  });
+
+  it('looks beside the tray only when one slides inside the bin', () => {
+    const room = (over: Partial<typeof DEFAULT_SLIDE_CONFIG>) =>
+      of({ slide: { ...DEFAULT_SLIDE_CONFIG, ...over } }).trayRoom;
+    expect(room({ enabled: true, railMount: 'interior' })).not.toBeNull();
+    expect(room({ enabled: true, railMount: 'rim' })).toBeNull();
+    expect(room({ enabled: false, railMount: 'interior' })).toBeNull();
+  });
+
+  it('finds no slots in a nesting base, which takes none whatever its style', () => {
+    expect(of({ style: 'slotted' }).isSlotted).toBe(true);
+    expect(of({ style: 'slotted', base: nesting }).isSlotted).toBe(false);
+  });
+
+  it('counts a base-only bin as solid, while it has feet to stand on', () => {
+    const tile = { ...DEFAULT_BIN_PARAMS.base, tile: true };
+    expect(of({}).isSolid).toBe(false);
+    expect(of({ base: tile }).isSolid).toBe(true);
+    expect(of({ base: { ...tile, style: 'flat' } }).isSolid).toBe(false);
+  });
+});
 
 describe('interiorRailCeiling', () => {
   it('keeps a rail clear of the lip taper on a lipped bin', () => {
@@ -122,6 +197,22 @@ describe('resolveSlideGeometry', () => {
       expect(g.tray?.restZ).toBeCloseTo(sectionBounds(g.rails[0]).zMax, 9);
     });
 
+    it('refuses a wall that stands in at the ledge or in the way of the tray', () => {
+      const atLedge = chamferOf(42, { left: 20 });
+      const atTray = chamferOf(42, { front: 1 });
+      expect(
+        resolveSlideGeometry(input({ railMount: 'interior' }, { taper: atLedge })).rejection
+      ).toBe('wall-tapers');
+      expect(
+        resolveSlideGeometry(input({ railMount: 'interior' }, { taper: atTray })).rejection
+      ).toBe('wall-tapers');
+      expect(
+        resolveSlideGeometry(
+          input({ railMount: 'interior' }, { taper: chamferOf(10, { front: 5, left: 5 }) })
+        ).rejection
+      ).toBeNull();
+    });
+
     it('rejects a rail that would sit in the floor slab', () => {
       // A 2u-high bin with a big drop puts the ledge below the floor, which is
       // a solid block filling the cavity rather than a track.
@@ -132,9 +223,95 @@ describe('resolveSlideGeometry', () => {
       expect(g.tray).toBeNull();
     });
 
+    it('measures the room under the rail from the floor, not from the wall thickness', () => {
+      const low = { wallHeight: 14, hasLip: false };
+      const slide = { railMount: 'interior' as const, railDropMm: 7 };
+      expect(
+        resolveSlideGeometry(input(slide, { ...low, wallThickness: 6, floorMm: 0.4 })).rejection
+      ).toBeNull();
+      expect(resolveSlideGeometry(input(slide, { ...low, floorMm: 3.2 })).rejection).toBe(
+        'rail-below-floor'
+      );
+    });
+
+    it('rejects a tray wider than the space between the side walls', () => {
+      const wide = (trayWidthUnits: number, over: Partial<SlideGeometryInput> = {}) =>
+        resolveSlideGeometry(input({ railMount: 'interior', trayWidthUnits }, over)).rejection;
+      expect(wide(2.5)).toBeNull();
+      expect(wide(3)).toBe('tray-too-wide');
+      // 83.75 mm of tray in the middle of walls 84.6 mm apart, which lean in by half a millimetre.
+      const square = {
+        dividers: [],
+        wallCornerMm: 0,
+        dividerCornerMm: 0,
+        cornerBehindDividerMm: 0,
+      };
+      const snug = { innerW: 84.6, hasLip: false, trayRoom: square };
+      expect(wide(2, snug)).toBeNull();
+      expect(wide(2, { ...snug, taper: chamferOf(42, { left: 1 }) })).toBe('tray-too-wide');
+    });
+
+    it('rejects a tray whose corners meet the round corners of the cavity', () => {
+      const beside = (gapMm: number) =>
+        resolveSlideGeometry(
+          input({ railMount: 'interior', trayWidthUnits: 2 }, { innerW: 83.75 + 2 * gapMm })
+        ).rejection;
+      // 0.25 mm in front of the tray leaves a corner of 2.55 mm radius 1.45 mm wide there.
+      expect(beside(1.4)).toBe('tray-too-wide');
+      expect(beside(1.5)).toBeNull();
+    });
+
+    it('rejects a tray that a divider stands in the way of, on either side', () => {
+      const slide = { railMount: 'interior' as const, trayWidthUnits: 2 };
+      const between = (from: number, to: number, dividerCornerMm = 0) =>
+        resolveSlideGeometry(
+          input(slide, {
+            trayRoom: {
+              dividers: [{ from, to }],
+              wallCornerMm: 2.55,
+              dividerCornerMm,
+              cornerBehindDividerMm: 0,
+            },
+          })
+        ).rejection;
+      // The tray reaches 41.875 mm to each side, 0.25 mm behind the front wall.
+      expect(between(-0.6, 0.6)).toBe('tray-meets-divider');
+      expect(between(41.8, 43)).toBe('tray-meets-divider');
+      expect(between(-43, -41.8)).toBe('tray-meets-divider');
+      expect(between(41.9, 43.1)).toBeNull();
+      expect(between(-43.1, -41.9)).toBeNull();
+      // Corners of 8 mm radius need 6.02 mm beside the tray.
+      expect(between(47.6, 48.8, 8)).toBe('tray-meets-divider');
+      expect(between(47.9, 49.1, 8)).toBeNull();
+    });
+
+    it('rejects a tray that meets a round corner behind a divider added beside it', () => {
+      // 1.3 mm beside the tray, where a corner of 2.55 mm radius takes 1.45 mm.
+      const beside = (cornerBehindDividerMm: number) =>
+        resolveSlideGeometry(
+          input(
+            { railMount: 'interior', trayWidthUnits: 2 },
+            {
+              innerW: 83.75 + 2.6,
+              trayRoom: {
+                dividers: [
+                  { from: -43.175, to: -41.975 },
+                  { from: 41.975, to: 43.175 },
+                ],
+                wallCornerMm: 2.55,
+                dividerCornerMm: 0,
+                cornerBehindDividerMm,
+              },
+            }
+          )
+        ).rejection;
+      expect(beside(2.55)).toBe('tray-too-wide');
+      expect(beside(0)).toBeNull();
+    });
+
     it('rejects a bin too shallow for the ledges to leave a floor', () => {
       const g = resolveSlideGeometry(
-        input({ railMount: 'interior', railProtrusionMm: 6 }, { innerD: 10, outerD: 12.4 })
+        input({ railMount: 'interior', railProtrusionMm: 6 }, { innerD: 10 })
       );
       expect(g.rejection).toBe('bin-too-shallow');
     });
@@ -144,11 +321,10 @@ describe('resolveSlideGeometry', () => {
     const rim = (slide: Partial<SlideConfig> = {}, over: Partial<SlideGeometryInput> = {}) =>
       resolveSlideGeometry(input({ railMount: 'rim', ...slide }, over));
 
-    it('builds a shelf and a guide on each side, plus end stops', () => {
-      // Two shelves, two guides, and one stop at each end of each shelf.
+    it('builds one track on each side, plus end stops', () => {
       const g = rim();
       expect(g.rejection).toBeNull();
-      expect(g.rails).toHaveLength(8);
+      expect(g.rails).toHaveLength(6);
     });
 
     it('rests the tray on the shelf, above the lip', () => {
@@ -169,27 +345,159 @@ describe('resolveSlideGeometry', () => {
     });
 
     it('keeps the guide off the opening so it never overhangs', () => {
-      // The guide stands on the wall band only. Reaching inward would put an
-      // unsupported bar over the cavity.
       const g = rim();
       const inp = input({ railMount: 'rim' });
       const shelfTop = rimTrackBaseZ(42, 0, true) + DEFAULT_SLIDE_CONFIG.railThicknessMm;
-      // Guides run a full thickness tall; the end stops also start at the
-      // shelf top but are much shorter, so filter on the top, not the base.
       const guideTop = shelfTop + DEFAULT_SLIDE_CONFIG.railThicknessMm;
-      const guides = g.rails.map(sectionBounds).filter((b) => Math.abs(b.zMax - guideTop) < 1e-9);
-      expect(guides).toHaveLength(2);
-      for (const guide of guides) {
-        expect(Math.min(Math.abs(guide.yMin), Math.abs(guide.yMax))).toBeGreaterThanOrEqual(
-          inp.innerD / 2 - 1e-9
-        );
+      const guideEdges = g.rails
+        .flatMap((rail) => rail.section)
+        .filter(([, z]) => Math.abs(z - guideTop) < 1e-9)
+        .map(([y]) => y)
+        .sort((a, b) => a - b);
+      const inner = inp.innerD / 2;
+      const outer = inner + inp.wallThickness;
+      expect(guideEdges).toEqual([-outer, -inner, inner, outer]);
+    });
+
+    it('reaches the outer face of a wall that a pull tab thickens inward', () => {
+      const g = rim({}, { thickenedMm: { ...NOT_THICKENED, front: 2.8 } });
+      const inp = input({ railMount: 'rim' });
+      const outer = inp.innerD / 2 + inp.wallThickness;
+      const [front, back] = g.rails.map(sectionBounds);
+      expect(front.yMin).toBeCloseTo(-outer - 2.8, 9);
+      expect(back.yMax).toBeCloseTo(outer, 9);
+    });
+
+    it('leaves the outer face just below the rim, whatever the wall and protrusion', () => {
+      const bottomAtOuterFace = (over: Partial<SlideGeometryInput>, protrusion: number) => {
+        const { section } = rim({ railProtrusionMm: protrusion }, over).rails[0];
+        const outer = Math.min(...section.map(([y]) => y));
+        return Math.min(...section.filter(([y]) => y === outer).map(([, z]) => z));
+      };
+      expect(bottomAtOuterFace({ wallThickness: 1.2 }, 2)).toBeCloseTo(
+        rimTrackBaseZ(42, 0, true) - 0.5,
+        9
+      );
+      expect(bottomAtOuterFace({ wallThickness: 2.4 }, 5)).toBeCloseTo(
+        bottomAtOuterFace({ wallThickness: 1.2 }, 2),
+        9
+      );
+    });
+
+    it.each([2, 5, 8])(
+      'stays above the underside of a short bin at a %s mm protrusion',
+      (reach) => {
+        const g = rim({ railProtrusionMm: reach }, { wallHeight: 3, hasLip: false });
+        expect(g.rejection).toBeNull();
+        expect(Math.min(...g.rails.map((r) => sectionBounds(r).zMin))).toBeGreaterThan(0);
       }
+    );
+
+    it.each([
+      [2, 1.6],
+      [2, 2.2],
+      [1.8, 1.2],
+      [4.1, 1.6],
+    ])('repeats no point where a %s mm chamfer just fits', (reach, thickness) => {
+      const g = rim(
+        { railProtrusionMm: reach, railThicknessMm: thickness },
+        { wallHeight: reach + 1, hasLip: false }
+      );
+      expect(g.rails).toHaveLength(6);
+      for (const { section } of g.rails) {
+        section.forEach(([y, z], i) => {
+          const [nextY, nextZ] = section[(i + 1) % section.length];
+          expect(Math.hypot(nextY - y, nextZ - z)).toBeGreaterThan(0.01);
+        });
+      }
+    });
+
+    it('slopes the whole shelf back to the wall over an open floor', () => {
+      const g = rim({ railProtrusionMm: 2 }, { wallHeight: 2, hasLip: false, floorMm: 0 });
+      expect(g.rejection).toBeNull();
+      const { section } = g.rails[0];
+      const wallY = -input().innerD / 2;
+      const underside = section.filter(([y, z]) => y >= wallY && z <= 2 + 1e-9);
+      expect(underside).toEqual([
+        [wallY + 2, 2],
+        [wallY, 0.5],
+      ]);
+    });
+
+    it('slopes the whole shelf where the floor ends below its foot', () => {
+      const thin = { wallHeight: 5.3, hasLip: false };
+      const lowest = (floorMm: number) => {
+        const { section } = rim({ railProtrusionMm: 6 }, { ...thin, floorMm }).rails[0];
+        const foot = Math.min(...section.map(([, z]) => z));
+        return section.filter(([, z]) => z === foot);
+      };
+      expect(lowest(0.4)).toHaveLength(1);
+      expect(lowest(1.2)).toHaveLength(2);
+    });
+
+    it('refuses a shelf that would hang flat over an open floor', () => {
+      const short = { wallHeight: 2, hasLip: false };
+      const g = rim({ railProtrusionMm: 6 }, { ...short, floorMm: 0 });
+      expect(g.rejection).toBe('rim-too-low');
+      expect(g.rails).toEqual([]);
+      expect(rim({ railProtrusionMm: 6 }, short).rejection).toBeNull();
+      expect(rim({ railProtrusionMm: 6 }, { floorMm: 0 }).rejection).toBeNull();
+    });
+
+    it('ends the shelf above the floor that a nesting base is cut open through', () => {
+      const thin = { wallHeight: 6, hasLip: false, floorMm: 2.4, floorCutMm: 2.4 };
+      const { section } = rim({ railProtrusionMm: 4 }, thin).rails[0];
+      const zs = section.map(([, z]) => z);
+      expect(Math.min(...zs)).toBeCloseTo(2.9, 9);
+      expect(zs.filter((z) => z === Math.min(...zs))).toHaveLength(1);
+      expect(rim({ railProtrusionMm: 6 }, thin).rejection).toBe('rim-too-low');
+      expect(rim({ railProtrusionMm: 6 }, { ...thin, floorCutMm: 0 }).rejection).toBeNull();
+    });
+
+    it('refuses a bin with no wall to weld the shelf to', () => {
+      expect(rim({}, { wallHeight: 0, hasLip: false }).rejection).toBe('rim-too-low');
+    });
+
+    it('refuses a wall that stands in at the foot of the shelf', () => {
+      const wall = { wallHeight: 21, hasLip: false };
+      const onFront = { ...wall, taper: chamferOf(21, { front: 10 }) };
+      const onLeft = { ...wall, taper: chamferOf(21, { left: 10 }) };
+      expect(rim({}, onFront).rejection).toBe('wall-tapers');
+      expect(rim({}, onLeft).rejection).toBe('wall-tapers');
+    });
+
+    it('keeps the rails over a taper that ends below the shelf', () => {
+      const taper = chamferOf(15, { front: 10, left: 10 });
+      const g = rim({}, { wallHeight: 21, hasLip: false, taper });
+      expect(g.rejection).toBeNull();
+    });
+
+    it.each([
+      ['both side walls', { left: 2.8, right: 2.8 }],
+      ['the left wall', { left: 2.8, right: 0 }],
+      ['the right wall', { left: 0, right: 2.8 }],
+    ])('runs as far along the bin where a pull tab thickens %s', (_name, sides) => {
+      const plain = rim();
+      const { innerW } = input();
+      const g = rim(
+        {},
+        {
+          innerW: innerW - sides.left - sides.right,
+          thickenedMm: { ...NOT_THICKENED, ...sides },
+        }
+      );
+      const cavityCenter = (sides.left - sides.right) / 2;
+      expect(g.rails).toHaveLength(plain.rails.length);
+      g.rails.forEach((rail, i) => {
+        expect(rail.xMin + cavityCenter).toBeCloseTo(plain.rails[i].xMin, 9);
+        expect(rail.xMax + cavityCenter).toBeCloseTo(plain.rails[i].xMax, 9);
+      });
     });
 
     it('stops the bars short of the corner arcs', () => {
       const g = rim();
       const inp = input({ railMount: 'rim' });
-      expect(g.rails[0].xMax).toBeCloseTo(inp.outerW / 2 - 3.75, 9);
+      expect(g.rails[0].xMax).toBeCloseTo(inp.innerW / 2 + inp.wallThickness - 3.75, 9);
     });
 
     it('sizes the tray from grid units, not from the host bin', () => {
@@ -197,7 +505,7 @@ describe('resolveSlideGeometry', () => {
       // is the whole point, so nothing may clamp it to the bin.
       const wide = rim({ trayWidthUnits: 6 });
       const inp = input({ railMount: 'rim' });
-      expect(wide.tray?.widthMm).toBeGreaterThan(inp.outerW);
+      expect(wide.tray?.widthMm).toBeGreaterThan(inp.innerW + 2 * inp.wallThickness);
       expect(wide.tray?.widthMm).toBeCloseTo(6 * 42 - DEFAULT_SLIDE_CONFIG.clearanceMm, 9);
     });
 
@@ -272,7 +580,7 @@ describe('resolveSlideGeometry', () => {
 
     it('never lets a stop outgrow the track it sits on', () => {
       // A tiny bin would otherwise get stops longer than the rail.
-      const g = resolveSlideGeometry(input({ railMount: 'rim' }, { outerW: 42, innerW: 39.6 }));
+      const g = resolveSlideGeometry(input({ railMount: 'rim' }, { innerW: 39.6 }));
       for (const rail of g.rails) {
         expect(rail.xMax - rail.xMin).toBeGreaterThan(0);
         expect(rail.xMax).toBeLessThanOrEqual(42 / 2 - 3.75 + 1e-9);
@@ -294,12 +602,12 @@ describe('resolveSlideGeometry', () => {
         expect(tray).not.toBeNull();
         if (!tray) return;
         const trayHalf = tray.depthMm / 2;
-        // The shelf a tray actually lands on is the bar whose top is at restZ.
-        const shelves = g.rails
-          .map(sectionBounds)
-          .filter((b) => Math.abs(b.zMax - tray.restZ) < 1e-6);
-        expect(shelves.length).toBeGreaterThan(0);
-        const reach = Math.min(...shelves.map((b) => Math.min(Math.abs(b.yMin), Math.abs(b.yMax))));
+        const shelfEdges = g.rails
+          .flatMap((rail) => rail.section)
+          .filter(([, z]) => Math.abs(z - tray.restZ) < 1e-6)
+          .map(([y]) => Math.abs(y));
+        expect(shelfEdges.length).toBeGreaterThan(0);
+        const reach = Math.min(...shelfEdges);
         expect(trayHalf - reach).toBeCloseTo(2 - 0.25, 9);
         expect(trayHalf).toBeGreaterThan(reach);
       });

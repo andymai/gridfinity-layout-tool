@@ -8,7 +8,8 @@
  *
  * When the bin cannot carry a tray at all the toggle is disabled with the
  * reason, rather than letting a user switch the feature on and watch nothing
- * appear.
+ * appear. A tray that is already on keeps its toggle and its controls, because
+ * each of them can be the way out.
  *
  * The `sliding_tray` gate lives here rather than at the mount site: this
  * section is the only thing in the app that can set `slide.enabled`, so gating
@@ -24,7 +25,7 @@ import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { FeatureTip } from '../../FeatureTip';
 import { FeatureToggle } from '../FeatureToggle';
-import { StepperField } from '../shared';
+import { Hint, StepperField } from '../shared';
 import { SegmentedControl } from '@/design-system';
 import { useSlideTraySection } from './useSlideTraySection';
 import { SlideFitSampleButton } from './SlideFitSampleButton';
@@ -44,7 +45,8 @@ export function SlideTraySection() {
 
 function SlideTrayControls() {
   const t = useTranslation();
-  const { slide, meta, blockedReason, protrusionMm, constraints, handlers } = useSlideTraySection();
+  const { slide, meta, blockedReason, lock, protrusionMm, constraints, handlers } =
+    useSlideTraySection();
 
   return (
     <FeatureToggle
@@ -52,10 +54,11 @@ function SlideTrayControls() {
       checked={slide.enabled}
       onChange={handlers.toggle}
       valueSummary={meta.summary}
-      disabledReason={blockedReason}
+      disabledReason={lock}
       badge={<FeatureTip tip="slideTray" feature={t('binDesigner.slideTray.title')} />}
       primaryControls={
         <>
+          {blockedReason && <Hint>{blockedReason}</Hint>}
           <SegmentedControl
             value={slide.railMount}
             onChange={(v) => handlers.setMount(v)}

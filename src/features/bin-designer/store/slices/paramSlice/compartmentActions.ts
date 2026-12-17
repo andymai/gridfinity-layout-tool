@@ -22,7 +22,7 @@ import {
   mergeCells,
   splitCompartment,
 } from '@/features/bin-designer/utils/compartments';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
 import { regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
 import { castDraft } from 'immer';
@@ -33,16 +33,11 @@ export function createCompartmentActions(set: Set, get: Get) {
     // Compartment actions
     setCompartmentGrid: (cols: number, rows: number): number => {
       const { params } = get();
-      const result = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
+      const result = validateParamsCompartments(params, {
         cols,
         rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+        thickness: params.compartments.thickness,
+      });
       if (isErr(result)) return 0;
 
       // Best-effort carry of labels by position; the rest are counted so the
@@ -75,16 +70,7 @@ export function createCompartmentActions(set: Set, get: Get) {
     splitCompartment: (compartmentId: number) => {
       const { params } = get();
       // Splitting produces individual cells -- validate full grid is viable
-      const result = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
-        params.compartments.cols,
-        params.compartments.rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+      const result = validateParamsCompartments(params);
       if (isErr(result)) return;
 
       set((state) => {

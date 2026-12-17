@@ -47,6 +47,10 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
         overhang: { left: 3, right: 5, front: 2, back: 4, feet: false },
       },
     ],
+    [
+      'socketed bin with an overhang',
+      { ...DEFAULT_BIN_PARAMS, overhang: { left: 4, right: 0, front: 2, back: 2, feet: false } },
+    ],
     ['low-profile feet', withBase({ lowProfile: true })],
     ['detachable feet', withBase({ feet: 'detachable' })],
     ['exterior-wall collar', { ...DEFAULT_BIN_PARAMS, extraWallHeightMm: 8 }],
@@ -64,15 +68,9 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     const mouthW = mouth ? mouth.lidOuterW - 2 * mouth.cavityInset : Infinity;
     const mouthD = mouth ? mouth.lidOuterD - 2 * mouth.cavityInset : Infinity;
 
-    // The narrowest cavity is the one without an overhang's extra width.
-    const nominal = createInitialContext({
-      ...params,
-      overhang: DEFAULT_BIN_PARAMS.overhang,
-    }).dimensions;
-
     expect(inside).not.toBeNull();
-    expect(inside?.widthMm).toBeCloseTo(Math.min(nominal.innerW, mouthW), 6);
-    expect(inside?.depthMm).toBeCloseTo(Math.min(nominal.innerD, mouthD), 6);
+    expect(inside?.widthMm).toBeCloseTo(Math.min(dim.innerW, mouthW), 6);
+    expect(inside?.depthMm).toBeCloseTo(Math.min(dim.innerD, mouthD), 6);
     // A nesting body's floor sits on the bed, not on the skirt the others seat on.
     const floorTopZ = isNestingBase(params.base)
       ? dim.floorThickness
@@ -100,13 +98,67 @@ describe('binInteriorDimensions matches the generator pipeline', () => {
     expect(flat?.heightMm).toBeGreaterThan(socketed?.heightMm ?? Infinity);
   });
 
-  it('reports the narrowest cavity when an overhang widens the upper body', () => {
-    const plain = binInteriorDimensions(DEFAULT_BIN_PARAMS);
-    const flared = binInteriorDimensions({
-      ...DEFAULT_BIN_PARAMS,
-      overhang: { left: 4, right: 4, front: 2, back: 2, feet: false },
+  it('measures a tapered wall where it meets the floor', () => {
+    const sides = { left: 10, right: 0, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides, left: 8 };
+    const params = { ...DEFAULT_BIN_PARAMS, overhang: { ...sides, taper } };
+    const { innerW, floorThickness } = createInitialContext(params).dimensions;
+    const standsIn = 8 * (1 - floorThickness / 10);
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(innerW - standsIn, 6);
+  });
+
+  describe('with raised compartments', () => {
+    const sides = { left: 10, right: 0, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides };
+    const raised = (cells: number[], floorRaises: Array<number | null>): BinParams =>
+      withBase(
+        { style: 'flat', stackingLip: false },
+        {
+          height: 4,
+          overhang: { ...sides, taper },
+          compartments: { cols: cells.length, rows: 1, thickness: 1.2, cells, floorRaises },
+        }
+      );
+    const inside = (params: BinParams) => {
+      const size = binInteriorDimensions(params);
+      const { innerW, floorThickness, wallTopZ } = createInitialContext(params).dimensions;
+      const standsIn = (raise: number): number => 10 - floorThickness - raise;
+      return { size, innerW, standsIn, heightMm: wallTopZ - floorThickness };
+    };
+
+    it('measures from the floor that the only one has', () => {
+      const { size, innerW, standsIn, heightMm } = inside(raised([0], [6]));
+      expect(size?.widthMm).toBeCloseTo(innerW - standsIn(6), 6);
+      expect(size?.heightMm).toBeCloseTo(heightMm - 6, 6);
     });
-    expect(flared).toEqual(plain);
+
+    it('measures each wall at the lowest one along it, and the height from the lowest of all', () => {
+      const beside = inside(raised([0, 1], [6, null]));
+      expect(beside.size?.widthMm).toBeCloseTo(beside.innerW - beside.standsIn(6), 6);
+      expect(beside.size?.heightMm).toBeCloseTo(beside.heightMm, 6);
+      const away = inside(raised([0, 1], [null, 6]));
+      expect(away.size?.widthMm).toBeCloseTo(away.innerW - away.standsIn(0), 6);
+    });
+  });
+
+  it("measures a nesting body above the mouth that cuts through the body's floor", () => {
+    const sides = { left: 3, right: 3, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 10, ...sides };
+    const params = { ...nesting('friction'), overhang: { ...sides, taper } };
+    const mouth = resolveTrayBottomInputs(params);
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(
+      mouth.lidOuterW - 2 * mouth.cavityInset,
+      6
+    );
+  });
+
+  // The width is a section of the exported mesh at the floor's top, which lies
+  // between two of the heights that the fillet is lofted through.
+  it('measures a fillet along the straight pieces that the wall is built from', () => {
+    const sides = { left: 42, right: 42, front: 0, back: 0 };
+    const taper = { enabled: true, profile: 'fillet' as const, bandHeight: 100, ...sides };
+    const params = withBase({ stackingLip: false }, { height: 16, overhang: { ...sides, taper } });
+    expect(binInteriorDimensions(params)?.widthMm).toBeCloseTo(97.45, 1);
   });
 
   describe('has no single cavity to report', () => {

@@ -8,11 +8,9 @@ function makeProps(overrides: Partial<BentoGridSetupProps> = {}): BentoGridSetup
   return {
     width: 2,
     depth: 2,
-    wallThickness: 1.2,
-    compartmentThickness: 1.2,
-    gridUnitMm: 42,
     interiorW: 81,
     interiorD: 81,
+    fits: () => true,
     onPick: vi.fn(),
     ...overrides,
   };
@@ -46,11 +44,10 @@ describe('BentoGridSetup', () => {
     expect(screen.getAllByText('12×12')).toHaveLength(1);
   });
 
-  it('drops grid options whose cells would be under the minimum size', () => {
-    // A 1×1u bin (39mm interior): 12 cells of ~3mm fail the 5mm minimum.
-    render(<BentoGridSetup {...makeProps({ width: 1, depth: 1, interiorW: 39, interiorD: 39 })} />);
+  it('drops the grid options that do not fit', () => {
+    render(<BentoGridSetup {...makeProps({ fits: (cols) => cols < 6 })} />);
 
-    expect(screen.queryByText('12×12')).not.toBeInTheDocument();
-    expect(screen.getByText('2×2')).toBeInTheDocument();
+    expect(screen.getByText('4×4')).toBeInTheDocument();
+    expect(screen.queryByText('6×6')).not.toBeInTheDocument();
   });
 });

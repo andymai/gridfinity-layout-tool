@@ -17,7 +17,7 @@ import { buildSTLBuffer } from '@/shared/generation/export';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
 import { isOk } from '@/core/result';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { slideLidFillOffsetMm } from '@/shared/utils/slideLidPlanForParams';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import { columnCrossings } from './__kernel-tests__/meshAssertions';
@@ -140,7 +140,7 @@ describe('a mesh imprint beside a sliding lid channel', () => {
     const without = solidSlide([], topOffset);
     await prepareMeshImprints(withImprint, module);
 
-    const { innerW, innerD } = binDimensions(withImprint);
+    const { innerW, innerD } = cutoutInterior(withImprint);
     // Inside the shelf's reach of the left wall, level with the imprint.
     const x = -innerW / 2 + 1.03;
     const y = pocket.y + pocket.depth / 2 - innerD / 2 + 0.17;

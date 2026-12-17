@@ -65,6 +65,23 @@ describe('slide tray export', () => {
     expect(g.rails.length).toBeGreaterThan(0);
   });
 
+  it('keeps the rim track clear of the tray on a bin with an overhang', () => {
+    const params = buildParams({
+      width: 3,
+      depth: 2,
+      height: 6,
+      slide: { ...enabled, railMount: 'rim' },
+      overhang: { enabled: true, left: 0, right: 0, front: 6, back: 6, feet: false },
+    });
+    const g = resolveSlideGeometry(slideInputForParams(params));
+    const half = (g.tray?.depthMm ?? 0) / 2;
+    const inTheWay = g.rails
+      .flatMap((rail) => rail.section)
+      .filter(([y, z]) => z > (g.tray?.restZ ?? 0) + 1 && Math.abs(y) < half);
+    expect(half).toBeGreaterThan(0);
+    expect(inTheWay).toEqual([]);
+  });
+
   it('gives the preview the XY where the STEP assembly seats the tray', () => {
     // A one-sided overhang moves the cavity, and the rail with it.
     const params = buildParams({

@@ -53,6 +53,16 @@ describe('BentoWorkspace', () => {
     expect(screen.getByText(/binDesigner\.bento\.backgroundNote/)).toBeInTheDocument();
   });
 
+  it('offers only the grids whose cells reach the minimum size', () => {
+    const { setCompartmentGrid, setParams } = useDesignerStore.getState();
+    setCompartmentGrid(1, 1);
+    setParams({ width: 2, depth: 2, gridUnitMm: 10, gridUnitMmY: 10 });
+    render(<BentoWorkspace />);
+
+    expect(screen.getByText('2×2')).toBeInTheDocument();
+    expect(screen.queryByText('4×4')).not.toBeInTheDocument();
+  });
+
   it('shows the grid picker instead of a drag hint on a pristine 1×1 grid', () => {
     useDesignerStore.getState().setCompartmentGrid(1, 1);
     render(<BentoWorkspace />);

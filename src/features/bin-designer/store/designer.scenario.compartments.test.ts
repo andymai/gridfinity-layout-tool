@@ -601,6 +601,20 @@ describe('DesignerStore - compartment actions', () => {
       expect(params.width).toBe(2);
     });
 
+    it('setParams measures the bin that it writes, where a resize can clear the custom shape', () => {
+      const { setCellMask, setParams } = useDesignerStore.getState();
+      setParams({ width: 1, depth: 1, overhang: { left: 0, right: 21, front: 0, back: 0 } });
+      setCellMask({ cols: 2, rows: 2, cells: [1, 1, 1, 0] });
+      setParams({
+        width: 0.5,
+        compartments: { cols: 6, rows: 1, thickness: 1.2, cells: [0, 1, 2, 3, 4, 5] },
+      });
+
+      const { params } = useDesignerStore.getState();
+      expect(params.cellMask).toBeUndefined();
+      expect(params.compartments.cols).toBe(6);
+    });
+
     it('setParams without compartments is not affected by guard', () => {
       const { setParams } = useDesignerStore.getState();
       setParams({ width: 3, height: 5 });
