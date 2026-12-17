@@ -21,6 +21,11 @@ import {
   RENAME_ITEM_UNAVAILABLE,
   formatRenameItem,
   renameItemData,
+  OPEN_EXPORT,
+  OPEN_EXPORT_DECLINED,
+  OPEN_EXPORT_UNAVAILABLE,
+  formatOpenExport,
+  openExportData,
   formatMyDesigns,
   formatProposeCutoutChanges,
   formatProposeDesignChanges,
@@ -68,6 +73,7 @@ import type {
   AppReadMyLayoutData,
   ReadPhotoOutlinesData,
   RenameItemData,
+  OpenExportData,
 } from '../agent/index.js';
 import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
@@ -309,6 +315,18 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
       format: (data) => formatRenameItem(data as RenameItemData),
       declined: RENAME_ITEM_DECLINED,
       unavailable: RENAME_ITEM_UNAVAILABLE,
+    },
+  ],
+  [
+    OPEN_EXPORT,
+    {
+      kind: 'change',
+      label: () => 'Preparing the export',
+      step: { key: 'openExport' },
+      output: openExportData,
+      format: (data) => formatOpenExport(data as OpenExportData),
+      declined: OPEN_EXPORT_DECLINED,
+      unavailable: OPEN_EXPORT_UNAVAILABLE,
     },
   ],
 ]);

@@ -90,7 +90,7 @@ export interface AskAiAdapter {
   /** Prepares a change of the tool's own kind for its card, or null for a call it does not take. */
   prepareChange?(call: BrowserCall): Promise<PreparedCall | null>;
   /** Applies a change of the tool's own kind that the reader approved, as the data for the model. */
-  applyChange?(call: PreparedCall, mutations: Mutations): Promise<unknown>;
+  applyChange?(call: PreparedCall, mutations: Mutations, signal?: AbortSignal): Promise<unknown>;
   /**
    * Waits for the tool's build of a change that it applied, for the result that
    * goes to the model. The signal ends the wait early.

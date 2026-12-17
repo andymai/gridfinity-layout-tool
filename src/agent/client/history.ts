@@ -327,10 +327,14 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_design_changes',
   'propose_cutout_changes',
   'rename_item',
+  'open_export',
 ]);
 
-/** What the reader did with a change set. Created: the set made a new design. */
-export type Decided = 'applied' | 'created' | 'declined';
+/**
+ * What the reader did with a change set. Created: the set made a new design.
+ * An export card opens a window or does not, which changes no setting.
+ */
+export type Decided = 'applied' | 'created' | 'declined' | 'opened' | 'notOpened';
 
 export interface StoredChange {
   readonly id: string;
@@ -339,9 +343,13 @@ export interface StoredChange {
   readonly decided?: Decided;
 }
 
-function decidedOf(result: Record<string, unknown> | undefined): Decided | undefined {
-  if (result?.status === 'declined') return 'declined';
+function decidedOf(
+  result: Record<string, unknown> | undefined,
+  exported: boolean
+): Decided | undefined {
+  if (result?.status === 'declined') return exported ? 'notOpened' : 'declined';
   if (result?.status !== 'shared' || !isRecord(result.data)) return undefined;
+  if (exported) return result.data.outcome === 'opened' ? 'opened' : undefined;
   if (result.data.outcome !== 'applied') return undefined;
   return result.data.created === true ? 'created' : 'applied';
 }
@@ -355,8 +363,17 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       if (block.type !== 'tool_use' || !CHANGE_TOOLS.has(block.name)) return [];
       if (typeof id !== 'string') return [];
       const input = isRecord(block.input) ? block.input : undefined;
-      const summary = block.name === 'rename_item' ? input?.name : input?.summary;
-      const decided = decidedOf(results.find((result) => result.callId === id));
+      const result = results.find((one) => one.callId === id);
+      const exported = block.name === 'open_export';
+      // An export names no change: its row names the design whose window opened.
+      const summary = exported
+        ? isRecord(result?.data)
+          ? result.data.name
+          : undefined
+        : block.name === 'rename_item'
+          ? input?.name
+          : input?.summary;
+      const decided = decidedOf(result, exported);
       return [
         {
           id,
@@ -420,7 +437,9 @@ export function commandShares(command: unknown): boolean {
  * results carry an outcome.
  */
 export function changedLayout(data: unknown): boolean {
-  return isRecord(data) && (data.outcome === 'applied' || data.outcome === 'opened');
+  if (!isRecord(data)) return false;
+  // An export card's result also reads `opened`, but it names its kind and changes nothing.
+  return data.outcome === 'applied' || (data.outcome === 'opened' && data.kind === undefined);
 }
 
 /** The turn changed the reader's layout, so its question asked again could change it twice. */

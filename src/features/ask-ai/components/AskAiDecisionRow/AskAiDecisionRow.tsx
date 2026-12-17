@@ -45,7 +45,11 @@ export function AskAiDecisionRow({
   const decision: Decision | undefined =
     own ??
     (stored && {
-      outcome: stored.decided === 'declined' ? 'declined' : 'applied',
+      outcome:
+        stored.decided === 'declined' || stored.decided === 'notOpened' ? 'declined' : 'applied',
+      ...(stored.decided === 'opened' || stored.decided === 'notOpened'
+        ? { tool: 'export' as const }
+        : {}),
       summary: stored.summary,
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
@@ -77,11 +81,15 @@ export function AskAiDecisionRow({
   const sharedRoom = isCollaborative && !appearance;
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
+  const exported = decision.tool === 'export';
+  const notDone = exported ? t('askAi.step.notOpened') : t('askAi.step.notApplied');
+  const done = exported ? t('askAi.decision.opened') : t('askAi.decision.applied');
+  const label = !applied ? notDone : decision.created === true ? t('askAi.decision.created') : done;
   const rows = applied && decision.rows?.groups.length ? decision.rows : undefined;
   const rowLinks = rows && rows.tool === toolMode && rowsOnScreen ? links : undefined;
   return (
     <section
-      aria-label={applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
+      aria-label={applied ? done : notDone}
       className={cn(
         'flex animate-fade-in-up gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3',
         rows ? 'items-start' : 'items-center'
@@ -117,11 +125,7 @@ export function AskAiDecisionRow({
               <path d={CHECK} />
             </svg>
           )}
-          {!applied
-            ? t('askAi.step.notApplied')
-            : decision.created === true
-              ? t('askAi.decision.created')
-              : t('askAi.decision.applied')}
+          {label}
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
         {rows && (

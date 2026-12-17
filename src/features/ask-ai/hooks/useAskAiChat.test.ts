@@ -8,6 +8,7 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
+import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
 import { useChatBridge } from './useAskAiChat';
 
@@ -184,6 +185,41 @@ describe('the chat bridge', () => {
     const call = { ...addBin, id: 'toolu_no', data: { tool: 'design', input: {} } };
     await expect((held.bridge as ChatBridge).apply(call, live)).resolves.toEqual(refused);
     expect(appliedBuild).not.toHaveBeenCalled();
+  });
+
+  it('opens the export window through the designer, with a row that marks no Apply', async () => {
+    const opened = {
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Screw bin',
+      format: 'stl',
+      split: null,
+    };
+    useAskAiPrefs.setState({ appliedOnce: false });
+    const appliedBuild = vi.fn();
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      applyChange: vi.fn(() => Promise.resolve(opened)),
+      appliedBuild,
+    };
+    renderHook(() => useChatBridge(adapter));
+    const call = {
+      ...addBin,
+      id: 'toolu_export',
+      title: 'Export Screw bin',
+      data: { tool: 'export', input: {}, designId: 'x', session: 1, export: null },
+    };
+    await expect((held.bridge as ChatBridge).apply(call, live)).resolves.toEqual(opened);
+    expect(adapter.applyChange).toHaveBeenCalledOnce();
+    expect(adapter.applyChange).toHaveBeenCalledWith(call, expect.anything(), live);
+    expect(appliedBuild).not.toHaveBeenCalled();
+    expect(useAskAiDecisions.getState().decisions.toolu_export).toEqual({
+      outcome: 'applied',
+      summary: 'Export Screw bin',
+      tool: 'export',
+    });
+    expect(useAskAiPrefs.getState().appliedOnce).toBe(false);
   });
 
   it('traces the newest photo that the chat holds, also one behind the divider', async () => {

@@ -3,6 +3,7 @@ import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -503,5 +504,76 @@ describe('the design on screen', () => {
     useDesignerStore.setState({ currentDesignId: null });
     expect(designShown({ designId: null, session: session + 1 })).toBe(true);
     expect(designShown({ designId: null, session })).toBe(false);
+  });
+});
+
+describe('the export window', () => {
+  it('prepares open_export in the designer, shows no preview, and opens the window at its button', async () => {
+    useDesignerStore.setState({ currentDesignId: 'd1', itemKind: 'bin', designName: 'Screw bin' });
+    useDesignerStore.getState().setExportDialogOpen(false);
+    const card = await designerAdapter.prepareChange?.({
+      id: 'toolu_export',
+      name: 'open_export',
+      input: { kind: 'design', format: '3mf' },
+    });
+    if (card === undefined || card === null) throw new Error('not prepared');
+    expect(card.data).toMatchObject({ tool: 'export', designId: 'd1' });
+
+    designerAdapter.preview?.(card);
+    await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
+    expect(controller.started).toBe(0);
+
+    await expect(
+      designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toMatchObject({ outcome: 'opened', format: '3mf' });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
+    expect(useDesignerStore.getState().exportFileNameConfig.format).toBe('3mf');
+  });
+
+  const exportCall = { id: 'toolu_export', name: 'open_export', input: { kind: 'design' } };
+  const preparedExport = async (): Promise<
+    NonNullable<Awaited<ReturnType<NonNullable<typeof designerAdapter.prepareChange>>>>
+  > => {
+    useDesignerStore.setState({ currentDesignId: 'd1', itemKind: 'bin', designName: 'Screw bin' });
+    useDesignerStore.getState().setExportDialogOpen(false);
+    const card = await designerAdapter.prepareChange?.(exportCall);
+    if (card === undefined || card === null) throw new Error('not prepared');
+    return card;
+  };
+
+  it('opens nothing while the designer shows a preview, at the card or at its button', async () => {
+    const card = await preparedExport();
+    const params = useDesignerStore.getState().params;
+    useDesignPreviewStore.setState({
+      session: {
+        id: 1,
+        phase: 'open',
+        proposal: params,
+        error: null,
+        params,
+        generation: { status: 'idle', mesh: null, isDraft: false },
+        splitPieceMeshes: [],
+      },
+    });
+    const refused = { outcome: 'refused', reason: expect.stringContaining('preview') };
+    await expect(designerAdapter.prepareChange?.(exportCall)).resolves.toMatchObject({
+      data: null,
+      settled: refused,
+    });
+    await expect(
+      designerAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toEqual(refused);
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    useDesignPreviewStore.setState({ session: null });
+  });
+
+  it('opens nothing after a Stop', async () => {
+    const card = await preparedExport();
+    const stop = new AbortController();
+    stop.abort();
+    await expect(
+      designerAdapter.applyChange?.(card, createCqrsMutations(commandBus), stop.signal)
+    ).rejects.toThrow();
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
   });
 });

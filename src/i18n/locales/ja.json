@@ -6368,5 +6368,17 @@
   "askAi.proposal.opening": "デザインを開いています…",
   "askAi.proposal.noDesign": "このデザインはまだこのデバイスにありません。同期が終わるのを待ってから、もう一度提案を確認してください。",
   "askAi.proposal.designRefused": "この変更は現在のデザインに合いません: {reason}",
-  "askAi.proposal.designApplied": "アシスタントの変更をデザインに適用しました。1回の「元に戻す」で取り消せます。"
+  "askAi.proposal.designApplied": "アシスタントの変更をデザインに適用しました。1回の「元に戻す」で取り消せます。",
+  "askAi.step.openExport": "エクスポートを準備しています",
+  "askAi.step.notOpened": "開いていません",
+  "askAi.decision.opened": "開きました",
+  "askAi.export.titleDesign": "{name}をエクスポート",
+  "askAi.export.titlePlates": "{name}のラベルプレートをエクスポート",
+  "askAi.export.titleUnknown": "開いているデザインをエクスポート",
+  "askAi.export.pieces": "パーツ",
+  "askAi.export.whole": "1パーツ",
+  "askAi.export.note": "エクスポート画面でダウンロードボタンを押すまで、何もダウンロードされません。",
+  "askAi.export.unavailable": "このブラウザーではエクスポートを準備できませんでした。",
+  "askAi.export.open": "エクスポート画面を開く",
+  "askAi.export.designerOnly": "エクスポート画面はビンデザイナーにあります。開くには、{tool}に切り替えてください。"
 }

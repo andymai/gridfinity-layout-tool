@@ -226,7 +226,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-12)).toEqual([
+    expect(names('app').slice(-13)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -239,6 +239,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_cutout_changes',
       'propose_appearance_changes',
       'rename_item',
+      'open_export',
     ]);
     expect(names('docs')).not.toContain('propose_appearance_changes');
     expect(clientToolsFor('app').get('propose_appearance_changes')?.kind).toBe('change');
@@ -655,6 +656,53 @@ describe('rename_item, the rename of a saved item on this device', () => {
     ).toBeNull();
     expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
       'chose not to rename'
+    );
+  });
+});
+
+describe('open_export, the export window of the open design', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { kind: 'design', format: '3mf' };
+
+  it('is a change of the app door only', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'open_export'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'kind',
+    ]);
+    expect(clientToolsFor('app').get('open_export')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('open_export')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('open_export');
+  });
+
+  it('says what opened and that nothing downloaded, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const data = {
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Screw bin',
+      format: '3mf',
+      split: true,
+    };
+    const run = clientRun(tool, input, { callId: 'c', status: 'shared', data });
+    expect(run?.content).toContain('"Screw bin" with 3MF set, to print in pieces');
+    expect(run?.content).toContain('Do not say that the file downloaded.');
+    const plates = { ...data, kind: 'labelPlates', split: null, plates: 3 };
+    expect(
+      clientRun(tool, input, { callId: 'c', status: 'shared', data: plates })?.content
+    ).toContain('Its 3 label plates download with the Download label plates button');
+    expect(
+      clientRun(tool, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { ...data, name: 'x'.repeat(101) },
+      })
+    ).toBeNull();
+    expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
+      'chose not to open the export window'
     );
   });
 });

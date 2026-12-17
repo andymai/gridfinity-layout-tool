@@ -22,6 +22,8 @@ import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall } from '../utils/renameCalls';
+import { isExportCall } from '../utils/exportCalls';
+import type { OpenExportData } from '@/agent/contract/openExport';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
@@ -118,6 +120,18 @@ export function useChatBridge(
           const build = await tool.appliedBuild?.(call, signal);
           return build === undefined ? result : { ...result, build };
         }
+        if (isExportCall(call)) {
+          await adapter?.ready?.();
+          const tool = adapter?.loaded?.() ?? adapter;
+          if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
+          const result = (await tool.applyChange(call, mutations, signal)) as OpenExportData;
+          if (result.outcome === 'opened') {
+            useAskAiDecisions
+              .getState()
+              .record(call.id, { outcome: 'applied', summary: call.title, tool: 'export' });
+          }
+          return result;
+        }
         if (isAppearanceCall(call)) {
           const result = applyAppearanceCall(call);
           if (result.outcome === 'applied') {
@@ -182,7 +196,11 @@ export function useChatBridge(
         return result;
       },
       declinedLabel: (call) =>
-        call.kind === 'change' ? t('askAi.step.notApplied') : t('askAi.step.notShared'),
+        isExportCall(call)
+          ? t('askAi.step.notOpened')
+          : call.kind === 'change'
+            ? t('askAi.step.notApplied')
+            : t('askAi.step.notShared'),
     });
   }, [t, locale, mutations, adapter, mode, openTool]);
 }

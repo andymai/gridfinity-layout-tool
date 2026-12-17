@@ -11,6 +11,7 @@ import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
 import type { DesignCallData } from '../../utils/designCalls';
+import { isExportCall } from '../../utils/exportCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -20,6 +21,7 @@ import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiRenameItem } from '../AskAiRenameItem';
+import { AskAiExportCard } from '../AskAiExportCard';
 import type { ControlLinks } from '../AskAiSettingChanges';
 
 export interface AskAiRequestCardProps {
@@ -37,7 +39,11 @@ export interface AskAiRequestCardProps {
 }
 
 const toolOf = (call: PreparedCall): AskAiMode =>
-  isDesignCall(call) ? 'designer' : isBaseplateCall(call) ? 'baseplate' : 'layout';
+  isDesignCall(call) || isExportCall(call)
+    ? 'designer'
+    : isBaseplateCall(call)
+      ? 'baseplate'
+      : 'layout';
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
@@ -80,6 +86,8 @@ export function AskAiRequestCard({
   // Appearance settings belong to no tool, so they apply from any of them.
   const anyTool = changes.length > 0 && (isAppearanceCall(changes[0]) || isRenameCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
+  // An export card opens a window: it changes nothing, so it names no Apply and no Undo.
+  const exporting = changes.length > 0 && isExportCall(changes[0]);
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&
@@ -87,6 +95,7 @@ export function AskAiRequestCard({
       (call) =>
         !call.unavailable &&
         (isDesignCall(call) ||
+          isExportCall(call) ||
           isAppearanceCall(call) ||
           isRenameCall(call) ||
           layoutOf(call) === activeLayoutId)
@@ -126,7 +135,12 @@ export function AskAiRequestCard({
   function answerChanges(apply: boolean | 'alternative'): void {
     if (!apply) {
       for (const call of changes) {
-        if (!call.unavailable) record(call.id, { outcome: 'declined', summary: call.title });
+        if (call.unavailable) continue;
+        record(call.id, {
+          outcome: 'declined',
+          summary: call.title,
+          ...(isExportCall(call) ? { tool: 'export' as const } : {}),
+        });
       }
     }
     onAnswer({ ...(readable ? { reads: readsAnswer === true } : {}), changes: apply });
@@ -163,7 +177,11 @@ export function AskAiRequestCard({
         </span>
         <div className="min-w-0">
           <p className="text-micro font-semibold tracking-wide text-content-tertiary uppercase">
-            {change === 'none' ? t('askAi.request.eyebrow') : t('askAi.change.title')}
+            {change === 'none'
+              ? t('askAi.request.eyebrow')
+              : exporting
+                ? t('common.export')
+                : t('askAi.change.title')}
           </p>
           <h3 id={headingId} className="text-sm leading-5 font-semibold text-content">
             {title || t('askAi.change.title')}
@@ -180,6 +198,8 @@ export function AskAiRequestCard({
           />
         ) : isRenameCall(call) ? (
           <AskAiRenameItem key={call.id} call={call} />
+        ) : isExportCall(call) ? (
+          <AskAiExportCard key={call.id} call={call} />
         ) : isDesignCall(call) ? (
           <AskAiDesignChanges
             key={call.id}
@@ -249,12 +269,14 @@ export function AskAiRequestCard({
           <p className="mb-2.5 text-xs text-content-secondary">
             {changeTool === 'baseplate'
               ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
-              : changeTool === 'designer'
-                ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
-                : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
+              : exporting
+                ? t('askAi.export.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+                : changeTool === 'designer'
+                  ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+                  : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
           </p>
         )}
-        {change === 'ok' && !appliedOnce && (readsAnswer !== null || !readable) && (
+        {change === 'ok' && !exporting && !appliedOnce && (readsAnswer !== null || !readable) && (
           <AskAiNote className="mb-2.5">
             {t(intoOpen ? 'askAi.change.firstTimeChoose' : 'askAi.change.firstTime')}
           </AskAiNote>
@@ -318,11 +340,11 @@ export function AskAiRequestCard({
             <>
               <Button
                 variant="primary"
-                className="flex-1"
+                className={cn('flex-1', exporting && 'whitespace-nowrap')}
                 disabled={busy || !applicable}
                 onClick={() => answerChanges(true)}
               >
-                {t('askAi.change.apply')}
+                {exporting ? t('askAi.export.open') : t('askAi.change.apply')}
               </Button>
               <Button
                 variant="secondary"
@@ -330,7 +352,7 @@ export function AskAiRequestCard({
                 disabled={busy}
                 onClick={() => answerChanges(false)}
               >
-                {t('askAi.change.dontApply')}
+                {exporting ? t('askAi.request.notNow') : t('askAi.change.dontApply')}
               </Button>
             </>
           ) : (
@@ -344,7 +366,7 @@ export function AskAiRequestCard({
             </Button>
           )}
         </div>
-        {change === 'ok' && appliedOnce && (readsAnswer !== null || !readable) && (
+        {change === 'ok' && !exporting && appliedOnce && (readsAnswer !== null || !readable) && (
           <p className="mt-2 text-center text-micro text-content-tertiary">
             {t('askAi.change.undoNote')}
           </p>

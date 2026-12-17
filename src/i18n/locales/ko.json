@@ -6368,5 +6368,17 @@
   "askAi.proposal.opening": "디자인을 여는 중…",
   "askAi.proposal.noDesign": "이 디자인은 아직 이 기기에 없습니다. 동기화가 끝난 뒤 제안을 다시 검토하세요.",
   "askAi.proposal.designRefused": "이 변경 사항은 지금 디자인에 맞지 않습니다: {reason}",
-  "askAi.proposal.designApplied": "어시스턴트의 변경 사항을 디자인에 적용했습니다. 실행 취소 한 번으로 되돌립니다."
+  "askAi.proposal.designApplied": "어시스턴트의 변경 사항을 디자인에 적용했습니다. 실행 취소 한 번으로 되돌립니다.",
+  "askAi.step.openExport": "내보내기를 준비하는 중",
+  "askAi.step.notOpened": "열지 않음",
+  "askAi.decision.opened": "열림",
+  "askAi.export.titleDesign": "{name} 내보내기",
+  "askAi.export.titlePlates": "{name}의 라벨 플레이트 내보내기",
+  "askAi.export.titleUnknown": "열린 디자인 내보내기",
+  "askAi.export.pieces": "조각",
+  "askAi.export.whole": "한 조각",
+  "askAi.export.note": "내보내기 창에서 내려받기 버튼을 누르기 전에는 아무것도 내려받지 않습니다.",
+  "askAi.export.unavailable": "이 브라우저에서 내보내기를 준비할 수 없었습니다.",
+  "askAi.export.open": "내보내기 창 열기",
+  "askAi.export.designerOnly": "내보내기 창은 수납통 디자이너에 있습니다. 열려면 {tool}(으)로 전환하세요."
 }

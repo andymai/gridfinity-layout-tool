@@ -815,6 +815,30 @@ describe('ExportDialog', () => {
       expect(mockDownloadSplit).toHaveBeenCalled();
       expect(mockDownloadBin).not.toHaveBeenCalled();
     });
+
+    it('opens with pieces when the window opened with them, and the box still decides', async () => {
+      useDesignerStore.getState().setExportDialogOpen(true, true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).toBeChecked();
+
+      fireEvent.click(screen.getByLabelText(/split into pieces/i));
+      expect(screen.getByLabelText(/split into pieces/i)).not.toBeChecked();
+      expect(useDesignerStore.getState().ui.exportSplit).toBeNull();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /^download stl$/i }));
+      });
+      expect(mockDownloadBin).toHaveBeenCalled();
+      expect(mockDownloadSplit).not.toHaveBeenCalled();
+    });
+
+    it('forgets the opening choice when the window closes', () => {
+      useDesignerStore.getState().setExportDialogOpen(true, true);
+      useDesignerStore.getState().setExportDialogOpen(false);
+      expect(useDesignerStore.getState().ui.exportSplit).toBeNull();
+      useDesignerStore.getState().setExportDialogOpen(true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).not.toBeChecked();
+    });
   });
 
   describe('a design that turns splitting off', () => {

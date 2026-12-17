@@ -18,6 +18,7 @@ import {
   spanningTabEligible,
 } from '@/shared/types/bin';
 import {
+  effectiveLabelSocketClearance,
   isLabelPlateIconId,
   isLabelPlateWidthU,
   largestFittingPlateWidthU,
@@ -25,6 +26,7 @@ import {
   LABEL_PLATE_WIDTHS_U,
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
@@ -135,6 +137,21 @@ export interface LabelPlatePlanInput {
  */
 export function planLabelPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
   return [...planSocketPlates(input), ...planWallSlotPlates(input)];
+}
+
+/**
+ * The plates that a design offers, in the worker's socket frame and with the
+ * clearance that the worker cuts at this nozzle, so each plate has a socket.
+ */
+export function designLabelPlates(params: BinParams, nozzleSizeMm: number): LabelPlatePlanEntry[] {
+  const { innerW, innerD } = cutoutInterior(params);
+  return planLabelPlates({
+    params,
+    innerWmm: innerW,
+    innerDmm: innerD,
+    wallHeightMm: binDimensions(params).wallHeight,
+    clearanceMm: effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset),
+  });
 }
 
 /**

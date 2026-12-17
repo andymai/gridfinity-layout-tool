@@ -65,9 +65,16 @@ export function createUISlice(set: Set) {
       });
     },
 
-    setExportDialogOpen: (open: boolean) => {
+    setExportDialogOpen: (open: boolean, split?: boolean) => {
       set((state) => {
         state.ui.exportDialogOpen = open;
+        state.ui.exportSplit = open ? (split ?? null) : null;
+      });
+    },
+
+    clearExportSplit: () => {
+      set((state) => {
+        state.ui.exportSplit = null;
       });
     },
 

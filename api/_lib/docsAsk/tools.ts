@@ -26,6 +26,7 @@ import {
   readMyLayoutInput,
   readMySettingsInput,
   renameItemInput,
+  openExportInput,
   runBinSizeFor,
   runDrawerFit,
   runPlanLayout,
@@ -206,6 +207,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Rename one of the reader's saved layouts or bin designs on this device. list_my_layouts gives the id of each layout, with the open one marked, and list_my_designs the id of each design. A layout name has 64 characters at most, and a design name 100. The card shows the old and the new name, and the reader applies it from any tool. The new name shows in the library and in the open editor, and sync takes it to their other devices. The Undo on the card restores the old name. The app refuses an id that the device does not hold, and the name that the item has already. It renames no folder, chat or cutout library item. Use it only when the reader asks for the new name.",
     input_schema: inputSchema(renameItemInput),
+  },
+  {
+    name: 'open_export',
+    description:
+      "Open the export window of the bin design that is open in the bin designer, with the file format and the split set from this chat. kind design gives the bin's print file, and labelPlates the design's swappable label plates. The card shows the design, the format and the split, and the reader opens the window from it. Nothing downloads until the reader presses the download button in the window. The app refuses a format that the design cannot export: a design in more than one color takes 3MF only, and pockets from mesh files rule out STEP. It also refuses a split when the bin fits the reader's print bed, and labelPlates when the design has no label plates. Use it when the reader asks to export, download or print the open design.",
+    input_schema: inputSchema(openExportInput),
   },
 ];
 

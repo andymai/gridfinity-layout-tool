@@ -105,6 +105,19 @@ describe('useChangePreview', () => {
     }
   });
 
+  it('shows no preview of an export in any tool', () => {
+    const exported: PreparedCall = {
+      ...layoutChange,
+      id: 'toolu_e',
+      data: { tool: 'export', input: {}, designId: 'd1', session: 1, export: null },
+    };
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      const tool = adapter();
+      renderHook(() => useChangePreview([exchange('asking', exported)], tool, mode));
+      expect(tool.preview).not.toHaveBeenCalled();
+    }
+  });
+
   it("shows nothing in another tool, and ends at once on Don't apply", () => {
     const other = adapter();
     renderHook(() => useChangePreview([exchange('asking')], other, 'layout'));
