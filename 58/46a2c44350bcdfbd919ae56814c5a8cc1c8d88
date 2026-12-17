@@ -1,0 +1,39 @@
+src/agent/contract/measuredSizes.test.ts
+  s_37d1e98be2413d::t_e879aa0e56100f 6,8-16,29-49
+  s_37d1e98be2413d::t_5a5cf1d5a4fd5f 50-51
+src/agent/contract/measuredSizes.ts
+  s_37d1e98be2413d::t_e60b73d294f67d 8-14,19,22,28-34,44,46-51,53-54,61-71,73,76,78-81,84-85,89-92,94
+src/agent/reader/sizes.test.ts
+  s_37d1e98be2413d::t_bf5f974e0bb102 18,20-28,37-39
+src/shared/utils/designSizes.test.ts
+  s_37d1e98be2413d::t_1ad08e22312173 238-240
+  s_37d1e98be2413d::t_34b5691228079b 5-7,38-46,84-92,134,192-237,241-262
+  s_37d1e98be2413d::t_c3e0b083c44fb8 263
+src/shared/utils/designSizes.ts
+  s_37d1e98be2413d::t_35df2bb5a4226d 13-14,16,21,27,29,31-32,37-39,125-126
+  s_37d1e98be2413d::t_f4257d2d605446 146-154,171,184-186,213,227-234,236-237,241-242,244,248-252,255,259-270
+  s_37d1e98be2413d::t_068478e4ae4192 42-46,52-53,60-61,65,67,69,71,73,80-81,83,88-118
+  s_37d1e98be2413d::t_1868bae83e4a34 19,22
+  s_37d1e98be2413d::t_586583064c2052 119-120
+src/agent/reader/sizes.ts
+  s_37d1e98be2413d::t_e60b73d294f67d 17,26,30-33,36,46
+src/features/generation/worker/generators/designSizes.scenario.test.ts
+  s_37d1e98be2413d::t_712a745f0b60b2 16,94-150
+  s_37d1e98be2413d::t_40ad9165782fec 151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5846a2c44350bcdfbd919ae56814c5a8cc1c8d88",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
