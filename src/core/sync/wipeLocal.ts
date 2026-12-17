@@ -135,7 +135,6 @@ async function removeItems(adapter: SyncAdapter): Promise<void> {
   }
 }
 
-/** Removes a person's items, and what is stored for them alone. */
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
   const others = (Object.keys(adapters) as SyncKind[]).filter(
     (kind) => !STORED_WITH_LAYOUTS.has(kind) && !OPEN_IN_EDITORS.includes(kind)

@@ -136,7 +136,6 @@ async function flushOutboxBestEffort(): Promise<void> {
   }
 }
 
-/** Waits for `work`, whether it fails or not, and no longer than `ms`. */
 async function settledWithin(work: Promise<unknown>, ms: number): Promise<void> {
   await Promise.race([
     work.catch(() => undefined),

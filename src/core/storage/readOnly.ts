@@ -22,9 +22,10 @@ import {
 
 /**
  * Reads of the reader's own layouts for pages outside the app, such as the
- * docs. They find no layouts while a wipe is pending. They never write. The database opens at the version it has, so it
- * never upgrades; an open that would create it is aborted; and the connection
- * closes when the read ends, or at once when the app asks to upgrade.
+ * docs. They never write, and find no layouts while a wipe is pending. The
+ * database opens at the version it has, so it never upgrades; an open that
+ * would create it is aborted; and the connection closes when the read ends, or
+ * at once when the app asks to upgrade.
  */
 // Missing and failed differ: no database means no saved data, but a
 // database that fails to open may still hold the reader's layouts.
