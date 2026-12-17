@@ -86,6 +86,7 @@ export const LID_WALL_THICKNESS = LID_CORNER_RADIUS - LID_FIT_CLEARANCE - LIP_BI
 export {
   clickRailProfile,
   plugInsetAtWallBottom,
+  plugProfile,
   LID_CLICK_RAIL_CATCH_DEPTH,
   LID_CLICK_RAIL_MIN_CLEARANCE,
   LID_CLICK_RAIL_MIN_CATCH,

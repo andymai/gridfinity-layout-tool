@@ -139,6 +139,7 @@ export {
   LID_MIN_CORNER_RADIUS,
   clickRailProfile,
   plugInsetAtWallBottom,
+  plugProfile,
   LID_CLICK_RAIL_CATCH_DEPTH,
   LID_CLICK_RAIL_MIN_CLEARANCE,
   LID_CLICK_RAIL_MIN_CATCH,

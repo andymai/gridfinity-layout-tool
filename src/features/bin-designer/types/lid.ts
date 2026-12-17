@@ -1557,6 +1557,33 @@ export function plugInsetAtWallBottom(mateRelief: number): number {
   return GRIDFINITY_SPEC.LIP_BIG_TAPER + mateRelief * Math.SQRT2;
 }
 
+/** Two sections closer than this make a loft fail, so they count as one. */
+const PLUG_MIN_RISE_MM = 0.01;
+
+/**
+ * The outside of the plug from `bottomZ` up to its vertical face, as
+ * `[z, inset]`. A nesting tray's plug is closed by its floor, and magnets can
+ * put that floor below the mating wall, where the lip of the bin below stands
+ * further in. The plug follows the lip there too.
+ */
+export function plugProfile(
+  wallBottomZ: number,
+  mateRelief: number,
+  bottomZ: number
+): ReadonlyArray<readonly [z: number, inset: number]> {
+  const { LIP_BIG_TAPER, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
+  const plugInset = LIP_BIG_TAPER + mateRelief;
+  const bendZ = wallBottomZ + plugInsetAtWallBottom(mateRelief) - plugInset;
+  const narrowZ = bendZ - LIP_SMALL_TAPER;
+  const narrowInset = plugInset + LIP_SMALL_TAPER;
+  const face = [bendZ, plugInset] as const;
+  if (bottomZ < narrowZ - PLUG_MIN_RISE_MM) {
+    return [[bottomZ, narrowInset], [narrowZ, narrowInset], face];
+  }
+  if (bottomZ > bendZ - PLUG_MIN_RISE_MM) return [[bottomZ, plugInset]];
+  return [[bottomZ, Math.min(narrowInset, plugInset + bendZ - bottomZ)], face];
+}
+
 /** Below this a nub is a boolean sliver rather than a catch, and the rail is
  *  built as an honest friction fit instead. */
 export const LID_CLICK_RAIL_MIN_CATCH = 0.15;

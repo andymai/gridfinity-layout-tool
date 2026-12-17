@@ -143,6 +143,8 @@ The matching tray is 2 units tall, with the <Ui k="binDesigner.lidBottom" /> bod
 - <Ui k="binDesigner.lidBottom.extraHeight" />, from 0 to 100 mm, raises the tray above the bin, so tall contents of the bin still fit.
 - With <Ui k="binDesigner.lid.attachment.clickRails" />, the walls that carry the rails.
 
+Print the tray with supports. Its floor starts above the print bed, inside the rim that goes into the bin below. With deep magnets or a short <Ui k="sidebar.heightUnit" />, that rim starts above the bed too, because the magnet posts reach further down.
+
 The lid exports with its rails up, ready to print. The default lid needs no supports, but a fused stack grid can need them.
 
 ## When it goes wrong

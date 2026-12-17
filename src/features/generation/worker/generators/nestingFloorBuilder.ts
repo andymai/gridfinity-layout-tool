@@ -5,19 +5,15 @@ import type { DisposalScope, Shape3D, Sketch, ValidSolid } from 'brepjs';
 import type { PipelineContext } from './pipeline/types';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { buildOutlineDrawing } from './lidProfile';
-import { LIP_BIG_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
-import { plugInsetAtWallBottom } from './lidConstants';
+import { LIP_BIG_TAPER } from './generatorConstants';
+import { plugProfile } from './lidConstants';
 import { compartmentsAreRectangular } from '@/shared/utils/compartmentCavities';
 import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compartmentBuilder';
 
 // Overlap the old floor just enough to avoid coincident Boolean faces.
 const FLOOR_OVERLAP_MM = 0.01;
 
-/**
- * The tapered plug, filled. Magnets can push the bed below the skirt, where the
- * lip of the bin below stands further in: there the plug follows the lip's inner
- * edge, as the skirt does above it.
- */
+/** The tapered plug, filled. */
 function buildPlugFill(inputs: LidInputs, bottom: number): Shape3D {
   const { wallBottomZ, mateRelief } = inputs;
   const plugInset = LIP_BIG_TAPER + mateRelief;
@@ -26,18 +22,10 @@ function buildPlugFill(inputs: LidInputs, bottom: number): Shape3D {
   if (bottom > wallBottomZ - FLOOR_OVERLAP_MM) {
     return sectionAt(bottom, plugInset).extrude(FLOOR_OVERLAP_MM - bottom);
   }
-  const narrowInset = LIP_TAPER_WIDTH + mateRelief;
-  const bendZ = wallBottomZ + plugInsetAtWallBottom(mateRelief) - plugInset;
-  const narrowZ = bendZ - (narrowInset - plugInset);
-  const lowest =
-    bottom < narrowZ - FLOOR_OVERLAP_MM
-      ? [sectionAt(bottom, narrowInset), sectionAt(narrowZ, narrowInset)]
-      : [sectionAt(bottom, Math.min(narrowInset, plugInset + bendZ - bottom))];
   const [first, ...rest] = [
-    ...lowest,
-    sectionAt(bendZ, plugInset),
-    sectionAt(FLOOR_OVERLAP_MM, plugInset),
-  ];
+    ...plugProfile(wallBottomZ, mateRelief, bottom),
+    [FLOOR_OVERLAP_MM, plugInset] as const,
+  ].map(([z, inset]) => sectionAt(z, inset));
   return first.loftWith(rest, { ruled: true });
 }
 
