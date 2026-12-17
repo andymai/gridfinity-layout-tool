@@ -133,7 +133,6 @@ export function applyPartLabel(
       topZ: label.face === 'top' ? box.centerZ : 0,
       depth,
       hostThickness: box.thickness,
-      hostKind: 'plaque',
     });
     if (!result) return body;
     let text = result.solid;

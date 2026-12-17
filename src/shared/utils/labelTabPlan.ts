@@ -93,8 +93,10 @@ export interface PlannedTabRow {
   readonly anchor: TabAnchorSide;
   readonly dims: TabBuildDimensions;
   readonly slots: readonly TabSlot[];
-  /** Depth of each shelf's anchor edge hidden from above; captions centre on the rest. */
+  /** Depth of each shelf's anchor edge hidden from above; captions sit past it. */
   readonly textInset: number;
+  /** Depth that a caption can take past `textInset`: a retaining rim covers one shelf thickness at the free edge. */
+  readonly textDepth: number;
 }
 
 /** Everything the tab build needs, resolved without touching BREP. */
@@ -238,9 +240,14 @@ export function planLabelTabLayout(
   if (edges === 'back' || edges === 'both') anchors.push('back');
   if (edges === 'front' || edges === 'both') anchors.push('front');
 
+  const rim = labelLipReservationMm(params.label) > 0 ? shelfT : 0;
   const plannedRows: PlannedTabRow[] = [];
   for (let row = 0; row < rows; row++) {
     for (const anchor of anchors) {
+      const textInset = Math.min(
+        tabDepth,
+        hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)
+      );
       plannedRows.push({
         params,
         anchor,
@@ -248,7 +255,8 @@ export function planLabelTabLayout(
         slots: spansRows
           ? planSpanningTabAtRow(params, row, anchor, dims, edges === 'both')
           : planTabsAtRow(params, row, anchor, dims, edges === 'both'),
-        textInset: Math.min(tabDepth, hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)),
+        textInset,
+        textDepth: Math.max(0, tabDepth - textInset - rim),
       });
     }
   }

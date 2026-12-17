@@ -101,7 +101,7 @@ const shelvesOf = (layout: TabLayout, cellId: number): Shelf[] =>
   layout.plannedRows.flatMap((row) =>
     row.slots
       .filter((slot) => slot.cellId === cellId)
-      .map((slot) => ({ slot, row, availD: layout.dims.tabDepth - row.textInset }))
+      .map((slot) => ({ slot, row, availD: row.textDepth }))
   );
 
 /**

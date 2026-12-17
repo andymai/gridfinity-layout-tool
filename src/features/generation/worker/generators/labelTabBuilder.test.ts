@@ -6,11 +6,15 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { DividerOverride } from '@/shared/types/bin';
+import type { DividerOverride, TextAnchor } from '@/shared/types/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
-import { cut, getBounds, loadFont, measureVolume, unwrap } from 'brepjs';
+import { cut, getBounds, loadFont, measureVolume, mesh, unwrap } from 'brepjs';
 import type { ValidSolid } from 'brepjs';
 import { LIP_TAPER_WIDTH } from './generatorConstants';
+import {
+  LABEL_PLATE_THICKNESS_MM,
+  LABEL_TAB_LIP_HEIGHT_DEFAULT_MM,
+} from '@/shared/constants/labelPlates';
 import { isErr, isOk } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -1149,5 +1153,117 @@ describe('shifted dividers', () => {
       expect(isOk(volume)).toBe(true);
       if (isOk(volume)) expect(volume.value).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('label text vertical position', () => {
+  const glyphMiddleY = (
+    solid: Parameters<typeof mesh>[0],
+    floorZ: (topZ: number) => number
+  ): number => {
+    const v = new Float32Array(mesh(solid, { tolerance: 0.05, angularTolerance: 10 }).vertices);
+    let topZ = -Infinity;
+    for (let i = 2; i < v.length; i += 3) topZ = Math.max(topZ, v[i]);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < v.length; i += 3) {
+      if (v[i + 2] < floorZ(topZ)) continue;
+      minY = Math.min(minY, v[i + 1]);
+      maxY = Math.max(maxY, v[i + 1]);
+    }
+    return (minY + maxY) / 2;
+  };
+  const style = (anchor: TextAnchor) => ({
+    ...DEFAULT_TEXT_STYLE_DEFAULTS,
+    mode: 'emboss' as const,
+    anchor,
+    sizeMode: 'fixed' as const,
+    fixedSize: 3,
+  });
+  // The caption reads from the front, so its top points toward the back: +Y on the tab and the plate.
+  const expectThreeRows = (top: number, middle: number, bottom: number): void => {
+    expect(top - bottom).toBeGreaterThan(1);
+    expect(middle).toBeGreaterThan(bottom);
+    expect(middle).toBeLessThan(top);
+  };
+
+  it('label text vertical position moves text between top, middle and bottom', async () => {
+    const { buildLabelTabs } = await import('./labelTabBuilder');
+    const tabTextY = (anchor: TextAnchor): number => {
+      const tabs = buildLabelTabs(
+        {
+          ...DEFAULT_BIN_PARAMS,
+          textDefaults: style(anchor),
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+          compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['M3'] },
+        },
+        80,
+        80,
+        35,
+        1.2
+      );
+      if (!tabs) throw new Error('no label tab');
+      try {
+        return glyphMiddleY(tabs, (topZ) => topZ - 1e-3);
+      } finally {
+        tabs.delete();
+      }
+    };
+
+    expectThreeRows(tabTextY('top'), tabTextY('center'), tabTextY('bottom'));
+  });
+
+  it('keeps a caption at the free edge clear of the retaining rim', async () => {
+    const { buildLabelTabs } = await import('./labelTabBuilder');
+    const wall = 1.2;
+    const tabs = buildLabelTabs(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        textDefaults: { ...style('bottom'), margin: 0.3 },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, lip: true },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['M3'] },
+      },
+      80,
+      80,
+      35,
+      wall
+    );
+    if (!tabs) throw new Error('no label tab');
+    try {
+      const v = new Float32Array(mesh(tabs, { tolerance: 0.05, angularTolerance: 10 }).vertices);
+      let rimTop = -Infinity;
+      let freeEdge = Infinity;
+      for (let i = 0; i < v.length; i += 3) {
+        rimTop = Math.max(rimTop, v[i + 2]);
+        freeEdge = Math.min(freeEdge, v[i + 1]);
+      }
+      const glyphTop = rimTop - LABEL_TAB_LIP_HEIGHT_DEFAULT_MM + DEFAULT_TEXT_STYLE_DEFAULTS.depth;
+      let glyphFront = Infinity;
+      for (let i = 0; i < v.length; i += 3) {
+        if (Math.abs(v[i + 2] - glyphTop) < 1e-3) glyphFront = Math.min(glyphFront, v[i + 1]);
+      }
+      // A back tab's free edge is its front edge, and the rim takes one shelf thickness from it.
+      expect(Number.isFinite(glyphFront)).toBe(true);
+      expect(glyphFront).toBeGreaterThan(freeEdge + wall + 0.1);
+    } finally {
+      tabs.delete();
+    }
+  });
+
+  it('moves swappable plate text between top, middle and bottom', async () => {
+    const { buildLabelPlate } = await import('./labelPlateBuilder');
+    const plateTextY = (anchor: TextAnchor): number => {
+      const plate = buildLabelPlate(
+        { widthU: 1, text: 'M3' },
+        { textMode: 'emboss', textDepthMm: 0.4, textDefaults: style(anchor), v1Channels: true }
+      );
+      try {
+        return glyphMiddleY(plate, () => LABEL_PLATE_THICKNESS_MM + 1e-3);
+      } finally {
+        plate.delete();
+      }
+    };
+
+    expectThreeRows(plateTextY('top'), plateTextY('center'), plateTextY('bottom'));
   });
 });
