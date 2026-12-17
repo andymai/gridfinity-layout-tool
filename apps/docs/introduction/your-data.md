@@ -175,7 +175,7 @@ Ask AI can read one of your saved layouts or your printer settings, but only whe
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
-Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. For the design open in the bin designer, it also sends what the designer shows. That is whether the preview failed to build and its message, the preview's warnings, and each setting that the panel locks, with its reason. It also sends the id of each STL imprint pocket that the preview leaves out until its model file is on this device.
+Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. It also sends sizes that the app calculates from those settings, such as the inside size of the bin. For the design open in the bin designer, it also sends what the designer shows. That is whether the preview failed to build and its message, the preview's warnings, and each setting that the panel locks, with its reason. It also sends the id of each STL imprint pocket that the preview leaves out until its model file is on this device.
 
 For a variant, a design read sends the name of the parent design, which sets each value that the variant does not claim. A design read doesn't send the design's 3D models or its picture.
 

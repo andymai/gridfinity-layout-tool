@@ -17,6 +17,7 @@ import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
 import { clip, day, footprint, settingsOf, withinBudget } from '../changes/designSummary';
 import { readCutouts } from './cutouts';
+import { measuredSizesOf } from './sizes';
 import type {
   DesignReaderToolName,
   MyBaseplateData,
@@ -113,6 +114,7 @@ export function summarizeDesign(
 ): MyDesignData {
   const { settings, cut } = settingsOf(design.params);
   const screen = screenOf(design, options.variantOf);
+  const sizes = measuredSizesOf(design.params);
   return withinBudget({
     id: design.id === null ? null : clip(design.id, 64),
     name: clip(design.name, 64),
@@ -123,6 +125,7 @@ export function summarizeDesign(
     cut,
     omitted: [],
     ...(options.open && screen ? { screen } : {}),
+    ...(sizes ? { sizes } : {}),
   });
 }
 

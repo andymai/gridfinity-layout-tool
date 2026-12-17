@@ -28,7 +28,7 @@ import { insertCutsFeature } from './insertBuilder';
 import { isOk } from '@/core/result';
 import { FeatureTag } from './featureTags';
 import type { BinParams } from '@/shared/types/bin';
-import { binInteriorDimensions } from '@/features/bin-designer/utils/interiorDimensions';
+import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { buildSinglePiece3MFObject } from '@/features/bin-designer/utils/binDownloadHelpers';

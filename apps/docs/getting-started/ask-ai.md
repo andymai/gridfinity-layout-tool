@@ -89,6 +89,8 @@ After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty
 
 A read of the design open in the bin designer includes each setting that the panel greys out, with the reason that the panel gives. So you can ask why the panel greys out a setting.
 
+A design read also gives the sizes that the build uses: the outside and inside sizes, the corner radii and the size of a lid. It also gives how high the floor, the dividers, the label tabs, the walls and the stacking lip reach. So you can ask whether the label tabs are flush with the dividers, or how large the lid is.
+
 When the build of the open design fails, Ask AI can run [Find the cause](../concepts/preview-and-export#the-preview-says-the-model-failed) on it, as a read. Like the button, it builds the bin again in your browser with one feature or pocket off at a time, which can take some minutes. Then it names the cause and proposes the change that the button makes. <Ui k="askAi.stop" /> ends the search.
 
 Ask AI sends your questions, and what you let it read, to Anthropic. [Your data and privacy](../introduction/your-data#ask-ai) tells what each question sends.

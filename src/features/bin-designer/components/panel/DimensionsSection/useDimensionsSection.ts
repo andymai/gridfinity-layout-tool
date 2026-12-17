@@ -8,7 +8,7 @@ import {
   minHeightUnits,
 } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
-import { binInteriorDimensions } from '@/features/bin-designer/utils/interiorDimensions';
+import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
 import { isFractional } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 
