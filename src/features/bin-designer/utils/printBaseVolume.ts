@@ -27,6 +27,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
 import { dividerConstruction, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import {
+  boundsOf,
   intersectRegions,
   regionArea,
   subtractRegion,
@@ -37,7 +38,7 @@ import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { clamp } from '@/shared/utils/math';
 import { isLiteFloorOpen, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
-import { boundsOf, centredRect, regionOf, type Rect } from './printRegions';
+import { centredRect, regionOf, type Rect } from './printRegions';
 
 const MIN_CUP_MM = 0.2;
 

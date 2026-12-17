@@ -320,6 +320,32 @@ describe('planFloorPattern keep-outs', () => {
     expect(divided?.keepOuts.length ?? 0).toBeGreaterThan(0);
   });
 
+  it('reserves the walls that close the gaps between moved dividers', () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const };
+    const moved = { offsetStart: 20, offsetEnd: 20 };
+    const params = makeParams({
+      base,
+      compartments: {
+        cols: 2,
+        rows: 2,
+        thickness: 1.2,
+        cells: [0, 1, 2, 3],
+        dividerHeight: 10,
+        dividerOverrides: [
+          { compartmentA: 0, compartmentB: 2, ...moved },
+          { compartmentA: 2, compartmentB: 3, ...moved },
+        ],
+      },
+    });
+    // Without it, nothing stands on the centre line between the two rows' walls.
+    const covers = (u: number, v: number): boolean | undefined =>
+      plan(params)?.windows[0].keepOuts.some(
+        (k) => u >= k.uMin && u <= k.uMax && v >= k.zMin && v <= k.zMax
+      );
+    expect(covers(0, 10)).toBe(true);
+    expect(covers(-10, 10)).toBe(false);
+  });
+
   it('needs no keep-out for a divider that lands on a cell boundary', () => {
     // The window inset already holds more material aside than the divider
     // occupies, so a 2-column split of a 2-cell bin clears itself.

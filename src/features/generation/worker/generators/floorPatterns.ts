@@ -41,7 +41,8 @@ import type { WorldKeepOut } from './dividerPatterns';
 import { scoopKeepOuts } from './dividerPatterns';
 import { interiorFilletApplies, interiorFilletFloorFootprints } from './interiorFilletBuilder';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import { interiorDividerSegments } from './compartmentBuilder';
+import { boundsOf, type RegionBounds } from '@/shared/utils/convexRegion';
+import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { filledSocketCells } from './socketBuilder';
 import { padTakesChamfer } from './lightweightBaseBuilder';
@@ -266,10 +267,8 @@ function cellInMask(params: BinParams, cell: CellInfo, pitchX: number, pitchY: n
  * than the wall strictly covers — the safe direction, and the same convention
  * `dividerPatterns` uses for label tabs.
  *
- * `span` is the band of body Z the caller needs clear. A leaning divider
- * answers with its true section over that band: `buildLeaningPrism` widens it
- * past the thickness and slides it from the foot, at the floor slab's underside
- * (Z=0), toward the top edge.
+ * `span` is the band of body Z the caller needs clear. A leaning divider moves
+ * across it, from its foot at the floor slab's underside (Z=0) to its top edge.
  */
 export function standingFeatureKeepOuts(
   params: BinParams,
@@ -292,31 +291,22 @@ export function standingFeatureKeepOuts(
   if (isPartialMask(params.cellMask)) return out;
 
   if (!dim.isSlotted && params.compartments.thickness > 0) {
-    const half = params.compartments.thickness / 2;
     const dividerHeight = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
       dim.interiorHeight
     );
-    for (const seg of interiorDividerSegments(params, innerW, innerD, dividerHeight)) {
-      const rad = (seg.rotateZ * Math.PI) / 180;
-      const driftX = seg.x - seg.footX;
-      const driftY = seg.y - seg.footY;
-      const swept = dividerHeight > 0;
-      const across = swept
-        ? (half * Math.hypot(Math.hypot(driftX, driftY), dividerHeight)) / dividerHeight
-        : half;
-      const halfX = Math.abs(Math.cos(rad)) * (seg.wallLen / 2) + Math.abs(Math.sin(rad)) * across;
-      const halfY = Math.abs(Math.sin(rad)) * (seg.wallLen / 2) + Math.abs(Math.cos(rad)) * across;
-      const at = (z: number): number => (swept ? Math.min(1, Math.max(0, z / dividerHeight)) : 0);
-      const t0 = at(span.z0);
-      const t1 = at(span.z1);
-      // Keyed to the FOOT, not the top edge: this keep-out is the floor
-      // footprint, and a leaning divider stands nowhere near `seg.x/y` there.
+    const boundsAt = (z: number): readonly RegionBounds[] => {
+      const below = dividerHeight - Math.min(dividerHeight, Math.max(0, z));
+      return dividerFootprints(params.compartments, innerW, innerD, below).map(boundsOf);
+    };
+    const upper = boundsAt(span.z1);
+    for (const [i, low] of boundsAt(span.z0).entries()) {
+      const high = upper[i];
       out.push({
-        xMin: seg.footX - halfX + Math.min(driftX * t0, driftX * t1),
-        xMax: seg.footX + halfX + Math.max(driftX * t0, driftX * t1),
-        yMin: seg.footY - halfY + Math.min(driftY * t0, driftY * t1),
-        yMax: seg.footY + halfY + Math.max(driftY * t0, driftY * t1),
+        xMin: Math.min(low.x0, high.x0),
+        xMax: Math.max(low.x1, high.x1),
+        yMin: Math.min(low.y0, high.y0),
+        yMax: Math.max(low.y1, high.y1),
         zMin: 0,
         zMax: 0,
       });

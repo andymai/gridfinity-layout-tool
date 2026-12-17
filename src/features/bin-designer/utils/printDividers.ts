@@ -1,12 +1,17 @@
 /** What the dividers of a compartment grid cover in plan, as the worker builds them. */
 
 import type { BinParams } from '@/features/bin-designer/types';
-import { fourSidedCavities } from '@/shared/utils/cavityCorners';
+import { cavityOutline, fourSidedCavities } from '@/shared/utils/cavityCorners';
 import { dividerConstruction, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
-import { intersectRegions, regionArea, type ConvexRegion } from '@/shared/utils/convexRegion';
+import {
+  boundsOf,
+  intersectRegions,
+  regionArea,
+  type ConvexRegion,
+} from '@/shared/utils/convexRegion';
 import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
-import { boundsOf, regionOf, withoutOverlap, type Rect } from './printRegions';
+import { regionOf, withoutOverlap, type Rect } from './printRegions';
 
 /**
  * The area (mm²) that the dividers cover within a rectangle, `below` mm under
@@ -22,7 +27,7 @@ export function dividerSection(
   if (construction === 'none') return null;
   if (construction === 'cut') {
     const cavities = fourSidedCavities(compartments, innerW, innerD)?.values() ?? [];
-    const open = areaWithin([...cavities].map(({ bl, br, tr, tl }) => [bl, br, tr, tl]));
+    const open = areaWithin([...cavities].map(cavityOutline));
     return (within) =>
       Math.max(0, within.x1 - within.x0) * Math.max(0, within.y1 - within.y0) - open(within);
   }

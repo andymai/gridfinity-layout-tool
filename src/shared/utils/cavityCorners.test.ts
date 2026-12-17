@@ -95,6 +95,10 @@ describe('fourSidedCavities', () => {
     ],
     ['dividers that never meet', quarters(offset(0, 1, -10, 10), offset(0, 2, -10, 10))],
     [
+      'two angles that thin the corner between two cavities',
+      quarters(offset(0, 1, 2.42, 4.44), offset(1, 3, 0, -2.98)),
+    ],
+    [
       'four angles whose cavities meet across the corner',
       quarters(offset(0, 1, -9, 5), offset(2, 3, 5, -4), offset(0, 2, 6, -2), offset(1, 3, -2, 8)),
     ],

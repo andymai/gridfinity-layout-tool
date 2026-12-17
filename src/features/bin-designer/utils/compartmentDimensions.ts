@@ -19,7 +19,8 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { cavityExtents, type CavityExtents } from '@/shared/utils/cavityCorners';
+import { cavityExtents, cavityOutline, type CavityExtents } from '@/shared/utils/cavityCorners';
+import { regionHolds } from '@/shared/utils/convexRegion';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   getCompartmentBounds,
@@ -222,6 +223,9 @@ export function compartmentAt(
   const col = Math.floor(((x + innerW / 2) / innerW) * cols);
   const row = Math.floor(((y + innerD / 2) / innerD) * rows);
   const holds = (id: number) => {
+    const corners = interior.cavities?.get(id);
+    // Beside an angled wall, the extents leave out a part of the opening.
+    if (corners) return regionHolds(cavityOutline(corners), [x, y]);
     const cavity = compartmentCavityExact(config, id, interior);
     return !!cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax;
   };

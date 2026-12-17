@@ -7,6 +7,14 @@ export type PlanPoint = readonly [x: number, y: number];
 /** The corners of a convex outline, counter-clockwise. */
 export type ConvexRegion = readonly PlanPoint[];
 
+/** The upright rectangle around an outline. */
+export interface RegionBounds {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+}
+
 const EPS_MM = 1e-9;
 
 /** How far a point lies to the left of the line from `a` to `b`. */
@@ -34,6 +42,17 @@ const edgesOf = (region: ConvexRegion): readonly (readonly [PlanPoint, PlanPoint
 
 export function regionArea(region: ConvexRegion): number {
   return polygonArea(region.map(([x, y]) => ({ x, y })));
+}
+
+export function boundsOf(region: ConvexRegion): RegionBounds {
+  const xs = region.map(([x]) => x);
+  const ys = region.map(([, y]) => y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+/** Whether a point lies within an outline or on it. */
+export function regionHolds(region: ConvexRegion, point: PlanPoint): boolean {
+  return edgesOf(region).every(([from, to]) => leftOf(from, to, point) >= -EPS_MM);
 }
 
 export function intersectRegions(a: ConvexRegion, b: ConvexRegion): ConvexRegion {

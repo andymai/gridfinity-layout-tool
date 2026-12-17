@@ -219,6 +219,22 @@ describe('compartmentAt', () => {
     expect(compartmentAt(moved, cutInterior(moved, 80, 80), 3, -20)).toBe(0);
     expect(compartmentAt(grid, cutInterior(grid, 80, 80), 3, -20)).toBe(1);
   });
+
+  it('follows an angled wall, right up to it on both sides', () => {
+    const angled: CompartmentConfig = {
+      ...grid,
+      dividerOverrides: [
+        { compartmentA: 0, compartmentB: 1, offsetStart: -10, offsetEnd: 10 },
+        { compartmentA: 0, compartmentB: 2, offsetStart: 10, offsetEnd: 10 },
+        { compartmentA: 1, compartmentB: 3, offsetStart: 10, offsetEnd: 10 },
+      ],
+    };
+    const interior = cutInterior(angled, 80, 80);
+    expect(interior.cavities).not.toBeNull();
+    const at = (x: number, y: number) => compartmentAt(angled, interior, x, y);
+    // At this depth, the wall stands at x = 5.
+    expect([at(12, -10), at(6, -10), at(5, -10), at(4, -10)]).toEqual([1, 1, null, 0]);
+  });
 });
 
 describe('shownCompartmentIds', () => {

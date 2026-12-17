@@ -1,13 +1,13 @@
 /** Rectangles and other convex outlines in plan, in mm, for the print estimate. */
 
-import { subtractRegion, type ConvexRegion } from '@/shared/utils/convexRegion';
+import {
+  boundsOf,
+  subtractRegion,
+  type ConvexRegion,
+  type RegionBounds as Rect,
+} from '@/shared/utils/convexRegion';
 
-export interface Rect {
-  readonly x0: number;
-  readonly x1: number;
-  readonly y0: number;
-  readonly y1: number;
-}
+export type { RegionBounds as Rect } from '@/shared/utils/convexRegion';
 
 export function centredRect(x: number, y: number, w: number, d: number): Rect {
   return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
@@ -20,12 +20,6 @@ export function regionOf({ x0, x1, y0, y1 }: Rect): ConvexRegion {
     [x1, y1],
     [x0, y1],
   ];
-}
-
-export function boundsOf(region: ConvexRegion): Rect {
-  const xs = region.map(([x]) => x);
-  const ys = region.map(([, y]) => y);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
 const meet = (a: Rect, b: Rect): boolean =>

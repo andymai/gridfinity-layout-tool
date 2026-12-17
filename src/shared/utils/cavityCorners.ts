@@ -2,7 +2,7 @@
 
 import type { CompartmentConfig, DividerOverride } from '@/shared/types/bin';
 import type { ConvexRegion } from './convexRegion';
-import { gapBetween } from './convexRegion';
+import { boundsOf, gapBetween } from './convexRegion';
 import { crossingHalfSpan, getCompartmentBounds } from './compartmentGrid';
 import { buildOverrideLookup, overrideKey } from './dividerOverrides';
 
@@ -73,6 +73,9 @@ function areRectangular(config: CompartmentConfig): boolean {
   }
   return true;
 }
+
+/** Two cavities that share a divider stand its thickness apart only up to rounding. */
+const ROUNDING_MM = 1e-6;
 
 /** One side of a cavity as a line across its grid axis: `across = at + slope * along`. */
 interface CavitySide {
@@ -149,6 +152,8 @@ export function cavityCorners(
   };
 }
 
+export const cavityOutline = ({ bl, br, tr, tl }: CavityCorners): ConvexRegion => [bl, br, tr, tl];
+
 /** Whether any cavity corner sits on the bin perimeter (and so gets rounded). */
 export function hasExteriorCorner(exterior: CavityCorners['exterior']): boolean {
   return exterior.bl || exterior.br || exterior.tr || exterior.tl;
@@ -209,7 +214,7 @@ export function fourSidedCavities(
  * Extreme offsets fold a cavity over. And where dividers of both directions
  * change their angle at one junction, or run nearly parallel, the lines of two
  * cavities across the corner from each other can cross: cutting them would open
- * a passage between the two, or leave less than half a divider.
+ * a passage between the two, or leave a divider thinner than it is set.
  */
 function cavitiesLeaveDividers(
   cavities: readonly CavityCorners[],
@@ -220,17 +225,11 @@ function cavitiesLeaveDividers(
     return xMax - xMin >= thickness * 2 && yMax - yMin >= thickness * 2;
   });
   if (!open) return false;
-  const outlines = cavities.map(({ bl, br, tr, tl }) => {
-    const outline: ConvexRegion = [bl, br, tr, tl];
-    return {
-      outline,
-      x0: Math.min(bl[0], tl[0]),
-      x1: Math.max(br[0], tr[0]),
-      y0: Math.min(bl[1], br[1]),
-      y1: Math.max(tl[1], tr[1]),
-    };
+  const outlines = cavities.map((corners) => {
+    const outline = cavityOutline(corners);
+    return { outline, ...boundsOf(outline) };
   });
-  const least = thickness / 2;
+  const least = thickness - ROUNDING_MM;
   return outlines.every((a, i) =>
     outlines
       .slice(i + 1)
