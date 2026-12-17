@@ -1,7 +1,13 @@
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { DECLINED_CONTENT, OVER_LIMIT_CONTENT, SKIPPED_CONTENT } from './clientTools.js';
+import { jpegFile } from '../../../src/shared/photo/testing/photoFixtures.js';
+import {
+  APP_CLIENT_TOOLS,
+  DECLINED_CONTENT,
+  OVER_LIMIT_CONTENT,
+  SKIPPED_CONTENT,
+} from './clientTools.js';
 import type { ClientResult, ClientTool, StoredResult } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import {
@@ -930,6 +936,60 @@ describe('browser tool results', () => {
         rebuildMessages(corpus, [withResults([...turnResults])], run, localeOf, signed, tools)
       ).toEqual(textOnly);
     }
+  });
+
+  it('sends a picture with the resumes of its own turn, and two at most', () => {
+    const bytes = jpegFile(640, 400);
+    const picture = Buffer.from(bytes).toString('base64');
+    const shown = {
+      outcome: 'shown',
+      design: 'Screw bin',
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      width: 640,
+      height: 400,
+    };
+    const look = (id: string) => ({ type: 'tool_use', id, name: 'see_preview', input: {} });
+    const pending = (ids: string[], earlier: ClientResult[] = []): PendingTurn => ({
+      question: 'Why does it look odd?',
+      page: 'app/designer',
+      locale: 'en',
+      messages: [ids.map(look)],
+      results: earlier,
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 0,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    });
+    const seen = (callId: string): ClientResult => ({ callId, status: 'shared', data: shown });
+    const resume = (turn: PendingTurn, results: ClientResult[], pictures: [string, string][]) =>
+      pendingMessages(
+        corpus,
+        turn,
+        results,
+        run,
+        APP_CLIENT_TOOLS,
+        'app',
+        undefined,
+        new Map(pictures)
+      );
+
+    const one = resume(pending(['p1']), [seen('p1')], [['p1', picture]]);
+    const block = (one?.at(-1)?.content as { content: unknown }[] | undefined)?.[0];
+    expect(block?.content).toMatchObject([{ type: 'image' }, { type: 'text' }]);
+    // The same turn's next resume carries it again; without it, the model reads a note.
+    const again = resume(pending(['p1']), [seen('p1')], []);
+    const note = (again?.at(-1)?.content as { content: unknown }[] | undefined)?.[0];
+    expect(note?.content).toContain('The model saw it only while it answered');
+
+    expect(resume(pending(['p1']), [seen('p1')], [['p2', picture]])).toBeNull();
+    const three = pending(['p3'], [seen('p1'), seen('p2')]);
+    const twoBefore = [...three.messages[0], look('p1'), look('p2')];
+    expect(resume({ ...three, messages: [twoBefore] }, [seen('p3')], [])).toBeNull();
+    const two = pending(['p2'], [seen('p1')]);
+    expect(
+      resume({ ...two, messages: [[look('p1'), look('p2')]] }, [seen('p2')], [['p2', picture]])
+    ).not.toBeNull();
   });
 
   it('goes on with a pending turn once each awaited call has a result', () => {

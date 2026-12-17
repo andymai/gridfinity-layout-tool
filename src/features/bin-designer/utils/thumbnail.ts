@@ -75,6 +75,11 @@ export function setPreviewViewCamera(camera: Camera): void {
   previewViewCamera = camera;
 }
 
+/** The canvas of the 3D view on screen, in the reader's own colors, or null where none shows. */
+export function previewViewCanvas(): HTMLCanvasElement | null {
+  return previewCanvasEl;
+}
+
 /**
  * Clear the stored preview canvas reference.
  *

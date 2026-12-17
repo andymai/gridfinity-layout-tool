@@ -10,20 +10,22 @@ import {
   overClientLimit,
   storedResultSchema,
 } from './clientTools.js';
-import { askCommand, askFactsSchema, onScreen } from '../agent/index.js';
+import { PICTURES_PER_QUESTION, askCommand, askFactsSchema, onScreen } from '../agent/index.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
 import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './photo.js';
+import { picturesField } from './picture.js';
 import type { PhotoNote, SentPhoto } from './photo.js';
 import { LAST_ROUND_NOTE, contextMessage, feedsLastRound } from './prompt.js';
-import { TOOL_NAMES, toolResult } from './tools.js';
+import { answerOnly, storedMessages, toParam } from './storedBlocks.js';
+import type { StoredBlock } from './storedBlocks.js';
+import { toolResult } from './tools.js';
 import type { Door, ToolRunner } from './tools.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
-type ContentBlockParam = Anthropic.Beta.BetaContentBlockParam;
 type ToolResultParam = Anthropic.Beta.BetaToolResultBlockParam;
 
 /**
@@ -35,7 +37,6 @@ const MAX_QUESTION_CHARS = 1000;
 const MAX_SUMMARY_CHARS = 40_000;
 const MAX_FOCUS_CHARS = 200;
 const MAX_MESSAGES_PER_TURN = 8;
-const MAX_BLOCK_CHARS = 200_000;
 
 // Control bytes have no meaning in a question; a newline or a tab can.
 // oxlint-disable-next-line no-control-regex -- stripping control bytes is the point
@@ -50,29 +51,6 @@ const pageField = clean(z.string().max(200));
 const localeField = clean(z.string().max(10));
 const commandField = askCommand.optional();
 const onScreenField = onScreen.optional();
-
-const storedBlock = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().max(MAX_BLOCK_CHARS) }),
-  z.object({
-    type: z.literal('thinking'),
-    thinking: z.string().max(MAX_BLOCK_CHARS),
-    signature: z.string().max(MAX_BLOCK_CHARS),
-  }),
-  z.object({ type: z.literal('redacted_thinking'), data: z.string().max(MAX_BLOCK_CHARS) }),
-  z.object({
-    type: z.literal('fallback'),
-    from: z.object({ model: z.string().max(200) }),
-    to: z.object({ model: z.string().max(200) }),
-    trigger: z.unknown().optional(),
-  }),
-  z.object({
-    type: z.literal('tool_use'),
-    id: z.string().max(200),
-    name: z.string().max(64),
-    input: z.record(z.string(), z.unknown()),
-  }),
-]);
-type StoredBlock = z.infer<typeof storedBlock>;
 
 const turnSchema = z.object({
   question: clean(z.string().min(1).max(MAX_QUESTION_CHARS)),
@@ -174,6 +152,8 @@ export const resumeRequestSchema = z.object({
   pending: pendingSchema,
   /** The turn's photo again, which must match the hash that the envelope signed. */
   photo: photoSchema.optional(),
+  /** Each picture that this turn's results name, again with each resume of the turn. */
+  pictures: picturesField,
   results: z.array(clientResultSchema).min(1).max(MAX_CLIENT_RESULTS),
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
@@ -365,86 +345,6 @@ export function summaryMessages(summary: ChatSummary | null | undefined): Messag
   return summary ? [{ role: 'user', content: `${SUMMARY_LEAD}\n\n${summary.text}` }] : [];
 }
 
-function toParam(block: StoredBlock): ContentBlockParam {
-  switch (block.type) {
-    case 'text':
-      return { type: 'text', text: block.text };
-    case 'thinking':
-      return { type: 'thinking', thinking: block.thinking, signature: block.signature };
-    case 'redacted_thinking':
-      return { type: 'redacted_thinking', data: block.data };
-    case 'fallback':
-      return {
-        type: 'fallback',
-        from: { model: block.from.model },
-        to: { model: block.to.model },
-        ...(block.trigger === undefined ? {} : { trigger: block.trigger }),
-      };
-    case 'tool_use':
-      return { type: 'tool_use', id: block.id, name: block.name, input: block.input };
-  }
-}
-
-const knownTool = (name: string, clientTools: ClientTools): boolean =>
-  (TOOL_NAMES as readonly string[]).includes(name) || clientTools.has(name);
-
-// The live loop sends back no thinking or tool call from before a message's
-// last fallback block (echoContent in agent.ts), so a rebuild drops them too.
-function afterFallback(blocks: StoredBlock[]): StoredBlock[] {
-  const boundary = blocks.map((block) => block.type).lastIndexOf('fallback');
-  if (boundary < 0) return blocks;
-  return blocks.filter(
-    (block, i) =>
-      i >= boundary ||
-      !(
-        block.type === 'thinking' ||
-        block.type === 'redacted_thinking' ||
-        block.type === 'tool_use'
-      )
-  );
-}
-
-// A finished turn with a fallback goes back as its answer text alone, as it
-// always has. A pending turn is the same turn going on, so it keeps the
-// fallback block, as the live loop does within one request. So does a closed
-// turn, which is a pending turn that the reader passed.
-function storedMessages(
-  messages: readonly unknown[],
-  clientTools: ClientTools,
-  keepFallback: boolean
-): StoredBlock[][] | null {
-  const parsed: StoredBlock[][] = [];
-  for (const content of messages) {
-    if (!Array.isArray(content)) return null;
-    const blocks: StoredBlock[] = [];
-    for (const block of content) {
-      const result = storedBlock.safeParse(block);
-      if (!result.success) return null;
-      if (result.data.type === 'tool_use' && !knownTool(result.data.name, clientTools)) return null;
-      if (result.data.type === 'fallback' && !keepFallback) return null;
-      blocks.push(result.data);
-    }
-    parsed.push(afterFallback(blocks));
-  }
-  return parsed;
-}
-
-/** The text of the last message after its last tool call, as the panel shows it. */
-function answerOnly(turn: StoredTurn): StoredBlock[][] {
-  const last = turn.messages.at(-1);
-  const blocks: unknown[] = Array.isArray(last) ? last : [];
-  const calls = blocks.map((block) => storedBlock.safeParse(block).data?.type);
-  const text = blocks
-    .slice(calls.lastIndexOf('tool_use') + 1)
-    .flatMap((block) => {
-      const result = storedBlock.safeParse(block);
-      return result.success && result.data.type === 'text' ? [result.data.text] : [];
-    })
-    .join('')
-    .trim();
-  return text ? [[{ type: 'text', text }]] : [];
-}
-
 /**
  * Each assistant message with the results of its tool calls: a server tool
  * runs again, and a browser tool takes its stored result. Null when a browser
@@ -459,10 +359,13 @@ function answerMessages(
   clientTools: ClientTools,
   results: readonly StoredResult[],
   compact = false,
-  closed = false
+  closed = false,
+  pictures?: ReadonlyMap<string, string>
 ): MessageParam[] | null {
   const out: MessageParam[] = [];
   let answered = 0;
+  let shown = 0;
+  let named = 0;
   for (const [round, content] of messages.entries()) {
     out.push({ role: 'assistant', content: content.map(toParam) });
     const calls = content.filter((block) => block.type === 'tool_use');
@@ -485,14 +388,19 @@ function answerMessages(
         continue;
       }
       const result = results.find((r) => r.callId === call.id);
-      const ran = result === undefined ? null : clientRun(tool, call.input, result);
+      const picture = pictures?.get(call.id);
+      const ran = result === undefined ? null : clientRun(tool, call.input, result, picture);
       if (ran === null) return null;
+      if (picture !== undefined) shown += 1;
+      if (result?.status === 'shared' && (tool.picture?.(result.data) ?? null) !== null) named += 1;
       blocks.push(toolResult(call.id, ran));
     }
     out.push({ role: 'user', content: blocks });
     if (!closed && feedsLastRound(round)) out.push({ role: 'system', content: LAST_ROUND_NOTE });
   }
-  return out;
+  if (pictures === undefined) return out;
+  // A picture that no call of the turn took would be bytes that nothing checked.
+  return shown === pictures.size && named <= PICTURES_PER_QUESTION ? out : null;
 }
 
 /**
@@ -531,7 +439,10 @@ function turnMessages(
         )
       : null;
   if (full !== null) return full;
-  return answerOnly(turn).map((content) => ({ role: 'assistant', content: content.map(toParam) }));
+  return answerOnly(turn.messages).map((content) => ({
+    role: 'assistant',
+    content: content.map(toParam),
+  }));
 }
 
 export function userTurn(
@@ -621,14 +532,21 @@ export function pendingMessages(
   run: ToolRunner,
   clientTools: ClientTools = CLIENT_TOOLS,
   door: Door = 'docs',
-  photo?: SentPhoto
+  photo?: SentPhoto,
+  pictures: ReadonlyMap<string, string> = new Map()
 ): MessageParam[] | null {
   const messages = storedMessages(pending.messages, clientTools, true);
   if (messages === null) return null;
-  const answer = answerMessages(messages, run, pending.locale, clientTools, [
-    ...pending.results,
-    ...results,
-  ]);
+  const answer = answerMessages(
+    messages,
+    run,
+    pending.locale,
+    clientTools,
+    [...pending.results, ...results],
+    false,
+    false,
+    pictures
+  );
   if (answer === null) return null;
   return [
     ...userTurn(

@@ -54,6 +54,28 @@ describe('AskAiRequestCard', () => {
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
   });
 
+  it('shows the picture that a read shares, beside its text', () => {
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'p',
+            title: 'A picture of the 3D preview of “Tray”',
+            preview: 'The picture shows the 3D preview.',
+            data: {},
+            unavailable: false,
+            picture: '/9j/AAAA',
+          },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    const picture = screen.getByRole('img', { name: 'A picture of the 3D preview of “Tray”' });
+    expect(picture).toHaveAttribute('src', 'data:image/jpeg;base64,/9j/AAAA');
+    expect(picture.closest('details')).not.toBeNull();
+    expect(screen.getByText('The picture shows the 3D preview.')).toBeInTheDocument();
+  });
+
   it('reads without a card for the rest of the chat, or always, as the reader chose', () => {
     const read = request([
       { id: 'r', title: 'Your layout “Desk”', preview: 'Layout.', data: {}, unavailable: false },

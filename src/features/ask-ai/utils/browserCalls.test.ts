@@ -19,6 +19,8 @@ import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCal
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { formatFindBuildCause } from '@/agent/contract/buildCause';
+import { formatSeePreview } from '@/agent/contract/previewPicture';
+import type { PreviewShot } from '@/agent/contract/previewPicture';
 import type { FindBuildCauseData } from '@/agent/contract/buildCause';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { BrowserCall } from '@/agent/client/session';
@@ -915,5 +917,54 @@ describe('the cause read', () => {
     const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, open(findCause));
     expect(odd[0]).toMatchObject({ unavailable: true });
     expect(findCause).not.toHaveBeenCalled();
+  });
+});
+
+describe('the preview picture', () => {
+  const look = { id: 'p', name: 'see_preview', input: {} };
+  const shown: PreviewShot = {
+    data: { outcome: 'shown', design: 'Tray', sha256: 'a'.repeat(64), width: 800, height: 500 },
+    picture: '/9j/AAAA',
+  };
+  const open = (seePreview: OpenDesign['seePreview']) => (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    seePreview,
+  });
+
+  it('takes the picture, and shows the reader the picture and the text that go to the model', async () => {
+    const [call] = await prepareCalls(
+      [look],
+      t,
+      open(() => Promise.resolve(shown))
+    );
+    expect(call).toEqual({
+      id: 'p',
+      title: 'askAi.read.previewPicture {"name":"Tray"}',
+      preview: formatSeePreview(shown.data, true),
+      data: shown.data,
+      unavailable: false,
+      picture: '/9j/AAAA',
+    });
+  });
+
+  it('sends no picture where none shows, and none for a call that takes input', async () => {
+    const [none] = await prepareCalls([look], t);
+    expect(none).toMatchObject({ title: 'askAi.read.noPreview', data: { outcome: 'noDesign' } });
+    expect(none).not.toHaveProperty('picture');
+    const hidden: PreviewShot = { data: { outcome: 'notShown' }, picture: '/9j/AAAA' };
+    const [blank] = await prepareCalls(
+      [look],
+      t,
+      open(() => Promise.resolve(hidden))
+    );
+    expect(blank).toMatchObject({ data: { outcome: 'notShown' }, unavailable: false });
+    expect(blank).not.toHaveProperty('picture');
+    const take = vi.fn(() => Promise.resolve(shown));
+    const [odd] = await prepareCalls([{ ...look, input: { view: 'top' } }], t, open(take));
+    expect(odd).toMatchObject({ unavailable: true });
+    expect(take).not.toHaveBeenCalled();
+    const failed = open(() => Promise.reject(new Error('lost context')));
+    expect((await prepareCalls([look], t, failed))[0]).toMatchObject({ unavailable: true });
   });
 });

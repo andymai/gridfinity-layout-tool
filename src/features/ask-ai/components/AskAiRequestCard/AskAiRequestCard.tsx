@@ -239,6 +239,13 @@ export function AskAiRequestCard({
                       <summary className="cursor-pointer">
                         {t('askAi.request.whatItShares')}
                       </summary>
+                      {call.picture !== undefined && (
+                        <img
+                          className="mt-1 max-h-48 w-full rounded bg-surface object-contain"
+                          src={`data:image/jpeg;base64,${call.picture}`}
+                          alt={call.title}
+                        />
+                      )}
                       <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface p-2 font-mono text-micro whitespace-pre-wrap">
                         {call.preview}
                       </pre>

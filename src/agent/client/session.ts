@@ -10,7 +10,6 @@ import {
   summaryField,
 } from './condense';
 import {
-  changedLayout,
   condensed,
   hasToolCall,
   isPlanView,
@@ -32,7 +31,7 @@ import {
   dropRequest,
   errorNotice,
   exchange,
-  answeredSteps,
+  markAnswered,
   arrived,
   failed,
   feedbackToSend,
@@ -50,6 +49,8 @@ import {
   unavailableCall,
 } from './exchange';
 import type { PassedRequest } from './exchange';
+import { picturesField, takePictures } from './pictures';
+import type { HeldPictures } from './pictures';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
 import type {
@@ -99,6 +100,7 @@ export function createSession(host: SessionHost): Session {
   const inChat = (target: Exchange): boolean => state.exchanges.includes(target);
 
   const unanswered = new Map<number, HeldResume>();
+  const pictures: HeldPictures = new Map();
 
   function chat(): Conversation {
     conversation ??= loadConversation(host.storage(), host.storageKey, host.newId);
@@ -204,6 +206,8 @@ export function createSession(host: SessionHost): Session {
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
   function push(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Exchange {
+    // A new question passes each earlier request, so no earlier turn resumes.
+    pictures.clear();
     state.exchanges.push(exchange(nextId++, question, page, command, photo));
     return state.exchanges[state.exchanges.length - 1];
   }
@@ -408,19 +412,15 @@ export function createSession(host: SessionHost): Session {
     const abort = new AbortController();
     controller = abort;
     changed();
-    const results = await Promise.all(
-      request.calls.map((call) => resultOf(call, answer, host.apply, abort.signal))
+    const results = takePictures(
+      pictures,
+      target.id,
+      request.calls,
+      await Promise.all(
+        request.calls.map((call) => resultOf(call, answer, host.apply, abort.signal))
+      )
     );
-    const asked = new Map(request.calls.map((call) => [call.id, call]));
-    target.steps = answeredSteps(target.steps, asked, results, host.declinedLabel);
-    if (results.some((result) => result.status === 'shared')) target.personal = true;
-    const appliedNow = results.some(
-      (result) =>
-        asked.get(result.callId)?.kind === 'change' &&
-        result.status === 'shared' &&
-        changedLayout(result.data)
-    );
-    if (appliedNow) target.applied = true;
+    markAnswered(target, request.calls, results, host.declinedLabel);
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);
   }
 
@@ -438,6 +438,7 @@ export function createSession(host: SessionHost): Session {
           sessionId: before.sessionId,
           pending: sent.pending,
           ...photoField(target.photo),
+          ...picturesField(pictures.get(target.id)),
           results: sent.results,
           ...summaryField(before),
           turns: sendable(before.turns),
@@ -520,6 +521,7 @@ export function createSession(host: SessionHost): Session {
   function open(next: Conversation): void {
     stop();
     unanswered.clear();
+    pictures.clear();
     keep(next, false);
     show(next);
   }

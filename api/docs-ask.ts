@@ -31,6 +31,7 @@ import { pendingKey, turnKey } from './_lib/docsAsk/keys.js';
 import { claimNonce, nextTrace, pendingCheck, pendingSignature } from './_lib/docsAsk/pending.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
 import { noteOf, readPhoto, resumedPhoto } from './_lib/docsAsk/photo.js';
+import { picturesById } from './_lib/docsAsk/picture.js';
 import type { SentPhoto } from './_lib/docsAsk/photo.js';
 import { panelSent, prepareFor, sizeAfter, toolRunner } from './_lib/docsAsk/prepare.js';
 import { repeated, tooLong, writeEvent } from './_lib/docsAsk/replies.js';
@@ -372,12 +373,23 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
   }
   const photo = resumedPhoto(body.data.photo, pending.photo);
-  if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
+  const pictures = picturesById(body.data.pictures);
+  if (photo === null || pictures === null)
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
   if (await resting(door)) return rests(res);
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
-  const current = pendingMessages(source.corpus, pending, results, run, clientTools, door, photo);
+  const current = pendingMessages(
+    source.corpus,
+    pending,
+    results,
+    run,
+    clientTools,
+    door,
+    photo,
+    pictures
+  );
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }

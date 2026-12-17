@@ -1,7 +1,7 @@
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
-import { answerText, appliedChanges, changeCalls, sharedData } from './history';
+import { answerText, appliedChanges, changeCalls, changedLayout, sharedData } from './history';
 import type { Conversation, StoredTurn } from './history';
 import { restOf } from './rest';
 import type {
@@ -313,6 +313,25 @@ export async function resultOf(
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }
+}
+
+/** Records the browser's answer on its exchange: the steps, a share of the reader's data, and an applied change. */
+export function markAnswered(
+  target: Exchange,
+  calls: readonly PreparedCall[],
+  results: readonly CallResult[],
+  declinedLabel: (call: PreparedCall) => string
+): void {
+  const asked = new Map(calls.map((call) => [call.id, call]));
+  target.steps = answeredSteps(target.steps, asked, results, declinedLabel);
+  if (results.some((result) => result.status === 'shared')) target.personal = true;
+  const appliedNow = results.some(
+    (result) =>
+      asked.get(result.callId)?.kind === 'change' &&
+      result.status === 'shared' &&
+      changedLayout(result.data)
+  );
+  if (appliedNow) target.applied = true;
 }
 
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */

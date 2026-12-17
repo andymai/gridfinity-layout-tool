@@ -44,6 +44,7 @@ import { CHANGE_REFUSALS, CHANGE_TOOLS } from './changeRefusals';
 import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
+import { SEE_PREVIEW } from '@/agent/contract/previewPicture';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
@@ -373,6 +374,12 @@ async function prepareCall(
     // A chunk that does not load makes this one call unavailable, not its batch.
     const read = import('./causeRead').then(({ prepareCauseRead }) =>
       prepareCauseRead(call, t, openDesign, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
+  }
+  if (call.name === SEE_PREVIEW) {
+    const read = import('./previewRead').then(({ preparePreviewRead }) =>
+      preparePreviewRead(call, t, openDesign)
     );
     return (await read.catch(() => null)) ?? unavailable;
   }

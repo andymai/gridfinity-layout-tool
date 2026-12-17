@@ -69,9 +69,11 @@ vi.mock('./_lib/docsAsk/clientTools.js', async (importOriginal) => {
     output: z.object({ name: z.string() }).strict(),
     format: (data) => `The layout is ${(data as { name: string }).name}.`,
   };
+  const look = actual.APP_CLIENT_TOOLS.get('see_preview');
   const tools = new Map([
     ['read_my_layout', layoutTool],
     ['propose_changes', { ...layoutTool, kind: 'change' as const }],
+    ...(look === undefined ? [] : [['see_preview', look] as const]),
   ]);
   return {
     ...actual,
@@ -1035,6 +1037,60 @@ describe('docs-ask streaming', () => {
       });
       expect((await resume({ photo })).status).toBe(200);
       expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(photo.data);
+    });
+  });
+
+  describe('a picture of the preview', () => {
+    const jpeg = jpegFile(800, 500);
+    const data = Buffer.from(jpeg).toString('base64');
+    const look = { type: 'tool_use', id: 'toolu_p', name: 'see_preview', input: {} };
+    const shown = {
+      outcome: 'shown',
+      design: 'Screw bin',
+      sha256: createHash('sha256').update(jpeg).digest('hex'),
+      width: 800,
+      height: 500,
+    };
+    beforeEach(() => vi.stubEnv('APP_ASSISTANT_ENABLED', 'true'));
+
+    it('goes on only with the bytes that its result names, and gives them to the model', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [look] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_p', name: 'see_preview', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post({ ...questionFor('app'), op: 'ask', page: 'app/designer' });
+      const { pending } = events.find((e) => e.event === 'pending')?.data as {
+        pending: Record<string, unknown>;
+      };
+      const resume = (pictures: unknown[]) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending,
+          results: [{ callId: 'toolu_p', status: 'shared', data: shown }],
+          turns: [],
+          pictures,
+        });
+      const picture = { callId: 'toolu_p', mediaType: 'image/jpeg', data };
+      const other = Buffer.from(jpegFile(800, 501)).toString('base64');
+      const misfit = { error: 'A result does not fit its request' };
+      expect((await resume([{ ...picture, data: other }])).body).toMatchObject(misfit);
+      expect((await resume([{ ...picture, callId: 'toolu_x' }])).body).toMatchObject(misfit);
+      expect((await resume([picture, picture])).body).toMatchObject({
+        error: 'Invalid photo or picture',
+      });
+      expect(mocks.runAgent).toHaveBeenCalledTimes(1);
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('It looks right.'));
+      });
+      expect((await resume([picture])).status).toBe(200);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(data);
     });
   });
 

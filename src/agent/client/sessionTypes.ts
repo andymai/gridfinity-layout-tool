@@ -65,6 +65,8 @@ export interface PreparedCall {
    * its card offered, such as a new design that goes into the open design.
    */
   readonly alternative?: true;
+  /** A JPEG, base64, that `data` names by its hash: it goes with the resumes of its own turn only. */
+  readonly picture?: string;
 }
 
 /** Browser calls that wait for the reader to allow or decline them. */

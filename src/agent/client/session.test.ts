@@ -699,6 +699,39 @@ describe('createSession', () => {
     expect(state.exchanges[0]).not.toHaveProperty('photo');
   });
 
+  it("sends a read's picture with each resume of its turn, and never with a later question", async () => {
+    prepareCalls = (calls) =>
+      Promise.resolve(
+        calls.map((c) => ({
+          id: c.id,
+          title: 'The preview',
+          preview: null,
+          data: { outcome: 'shown' },
+          unavailable: false,
+          picture: '/9j/BBBB',
+        }))
+      );
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Does it look right?', 'app/designer');
+    await asking();
+    fetchMock.mockResolvedValueOnce(pending());
+    const first = state.exchanges[0];
+    if (first) await session.answerRequest(first, { reads: true });
+    expect(bodyOf(1)).toMatchObject({
+      op: 'resume',
+      pictures: [{ callId: 'toolu_r', mediaType: 'image/jpeg', data: '/9j/BBBB' }],
+    });
+    // The same turn's next resume carries it again.
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer());
+    const again = state.exchanges[0];
+    if (again) await session.answerRequest(again, { reads: false });
+    expect(bodyOf(2)).toMatchObject({ pictures: [{ data: '/9j/BBBB' }] });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('And now?', 'app/designer');
+    expect(JSON.stringify(bodyOf(3))).not.toContain('/9j/BBBB');
+  });
+
   it('does not ask a restored photo question again without its photo', async () => {
     const turn = {
       question: 'What is this?',
