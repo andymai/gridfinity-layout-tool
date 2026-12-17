@@ -315,7 +315,6 @@ export async function resultOf(
   }
 }
 
-/** Records the browser's answer on its exchange: the steps, a share of the reader's data, and an applied change. */
 export function markAnswered(
   target: Exchange,
   calls: readonly PreparedCall[],

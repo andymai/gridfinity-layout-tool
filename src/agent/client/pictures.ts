@@ -30,7 +30,6 @@ export function takePictures(
   });
 }
 
-/** The turn's pictures as a resume carries them. */
 export function picturesField(held: readonly HeldPicture[] | undefined) {
   return held === undefined || held.length === 0
     ? {}
