@@ -43,7 +43,6 @@ import {
   resolveEffectiveFont,
   type GlyphFont,
   type TypeBlockPlan,
-  type TypeHostKind,
   type TypeMeasurer,
 } from '@/shared/utils/typePlan';
 import { getTextSolid, setTextSolid, textSolidKey } from './textSolidCache';
@@ -138,8 +137,6 @@ export interface TextHostOptions {
   readonly sharedSizeMm?: number;
   /** Off for hosts where a second line has nowhere to go. */
   readonly allowWrap?: boolean;
-  /** `plaque` for hosts that ARE the caption's frame (a tab, a plate). */
-  readonly hostKind?: TypeHostKind;
 }
 
 /**
@@ -162,7 +159,6 @@ export function planTextForHost(options: TextHostOptions): TypeBlockPlan | null 
       host: { width: options.availW, depth: options.availD },
       ...(options.sharedSizeMm !== undefined ? { sharedSizeMm: options.sharedSizeMm } : {}),
       ...(options.allowWrap !== undefined ? { allowWrap: options.allowWrap } : {}),
-      ...(options.hostKind !== undefined ? { hostKind: options.hostKind } : {}),
     },
     getTypeMeasurer()
   );

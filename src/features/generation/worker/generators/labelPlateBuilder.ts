@@ -435,7 +435,6 @@ export function buildLabelPlate(
         depth: opts.textDepthMm,
         hostThickness: t,
         ...(uniformTextSize !== undefined ? { sharedSizeMm: uniformTextSize } : {}),
-        hostKind: 'plaque',
       });
       if (result) {
         try {
