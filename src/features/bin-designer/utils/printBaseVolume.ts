@@ -23,7 +23,7 @@ import {
 } from '@/shared/generation/socketCellPlan';
 import { socketHoleSites, type SocketHoleSite } from '@/shared/generation/socketHoleSites';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
-import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
 import {
   dividerConstruction,
@@ -40,7 +40,7 @@ import {
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { clamp } from '@/shared/utils/math';
-import { hasPullTabInset } from '@/shared/utils/pullTabPlan';
+import { centerTabFoot, hasPullTabInset } from '@/shared/utils/pullTabPlan';
 import { isLiteFloorOpen, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
 import { centredRect, regionOf, type Rect } from './printRegions';
@@ -203,21 +203,34 @@ export function socketHoleVolume(params: BinParams): number {
 
 /**
  * Finds where a cup may open between the dividers and inside a wall that a pull
- * tab thickens: they stand on solid ground. Null where no such wall does.
+ * tab thickens: they stand on solid ground, as does a divider that one thickens.
+ * Null where no such wall does.
  */
 function openingsBetweenWalls(
   params: BinParams,
-  interior: CompartmentInterior
+  interior: CompartmentInterior,
+  floorThickness: number
 ): ((mouth: Rect) => readonly ConvexRegion[]) | null {
   const { compartments } = params;
   const { innerW, innerD, interiorHeight } = interior;
   const { offsetX, offsetY } = cutoutInterior(params);
   const placed = (region: ConvexRegion): ConvexRegion =>
     region.map(([x, y]) => [x + offsetX, y + offsetY]);
+  const tab = centerTabFoot(params, {
+    innerW,
+    innerD,
+    innerOffsetX: offsetX,
+    innerOffsetY: offsetY,
+    rimZ: binDimensions(params).wallHeight + interior.collarHeight,
+    floorZ: floorThickness,
+  });
+  const tabFoot = tab ? placed(tab) : null;
   const construction = dividerConstruction(params, interior);
   if (construction === 'cut') {
     const cavities = fourSidedCavities(compartments, innerW, innerD)?.values() ?? [];
-    const floors = [...cavities].map(({ bl, br, tr, tl }) => placed([bl, br, tr, tl]));
+    const floors = [...cavities]
+      .map(({ bl, br, tr, tl }) => placed([bl, br, tr, tl]))
+      .flatMap((floor) => (tabFoot ? subtractRegion(floor, tabFoot) : [floor]));
     return spatialIndex(params, floors, boundsOf);
   }
   const inset = hasPullTabInset(params);
@@ -226,7 +239,10 @@ function openingsBetweenWalls(
   const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
   const feet =
     construction === 'walls'
-      ? dividerFootprints(compartments, innerW, innerD, height).map(placed)
+      ? [
+          ...dividerFootprints(compartments, innerW, innerD, height).map(placed),
+          ...(tabFoot ? [tabFoot] : []),
+        ]
       : [];
   const feetNear = spatialIndex(params, feet, boundsOf);
   return (mouth) => {
@@ -264,7 +280,7 @@ function cupVolume(
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
-  const betweenWalls = floorOpen ? openingsBetweenWalls(params, interior) : null;
+  const betweenWalls = floorOpen ? openingsBetweenWalls(params, interior, floorThickness) : null;
   const profile = footProfileFor(socketHeight);
 
   const holes = footHoles(params);

@@ -1,6 +1,6 @@
 /**
  * The solid ground that the walls inside a bin need where its floor opens under
- * them: its dividers, and an outer wall that reaches in for a pull tab.
+ * them: its dividers, and a divider or an outer wall that is thicker for a pull tab.
  */
 
 import { cut, draw, fuseAll, intersect, unwrap } from 'brepjs';
@@ -8,7 +8,7 @@ import type { DisposalScope, Drawing, Shape3D, ValidSolid } from 'brepjs';
 import { dividerConstruction, interiorOutline } from '@/shared/utils/compartmentCavities';
 import type { ConvexRegion } from '@/shared/utils/convexRegion';
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
-import { hasPullTabInset } from '@/shared/utils/pullTabPlan';
+import { centerTabFoot, hasPullTabInset } from '@/shared/utils/pullTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { convexHull } from '@/shared/scanTrace/minAreaRect';
 import { buildCompartmentCavityDrawings } from './compartmentCavities';
@@ -51,12 +51,19 @@ export function dividerFootings(
   const place = (drawings: readonly Drawing[]): readonly Drawing[] =>
     drawings.map((drawing) => drawing.translate(innerOffsetX, innerOffsetY));
 
+  const tab = centerTabFoot(params, {
+    ...dim,
+    rimZ: dim.wallHeight + dim.collarHeight,
+    floorZ: dim.floorThickness,
+  });
+  const tabs = tab ? [drawingOf(tab)] : [];
   const construction = dividerConstruction(params, dim);
   if (construction === 'cut') {
-    return { within: place(buildCompartmentCavityDrawings(params, innerW, innerD)), around: [] };
+    const cavities = buildCompartmentCavityDrawings(params, innerW, innerD);
+    return { within: place(cavities), around: place(tabs) };
   }
   const within = hasPullTabInset(params) ? [drawingOf(interiorOutline(dim))] : [];
-  const around = construction === 'walls' ? grounds().map(drawingOf) : [];
+  const around = construction === 'walls' ? [...grounds().map(drawingOf), ...tabs] : [];
   if (within.length === 0 && around.length === 0) return null;
   return { within: place(within), around: place(around) };
 }

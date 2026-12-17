@@ -8,6 +8,7 @@
 import {
   activePullTab,
   pullTabWallFields,
+  centerTabFoot,
   pullTabWallInset,
   pullTabInRimShell,
   resolvePullTabWalls,
@@ -281,6 +282,17 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   const construction = liteFloorOpen
     ? dividerConstruction(params, { innerW, innerD, interiorHeight, collarHeight })
     : 'none';
+  const tabFoot =
+    construction === 'none'
+      ? null
+      : centerTabFoot(params, {
+          innerW,
+          innerD,
+          innerOffsetX,
+          innerOffsetY,
+          rimZ: wallHeight + collarHeight,
+          floorZ: floorThickness,
+        });
   const footings = [
     ...(construction === 'none' ? [] : [`footings-${construction}`]),
     ...(construction === 'walls' && hasDividerLean(params.compartments)
@@ -290,6 +302,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
           ),
         ]
       : []),
+    ...(tabFoot ? [stableSerialize(tabFoot)] : []),
   ];
 
   // Only the shell-baked path carries dividers in the shell; elsewhere the

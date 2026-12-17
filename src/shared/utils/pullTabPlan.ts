@@ -6,6 +6,7 @@ import type {
   PullTabWall,
 } from '@/shared/types/bin';
 import { isPartialMask } from './cellMask';
+import type { ConvexRegion } from './convexRegion';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { effectiveRimFilletRadius } from './rimFillet';
 import {
@@ -422,4 +423,39 @@ export function planPullTabs(p: BinParams, rimZ: number, floorZ: number): PullTa
     const plan = planPullTab(p, rimZ, floorZ, wall);
     return plan ? [plan] : [];
   });
+}
+
+/** The interior that a center tab's divider crosses, in mm. */
+export interface CenterTabInterior {
+  readonly innerW: number;
+  readonly innerD: number;
+  readonly innerOffsetX: number;
+  readonly innerOffsetY: number;
+  readonly rimZ: number;
+  readonly floorZ: number;
+}
+
+/**
+ * Where a center tab stands on the floor, from the interior's middle. It runs
+ * down its divider, so one no thicker than that has no foot of its own.
+ */
+export function centerTabFoot(
+  p: BinParams,
+  { innerW, innerD, innerOffsetX, innerOffsetY, rimZ, floorZ }: CenterTabInterior
+): ConvexRegion | null {
+  const plan = planPullTabs(p, rimZ, floorZ).find(({ side }) => side === 'center');
+  if (!plan || plan.thickness <= p.compartments.thickness) return null;
+  const alongX = plan.axis === 'width';
+  const line = (inner: number): number => ((plan.centerAt ?? 0) - 0.5) * inner;
+  // A tab is centred on the outside of the bin, as the tabs on the walls are.
+  const [x, y] = alongX ? [-innerOffsetX, line(innerD)] : [line(innerW), -innerOffsetY];
+  const along = plan.width / 2 + plan.margin;
+  const across = plan.thickness / 2;
+  const [halfX, halfY] = alongX ? [along, across] : [across, along];
+  return [
+    [x - halfX, y - halfY],
+    [x + halfX, y - halfY],
+    [x + halfX, y + halfY],
+    [x - halfX, y + halfY],
+  ];
 }
