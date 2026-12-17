@@ -91,6 +91,8 @@ Select two or more cutouts and click <Ui k="binDesigner.cutouts.group" />, or pr
 
 To choose the front shape, right-click and use <Ui k="binDesigner.cutouts.arrange.bringToFront" /> or <Ui k="binDesigner.cutouts.arrange.sendToBack" />.
 
+A group can also hold a caption from the <Ui k="binDesigner.cutouts.addText" /> tool. The caption cuts no cavity, and it moves with the group. To keep text at a fixed distance from a cutout, group the two, or give the cutout its own label. See [Add a label](./basics#add-a-label).
+
 <Screenshot id="cutouts-arranging-group" alt="Pressing Ctrl A and Ctrl G groups a large circle and a small circle in front of it. Clicking Minus front in the toolbar leaves a ring, and the 3D preview shows a post of plastic in the middle." spec="Cut editor at 1680 x 620, 2x2 bin, a 65 mm circle and a 30 mm circle in front of it, centered. Press Ctrl+A and Ctrl+G, then click Minus front in the toolbar. End on the 3D preview." />
 
 ### Groups inside groups
