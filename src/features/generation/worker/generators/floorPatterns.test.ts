@@ -346,6 +346,37 @@ describe('planFloorPattern keep-outs', () => {
     expect(covers(-10, 10)).toBe(false);
   });
 
+  it('reserves an angled divider as far as the moved one that it is cut up to', () => {
+    const moves = [
+      [0, 1, -5, 5],
+      [2, 3, 20, 20],
+      [0, 2, 15, 15],
+      [1, 3, 15, 15],
+    ];
+    const compartments = {
+      cols: 2,
+      rows: 2,
+      thickness: 1.2,
+      cells: [0, 1, 2, 3],
+      dividerOverrides: moves.map(([compartmentA, compartmentB, offsetStart, offsetEnd]) => ({
+        compartmentA,
+        compartmentB,
+        offsetStart,
+        offsetEnd,
+      })),
+    };
+    const params = makeParams({
+      base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' },
+      compartments,
+    });
+    const keepOuts = plan(params)?.windows[0].keepOuts ?? [];
+    const holds = (u: number, v: number): boolean =>
+      keepOuts.some((k) => u >= k.uMin && u <= k.uMax && v >= k.zMin && v <= k.zMax);
+    // The divider's line passes 7.5 mm at 10 mm from the junction, where its own cell has ended.
+    expect(holds(7.5, 10)).toBe(true);
+    expect(holds(20, 10)).toBe(false);
+  });
+
   it('needs no keep-out for a divider that lands on a cell boundary', () => {
     // The window inset already holds more material aside than the divider
     // occupies, so a 2-column split of a 2-cell bin clears itself.

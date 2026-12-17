@@ -339,4 +339,16 @@ describe('print estimate against the exported solid', () => {
     const priced = estimatePrint(bin(4)).volumeMm3 - estimatePrint(bin(1)).volumeMm3;
     expect(Math.abs(priced - added) / added).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
+
+  it.each([
+    ['no dividers', grid(1, 1)],
+    ['low dividers', grid(3, 1, { dividerHeight: 8 })],
+  ])('prices the ground under a thick pull tab wall: %s', async (_name, compartments) => {
+    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, thickness: 4 };
+    const bin = (lightweight: boolean): BinParams =>
+      on({ lightweight }, { height: 8, pullTab, ...compartments });
+    const saved = (await printedVolume(bin(false))) - (await printedVolume(bin(true)));
+    const priced = estimatePrint(bin(false)).volumeMm3 - estimatePrint(bin(true)).volumeMm3;
+    expect(Math.abs(priced - saved) / saved).toBeLessThan(MAX_RESIDUAL);
+  });
 });

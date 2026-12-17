@@ -41,9 +41,7 @@ import type { WorldKeepOut } from './dividerPatterns';
 import { scoopKeepOuts } from './dividerPatterns';
 import { interiorFilletApplies, interiorFilletFloorFootprints } from './interiorFilletBuilder';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import { boundsOf, type RegionBounds } from '@/shared/utils/convexRegion';
-import { dividerFootprints } from '@/shared/utils/dividerRuns';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividerBounds } from '@/shared/utils/compartmentCavities';
 import { filledSocketCells } from './socketBuilder';
 import { padTakesChamfer } from './lightweightBaseBuilder';
 import { cellHostsAttachmentHoles, magnetPositionsForCell } from './baseplateMagnets';
@@ -275,7 +273,7 @@ export function standingFeatureKeepOuts(
   dim: BinDimensions,
   span: { readonly z0: number; readonly z1: number }
 ): WorldKeepOut[] {
-  const { innerW, innerD, innerOffsetX, innerOffsetY } = dim;
+  const { innerOffsetX, innerOffsetY } = dim;
   const out: WorldKeepOut[] = [];
 
   if (interiorFilletApplies(params, dim)) {
@@ -290,27 +288,8 @@ export function standingFeatureKeepOuts(
   // floor.
   if (isPartialMask(params.cellMask)) return out;
 
-  if (!dim.isSlotted && params.compartments.thickness > 0) {
-    const dividerHeight = resolveCompartmentDividerHeight(
-      params.compartments.dividerHeight,
-      dim.interiorHeight
-    );
-    const boundsAt = (z: number): readonly RegionBounds[] => {
-      const below = dividerHeight - Math.min(dividerHeight, Math.max(0, z));
-      return dividerFootprints(params.compartments, innerW, innerD, below).map(boundsOf);
-    };
-    const upper = boundsAt(span.z1);
-    for (const [i, low] of boundsAt(span.z0).entries()) {
-      const high = upper[i];
-      out.push({
-        xMin: Math.min(low.x0, high.x0),
-        xMax: Math.max(low.x1, high.x1),
-        yMin: Math.min(low.y0, high.y0),
-        yMax: Math.max(low.y1, high.y1),
-        zMin: 0,
-        zMax: 0,
-      });
-    }
+  for (const { x0, x1, y0, y1 } of dividerBounds(params, dim, span)) {
+    out.push({ xMin: x0, xMax: x1, yMin: y0, yMax: y1, zMin: 0, zMax: 0 });
   }
 
   out.push(...scoopKeepOuts(params, dim));

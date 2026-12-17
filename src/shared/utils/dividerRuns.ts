@@ -119,6 +119,9 @@ interface Junction {
   readonly cellAcross: number;
 }
 
+/** A part of a line, in mm from the junction on it. */
+type Stretch = readonly [from: number, to: number];
+
 /** How far a run stands off its line at a grid line that it meets. */
 function offsetAt(run: DividerRun | undefined, cell: number): number {
   if (!run) return 0;
@@ -136,7 +139,7 @@ function offsetAt(run: DividerRun | undefined, cell: number): number {
  * as far as the line that crosses it, and the other way round. So the two
  * pieces' ends are joined only where that leaves two compartments side by side.
  */
-function jogStretches(junction: Junction): Array<[number, number]> {
+function jogStretches(junction: Junction): Stretch[] {
   const { cellAt, pieces, crossing, cell, crossingCell, cellAcross } = junction;
   const [before, after] = pieces;
   // One run through the junction is one wall: nothing to join.
@@ -160,7 +163,7 @@ function jogStretches(junction: Junction): Array<[number, number]> {
     (p, q) => p - q
   );
 
-  const stretches: Array<[number, number]> = [];
+  const stretches: Stretch[] = [];
   for (let i = 1; i < stops.length; i++) {
     const [from, to] = [stops[i - 1], stops[i]];
     const middle = (from + to) / 2;
@@ -175,11 +178,42 @@ function jogStretches(junction: Junction): Array<[number, number]> {
     }
     if (cellAt(parted[0], sides[0]) === cellAt(parted[1], sides[1])) continue;
     if (wall?.rakeDeg) return [];
-    const last = stretches.at(-1);
-    if (last?.[1] === from) last[1] = to;
-    else stretches.push([from, to]);
+    stretches.push([from, to]);
   }
   return stretches;
+}
+
+/** Whether a stretch is the one that starts at the junction, on one side of it. */
+const isFirst = ([from, to]: Stretch, side: -1 | 1): boolean => (side < 0 ? to : from) === 0;
+
+/**
+ * Two dividers that cross beyond the junction shut in the ground between them
+ * where its other two sides get a wall too. Gives `stretches` without the one
+ * on such a side, so that this ground belongs to a compartment.
+ */
+function withoutShutGround(
+  stretches: readonly Stretch[],
+  { pieces, crossing, cell, crossingCell }: Junction,
+  crossingStretches: readonly Stretch[]
+): readonly Stretch[] {
+  const sides = [-1, 1] as const;
+  const shut = sides.filter((side) =>
+    sides.some(
+      (end) =>
+        offsetAt(pieces[end < 0 ? 0 : 1], cell) * side > 0 &&
+        offsetAt(crossing[side < 0 ? 0 : 1], crossingCell) * end > 0 &&
+        crossingStretches.some((stretch) => isFirst(stretch, end))
+    )
+  );
+  return stretches.filter((stretch) => !shut.some((side) => isFirst(stretch, side)));
+}
+
+function joined(stretches: readonly Stretch[]): readonly Stretch[] {
+  return stretches.reduce<Stretch[]>((done, [from, to]) => {
+    const last = done.at(-1);
+    if (last?.[1] !== from) return [...done, [from, to]];
+    return [...done.slice(0, -1), [last[0], to]];
+  }, []);
 }
 
 /**
@@ -209,18 +243,24 @@ export function dividerJogs(
       const cellAt = (right: 0 | 1, up: 0 | 1) => cells[(row - 1 + up) * cols + col - 1 + right];
       const level = [runAt('x', row, col - 1), runAt('x', row, col)] as const;
       const upright = [runAt('y', col, row - 1), runAt('y', col, row)] as const;
-      const line = { cellAt, pieces: level, crossing: upright, cell: col, crossingCell: row };
-      for (const [a, b] of jogStretches({ ...line, cellAcross: cellD })) {
-        along.push({ x0: x, y0: y + a, x1: x, y1: y + b });
-      }
+      const beside = jogStretches({
+        cellAt,
+        pieces: level,
+        crossing: upright,
+        cell: col,
+        crossingCell: row,
+        cellAcross: cellD,
+      });
+      for (const [a, b] of joined(beside)) along.push({ x0: x, y0: y + a, x1: x, y1: y + b });
       const column = {
         cellAt: (up: 0 | 1, right: 0 | 1) => cellAt(right, up),
         pieces: upright,
         crossing: level,
         cell: row,
         crossingCell: col,
+        cellAcross: cellW,
       };
-      for (const [a, b] of jogStretches({ ...column, cellAcross: cellW })) {
+      for (const [a, b] of joined(withoutShutGround(jogStretches(column), column, beside))) {
         across.push({ x0: x + a, y0: y, x1: x + b, y1: y });
       }
     }
