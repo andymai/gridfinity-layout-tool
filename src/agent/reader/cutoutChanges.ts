@@ -35,7 +35,8 @@ import {
 } from './cutoutSmooth';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { catalogProblem, toolSetSpecOf } from '@/agent/changes/toolSetSpec';
-import { issueRefusal, sameSettings } from '@/agent/changes/settingsPatch';
+import { issueRefusal } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 
 type Settings = Record<string, unknown>;
 type Field = (typeof POCKET_FIELDS)[number];
@@ -421,10 +422,7 @@ function runChanges(
     return no(refused(null, 'The cutout editor could not make these changes.'));
   }
   const patch = Object.fromEntries(
-    CUTOUT_KEYS.filter((key) => !sameSettings(open[key], params[key])).map((key) => [
-      key,
-      params[key],
-    ])
+    CUTOUT_KEYS.filter((key) => !sameJson(open[key], params[key])).map((key) => [key, params[key]])
   );
   let after: Settings;
   let problem: ReturnType<DesignRules['check']>;
@@ -510,7 +508,7 @@ function prepareOn(
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
   const rows: PocketRow[] = [
     ...[...written.values()]
-      .filter((c) => !before.has(c.id) || !sameSettings(before.get(c.id), c))
+      .filter((c) => !before.has(c.id) || !sameJson(before.get(c.id), c))
       .map((c) => ({
         kind: before.has(c.id) ? ('change' as const) : ('add' as const),
         id: c.id,
@@ -522,10 +520,7 @@ function prepareOn(
       .map((c) => ({ kind: 'remove' as const, id: c.id, before: c, after: null })),
   ];
   const stored = Object.fromEntries(
-    CUTOUT_KEYS.filter((key) => !sameSettings(open[key], after[key])).map((key) => [
-      key,
-      after[key],
-    ])
+    CUTOUT_KEYS.filter((key) => !sameJson(open[key], after[key])).map((key) => [key, after[key]])
   );
   // A new set's recipe goes with its parts, so the card names the set once.
   const recipesBefore = recipesOf(open);

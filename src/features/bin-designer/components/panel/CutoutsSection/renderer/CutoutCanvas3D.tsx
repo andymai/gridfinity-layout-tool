@@ -7,7 +7,7 @@
  * World coordinates: mm, Y-up. No SVG Y-inversion needed.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useMemo, type ReactNode, type RefObject } from 'react';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { Canvas } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
@@ -31,31 +31,10 @@ import type { Rect } from '../handlers/pointEdits';
 import type { TransformHandle } from '../handlers/pointTransform';
 import type { AlignmentGuide } from '../geometry';
 import { selectionVisualBounds } from '../cutoutGroups';
+import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { SceneContent } from './SceneContent';
 import { GhostPockets3D } from './GhostPockets3D';
 import type { GhostMarks } from './ghostPocketMarks';
-
-/** Read the user's selected bin preview color */
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-const DEFAULT_BIN_COLOR = '#d4d8dc';
-
-function useBinPreviewColor(): string {
-  const [color, setColor] = useState(() => {
-    try {
-      return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_BIN_COLOR;
-    } catch {
-      return DEFAULT_BIN_COLOR;
-    }
-  });
-  useEffect(() => {
-    const handler = (e: CustomEvent<string>) => {
-      if (e.detail) setColor(e.detail);
-    };
-    window.addEventListener('preview-color-change', handler as EventListener);
-    return () => window.removeEventListener('preview-color-change', handler as EventListener);
-  }, []);
-  return color;
-}
 
 interface DrawingPreview {
   readonly x: number;
@@ -207,7 +186,7 @@ export function CutoutCanvas3D({
   board = 'bin',
 }: CutoutCanvas3DProps) {
   const groupContext = useCutoutSelection((state) => state.groupContext);
-  const binColor = useBinPreviewColor();
+  const binColor = usePreviewColor();
   const isDragging = mode.type === 'dragging';
   const isResizing = mode.type === 'resizing';
   const isInteracting =

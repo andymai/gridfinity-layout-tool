@@ -2,9 +2,12 @@ import { FEATURE_MANIFESTS } from '@/shared/constraints';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { BinParams } from '../types';
 import { hasDetachableFeet } from '../types/base';
 import { paramsAfterSet, withStoreSyncs } from './paramWrite';
+import { withTextFootprint } from '@/shared/utils/cutoutLabel';
+import { mergeCutoutUpdate } from '../store/slices/cutoutSliceHelpers';
 
 interface FeatureSwitch {
   readonly on: (params: BinParams) => boolean;
@@ -81,8 +84,12 @@ const FEATURES = {
   },
   wallLabelSlots: {
     on: (p) => p.wallLabelSlots?.enabled === true,
-    off: (p) =>
-      p.wallLabelSlots ? { wallLabelSlots: { ...p.wallLabelSlots, enabled: false } } : {},
+    // As the panel writes it: back at the default, the field goes away.
+    off: (p) => {
+      if (!p.wallLabelSlots) return {};
+      const next = { ...p.wallLabelSlots, enabled: false };
+      return { wallLabelSlots: isDefaultWallLabelSlots(next) ? undefined : next };
+    },
     labelKey: 'binDesigner.walls.labelSlots.heading',
   },
   detachableFeet: {
@@ -118,8 +125,11 @@ export function buildCulprits(params: BinParams): BuildCulprit[] {
 
 export function culpritOff(params: BinParams, culprit: BuildCulprit): Partial<BinParams> {
   if (culprit.kind === 'feature') return FEATURES[culprit.id].off(params);
+  // The inspector's write, so the button, the trial and Ask AI's fix store one result.
   return {
-    cutouts: params.cutouts.map((c) => (c.id === culprit.id ? { ...c, hidden: true } : c)),
+    cutouts: params.cutouts.map((c) =>
+      c.id === culprit.id ? withTextFootprint(mergeCutoutUpdate(c, { hidden: true })) : c
+    ),
   };
 }
 

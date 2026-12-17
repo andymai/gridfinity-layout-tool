@@ -55,6 +55,16 @@ describe('sessionApi', () => {
       await expect(signOut()).resolves.toBeUndefined();
     });
 
+    it('names the one session that it ends, when it is given', async () => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+      await signOut({ userId: 'u1', provider: 'google', email: 'a@example.com', signedInAt: 100 });
+      await signOut();
+      const [named, any] = fetchMock.mock.calls.map(([, init]) => init as RequestInit);
+      expect(new Headers(named.headers).get('Content-Type')).toBe('application/json');
+      expect(named.body).toBe('{"userId":"u1","signedInAt":100}');
+      expect(any.body).toBeUndefined();
+    });
+
     it('treats 401 as already-signed-out (idempotent)', async () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
       await expect(signOut()).resolves.toBeUndefined();

@@ -26,6 +26,7 @@ import type {
   DesignOverrides,
 } from '@/features/bin-designer/types';
 import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
@@ -35,7 +36,7 @@ import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
-import { getDb, DESIGNS_STORE } from './designerDb';
+import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
   deleteVersionsForDesign,
   listDesignVersions,
@@ -228,6 +229,8 @@ async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign,
         : { kind, envelope: design.envelope, structure: meshes.structure }),
     };
 
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     // Count the design only when no record existed — `design.id` can be supplied
     // for a design that was never stored (import, restore), so presence of an id
@@ -458,6 +461,15 @@ export async function deleteDesign(id: DesignId): Promise<Result<void, StorageEr
   }
 }
 
+/** Removes every design and version, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return runOnDb(async (db) => {
+    const stores = [DESIGNS_STORE, DESIGN_VERSIONS_STORE];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+  });
+}
+
 /**
  * Update only the name of an existing design.
  *
@@ -651,6 +663,8 @@ export async function detachVariant(
       ...rest,
       updatedAt: storedTime(remoteModifiedAt, isoStampAfter(loaded.value.updatedAt)),
     };
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(detached);
     await db.put(DESIGNS_STORE, detached);
     emitDesignerEvent({ type: 'put', id: detached.id, updatedAt: detached.updatedAt });
     return ok(detached);
@@ -701,6 +715,7 @@ export function getActiveDesignId(): DesignId | null {
  * Pass null to clear the active design.
  */
 export function setActiveDesignId(id: DesignId | null): void {
+  if (id !== null && isAppDataCleared()) return;
   try {
     if (id === null) {
       localStorage.removeItem(ACTIVE_DESIGN_KEY);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import { getRotatedBounds } from './geometryCore';
-import { convexHull, minAreaTurn } from './minAreaTurn';
+import { minAreaTurn } from './minAreaTurn';
 
 const corner = (x: number, y: number): PathPoint => ({
   x,
@@ -56,20 +56,6 @@ const size = (c: Cutout, rotation: number) => {
   const b = getRotatedBounds({ ...c, rotation });
   return { w: b.maxX - b.minX, d: b.maxY - b.minY };
 };
-
-describe('convexHull', () => {
-  it('keeps the corners and drops points inside and along edges', () => {
-    const hull = convexHull([
-      { x: 0, y: 0 },
-      { x: 5, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 4, y: 6 },
-      { x: 0, y: 10 },
-    ]);
-    expect(hull).toHaveLength(4);
-  });
-});
 
 describe('minAreaTurn', () => {
   it('lays a shape drawn at an angle square to the board, landscape', () => {

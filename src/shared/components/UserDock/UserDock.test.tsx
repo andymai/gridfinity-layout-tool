@@ -8,7 +8,7 @@ import { useLibraryStore } from '@/core/store/library';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/core/sync/signOut', () => ({
-  runSignOut: vi.fn().mockResolvedValue(undefined),
+  runSignOut: vi.fn().mockResolvedValue({ status: 'kept' }),
 }));
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));

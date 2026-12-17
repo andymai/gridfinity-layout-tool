@@ -15,6 +15,7 @@ import {
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
 import { saveLayoutWithMetadata } from '@/core/storage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { isRealLayoutId } from '@/core/constants';
 import { scheduleIdleCallback, cancelIdleCallback } from '@/shared/utils';
 import { err, isErr, ok, getUserMessage, isRetryable, storageUnavailable } from '@/core/result';
@@ -79,6 +80,7 @@ async function writeNewest(
   savingLayoutId: LayoutId,
   read: OpenLayoutRead
 ): Promise<Result<Layout | null, StorageError>> {
+  if (isAppDataCleared()) return ok(null);
   const { library } = useLibraryStore.getState();
   if (!library.entries.some((entry) => entry.id === savingLayoutId)) return ok(null);
   const open = readOpenLayout();

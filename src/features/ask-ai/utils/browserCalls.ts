@@ -16,7 +16,6 @@ import {
   formatReadMyDesign,
   formatReadMyLayout,
   proposeChangesInput,
-  readPhotoOutlinesInput,
 } from '@/agent/contract';
 import type {
   ChangeChecks,
@@ -44,6 +43,8 @@ import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
+import { preparePhotoRead } from './photoRead';
+import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
@@ -300,23 +301,6 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
 export const newestPhoto = (exchanges: readonly Exchange[]): AskPhoto | null =>
   exchanges.findLast((exchange) => exchange.photo !== undefined)?.photo ?? null;
 
-async function preparePhotoRead(
-  call: BrowserCall,
-  photo: AskPhoto | null,
-  gone?: (photo: AskPhoto) => AbortSignal
-): Promise<PreparedCall | null> {
-  const input = readPhotoOutlinesInput.safeParse(call.input);
-  if (!input.success) return null;
-  const { readPhotoOutlines } = await import('./photoTrace');
-  const { known } = input.data;
-  const signal = photo === null ? undefined : gone?.(photo);
-  const data = await (known === undefined
-    ? readPhotoOutlines(photo, signal)
-    : readPhotoOutlines(photo, signal, known));
-  // The reader sent the photo to Ask AI, so its trace goes with no second question and no card.
-  return { id: call.id, title: '', preview: null, data, unavailable: false, settled: data };
-}
-
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
@@ -327,7 +311,8 @@ async function prepareCall(
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
-  layoutScreen: () => LayoutScreen | null = () => null
+  layoutScreen: () => LayoutScreen | null = () => null,
+  signal: AbortSignal = new AbortController().signal
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -372,7 +357,14 @@ async function prepareCall(
     return { ...change, data: { ...data, ...checks }, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
-    return (await preparePhotoRead(call, photo(), gone).catch(() => null)) ?? unavailable;
+    return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
+  }
+  if (call.name === FIND_BUILD_CAUSE) {
+    // A chunk that does not load makes this one call unavailable, not its batch.
+    const read = import('./causeRead').then(({ prepareCauseRead }) =>
+      prepareCauseRead(call, t, openDesign, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
   }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
@@ -403,7 +395,8 @@ export function prepareCalls(
   loadLayoutCheck?: () => Promise<LayoutChangeCheck>,
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
-  layoutScreen: () => LayoutScreen | null = () => null
+  layoutScreen: () => LayoutScreen | null = () => null,
+  signal?: AbortSignal
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -451,7 +444,8 @@ export function prepareCalls(
             loadLayoutCheck,
             checkBaseplate,
             baseplateScreen,
-            layoutScreen
+            layoutScreen,
+            signal
           )
     )
   );

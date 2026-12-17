@@ -3,7 +3,7 @@
  *
  * This is a destructive action that removes:
  * - All layouts and their IndexedDB data
- * - All snapshots
+ * - All snapshots, and the log of every edit
  * - ML data and shared-with-me entries
  * - The Ask AI chat history, and the open chat of this tab
  * - Analytics data
@@ -12,6 +12,9 @@
  *
  * Preserves:
  * - gridfinity-settings-v1 (user preferences)
+ * - A sign-out that the server has not confirmed yet, and a wipe that is not done
+ * - Designs, baseplates and the cutout library, with the account they belong to:
+ *   without it, the next person to sign in gets them in their account
  */
 
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
@@ -20,33 +23,124 @@ import { clearLabelSizesCache } from '@/shared/analytics/purposeInference';
 import {
   SETTINGS_STORAGE_KEY,
   BASEPLATE_EXPORT_DB_NAME,
+  MESH_CACHE_DB_NAME,
   ASK_AI_HISTORY_DB_NAME,
-  ASK_AI_SESSION_KEY_PREFIXES,
+  LAYOUT_KEY_PREFIX,
+  LIBRARY_STORAGE_KEY,
+  ACTIVE_ID_STORAGE_KEY,
+  LAST_SIGNED_IN_USER_KEY,
+  PENDING_SIGN_OUT_KEY,
+  PENDING_WIPE_KEY_PREFIX,
+  DATA_CLEAR_KEY,
+  LEGACY_LABEL_SIZES_KEY,
+  LABEL_LIST_STORAGE_KEY,
+  COMMUNITY_NAME_STORAGE_KEY,
+  RECENTLY_VIEWED_STORAGE_KEY,
+  COMMUNITY_DIGEST_STORAGE_KEY,
+  COMMUNITY_MILESTONES_STORAGE_KEY,
+  OWNED_SHARES_STORAGE_KEY,
+  DEFAULT_PARAMS_STORAGE_KEY,
 } from './storageKeys';
-import { markAppDataCleared } from './dataCleared';
+import { clearSharedWithMe } from './SharedWithMeService';
+import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
+import { clearEventLog } from './backends/eventDb';
+import { createLogger } from '@/core/logger';
 
-/** Delete a whole IndexedDB database, resolving regardless of outcome. */
+const log = createLogger('ClearAppData');
+
+/** While a page still has the database open, the browser deletes it when that page goes. */
 function deleteDatabase(name: string): Promise<void> {
-  return new Promise<void>((resolve) => {
-    try {
-      const req = indexedDB.deleteDatabase(name);
-      req.onsuccess = req.onerror = req.onblocked = () => resolve();
-    } catch {
-      resolve();
-    }
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = request.onblocked = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error(`${name} was not deleted`));
   });
 }
 
+/**
+ * Waits for all of them, then fails if one did. The end of a clear blocks every
+ * removal that has not started by then.
+ */
+async function allRemoved(removals: readonly Promise<void>[]): Promise<void> {
+  const results = await Promise.allSettled(removals);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+/** They hold the shapes of designs, also of deleted ones. */
+async function deleteGeometryCaches(): Promise<void> {
+  await allRemoved([BASEPLATE_EXPORT_DB_NAME, MESH_CACHE_DB_NAME].map(deleteDatabase));
+}
+
+function removeLocalStorageKeys(matches: (key: string) => boolean): void {
+  try {
+    // Keys are collected before removal because deleting during iteration skips entries.
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(
+      (key): key is string => key !== null && matches(key)
+    );
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    /* localStorage may be unavailable */
+  }
+}
+
 /** Keys that should be preserved during a full data clear. */
-const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
+const PRESERVED_KEYS = new Set([
+  SETTINGS_STORAGE_KEY,
+  LAST_SIGNED_IN_USER_KEY,
+  PENDING_SIGN_OUT_KEY,
+  DATA_CLEAR_KEY,
+]);
+
+/**
+ * Runs `clear` while every other tab stands still, so none of them can put back
+ * what it removes, and empties the log of edits. The other tabs then start
+ * again. The caller must do that for this one: `restartApp()`.
+ *
+ * A clear that fails leaves this tab in use, unless `everything` was to go. The
+ * log comes first, so a clear that cannot empty it removes nothing and says so.
+ *
+ * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
+ */
+export async function runDataClear(
+  clear: () => Promise<void>,
+  {
+    everything = false,
+    isWanted = () => true,
+  }: { readonly everything?: boolean; readonly isWanted?: () => boolean } = {}
+): Promise<boolean> {
+  const giveTurnBack = await takeTurnToClear();
+  if (!isWanted()) {
+    giveTurnBack();
+    return false;
+  }
+  beginDataClear(everything);
+  let leave = everything;
+  try {
+    if (!everything) await clearEventLog();
+    await clear();
+    leave = true;
+  } finally {
+    // Another tab can log an edit until it hears of the clear.
+    await clearEventLog().catch((error: unknown) => {
+      log.warn('The event log was not cleared', { error: String(error) });
+    });
+    endDataClear(leave);
+    giveTurnBack();
+  }
+  return true;
+}
 
 /**
  * Clear all app data except settings.
  * Awaits IndexedDB clearing before returning so callers can safely reload.
  */
 export async function clearAllAppData(): Promise<void> {
+  await runDataClear(clearEverything, { everything: true });
+}
+
+async function clearEverything(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
-  markAppDataCleared();
 
   // Before the consent and analytics ID go: after that, nothing on this
   // device knows the PostHog person still holds the email.
@@ -55,37 +149,51 @@ export async function clearAllAppData(): Promise<void> {
 
   clearLabelSizesCache();
 
-  // Keys are collected before removal because deleting during iteration skips entries.
-  try {
-    const keysToRemove = Array.from({ length: localStorage.length }, (_, i) =>
-      localStorage.key(i)
-    ).filter((key): key is string => key !== null && !PRESERVED_KEYS.has(key));
+  removeLocalStorageKeys(
+    (key) => !PRESERVED_KEYS.has(key) && !key.startsWith(PENDING_WIPE_KEY_PREFIX)
+  );
 
-    for (const key of keysToRemove) {
-      localStorage.removeItem(key);
-    }
-  } catch {
-    /* localStorage may be unavailable */
-  }
+  clearChatSession();
 
-  // A reload keeps sessionStorage, so the open chat of this tab would come back.
-  try {
-    const chatKeys = Array.from({ length: sessionStorage.length }, (_, i) =>
-      sessionStorage.key(i)
-    ).filter(
-      (key): key is string =>
-        key !== null && ASK_AI_SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
-    );
+  // Together, so that one which fails keeps none of the others.
+  await allRemoved([
+    clearIndexedDB(),
+    deleteGeometryCaches(),
+    deleteDatabase(ASK_AI_HISTORY_DB_NAME),
+  ]);
+}
 
-    for (const key of chatKeys) {
-      sessionStorage.removeItem(key);
-    }
-  } catch {
-    /* sessionStorage may be unavailable */
-  }
-
+/**
+ * Removes the layouts, their history and everything kept about them. The next
+ * start makes a new library. It looks in localStorage when the database holds
+ * none, so an old copy there would come back. Those copies go last: when the
+ * database fails, the person keeps what is stored.
+ */
+export async function clearStoredLayouts(): Promise<void> {
+  await deleteGeometryCaches();
   await clearIndexedDB();
-  // The baseplate export byte cache lives in its own database — drop it whole.
-  await deleteDatabase(BASEPLATE_EXPORT_DB_NAME);
-  await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
+  clearLabelSizesCache();
+  clearSharedWithMe();
+  removeLocalStorageKeys(
+    (key) =>
+      key.startsWith(LAYOUT_KEY_PREFIX) ||
+      key === LIBRARY_STORAGE_KEY ||
+      key === ACTIVE_ID_STORAGE_KEY ||
+      key === LEGACY_LABEL_SIZES_KEY
+  );
+}
+
+const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
+  LABEL_LIST_STORAGE_KEY,
+  COMMUNITY_NAME_STORAGE_KEY,
+  RECENTLY_VIEWED_STORAGE_KEY,
+  COMMUNITY_DIGEST_STORAGE_KEY,
+  COMMUNITY_MILESTONES_STORAGE_KEY,
+  OWNED_SHARES_STORAGE_KEY,
+  DEFAULT_PARAMS_STORAGE_KEY,
+]);
+
+/** Removes what a person typed, published or looked at, outside of any layout or design. */
+export function clearPersonalEntries(): void {
+  removeLocalStorageKeys((key) => PERSONAL_ENTRY_KEYS.has(key));
 }

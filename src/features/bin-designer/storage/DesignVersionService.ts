@@ -13,6 +13,7 @@
  *    item kinds version their `envelope`/`structure` correctly.
  */
 
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignId } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -92,17 +93,10 @@ export async function createDesignVersion(
 ): Promise<Result<CreateVersionResult, StorageError>> {
   try {
     const body = await storeHolderMeshes(content);
-    const db = await getDb();
     const existing = await readAll(designId);
 
-    const evicted: DesignVersionSummary[] = [];
-    const overBy = existing.length - MAX_VERSIONS_PER_DESIGN + 1;
-    if (overBy > 0) {
-      for (const victim of evictionOrder(existing).slice(0, overBy)) {
-        await db.delete(DESIGN_VERSIONS_STORE, victim.id);
-        evicted.push(toSummary(victim));
-      }
-    }
+    const overBy = Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1);
+    const evicted = evictionOrder(existing).slice(0, overBy).map(toSummary);
 
     const version: DesignVersion = {
       id: generateUUID(),
@@ -113,7 +107,18 @@ export async function createDesignVersion(
       createdAt: new Date().toISOString(),
       origin,
     };
-    await db.put(DESIGN_VERSIONS_STORE, version);
+    await clearHereEnded();
+    const stored = await runOnDb(async (db) => {
+      if (isAppDataCleared()) return false;
+      const tx = db.transaction(DESIGN_VERSIONS_STORE, 'readwrite');
+      await Promise.all([
+        ...evicted.map((victim) => tx.store.delete(victim.id)),
+        tx.store.put(version),
+        tx.done,
+      ]);
+      return true;
+    });
+    if (!stored) return ok({ version: toSummary(version), evicted });
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
     for (const victim of evicted) {
       announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });
@@ -172,6 +177,8 @@ async function patch(
     // `createdAt` is when the state was captured and never moves.
     const updatedAt = isoStampAfter(existing.updatedAt ?? existing.createdAt);
     const updated: DesignVersion = { ...existing, ...fields, updatedAt };
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(toSummary(updated));
     await db.put(DESIGN_VERSIONS_STORE, updated);
     announce({ type: 'put', id: updated.id, modifiedAt: Date.parse(updatedAt) });
     return ok(toSummary(updated));

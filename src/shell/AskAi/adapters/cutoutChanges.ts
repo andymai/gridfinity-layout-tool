@@ -13,7 +13,7 @@ import {
   startDesignPreview,
 } from '@/features/bin-designer/utils/designPreview';
 import type { BinParams } from '@/features/bin-designer/types';
-import { sameSettings } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
@@ -207,7 +207,7 @@ export function clearCutoutCallPreview(): void {
 const sameRows = (
   data: DesignCallData,
   prepared: Extract<PreparedCutouts, { kind: 'preview' }>
-): boolean => sameSettings(data.changes, prepared.changes);
+): boolean => sameJson(data.changes, prepared.changes);
 
 /** With `watchBuild`, `waitForAppliedBuild` must take the build after it. */
 export async function applyCutoutCall(

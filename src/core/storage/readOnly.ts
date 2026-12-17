@@ -9,6 +9,7 @@ import { decompressLayout } from '@/shared/utils/compression';
 import { isLengthUnit } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
 import { salvageImport } from '@/shared/utils/validation';
+import { isWipePending } from './pendingWipe';
 import {
   LAYOUTS_STORE,
   LAYOUT_DB_NAME,
@@ -21,9 +22,10 @@ import {
 
 /**
  * Reads of the reader's own layouts for pages outside the app, such as the
- * docs. They never write. The database opens at the version it has, so it
- * never upgrades; an open that would create it is aborted; and the connection
- * closes when the read ends, or at once when the app asks to upgrade.
+ * docs. They never write, and find no layouts while a wipe is pending. The
+ * database opens at the version it has, so it never upgrades; an open that
+ * would create it is aborted; and the connection closes when the read ends, or
+ * at once when the app asks to upgrade.
  */
 // Missing and failed differ: no database means no saved data, but a
 // database that fails to open may still hold the reader's layouts.
@@ -124,6 +126,7 @@ function isLibrary(value: unknown): value is LayoutLibrary {
 export async function readLibraryIndex(): Promise<
   Result<LayoutLibrary | null, StorageUnavailableError>
 > {
+  if (isWipePending()) return ok(null);
   const stored = await readStored(LIBRARY_STORE, LIBRARY_INDEX_KEY);
   if (isOk(stored) && isLibrary(stored.value)) return ok(stored.value);
   const local = readLocal(LIBRARY_STORAGE_KEY);
@@ -136,6 +139,7 @@ export async function readLibraryIndex(): Promise<
 export async function readLayout(
   id: string
 ): Promise<Result<Layout | null, StorageUnavailableError>> {
+  if (isWipePending()) return ok(null);
   const key = `${LAYOUT_KEY_PREFIX}${id}`;
   const stored = await readStored(LAYOUTS_STORE, key);
   let raw: unknown =

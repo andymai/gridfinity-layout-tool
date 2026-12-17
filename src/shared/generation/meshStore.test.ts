@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   MESH_SWEEP_GRACE_MS,
   __resetMeshStoreForTests,
@@ -7,6 +8,7 @@ import {
   hasMeshFile,
   putMeshFile,
   refreshMeshFileUse,
+  removeUnreferencedMeshFiles,
   subscribeMeshFileArrivals,
   sweepMeshFiles,
 } from './meshStore';
@@ -58,6 +60,18 @@ describe('putMeshFile', () => {
     const unheard = await putMeshFile(bytesOf(10));
     // Other test files' arrivals reach this thread too; count only these.
     expect(heard.mock.calls.filter(([h]) => h === hash || h === unheard)).toEqual([[hash]]);
+  });
+
+  it('puts no file back while a data clear runs, nor one that this page used', async () => {
+    const used = (await putMeshFile(bytesOf(21))) ?? '';
+    beginDataClear(false);
+    await removeUnreferencedMeshFiles(new Set());
+    expect(await putMeshFile(bytesOf(22))).toBeNull();
+    await refreshMeshFileUse(Date.now() + MESH_SWEEP_GRACE_MS);
+    _resetAppDataCleared();
+    __resetMeshStoreForTests();
+    expect(await hasMeshFile(used)).toBe(false);
+    expect(await hasMeshFile(sha(bytesOf(22)))).toBe(false);
   });
 
   it('is idempotent: the same bytes keep one file', async () => {
@@ -191,6 +205,28 @@ describe('a long-open page keeps the files it uses', () => {
     expect(await sweepMeshFiles(new Set(), start + 13 * day + 1)).toEqual([hash]);
   });
 
+  it('fails a removal that a wipe asks for, where a sweep tries again later', async () => {
+    const hash = (await putMeshFile(bytesOf(16))) ?? '';
+    vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(() => {
+      throw new Error('no database');
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await sweepMeshFiles(new Set(), Infinity)).toEqual([]);
+    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('no database');
+    vi.restoreAllMocks();
+    await removeUnreferencedMeshFiles(new Set());
+    expect(await hasMeshFile(hash)).toBe(false);
+  });
+
+  it('fails that removal too when the files cannot be opened', async () => {
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('no database');
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await sweepMeshFiles(new Set(), Infinity)).toEqual([]);
+    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('did not open');
+  });
+
   it('renews every file it used when refreshed, read or not', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(start);
     const hash = (await putMeshFile(bytesOf(12))) ?? '';
@@ -214,6 +250,19 @@ describe('a long-open page keeps the files it uses', () => {
     __resetMeshStoreForTests();
 
     expect(await getMeshFile(hash)).toEqual(bytes);
+  });
+
+  it('does not store a removed file again while a data clear runs', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(start);
+    const hash = (await putMeshFile(bytesOf(16))) ?? '';
+    await deleteElsewhere(hash);
+
+    beginDataClear(false);
+    await refreshMeshFileUse(start + 2 * day);
+    _resetAppDataCleared();
+    __resetMeshStoreForTests();
+
+    expect(await hasMeshFile(hash)).toBe(false);
   });
 
   it('keeps a file another tab sweeps while the refresh is reading it', async () => {

@@ -38,12 +38,7 @@ import {
   storageUnavailable,
 } from '@/core/result';
 import { notifyLibraryChanged } from './librarySync';
-import {
-  LAYOUT_KEY_PREFIX,
-  LEGACY_STORAGE_KEY,
-  LIBRARY_STORAGE_KEY,
-  ACTIVE_ID_STORAGE_KEY,
-} from './storageKeys';
+import { LAYOUT_KEY_PREFIX, LEGACY_STORAGE_KEY, LIBRARY_STORAGE_KEY } from './storageKeys';
 
 /**
  * Get the storage key for a specific layout by ID.
@@ -206,22 +201,12 @@ export function deleteLayoutSync(layoutId: string): void {
 }
 /**
  * Save the layout library index to IndexedDB.
- * Also writes activeLayoutId to localStorage for recovery.
  * Returns a Result indicating success or storage failure.
  *
  * Callers that don't need to check the result can fire-and-forget
  * (the Promise resolves silently on success).
  */
 export async function saveLibrary(library: LayoutLibrary): Promise<Result<void, StorageError>> {
-  // Best-effort write of activeLayoutId for recovery on next load.
-  // Uses raw setItem to store as plain string (not JSON) since this is
-  // a simple recovery breadcrumb, not structured data.
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // localStorage may be full; IndexedDB holds the authoritative data
-  }
-
   const result = await tryCatchAsync(
     async () => {
       await indexedDB.saveLibraryIndex(library);
@@ -419,6 +404,36 @@ async function persistNewLayoutAsync(
   }
 }
 
+/**
+ * Stores the starting layout, unless another tab that starts at the same time
+ * stored one first. Two tabs with a library each would overwrite one another,
+ * and the tab that lost could not save its layout. Resolves to the library that
+ * storage holds.
+ */
+async function storeStartingLibrary(
+  layoutId: string,
+  layout: Layout,
+  library: LayoutLibrary
+): Promise<LayoutLibrary> {
+  const written = await tryCatchAsync(
+    () =>
+      indexedDB.saveLayoutAndIndex(getLayoutStorageKey(layoutId), layout, (stored) =>
+        stored && validateLibraryStructure(stored) ? null : library
+      ),
+    (error): StorageError => storageUnavailable('indexedDB', error)
+  );
+  if (isErr(written)) {
+    const stored = await loadLibraryAsync();
+    if (stored) return stored;
+    // A layout that the database refuses can still go to localStorage.
+    await persistNewLayoutAsync(layoutId, layout, library);
+    return library;
+  }
+  if (!written.value) return (await loadLibraryAsync()) ?? library;
+  notifyLibraryChanged();
+  return library;
+}
+
 let seededThisLoad = false;
 
 /**
@@ -486,9 +501,9 @@ export async function initializeLayoutLibrary(): Promise<{
       bins: [],
     };
 
-    library = createLibraryWithLayout(layoutId, defaultLayout);
-    await persistNewLayoutAsync(layoutId, defaultLayout, library);
-    seededThisLoad = true;
+    const starting = createLibraryWithLayout(layoutId, defaultLayout);
+    library = await storeStartingLibrary(layoutId, defaultLayout, starting);
+    seededThisLoad = library === starting;
   }
 
   // Load active layout from IndexedDB, then localStorage fallback

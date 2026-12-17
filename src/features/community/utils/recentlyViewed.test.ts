@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   RECENTLY_VIEWED_CAP,
   loadRecentlyViewed,
@@ -23,6 +24,13 @@ describe('recordRecentlyViewed', () => {
     recordRecentlyViewed('second');
     recordRecentlyViewed('third');
     expect(loadRecentlyViewedIds()).toEqual(['third', 'second', 'first']);
+  });
+
+  it('records no view after a wipe', () => {
+    beginDataClear(false);
+    recordRecentlyViewed('first');
+    expect(loadRecentlyViewedIds()).toEqual([]);
+    _resetAppDataCleared();
   });
 
   it('stores the view timestamp', () => {

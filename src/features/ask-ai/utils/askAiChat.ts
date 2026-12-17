@@ -25,7 +25,7 @@ const CHAT_KEY = 'gridfinity:ask-ai';
 export interface ChatBridge {
   settings(): { readonly analytics: boolean; readonly locale: string };
   onScreen?(): OnScreen | undefined;
-  prepareCalls(calls: readonly BrowserCall[]): Promise<PreparedCall[]>;
+  prepareCalls(calls: readonly BrowserCall[], signal: AbortSignal): Promise<PreparedCall[]>;
   apply(call: PreparedCall, signal: AbortSignal): Promise<unknown>;
   declinedLabel(call: PreparedCall): string;
 }
@@ -161,8 +161,8 @@ export function chatSession(): Session {
     dropped: trackAskAiHistoryDropped,
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     onScreen: () => bridge?.onScreen?.(),
-    prepareCalls: (calls) =>
-      bridge ? bridge.prepareCalls(calls) : Promise.resolve(calls.map(unavailable)),
+    prepareCalls: (calls, signal) =>
+      bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>
       bridge ? bridge.apply(call, signal) : Promise.reject(new Error('Ask AI is not open')),
     declinedLabel: (call) => bridge?.declinedLabel(call) ?? '',

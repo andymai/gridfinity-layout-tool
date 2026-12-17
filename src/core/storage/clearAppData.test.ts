@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { clearAllAppData } from './clearAppData';
+import { clearAllAppData, clearStoredLayouts } from './clearAppData';
+import { _resetAppDataCleared, isPageLeaving } from './dataCleared';
+import { isWipePending, noteWipe } from './pendingWipe';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
+import { eventStore } from '@/core/cqrs/store/eventStore';
+import { commandId, correlationId, eventId } from '@/core/cqrs/types';
+import { layoutId } from '@/core/types';
 
 const mockClearIndexedDB = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockPruneAnalyticsData = vi.hoisted(() => vi.fn());
@@ -21,8 +27,25 @@ vi.mock('@/shared/analytics/purposeInference', () => ({
   clearLabelSizesCache: mockClearLabelSizesCache,
 }));
 
+const databaseNames = async (): Promise<(string | undefined)[]> =>
+  (await indexedDB.databases()).map((database) => database.name);
+
+async function makeDatabase(name: string): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('store');
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+    request.onerror = () => reject(new Error('the open failed'));
+  });
+  expect(await databaseNames()).toContain(name);
+}
+
 describe('clearAllAppData', () => {
   beforeEach(() => {
+    _resetAppDataCleared();
     mockClearIndexedDB.mockClear();
     mockPruneAnalyticsData.mockClear();
     mockClearEmailContact.mockClear();
@@ -109,31 +132,153 @@ describe('clearAllAppData', () => {
     it('handles localStorage with only the preserved key', async () => {
       localStorage.setItem('gridfinity-settings-v1', '{"theme":"light"}');
       await clearAllAppData();
-      expect(localStorage.length).toBe(1);
+      expect(Object.keys(localStorage).sort()).toEqual([
+        'gridfinity-data-cleared',
+        'gridfinity-settings-v1',
+      ]);
       expect(localStorage.getItem('gridfinity-settings-v1')).toBe('{"theme":"light"}');
     });
+
+    it('keeps a sign-out and a wipe that are not done', async () => {
+      localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+      noteWipe();
+      await clearAllAppData();
+      expect(localStorage.getItem('gflt-pending-sign-out')).toBe('u1:100');
+      expect(isWipePending()).toBe(true);
+    });
+
+    it('keeps the account that the designs it leaves belong to', async () => {
+      localStorage.setItem('gflt-last-signed-in-user', 'u1');
+      await clearAllAppData();
+      expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+    });
+  });
+
+  describe('event log', () => {
+    /** Read as the page sees it after the reload. */
+    const logged = () => {
+      _resetAppDataCleared();
+      return eventDb.run((db) => db.count(EVENTS_STORE));
+    };
+
+    it('empties the log of edits', async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+      expect(await logged()).toBe(1);
+
+      await clearAllAppData();
+
+      expect(await logged()).toBe(0);
+    });
+
+    it('removes an edit that reaches the log while the clear runs', async () => {
+      mockClearIndexedDB.mockImplementationOnce(async () => {
+        await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+      });
+      await clearAllAppData();
+      expect(await logged()).toBe(0);
+    });
+
+    it('keeps edits out of the log until the app reloads', async () => {
+      await clearAllAppData();
+      await eventStore.append([
+        {
+          type: 'layout.renamed',
+          payload: { name: 'Edited after the clear' },
+          meta: {
+            id: eventId('evt_late'),
+            correlationId: correlationId('cor_late'),
+            commandId: commandId('cmd_late'),
+            timestamp: 1,
+            version: 1,
+            aggregateId: layoutId('layout_1'),
+          },
+        } as never,
+      ]);
+      expect(await logged()).toBe(0);
+    });
+
+    it('empties the log when the layout database fails', async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+      mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+
+      await expect(clearAllAppData()).rejects.toThrow('no database');
+
+      expect(await logged()).toBe(0);
+    });
+
+    it('clears the rest when the log fails', async () => {
+      const run = vi.spyOn(eventDb, 'run').mockRejectedValue(new Error('no database'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      await expect(clearAllAppData()).resolves.toBeUndefined();
+
+      expect(warn).toHaveBeenCalled();
+      run.mockRestore();
+      warn.mockRestore();
+    });
+  });
+
+  describe('other tabs', () => {
+    const signal = () => localStorage.getItem('gridfinity-data-cleared');
+
+    async function openOtherTab() {
+      vi.resetModules();
+      const tab = await import('./dataCleared');
+      return { tab, stop: tab.followClearsInOtherTabs() };
+    }
+
+    it('stand still from before the first delete, and start again after the last', async () => {
+      const replace = vi.fn();
+      vi.stubGlobal('location', { replace });
+      const { tab, stop } = await openOtherTab();
+      const hear = () =>
+        window.dispatchEvent(new StorageEvent('storage', { key: 'gridfinity-data-cleared' }));
+      mockClearEmailContact.mockImplementationOnce(() => {
+        expect(tab.isPageLeaving()).toBe(true);
+      });
+      mockClearIndexedDB.mockImplementationOnce(() => {
+        hear();
+        expect(replace).not.toHaveBeenCalled();
+        return Promise.resolve();
+      });
+
+      await clearAllAppData();
+      hear();
+
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+      expect(isPageLeaving()).toBe(true);
+      stop();
+      vi.unstubAllGlobals();
+    });
+
+    it('start again when the layout database fails, and no page saves any more', async () => {
+      mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+      await expect(clearAllAppData()).rejects.toThrow('no database');
+      expect(signal()).toMatch(/ done$/);
+      expect(isPageLeaving()).toBe(true);
+    });
+  });
+
+  it.each([
+    ['a full clear', clearAllAppData],
+    ['a clear of the layouts', clearStoredLayouts],
+  ])('%s deletes the saved shapes of designs', async (_title, clear) => {
+    const caches = ['gridfinity-mesh-cache', 'gridfinity-baseplate-export-v1'];
+    for (const name of caches) await makeDatabase(name);
+    await clear();
+    const left = await databaseNames();
+    expect(caches.filter((name) => left.includes(name))).toEqual([]);
   });
 
   describe('Ask AI chats', () => {
     const HISTORY_DB = 'gridfinity-ask-ai-history-v1';
-    const databaseNames = async (): Promise<(string | undefined)[]> =>
-      (await indexedDB.databases()).map((database) => database.name);
 
     afterEach(() => {
       sessionStorage.clear();
     });
 
     it('deletes the chat history database', async () => {
-      await new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open(HISTORY_DB, 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('chats');
-        request.onsuccess = () => {
-          request.result.close();
-          resolve();
-        };
-        request.onerror = () => reject(new Error('the open failed'));
-      });
-      expect(await databaseNames()).toContain(HISTORY_DB);
+      await makeDatabase(HISTORY_DB);
 
       await clearAllAppData();
 
@@ -153,15 +298,18 @@ describe('clearAllAppData', () => {
       expect(Object.keys(sessionStorage)).toEqual(['gridfinity-other']);
     });
 
-    it('marks the data as cleared from its start, and until the page reloads', async () => {
+    it('marks the data as cleared before it removes any, and until the page reloads', async () => {
       vi.resetModules();
       const fresh = await import('./clearAppData');
       const { isAppDataCleared } = await import('./dataCleared');
       expect(isAppDataCleared()).toBe(false);
 
-      const done = fresh.clearAllAppData();
-      expect(isAppDataCleared()).toBe(true);
-      await done;
+      let whileClearing = false;
+      mockClearIndexedDB.mockImplementationOnce(async () => {
+        whileClearing = isAppDataCleared();
+      });
+      await fresh.clearAllAppData();
+      expect(whileClearing).toBe(true);
       expect(isAppDataCleared()).toBe(true);
     });
 
@@ -235,5 +383,61 @@ describe('clearAllAppData', () => {
         value: Storage.prototype.key,
       });
     });
+  });
+});
+
+/** A browser that cannot delete one of its databases. */
+function failToDelete(database: string): void {
+  const remove = indexedDB.deleteDatabase.bind(indexedDB);
+  vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation((name) => {
+    if (name !== database) return remove(name);
+    const request = { error: new DOMException('damaged'), onerror: null as (() => void) | null };
+    queueMicrotask(() => request.onerror?.());
+    return request as unknown as IDBOpenDBRequest;
+  });
+}
+
+describe('a database that cannot be deleted', () => {
+  beforeEach(() => {
+    _resetAppDataCleared();
+    mockClearIndexedDB.mockClear();
+    failToDelete('gridfinity-mesh-cache');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('fails the removal of the layouts, whose shapes it holds', async () => {
+    await expect(clearStoredLayouts()).rejects.toThrow('damaged');
+  });
+
+  it('fails a full clear, which removes the rest all the same', async () => {
+    await makeDatabase('gridfinity-ask-ai-history-v1');
+    await expect(clearAllAppData()).rejects.toThrow('damaged');
+    expect(mockClearIndexedDB).toHaveBeenCalledOnce();
+    expect(await databaseNames()).not.toContain('gridfinity-ask-ai-history-v1');
+  });
+
+  it('waits for the layouts to go before it reports the failure', async () => {
+    const leavingWhileRemoved = vi.fn();
+    mockClearIndexedDB.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      leavingWhileRemoved(isPageLeaving());
+    });
+    await expect(clearAllAppData()).rejects.toThrow('damaged');
+    expect(leavingWhileRemoved.mock.calls).toEqual([[false]]);
+  });
+});
+
+describe('clearStoredLayouts', () => {
+  it('keeps the layouts in localStorage when the database fails, so the person loses none', async () => {
+    localStorage.setItem('gridfinity-layout-a', '{}');
+    mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));
+    await expect(clearStoredLayouts()).rejects.toThrow('no database');
+    expect(localStorage.getItem('gridfinity-layout-a')).toBe('{}');
+
+    await clearStoredLayouts();
+    expect(localStorage.getItem('gridfinity-layout-a')).toBeNull();
   });
 });

@@ -1,7 +1,6 @@
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import type { TrayBottomConfig } from '@/features/bin-designer/types/base';
 import {
-  DEFAULT_LID_CONFIG,
   LID_CORNER_RADIUS,
   LID_FIT_CLEARANCE,
   LID_MAGNETIC_EXTRA_CLEARANCE,
@@ -10,7 +9,6 @@ import {
   lidAnchorZ,
   lidWallBottomZ,
   plugProfile,
-  resolveLidCavityExtraMm,
 } from '@/features/bin-designer/types/lid';
 import {
   LIP_BIG_TAPER,
@@ -22,6 +20,7 @@ import {
   supportFootInset,
   type TaperProfile,
 } from '@/shared/generation/generatorConstants';
+import { trayJoint } from '@/shared/utils/binDimensions';
 import { sweptVolume, type ShellFootprint } from './printFootprint';
 
 /** Simpson panels per straight run of the lid's mating profile. */
@@ -29,9 +28,6 @@ const SHELL_PANELS = 4;
 
 /** A click rail's cross-section. */
 const TRAY_RAIL_SECTION_MM2 = 7.345;
-
-/** One retention magnet's boss less its pocket, at the default magnet size. */
-const TRAY_MAGNET_MM3 = { raised: 174.7, nesting: 92.4 } as const;
 
 /**
  * A bin's opening as [depth below the lip's peak, inset from the outline]: the
@@ -129,23 +125,6 @@ function matingShellVolume(
 }
 
 /**
- * The tray's own joint, scoped as `trayFloorZ` scopes it, so a lid chosen for
- * the top cannot reshape the skirt.
- */
-function trayCavityExtraMm(tray: TrayBottomConfig, heightUnitMm: number): number {
-  return resolveLidCavityExtraMm({
-    lid: {
-      ...DEFAULT_LID_CONFIG,
-      attachment: tray.attachment,
-      extraHeightMm: tray.extraHeightMm,
-      retentionMagnet: tray.retentionMagnet,
-    },
-    base: { stackingLip: true, magnetDepth: 0 },
-    heightUnitMm,
-  });
-}
-
-/**
  * What a tray bin's lid skirt adds under its {@link bodyShellVolume} body (mm³),
  * for a `tray` already through `resolveTrayBottomConfig`.
  *
@@ -156,7 +135,6 @@ function trayCavityExtraMm(tray: TrayBottomConfig, heightUnitMm: number): number
 export function traySkirtVolume(
   footprint: ShellFootprint,
   tray: TrayBottomConfig,
-  magnetCount: number,
   heightUnitMm: number,
   floorZ: number
 ): number {
@@ -180,19 +158,15 @@ export function traySkirtVolume(
       : anyRail
         ? LID_SNAP_PLUG_CLEARANCE
         : 0;
-  const cavityExtraMm = trayCavityExtraMm(tray, heightUnitMm);
-  let volume = matingShellVolume(
+  const { cavityExtraMm } = trayJoint(tray, heightUnitMm);
+  const shell = matingShellVolume(
     footprint,
     heightUnitMm,
     cavityExtraMm,
     mateRelief,
     tray.floorAtBed === true ? -floorZ : 0
   );
-  volume += TRAY_RAIL_SECTION_MM2 * railLength;
-  if (magnetic) {
-    volume += magnetCount * TRAY_MAGNET_MM3[tray.floorAtBed === true ? 'nesting' : 'raised'];
-  }
-  return volume;
+  return shell + TRAY_RAIL_SECTION_MM2 * railLength;
 }
 
 /**

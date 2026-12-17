@@ -28,6 +28,9 @@ import { connectDesignLinking } from '@/features/design-linking/subscribers';
 import { InitErrorFallback } from '@/shell/InitErrorFallback';
 import { isSmokeMode } from '@/shared/utils/smokeMode';
 import { installTranslationDomGuard } from '@/shared/utils/translationDomGuard';
+import { followClearsInOtherTabs } from '@/core/storage/dataCleared';
+import { finishPendingWipe } from '@/core/sync/wipeLocal';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { isScanPath } from '@/features/scan-capture';
 import { applyDefaultLanding, isFirstVisit } from '@/shell/defaultLanding';
 
@@ -63,6 +66,7 @@ if (isSmokeMode()) {
   // pulls the editor, the 3D bundle, or the layout/library store hydration.
   void bootScanPage();
 } else {
+  const stopFollowing = followClearsInOtherTabs();
   const firstVisit = isFirstVisit();
   // Initialize Posthog analytics (no-op in dev)
   initAnalytics();
@@ -124,7 +128,8 @@ if (isSmokeMode()) {
   // renders the real app layout — no Suspense spinner, no CLS.
   let initError: Error | undefined;
 
-  const hydrated = initializeLayoutLibrary()
+  const hydrated = finishPendingWipe(syncAdapters, stopFollowing)
+    .then(initializeLayoutLibrary)
     .then(({ library, activeLayout }) => {
       useLibraryStore.getState().initLibrary(library);
       useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');

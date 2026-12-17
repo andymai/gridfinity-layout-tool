@@ -7,7 +7,7 @@ import {
   loadBinDesign,
   prepareBinDesign,
 } from '@/features/bin-designer/domain';
-import { sameSettings } from '../changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { unwrap } from '../changes/storedDesigns';
 import type { StoredDesign } from '../changes/storedDesigns';
 import { CHECK_LIMITS, formatCheckFinding } from '../contract/checks';
@@ -85,7 +85,7 @@ export function prepareDesignProposal(
       settings = params;
       lines.push(`Pockets: ${added} added, ${edited} changed and ${removed} removed.`);
     }
-    if (sameSettings(settings, base)) {
+    if (sameJson(settings, base)) {
       return err(`The design has each of these values already. ${AGAIN}`);
     }
     const bed = CONSTRAINTS.PRINT_BED_MM_DEFAULT;

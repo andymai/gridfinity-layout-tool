@@ -15,13 +15,19 @@
  *   connection with `UnknownError` once its IndexedDB process dies (memory
  *   pressure on iOS), until the page opens a new one. A shorthand call
  *   (`db.get`, `db.put`, ...) or a `run()` operation that fails that way runs
- *   once more on a new connection, and the outcome is reported once.
+ *   once more on a new connection, and the outcome is reported once. Not after
+ *   a data clear has begun in this tab: it then fails.
+ * - On a page whose data was cleared, or is being cleared by another tab, no
+ *   call settles any more and no transaction starts: its late writes would
+ *   bring the data back, and an error would only show in a page that is going
+ *   away.
  * - No transaction's `done` promise becomes an unhandled rejection. idb makes
  *   one for every transaction whether or not anyone awaits it.
  */
 
 import { openDB } from 'idb';
 import type { IDBPDatabase, IDBPTransaction, OpenDBCallbacks } from 'idb';
+import { clearsBegunHere, isPageLeaving } from '../dataCleared';
 import { isStorageQuotaError } from '../errorUtils';
 
 type UpgradeCallback = NonNullable<OpenDBCallbacks<unknown>['upgrade']>;
@@ -177,6 +183,15 @@ function reportLostConnection(
     .catch(() => undefined);
 }
 
+/**
+ * Stands in for a transaction on a page that may not write any more. It takes
+ * every call and every property, and an `await` on any of them never ends.
+ */
+const NEVER_SETTLES: unknown = new Proxy(() => undefined, {
+  get: (_target, prop) => (prop === 'then' ? () => undefined : NEVER_SETTLES),
+  apply: () => NEVER_SETTLES,
+});
+
 export function createDbAccessor(
   options: DbAccessorOptions & { readonly onUnavailable: (error: unknown) => null }
 ): DbAccessor<IDBPDatabase | null>;
@@ -217,6 +232,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         },
       });
     } catch (error: unknown) {
+      if (isPageLeaving()) return new Promise(() => undefined);
       if (!onUnavailable) throw error;
       if (openedAt === generation) unavailable = true;
       return onUnavailable(error);
@@ -231,6 +247,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   }
 
   function getConnection(): Promise<IDBPDatabase | null> {
+    if (isPageLeaving()) return new Promise(() => undefined);
     if (instance) return Promise.resolve(instance);
     if (unavailable) return Promise.resolve(null);
     if (pending) return pending;
@@ -289,6 +306,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         const method = value as AnyFunction;
         if (prop === 'transaction') {
           return (...args: unknown[]) => {
+            if (isPageLeaving()) return NEVER_SETTLES;
             let tx: AnyTransaction;
             try {
               tx = method.apply(target, args) as AnyTransaction;
@@ -328,8 +346,12 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   ): Promise<T> {
     const transactions: AnyTransaction[] = [];
     try {
-      return await operation(viewOf(connection, transactions));
+      const result = await operation(viewOf(connection, transactions));
+      // A caller can note a result in localStorage, which the clear has emptied.
+      return isPageLeaving() ? await new Promise<T>(() => undefined) : result;
     } catch (error: unknown) {
+      // A caller can answer a failure by saving somewhere else.
+      if (isPageLeaving()) return new Promise(() => undefined);
       const cause = await lostConnectionCause(error, transactions);
       throw cause === null ? error : new LostConnection(connection, cause);
     }
@@ -339,14 +361,20 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     connection: IDBPDatabase,
     operation: (db: IDBPDatabase) => Promise<T>
   ): Promise<T> {
+    if (isPageLeaving()) return new Promise(() => undefined);
+    const clearsBefore = clearsBegunHere();
+    const isOvertaken = (): boolean => clearsBegunHere() !== clearsBefore;
     try {
       return await attempt(connection, operation);
     } catch (first: unknown) {
       if (!(first instanceof LostConnection)) throw first;
       invalidate(connection);
       try {
+        // Run again, it could put back what a clear has removed since. It must
+        // not wait for the end of the clear, which can be waiting for it.
+        if (isOvertaken()) throw first.cause;
         const fresh = await getConnection();
-        if (!fresh) throw first.cause;
+        if (!fresh || isOvertaken()) throw first.cause;
         const result = await attempt(fresh, operation);
         reportLostConnection(name, connection, first.cause, 'recovered');
         return result;
@@ -362,13 +390,12 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   }
 
   function get(): Promise<IDBPDatabase | null> {
-    if (instance) return Promise.resolve(sharedViewOf(instance));
     return getConnection().then((connection) => connection && sharedViewOf(connection));
   }
 
   async function run<T>(operation: (db: IDBPDatabase | null) => Promise<T>): Promise<T> {
     const connection = await getConnection();
-    if (!connection) return operation(null);
+    if (!connection) return isPageLeaving() ? new Promise(() => undefined) : operation(null);
     return runOn(connection, operation);
   }
 

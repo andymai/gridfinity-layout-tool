@@ -8,12 +8,9 @@
  */
 
 import type { Cutout } from '@/features/bin-designer/types';
+import { convexHull } from '@/shared/scanTrace/minAreaRect';
+import type { Point } from '@/shared/scanTrace/types';
 import { getCutoutOutline } from './cutoutOutline';
-
-interface Pt {
-  readonly x: number;
-  readonly y: number;
-}
 
 /** Text reads in its own direction and a knife slot is set square to its wall. */
 const FIXED_SHAPES: readonly Cutout['shape'][] = ['text', 'knifeSlot'];
@@ -24,38 +21,12 @@ const FIXED_SHAPES: readonly Cutout['shape'][] = ['text', 'knifeSlot'];
  */
 const AREA_TIE = 0.001;
 
-function cross(o: Pt, a: Pt, b: Pt): number {
-  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-}
-
-/** Monotone-chain convex hull, counter-clockwise, without repeated points. */
-export function convexHull(points: readonly Pt[]): Pt[] {
-  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  if (pts.length < 3) return pts;
-  const lower: Pt[] = [];
-  for (const p of pts) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
-      lower.pop();
-    }
-    lower.push(p);
-  }
-  const upper: Pt[] = [];
-  for (let i = pts.length - 1; i >= 0; i--) {
-    const p = pts[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
-      upper.pop();
-    }
-    upper.push(p);
-  }
-  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
-}
-
 /**
  * What the board measures a cutout by (`getRotatedBounds`): a path by its
  * outline, anything else by its turned box. Fitting the same thing keeps a
  * packed shape from reading as off the board.
  */
-function measuredOutline(c: Cutout): Pt[] | null {
+function measuredOutline(c: Cutout): Point[] | null {
   if (c.shape === 'path') {
     const rings = getCutoutOutline({ ...c, rotation: 0 });
     return rings ? rings.flat() : null;

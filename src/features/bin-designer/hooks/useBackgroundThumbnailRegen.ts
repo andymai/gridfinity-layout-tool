@@ -36,16 +36,11 @@ import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
 import { updateThumbnailCache } from './useDesignThumbnail';
+import { readPreviewColor } from './usePreviewColor';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 
 const logger = createLogger('ThumbnailRegen');
-
-/** localStorage key for the persisted preview color (mirrors PreviewCanvas). */
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-
-/** Fallback preview color when localStorage has no preference. */
-const DEFAULT_PREVIEW_COLOR = '#d4d8dc';
 
 /**
  * Schedule a callback on the next idle moment. Uses `requestIdleCallback`
@@ -101,16 +96,6 @@ function waitUntil(predicate: () => boolean, signal: AbortSignal): Promise<void>
     }
     window.requestAnimationFrame(check);
   });
-}
-
-/** Read the user's persisted preview color, or fall back to default. */
-function readPreviewColor(): string {
-  if (typeof window === 'undefined') return DEFAULT_PREVIEW_COLOR;
-  try {
-    return window.localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_PREVIEW_COLOR;
-  } catch {
-    return DEFAULT_PREVIEW_COLOR;
-  }
 }
 
 /**

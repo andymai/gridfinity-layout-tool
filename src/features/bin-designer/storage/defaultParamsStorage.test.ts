@@ -7,6 +7,7 @@ import {
   hasCustomDefault,
 } from './defaultParamsStorage';
 import { DEFAULT_BIN_PARAMS, STYLE_DEFAULT_OMIT_KEYS } from '../constants';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk } from '@/test/testUtils';
 import type { BinParams } from '../types';
 
@@ -20,6 +21,13 @@ describe('defaultParamsStorage', () => {
   it('reports no custom default and loads null when nothing is stored', () => {
     expect(hasCustomDefault()).toBe(false);
     expect(loadDefaultParams()).toBeNull();
+  });
+
+  it('saves nothing while the data of the device is cleared', () => {
+    beginDataClear(false);
+    expectOk(saveDefaultParams(DEFAULT_BIN_PARAMS));
+    _resetAppDataCleared();
+    expect(hasCustomDefault()).toBe(false);
   });
 
   it('round-trips style preferences through save → load', () => {

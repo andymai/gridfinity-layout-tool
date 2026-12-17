@@ -7,6 +7,10 @@ import {
   type AccountMismatchPrompt,
   type ClaimResult,
 } from './claim';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
+import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/storage/dataCleared';
+import { isWipePending } from '@/core/storage/pendingWipe';
+import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
 import type {
@@ -62,6 +66,7 @@ const promptDiscardMock: AccountMismatchPrompt = vi.fn(async () => 'discard' as 
 
 beforeEach(() => {
   __resetForTests();
+  _resetAppDataCleared();
   useSyncStatusStore.getState().reset();
   vi.clearAllMocks();
   localStorage.clear();
@@ -570,20 +575,70 @@ describe('runClaim — account-mismatch guard', () => {
 
   it('discard wipes local items and short-circuits before manifest fetch', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
-    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
-    layouts.items.set('b', { id: 'b', payload: { v: 1 }, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    designs.items.set('b', { id: 'b', payload: { v: 1 }, modifiedAt: 1000 });
 
     const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(result.status).toBe('discarded');
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledTimes(2);
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', { keepOpen: true });
+    expect(designs.applyRemoteDelete).toHaveBeenCalledTimes(2);
+    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('a');
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+    // Nothing on the device belongs to an account any more.
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+    expect(isPageLeaving()).toBe(true);
+  });
+
+  it('discard also empties the log of edits', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+    vi.mocked(designs.applyRemoteDelete).mockImplementationOnce(async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_meanwhile' } }));
+    });
+
+    await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    _resetAppDataCleared();
+    expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
+  });
+
+  it('finishes a discard that is cancelled halfway, because the page still shows the data', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_1' } }));
+    let cancelling: Promise<void> | undefined;
+    vi.mocked(designs.applyRemoteDelete).mockImplementationOnce(async () => {
+      cancelling = cancelClaims();
+    });
+
+    const claim = runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(await claim).toEqual({ status: 'discarded' });
+    await cancelling;
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+    _resetAppDataCleared();
+    expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
+  });
+
+  it('discards nothing when it is cancelled before its turn', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    const promptAccountMismatch = vi.fn(async () => {
+      // An import holds the library, and the account changes before it is done.
+      void queueLibraryWrite(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        void cancelClaims();
+      });
+      return 'discard' as const;
+    });
+
+    expect(await runClaim(ctx({ promptAccountMismatch }))).toEqual({ status: 'cancelled' });
+    expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(isWipePending()).toBe(false);
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
   });
 
   it('discard also clears the outbox so prior-user pushes do not drain under the new account', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
-    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(clearOutboxMock).toHaveBeenCalled();
@@ -595,13 +650,46 @@ describe('runClaim — account-mismatch guard', () => {
     clearOutboxMock.mockImplementation(async () => {
       order.push('clearOutbox');
     });
-    layouts.applyRemoteDelete = vi.fn(async () => {
+    designs.applyRemoteDelete = vi.fn(async () => {
       order.push('wipe');
     });
-    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
 
     await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(order.indexOf('clearOutbox')).toBeLessThan(order.indexOf('wipe'));
+  });
+
+  it('asks again about the earlier account after a discard that failed', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
+
+    const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(result.status).toBe('discard-failed');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the restart to a clear that already runs, and the rest to the next start', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    beginDataClear(false);
+
+    const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(result.status).toBe('cancelled');
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(isWipePending()).toBe(true);
+  });
+
+  it('reports a discard that fails after a cancel, because storage has lost a part', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    vi.mocked(designs.applyRemoteDelete).mockImplementationOnce(() => {
+      void cancelClaims();
+      return Promise.reject(new Error('no database'));
+    });
+    const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
+    expect(result.status).toBe('discard-failed');
   });
 });
 

@@ -441,6 +441,8 @@ const en: Record<string, string> = {
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
+  'syncDialog.signOut.failed':
+    "Couldn't finish signing out. You're still signed in. Please try again.",
   'syncDialog.deleteAccount.title': 'Delete your account?',
   'syncDialog.deleteAccount.message':
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
@@ -7641,6 +7643,7 @@ const en: Record<string, string> = {
   'askAi.step.readDesign': 'Reading your design',
   'askAi.step.readBaseplate': 'Reading your baseplate settings',
   'askAi.step.readCutouts': 'Reading the pockets of your design',
+  'askAi.step.findBuildCause': 'Finding what breaks the build',
   'askAi.step.readPhotoOutlines': 'Tracing the tools in your photo',
   'askAi.step.proposeChanges': 'Preparing changes to your layout',
   'askAi.step.proposeBaseplateChanges': 'Preparing changes to your baseplate',
@@ -7662,6 +7665,7 @@ const en: Record<string, string> = {
   'askAi.read.noBaseplate': 'No open layout',
   'askAi.read.cutouts': 'Pockets of “{name}”',
   'askAi.read.noCutouts': 'No pockets to read',
+  'askAi.read.buildCause': 'What breaks “{name}”',
   'askAi.read.unknown': 'Your data',
   'askAi.request.loading': 'Reading your data in this browser…',
   'askAi.request.readTitle': 'Ask AI wants to read your saved data',

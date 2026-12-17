@@ -8,7 +8,21 @@ import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
-import { closeDesignerDb, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  TAG_APPEARANCE_STORAGE_KEY,
+  useTagAppearanceStore,
+} from '@/features/bin-designer/store/tagAppearance';
+import {
+  closeDesignerDb,
+  getActiveDesignId,
+  loadDesign,
+  setActiveDesignId,
+} from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  DESIGNS_STORE,
+  DESIGN_VERSIONS_STORE,
+  getDb,
+} from '@/features/bin-designer/storage/designerDb';
 import { designAdapter } from './designAdapter';
 
 function deleteDb(name: string): Promise<void> {
@@ -24,6 +38,46 @@ beforeEach(async () => {
   localStorage.clear();
   closeDesignerDb();
   await deleteDb('gridfinity-designer-v1');
+});
+
+describe('designAdapter.wipe', () => {
+  it('also removes what the sync list leaves out', async () => {
+    await designAdapter.applyRemote({
+      id: 'synced',
+      payload: { name: 'Tray', params: DEFAULT_BIN_PARAMS },
+      modifiedAt: 1,
+    });
+    const db = await getDb();
+    await db.put(DESIGNS_STORE, { id: 'unreadable', kind: 'toolRack', name: 'Pegs' });
+    await db.put(DESIGN_VERSIONS_STORE, { id: 'v1', designId: 'unreadable', content: '?' });
+    expect((await designAdapter.list()).map((item) => item.id)).toEqual(['synced']);
+
+    setActiveDesignId(designId('synced'));
+
+    await designAdapter.wipe?.();
+
+    expect(getActiveDesignId()).toBeNull();
+    expect(await db.count(DESIGNS_STORE)).toBe(0);
+    expect(await db.count(DESIGN_VERSIONS_STORE)).toBe(0);
+    expect(loadRegistry()).toEqual([]);
+  });
+
+  it('also removes the look of each tag, which holds the name of the tag', async () => {
+    useTagAppearanceStore.getState().setTagAppearance('Client A', { color: '#f87171' });
+
+    await designAdapter.wipe?.();
+
+    expect(useTagAppearanceStore.getState().appearances).toEqual({});
+    expect(localStorage.getItem(TAG_APPEARANCE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('fails when the list of designs cannot be emptied', async () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await expect(designAdapter.wipe?.()).rejects.toThrow('rebuildRegistry');
+    vi.restoreAllMocks();
+  });
 });
 
 describe('designAdapter.applyRemote with real storage', () => {
