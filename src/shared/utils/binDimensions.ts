@@ -22,6 +22,7 @@ import {
 import {
   DEFAULT_FEET_MODE,
   hasDetachableFeet,
+  isSocketlessBase,
   DEFAULT_LID_CONFIG,
   resolveTrayBottomConfig,
   LID_FIT_CLEARANCE,
@@ -188,6 +189,21 @@ export function binDimensions(params: BinParams): BinDimensions {
       : params.base;
   const floorZ = baseFloorZ(floorBase, params.heightUnitMm, params.lid, params.cellMask);
   return { outerW, outerD, innerW, innerD, totalH, wallHeight, floorZ, isFlat };
+}
+
+/**
+ * The exterior-wall collar (`extraWallHeightMm`), resolved as `deriveDimensions`
+ * resolves it: a base-only bin has no walls to raise, and a stray NaN or
+ * negative reads as none.
+ */
+export function collarHeightMm(
+  params: Pick<BinParams, 'extraWallHeightMm'> & {
+    readonly base: Pick<BinParams['base'], 'style' | 'tile'>;
+  }
+): number {
+  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return 0;
+  const raw = params.extraWallHeightMm ?? 0;
+  return Number.isFinite(raw) ? Math.max(0, raw) : 0;
 }
 
 /** Per-side mm a full-depth cutout loses to the tapered wall. */

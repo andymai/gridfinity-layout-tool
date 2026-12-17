@@ -11,16 +11,13 @@ import type { BinParams } from '@/shared/types/bin';
 // Pure grid helpers, kept in the compartment-grid util so the main thread can
 // reach them too — the lid's click rails notch around the same runs
 // and cannot import this module, which pulls in brepjs.
-import {
-  buildOverrideLookup,
-  dividerFootDrift,
-  findPairAwareRuns,
-  overrideKey,
-} from '@/shared/types/bin';
+import { buildOverrideLookup, findPairAwareRuns, overrideKey } from '@/shared/types/bin';
 
 export { buildOverrideLookup, findPairAwareRuns, overrideKey };
 import { buildCacheKey, compactKey, quantize, stableSerialize } from './cacheKeyUtils';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { dividerFootDrift } from '@/shared/utils/dividerOverrides';
+import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { isAbortError } from './utils/abort';
 import {
@@ -33,7 +30,7 @@ import type { SpanningDividerClip } from './labelTabBuilder';
 // Re-export for backwards compatibility with existing imports
 export { fuseAllOrNull } from './utils/shapeOps';
 export { buildCompartmentCavityDrawings } from './compartmentCavities';
-import { buildTiltedWallSegment, dividerJogs } from './compartmentDividerSegments';
+import { buildTiltedWallSegment } from './compartmentDividerSegments';
 export { interiorDividerSegments, findWallSegments } from './compartmentDividerSegments';
 export type { InteriorDividerSegment } from './compartmentDividerSegments';
 
@@ -128,103 +125,42 @@ function buildCompartmentWallsInScope(
   innerD: number,
   wallHeight: number
 ): Shape3D | null {
-  const { cols, rows, thickness, cells } = params.compartments;
-
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-
+  const { thickness } = params.compartments;
   if (!dividersFit(params.compartments, innerW, innerD)) return null;
 
+  const runs = dividerRuns(params.compartments, innerW, innerD);
   const wallSegments: Shape3D[] = [];
-  const overrideLookup = buildOverrideLookup(params.compartments.dividerOverrides);
-
-  // Vertical walls: between column boundaries. We split runs not just by
-  // "needs wall" but also by the (leftId, rightId) pair — otherwise a single
-  // segment that spans multiple compartment pairs (e.g. col-boundary in a
-  // 2×2 grid runs through pair 0|1 then 2|3) would only check the first
-  // pair's override and apply it to the whole run, producing wrong geometry.
-  // Touching axis-aligned boxes fuse cleanly in OCCT so the split is
-  // visually transparent for non-tilted segments.
-  for (let colBoundary = 1; colBoundary < cols; colBoundary++) {
-    const xPos = -innerW / 2 + colBoundary * cellW;
-    const runs = findPairAwareRuns(rows, (row) => {
-      const leftId = cells[row * cols + (colBoundary - 1)];
-      const rightId = cells[row * cols + colBoundary];
-      return leftId !== rightId ? overrideKey(leftId, rightId) : null;
-    });
-
-    for (const { start, end, pairKey } of runs) {
-      const override = overrideLookup.get(pairKey);
-      if (override) {
-        // Tilted: endpoints shifted in ±X. start = front edge (y = startY),
-        // end = back edge (y = endY).
-        const startY = -innerD / 2 + start * cellD;
-        const endY = -innerD / 2 + end * cellD;
-        const tilted = buildTiltedWallSegment(scope, {
-          startX: xPos + override.offsetStart,
-          startY,
-          endX: xPos + override.offsetEnd,
-          endY,
-          driftX: dividerFootDrift(override, wallHeight),
-          driftY: 0,
-          thickness,
-          height: wallHeight,
-          binInnerW: innerW,
-          binInnerD: innerD,
-        });
-        if (tilted) wallSegments.push(tilted);
-      } else {
-        const segLength = (end - start) * cellD;
-        const yCenter = -innerD / 2 + (start + (end - start) / 2) * cellD;
-        wallSegments.push(
-          scope.register(buildWallSegment(thickness, segLength, wallHeight, xPos, yCenter))
-        );
-      }
+  for (const run of runs) {
+    const { axis, line, from, to, offsetStart, offsetEnd, rakeDeg } = run;
+    const alongX = axis === 'x';
+    if (offsetStart === 0 && offsetEnd === 0 && rakeDeg === 0) {
+      const [w, d, x, y] = alongX
+        ? [to - from, thickness, (from + to) / 2, line]
+        : [thickness, to - from, line, (from + to) / 2];
+      wallSegments.push(scope.register(buildWallSegment(w, d, wallHeight, x, y)));
+      continue;
     }
-  }
-
-  // Horizontal walls: between row boundaries (same pair-aware split as above).
-  for (let rowBoundary = 1; rowBoundary < rows; rowBoundary++) {
-    const yPos = -innerD / 2 + rowBoundary * cellD;
-    const runs = findPairAwareRuns(cols, (col) => {
-      const topId = cells[(rowBoundary - 1) * cols + col];
-      const bottomId = cells[rowBoundary * cols + col];
-      return topId !== bottomId ? overrideKey(topId, bottomId) : null;
+    const start = line + offsetStart;
+    const end = line + offsetEnd;
+    const drift = dividerFootDrift(run, wallHeight);
+    const tilted = buildTiltedWallSegment(scope, {
+      startX: alongX ? from : start,
+      startY: alongX ? start : from,
+      endX: alongX ? to : end,
+      endY: alongX ? end : to,
+      driftX: alongX ? 0 : drift,
+      driftY: alongX ? drift : 0,
+      thickness,
+      height: wallHeight,
+      binInnerW: innerW,
+      binInnerD: innerD,
     });
-
-    for (const { start, end, pairKey } of runs) {
-      const override = overrideLookup.get(pairKey);
-      if (override) {
-        // Tilted: endpoints shifted in ±Y. start = left edge (x = startX),
-        // end = right edge (x = endX).
-        const startX = -innerW / 2 + start * cellW;
-        const endX = -innerW / 2 + end * cellW;
-        const tilted = buildTiltedWallSegment(scope, {
-          startX,
-          startY: yPos + override.offsetStart,
-          endX,
-          endY: yPos + override.offsetEnd,
-          driftX: 0,
-          driftY: dividerFootDrift(override, wallHeight),
-          thickness,
-          height: wallHeight,
-          binInnerW: innerW,
-          binInnerD: innerD,
-        });
-        if (tilted) wallSegments.push(tilted);
-      } else {
-        const segLength = (end - start) * cellW;
-        const xCenter = -innerW / 2 + (start + (end - start) / 2) * cellW;
-        wallSegments.push(
-          scope.register(buildWallSegment(segLength, thickness, wallHeight, xCenter, yPos))
-        );
-      }
-    }
+    if (tilted) wallSegments.push(tilted);
   }
 
   // A moved wall still meets the walls at its ends. Each jog reaches half a
   // wall into the pieces it joins, so the corners close.
-  for (const jog of dividerJogs(params, innerW, innerD)) {
+  for (const jog of dividerJogs(params.compartments, innerW, innerD, runs)) {
     const alongY = jog.x0 === jog.x1;
     const len = Math.abs(alongY ? jog.y1 - jog.y0 : jog.x1 - jog.x0) + thickness;
     wallSegments.push(

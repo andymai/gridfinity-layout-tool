@@ -3,9 +3,8 @@
 import { draw } from 'brepjs';
 import type { Drawing } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
-import { buildOverrideLookup } from '@/shared/types/bin';
-import { cavityCorners, cavitySpan, hasExteriorCorner } from '@/shared/utils/compartmentCavities';
-import type { CavityCorners } from '@/shared/utils/compartmentCavities';
+import { cavitySpan, fourSidedCavities, hasExteriorCorner } from '@/shared/utils/cavityCorners';
+import type { CavityCorners } from '@/shared/utils/cavityCorners';
 import { BOX_CORNER_RADIUS } from './generatorConstants';
 
 /**
@@ -25,25 +24,16 @@ import { BOX_CORNER_RADIUS } from './generatorConstants';
  * (`wallThickness < BOX_CORNER_RADIUS·(1 − 1/√2) ≈ 1.1mm`) and the cut eats
  * through the outer skin, leaving a gap in the bin's corners.
  *
- * Non-rectangular compartments (cells with the same ID forming an L-shape,
- * etc.) are approximated by their bounding box; multi-cavity cut is therefore
- * only safe for compartments that fill their bounding box. Callers should
- * verify via `compartmentsAreRectangular` before using this path.
+ * Empty for a grid whose dividers such cuts would not leave standing.
  */
 export function buildCompartmentCavityDrawings(
   params: BinParams,
   innerW: number,
   innerD: number
 ): readonly Drawing[] {
-  const lookup = buildOverrideLookup(params.compartments.dividerOverrides);
   const cornerRadius = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);
-  const drawings: Drawing[] = [];
-  for (const id of new Set(params.compartments.cells)) {
-    const corners = cavityCorners(params, innerW, innerD, id, lookup);
-    if (!corners) continue;
-    drawings.push(cavityDrawing(corners, cornerRadius));
-  }
-  return drawings;
+  const cavities = fourSidedCavities(params.compartments, innerW, innerD);
+  return [...(cavities?.values() ?? [])].map((corners) => cavityDrawing(corners, cornerRadius));
 }
 
 /**

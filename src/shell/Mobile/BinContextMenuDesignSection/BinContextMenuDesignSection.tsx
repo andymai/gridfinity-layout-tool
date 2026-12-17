@@ -1,5 +1,6 @@
 import { ContextMenuItem, ContextMenuDivider } from '@/shared/components/ContextMenu';
-import { useLinkedDesign, useBinLinking, useLinkingStore } from '@/features/design-linking';
+import { useBinLinking, useLinkedDesign } from '@/features/design-linking/hooks';
+import { useLinkingStore } from '@/features/design-linking/store';
 import { useTranslation } from '@/i18n';
 import type { Bin } from '@/core/types';
 

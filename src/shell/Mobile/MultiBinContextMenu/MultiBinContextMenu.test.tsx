@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MultiBinContextMenu } from './MultiBinContextMenu';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
@@ -12,7 +12,9 @@ vi.mock('@/shared/components/ContextMenu', () => ({
   ContextMenuContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="context-menu">{children}</div>
   ),
-  ContextMenuItem: ({ label }: { label: string }) => <div>{label}</div>,
+  ContextMenuItem: ({ label, onClick }: { label: string; onClick: () => void }) => (
+    <button onClick={onClick}>{label}</button>
+  ),
   ContextMenuDivider: () => <div data-testid="divider" />,
 }));
 
@@ -22,6 +24,12 @@ vi.mock('@/shared/contexts', () => ({
     updateBin: vi.fn(),
     expandBinsToFit: vi.fn(),
   }),
+}));
+
+vi.mock('@/features/design-linking/components/Dialogs/MakeBentoDialog', () => ({
+  MakeBentoDialog: ({ onClose }: { onClose: () => void }) => (
+    <button onClick={onClose}>close merge</button>
+  ),
 }));
 
 vi.mock('@/shared/hooks/useContextMenu', () => ({
@@ -51,12 +59,12 @@ describe('MultiBinContextMenu', () => {
     vi.clearAllMocks();
   });
 
-  function addTestBin(targetLayerId: LayerId): BinId {
+  function addTestBin(targetLayerId: LayerId, x = 0): BinId {
     const { layout } = useLayoutStore.getState();
     const { addBin } = layoutCommands;
     addBin({
       layerId: targetLayerId,
-      x: gridUnits(0),
+      x: gridUnits(x),
       y: gridUnits(0),
       width: gridUnits(1),
       depth: gridUnits(1),
@@ -88,6 +96,19 @@ describe('MultiBinContextMenu', () => {
       <MultiBinContextMenu binIds={[firstBinId]} position={{ x: 0, y: 0 }} onClose={vi.fn()} />
     );
     expect(screen.getByText('mobile.binMenu.expandToFit')).toBeInTheDocument();
+  });
+
+  it('opens the merge dialog, and closes the menu with it', async () => {
+    const onClose = vi.fn();
+    addTestBin(activeLayerId());
+    addTestBin(activeLayerId(), 1);
+    const binIds = useLayoutStore.getState().layout.bins.map((bin) => bin.id);
+    render(<MultiBinContextMenu binIds={binIds} position={{ x: 0, y: 0 }} onClose={onClose} />);
+    fireEvent.click(screen.getByText('mobile.binMenu.mergeIntoOne'));
+    const close = await screen.findByText('close merge');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('hides expand to fit when every selected bin is stashed', () => {

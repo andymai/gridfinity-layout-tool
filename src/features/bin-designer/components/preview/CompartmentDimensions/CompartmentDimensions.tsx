@@ -25,6 +25,8 @@ import {
   compartmentCavityExact,
   shownCompartmentIds,
 } from '@/features/bin-designer/utils/compartmentDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -49,8 +51,7 @@ type Vec3 = [number, number, number];
 
 interface DimensionFrame {
   readonly compartments: CompartmentConfig;
-  readonly innerW: number;
-  readonly innerD: number;
+  readonly interior: DividedInterior;
   readonly wallHeight: number;
   readonly floorZ: number;
   readonly stackingLip: boolean;
@@ -60,8 +61,8 @@ interface DimensionFrame {
 
 /** The lines and labels for one compartment's cavity, or null when it has none to show. */
 function dimensionGeometry(frame: DimensionFrame, id: number) {
-  const { compartments, innerW, innerD, wallHeight, floorZ, stackingLip, label: formatMm } = frame;
-  const cavity = compartmentCavityExact(compartments, id, innerW, innerD);
+  const { compartments, interior, wallHeight, floorZ, stackingLip, label: formatMm } = frame;
+  const cavity = compartmentCavityExact(compartments, id, interior);
   if (!cavity) return null;
 
   // Exact cavity extents (centered coords) from the generator model — edge
@@ -168,7 +169,8 @@ export function CompartmentDimensions() {
   const { wallHeight, floorZ } = binDimensions(params);
   // The grid lies over the interior as the generator builds it: an overhang
   // widens it, and a pull tab wall narrows it and moves its centre.
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const { offsetX, offsetY } = cutoutInterior(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
   const { compartments, base } = params;
   const ids = shownCompartmentIds(
     { showAllCompartmentSizes, pinnedCompartmentId, pinnedCompartmentCells, hoveredCompartmentId },
@@ -177,11 +179,10 @@ export function CompartmentDimensions() {
   const key = ids.join(',');
 
   const geometries = useMemo(() => {
-    if (innerW <= 0 || innerD <= 0) return [];
+    if (interior.innerW <= 0 || interior.innerD <= 0) return [];
     const frame = {
       compartments,
-      innerW,
-      innerD,
+      interior,
       wallHeight,
       floorZ,
       stackingLip: base.stackingLip,
@@ -193,17 +194,7 @@ export function CompartmentDimensions() {
           const geometry = dimensionGeometry(frame, Number(id));
           return geometry ? [{ id: Number(id), geometry }] : [];
         });
-  }, [
-    key,
-    compartments,
-    innerW,
-    innerD,
-    wallHeight,
-    floorZ,
-    base.stackingLip,
-    readoutValue,
-    symbol,
-  ]);
+  }, [key, compartments, interior, wallHeight, floorZ, base.stackingLip, readoutValue, symbol]);
 
   if (geometries.length === 0) return null;
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   compartmentsAreAdjacent,
+  crossingHalfSpan,
   dividersFit,
   getCompartmentBounds,
   getCompartmentIds,
@@ -25,6 +26,13 @@ describe('compartmentGrid', () => {
   it('tells an L-shaped compartment from a rectangular one', () => {
     expect(isRectangularCompartment(L, 0)).toBe(false);
     expect(isRectangularCompartment(L, 2)).toBe(true);
+  });
+
+  it('widens what a divider takes up on a line as it turns away from square', () => {
+    expect(crossingHalfSpan(1.2, 40, 0)).toBe(0.6);
+    expect(crossingHalfSpan(1.2, 40, -40)).toBeCloseTo(0.6 * Math.SQRT2, 9);
+    expect(crossingHalfSpan(1.2, 40, 40 * Math.sqrt(3))).toBeCloseTo(1.2, 9);
+    expect(crossingHalfSpan(1.2, 0, 5)).toBe(0.6);
   });
 
   it('fits dividers only where every cell is two dividers wide on both axes', () => {

@@ -4,27 +4,24 @@
  * the stricter cell rule of `dividersFit`.
  */
 
-import type { BinParams, DividerOverride } from '@/shared/types/bin';
-import { buildOverrideLookup, hasDividerLean, overrideKey } from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
+import { cavityOutline, cavitySpan, fourSidedCavities, hasExteriorCorner } from './cavityCorners';
+import type { CavityCorners } from './cavityCorners';
 import { dividersFit, getCompartmentBounds } from './compartmentGrid';
+import type { InteriorSize } from './compartmentGrid';
+import { boundsOf, subtractRegion } from './convexRegion';
+import type { ConvexRegion, RegionBounds } from './convexRegion';
+import { hasDividerLean } from './dividerOverrides';
+import { dividerFootprints } from './dividerRuns';
+import { clamp } from './math';
+import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
+import { resolveCompartmentDividerHeight } from './slotMath';
 
-const { BOX_CORNER_RADIUS } = GRIDFINITY_SPEC;
-
-export interface CavityCorners {
-  bl: [number, number];
-  br: [number, number];
-  tr: [number, number];
-  tl: [number, number];
-  /**
-   * Whether each corner sits on the bin perimeter (both adjacent edges are
-   * exterior). Only these corners get rounded; interior corners are divider
-   * junctions and stay sharp.
-   */
-  exterior: { bl: boolean; br: boolean; tr: boolean; tl: boolean };
-}
+const { BOX_CORNER_RADIUS, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
 
 /**
  * Whether the bin's compartments produce internal divider walls (>1 distinct
@@ -37,66 +34,6 @@ export function hasMultipleCompartments(params: BinParams): boolean {
   return new Set(cells).size > 1;
 }
 
-/** Whether any divider override is present in the compartment grid. */
-export function hasDividerOverrides(params: BinParams): boolean {
-  return (params.compartments.dividerOverrides?.length ?? 0) > 0;
-}
-
-/**
- * True iff every compartment's edges touch at most one distinct neighbor
- * compartment per edge. Required for the cut-path cavity drawer, which
- * emits quadrilaterals; multi-pair edges (a wide compartment with
- * different neighbors below each cell) would need a polyline edge and
- * fall back to the additive-fuse path.
- */
-export function compartmentEdgesAreSinglePair(params: BinParams): boolean {
-  const { cols, rows, cells } = params.compartments;
-  const edgeIsSinglePair = (from: number, to: number, indexFn: (i: number) => number): boolean => {
-    let first: number | null = null;
-    for (let i = from; i <= to; i++) {
-      const n = cells[indexFn(i)];
-      if (first === null) first = n;
-      else if (n !== first) return false;
-    }
-    return true;
-  };
-  for (const id of new Set(cells)) {
-    const bounds = getCompartmentBounds(params.compartments, id);
-    if (!bounds) continue;
-    const { minCol, maxCol, minRow, maxRow } = bounds;
-    if (maxRow < rows - 1 && !edgeIsSinglePair(minCol, maxCol, (c) => (maxRow + 1) * cols + c))
-      return false;
-    if (minRow > 0 && !edgeIsSinglePair(minCol, maxCol, (c) => (minRow - 1) * cols + c))
-      return false;
-    if (maxCol < cols - 1 && !edgeIsSinglePair(minRow, maxRow, (r) => r * cols + (maxCol + 1)))
-      return false;
-    if (minCol > 0 && !edgeIsSinglePair(minRow, maxRow, (r) => r * cols + (minCol - 1)))
-      return false;
-  }
-  return true;
-}
-
-/**
- * Whether every compartment is a rectangle (its cells fully fill its
- * bounding box). Required precondition for the multi-cavity-cut shell
- * path; non-rectangular compartments fall back to the additive-fuse path.
- */
-export function compartmentsAreRectangular(params: BinParams): boolean {
-  const { cols, cells } = params.compartments;
-  const compIds = new Set(cells);
-  for (const id of compIds) {
-    const bounds = getCompartmentBounds(params.compartments, id);
-    if (!bounds) continue;
-    const { minCol, maxCol, minRow, maxRow } = bounds;
-    for (let r = minRow; r <= maxRow; r++) {
-      for (let c = minCol; c <= maxCol; c++) {
-        if (cells[r * cols + c] !== id) return false;
-      }
-    }
-  }
-  return true;
-}
-
 /**
  * Tight precondition check for the multi-cavity-cut shell path. Verifies
  * that every per-compartment cavity rectangle would have positive width and
@@ -104,11 +41,7 @@ export function compartmentsAreRectangular(params: BinParams): boolean {
  * would collapse, the upstream cut would fail in OCCT — better to fall
  * through to the additive-fuse path now than crash buildBinBox later.
  */
-export function compartmentCavitiesAreViable(
-  params: BinParams,
-  innerW: number,
-  innerD: number
-): boolean {
+function cavitiesAreViable(params: BinParams, innerW: number, innerD: number): boolean {
   if (innerW <= 0 || innerD <= 0) return false;
   const { cols, rows, thickness, cells } = params.compartments;
   if (cols < 1 || rows < 1 || cells.length !== cols * rows) return false;
@@ -134,97 +67,6 @@ export function compartmentCavitiesAreViable(
 }
 
 /**
- * Cavity corners with shared-edge overrides applied. Sign convention
- * mirrors `buildTiltedWallSegment`: `offsetStart` shifts the lower-
- * coordinate endpoint, `offsetEnd` the higher-coordinate one. Both
- * compartments either side of a divider apply the same offsets so the
- * centerline displaces consistently and each side keeps its `half` inset.
- */
-export function cavityCorners(
-  params: BinParams,
-  innerW: number,
-  innerD: number,
-  id: number,
-  lookup: Map<string, DividerOverride>
-): CavityCorners | null {
-  const { cols, rows, thickness, cells } = params.compartments;
-  const bounds = getCompartmentBounds(params.compartments, id);
-  if (!bounds) return null;
-  const { minCol, maxCol, minRow, maxRow } = bounds;
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-  const half = thickness / 2;
-  const xMin = -innerW / 2 + minCol * cellW + (minCol > 0 ? half : 0);
-  const xMax = -innerW / 2 + (maxCol + 1) * cellW - (maxCol < cols - 1 ? half : 0);
-  const yMin = -innerD / 2 + minRow * cellD + (minRow > 0 ? half : 0);
-  const yMax = -innerD / 2 + (maxRow + 1) * cellD - (maxRow < rows - 1 ? half : 0);
-  const bl: [number, number] = [xMin, yMin];
-  const br: [number, number] = [xMax, yMin];
-  const tr: [number, number] = [xMax, yMax];
-  const tl: [number, number] = [xMin, yMax];
-  // A corner is on the bin perimeter when both of its edges are exterior.
-  // Override displacement only touches interior edges, so exterior corners
-  // are never shifted (safe to round).
-  const left = minCol === 0;
-  const right = maxCol === cols - 1;
-  const front = minRow === 0;
-  const back = maxRow === rows - 1;
-  const exterior = {
-    bl: left && front,
-    br: right && front,
-    tr: right && back,
-    tl: left && back,
-  };
-  if (maxCol < cols - 1) {
-    const ov = lookup.get(overrideKey(id, cells[minRow * cols + (maxCol + 1)]));
-    if (ov) {
-      br[0] += ov.offsetStart;
-      tr[0] += ov.offsetEnd;
-    }
-  }
-  if (minCol > 0) {
-    const ov = lookup.get(overrideKey(id, cells[minRow * cols + (minCol - 1)]));
-    if (ov) {
-      bl[0] += ov.offsetStart;
-      tl[0] += ov.offsetEnd;
-    }
-  }
-  if (maxRow < rows - 1) {
-    const ov = lookup.get(overrideKey(id, cells[(maxRow + 1) * cols + minCol]));
-    if (ov) {
-      tl[1] += ov.offsetStart;
-      tr[1] += ov.offsetEnd;
-    }
-  }
-  if (minRow > 0) {
-    const ov = lookup.get(overrideKey(id, cells[(minRow - 1) * cols + minCol]));
-    if (ov) {
-      bl[1] += ov.offsetStart;
-      br[1] += ov.offsetEnd;
-    }
-  }
-  return { bl, br, tr, tl, exterior };
-}
-
-/** Whether any cavity corner sits on the bin perimeter (and so gets rounded). */
-export function hasExteriorCorner(exterior: CavityCorners['exterior']): boolean {
-  return exterior.bl || exterior.br || exterior.tr || exterior.tl;
-}
-
-/**
- * Width and depth of a cavity, taken as the smaller of each pair of opposing
- * edges so override displacement can't inflate the span used for fillet
- * clamping or clearance checks.
- */
-export function cavitySpan(corners: CavityCorners): { cavW: number; cavD: number } {
-  const { bl, br, tr, tl } = corners;
-  return {
-    cavW: Math.min(br[0] - bl[0], tr[0] - tl[0]),
-    cavD: Math.min(tl[1] - bl[1], tr[1] - br[1]),
-  };
-}
-
-/**
  * Whether every bin-perimeter cavity corner can be rounded with the full
  * inner-shell radius (`BOX_CORNER_RADIUS − wallThickness`). On thin walls a
  * corner compartment narrower than twice that radius can only be partially
@@ -234,20 +76,16 @@ export function cavitySpan(corners: CavityCorners): { cavW: number; cavD: number
  * always safe: a sharp cavity corner never reaches past the arc, so cell
  * size is irrelevant.
  */
-export function compartmentCornersRoundCleanly(
+function cornersRoundCleanly(
   params: BinParams,
-  innerW: number,
-  innerD: number
+  cavities: ReadonlyMap<number, CavityCorners>
 ): boolean {
   const targetR = BOX_CORNER_RADIUS - params.wallThickness;
   // Sharp corners only over-cut below BOX_CORNER_RADIUS·(1 − 1/√2); above
   // that threshold there is no gap to fix regardless of compartment size.
   if (targetR <= BOX_CORNER_RADIUS / Math.SQRT2) return true;
   const need = 2 * targetR;
-  const lookup = buildOverrideLookup(params.compartments.dividerOverrides);
-  for (const id of new Set(params.compartments.cells)) {
-    const corners = cavityCorners(params, innerW, innerD, id, lookup);
-    if (!corners) continue;
+  for (const corners of cavities.values()) {
     if (!hasExteriorCorner(corners.exterior)) continue;
     const { cavW, cavD } = cavitySpan(corners);
     if (cavW < need || cavD < need) return false;
@@ -255,40 +93,40 @@ export function compartmentCornersRoundCleanly(
   return true;
 }
 
-/**
- * Verify every override-displaced cavity remains a non-degenerate quad
- * (left strictly left of right, bottom strictly below top, with at least
- * `thickness * 2` clearance). Extreme offsets can otherwise produce a
- * self-intersecting bowtie that BREP silently drops; falling back to the
- * additive-fuse path lets that path's clip-to-interior salvage *some*
- * mesh for pathological inputs.
- */
-export function compartmentCavitiesAreViableWithOverrides(
-  params: BinParams,
-  innerW: number,
-  innerD: number
-): boolean {
-  const overrides = params.compartments.dividerOverrides;
-  if (!overrides || overrides.length === 0) return true;
-  const lookup = buildOverrideLookup(overrides);
-  const minDim = params.compartments.thickness * 2;
-  for (const id of new Set(params.compartments.cells)) {
-    const corners = cavityCorners(params, innerW, innerD, id, lookup);
-    if (!corners) continue;
-    const { bl, br, tr, tl } = corners;
-    if (Math.min(br[0], tr[0]) - Math.max(bl[0], tl[0]) < minDim) return false;
-    if (Math.min(tl[1], tr[1]) - Math.max(bl[1], br[1]) < minDim) return false;
-  }
-  return true;
-}
-
 /** The interior that the compartments divide, in mm. */
-export interface CompartmentInterior {
-  readonly innerW: number;
-  readonly innerD: number;
+export interface CompartmentInterior extends InteriorSize {
   readonly interiorHeight: number;
   /** How far the walls rise above the interior's top. */
   readonly collarHeight: number;
+}
+
+function compartmentInterior(params: BinParams): CompartmentInterior {
+  const { innerW, innerD } = cutoutInterior(params);
+  return {
+    innerW,
+    innerD,
+    interiorHeight: computeInteriorHeight(
+      binDimensions(params).wallHeight,
+      params.base.stackingLip,
+      LIP_SMALL_TAPER
+    ),
+    collarHeight: collarHeightMm(params),
+  };
+}
+
+/** An interior with the openings that the worker cuts between its dividers. */
+export interface DividedInterior extends InteriorSize {
+  /** One cavity per compartment. Null where the dividers are walls of their own, or missing. */
+  readonly cavities: ReadonlyMap<number, CavityCorners> | null;
+}
+
+export function dividedInterior(
+  params: BinParams,
+  interior: Partial<CompartmentInterior> = {}
+): DividedInterior {
+  const resolved = { ...compartmentInterior(params), ...interior };
+  const { innerW, innerD } = resolved;
+  return { innerW, innerD, cavities: cutCavities(params, resolved) };
 }
 
 /**
@@ -299,26 +137,32 @@ export interface CompartmentInterior {
  */
 export function compartmentsBakeIntoShell(
   params: BinParams,
-  { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
+  interior: CompartmentInterior
 ): boolean {
+  return cutCavities(params, interior) !== null;
+}
+
+function cutCavities(
+  params: BinParams,
+  { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
+): DividedInterior['cavities'] {
   // A cut pocket reaches the rim: it can express neither a divider that stops
   // below the interior's top nor one that stops below a collar.
   const { dividerHeight } = params.compartments;
   const dividersReachTop =
     collarHeight === 0 && (typeof dividerHeight !== 'number' || dividerHeight >= interiorHeight);
-  return (
-    dividersReachTop &&
-    !isSlottedBody(params) &&
-    !isPartialMask(params.cellMask) &&
-    !hasDividerLean(params.compartments) &&
-    hasMultipleCompartments(params) &&
-    compartmentsAreRectangular(params) &&
-    compartmentCavitiesAreViable(params, innerW, innerD) &&
-    compartmentCornersRoundCleanly(params, innerW, innerD) &&
-    (!hasDividerOverrides(params) ||
-      (compartmentEdgesAreSinglePair(params) &&
-        compartmentCavitiesAreViableWithOverrides(params, innerW, innerD)))
-  );
+  if (
+    !dividersReachTop ||
+    isSlottedBody(params) ||
+    isPartialMask(params.cellMask) ||
+    hasDividerLean(params.compartments) ||
+    !hasMultipleCompartments(params) ||
+    !cavitiesAreViable(params, innerW, innerD)
+  ) {
+    return null;
+  }
+  const cavities = fourSidedCavities(params.compartments, innerW, innerD);
+  return cavities && cornersRoundCleanly(params, cavities) ? cavities : null;
 }
 
 /** Whether a hollow bin with this interior gets the dividers of its grid, either way. */
@@ -327,4 +171,65 @@ export function compartmentsCanBeBuilt(params: BinParams, interior: CompartmentI
     compartmentsBakeIntoShell(params, interior) ||
     dividersFit(params.compartments, interior.innerW, interior.innerD)
   );
+}
+
+/**
+ * How a hollow bin gets its dividers: one cut per compartment leaves them
+ * standing, or they are walls of their own.
+ */
+export type DividerConstruction = 'cut' | 'walls' | 'none';
+
+export function dividerConstruction(
+  params: BinParams,
+  interior: CompartmentInterior
+): DividerConstruction {
+  if (compartmentsBakeIntoShell(params, interior)) return 'cut';
+  const built =
+    hasMultipleCompartments(params) &&
+    !isSlottedBody(params) &&
+    !isPartialMask(params.cellMask) &&
+    dividersFit(params.compartments, interior.innerW, interior.innerD);
+  return built ? 'walls' : 'none';
+}
+
+/** The interior in plan, from its middle. */
+export function interiorOutline({ innerW, innerD }: InteriorSize): ConvexRegion {
+  const [x, y] = [innerW / 2, innerD / 2];
+  return [
+    [-x, -y],
+    [x, -y],
+    [x, y],
+    [-x, y],
+  ];
+}
+
+/**
+ * The upright rectangles around what stands between the compartments, between
+ * two heights above the foot of the dividers. A leaning one moves across it.
+ * One that is left standing between two cavities reaches as far as they do,
+ * which is past its own cells where another divider has moved.
+ */
+export function dividerBounds(
+  params: BinParams,
+  interior: CompartmentInterior,
+  span: { readonly z0: number; readonly z1: number }
+): readonly RegionBounds[] {
+  const cavities = cutCavities(params, interior);
+  if (cavities) {
+    return [...cavities.values()]
+      .map(cavityOutline)
+      .reduce<readonly ConvexRegion[]>(
+        (parts, cavity) => parts.flatMap((part) => subtractRegion(part, cavity)),
+        [interiorOutline(interior)]
+      )
+      .map(boundsOf);
+  }
+  if (dividerConstruction(params, interior) === 'none') return [];
+  const { innerW, innerD, interiorHeight } = interior;
+  const { compartments } = params;
+  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const at = (z: number): readonly ConvexRegion[] =>
+    dividerFootprints(compartments, innerW, innerD, height - clamp(z, 0, height));
+  const upper = at(span.z1);
+  return at(span.z0).map((low, i) => boundsOf([...low, ...upper[i]]));
 }
