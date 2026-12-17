@@ -365,6 +365,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Ingen av de här plattorna kan vila säkert på en annan med nuvarande marginaler och konturer, så var och en skrivs ut som en egen fil. Andra marginaler eller en större byggplatta kan hjälpa.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Med ett mellanrum på {gap}mm rymmer din bygghöjd på {maxHeight}mm bara en platta per stapel. Minska mellanrummet eller höj bygghöjdsgränsen i utskriftsinställningarna för att stapla i torn.",
   "baseplate.stackPrint.warning.plateTooTall": "En enskild platta är högre än din bygghöjd på {maxHeight}mm och kan därför inte skrivas ut. Höj bygghöjdsgränsen i utskriftsinställningarna.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Snap clips kan inte staplas vertikalt, så de här plattorna skrivs ut utan kopplingar. Stäng av Vertikal stapel för att få tillbaka clipsen, eller välj en annan koppling.",
   "baseplate.stackPrint.warning.singlePlate": "Den här bottenplattan är en enda platta, så det finns inget att stapla. Öka Kompletta set för att stapla kopior av den.",
   "baseplate.syncWithLayout": "Synka med layout",
   "baseplate.editShapeNeedsSync": "Slå på Synka med layout för att redigera formen.",

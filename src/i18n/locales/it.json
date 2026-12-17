@@ -365,6 +365,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Nessuna di queste piastre può poggiare in sicurezza su un'altra con i margini e i contorni attuali, quindi ognuna si stampa come file separato. Margini diversi o un piano di stampa più grande possono aiutare.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Con uno spazio di {gap}mm, la tua altezza di stampa da {maxHeight}mm contiene solo una piastra per pila. Riduci lo spazio o aumenta il limite di altezza di stampa nelle impostazioni per impilare in torri.",
   "baseplate.stackPrint.warning.plateTooTall": "Una singola piastra è più alta della tua altezza di stampa da {maxHeight}mm, quindi non verrà stampata. Aumenta il limite di altezza di stampa nelle impostazioni.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Le clip a incastro non possono essere impilate verticalmente, quindi queste piastre vengono stampate senza connettori. Disattiva Pila verticale per riavere le clip, oppure scegli un altro connettore.",
   "baseplate.stackPrint.warning.singlePlate": "Questa baseplate è una sola piastra, quindi non c'è nulla da impilare. Aumenta Set completi per impilarne delle copie.",
   "baseplate.syncWithLayout": "Sincronizza con il layout",
   "baseplate.editShapeNeedsSync": "Attiva Sincronizza con il layout per modificare la forma.",

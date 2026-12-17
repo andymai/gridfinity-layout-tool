@@ -5600,6 +5600,8 @@ const en: Record<string, string> = {
   'baseplate.stackPrint.sampleTitle': 'Stack fit sample',
   'baseplate.stackPrint.sampleDescription':
     'A single stack of two 1×1 plates to fine-tune the air-gap separation before printing a full stack.',
+  'baseplate.stackPrint.warning.snapClipStripped':
+    "Snap clips can't be vertically stacked, so these plates print with no connectors. Turn off Vertical stack to get the clips back, or pick another connector.",
   'baseplate.stackPrint.warning.singlePlate':
     'This baseplate is one plate, so there is nothing to stack. Raise Complete sets to stack copies of it.',
   'baseplate.stackPrint.warning.incompatibleFootprints':

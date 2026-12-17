@@ -358,6 +358,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "在当前边距和轮廓下，这些板都无法安全地放在另一块板上，因此每块板都单独打印为一个文件。更换边距或使用更大的打印平台可能会有帮助。",
   "baseplate.stackPrint.warning.buildHeightCapped": "在 {gap}mm 间隙下，你的 {maxHeight}mm 构建高度每叠只能容纳一块板。请降低间隙，或在打印设置中提高构建高度上限以叠成塔。",
   "baseplate.stackPrint.warning.plateTooTall": "单块板高于你的 {maxHeight}mm 构建高度，因此无法打印。请在打印设置中提高构建高度上限。",
+  "baseplate.stackPrint.warning.snapClipStripped": "卡扣无法垂直堆叠，因此这些底板打印时不带连接件。关闭垂直堆叠即可恢复卡扣，或选择其他连接方式。",
   "baseplate.stackPrint.warning.singlePlate": "此底板只有一块板，没有可堆叠的内容。提高完整套数即可堆叠其副本。",
   "baseplate.syncWithLayout": "与布局同步",
   "baseplate.editShapeNeedsSync": "开启“与布局同步”即可编辑形状。",

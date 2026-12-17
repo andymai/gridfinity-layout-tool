@@ -94,6 +94,20 @@ export function snapClipTooThin(
   );
 }
 
+/** A snap clip under an active stack: the build strips it, so the plates print with no connectors. */
+export function snapClipStackStripped(
+  stored: StoredBaseplateParams,
+  tiling: BaseplateTiling | null,
+  stackActive: boolean
+): boolean {
+  return (
+    tiling?.isSplit === true &&
+    stackActive &&
+    stored.connectorNubs === true &&
+    stored.connectorStyle === 'snapClip'
+  );
+}
+
 /** A seated key or clip style stays on while some seam has room, but a one-cell seam gets none. */
 export function seatedStyleHasNoRoom(
   stored: StoredBaseplateParams,
