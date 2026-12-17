@@ -18,14 +18,7 @@ import {
   resolveTileFloorThickness,
   resolveTrayBottomConfig,
 } from '@/features/bin-designer/types/base';
-import { retentionBossRadius, retentionMagnetInset } from '@/features/bin-designer/types/lid';
-import { retentionMagnetPositions } from '@/shared/utils/retentionMagnetPlacement';
-import {
-  hasOverhang,
-  overhangExpansion,
-  resolveOverhang,
-  type ResolvedOverhang,
-} from '@/shared/utils/overhang';
+import { overhangExpansion, resolveOverhang, type ResolvedOverhang } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { taperedWalls, type TaperedWalls } from './printTaper';
 import { binDimensions } from '@/shared/utils/binDimensions';
@@ -78,6 +71,7 @@ import {
   slabVolume,
   traySkirtVolume,
 } from './printShellVolume';
+import { trayMagnetVolume } from './printTrayMagnets';
 import {
   computeWallPatternReduction,
   computeFloorPatternReduction,
@@ -211,22 +205,10 @@ function trayBottomSkirt(
   overhang: ResolvedOverhang
 ): number {
   const tray = resolveTrayBottomConfig(params.base.trayBottom, params.lid.retentionMagnet);
-  const { diameter, edgeMagnets } = tray.retentionMagnet;
-  const magnets =
-    tray.attachment === 'magnetic' && !footprint.polygon
-      ? retentionMagnetPositions(
-          params.width,
-          params.depth,
-          params.gridUnitMm,
-          params.gridUnitMmY ?? params.gridUnitMm,
-          retentionMagnetInset(diameter),
-          edgeMagnets,
-          retentionBossRadius(diameter),
-          hasOverhang(overhang) ? overhangExpansion(overhang) : null
-        ).length
-      : 0;
   const { floorZ } = binDimensions(params);
-  const skirt = traySkirtVolume(footprint, tray, magnets, params.heightUnitMm, floorZ);
+  const skirt =
+    traySkirtVolume(footprint, tray, params.heightUnitMm, floorZ) +
+    trayMagnetVolume(params, overhang);
   return params.base.solid && isNestingBase(params.base)
     ? skirt + nestingPlugFillVolume(footprint, floorZ)
     : skirt;

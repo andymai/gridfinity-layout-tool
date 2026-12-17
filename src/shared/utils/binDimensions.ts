@@ -30,7 +30,13 @@ import {
   trayBottomSkirtDepth,
   lidBossFaceZ,
 } from '@/shared/types/bin';
-import type { BaseConfig, BinParams, LidConfig, OverhangConfig } from '@/shared/types/bin';
+import type {
+  BaseConfig,
+  BinParams,
+  LidConfig,
+  OverhangConfig,
+  TrayBottomConfig,
+} from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { resolveOverhang } from '@/shared/utils/overhang';
@@ -98,6 +104,41 @@ export function baseFloorZ(
 }
 
 /**
+ * The joint under a lid-compatible base, for a `tray` already through
+ * `resolveTrayBottomConfig`. `bossFaceZ` is where the bosses of a magnetic one
+ * end, below the body's floor at Z=0.
+ *
+ * The TRAY's own attachment, not the top lid's. `resolveLidCavityExtraMm`
+ * branches on it: a sliding lid has no cavity, so it answers 0, and a tray bin's
+ * skirt would collapse the moment its owner chose a sliding lid for the TOP.
+ * `trayBottomInputs` scopes it the same way on the worker side.
+ */
+export function trayJoint(
+  tray: TrayBottomConfig,
+  heightUnitMm: number
+): { readonly cavityExtraMm: number; readonly bossFaceZ: number } {
+  const joint = {
+    lid: {
+      ...DEFAULT_LID_CONFIG,
+      attachment: tray.attachment,
+      extraHeightMm: tray.extraHeightMm,
+      retentionMagnet: tray.retentionMagnet,
+    },
+    base: { stackingLip: true, magnetDepth: 0 },
+    heightUnitMm,
+  };
+  const cavityExtraMm = resolveLidCavityExtraMm(joint);
+  const bossFaceZ = lidBossFaceZ({
+    heightUnitMm,
+    cavityExtraMm,
+    retentionMagnetDepth: tray.retentionMagnet.depth,
+    mateRelief: resolveLidMateRelief(joint),
+    floorAtBed: tray.floorAtBed,
+  });
+  return { cavityExtraMm, bossFaceZ };
+}
+
+/**
  * Skirt depth of a tray bin, or null when the base is not a tray. Uses the same
  * shared formula the worker's `deriveDimensions` does, so the preview and the
  * mesh cannot disagree about where a tray's floor is.
@@ -111,24 +152,7 @@ function trayFloorZ(
   if (base.style !== 'lid') return null;
   const trayBottom = resolveTrayBottomConfig(base.trayBottom, lid.retentionMagnet);
   const rails = trayBottom.clickRails;
-  // The TRAY's own attachment, not the top lid's. `resolveLidCavityExtraMm`
-  // now branches on it — a sliding lid has no cavity, so it answers 0 — and
-  // the tray bottom is a different joint that happens to reuse the formula.
-  // Inheriting `attachment` from the spread would collapse a tray bin's skirt
-  // to nothing the moment its owner chose a sliding lid for the TOP, moving
-  // the floor of every ghost overlay and editor that reads this.
-  // `trayBottomInputs` scopes it the same way on the worker side.
-  const joint = {
-    lid: {
-      ...DEFAULT_LID_CONFIG,
-      attachment: trayBottom.attachment,
-      extraHeightMm: trayBottom.extraHeightMm,
-      retentionMagnet: trayBottom.retentionMagnet,
-    },
-    base: { stackingLip: true, magnetDepth: 0 },
-    heightUnitMm,
-  };
-  const cavityExtraMm = resolveLidCavityExtraMm(joint);
+  const { cavityExtraMm, bossFaceZ } = trayJoint(trayBottom, heightUnitMm);
   const skirt = trayBottomSkirtDepth(
     heightUnitMm,
     LID_FIT_CLEARANCE,
@@ -137,13 +161,6 @@ function trayFloorZ(
       (rails.front || rails.back || rails.left || rails.right)
   );
   if (trayBottom.attachment !== 'magnetic' || isPartialMask(cellMask)) return skirt;
-  const bossFaceZ = lidBossFaceZ({
-    heightUnitMm,
-    cavityExtraMm,
-    retentionMagnetDepth: trayBottom.retentionMagnet.depth,
-    mateRelief: resolveLidMateRelief(joint),
-    floorAtBed: trayBottom.floorAtBed,
-  });
   return Math.max(skirt, -bossFaceZ);
 }
 
