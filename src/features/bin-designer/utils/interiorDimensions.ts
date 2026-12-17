@@ -106,8 +106,9 @@ function cavityAtFloor(params: BinParams): { innerW: number; innerD: number } {
  *
  * Width and depth are the narrowest the cavity gets, so a tapered wall counts
  * where it meets the floor. Where compartments are raised, the lowest one is the
- * floor. Height stops at the wall top; the stacking lip rises above it. Mirrors `deriveDimensions` (`wallTopZ` less the floor top);
- * `interiorDimensions.test.ts` holds the two together.
+ * floor. Height stops at the wall top; the stacking lip rises above it. Mirrors
+ * `deriveDimensions` (`wallTopZ` less the floor top); `interiorDimensions.test.ts`
+ * holds the two together.
  *
  * Null when there is no single closed cavity to measure: a solid block, a
  * base-only plate, an open lightweight floor, or a non-rectangular footprint.
