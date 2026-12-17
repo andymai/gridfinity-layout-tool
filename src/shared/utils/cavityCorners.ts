@@ -190,6 +190,20 @@ export function cavityExtents({ bl, br, tr, tl }: CavityCorners): CavityExtents 
 }
 
 /**
+ * Where the lines of the dividers round a compartment meet. Null where a side
+ * has more than one divider, so that no single line bounds it.
+ */
+export function cornersBetweenDividers(
+  config: CompartmentConfig,
+  innerW: number,
+  innerD: number,
+  id: number
+): CavityCorners | null {
+  if (!areRectangular(config) || !edgesAreSinglePair(config)) return null;
+  return cavityCorners(config, innerW, innerD, id, buildOverrideLookup(config.dividerOverrides));
+}
+
+/**
  * The corners of every cavity, where one four-sided opening each leaves the
  * dividers standing. Null for any other grid: its dividers must be built.
  */

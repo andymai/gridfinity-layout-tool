@@ -11,6 +11,7 @@ import { createUniformGrid, mergeCells } from './compartments';
 import type { CompartmentConfig } from '../types';
 import { cutInterior } from '@/test/cutInterior';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 
 describe('minUniformCavity', () => {
@@ -175,9 +176,21 @@ describe('compartmentCavityExact', () => {
       return compartmentCavityExact(params.compartments, 1, interior)?.xMin ?? Number.NaN;
     };
     expect(edge({})).toBeCloseTo(15.31, 2);
-    expect(edge({ dividerHeight: 6 })).toBeCloseTo(10.67, 2);
-    expect(edge({}, 5)).toBeCloseTo(10.67, 2);
+    expect(edge({ dividerHeight: 6 })).toBeCloseTo(10.6, 9);
+    expect(edge({}, 5)).toBeCloseTo(10.6, 9);
     expect(edge({ dividerHeight: 500 })).toBeCloseTo(15.31, 2);
+  });
+
+  it('reaches less than half its thickness past the square end of an angled wall', () => {
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 1, 2.4),
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -20, offsetEnd: 20 }],
+    };
+    const edges = (id: number, cavities: DividedInterior['cavities']) =>
+      compartmentCavityExact(config, id, { innerW: 80, innerD: 40, cavities });
+    const face = 1.2 * Math.cos(Math.PI / 4);
+    expect(edges(0, null)?.xMax).toBeCloseTo(-20 - face, 9);
+    expect(edges(1, null)?.xMin).toBeCloseTo(20 + face, 9);
   });
 
   it('keeps to the ends of the dividers where each is a wall of its own', () => {

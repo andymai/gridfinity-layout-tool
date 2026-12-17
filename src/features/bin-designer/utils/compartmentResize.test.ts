@@ -37,13 +37,17 @@ function plan(config: CompartmentConfig, id: number, axis: ResizeAxis, walls = w
 function resize(config: CompartmentConfig, id: number, axis: ResizeAxis, mm: number) {
   const p = plan(config, id, axis);
   if (!p) throw new Error('expected a resize plan');
-  return { ...config, dividerOverrides: resizedDividerOverrides(config, p, mm) };
+  const sizeOf = (next: CompartmentConfig): number => sizeIn(next, id, axis);
+  return { ...config, dividerOverrides: resizedDividerOverrides(config, p, mm, sizeOf) };
+}
+
+function sizeIn(config: CompartmentConfig, id: number, axis: ResizeAxis): number {
+  const interior = cutInterior(config, innerW, innerD);
+  return compartmentCavityExact(config, id, interior)?.[axis] ?? Number.NaN;
 }
 
 function widthOf(config: CompartmentConfig, id: number): number {
-  return (
-    compartmentCavityExact(config, id, cutInterior(config, innerW, innerD))?.width ?? Number.NaN
-  );
+  return sizeIn(config, id, 'width');
 }
 
 // Three compartments side by side, two grid cells each.
@@ -85,8 +89,7 @@ describe('planCompartmentResize', () => {
   it('clamps to the range the neighbour can give up', () => {
     const p = plan(row, 0, 'width');
     if (!p) throw new Error('expected a resize plan');
-    const resized = { ...row, dividerOverrides: resizedDividerOverrides(row, p, 1000) };
-    expect(widthOf(resized, 0)).toBeCloseTo(p.maxMm, 2);
+    expect(widthOf(resize(row, 0, 'width', 1000), 0)).toBeCloseTo(p.maxMm, 2);
     expect(p.minMm).toBeGreaterThan(0);
   });
 
@@ -110,11 +113,11 @@ describe('planCompartmentResize', () => {
       widthOf(first, 1) + widthOf(first, 2) - DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE + 1e-6
     );
 
-    const squeezed = { ...first, dividerOverrides: resizedDividerOverrides(first, p, 0) };
+    const squeezed = resize(first, 1, 'width', 0);
     expect(widthOf(squeezed, 1)).toBeGreaterThanOrEqual(
       DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE - 1e-6
     );
-    const widened = { ...first, dividerOverrides: resizedDividerOverrides(first, p, 1000) };
+    const widened = resize(first, 1, 'width', 1000);
     expect(widthOf(widened, 2)).toBeGreaterThanOrEqual(
       DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE - 1e-6
     );
@@ -162,7 +165,10 @@ describe('planCompartmentResize', () => {
     );
     if (!p) throw new Error('expected a resize plan');
     for (const target of [0, 23, 10_000]) {
-      for (const o of resizedDividerOverrides(pair, p, target)) {
+      const sizeOf = (next: CompartmentConfig): number =>
+        compartmentCavityExact(next, 0, cutInterior(next, dims.innerW, dims.innerD))?.width ??
+        Number.NaN;
+      for (const o of resizedDividerOverrides(pair, p, target, sizeOf)) {
         expect(Math.abs(o.offsetStart)).toBeLessThanOrEqual(
           DESIGNER_CONSTRAINTS.MAX_DIVIDER_OFFSET_MM
         );
@@ -180,6 +186,40 @@ describe('planCompartmentResize', () => {
     const p = plan(leftGrown, 1, 'width');
     expect(p?.direction).toBe(-1);
     expect(p ? p.maxMm - p.minMm : 0).toBeGreaterThan(1);
+  });
+
+  it.each([
+    ['cut pockets to separate walls', 3, [-15, 15], 5],
+    ['separate walls to cut pockets', 2, [-35, -5], 26],
+  ] as const)('reaches the size where the move goes from %s', (_title, cols, ends, target) => {
+    const bin: BinParams = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2 };
+    const dims = getInteriorDims(bin);
+    const at = (next: CompartmentConfig) => cutInterior(next, dims.innerW, dims.innerD);
+    const sizeOf = (next: CompartmentConfig): number =>
+      compartmentCavityExact(next, 0, at(next))?.width ?? Number.NaN;
+    const [offsetStart, offsetEnd] = ends;
+    const cells = Array.from({ length: cols * 2 }, (_, id) => id);
+    const tilted: CompartmentConfig = {
+      ...grid(cols, 2, cells),
+      thickness: 2.6,
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart, offsetEnd }],
+    };
+    const walls = getEligibleDividers(tilted).map((d) => ({
+      ...d,
+      geometry: getDividerGeometry(
+        { ...bin, compartments: tilted, dividerHeightMm: 30 },
+        tilted,
+        d
+      ),
+    }));
+    const p = planCompartmentResize(tilted, 0, 'width', at(tilted), walls);
+    if (!p) throw new Error('expected a resize plan');
+    const resized = {
+      ...tilted,
+      dividerOverrides: resizedDividerOverrides(tilted, p, target, sizeOf),
+    };
+    expect(at(resized).cavities === null).toBe(at(tilted).cavities !== null);
+    expect(sizeOf(resized)).toBeCloseTo(target, 2);
   });
 
   it('keeps an existing angle on the moved wall', () => {

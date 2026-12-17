@@ -46,6 +46,9 @@ const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 /** The size control's precision: a side that moves less than this is no use. */
 const SIZE_STEP_MM = 0.1;
 
+/** What rounding the offsets to a micrometre can leave. */
+const SIZE_ERROR_MM = 0.002;
+
 interface MovableSide {
   readonly wall: MovableWall;
   readonly neighborId: number;
@@ -201,27 +204,42 @@ export function planCompartmentResize(
 
 /**
  * The full `dividerOverrides` array after resizing to `targetMm` (clamped to
- * the plan's range). An angle moves with the wall unchanged.
+ * the plan's range). An angle moves with the wall unchanged. `sizeOf` measures
+ * the resized compartment in another grid of the same bin.
  */
 export function resizedDividerOverrides(
   config: CompartmentConfig,
   plan: CompartmentResizePlan,
-  targetMm: number
+  targetMm: number,
+  sizeOf: (config: CompartmentConfig) => number
 ): DividerOverride[] {
   const target = Math.min(plan.maxMm, Math.max(plan.minMm, targetMm));
-  const shift = (target - plan.currentMm) * plan.direction;
+  const shift = target - plan.currentMm;
+  const moved = movedDividers(config, plan, shift);
+  // A move can turn dividers that are cut from the bin into walls of their own,
+  // or back, and an angled one then leaves a little more or less room.
+  const missed = target - sizeOf({ ...config, dividerOverrides: moved });
+  return Math.abs(missed) < SIZE_ERROR_MM ? moved : movedDividers(config, plan, shift + missed);
+}
+
+function movedDividers(
+  config: CompartmentConfig,
+  { walls, direction }: CompartmentResizePlan,
+  sizeChangeMm: number
+): DividerOverride[] {
   const next = [...(config.dividerOverrides ?? [])];
-  for (const wall of plan.walls) {
-    const offsetStart = round3(wall.offsetStart + shift);
-    const offsetEnd = round3(wall.offsetEnd + shift);
+  for (const { compartmentA, compartmentB, offsetStart, offsetEnd, geometry } of walls) {
+    const low = geometry.offsetMin - Math.min(offsetStart, offsetEnd);
+    const high = geometry.offsetMax - Math.max(offsetStart, offsetEnd);
+    const shift = Math.min(high, Math.max(low, sizeChangeMm * direction));
     const override: DividerOverride = {
-      compartmentA: wall.compartmentA,
-      compartmentB: wall.compartmentB,
-      offsetStart,
-      offsetEnd,
+      compartmentA,
+      compartmentB,
+      offsetStart: round3(offsetStart + shift),
+      offsetEnd: round3(offsetEnd + shift),
     };
     const index = next.findIndex(
-      (o) => o.compartmentA === wall.compartmentA && o.compartmentB === wall.compartmentB
+      (o) => o.compartmentA === compartmentA && o.compartmentB === compartmentB
     );
     if (index >= 0) next[index] = override;
     else next.push(override);

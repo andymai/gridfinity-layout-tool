@@ -380,7 +380,7 @@ export {
   compartmentHasTiltedFrontWall,
   compartmentTabEligible,
   compartmentTabXSpan,
-  dividerShift,
+  compartmentExtents,
   straightWallShifts,
   rowHasFullWidthWall,
   spanRegionDepth,
