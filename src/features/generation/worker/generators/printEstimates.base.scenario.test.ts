@@ -243,13 +243,28 @@ describe('print estimate against the exported solid', () => {
     ['a nesting base', nesting(7, null)],
     ['a nesting base with magnets', nesting(7, 2)],
     ['a nesting base whose magnets reach below its skirt', nesting(5, 6)],
+    ['a nesting base far below its skirt', nesting(3, 6)],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
   });
 
+  // Its bosses are lost in the limit above, which counts the whole bin.
+  it.each<[string, number, Partial<BinParams['lid']['retentionMagnet']>, Partial<BinParams>]>([
+    ['the default magnets', 7, {}, {}],
+    ['deep magnets', 3, { depth: 6 }, {}],
+    ['wide magnets', 5, { diameter: 15 }, {}],
+    ['magnets along the walls', 7, { edgeMagnets: 2 }, { width: 4, depth: 3 }],
+    ['an overhang', 7, {}, { overhang: { left: 9, right: 0, front: 0, back: 5 } }],
+  ])('prices a raised tray with %s to a few mm³', async (_name, heightUnitMm, magnet, rest) => {
+    const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...magnet };
+    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet } as const;
+    const params = on({ style: 'lid', trayBottom }, { heightUnitMm, ...rest });
+    const error = estimatePrint(params).volumeMm3 - (await printedVolume(params));
+    expect(Math.abs(error)).toBeLessThan(5);
+  });
+
   it.each<[string, BinParams]>([
-    ['a nesting base far below its skirt', nesting(3, 6)],
     ['a solid nesting base far below its skirt', nesting(3, 6, { style: 'solid' })],
     ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
     [
