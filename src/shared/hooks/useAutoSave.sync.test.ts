@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
+import { useCrossTabSync } from './useCrossTabSync';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
-import { createLayoutEntry, loadLibraryAsync } from '@/core/storage';
+import { createLayoutEntry, loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -49,6 +50,55 @@ async function settle(status: () => SaveStatus): Promise<void> {
     });
   }
 }
+
+describe('useAutoSave on a layout that opens', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    await clearAllData();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps its modifiedAt and sends nothing until somebody edits it', async () => {
+    await openSeeded('A');
+    const created = expectOk(
+      await createLayoutEntry(namedLayout('B'), useLibraryStore.getState().library)
+    );
+    useLibraryStore.getState().setLibrary(created.library);
+    const id = toLayoutId(created.layoutId);
+    const autosave = renderHook(() => {
+      useCrossTabSync();
+      return useAutoSave();
+    });
+    await settle(() => autosave.result.current);
+    const changes: AdapterChange[] = [];
+    const unsubscribe = layoutAdapter.subscribe((change) => changes.push(change));
+
+    const stored = await loadLayoutAsync(id);
+    if (!stored) throw new Error('expected a stored layout');
+    act(() => {
+      useLayoutStore.getState().importLayout(stored, id, 'init');
+    });
+    await settle(() => autosave.result.current);
+    const savedAt = async (): Promise<number | undefined> =>
+      (await loadLibraryAsync())?.entries.find((entry) => entry.id === id)?.modifiedAt;
+    expect(await savedAt()).toBe(created.entry.modifiedAt);
+    expect(changes).toEqual([]);
+
+    act(() => {
+      layoutCommands.setName('B edited');
+    });
+    await settle(() => autosave.result.current);
+    unsubscribe();
+    expect((await loadLayoutAsync(id))?.name).toBe('B edited');
+    expect(changes).toEqual([{ kind: 'put', id, modifiedAt: await savedAt() }]);
+  });
+});
 
 describe('useAutoSave after sync pulls the open layout', () => {
   beforeEach(async () => {

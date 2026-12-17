@@ -5,7 +5,12 @@ import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { getLayoutLinkFromURL, getPlanLinkFromURL, loadLayoutAsync } from '@/core/storage';
+import {
+  getLayoutLinkFromURL,
+  getPlanLinkFromURL,
+  loadLayoutAsync,
+  saveLibraryOverStored,
+} from '@/core/storage';
 import { changeLinkInAddressBar } from '@/shared/changes/changeLinkFragment';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import {
@@ -155,6 +160,9 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
 
         // Update URL with layout name for slug
         setLayoutURL(layoutId, loadedLayout.name, addToHistory);
+
+        // A failure only means that the next start opens the layout before this one.
+        await saveLibraryOverStored(useLibraryStore.getState().library);
 
         return true;
       }),

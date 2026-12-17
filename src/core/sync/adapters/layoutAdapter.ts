@@ -12,7 +12,13 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
-import { computePreview, loadLayoutAsync, saveLayoutAsync, saveLibrary } from '@/core/storage';
+import {
+  computePreview,
+  isUntouchedStartingLayout,
+  loadLayoutAsync,
+  saveLayoutAsync,
+  saveLibrary,
+} from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
@@ -168,6 +174,8 @@ export const layoutAdapter: LayoutAdapter = {
     return { id, payload: withPlacement(payload, entry), modifiedAt: entry.modifiedAt };
   },
 
+  isUntouched: (item) => isUntouchedStartingLayout(item.payload),
+
   // One queue turn covers the read of the local copy through the store
   // refresh. A local write in between could delete or overwrite the remote
   // data that the entry describes.
@@ -250,6 +258,9 @@ export const layoutAdapter: LayoutAdapter = {
       // entry a later `modifiedAt`, and from then on the delete does not apply.
       if (replaces && storedCopyOf(id) !== undefined && storedCopyOf(id) !== open.layout) return;
       const next = replaces ? await firstThatLoads(entries) : null;
+      // With nothing to open instead, the layout stays on screen, and it needs
+      // its entry for an edit to be saved.
+      if (replaces && !next) return;
       // The queue holds saves, not edits. An edit during the load is such an
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;

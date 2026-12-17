@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  isPulledCopy,
+  isStoredCopy,
   leaveOpenLayout,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   notePulledCopy,
+  noteStoredCopy,
   readOpenLayout,
+  saveOpenLayout,
   savedLaterCopy,
 } from './openLayoutSaves';
 import { useLayoutStore } from './layout';
@@ -30,6 +32,13 @@ vi.mock('@/core/storage', async (importOriginal) => ({
 
 function open(id: string): void {
   useLayoutStore.getState().importLayout(createDefaultLayout(), layoutId(id), 'init');
+}
+
+function openStored(id: string): Layout {
+  open(id);
+  const { layout } = useLayoutStore.getState();
+  noteStoredCopy(id, layout);
+  return layout;
 }
 
 describe('open layout saves', () => {
@@ -118,10 +127,10 @@ describe('open layout saves', () => {
 
     it('is the pulled copy until it is edited', () => {
       pullInto('pulled');
-      expect(isPulledCopy(readOpenLayout())).toBe(true);
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
 
       layoutCommands.setName('edited');
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
     });
 
     it('is not the pulled copy once a write of another copy starts, even if the store returns to it', () => {
@@ -130,17 +139,48 @@ describe('open layout saves', () => {
       noteOpenLayoutWrite(readOpenLayout());
 
       useLayoutStore.getState().importLayout(pulled, layoutId('undone'), 'local');
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
     });
 
     it('does not count a pull that did not reach the store, or another layout', () => {
       open('closed');
       notePulledCopy('closed', 1_000);
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
 
       pullInto('first');
       open('second');
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
+    });
+  });
+
+  describe('saving the open layout', () => {
+    const writes = vi.mocked(saveLayoutWithMetadata);
+    beforeEach(() => {
+      writes.mockReset();
+      writes.mockImplementation((_id, _layout, library) => Promise.resolve(savedTo(library)));
+    });
+
+    it('writes nothing until somebody edits it, and nothing more once it is saved', async () => {
+      openStored('opened');
+      expect(await saveOpenLayout()).toEqual(ok(undefined));
+      expect(writes).not.toHaveBeenCalled();
+
+      layoutCommands.setName('edited');
+      await saveOpenLayout();
+      await saveOpenLayout();
+      expect(writes.mock.calls.map(([, layout]) => layout.name)).toEqual(['edited']);
+    });
+
+    it('writes the opened copy again after a failed write of an edit', async () => {
+      const opened = openStored('opened');
+      layoutCommands.setName('edited');
+      writes.mockResolvedValueOnce(err(storageQuotaExceeded()));
+      expect(isErr(await saveOpenLayout())).toBe(true);
+
+      useLayoutStore.setState({ layout: opened });
+      await saveOpenLayout();
+      expect(writes).toHaveBeenLastCalledWith('opened', opened, expect.anything());
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
     });
   });
 
@@ -193,6 +233,14 @@ describe('open layout saves', () => {
     it('leaves an unedited copy that sync pulled without a save, so the pull stays newest', async () => {
       open('kept');
       notePulledCopy('kept', Date.now() + 60_000, useLayoutStore.getState().layout);
+      const leave = vi.fn();
+      expect(await leaveOpenLayout(leave)).toEqual(ok(undefined));
+      expect(saved).toEqual([]);
+      expect(leave).toHaveBeenCalledOnce();
+    });
+
+    it('leaves a layout that nobody edited since it opened without a save', async () => {
+      openStored('opened');
       const leave = vi.fn();
       expect(await leaveOpenLayout(leave)).toEqual(ok(undefined));
       expect(saved).toEqual([]);

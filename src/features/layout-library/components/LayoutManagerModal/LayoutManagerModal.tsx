@@ -5,7 +5,7 @@ import { useInteractionStore } from '@/core/store/interaction';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks';
 import { useLibraryStore } from '@/core/store/library';
-import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { queueLibraryWrite, withOpenEntry } from '@/core/store/libraryWrites';
 import { LayoutList } from './LayoutList';
 import { ImportView } from './ImportView';
 import { FolderTree } from './FolderTree';
@@ -210,7 +210,7 @@ function LayoutManagerModalContent({
       try {
         const result = await queueLibraryWrite(async (library) => {
           const imported = await importArchive(archive, library);
-          setLibrary(imported.library);
+          setLibrary(withOpenEntry(imported.library));
           return imported.result;
         });
 

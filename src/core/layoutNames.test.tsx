@@ -24,6 +24,7 @@ vi.mock('@/core/storage/backend', () => ({
 
 vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
+  updateLibraryIndex: vi.fn(async (next: (stored: null) => unknown) => next(null)),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
 }));
 

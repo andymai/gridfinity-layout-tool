@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  isPulledCopy,
+  isStoredCopy,
   noteStoredCopy,
   readOpenLayout,
   useLayoutStore,
@@ -118,11 +118,13 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(saveLibraryMock).not.toHaveBeenCalled();
   });
 
-  it('leaves the open layout when no other layout loads', async () => {
+  it('keeps the open layout and its entry when no other layout loads, so edits are saved', async () => {
     loadLayoutAsyncMock.mockResolvedValue(null);
     await layoutAdapter.applyRemoteDelete(OPEN);
     expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
     expect(useLibraryStore.getState().library.activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
+    expect(saveLibraryMock).not.toHaveBeenCalled();
   });
 
   it('opens the next layout that loads when the first one does not', async () => {
@@ -138,7 +140,7 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
 
   it('keeps the first save of the opened layout from a write of the same copy', async () => {
     await layoutAdapter.applyRemoteDelete(OPEN);
-    expect(isPulledCopy(readOpenLayout())).toBe(true);
+    expect(isStoredCopy(readOpenLayout())).toBe(true);
   });
 
   it('moves the address from the deleted layout to the open one, and tells the maker', async () => {

@@ -16,6 +16,7 @@ import type { Result } from '@/core/result/types';
 import { isOk, isErr } from '@/core/result';
 import { createDefaultLayout } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
+import { _resetOpenLayoutSaves } from '@/core/store/openLayoutSaves';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore, INITIAL_TOAST_STATE } from '@/core/store/toast';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
@@ -93,6 +94,7 @@ export function resetAllStores(): void {
     activeLayoutId: null,
     lastEditSource: null,
   });
+  _resetOpenLayoutSaves();
 
   useSelectionStore.setState(INITIAL_SELECTION_STATE);
 
@@ -590,12 +592,7 @@ export function createStorageMock() {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });

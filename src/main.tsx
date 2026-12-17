@@ -10,6 +10,7 @@ import { initAnalytics, listenForPwaInstallAvailability } from '@/shared/analyti
 import { captureInstallPrompt } from '@/shared/pwa/installPrompt';
 import { getMlTelemetry } from '@/shared/analytics/useMLTracking';
 import { useLayoutStore } from '@/core/store/layout';
+import { noteStoredCopy } from '@/core/store/openLayoutSaves';
 import { useLibraryStore } from '@/core/store/library.ts';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe.ts';
 import { initializeLayoutLibrary, loadSharedWithMe } from '@/core/storage';
@@ -133,6 +134,7 @@ if (isSmokeMode()) {
     .then(({ library, activeLayout }) => {
       useLibraryStore.getState().initLibrary(library);
       useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+      noteStoredCopy(library.activeLayoutId, useLayoutStore.getState().layout);
 
       const sharedWithMeResult = loadSharedWithMe();
       useSharedWithMeStore

@@ -22,6 +22,7 @@ export {
   deleteLayoutWithEntry,
   duplicateLayoutEntry,
   switchActiveLayout,
+  saveLibraryOverStored,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';
@@ -43,6 +44,8 @@ export { loadLayoutResult } from './LayoutService';
 
 // Use only during app startup when async is not available
 export { saveLayoutSync, loadLayoutSync, deleteLayoutSync } from './LayoutService';
+
+export { isUntouchedStartingLayout } from './startingLayout';
 
 export {
   saveLibrary,

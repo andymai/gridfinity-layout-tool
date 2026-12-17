@@ -79,6 +79,12 @@ export interface SyncAdapter<T = unknown> {
   /** Read one item by id. Returns `null` if absent. */
   get(id: string): Promise<SyncableItem<T> | null>;
 
+  /**
+   * Whether the app made `item` by itself and nobody has changed it since. A
+   * sign-in does not upload such an item into an account that has others.
+   */
+  isUntouched?(item: SyncableItem<T>): boolean;
+
   /** Settle what a push of `id` sends. Without it a push sends `get(id)`. */
   preparePush?(id: string): Promise<PushPlan<T>>;
 

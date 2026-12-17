@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   baseOf,
-  isPulledCopy,
+  isStoredCopy,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   queueLibraryWrite,
@@ -12,6 +12,7 @@ import {
   useLayoutStore,
   useLibraryStore,
   useToastStore,
+  withOpenEntry,
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
 import { saveLayoutWithMetadata } from '@/core/storage';
@@ -20,7 +21,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { scheduleIdleCallback, cancelIdleCallback } from '@/shared/utils';
 import { err, isErr, ok, getUserMessage, isRetryable, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
 import type { SaveStatus } from '@/shared/types/saveStatus';
@@ -59,23 +60,6 @@ function reportSaveCrash(error: unknown): void {
   });
 }
 
-/**
- * `library` with the open layout's entry as the store has it. A save of a
- * closed layout can return another tab's later entry for the open layout, and
- * only a catch-up moves that entry on, because it brings the open copy along.
- */
-function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
-  const { activeLayoutId } = useLayoutStore.getState();
-  const own = useLibraryStore
-    .getState()
-    .library.entries.find((entry) => entry.id === activeLayoutId);
-  if (!own) return library;
-  return {
-    ...library,
-    entries: library.entries.map((entry) => (entry.id === own.id ? own : entry)),
-  };
-}
-
 async function writeNewest(
   savingLayoutId: LayoutId,
   read: OpenLayoutRead
@@ -86,7 +70,7 @@ async function writeNewest(
   const open = readOpenLayout();
   const newest = open.id === savingLayoutId ? open : read;
   if (savedLaterCopy(newest)) return ok(null);
-  if (isPulledCopy(newest)) return ok(newest.layout);
+  if (isStoredCopy(newest)) return ok(newest.layout);
   noteOpenLayoutWrite(newest);
   const closed = newest !== open;
   // The library entry of a closed layout can move on to another tab's save.

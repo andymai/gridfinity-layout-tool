@@ -158,12 +158,7 @@ vi.mock('@/core/storage', async (importOriginal) => {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });
