@@ -360,8 +360,11 @@ async function prepareCall(
     return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
   }
   if (call.name === FIND_BUILD_CAUSE) {
-    const { prepareCauseRead } = await import('./causeRead');
-    return (await prepareCauseRead(call, t, openDesign, signal).catch(() => null)) ?? unavailable;
+    // A chunk that does not load makes this one call unavailable, not its batch.
+    const read = import('./causeRead').then(({ prepareCauseRead }) =>
+      prepareCauseRead(call, t, openDesign, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
   }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;

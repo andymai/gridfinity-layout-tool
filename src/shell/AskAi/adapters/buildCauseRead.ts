@@ -112,7 +112,9 @@ export async function readBuildCause(
     const found = search.signal.aborted
       ? null
       : await findBuildCause(params, search.signal, () => undefined, tryBuild);
-    if (found === null) {
+    // The search checks its signal after each trial, but an end can land in the
+    // hop from its return to here.
+    if (found === null || search.signal.aborted) {
       if (ended.why === null) throw new Error('The reader stopped the search.');
       return { outcome: 'stopped', design, why: ended.why };
     }

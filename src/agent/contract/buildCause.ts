@@ -106,8 +106,8 @@ function culpritText(data: Extract<FindBuildCauseData, { outcome: 'culprit' }>):
   const id = found.kind === 'pocket' && found.id !== null ? ` (id ${quote(found.id)})` : '';
   const cause =
     found.kind === 'feature'
-      ? `It builds with ${named} off, so ${named} causes the failure.`
-      : `It builds with the ${found.shape} pocket${label}${id} hidden, so that pocket causes the failure.`;
+      ? `It builds with ${named} off, so turning ${named} off fixes the build.`
+      : `It builds with the ${found.shape} pocket${label}${id} hidden, so hiding that pocket fixes the build.`;
   if (change.tool === 'none') {
     return change.why === 'variant'
       ? `${cause} The design is a variant of another design, which sets its settings, so the change tools refuse a change to it, and Find the cause offers no fix here. The fix goes on the parent design.`

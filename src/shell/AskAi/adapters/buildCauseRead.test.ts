@@ -195,7 +195,7 @@ describe('readBuildCause', () => {
     });
     expect(findBuildCauseData.safeParse(data).success).toBe(true);
     const text = formatFindBuildCause(data);
-    expect(text).toContain('It builds with Handles off, so Handles causes the failure.');
+    expect(text).toContain('It builds with Handles off, so turning Handles off fixes the build.');
     expect(text).toContain(
       'call propose_design_changes with target open and set [{"path":"handles.enabled","value":false}]'
     );
@@ -268,6 +268,24 @@ describe('readBuildCause', () => {
     expect(await read(fails)).toMatchObject({ fix: { tool: 'propose_design_changes' } });
     closeDesignerDb();
     await deleteDb('gridfinity-designer-v1');
+  });
+
+  it('drops a cause that a design change outdates after the search ends', async () => {
+    turnOn('handles', 'wallPattern');
+    const late: TryBuild = (p) => {
+      const tried = Promise.resolve(
+        p.handles.enabled ? { built: false as const, failure } : { built: true as const }
+      );
+      // On the trial that finds Handles: the edit lands after the search's last
+      // check of its signal, and before the read goes on.
+      if (!p.handles.enabled && p.wallPattern.enabled) {
+        void tried.then(() =>
+          queueMicrotask(() => useDesignerStore.getState().setParams({ height: 7 }))
+        );
+      }
+      return tried;
+    };
+    expect(await read(late)).toMatchObject({ outcome: 'stopped', why: 'changed' });
   });
 
   it('has no design to test outside a bin', async () => {
