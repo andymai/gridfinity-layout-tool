@@ -48,6 +48,7 @@ const FIELDS: readonly (readonly [string, string, string])[] = [
 // Fields with a line of their own, and the editor's ordering, which a reader does not set.
 const NAMED = new Set([
   ...FIELDS.map(([field]) => field),
+  'hidden',
   'depthMode',
   'taper',
   'groupId',
@@ -179,11 +180,17 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
     before.groupId !== after.groupId && (after.groupId === null || after.groupId === undefined)
       ? [t('askAi.pockets.leavesGroup')]
       : [];
+  const hides = after.hidden === true;
+  const shown =
+    (before.hidden === true) === hides
+      ? []
+      : [t(hides ? 'binDesigner.shapeList.hide' : 'binDesigner.shapeList.show')];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   const other = [...keys].some(
     (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
   return [
+    ...shown,
     ...moved,
     ...ends,
     ...mode,
