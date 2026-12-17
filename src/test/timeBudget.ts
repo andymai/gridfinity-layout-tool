@@ -7,14 +7,23 @@ declare module 'vitest' {
   }
 }
 
-/** How much slower code runs under coverage on a shared CI runner, with room to spare. */
-const COVERAGE_SLOWDOWN = 3;
+/** How much slower a tight loop runs under coverage, with room to spare. */
+const COVERAGE_SLOWDOWN = 10;
 
 /**
- * A wall-clock budget, in milliseconds, for a smoke check on speed or a slow
- * test's timeout. Under coverage the budget grows: main runs the whole suite
- * instrumented, and a budget sized for a plain run fails there.
+ * A limit, in milliseconds, for a check on speed or a slow test's timeout.
+ * Under coverage the limit grows: main runs the whole suite instrumented, and a
+ * limit sized for a plain run fails there.
  */
 export function timeBudget(ms: number): number {
   return inject('coverage') ? ms * COVERAGE_SLOWDOWN : ms;
+}
+
+/**
+ * How long this thread has been at work, in milliseconds, for a check on speed.
+ * A clock also counts the time that other tests and programs take from it.
+ */
+export function cpuTimeMs(): number {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1000;
 }

@@ -81,7 +81,7 @@ export default defineConfig({
   test: {
     globals: true,
     testTimeout: 30000,
-    // Instrumented code runs slower, so wall-clock budgets read this (`timeBudget`).
+    // Instrumented code runs slower, so time budgets read this (`timeBudget`).
     provide: { coverage: process.argv.includes('--coverage') },
     // Kernel-specific snapshot files: scenario triangle counts depend on the
     // active kernel's tessellation density, so route each non-default kernel to
@@ -102,9 +102,6 @@ export default defineConfig({
     },
     pool: 'threads',
     maxWorkers: process.env.CI ? '100%' : '75%',
-    // Coverage instrumentation slows tight loops several times over; wall-clock
-    // limits read this through `timeLimitMs` (src/test/timeLimit.ts).
-    env: { VITEST_COVERAGE_RUN: process.argv.includes('--coverage') ? '1' : '' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'text-summary', 'html'],

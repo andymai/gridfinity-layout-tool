@@ -26,14 +26,7 @@ import {
  * suite while passing every time in isolation. Polling the observable condition
  * also keeps a load from outliving the test that started it, since
  * `resetTypeFontsForTest` can clear the registry but cannot cancel a promise.
- *
- * `WAIT` overrides `vi.waitFor`'s 1s default for the same reason. That budget is
- * generous for an import and stingy for a contended one, and the run that
- * exposed this reported 155s of aggregate import time across its workers. The
- * project's own `testTimeout` is 30s, so a wait that gives up at 1s is the
- * tighter bound and would just be the original bug with a longer fuse.
  */
-const WAIT = { timeout: 15_000 } as const;
 
 describe('designer type font registry', () => {
   beforeEach(() => {
@@ -60,7 +53,7 @@ describe('designer type font registry', () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetchMock);
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled(), WAIT);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(areTypeFontsLoaded(['atkinson'])).toBe(false);
     expect(getTypeMeasurer()).toBeNull();
   });
@@ -69,7 +62,7 @@ describe('designer type font registry', () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetchMock);
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1), WAIT);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     // One flaky fetch must not cost the preview for the rest of the session:
     // `loads` tracks what is in flight, not what has been attempted. The clear
     // happens in `loadFamily`'s `finally`, so ask the way a re-render does
@@ -80,13 +73,13 @@ describe('designer type font registry', () => {
     await vi.waitFor(() => {
       ensureTypeFonts(['atkinson']);
       expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
-    }, WAIT);
+    });
   });
 
   it('measures a caption as the geometry worker does', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(readTestFont('atkinson'))));
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(areTypeFontsLoaded(['atkinson'])).toBe(true), WAIT);
+    await vi.waitFor(() => expect(areTypeFontsLoaded(['atkinson'])).toBe(true));
 
     await loadFont(readTestFont('atkinson'), 'atkinson');
     const worker = createTypeMeasurer((family) => getFont(family) as GlyphFont | undefined);
@@ -109,7 +102,7 @@ describe('designer type font registry', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(didTypeFontsFail(['atkinson'])).toBe(false);
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(didTypeFontsFail(['atkinson'])).toBe(true), WAIT);
+    await vi.waitFor(() => expect(didTypeFontsFail(['atkinson'])).toBe(true));
     expect(didTypeFontsFail(['poppins'])).toBe(false);
 
     ensureTypeFonts(['atkinson']);
