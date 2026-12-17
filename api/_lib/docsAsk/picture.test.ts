@@ -62,6 +62,30 @@ describe('a picture of the preview', () => {
     expect(later?.content).toContain('The model saw it only while it answered the question');
   });
 
+  it('names a named view in its text and in the note of a later turn, and the device that takes none', () => {
+    const under = { ...result, data: { ...shown, view: 'underside' } };
+    const run = clientRun(tool, { view: 'underside' }, under, base64(bytes));
+    expect(run?.image).toBe(base64(bytes));
+    expect(run?.content).toContain('from below, framed on the whole bin, 1024 × 640 px');
+    expect(run?.content).toContain('The front of the bin is at the top of the picture');
+    expect(run?.content).toContain("The reader's own view did not move");
+    const top = clientRun(
+      tool,
+      { view: 'top' },
+      { ...result, data: { ...shown, view: 'top' } },
+      base64(bytes)
+    );
+    expect(top?.content).toContain('from the top, framed on the whole bin');
+    expect(top?.content).not.toContain('front of the bin is at the top');
+    expect(clientRun(tool, { view: 'underside' }, under)?.content).toContain(
+      'the design "Screw bin" from below, 1024 × 640 px'
+    );
+    const none = { ...result, data: { outcome: 'noView' } };
+    expect(clientRun(tool, { view: 'top' }, none)?.content).toContain(
+      'Call see_preview without view'
+    );
+  });
+
   it('refuses bytes that the result does not name, and bytes beside another result', () => {
     expect(clientRun(tool, {}, result, base64(jpegFile(1024, 641)))).toBeNull();
     const none = { ...result, data: { outcome: 'notShown' } };

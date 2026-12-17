@@ -1,9 +1,15 @@
 import { createHash } from 'crypto';
+import { PerspectiveCamera, Scene } from 'three';
+import type { Vector3, WebGLRenderer } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PICTURE_MAX_BYTES } from '@/agent/contract/previewPicture';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
-import { clearPreviewCanvas, setPreviewCanvas } from '@/features/bin-designer/utils/thumbnail';
+import {
+  clearPreviewCanvas,
+  setPreviewCanvas,
+  setPreviewContext,
+} from '@/features/bin-designer/utils/thumbnail';
 import { jpegFile } from '@/shared/photo/testing/photoFixtures';
 import { resetAllStores } from '@/test/testUtils';
 import { takePreviewShot } from './previewShot';
@@ -107,5 +113,51 @@ describe('takePreviewShot', () => {
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(await takePreviewShot()).toEqual({ data: { outcome: 'noDesign' } });
     expect(drawImage).not.toHaveBeenCalled();
+  });
+
+  describe('a named view', () => {
+    const camera = new PerspectiveCamera(45);
+    const poses: Vector3[] = [];
+    const render = vi.fn((_scene: unknown, used: PerspectiveCamera) => {
+      poses.push(used.position.clone());
+    });
+
+    beforeEach(() => {
+      poses.length = 0;
+      render.mockClear();
+      camera.position.set(100, -100, 80);
+      setPreviewCanvas(screen(1600, 1000));
+      setPreviewContext({ render } as unknown as WebGLRenderer, new Scene(), camera);
+    });
+
+    it("draws the bin from that camera, then puts the reader's camera back", async () => {
+      const shot = await takePreviewShot('underside');
+      expect(shot.data).toMatchObject({ outcome: 'shown', view: 'underside', width: 1024 });
+      expect(poses[0]?.z).toBeLessThan(0);
+      expect(drawImage).toHaveBeenCalledOnce();
+      expect(camera.position.toArray()).toEqual([100, -100, 80]);
+      expect(poses.at(-1)?.toArray()).toEqual([100, -100, 80]);
+      expect((await takePreviewShot()).data).not.toHaveProperty('view');
+    });
+
+    it('puts the camera back when the draw fails', async () => {
+      encoded = () => {
+        throw new Error('The canvas has been tainted by cross-origin data.');
+      };
+      expect(await takePreviewShot('top')).toEqual({ data: { outcome: 'notShown' } });
+      expect(camera.position.toArray()).toEqual([100, -100, 80]);
+    });
+
+    it('takes no named view on a phone, and the view as shown there', async () => {
+      const width = window.innerWidth;
+      try {
+        Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+        expect(await takePreviewShot('front')).toEqual({ data: { outcome: 'noView' } });
+        expect(render).not.toHaveBeenCalled();
+        expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown' });
+      } finally {
+        Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+      }
+    });
   });
 });

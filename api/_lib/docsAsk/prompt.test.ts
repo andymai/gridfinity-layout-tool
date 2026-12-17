@@ -314,6 +314,14 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain('open_export');
   });
 
+  it('names the views of see_preview, in the app only', () => {
+    const rules = contextMessage(corpus, 'app/designer/size', 'en', 'app');
+    expect(rules).toContain(
+      'or with view from the top, the front, the side, the iso corner or the underside'
+    );
+    expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain('see_preview');
+  });
+
   it('says that propose_changes changes an unsaved plan in place, until Save', () => {
     const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(rules).toContain(

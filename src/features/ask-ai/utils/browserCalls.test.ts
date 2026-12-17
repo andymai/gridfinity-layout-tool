@@ -20,7 +20,7 @@ import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { formatFindBuildCause } from '@/agent/contract/buildCause';
 import { formatSeePreview } from '@/agent/contract/previewPicture';
-import type { PreviewShot } from '@/agent/contract/previewPicture';
+import type { PreviewShot, PreviewView } from '@/agent/contract/previewPicture';
 import type { FindBuildCauseData } from '@/agent/contract/buildCause';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { BrowserCall } from '@/agent/client/session';
@@ -922,6 +922,7 @@ describe('the cause read', () => {
 
 describe('the preview picture', () => {
   const look = { id: 'p', name: 'see_preview', input: {} };
+
   const shown: PreviewShot = {
     data: { outcome: 'shown', design: 'Tray', sha256: 'a'.repeat(64), width: 800, height: 500 },
     picture: '/9j/AAAA',
@@ -930,6 +931,13 @@ describe('the preview picture', () => {
     id: null,
     name: 'Tray',
     seePreview,
+  });
+
+  it('asks the designer for the named view that the call gives', async () => {
+    const take = vi.fn((_view?: PreviewView) => Promise.resolve(shown));
+    await prepareCalls([{ ...look, input: { view: 'underside' } }], t, open(take));
+    await prepareCalls([look], t, open(take));
+    expect(take.mock.calls).toEqual([['underside'], [undefined]]);
   });
 
   it('takes the picture, and shows the reader the picture and the text that go to the model', async () => {
@@ -961,7 +969,7 @@ describe('the preview picture', () => {
     expect(blank).toMatchObject({ data: { outcome: 'notShown' }, unavailable: false });
     expect(blank).not.toHaveProperty('picture');
     const take = vi.fn(() => Promise.resolve(shown));
-    const [odd] = await prepareCalls([{ ...look, input: { view: 'top' } }], t, open(take));
+    const [odd] = await prepareCalls([{ ...look, input: { view: 'back' } }], t, open(take));
     expect(odd).toMatchObject({ unavailable: true });
     expect(take).not.toHaveBeenCalled();
     const failed = open(() => Promise.reject(new Error('lost context')));

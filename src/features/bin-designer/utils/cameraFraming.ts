@@ -26,6 +26,13 @@ function directionOf(preset: CameraPreset): CameraDirection {
 export const ISOMETRIC_DIRECTION = directionOf('isometric');
 export const FRONT_DIRECTION = directionOf('front');
 export const SIDE_DIRECTION = directionOf('side');
+export const TOP_DIRECTION = directionOf('top');
+/** The top preset seen from below. It keeps that preset's tilt, so that "up" stays defined. */
+export const UNDERSIDE_DIRECTION: CameraDirection = {
+  x: TOP_DIRECTION.x,
+  y: TOP_DIRECTION.y,
+  z: -TOP_DIRECTION.z,
+};
 
 /**
  * Calculate ideal camera distance to frame a bin at a given FOV.

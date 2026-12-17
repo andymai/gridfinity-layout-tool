@@ -10,9 +10,11 @@ export async function preparePreviewRead(
   t: TFunction,
   openDesign: () => OpenDesign | null
 ): Promise<PreparedCall | null> {
-  if (!seePreviewInput.safeParse(call.input).success) return null;
+  const input = seePreviewInput.safeParse(call.input);
+  if (!input.success) return null;
   const take = openDesign()?.seePreview;
-  const shot: PreviewShot = take === undefined ? { data: { outcome: 'noDesign' } } : await take();
+  const shot: PreviewShot =
+    take === undefined ? { data: { outcome: 'noDesign' } } : await take(input.data.view);
   const { data } = shot;
   return {
     id: call.id,
