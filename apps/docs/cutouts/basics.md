@@ -58,7 +58,7 @@ A bin with no cutouts shows a card on the board, with the draw keys and <Ui k="b
 
 ## Set the size and position
 
-Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type the position, the width, the height and the <Ui k="binDesigner.cutouts.rotation" />. A typed size keeps the center of the cutout where it is. Positions start at the front-left corner of the inside of the bin.
+Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type the position, the width, the height and the <Ui k="binDesigner.cutouts.rotation" />. A typed size keeps the center of the cutout where it is. Positions start at the front-left corner of the inside of the bin. X and Y are the front-left corner of the cutout's box, before any turn. This is also true for a caption from the <Ui k="binDesigner.cutouts.addText" /> tool.
 
 Cutting for standard hardware? For a polygon or a circle, the <Ui k="binDesigner.cutouts.section.shape" /> section shows <Ui k="binDesigner.cutouts.sizePreset" />, such as a 1/4" hex bit or a 3/8" drive. A polygon size is <Ui k="binDesigner.cutouts.acrossFlats" />, which is the size on a bit or Allen key specification.
 
@@ -186,7 +186,9 @@ Open <Ui k="binDesigner.cutouts.section.label" /> and type the text, up to 50 ch
 - <Ui k="binDesigner.cutoutLabelMode.engrave" /> cuts the text into the top, or raises it. The depth or height applies to all text in the design.
 - <Ui k="binDesigner.cutoutLabelMode.socket" /> cuts a socket for a swappable label plate.
 
-<Ui k="binDesigner.cutoutTextAnchor" /> puts the label above, below, beside or on the cutout. To move it more, drag the label on the board, or use <Ui k="binDesigner.cutoutTextOffsetX" /> and <Ui k="binDesigner.cutoutTextOffsetY" />.
+<Ui k="binDesigner.cutoutTextAnchor" /> puts the label above, below, beside or on the cutout. To move it more, drag the label on the board, or use <Ui k="binDesigner.cutoutTextOffsetX" /> and <Ui k="binDesigner.cutoutTextOffsetY" />. Both are in mm, from the point that <Ui k="binDesigner.cutoutTextAnchor" /> picks. A positive <Ui k="binDesigner.cutoutTextOffsetX" /> moves the label to the right, and a positive <Ui k="binDesigner.cutoutTextOffsetY" /> moves it toward the back of the bin.
+
+Above, below or beside the cutout, the label sits in the middle of the space between the cutout and the bin wall. When you move the cutout, the label stays in the middle of that space, so the space between the label and the cutout changes. A label on the cutout moves with it. To keep a fixed space, put a caption from the <Ui k="binDesigner.cutouts.addText" /> tool next to the cutout and group the two. See [Group cutouts](./arranging#group-cutouts).
 
 <Screenshot id="cutouts-basics-label" alt="In the Label section, typing Hex keys in the label field. The board shows the label above the slot, and the 3D preview shows it engraved in the top." spec="Cut editor, 3x1 bin, one 100 x 16 mm slot selected. In close-up on Label, type Hex keys and press Enter. Cut to the board, then to the 3D preview zoomed in on the label." />
 

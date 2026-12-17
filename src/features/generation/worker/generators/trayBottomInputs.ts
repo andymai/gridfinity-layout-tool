@@ -84,11 +84,17 @@ export function trayBottomSkirtDepth(inputs: LidInputs): number {
 }
 
 export function resolveTrayBottomInputs(params: BinParams): LidInputs {
+  const inputs = resolveLidInputs(trayBottomParams(params));
+  const floorAtBed = params.base.trayBottom?.floorAtBed ?? false;
   return {
-    ...resolveLidInputs(trayBottomParams(params)),
+    ...inputs,
     // A tray bottom prints floor-down on the bed, so its retention bosses stay on
     // the nominal interface plane rather than taking the lid-seat settle.
-    floorAtBed: params.base.trayBottom?.floorAtBed ?? false,
+    floorAtBed,
+    // The body's floor takes the place of a lid's plate and starts at Z=0, so
+    // bosses that end under a plate would not reach it. With the floor at the
+    // bed, they stand on that instead.
+    topThickness: floorAtBed ? inputs.topThickness : 0,
     // `computeDisabledRails` suppresses rails on sides where the COVERED bin's
     // features (label tabs, wall cutouts, handles) intrude into the lip zone.
     // A tray is a separate design from the bin it caps, so those features are

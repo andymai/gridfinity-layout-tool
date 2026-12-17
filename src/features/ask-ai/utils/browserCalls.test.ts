@@ -18,6 +18,10 @@ import type { LayoutChangeCheck } from '../adapter';
 import { applyChange, newestPhoto, prepareCalls, toolToOpen } from './browserCalls';
 import type { ChangeCallData } from './browserCalls';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { formatFindBuildCause } from '@/agent/contract/buildCause';
+import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import type { OpenDesign } from '@/agent/reader/designs';
+import type { BrowserCall } from '@/agent/client/session';
 import { readPhotoOutlines } from './photoTrace';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
@@ -637,7 +641,8 @@ describe('the read of the tools in a photo', () => {
   it('traces the photo of the chat, and sends the trace with no question to the reader', async () => {
     const call = await read({});
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone);
+    // A signal joined from the photo's and Stop's: the next test aborts each.
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal));
     expect(call).toEqual({
       id: 'p',
       title: '',
@@ -653,7 +658,65 @@ describe('the read of the tools in a photo', () => {
 
     await read({ known });
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone, known);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal), known);
+  });
+
+  it('stops the trace when its photo leaves the chat, and on Stop or a new question', async () => {
+    const during = async (
+      end: (leave: AbortController, stop: AbortController) => void
+    ): Promise<boolean | undefined> => {
+      const leave = new AbortController();
+      const stop = new AbortController();
+      let aborted: boolean | undefined;
+      vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+        end(leave, stop);
+        aborted = signal?.aborted;
+        return Promise.resolve(traced);
+      });
+      const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+      const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+      await prepareCalls(
+        [read],
+        t,
+        ...args,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        stop.signal
+      );
+      return aborted;
+    };
+
+    expect(await during(() => undefined)).toBe(false);
+    expect(await during((leave) => leave.abort())).toBe(true);
+    expect(await during((_leave, stop) => stop.abort())).toBe(true);
+  });
+
+  it('keeps a trace that outlives its read tied to the photo, so it stops when the photo leaves', async () => {
+    // The read gives up at its time limit while the trace goes on.
+    let held: AbortSignal | undefined;
+    vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+      held = signal;
+      return Promise.resolve(traced);
+    });
+    const leave = new AbortController();
+    const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+    const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+    await prepareCalls(
+      [read],
+      t,
+      ...args,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      new AbortController().signal
+    );
+
+    expect(held?.aborted).toBe(false);
+    leave.abort();
+    expect(held?.aborted).toBe(true);
   });
 
   it('says so when the page holds no photo, also with no source of one', async () => {
@@ -784,5 +847,65 @@ describe('toolToOpen', () => {
     ).toBeNull();
     expect(toolToOpen([call('propose_changes'), newDesign])).toBeNull();
     expect(toolToOpen([newDesign, call('propose_cutout_changes')])).toBeNull();
+  });
+});
+
+describe('the cause read', () => {
+  const search = { id: 'f', name: 'find_build_cause', input: {} };
+  const culprit: FindBuildCauseData = {
+    outcome: 'culprit',
+    design: 'Tray',
+    failure: 'Fuse failed',
+    culprit: { kind: 'feature', id: 'handles' },
+    fix: { tool: 'propose_design_changes', set: [{ path: 'handles.enabled', value: false }] },
+  };
+  const open = (findCause: OpenDesign['findCause']) => (): OpenDesign => ({
+    id: null,
+    name: 'Tray',
+    params: { width: 3, depth: 2, height: 6 },
+    findCause,
+  });
+  const withSignal = (calls: BrowserCall[], design: () => OpenDesign | null, signal: AbortSignal) =>
+    prepareCalls(
+      calls,
+      t,
+      design,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      signal
+    );
+
+  it("runs the search on the open design with the chat's signal, and shows what the model reads", async () => {
+    const stop = new AbortController();
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const [call] = await withSignal([search], open(findCause), stop.signal);
+    expect(findCause).toHaveBeenCalledWith(stop.signal);
+    expect(call).toMatchObject({
+      id: 'f',
+      title: 'askAi.read.buildCause {"name":"Tray"}',
+      preview: formatFindBuildCause(culprit),
+      data: culprit,
+      unavailable: false,
+    });
+  });
+
+  it('has no design outside the bin designer, and gives up on a search that fails or stops', async () => {
+    const [none] = await prepareCalls([search], t);
+    expect(none).toMatchObject({
+      title: 'askAi.read.noDesign',
+      data: { outcome: 'noDesign' },
+      unavailable: false,
+    });
+    const stopped = open(() => Promise.reject(new Error('The reader stopped the search.')));
+    expect((await prepareCalls([search], t, stopped))[0]).toMatchObject({ unavailable: true });
+    const findCause = vi.fn(() => Promise.resolve(culprit));
+    const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, open(findCause));
+    expect(odd[0]).toMatchObject({ unavailable: true });
+    expect(findCause).not.toHaveBeenCalled();
   });
 });

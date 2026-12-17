@@ -169,13 +169,17 @@ const SCREEN_READS: readonly {
   },
 ];
 
+const CAUSE_SEARCH =
+  'When the read gives no cause, and it does not say that the 3D engine did not load, call find_build_cause: it finds the feature or pocket that breaks the build. When it names a fix, propose that fix with the call that it names, so the reader can apply it.';
+
 // The hint is of the moment the reader asked; the read that it points to is of the moment it runs.
 function onScreenRules(shown: OnScreen, page: string): string {
   const failed = shown === 'failedBuild';
   const what = failed ? 'a failed build' : 'warnings';
   const reads = SCREEN_READS.find((one) => page.startsWith(one.page));
   if (reads === undefined) return `When the reader asked, the tool on screen showed ${what}.`;
-  return `When the reader asked, ${reads.tool} showed ${what} on ${reads.item}. When the question may be about ${failed ? 'it' : 'them'}, ${reads.read} before you answer. ${reads.now} Do not guess a cause that the read does not give.`;
+  const search = failed && page.startsWith('app/designer') ? ` ${CAUSE_SEARCH}` : '';
+  return `When the reader asked, ${reads.tool} showed ${what} on ${reads.item}. When the question may be about ${failed ? 'it' : 'them'}, ${reads.read} before you answer. ${reads.now}${search} Do not guess a cause that the read does not give.`;
 }
 
 const PHOTO_RULES =

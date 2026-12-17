@@ -45,7 +45,7 @@ import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './u
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { exportSolidToStl } from './utils/stlMeshFallback';
 import { applyFilletWithFallback } from './cutoutBuilder';
-import { buildCacheKey, quantize } from './cacheKeyUtils';
+import { buildCacheKey, stableSerialize } from './cacheKeyUtils';
 import { getFeatureCache, setFeatureCache } from './shapeCache';
 import { sketch } from './meshUtils';
 import { DEG, edgesNearPlane, buildPartTemplate } from './assemblyPartTemplate';
@@ -57,21 +57,10 @@ const DEFAULT_FLOOR_CORNER_RADIUS = 4;
 
 const JUNCTION_FILLET_MM = 1.5;
 
-function stableKeyValue(value: unknown): unknown {
-  if (typeof value === 'number') return quantize(value);
-  if (Array.isArray(value)) return value.map(stableKeyValue);
-  if (value && typeof value === 'object') {
-    return Object.keys(value as Record<string, unknown>)
-      .sort()
-      .map((k) => [k, stableKeyValue((value as Record<string, unknown>)[k])]);
-  }
-  return value;
-}
-
 function partCacheKey(node: AssemblyPartNode): string {
   // No forExport in the key: templates are pure BREP solids with no
   // tessellation-quality input, so preview and export share one entry.
-  return buildCacheKey('assembly-part-v2', node.type, JSON.stringify(stableKeyValue(node.params)));
+  return buildCacheKey('assembly-part-v2', node.type, stableSerialize(node.params));
 }
 
 function positionedPartSolid(

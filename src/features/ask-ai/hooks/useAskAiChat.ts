@@ -68,7 +68,7 @@ export function useChatBridge(
         locale,
       }),
       onScreen: () => adapter?.onScreen?.(),
-      prepareCalls: async (calls) => {
+      prepareCalls: async (calls, signal) => {
         // A change shows and applies only in its own tool, so the app goes there
         // first, and that tool's own code prepares the card.
         const changed = toolToOpen(calls);
@@ -94,7 +94,8 @@ export function useChatBridge(
           tool?.loadLayoutCheck?.bind(tool),
           tool?.checkChange,
           () => adapter?.baseplateScreen?.() ?? null,
-          () => adapter?.layoutScreen?.() ?? null
+          () => adapter?.layoutScreen?.() ?? null,
+          signal
         );
       },
       apply: async (call: PreparedCall, signal: AbortSignal) => {

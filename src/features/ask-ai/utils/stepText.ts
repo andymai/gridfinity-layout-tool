@@ -35,6 +35,7 @@ const YOURS: Readonly<Record<string, Did>> = {
   listDesigns: 'design',
   readDesign: 'design',
   readCutouts: 'design',
+  findBuildCause: 'design',
   readBaseplate: 'baseplate',
   readPhotoOutlines: 'photo',
 };

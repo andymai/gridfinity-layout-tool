@@ -184,16 +184,30 @@ function within<T, L>(work: Promise<T>, ms: number, late: L): Promise<T | L> {
   ]).finally(() => clearTimeout(limit));
 }
 
-/** The scene of the device's own tracer: null for no tool, 'failed' when it gave no answer in time. */
+type DeviceScene = SceneTrace | null | 'failed';
+
+// Stop cannot end the device's trace, so a later read joins the one that runs, also past an earlier read's time limit.
+const devices = new WeakMap<AskPhoto, Promise<DeviceScene>>();
+
+/** The scene of the device's own tracer: null for no tool, 'failed' when it gave no answer in this read's time. */
 function onDevice(
+  photo: AskPhoto,
   canvas: HTMLCanvasElement,
   image: ImageDataLike,
   options: SceneTraceOptions
-): Promise<SceneTrace | null | 'failed'> {
-  const scene = traceAll(canvas, image, options).then(
-    (traced) => (isOk(traced) ? traced.value.scene : null),
-    () => 'failed' as const
-  );
+): Promise<DeviceScene> {
+  let scene = devices.get(photo);
+  if (scene === undefined) {
+    const started = traceAll(canvas, image, options).then(
+      (traced) => (isOk(traced) ? traced.value.scene : null),
+      () => 'failed' as const
+    );
+    devices.set(photo, started);
+    void started.then(() => {
+      if (devices.get(photo) === started) devices.delete(photo);
+    });
+    scene = started;
+  }
   return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
@@ -202,7 +216,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
-  const device = await onDevice(canvas, image, options);
+  const device = await onDevice(photo, canvas, image, options);
   const { scene, server } = await sharpened(
     canvas,
     image,
@@ -262,7 +276,11 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
   return scaled.success ? scaled.data : FAILED;
 }
 
-/** `gone` fires when the photo leaves the chat, and the photo then stays off the GPU server. */
+/**
+ * `gone` fires when the photo leaves the chat, or when Stop or a new question
+ * ends the read. The photo then stays off the GPU server, and a later read
+ * traces it again.
+ */
 export async function readPhotoOutlines(
   photo: AskPhoto | null,
   gone?: AbortSignal,
@@ -280,9 +298,16 @@ export async function readPhotoOutlines(
     );
     const started: Reading = { answer, traced };
     traces.set(photo, started);
+    // A cut trace holds only what the device found, so no later read joins or keeps it.
+    const drop = (): void => {
+      if (traces.get(photo) === started) traces.delete(photo);
+    };
+    gone?.addEventListener('abort', drop, { once: true });
+    if (gone?.aborted) drop();
     // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
     void started.traced.then(({ data }) => {
-      if (data.photo === null && traces.get(photo) === started) traces.delete(photo);
+      gone?.removeEventListener('abort', drop);
+      if (data.photo === null) drop();
     });
     reading = started;
   }

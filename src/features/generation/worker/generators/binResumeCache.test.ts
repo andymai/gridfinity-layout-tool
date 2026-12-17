@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { loadTestFonts } from '@/test/loadTestFonts';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { clearAllCaches, resetAllShapeCacheStats, getAllShapeCacheStats } from './shapeCache';
@@ -13,6 +14,7 @@ const binBodyStats = (): { hits: number; misses: number } => {
 describe('post-boolean body resume cache (#2333)', () => {
   beforeAll(async () => {
     await initBrepjs();
+    await loadTestFonts();
   }, 30_000);
 
   it('skips the boolean on an identical re-generation and keeps geometry identical', () => {
@@ -33,6 +35,27 @@ describe('post-boolean body resume cache (#2333)', () => {
     // Identical inputs ⇒ identical output.
     expect(second.triangleCount).toBe(first.triangleCount);
     expect(second.vertices.length).toBe(first.vertices.length);
+  }, 60_000);
+
+  it('engraves the labels of this bin, not those of one whose texts read the same in a row', () => {
+    const generateBin = getGenerateBin();
+    const labelled = (compartmentTexts: string[]) =>
+      buildParams({
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        compartments: {
+          ...DEFAULT_BIN_PARAMS.compartments,
+          cols: 2,
+          cells: [0, 1],
+          compartmentTexts,
+        },
+      });
+
+    clearAllCaches();
+    const cold = generateBin(labelled(['M3', 'M4,M5']), undefined, true);
+    clearAllCaches();
+    generateBin(labelled(['M3,M4', 'M5']), undefined, true);
+    const warm = generateBin(labelled(['M3', 'M4,M5']), undefined, true);
+    expect(warm.vertices).toEqual(cold.vertices);
   }, 60_000);
 
   it('shares one body between preview and export, matching a cold export', () => {

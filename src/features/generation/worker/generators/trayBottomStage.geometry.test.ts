@@ -10,8 +10,9 @@
  * than an obvious fault.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM, retentionMagnetInset } from '@/shared/types/bin';
 import type { BinParams, TrayAttachment } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { initBrepjs, getGenerateBin, type GenerateBinFn } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import {
@@ -19,6 +20,7 @@ import {
   assertStructurallyValid,
   assertWatertight,
   boundingBox,
+  isSolidThrough,
 } from './__kernel-tests__/meshAssertions';
 
 let generateBin: GenerateBinFn;
@@ -59,6 +61,21 @@ describe('tray bin mating skirt', () => {
     // lift that forgets the bosses buries them under the bed, and every
     // structural assertion still passes while it does.
     expect(box.minZ).toBeCloseTo(0, 3);
+  });
+
+  it.each([7, 3])('welds each magnet boss to the floor above it at %s mm units', (heightUnitMm) => {
+    const params = { ...trayParams('magnetic'), heightUnitMm };
+    const mesh = generateBin(params);
+    const { floorZ } = binDimensions(params);
+    const at = 42 - retentionMagnetInset(params.lid.retentionMagnet.diameter);
+    for (const [x, y] of [
+      [at, at],
+      [-at, at],
+      [at, -at],
+      [-at, -at],
+    ]) {
+      expect(isSolidThrough(mesh, x, y, floorZ - 2, floorZ + 1)).toBe(true);
+    }
   });
 
   it('is taller than the bin body by the skirt depth', () => {
