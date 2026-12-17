@@ -1,0 +1,19 @@
+apps/docs/baseplates/eco-and-stack-printing.md
+  s_b065107671e0fb::t_533c2414088c08 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0596e0d7ac1302b8ea5ed18eb7279aa0320cc4bd",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
