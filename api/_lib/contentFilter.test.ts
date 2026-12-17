@@ -10,7 +10,7 @@ import {
   filterSharedDesignsContent,
   filterDesignParamsContent,
 } from './contentFilter.js';
-import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '../../src/test/timeBudget';
 
 describe('filterLayoutContent', () => {
   describe('clean content', () => {
