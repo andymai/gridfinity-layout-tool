@@ -10,8 +10,6 @@ vi.mock('opentype.js', () => {
   return { parse: () => ({}) };
 });
 
-const WAIT = { timeout: 15_000 } as const;
-
 describe('type font registry after a failed module import', () => {
   it('imports the font parser again on retry', async () => {
     vi.stubGlobal(
@@ -20,10 +18,10 @@ describe('type font registry after a failed module import', () => {
     );
 
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(didTypeFontsFail(['atkinson'])).toBe(true), WAIT);
+    await vi.waitFor(() => expect(didTypeFontsFail(['atkinson'])).toBe(true));
 
     ensureTypeFonts(['atkinson']);
-    await vi.waitFor(() => expect(areTypeFontsLoaded(['atkinson'])).toBe(true), WAIT);
+    await vi.waitFor(() => expect(areTypeFontsLoaded(['atkinson'])).toBe(true));
     expect(state.imports).toBe(2);
     vi.unstubAllGlobals();
   });

@@ -6,13 +6,11 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { resetWebGLDetectionCacheForTests } from '@/shared/webgl/detectWebGL';
-import { WAIT_TIMEOUT_MS } from './waitTimeout';
 
 // SegmentedControl renders its options a second time inside a hidden
 // [data-measure] probe to know when to collapse into a grid. Without this,
 // getByText in any test touching a segmented control matches both copies.
 configure({ defaultIgnore: 'script, style, [data-measure], [data-measure] *' });
-configure({ asyncUtilTimeout: WAIT_TIMEOUT_MS });
 
 // Suppress jsdom-environment noise from Three.js / React Three Fiber.
 if (typeof window !== 'undefined') {

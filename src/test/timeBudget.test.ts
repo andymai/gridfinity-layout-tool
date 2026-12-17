@@ -1,5 +1,5 @@
 import { inject } from 'vitest';
-import { cpuTimeMs, timeBudget } from './timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 describe('timeBudget', () => {
   it('grows a budget only under coverage', () => {

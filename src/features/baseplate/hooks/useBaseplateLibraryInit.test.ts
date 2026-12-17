@@ -54,6 +54,7 @@ describe('useBaseplateLibraryInit', () => {
     resetAllStores();
     localStorage.clear();
     await clearDb();
+    vi.mocked(deleteDesign).mockClear();
   });
 
   afterEach(() => {
@@ -238,6 +239,16 @@ describe('useBaseplateLibraryInit', () => {
 
   describe('a change made while the library read is in flight', () => {
     const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 50));
+    /** An empty library alone is no sign of it: there is no seed before the first write either. */
+    const expectSeedDiscarded = async (): Promise<void> => {
+      await waitFor(() => {
+        expect(deleteDesign).toHaveBeenCalledOnce();
+      });
+      await vi.mocked(deleteDesign).mock.results[0].value;
+      const designs = await listDesigns();
+      if (!isOk(designs)) throw new Error('listDesigns failed');
+      expect(designs.value).toHaveLength(0);
+    };
     const edited: StoredBaseplateParams = {
       ...params,
       paddingLeft: 5 as StoredBaseplateParams['paddingLeft'],
@@ -364,11 +375,7 @@ describe('useBaseplateLibraryInit', () => {
         useLayoutStore.getState().setBaseplateParams(edited);
       });
 
-      await waitFor(async () => {
-        const designs = await listDesigns();
-        if (!isOk(designs)) throw new Error('listDesigns failed');
-        expect(designs.value).toHaveLength(0);
-      });
+      await expectSeedDiscarded();
       expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
       expect(useLayoutStore.getState().layout.baseplateParams).toEqual(edited);
     });
@@ -383,11 +390,7 @@ describe('useBaseplateLibraryInit', () => {
         useLayoutStore.getState().importLayout(createTestLayout(), layoutId('layout-a'));
       });
 
-      await waitFor(async () => {
-        const designs = await listDesigns();
-        if (!isOk(designs)) throw new Error('listDesigns failed');
-        expect(designs.value).toHaveLength(0);
-      });
+      await expectSeedDiscarded();
       expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
       expect(useLayoutStore.getState().layout.baseplateParams).toBeUndefined();
     });
@@ -435,11 +438,7 @@ describe('useBaseplateLibraryInit', () => {
           useLayoutStore.getState().setBaseplateParams(edited);
         });
 
-        await waitFor(async () => {
-          const designs = await listDesigns();
-          if (!isOk(designs)) throw new Error('listDesigns failed');
-          expect(designs.value).toHaveLength(0);
-        });
+        await expectSeedDiscarded();
         expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
       } finally {
         vi.mocked(updateDesignParams).mockImplementation(real);

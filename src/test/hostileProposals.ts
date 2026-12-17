@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cpuTimeMs, timeBudget } from './timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 /**
  * A shared attack on every Ask AI proposal tool. The model's input is

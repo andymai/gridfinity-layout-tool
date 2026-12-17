@@ -3,4 +3,4 @@
  * holds, so the time only counts on a busy machine, where a chunk that loads on
  * demand can take longer than the second that the libraries give it.
  */
-export const WAIT_TIMEOUT_MS = 10_000;
+export const WAIT_TIMEOUT_MS = 15_000;
