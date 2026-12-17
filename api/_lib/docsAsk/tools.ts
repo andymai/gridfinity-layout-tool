@@ -20,6 +20,7 @@ import {
   proposeChangesInput,
   readMyBaseplateInput,
   readMyCutoutsInput,
+  findBuildCauseInput,
   readPhotoOutlinesInput,
   readMyDesignInput,
   readMyLayoutInput,
@@ -166,6 +167,11 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'read_my_cutouts',
     description: `Read the pockets on the floor of the bin design open in the bin designer: each pocket's id, shape, label, position and size in mm, its depth and its group, and the floor's size inside the walls. x and y are a pocket's lower-left corner from the left and the front inner walls. Only a solid bin cuts pockets. Use it when the reader asks about the pockets or cutouts of the open design, before you suggest where a new one fits. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyCutoutsInput),
+  },
+  {
+    name: 'find_build_cause',
+    description: `Find what breaks the build of the bin design open in the bin designer, as the designer's Find the cause button does. The app builds the design again in the reader's browser with one feature or pocket off at a time, and names the first one whose removal lets it build, with the change that fixes it: a propose_design_changes call for a feature, or a propose_cutout_changes call that hides a pocket. It can take some minutes. Use it when the build of the open design failed and the reader asks why, or asks you to fix it, unless read_my_design says that the 3D engine did not load. ${ASKS_FIRST}`,
+    input_schema: inputSchema(findBuildCauseInput),
   },
   {
     name: 'read_photo_outlines',

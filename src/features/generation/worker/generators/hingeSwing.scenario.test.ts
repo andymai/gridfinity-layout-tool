@@ -669,40 +669,47 @@ describe('hinged lid', () => {
     }
   }, 600_000);
 
-  it('swings clear and stops at the designed stop with extra lid height', async () => {
-    const params = tallHingeParams();
-    const { geometry } = planHingeLid(params);
-    if (!geometry) throw new Error('expected hinge geometry');
-    const { bin, lid, dz } = await buildSolids(params);
-    const axis = swingAxis(params, 0, 0);
-    if (!axis) throw new Error('expected an axis');
-    try {
-      const worst = (
-        await sweepSwing(bin, lid, axis, dz, [0, 5, 10, 20, 40, 60, 80, 95, 100])
-      ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
-      expect(worst.mm3).toBeLessThan(CONTACT_FLOOR_MM3);
+  it.each<[string, BinParams]>([
+    ['with extra lid height', tallHingeParams()],
+    ['under a 3 mm unit', hingeParams({ heightUnitMm: 3, height: 14 }, { catchMode: 'none' })],
+    ['under a 5 mm unit', hingeParams({ heightUnitMm: 5, height: 8 }, { catchMode: 'none' })],
+  ])(
+    'swings clear and stops at the designed stop %s',
+    async (_title, params) => {
+      const { geometry } = planHingeLid(params);
+      if (!geometry) throw new Error('expected hinge geometry');
+      const { bin, lid, dz } = await buildSolids(params);
+      const axis = swingAxis(params, 0, 0);
+      if (!axis) throw new Error('expected an axis');
+      try {
+        const worst = (
+          await sweepSwing(bin, lid, axis, dz, [0, 5, 10, 20, 40, 60, 80, 95, 100])
+        ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
+        expect(worst.mm3).toBeLessThan(CONTACT_FLOOR_MM3);
 
-      const corner = (
-        await sweepSwing(bin, lid, axis, dz, [2, 5, 8, 10, 12, 15, 18, 20, 25, 30])
-      ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
-      expect(corner.mm3).toBeLessThan(CORNER_CONTACT_FLOOR_MM3);
+        const corner = (
+          await sweepSwing(bin, lid, axis, dz, [2, 5, 8, 10, 12, 15, 18, 20, 25, 30])
+        ).reduce((a, b) => (b.mm3 > a.mm3 ? b : a));
+        expect(corner.mm3).toBeLessThan(CORNER_CONTACT_FLOOR_MM3);
 
-      const contact = await firstContactAngle(
-        bin,
-        lid,
-        axis,
-        dz,
-        [100, 102, 104, 106, 108, 110, 112, 115, 120, 130],
-        STOP_CONTACT_FLOOR_MM3
-      );
-      expect(contact).not.toBeNull();
-      if (contact === null) return;
-      expect(contact).toBeGreaterThanOrEqual(geometry.stopAngleDeg);
-      expect(contact).toBeLessThan(geometry.stopAngleDeg + 10);
-    } finally {
-      lid.delete();
-    }
-  }, 600_000);
+        const contact = await firstContactAngle(
+          bin,
+          lid,
+          axis,
+          dz,
+          [100, 102, 104, 106, 108, 110, 112, 115, 120, 130],
+          STOP_CONTACT_FLOOR_MM3
+        );
+        expect(contact).not.toBeNull();
+        if (contact === null) return;
+        expect(contact).toBeGreaterThanOrEqual(geometry.stopAngleDeg);
+        expect(contact).toBeLessThan(geometry.stopAngleDeg + 10);
+      } finally {
+        lid.delete();
+      }
+    },
+    600_000
+  );
 
   it('lifts a tall lid out of the latch-side lip instead of dragging across it', async () => {
     // With the axis well above the rim, the plug on the latch wall moves out

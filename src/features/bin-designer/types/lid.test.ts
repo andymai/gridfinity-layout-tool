@@ -47,9 +47,121 @@ import {
   hasLidGrip,
   hasBinLipDip,
   lidGripModeAllowed,
+  builtExtraHeightMm,
+  LID_MAGNET_DEPTH_MAX_MM,
+  lidAnchorZ,
+  lidRetentionInterfaceZ,
+  plugProfile,
+  resolveLidCavityExtraMm,
   type LidConfig,
 } from './lid';
 import type { LidGripConfig } from './lid';
+
+describe.each([
+  ['without relief', 0],
+  ['with the stock relief', LID_FIT_CLEARANCE],
+])('the outside of a plug %s', (_title, relief) => {
+  const WALL_BOTTOM = 3;
+  // The lip: 1.9mm of big taper, then 0.7mm of small taper, both at 45 degrees.
+  const faceInset = 1.9 + relief;
+  const bendZ = WALL_BOTTOM + relief * (Math.SQRT2 - 1);
+  const narrowZ = bendZ - 0.7;
+  const narrowInset = faceInset + 0.7;
+
+  const expectProfile = (bottomZ: number, expected: [z: number, inset: number][]): void => {
+    const profile = plugProfile(WALL_BOTTOM, relief, bottomZ);
+    expect(profile).toHaveLength(expected.length);
+    profile.forEach(([z, inset], i) => {
+      expect(z).toBeCloseTo(expected[i][0], 9);
+      expect(inset).toBeCloseTo(expected[i][1], 9);
+      if (i > 0) expect(z - profile[i - 1][0]).toBeGreaterThan(0.0099);
+    });
+  };
+
+  it('is the vertical face alone from where that begins', () => {
+    expectProfile(bendZ + 1, [[bendZ + 1, faceInset]]);
+    expectProfile(bendZ, [[bendZ, faceInset]]);
+    expectProfile(bendZ - 0.005, [[bendZ - 0.005, faceInset]]);
+  });
+
+  it('runs in at 45 degrees below the face', () => {
+    for (const drop of [0.011, 0.35, 0.69]) {
+      expectProfile(bendZ - drop, [
+        [bendZ - drop, faceInset + drop],
+        [bendZ, faceInset],
+      ]);
+    }
+  });
+
+  it('goes straight down from the narrowest part of the lip', () => {
+    expectProfile(narrowZ - 0.005, [
+      [narrowZ - 0.005, narrowInset],
+      [bendZ, faceInset],
+    ]);
+    for (const drop of [0.011, 2]) {
+      expectProfile(narrowZ - drop, [
+        [narrowZ - drop, narrowInset],
+        [narrowZ, narrowInset],
+        [bendZ, faceInset],
+      ]);
+    }
+  });
+});
+
+describe('a lid under a short height unit', () => {
+  const lidded = (heightUnitMm: number, lid: Partial<LidConfig> = {}): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    heightUnitMm,
+    lid: { ...DEFAULT_LID_CONFIG, enabled: true, ...lid },
+  });
+  const lipPeakZ = (p: BinParams): number =>
+    lidAnchorZ(p.heightUnitMm, LID_FIT_CLEARANCE, resolveLidCavityExtraMm(p)) +
+    Math.SQRT2 * resolveLidMateRelief(p);
+
+  it.each(['friction', 'clickRails', 'magnetic', 'hinge'] as const)(
+    'keeps the lip of the bin below the plate of a %s lid',
+    (attachment) => {
+      for (let unit = 3; unit <= 20; unit += 0.5) {
+        for (const topThicknessMm of [0.8, 3]) {
+          const p = lidded(unit, { attachment, topThicknessMm });
+          expect(lipPeakZ(p)).toBeLessThanOrEqual(-resolveLidPlateThickness(p) + 1e-9);
+        }
+      }
+    }
+  );
+
+  it('adds depth only where the unit and the extra height give too little', () => {
+    expect(builtExtraHeightMm(lidded(7))).toBe(0);
+    expect(builtExtraHeightMm(lidded(6.5))).toBe(0);
+    expect(builtExtraHeightMm(lidded(3, { extraHeightMm: 10 }))).toBe(10);
+    expect(3 + builtExtraHeightMm(lidded(3, { extraHeightMm: 1 }))).toBeCloseTo(
+      4 + builtExtraHeightMm(lidded(4)),
+      9
+    );
+  });
+
+  it('leaves a sliding lid alone, which takes no lip', () => {
+    expect(resolveLidCavityExtraMm(lidded(3, { attachment: 'slide' }))).toBe(0);
+  });
+
+  it.each([3, 4, 5, 6, 7])(
+    'keeps the magnets at one height in the bin, whatever the extra height, at %s mm',
+    (unit) => {
+      for (const depth of [DEFAULT_LID_CONFIG.retentionMagnet.depth, LID_MAGNET_DEPTH_MAX_MM]) {
+        const belowLip = (extraHeightMm: number): number => {
+          const extra = resolveLidCavityExtraMm(
+            lidded(unit, { attachment: 'magnetic', extraHeightMm })
+          );
+          const anchor = lidAnchorZ(unit, LID_FIT_CLEARANCE, extra);
+          return anchor - lidRetentionInterfaceZ(unit, extra, depth);
+        };
+        for (const extraHeightMm of [0, 1, 2, 4]) {
+          expect(belowLip(extraHeightMm)).toBeCloseTo(belowLip(10), 9);
+        }
+      }
+    }
+  );
+});
 
 describe('DEFAULT_LID_CONFIG', () => {
   it('is disabled by default', () => {
