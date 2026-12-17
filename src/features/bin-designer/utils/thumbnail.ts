@@ -467,70 +467,102 @@ export function captureThumbnailAtPreset(
   }
 
   try {
-    const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm } = binDimensions;
-    const totalH = height * heightUnitMm;
-    const binCenter = new Vector3(0, 0, totalH / 2);
-    const fov = previewCamera.fov;
-    const idealDistance = calculateIdealDistance(
-      width,
-      depth,
-      height,
-      fov,
-      gridUnitMm,
-      heightUnitMm,
-      gridUnitMmY ?? gridUnitMm
-    );
-
-    // Save current camera state (position, up, and orientation quaternion)
-    const savedPosition = previewCamera.position.clone();
-    const savedUp = previewCamera.up.clone();
-    const savedQuaternion = previewCamera.quaternion.clone();
-
     const direction = options?.direction ?? ISOMETRIC_DIRECTION;
-    const targetPosition = new Vector3(direction.x, direction.y, direction.z)
-      .multiplyScalar(idealDistance)
-      .add(binCenter);
-    previewCamera.position.copy(targetPosition);
-    previewCamera.up.set(0, 0, 1);
-    previewCamera.lookAt(binCenter);
-    previewCamera.updateProjectionMatrix();
+    return atPreset(binDimensions, direction, (renderer, scene, camera) =>
+      withThemePreviewColors(() => {
+        renderer.render(scene, camera);
+        return drawPreviewCanvas(options);
+      })
+    );
+  } catch {
+    return captureThumbnail(options);
+  }
+}
 
-    // Temporarily hide ghost overlays (renderOrder >= 2) to avoid capturing
-    // transient wireframes/dividers that appear during mesh generation
-    const hiddenObjects: { obj: Object3D; wasVisible: boolean }[] = [];
-    previewScene.traverse((obj) => {
+/**
+ * Runs `draw` while the view canvas holds a frame of the live scene from
+ * `direction`, framed on the bin, in the reader's own colors. Null when no
+ * view is registered.
+ */
+export function drawViewAtPreset<T>(
+  binDimensions: BinFramingDimensions,
+  direction: CameraDirection,
+  draw: (canvas: HTMLCanvasElement) => T
+): T | null {
+  const canvas = previewCanvasEl;
+  if (canvas === null) return null;
+  return atPreset(binDimensions, direction, (renderer, scene, camera) => {
+    renderer.render(scene, camera);
+    return draw(canvas);
+  });
+}
+
+/**
+ * Runs `render` with the perspective camera framed on the bin from
+ * `direction`, and the ghost overlays hidden. The pose and the overlays come
+ * back, and the view repaints, in the same task, so the screen never shows
+ * the move. Null when no context is registered.
+ */
+function atPreset<T>(
+  binDimensions: BinFramingDimensions,
+  direction: CameraDirection,
+  render: (renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera) => T
+): T | null {
+  const renderer = previewRenderer;
+  const scene = previewScene;
+  const camera = previewCamera;
+  if (!renderer || !scene || !camera) return null;
+  const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm } = binDimensions;
+  const binCenter = new Vector3(0, 0, (height * heightUnitMm) / 2);
+  // On a canvas narrower than tall, the horizontal field of view is the one that must hold the bin.
+  const horizontalFov =
+    (Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) * 360) / Math.PI;
+  const idealDistance = calculateIdealDistance(
+    width,
+    depth,
+    height,
+    Math.min(camera.fov, horizontalFov),
+    gridUnitMm,
+    heightUnitMm,
+    gridUnitMmY ?? gridUnitMm
+  );
+  const savedPosition = camera.position.clone();
+  const savedUp = camera.up.clone();
+  const savedQuaternion = camera.quaternion.clone();
+  const savedFar = camera.far;
+  // Ghost overlays (renderOrder >= 2) are transient wireframes and dividers
+  // that show during mesh generation.
+  const hidden: Object3D[] = [];
+  try {
+    camera.position.copy(
+      new Vector3(direction.x, direction.y, direction.z)
+        .multiplyScalar(idealDistance)
+        .add(binCenter)
+    );
+    camera.up.set(0, 0, 1);
+    camera.lookAt(binCenter);
+    camera.far = Math.max(savedFar, idealDistance * 2);
+    camera.updateProjectionMatrix();
+    scene.traverse((obj) => {
       if (obj.renderOrder >= 2 && obj.visible) {
-        hiddenObjects.push({ obj, wasVisible: true });
+        hidden.push(obj);
         obj.visible = false;
       }
     });
-
-    // Render one frame at preset angle, in theme colors, and capture it
-    const renderer = previewRenderer;
-    const scene = previewScene;
-    const camera = previewCamera;
-    const result = withThemePreviewColors(() => {
-      renderer.render(scene, camera);
-      return drawPreviewCanvas(options);
-    });
-
-    // Restore ghost visibility
-    for (const { obj } of hiddenObjects) {
-      obj.visible = true;
+    return render(renderer, scene, camera);
+  } finally {
+    for (const obj of hidden) obj.visible = true;
+    // The exact pose, which keeps the reader's orbit target.
+    camera.position.copy(savedPosition);
+    camera.up.copy(savedUp);
+    camera.quaternion.copy(savedQuaternion);
+    camera.far = savedFar;
+    camera.updateProjectionMatrix();
+    try {
+      renderer.render(scene, previewViewCamera ?? camera);
+    } catch {
+      // A lost context repaints on its next frame.
     }
-
-    // Restore camera to exact previous state (preserves user's orbit target)
-    previewCamera.position.copy(savedPosition);
-    previewCamera.up.copy(savedUp);
-    previewCamera.quaternion.copy(savedQuaternion);
-    previewCamera.updateProjectionMatrix();
-
-    // Re-render at original position to avoid visual flash
-    previewRenderer.render(previewScene, previewViewCamera ?? previewCamera);
-
-    return result;
-  } catch {
-    return captureThumbnail(options);
   }
 }
 

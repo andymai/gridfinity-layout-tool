@@ -37,6 +37,21 @@ describe('toolDefinitions', () => {
 });
 
 describe('plan_layout', () => {
+  it('gives see_preview its named views at the app door only', () => {
+    const look = (door: 'docs' | 'app') =>
+      toolDefinitions(corpus, true, door).find(
+        (tool) => 'name' in tool && tool.name === 'see_preview'
+      ) as { input_schema: { properties: { view: { enum: string[] } } } } | undefined;
+    expect(look('app')?.input_schema.properties.view.enum).toEqual([
+      'top',
+      'front',
+      'side',
+      'iso',
+      'underside',
+    ]);
+    expect(look('docs')).toBeUndefined();
+  });
+
   // Only the app door reads designs, so only its plan bins can name one.
   it('takes a design on a plan bin at the app door only', () => {
     const binFields = (door: 'docs' | 'app'): string[] => {

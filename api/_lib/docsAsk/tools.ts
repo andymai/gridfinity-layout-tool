@@ -228,7 +228,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'see_preview',
-    description: `See the 3D preview of the bin design that is open in the bin designer, as a picture from the reader's camera, as the reader sees it now. Use it when the reader asks how the design looks, or about something that they see in the preview and a read does not settle, such as a part that looks wrong. The picture shows what the preview draws; take sizes from read_my_design. At most 2 pictures each question. ${ASKS_FIRST}`,
+    description: `See the 3D preview of the bin design that is open in the bin designer, as a picture from the reader's camera, as the reader sees it now. With view, the picture is from a fixed camera framed on the whole bin, such as the underside for the feet; a phone takes no view. Use it when the reader asks how the design looks, or about something that they see in the preview and a read does not settle, such as a part that looks wrong. The picture shows what the preview draws; take sizes from read_my_design. At most 2 pictures each question. ${ASKS_FIRST}`,
     input_schema: inputSchema(seePreviewInput),
   },
 ];
