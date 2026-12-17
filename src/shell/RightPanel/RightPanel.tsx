@@ -16,7 +16,9 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const LIST_SEPARATOR = ', ';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
+// Not from the feature's barrel: that puts the lazy print dialog in the startup bundle.
+import { PrintListEmpty } from '@/features/print-export/components/PrintListEmpty';
+import { PrintListSummary } from '@/features/print-export/components/PrintListSummary';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { getLinkedBins } from '@/features/design-linking';
