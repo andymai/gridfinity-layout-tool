@@ -191,7 +191,8 @@ export function cavityExtents({ bl, br, tr, tl }: CavityCorners): CavityExtents 
 
 /**
  * Where the lines of the dividers round a compartment meet. Null where a side
- * has more than one divider, so that no single line bounds it.
+ * has more than one divider, so that no single line bounds it, and where two
+ * dividers are so near to parallel that their lines don't meet in the bin.
  */
 export function cornersBetweenDividers(
   config: CompartmentConfig,
@@ -200,7 +201,14 @@ export function cornersBetweenDividers(
   id: number
 ): CavityCorners | null {
   if (!areRectangular(config) || !edgesAreSinglePair(config)) return null;
-  return cavityCorners(config, innerW, innerD, id, buildOverrideLookup(config.dividerOverrides));
+  const lookup = buildOverrideLookup(config.dividerOverrides);
+  const corners = cavityCorners(config, innerW, innerD, id, lookup);
+  const meet =
+    corners !== null &&
+    cavityOutline(corners).every(
+      ([x, y]) => Math.abs(x) <= innerW / 2 + ROUNDING_MM && Math.abs(y) <= innerD / 2 + ROUNDING_MM
+    );
+  return meet ? corners : null;
 }
 
 /**

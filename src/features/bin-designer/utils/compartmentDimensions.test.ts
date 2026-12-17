@@ -193,6 +193,24 @@ describe('compartmentCavityExact', () => {
     expect(edges(1, null)?.xMin).toBeCloseTo(20 + face, 9);
   });
 
+  it.each([
+    ['in one line', 10],
+    ['nearly in one line', 9.9],
+    ['nearly parallel', 9],
+  ])('ends at each divider’s own end where two of them run %s', (_title, offsetEnd) => {
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 2, 1.2),
+      dividerOverrides: [
+        { compartmentA: 0, compartmentB: 1, offsetStart: -10, offsetEnd },
+        { compartmentA: 1, compartmentB: 3, offsetStart: -10, offsetEnd: 10 },
+      ],
+    };
+    const cavity = compartmentCavityExact(config, 1, { innerW: 40, innerD: 40, cavities: null });
+    expect(cavity?.xMin).toBeCloseTo(offsetEnd + 0.42, 1);
+    // A connecting piece stands at this end, as wide as the wall is thick.
+    expect(cavity?.yMax).toBeCloseTo(-10.6, 1);
+  });
+
   it('keeps to the ends of the dividers where each is a wall of its own', () => {
     const config: CompartmentConfig = {
       ...createUniformGrid(2, 2, 1.2),
