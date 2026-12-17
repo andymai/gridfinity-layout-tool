@@ -543,8 +543,36 @@ describe('readPhotoOutlines', () => {
       await vi.waitFor(() => expect(traceAll).toHaveBeenCalledTimes(1));
       stop.abort();
       const next = readPhotoOutlines(sent);
+      // The next read reaches the device step while the first trace still runs.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       release(traced);
       await cut;
+
+      expect((await next).server).toBe('used');
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('joins a device trace that runs on past the time limit of the read that Stop cut', async () => {
+      vi.useFakeTimers();
+      const stop = new AbortController();
+      let release: (value: Awaited<ReturnType<typeof traceAll>>) => void = () => undefined;
+      vi.mocked(traceAll).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(traceAll).toHaveBeenCalledTimes(1));
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await cut;
+      const next = readPhotoOutlines(sent);
+      await vi.advanceTimersByTimeAsync(0);
+      release(traced);
 
       expect((await next).server).toBe('used');
       expect(traceAll).toHaveBeenCalledTimes(1);

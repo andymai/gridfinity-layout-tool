@@ -136,7 +136,7 @@ export function formatFindBuildCause(data: FindBuildCauseData): string {
     case 'builds':
       return `The design ${quote(data.design)} builds as it is now, so no setting causes the failure that the reader saw. Retry under the failed build in the bin designer shows the bin.`;
     case 'base':
-      return `${failed(data.design, data.failure)} It still fails with every feature and pocket that the search turns off, off. The cause is in another setting, such as the size, the walls or the dividers, and no single change that the search knows fixes it.`;
+      return `${failed(data.design, data.failure)} It still fails with every feature and pocket that the search turns off, off, so turning them off does not fix it. Look for the cause in another setting, such as the size, the walls or the dividers.`;
     case 'none':
       return `${failed(data.design, data.failure)} It builds with every feature and pocket that the search turns off, off, but it still fails with any one of them off. So no single removal fixes the build. Two or more of them can each break it, or they break it only together. The search did not try two of them off together, or a change to another setting, such as the size or the walls.`;
     case 'culprit':

@@ -29,7 +29,7 @@ describe('formatFindBuildCause', () => {
       'builds as it is now, so no setting causes the failure'
     );
     expect(say({ outcome: 'base', design: 'Tray', failure: 'Fuse failed' })).toContain(
-      'The cause is in another setting'
+      'so turning them off does not fix it. Look for the cause in another setting'
     );
     expect(say({ outcome: 'none', design: 'Tray', failure: null })).toContain(
       'So no single removal fixes the build. Two or more of them can each break it, or they break it only together.'

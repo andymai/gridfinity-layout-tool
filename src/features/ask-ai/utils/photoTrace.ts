@@ -184,38 +184,31 @@ function within<T, L>(work: Promise<T>, ms: number, late: L): Promise<T | L> {
   ]).finally(() => clearTimeout(limit));
 }
 
-/** The scene of the device's own tracer: null for no tool, 'failed' when it gave no answer in time. */
-function onDevice(
-  canvas: HTMLCanvasElement,
-  image: ImageDataLike,
-  options: SceneTraceOptions
-): Promise<SceneTrace | null | 'failed'> {
-  const scene = traceAll(canvas, image, options).then(
-    (traced) => (isOk(traced) ? traced.value.scene : null),
-    () => 'failed' as const
-  );
-  return within(scene, TRACE_LIMIT_MS, 'failed' as const);
-}
-
 type DeviceScene = SceneTrace | null | 'failed';
 
-// Stop cannot end the device's trace, so a read after Stop joins the one that runs.
+// Stop cannot end the device's trace, so a later read joins the one that runs, also past an earlier read's time limit.
 const devices = new WeakMap<AskPhoto, Promise<DeviceScene>>();
 
-function deviceScene(
+/** The scene of the device's own tracer: null for no tool, 'failed' when it gave no answer in this read's time. */
+function onDevice(
   photo: AskPhoto,
   canvas: HTMLCanvasElement,
   image: ImageDataLike,
   options: SceneTraceOptions
 ): Promise<DeviceScene> {
-  const known = devices.get(photo);
-  if (known !== undefined) return known;
-  const scene = onDevice(canvas, image, options);
-  devices.set(photo, scene);
-  void scene.then(() => {
-    if (devices.get(photo) === scene) devices.delete(photo);
-  });
-  return scene;
+  let scene = devices.get(photo);
+  if (scene === undefined) {
+    const started = traceAll(canvas, image, options).then(
+      (traced) => (isOk(traced) ? traced.value.scene : null),
+      () => 'failed' as const
+    );
+    devices.set(photo, started);
+    void started.then(() => {
+      if (devices.get(photo) === started) devices.delete(photo);
+    });
+    scene = started;
+  }
+  return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
 async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
@@ -223,7 +216,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
-  const device = await deviceScene(photo, canvas, image, options);
+  const device = await onDevice(photo, canvas, image, options);
   const { scene, server } = await sharpened(
     canvas,
     image,
