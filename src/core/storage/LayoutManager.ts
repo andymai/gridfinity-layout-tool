@@ -152,17 +152,19 @@ async function saveLayoutInternal(
  * storage holds stays in the index. A save then never moves another layout
  * back to an older save, which would let a stale copy of that layout pass the
  * check in {@link saveLayoutAndLibrary}.
+ *
+ * @param savedId - The layout whose entry in `library` is the one to keep
  */
 function withStoredEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
-  layoutId: string
+  savedId?: string
 ): LayoutLibrary {
   if (!stored) return library;
   const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
   const entries = library.entries.map((entry) => {
     const storedEntry = storedById.get(entry.id);
-    return entry.id !== layoutId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
+    return entry.id !== savedId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
       ? storedEntry
       : entry;
   });
@@ -547,18 +549,16 @@ export async function switchActiveLayout(
     return loadResult;
   }
 
-  updatedLibrary = {
-    ...updatedLibrary,
-    activeLayoutId: layoutId(toId),
-  };
-
-  const librarySaveResult = await saveLibraryAsync(updatedLibrary);
-  if (isErr(librarySaveResult)) {
-    return librarySaveResult;
-  }
+  const switched = { ...updatedLibrary, activeLayoutId: layoutId(toId) };
+  const written = await tryCatchAsync(
+    () => indexedDB.updateLibraryIndex((stored) => withStoredEntries(switched, stored)),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
+  if (isErr(written)) return written;
+  notifyLibraryChanged();
 
   return ok({
-    library: updatedLibrary,
+    library: written.value,
     targetLayout: loadResult.value,
     targetEntry,
   });

@@ -32,6 +32,7 @@ vi.mock('@/core/storage/backend', () => ({
 // Mock the IndexedDB backend
 vi.mock('@/core/storage/backends/indexedDB', () => ({
   saveLibraryIndex: vi.fn().mockResolvedValue(undefined),
+  updateLibraryIndex: vi.fn(async (next: (stored: null) => unknown) => next(null)),
   loadLibraryIndex: vi.fn().mockResolvedValue(null),
 }));
 
@@ -802,11 +803,7 @@ describe('switchActiveLayout', () => {
   });
 
   it('returns error when library save fails after loading target', async () => {
-    // First saveLibraryIndex call (from saveLayoutWithMetadata) succeeds,
-    // second call (switchActiveLayout's own library save) fails
-    vi.mocked(indexedDBBackend.saveLibraryIndex)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error('Storage full'));
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
     const fromLayout = createTestLayout();
     const library = createTestLibrary([
       createTestEntry('from-id', 'From'),

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createLayoutEntry, saveLayoutWithMetadata } from './LayoutManager';
+import { createLayoutEntry, saveLayoutWithMetadata, switchActiveLayout } from './LayoutManager';
 import { loadLayoutAsync, loadLibraryAsync } from './LayoutService';
 import { clearAllData } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
@@ -76,6 +76,24 @@ describe('two tabs that save one layout', () => {
     );
     expect(stale.code).toBe('STORAGE_NEWER_COPY');
     expect((await loadLayoutAsync(x))?.name).toBe('X by B');
+  });
+
+  it('keeps what another tab saved when a tab with an older library switches', async () => {
+    const { id: x, a } = await twoTabsOn('X');
+    const y = expectOk(await createLayoutEntry(named('Y'), a.library));
+    const older = y.library;
+    const savedX = expectOk(
+      await saveLayoutWithMetadata(x, { ...a.layout, name: 'X by B' }, older)
+    );
+    const z = expectOk(await createLayoutEntry(named('Z'), savedX.library));
+
+    const switched = expectOk(await switchActiveLayout(null, y.layoutId, older));
+
+    const stored = await loadLibraryAsync();
+    expect(stored).toEqual(switched.library);
+    expect(stored?.activeLayoutId).toBe(y.layoutId);
+    expect(stored?.entries.find((e) => e.id === x)).toEqual(savedX.entry);
+    expect(stored?.entries.some((e) => e.id === z.layoutId)).toBe(true);
   });
 
   it('checks against the base the caller names, over the entry in its library', async () => {

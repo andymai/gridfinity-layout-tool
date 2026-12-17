@@ -170,6 +170,24 @@ export async function saveLibraryIndex(library: LayoutLibrary): Promise<void> {
 }
 
 /**
+ * Writes the index that `nextIndex` makes of the stored one, in one
+ * transaction, so no other tab can write between the read and the write.
+ *
+ * @returns The index it wrote
+ */
+export async function updateLibraryIndex(
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary
+): Promise<LayoutLibrary> {
+  return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
+    const tx = db.transaction(LIBRARY_STORE, 'readwrite');
+    const next = nextIndex(((await tx.store.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
+    await Promise.all([tx.store.put(next, LIBRARY_KEY), tx.done]);
+    return next;
+  });
+}
+
+/**
  * Load the library index from IndexedDB.
  * @returns The library or null if not found
  */
