@@ -7,6 +7,7 @@ import {
 import { hasSeatedLid, lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import {
+  isNestingBase,
   LID_CORNER_RADIUS,
   LID_FIT_CLEARANCE,
   resolveLidPlateThickness,
@@ -110,11 +111,16 @@ export function designSizes(params: BinParams): DesignSizes {
           width: inside.widthMm,
           depth: inside.depthMm,
           height: inside.heightMm,
-          cornerRadius: capSectionRadius(
-            inside.widthMm,
-            inside.depthMm,
-            Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0)
-          ),
+          // A Nesting floor cuts its mouth with the lid outline inset by the
+          // lid's own corner radius, so the narrowest section has the
+          // smallest corner that a section can have.
+          cornerRadius: isNestingBase(params.base)
+            ? safeSectionRect(inside.widthMm, inside.depthMm, 0).radius
+            : capSectionRadius(
+                inside.widthMm,
+                inside.depthMm,
+                Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0)
+              ),
         };
 
   const dims = labelTabInteriorDims(params);
@@ -151,7 +157,9 @@ export function designSizes(params: BinParams): DesignSizes {
         )
       : null;
   const tabs =
-    layout !== null && layout.plannedRows.length > 0 ? floorZ + layout.dims.shelfTopZ : null;
+    layout !== null && layout.plannedRows.some((row) => row.slots.length > 0)
+      ? floorZ + layout.dims.shelfTopZ
+      : null;
 
   const lip = base.stackingLip ? wall + GRIDFINITY_SPEC.LIP_HEIGHT : null;
   const footprint = lidOuterFootprint(params);

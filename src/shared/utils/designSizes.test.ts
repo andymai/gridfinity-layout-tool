@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
+import { resolveTrayBottomInputs } from '@/features/generation/worker/generators/trayBottomInputs';
+import { safeSectionRect } from '@/shared/generation/generatorConstants';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types';
 import type { BaseConfig, BinParams } from '@/features/bin-designer/types';
@@ -15,6 +17,21 @@ function withBase(base: Partial<BaseConfig>, rest: Partial<BinParams> = {}): Bin
 const twoCells = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
 const divided: BinParams = { ...DEFAULT_BIN_PARAMS, compartments: twoCells };
 const labelled: BinParams = { ...divided, label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } };
+const nesting = withBase({
+  style: 'lid',
+  trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true },
+});
+const eightRows = {
+  ...DEFAULT_BIN_PARAMS.compartments,
+  cols: 1,
+  rows: 8,
+  cells: [0, 1, 2, 3, 4, 5, 6, 7],
+};
+const tabsTooDeep: BinParams = {
+  ...labelled,
+  compartments: eightRows,
+  label: { ...labelled.label, depth: 12 },
+};
 const lidded: BinParams = {
   ...DEFAULT_BIN_PARAMS,
   lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
@@ -50,6 +67,8 @@ describe('designSizes matches the generator pipeline', () => {
     ['low dividers', { ...divided, compartments: { ...twoCells, dividerHeight: 12 } }],
     ['label tabs', labelled],
     ['label tabs dropped', { ...labelled, label: { ...labelled.label, height: 20 } }],
+    ['label tabs deeper than each compartment', tabsTooDeep],
+    ['a Nesting base', nesting],
     ['a lid', lidded],
     ['a lid with a stack grid', { ...lidded, lid: { ...lidded.lid, stackableTop: true } }],
   ];
@@ -90,7 +109,8 @@ describe('designSizes matches the generator pipeline', () => {
       dim.interiorHeight,
       params.wallThickness
     );
-    if (params.label.enabled && layout !== null) {
+    const builtTabs = layout?.plannedRows.some((row) => row.slots.length > 0) ?? false;
+    if (params.label.enabled && layout !== null && builtTabs) {
       expect(sizes.tops.tabs).toBeCloseTo(dim.baseOffsetZ + layout.dims.shelfTopZ, 6);
     } else {
       expect(sizes.tops.tabs).toBeNull();
@@ -129,6 +149,23 @@ describe('designSizes', () => {
     expect(sizes.outer.cornerRadius).toBeCloseTo(3.75, 6);
     expect(sizes.cavity?.cornerRadius).toBeCloseTo(3.75 - DEFAULT_BIN_PARAMS.wallThickness, 6);
     expect(designSizes({ ...DEFAULT_BIN_PARAMS, wallThickness: 4 }).cavity?.cornerRadius).toBe(0);
+  });
+
+  it('gives no tab top when every tab is too deep for its compartment', () => {
+    expect(designSizes(tabsTooDeep).tops.tabs).toBeNull();
+  });
+
+  it('gives a Nesting base the size and the corner of the mouth that the floor cuts', () => {
+    const inputs = resolveTrayBottomInputs(nesting);
+    const mouth = safeSectionRect(
+      inputs.lidOuterW - 2 * inputs.cavityInset,
+      inputs.lidOuterD - 2 * inputs.cavityInset,
+      inputs.lidCornerR - inputs.cavityInset
+    );
+    const cavity = designSizes(nesting).cavity;
+    expect(cavity?.width).toBeCloseTo(mouth.width, 6);
+    expect(cavity?.depth).toBeCloseTo(mouth.depth, 6);
+    expect(cavity?.cornerRadius).toBeCloseTo(mouth.radius, 6);
   });
 
   it('puts the lid above the lip, and gives no lid for a sliding one', () => {
