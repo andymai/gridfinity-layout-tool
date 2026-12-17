@@ -32,7 +32,7 @@ describe('formatFindBuildCause', () => {
       'The cause is in another setting'
     );
     expect(say({ outcome: 'none', design: 'Tray', failure: null })).toContain(
-      'So no one of them alone is the cause. The search did not try two of them off together'
+      'So no single removal fixes the build. Two or more of them can each break it, or they break it only together.'
     );
     const pocket = say({
       outcome: 'culprit',

@@ -693,6 +693,32 @@ describe('the read of the tools in a photo', () => {
     expect(await during((_leave, stop) => stop.abort())).toBe(true);
   });
 
+  it('keeps a trace that outlives its read tied to the photo, so it stops when the photo leaves', async () => {
+    // The read gives up at its time limit while the trace goes on.
+    let held: AbortSignal | undefined;
+    vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+      held = signal;
+      return Promise.resolve(traced);
+    });
+    const leave = new AbortController();
+    const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+    const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+    await prepareCalls(
+      [read],
+      t,
+      ...args,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      new AbortController().signal
+    );
+
+    expect(held?.aborted).toBe(false);
+    leave.abort();
+    expect(held?.aborted).toBe(true);
+  });
+
   it('says so when the page holds no photo, also with no source of one', async () => {
     vi.mocked(readPhotoOutlines).mockResolvedValue({ photo: null, missing: 'noPhoto' });
 
