@@ -56,7 +56,7 @@ describe('the baseplate export', () => {
     useLayoutStore.setState({ activeLayoutId: null, layout: createTestLayout() });
     await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
       data: null,
-      settled: { outcome: 'refused', reason: expect.stringContaining('No saved layout is open') },
+      settled: { outcome: 'refused', reason: expect.stringContaining('Ask the reader to save it') },
     });
     useLayoutStore.setState({
       activeLayoutId: layoutId('desk'),

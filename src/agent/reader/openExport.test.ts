@@ -109,7 +109,9 @@ describe('prepareLayoutExport', () => {
   });
 
   it('refuses what its window would not do', () => {
-    expect(reason(prepareLayoutExport(null, { kind: 'layout' }))).toContain('No saved layout');
+    expect(reason(prepareLayoutExport(null, { kind: 'layout' }))).toContain(
+      'Ask the reader to save it, then call open_export again.'
+    );
     expect(
       reason(prepareLayoutExport({ ...layout, windowShown: false }, { kind: 'layout' }))
     ).toContain('on a phone');

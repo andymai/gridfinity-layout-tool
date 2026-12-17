@@ -161,6 +161,9 @@ export function prepareExport(facts: ExportFacts | null, input: unknown): Prepar
   };
 }
 
+export const UNSAVED_LAYOUT =
+  "Nothing opened: the open layout is not in the reader's library yet, such as a shared layout or a plan from Ask AI that the reader has not saved. Ask the reader to save it, then call open_export again.";
+
 /** Prepares the export window of the open layout's ZIP. Null facts: no saved layout is open. */
 export function prepareLayoutExport(
   facts: LayoutExportFacts | null,
@@ -170,9 +173,7 @@ export function prepareLayoutExport(
   if (!parsed.ok) return parsed.refusal;
   if (parsed.input.kind !== 'layout') return elsewhere(input);
   if (facts === null) {
-    return refused(
-      'No saved layout is open. Ask the reader to open the layout in the layout planner.'
-    );
+    return refused(UNSAVED_LAYOUT);
   }
   if (!facts.windowShown) {
     return refused(
