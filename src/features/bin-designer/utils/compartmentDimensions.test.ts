@@ -211,6 +211,33 @@ describe('compartmentCavityExact', () => {
     expect(cavity?.yMax).toBeCloseTo(-10.6, 1);
   });
 
+  it('gives the compartment in the corner of two falling dividers a size too', () => {
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 2, 1.2),
+      dividerOverrides: [
+        { compartmentA: 0, compartmentB: 1, offsetStart: 10, offsetEnd: -10 },
+        { compartmentA: 0, compartmentB: 2, offsetStart: 10, offsetEnd: -10 },
+      ],
+    };
+    const cavity = compartmentCavityExact(config, 0, { innerW: 40, innerD: 40, cavities: null });
+    expect(cavity?.width).toBeCloseTo(9.58, 2);
+    // A connecting piece stands at the end of the other one.
+    expect(cavity?.depth).toBeCloseTo(9.4, 2);
+  });
+
+  it('measures one grid anew in a bin of another size', () => {
+    const config: CompartmentConfig = {
+      ...createUniformGrid(2, 1, 1.2),
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -2, offsetEnd: 2 }],
+    };
+    const right = (innerW: number, innerD: number) =>
+      compartmentCavityExact(config, 0, { innerW, innerD, cavities: null })?.xMin;
+    expect([right(40, 40), right(80, 40), right(40, 40)]).toEqual([-20, -40, -20]);
+    const reach = (innerD: number) =>
+      compartmentCavityExact(config, 0, { innerW: 40, innerD, cavities: null })?.xMax;
+    expect(reach(10)).not.toBe(reach(40));
+  });
+
   it('keeps to the ends of the dividers where each is a wall of its own', () => {
     const config: CompartmentConfig = {
       ...createUniformGrid(2, 2, 1.2),

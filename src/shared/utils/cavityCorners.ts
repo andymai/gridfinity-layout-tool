@@ -190,32 +190,11 @@ export function cavityExtents({ bl, br, tr, tl }: CavityCorners): CavityExtents 
 }
 
 /**
- * Where the lines of the dividers round a compartment meet. Null where a side
- * has more than one divider, so that no single line bounds it, and where two
- * dividers are so near to parallel that their lines don't meet in the bin.
+ * Where the lines of the dividers round each cavity meet. Null where a side has
+ * more than one divider, so that no single line bounds it. Lines that are nearly
+ * parallel meet far outside the bin, or nowhere: see `cornersInBin`.
  */
 export function cornersBetweenDividers(
-  config: CompartmentConfig,
-  innerW: number,
-  innerD: number,
-  id: number
-): CavityCorners | null {
-  if (!areRectangular(config) || !edgesAreSinglePair(config)) return null;
-  const lookup = buildOverrideLookup(config.dividerOverrides);
-  const corners = cavityCorners(config, innerW, innerD, id, lookup);
-  const meet =
-    corners !== null &&
-    cavityOutline(corners).every(
-      ([x, y]) => Math.abs(x) <= innerW / 2 + ROUNDING_MM && Math.abs(y) <= innerD / 2 + ROUNDING_MM
-    );
-  return meet ? corners : null;
-}
-
-/**
- * The corners of every cavity, where one four-sided opening each leaves the
- * dividers standing. Null for any other grid: its dividers must be built.
- */
-export function fourSidedCavities(
   config: CompartmentConfig,
   innerW: number,
   innerD: number
@@ -229,7 +208,27 @@ export function fourSidedCavities(
     const corners = cavityCorners(config, innerW, innerD, id, lookup);
     if (corners) cavities.set(id, corners);
   }
-  return moved && !cavitiesLeaveDividers([...cavities.values()], config) ? null : cavities;
+  return cavities;
+}
+
+export function cornersInBin(corners: CavityCorners, innerW: number, innerD: number): boolean {
+  return cavityOutline(corners).every(
+    ([x, y]) => Math.abs(x) <= innerW / 2 + ROUNDING_MM && Math.abs(y) <= innerD / 2 + ROUNDING_MM
+  );
+}
+
+/**
+ * The corners of every cavity, where one four-sided opening each leaves the
+ * dividers standing. Null for any other grid: its dividers must be built.
+ */
+export function fourSidedCavities(
+  config: CompartmentConfig,
+  innerW: number,
+  innerD: number
+): ReadonlyMap<number, CavityCorners> | null {
+  const cavities = cornersBetweenDividers(config, innerW, innerD);
+  if (!cavities || !config.dividerOverrides?.length) return cavities;
+  return cavitiesLeaveDividers([...cavities.values()], config) ? cavities : null;
 }
 
 /**

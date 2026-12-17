@@ -9,7 +9,7 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { cavityExtents, cornersBetweenDividers } from '@/shared/utils/cavityCorners';
+import { cavityExtents, cornersBetweenDividers, cornersInBin } from '@/shared/utils/cavityCorners';
 import type { CavityExtents } from '@/shared/utils/cavityCorners';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentBounds, isRectangularCompartment } from '@/shared/utils/compartmentGrid';
@@ -25,6 +25,35 @@ export type TabAnchorSide = 'back' | 'front';
 export interface CompartmentTabSpan {
   readonly left: number;
   readonly right: number;
+}
+
+const isAngled = ({ offsetStart, offsetEnd }: DividerRun): boolean => offsetStart !== offsetEnd;
+
+function standingDividers(config: CompartmentConfig, innerW: number, innerD: number) {
+  const runs = dividerRuns(config, innerW, innerD);
+  const angled = runs.some(isAngled);
+  return {
+    innerW,
+    innerD,
+    runs,
+    jogs: angled ? dividerJogs(config, innerW, innerD, runs) : [],
+    corners: angled ? cornersBetweenDividers(config, innerW, innerD) : null,
+  };
+}
+
+/** The last answer for each grid: a size readout asks for every compartment in turn. */
+const standing = new WeakMap<CompartmentConfig, ReturnType<typeof standingDividers>>();
+
+function dividersOf(
+  config: CompartmentConfig,
+  innerW: number,
+  innerD: number
+): ReturnType<typeof standingDividers> {
+  const known = standing.get(config);
+  if (known?.innerW === innerW && known.innerD === innerD) return known;
+  const dividers = standingDividers(config, innerW, innerD);
+  standing.set(config, dividers);
+  return dividers;
 }
 
 /**
@@ -43,8 +72,7 @@ export function compartmentExtents(
   if (cut) return cavityExtents(cut);
 
   const { minCol, maxCol, minRow, maxRow } = bounds;
-  const runs = dividerRuns(config, innerW, innerD);
-  const isAngled = ({ offsetStart, offsetEnd }: DividerRun): boolean => offsetStart !== offsetEnd;
+  const { runs, jogs, corners } = dividersOf(config, innerW, innerD);
   const beside = (axis: DividerRun['axis'], boundary: number): DividerRun[] => {
     const [first, last] = axis === 'y' ? [minRow, maxRow] : [minCol, maxCol];
     return runs.filter(
@@ -56,8 +84,6 @@ export function compartmentExtents(
   const right = beside('y', maxCol + 1);
   const front = beside('x', minRow);
   const back = beside('x', maxRow + 1);
-  const angled = [left, right, front, back].flat().some(isAngled);
-  const jogs = angled ? dividerJogs(config, innerW, innerD, runs) : [];
   const half = config.thickness / 2;
   /** How far in a divider stands, for a compartment on that side of it. */
   const face = (run: DividerRun, inward: 1 | -1): number => {
@@ -78,9 +104,9 @@ export function compartmentExtents(
     yMax: Math.min(innerD / 2, ...back.map((run) => face(run, -1))),
   };
   // Another divider can cover the end of an angled one, where that reaches furthest in.
-  const corners = angled ? cornersBetweenDividers(config, innerW, innerD, compartmentId) : null;
-  if (!corners) return built;
-  const crossed = cavityExtents(corners);
+  const meeting = corners?.get(compartmentId);
+  if (!meeting || !cornersInBin(meeting, innerW, innerD)) return built;
+  const crossed = cavityExtents(meeting);
   return {
     xMin: Math.min(built.xMin, crossed.xMin),
     xMax: Math.max(built.xMax, crossed.xMax),
