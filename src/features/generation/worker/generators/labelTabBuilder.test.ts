@@ -1212,6 +1212,43 @@ describe('label text vertical position', () => {
     expectThreeRows(tabTextY('top'), tabTextY('center'), tabTextY('bottom'));
   });
 
+  it('keeps a caption at the free edge clear of the retaining rim', async () => {
+    const { buildLabelTabs } = await import('./labelTabBuilder');
+    const wall = 1.2;
+    const tabs = buildLabelTabs(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        textDefaults: { ...style('bottom'), margin: 0.3 },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, lip: true },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['M3'] },
+      },
+      80,
+      80,
+      35,
+      wall
+    );
+    if (!tabs) throw new Error('no label tab');
+    try {
+      const v = new Float32Array(mesh(tabs, { tolerance: 0.05, angularTolerance: 10 }).vertices);
+      let rimTop = -Infinity;
+      let freeEdge = Infinity;
+      for (let i = 0; i < v.length; i += 3) {
+        rimTop = Math.max(rimTop, v[i + 2]);
+        freeEdge = Math.min(freeEdge, v[i + 1]);
+      }
+      // The rim stands 1 mm over the shelf and the glyphs 0.4 mm, so their top faces differ.
+      const glyphTop = rimTop - 1 + 0.4;
+      let glyphFront = Infinity;
+      for (let i = 0; i < v.length; i += 3) {
+        if (Math.abs(v[i + 2] - glyphTop) < 1e-3) glyphFront = Math.min(glyphFront, v[i + 1]);
+      }
+      // A back tab's free edge is its front edge, and the rim takes one shelf thickness from it.
+      expect(glyphFront).toBeGreaterThan(freeEdge + wall + 0.1);
+    } finally {
+      tabs.delete();
+    }
+  });
+
   it('moves swappable plate text between top, middle and bottom', async () => {
     const { buildLabelPlate } = await import('./labelPlateBuilder');
     const plateTextY = (anchor: TextAnchor): number => {

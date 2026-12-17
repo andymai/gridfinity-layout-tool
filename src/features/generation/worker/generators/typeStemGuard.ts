@@ -74,7 +74,7 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
       tabDims.wallThickness
     );
     for (const row of layout?.plannedRows ?? []) {
-      const depth = row.dims.tabDepth - row.textInset;
+      const depth = row.textDepth;
       const shared = resolveUniformTabTextSize(params, row.slots, depth);
       for (const slot of row.slots) {
         if (!slot.text.trim()) continue;
