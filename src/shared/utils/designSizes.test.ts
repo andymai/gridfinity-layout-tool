@@ -3,8 +3,9 @@ import { createInitialContext } from '@/features/generation/worker/generators/pi
 import { resolveTrayBottomInputs } from '@/features/generation/worker/generators/trayBottomInputs';
 import { safeSectionRect } from '@/shared/generation/generatorConstants';
 import { LABEL_TAB_LIP_HEIGHT_DEFAULT_MM } from '@/shared/constants/labelPlates';
-import { LID_FIT_CLEARANCE } from '@/shared/types/bin';
+import { LID_FIT_CLEARANCE, resolveTileFloorThickness } from '@/shared/types/bin';
 import { slantTopOffsetMm } from '@/shared/utils/slantPlan';
+import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types';
 import type { BaseConfig, BinParams } from '@/features/bin-designer/types';
@@ -225,6 +226,23 @@ describe('designSizes', () => {
     expect(outer.cornerRadius).toBeCloseTo(3.75, 6);
     // A slanted bin takes no lid.
     expect(lid).toBeNull();
+  });
+
+  it('leans a base-only tile by its slab, which is all that the shear moves', () => {
+    const tile = withBase({ tile: true }, { height: 1, wallThickness: 1.2, slant: slanted.slant });
+    const { outer } = designSizes(tile);
+    const slab = resolveTileFloorThickness(1.2);
+    expect(outer.lean).toBeCloseTo(slab, 6);
+    expect(outer.width).toBeCloseTo(83.5 + slab, 6);
+  });
+
+  it('gives no divider top while the lid relief cuts into the dividers', () => {
+    const relieved = {
+      ...divided,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, relieveInterior: true },
+    };
+    expect(interiorReliefActive(relieved)).toBe(true);
+    expect(designSizes(relieved).tops.dividers).toBeNull();
   });
 
   it('sizes a shaped footprint by its filled cells, with no single corner', () => {

@@ -120,6 +120,18 @@ describe('measured sizes follow the settings that move a part', () => {
     expect(box.maxX - box.minX).toBeCloseTo(designSizes(p as BinParams).outer.width, 1);
   });
 
+  it('a leaning base-only tile', () => {
+    const p = {
+      ...DEFAULT_BIN_PARAMS,
+      height: 1,
+      wallThickness: 1.2,
+      base: { ...DEFAULT_BIN_PARAMS.base, tile: true },
+      slant: { side: 'right', angleDeg: 45 },
+    };
+    const box = boundingBox(getGenerateBin()(p as BinParams).vertices);
+    expect(box.maxX - box.minX).toBeCloseTo(designSizes(p as BinParams).outer.width, 1);
+  });
+
   it('a shaped footprint with an empty edge', () => {
     const p: BinParams = {
       ...DEFAULT_BIN_PARAMS,

@@ -44,6 +44,8 @@ describe('formatMeasuredSizes', () => {
     expect(text).toContain('its top stands 16.25 past its footprint, and the size counts that');
     expect(text).toContain('the interior fillet rounds the upright corners');
     expect(text).toContain('the whole cavity before dividers split it');
+    expect(text).not.toContain('narrowest');
+    expect(text).toContain('an overhang can make the cavity wider');
     expect(text).toContain('base floor 7, raised compartment floors 9 to 12');
     expect(text).toContain('label tab shelves 20.3, the retaining rims on the tabs 21.3');
     expect(text).toContain('Lid: 83.5 x 41.5 outside, a shaped outline');

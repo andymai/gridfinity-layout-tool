@@ -26,6 +26,7 @@ import {
 } from '@/shared/utils/compartmentCavities';
 import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
+import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { labelTabInteriorDims, planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { labelLipReservationMm } from '@/shared/constants/labelPlates';
@@ -34,7 +35,7 @@ import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { buildsLabelTabs } from '@/shared/utils/placedCaption';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
-import { resolveSlant, slantTopOffsetMm } from '@/shared/utils/slantPlan';
+import { resolveSlant, slantSpanZ, slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { resolveBinFloorMm, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 
@@ -118,12 +119,16 @@ function filledSpan(mask: CellMask): { readonly across: number; readonly deep: n
   };
 }
 
-/** Fixed dividers: a slotted bin prints its dividers apart, and a solid one has no cavity. */
+/**
+ * Fixed dividers of one height: a slotted bin prints its dividers apart, a
+ * solid one has no cavity, and the lid relief cuts their tops back near the walls.
+ */
 function buildsDividers(params: BinParams): boolean {
   const { thickness, cells } = params.compartments;
   return (
     params.style !== 'solid' &&
     !isSlottedBody(params) &&
+    !interiorReliefActive(params) &&
     !params.base.solid &&
     !isPartialMask(params.cellMask) &&
     thickness > 0 &&
@@ -151,7 +156,6 @@ export function designSizes(params: BinParams): DesignSizes {
   const bodyW = outerW + (grown ? expansion.addW : 0) - unusedW;
   const bodyD = outerD + (grown ? expansion.addD : 0) - unusedD;
   const slant = resolveSlant(params);
-  const lean = slant === null ? null : slantTopOffsetMm(params);
 
   const socketless = base.style === 'flat' || base.style === 'lid';
   const tile = base.tile === true && !socketless;
@@ -166,6 +170,13 @@ export function designSizes(params: BinParams): DesignSizes {
     wallHeight +
     (tile ? resolveTileFloorThickness(params.wallThickness) : 0) +
     (tile ? 0 : collarHeightMm(params));
+  // The shear leans each point by its height over the pivot, and a tile is only its slab.
+  const lean =
+    slant === null
+      ? null
+      : tile
+        ? slant.k * Math.max(0, wall - slantSpanZ(params).pivotZ)
+        : slantTopOffsetMm(params);
 
   const inside = binInteriorDimensions(params);
   const shellCorner = Math.max(BOX_CORNER_RADIUS - params.wallThickness, 0);

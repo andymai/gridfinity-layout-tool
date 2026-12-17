@@ -66,7 +66,7 @@ function formatCavity(cavity: MeasuredSizes['cavity']): string {
     cavity.cornerRadius === null
       ? 'the interior fillet rounds the upright corners, to a radius that the build fits to each compartment'
       : `upright corner radius ${n(cavity.cornerRadius)}`;
-  return `- Inside, as the Dimensions readout shows it: ${n(cavity.width)} x ${n(cavity.depth)}, ${n(cavity.height)} from the base floor top to the wall top, ${corner}. This is the whole cavity before dividers split it, at its narrowest: each compartment is smaller, and an overhang's wider upper part is not counted.`;
+  return `- Inside, as the Dimensions readout shows it: ${n(cavity.width)} x ${n(cavity.depth)}, ${n(cavity.height)} from the base floor top to the wall top, ${corner}. This is the nominal size of the whole cavity before dividers split it: each compartment is smaller, and an overhang can make the cavity wider.`;
 }
 
 export function formatMeasuredSizes(sizes: MeasuredSizes): string[] {
