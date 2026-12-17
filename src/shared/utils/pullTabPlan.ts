@@ -258,6 +258,11 @@ export function pullTabWallInset(p: BinParams): Readonly<Record<PullTabOuterWall
   return { front: at('front'), back: at('back'), left: at('left'), right: at('right') };
 }
 
+/** Whether a wall reaches further in than the bin's own wall thickness. */
+export function hasPullTabInset(p: BinParams): boolean {
+  return Object.values(pullTabWallInset(p)).some((inset) => inset > 0);
+}
+
 function firstWall(p: BinParams): PullTabWall {
   return resolvePullTabWalls(resolvePullTab(p.pullTab))[0];
 }

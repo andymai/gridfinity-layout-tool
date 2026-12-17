@@ -25,7 +25,11 @@ import { socketHoleSites, type SocketHoleSite } from '@/shared/generation/socket
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
-import { dividerConstruction, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
+import {
+  dividerConstruction,
+  interiorOutline,
+  type CompartmentInterior,
+} from '@/shared/utils/compartmentCavities';
 import {
   boundsOf,
   intersectRegions,
@@ -36,6 +40,7 @@ import {
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { clamp } from '@/shared/utils/math';
+import { hasPullTabInset } from '@/shared/utils/pullTabPlan';
 import { isLiteFloorOpen, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
 import { centredRect, regionOf, type Rect } from './printRegions';
@@ -197,10 +202,10 @@ export function socketHoleVolume(params: BinParams): number {
 }
 
 /**
- * Finds where a cup may open between the dividers, which stand on solid ground.
- * Null where no divider stands over a cup.
+ * Finds where a cup may open between the dividers and inside a wall that a pull
+ * tab thickens: they stand on solid ground. Null where no such wall does.
  */
-function openingsBetweenDividers(
+function openingsBetweenWalls(
   params: BinParams,
   interior: CompartmentInterior
 ): ((mouth: Rect) => readonly ConvexRegion[]) | null {
@@ -210,20 +215,27 @@ function openingsBetweenDividers(
   const placed = (region: ConvexRegion): ConvexRegion =>
     region.map(([x, y]) => [x + offsetX, y + offsetY]);
   const construction = dividerConstruction(params, interior);
-  if (construction === 'none') return null;
   if (construction === 'cut') {
     const cavities = fourSidedCavities(compartments, innerW, innerD)?.values() ?? [];
     const floors = [...cavities].map(({ bl, br, tr, tl }) => placed([bl, br, tr, tl]));
     return spatialIndex(params, floors, boundsOf);
   }
+  const inset = hasPullTabInset(params);
+  if (construction === 'none' && !inset) return null;
+  const inside = placed(interiorOutline(interior));
   const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
-  const feet = dividerFootprints(compartments, innerW, innerD, height).map(placed);
+  const feet =
+    construction === 'walls'
+      ? dividerFootprints(compartments, innerW, innerD, height).map(placed)
+      : [];
   const feetNear = spatialIndex(params, feet, boundsOf);
-  return (mouth) =>
-    feetNear(mouth).reduce<readonly ConvexRegion[]>(
+  return (mouth) => {
+    const within = inset ? intersectRegions(regionOf(mouth), inside) : regionOf(mouth);
+    return feetNear(mouth).reduce<readonly ConvexRegion[]>(
       (open, foot) => open.flatMap((region) => subtractRegion(region, foot)),
-      [regionOf(mouth)]
+      within.length > 0 ? [within] : []
     );
+  };
 }
 
 function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly ConvexRegion[] {
@@ -252,7 +264,7 @@ function cupVolume(
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
-  const betweenDividers = floorOpen ? openingsBetweenDividers(params, interior) : null;
+  const betweenWalls = floorOpen ? openingsBetweenWalls(params, interior) : null;
   const profile = footProfileFor(socketHeight);
 
   const holes = footHoles(params);
@@ -272,7 +284,7 @@ function cupVolume(
       centredRect(cell.centerX, cell.centerY, width, depth);
     const top: LoftSection = { width: w, depth: d, radius };
     const mouth = rectOf(top);
-    const openings = betweenDividers?.(mouth) ?? (relief ? ribOpenings(cell) : null);
+    const openings = betweenWalls?.(mouth) ?? (relief ? ribOpenings(cell) : null);
     const open = (section: LoftSection): number =>
       Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);

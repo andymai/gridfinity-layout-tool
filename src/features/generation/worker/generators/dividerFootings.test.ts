@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { BinParams, DividerOverride } from '@/shared/types/bin';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { assertWatertight, verticalSolidSpans } from './__kernel-tests__/meshAssertions';
 import { getGenerateBin, initBrepjs, type GenerateBinFn } from './__kernel-tests__/wasmInit';
@@ -121,6 +122,24 @@ describe('the ground under a divider', () => {
       const [[bottom, top]] = verticalSolidSpans(mesh, x, y);
       expect(bottom).toBeLessThan(0.01);
       expect(top).toBeGreaterThan(dim.baseOffsetZ + dim.floorThickness + 1);
+    }
+  });
+
+  it.each<[string, Pick<BinParams, 'compartments'>]>([
+    ['a bin without dividers', divided(1, 1, [0])],
+    ['full dividers', divided(2, 1, [0, 1])],
+    ['low dividers', divided(2, 1, [0, 1], [], { dividerHeight: 6 })],
+  ])('keeps the feet solid under a wall thickened for a pull tab: %s', (_title, compartments) => {
+    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, walls: ['front' as const], thickness: 4 };
+    for (const params of [lightweight(compartments), nesting(compartments)]) {
+      const thick = { ...params, pullTab };
+      const dim = deriveDimensions(thick, true);
+      const mesh = generateBin(thick, undefined, true);
+      assertWatertight(mesh, _title);
+      const inner = dim.innerOffsetY - dim.innerD / 2;
+      const wall = reachesFromBed(mesh, 12.3, inner - 0.2);
+      expect(wall).toBeGreaterThan(dim.baseOffsetZ + dim.floorThickness + 1);
+      expect(reachesFromBed(mesh, 12.3, inner + 0.5)).toBeLessThan(dim.baseOffsetZ);
     }
   });
 

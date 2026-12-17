@@ -8,13 +8,18 @@ import type { BinParams } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
-import { cavitySpan, fourSidedCavities, hasExteriorCorner } from './cavityCorners';
+import { cavityOutline, cavitySpan, fourSidedCavities, hasExteriorCorner } from './cavityCorners';
 import type { CavityCorners } from './cavityCorners';
 import { dividersFit, getCompartmentBounds } from './compartmentGrid';
 import type { InteriorSize } from './compartmentGrid';
+import { boundsOf, subtractRegion } from './convexRegion';
+import type { ConvexRegion, RegionBounds } from './convexRegion';
 import { hasDividerLean } from './dividerOverrides';
+import { dividerFootprints } from './dividerRuns';
+import { clamp } from './math';
 import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
+import { resolveCompartmentDividerHeight } from './slotMath';
 
 const { BOX_CORNER_RADIUS, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
 
@@ -185,4 +190,46 @@ export function dividerConstruction(
     !isPartialMask(params.cellMask) &&
     dividersFit(params.compartments, interior.innerW, interior.innerD);
   return built ? 'walls' : 'none';
+}
+
+/** The interior in plan, from its middle. */
+export function interiorOutline({ innerW, innerD }: InteriorSize): ConvexRegion {
+  const [x, y] = [innerW / 2, innerD / 2];
+  return [
+    [-x, -y],
+    [x, -y],
+    [x, y],
+    [-x, y],
+  ];
+}
+
+/**
+ * The upright rectangles around what stands between the compartments, between
+ * two heights above the foot of the dividers. A leaning one moves across it.
+ * One that is left standing between two cavities reaches as far as they do,
+ * which is past its own cells where another divider has moved.
+ */
+export function dividerBounds(
+  params: BinParams,
+  interior: CompartmentInterior,
+  span: { readonly z0: number; readonly z1: number }
+): readonly RegionBounds[] {
+  const cavities = cutCavities(params, interior);
+  if (cavities) {
+    return [...cavities.values()]
+      .map(cavityOutline)
+      .reduce<readonly ConvexRegion[]>(
+        (parts, cavity) => parts.flatMap((part) => subtractRegion(part, cavity)),
+        [interiorOutline(interior)]
+      )
+      .map(boundsOf);
+  }
+  if (dividerConstruction(params, interior) === 'none') return [];
+  const { innerW, innerD, interiorHeight } = interior;
+  const { compartments } = params;
+  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const at = (z: number): readonly ConvexRegion[] =>
+    dividerFootprints(compartments, innerW, innerD, height - clamp(z, 0, height));
+  const upper = at(span.z1);
+  return at(span.z0).map((low, i) => boundsOf([...low, ...upper[i]]));
 }

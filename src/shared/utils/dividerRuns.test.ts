@@ -110,16 +110,19 @@ describe('dividerFootprints', () => {
     };
   }
 
-  /** The pocket that each point between the walls belongs to, on a raster finer than a wall. */
-  function pockets(config: CompartmentConfig, size: number): (x: number, y: number) => number {
+  /** The pockets between the walls and the one that each point belongs to, on a raster finer than a wall. */
+  function pockets(
+    config: CompartmentConfig,
+    size: number
+  ): { readonly count: number; readonly at: (x: number, y: number) => number } {
     const walls = dividerFootprints(config, size, size, 20).map((wall) =>
       wall.map(([x, y]) => ({ x, y }))
     );
     const step = 0.5;
     const n = size / step;
-    const at = (i: number): number => (i + 0.5) * step - size / 2;
+    const mm = (i: number): number => (i + 0.5) * step - size / 2;
     const pocket = Array.from({ length: n * n }, (_, i): number => {
-      const point = { x: at(i % n), y: at(Math.floor(i / n)) };
+      const point = { x: mm(i % n), y: mm(Math.floor(i / n)) };
       return walls.some((wall) => pointInPolygon(point, wall)) ? -1 : 0;
     });
     let found = 0;
@@ -143,8 +146,8 @@ describe('dividerFootprints', () => {
         }
       }
     }
-    const index = (mm: number): number => Math.floor((mm + size / 2) / step);
-    return (x, y) => pocket[index(y) * n + index(x)];
+    const index = (at: number): number => Math.floor((at + size / 2) / step);
+    return { count: found, at: (x, y) => pocket[index(y) * n + index(x)] };
   }
 
   it.each<[string, number, number[]]>([
@@ -172,17 +175,45 @@ describe('dividerFootprints', () => {
         return [{ compartmentA, compartmentB, offsetStart, offsetEnd }];
       });
       const config = { cols: size, rows: size, thickness: 1.2, cells, dividerOverrides };
-      const pocketAt = pockets(config, size * 20);
+      const found = pockets(config, size * 20);
       const middle = (cell: number): number => (cell + 0.5) * 20 - size * 10;
       const owners = new Map<number, number>();
       cells.forEach((id, i) => {
-        const pocket = pocketAt(middle(i % size), middle(Math.floor(i / size)));
+        const pocket = found.at(middle(i % size), middle(Math.floor(i / size)));
         if (pocket === -1) return;
         expect(owners.get(pocket) ?? id, JSON.stringify(dividerOverrides)).toBe(id);
         owners.set(pocket, id);
       });
     }
   });
+
+  it('leaves one pocket per compartment wherever the four walls of a junction stand', () => {
+    const pairs = [
+      [0, 1],
+      [2, 3],
+      [0, 2],
+      [1, 3],
+    ] as const;
+    for (let choice = 0; choice < 3 ** pairs.length; choice++) {
+      const offsets = pairs.map((_, i) => ((Math.floor(choice / 3 ** i) % 3) - 1) * 5);
+      const moves = pairs.map(([a, b], i) => moved(a, b, offsets[i]));
+      expect(pockets(grid([0, 1, 2, 3], moves), 40).count, offsets.join()).toBe(4);
+    }
+  });
+
+  it.each([[[-8, -10, 9, 1, 8, -1, 3, 10]], [[-1, -5, 10, 2, 12, -1, 2, -11]]])(
+    'keeps the wall past the point where an angled one leaves the junction: %j',
+    (ends) => {
+      const tilted = (a: number, b: number, i: number): DividerOverride => ({
+        ...moved(a, b, ends[i]),
+        offsetEnd: ends[i + 1],
+      });
+      const moves = [tilted(0, 1, 0), tilted(2, 3, 2), tilted(0, 2, 4), tilted(1, 3, 6)];
+      const found = pockets(grid([0, 1, 2, 3], moves), 80);
+      const middles = [-20, 20].flatMap((y) => [-20, 20].map((x) => found.at(x, y)));
+      expect(new Set(middles).size).toBe(4);
+    }
+  );
 
   it('follows a leaning divider to its foot, where its strip is wider', () => {
     const config = { cols: 2, rows: 1, thickness: 2, cells: [0, 1] };
