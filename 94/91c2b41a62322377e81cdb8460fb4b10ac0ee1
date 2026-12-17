@@ -1,0 +1,187 @@
+api/_lib/docsAsk/clientTools.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 229,235,247-248
+api/_lib/docsAsk/tools.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 23,171-174
+  s_37d1e98be2413d::t_5e8ea2d0b7ef31 175
+apps/docs/cutouts/basics.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 61,189-191
+src/agent/contract/buildCause.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-145
+src/features/ask-ai/utils/photoTrace.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 507-580
+src/features/ask-ai/utils/stepText.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 38
+src/agent/client/sessionTypes.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 178-185
+src/features/bin-designer/utils/buildFeatures.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 5,9-10,87-92,128,130-132
+src/features/bin-designer/utils/printShellVolume.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 12,91-92,98-99,107,154,160-161,184-190,201-202,204-205
+api/_lib/docsAsk/prompt.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 111-115,145
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6638,6660
+src/features/ask-ai/utils/photoRead.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-36
+src/shared/utils/insideWallTextPlan.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 87-103
+src/shared/utils/lidHeightUnits.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 33-34,50-53
+src/features/generation/worker/generators/lidRetentionMagnets.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 27,93
+src/features/bin-designer/types/lid.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 50-55,60-164
+  s_37d1e98be2413d::t_215fb778ff61a3 165
+src/shared/utils/linkedRise.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 28,30,64-71,80-86,88,95-97,107
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 7644,7666
+src/features/ask-ai/utils/browserCalls.causeChunk.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-26
+src/features/generation/worker/generators/hingeSwing.scenario.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 672-688,690-693,695-712
+src/agent/client/session.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 31,68,89-94,130-136,143,214-215,218,344,478-483
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6059,6081
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6059,6081
+src/features/generation/worker/generators/lidLowHeightUnit.scenario.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-226
+package.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 4
+src/agent/contract/cutoutChanges.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 386-389
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/shared/utils/binDimensions.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 29,31,121,130-131,139-147
+apps/docs/cutouts/arranging.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 94-95
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 92-93
+src/features/ask-ai/utils/photoTrace.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 187-192,194,198-210,219,279-283,301-306,309-310
+src/agent/contract/buildCause.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-71
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 21-24,644-645,661-719,852-910
+  s_37d1e98be2413d::t_920586faee78e9 911
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/features/generation/worker/generators/printEstimates.base.scenario.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 5,69-92,243-245,252-253
+src/features/generation/worker/generators/lidProfile.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 14,112-114
+src/features/ask-ai/utils/browserCalls.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 46-47,314-315,360-367,398-399,447-448
+src/shared/types/bin.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 199,212,222,267
+src/features/generation/worker/generators/trayBottomInputs.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 28,69-70,72,83
+server.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6
+.claude/skills/geometry-debugging/SKILL.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 152-153
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/features/bin-designer/types/lid.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 832,909-916,919,936,1419-1430,1560-1586,1775-1780,1796-1816,1824-1826,2008
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 172-174,181-182
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/agent/client/exchange.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 43-47,49-51,77-89
+  s_37d1e98be2413d::t_b0b54cc7efa183 90-91
+apps/docs/designer/lids.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 110-111,146
+  s_37d1e98be2413d::t_a3a1972daddf52 147
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6059,6081
+src/shell/AskAi/adapters/buildCauseRead.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-139
+src/agent/client/session.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 4-11,64,74,1827-1884
+  s_37d1e98be2413d::t_93db6edaf8679a 1885-1886
+src/features/bin-designer/store/customBinRegistry.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 118-119,121-122,124-125,243-246,248-253,265,267,277,290,488,490,543-545,547-549
+src/features/bin-designer/types/index.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 142,168
+.release-please-manifest.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 2
+src/shared/utils/lidHeightUnits.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 111-117
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/features/ask-ai/utils/causeRead.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-29
+src/features/generation/worker/generators/pipeline/context.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 66
+api/_lib/docsAsk/clientTools.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 34,49,66,221-230
+  s_37d1e98be2413d::t_3920fa8391adeb 231-232
+src/features/generation/worker/generators/lidConstants.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 31,55,89
+src/features/generation/worker/generators/trayBottomStage.geometry.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 58-60
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6638,6660
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 17,21-23,25,197-210,221,223-225,245,424-427
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 71,97-98
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 110,184
+  s_37d1e98be2413d::t_7664a3a15bb8b9 185
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 431-436,468-493
+  s_37d1e98be2413d::t_765d6f5cd1146b 494
+CHANGELOG.md
+  s_37d1e98be2413d::t_d4acdc2f9573b9 3-59
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6252,6274
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_d4acdc2f9573b9 6447,6469
+src/agent/server.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 163-168
+  s_37d1e98be2413d::t_ea734660365ede 162
+api/_lib/agent/index.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 97,139-141,233
+src/agent/reader/designs.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 14,48-49
+src/features/bin-designer/utils/printEstimates.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 31,228-229,231
+src/features/generation/worker/generators/nestingFloorBuilder.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 4,9,16-30,42
+src/shell/AskAi/adapters/buildCauseRead.test.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 1-379
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 167
+src/features/ask-ai/utils/askAiChat.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 28,164-165
+src/features/generation/worker/generators/retentionMagnetGeometry.ts
+  s_37d1e98be2413d::t_d4acdc2f9573b9 25,167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9491c2b41a62322377e81cdb8460fb4b10ac0ee1",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
