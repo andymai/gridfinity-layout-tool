@@ -12,6 +12,7 @@ import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { CutoutScreen } from '@/agent/contract/cutoutScreen';
 import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import type { PreviewShot } from '@/agent/contract/previewPicture';
 import type { DesignScreen } from '@/agent/contract/designScreen';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
@@ -48,6 +49,8 @@ export interface OpenDesign {
   readonly pocketScreen?: CutoutScreen;
   /** The Find the cause search on this design, for find_build_cause; absent where nothing builds. */
   readonly findCause?: (signal: AbortSignal) => Promise<FindBuildCauseData>;
+  /** A picture of the 3D preview as the reader sees it, for see_preview; absent where no preview shows. */
+  readonly seePreview?: () => Promise<PreviewShot>;
 }
 
 /** One saved design, as the design store loads it. */

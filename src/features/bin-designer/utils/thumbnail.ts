@@ -75,6 +75,10 @@ export function setPreviewViewCamera(camera: Camera): void {
   previewViewCamera = camera;
 }
 
+export function previewViewCanvas(): HTMLCanvasElement | null {
+  return previewCanvasEl;
+}
+
 /**
  * Clear the stored preview canvas reference.
  *

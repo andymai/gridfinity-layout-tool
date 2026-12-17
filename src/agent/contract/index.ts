@@ -245,6 +245,18 @@ export {
   openExportInput,
 } from './openExport';
 export type { ExportKind, OpenExportData } from './openExport';
+export {
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_EDGE_PX,
+  PICTURES_PER_QUESTION,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
+  seePreviewInput,
+} from './previewPicture';
+export type { PreviewShot, SeePreviewData, ShownPreview } from './previewPicture';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';

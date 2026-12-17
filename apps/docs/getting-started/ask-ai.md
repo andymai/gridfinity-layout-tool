@@ -94,6 +94,8 @@ A design read also gives the sizes that the build uses: the outside and inside s
 
 When the build of the open design fails, Ask AI can run [Find the cause](../concepts/preview-and-export#the-preview-says-the-model-failed) on it, as a read. Like the button, it builds the bin again in your browser with one feature or pocket off at a time, which can take some minutes. Then it names the cause and proposes the change that the button makes. <Ui k="askAi.stop" /> ends the search.
 
+In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. The picture is a read, so the card shows the picture before Ask AI sends it. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
+
 Ask AI sends your questions, and what you let it read, to Anthropic. [Your data and privacy](../introduction/your-data#ask-ai) tells what each question sends.
 
 ## Apply a change

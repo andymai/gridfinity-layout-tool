@@ -125,6 +125,18 @@ export {
 } from './contract/openExport';
 export type { OpenExportData } from './contract/openExport';
 export {
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_EDGE_PX,
+  PICTURES_PER_QUESTION,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
+  seePreviewInput,
+} from './contract/previewPicture';
+export type { SeePreviewData } from './contract/previewPicture';
+export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,

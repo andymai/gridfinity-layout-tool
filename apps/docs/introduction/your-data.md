@@ -183,6 +183,8 @@ A pocket read sends the open design's name, the size and depth of its floor, and
 
 A cause read runs <Ui k="binDesigner.findCause.start" /> on the design open in the bin designer, in this browser. It sends the design's name, the message of the failed build, and the feature or pocket that breaks it, with the pocket's id, shape and label, and the change that fixes it.
 
+A preview read sends a picture of the 3D preview of the design open in the bin designer. The picture shows the preview as you see it, from your camera and in your colors. This browser takes it as a JPEG, at most 1024 pixels on its long edge. The server sends the picture to Anthropic only with the question that the browser took it for, and at most two pictures for each question. The chat keeps the picture's size and its hash, not the picture, so a saved chat holds no picture. The Layout Tool saves no copy.
+
 When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the name of the design or the layout and the file format. It also gets whether the bin or the baseplate prints in pieces, whether the baseplate prints stacked, and the number of label plates. For a layout, it also gets the number of bins in the ZIP and the number that the ZIP leaves out. It doesn't get the file, and it doesn't learn whether you downloaded it.
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.

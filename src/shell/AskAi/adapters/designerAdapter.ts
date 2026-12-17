@@ -175,6 +175,7 @@ export const designerAdapter: AskAiAdapter = {
       screen: designScreenOf(state, nozzleSizeMm()),
       pocketScreen: cutoutScreenOf(state.params, designerPlace(state)),
       findCause: async (signal) => (await import('./buildCauseRead')).readBuildCause(signal),
+      seePreview: async () => (await import('./previewShot')).takePreviewShot(),
     };
   },
   onScreen: () => {

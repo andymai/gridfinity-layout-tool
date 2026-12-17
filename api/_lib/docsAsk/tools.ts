@@ -27,6 +27,7 @@ import {
   readMySettingsInput,
   renameItemInput,
   openExportInput,
+  seePreviewInput,
   runBinSizeFor,
   runDrawerFit,
   runPlanLayout,
@@ -102,6 +103,8 @@ export interface ToolRun {
   readonly link?: string;
   /** What the panel draws for a plan_layout call. */
   readonly plan?: PlanView;
+  /** A JPEG, base64, that the model sees beside the content: a picture for its own question only. */
+  readonly image?: string;
 }
 
 export type ToolRunner = (name: string, input: unknown, locale: string) => ToolRun;
@@ -110,7 +113,16 @@ export function toolResult(id: string, run: ToolRun): Anthropic.Beta.BetaToolRes
   return {
     type: 'tool_result',
     tool_use_id: id,
-    content: run.content,
+    content:
+      run.image === undefined
+        ? run.content
+        : [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/jpeg', data: run.image },
+            },
+            { type: 'text', text: run.content },
+          ],
     ...(run.isError ? { is_error: true } : {}),
   };
 }
@@ -213,6 +225,11 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Open an export window, with the file format and the split set from this chat. kind design gives the print file of the bin design that is open in the bin designer, and labelPlates the design's swappable label plates. kind layout gives one ZIP of the open layout, and baseplate the baseplate of the open layout; the app opens the layout planner or the baseplate page for them. The card shows what it exports, the format and the split, and the reader opens the window from it. Nothing downloads until the reader presses the download button in the window. The app refuses a format that the design cannot export: a design in more than one color takes 3MF only, and pockets from mesh files rule out STEP. It also refuses a split when the bin or the plate fits the reader's print bed, labelPlates when the design has no label plates, and a layout with no bin that links to a saved design. Use it when the reader asks to export, download or print the open design, layout or baseplate.",
     input_schema: inputSchema(openExportInput),
+  },
+  {
+    name: 'see_preview',
+    description: `See the 3D preview of the bin design that is open in the bin designer, as a picture from the reader's camera, as the reader sees it now. Use it when the reader asks how the design looks, or about something that they see in the preview and a read does not settle, such as a part that looks wrong. The picture shows what the preview draws; take sizes from read_my_design. At most 2 pictures each question. ${ASKS_FIRST}`,
+    input_schema: inputSchema(seePreviewInput),
   },
 ];
 

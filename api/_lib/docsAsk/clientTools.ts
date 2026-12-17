@@ -26,6 +26,11 @@ import {
   OPEN_EXPORT_UNAVAILABLE,
   formatOpenExport,
   openExportData,
+  SEE_PREVIEW,
+  SEE_PREVIEW_DECLINED,
+  SEE_PREVIEW_UNAVAILABLE,
+  formatSeePreview,
+  seePreviewData,
   formatMyDesigns,
   formatProposeCutoutChanges,
   formatProposeDesignChanges,
@@ -74,7 +79,10 @@ import type {
   ReadPhotoOutlinesData,
   RenameItemData,
   OpenExportData,
+  SeePreviewData,
 } from '../agent/index.js';
+import { picturesMatch } from './picture.js';
+import type { PictureNote } from './picture.js';
 import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
 /**
@@ -90,7 +98,10 @@ export interface ClientTool {
   /** The same label as a key and values, for a panel that translates it. */
   readonly step: StepText;
   readonly output: z.ZodType;
-  format(data: unknown, input: unknown): string;
+  /** `sent` is false where the model reads the text in place of the picture that a result names. */
+  format(data: unknown, input: unknown, sent?: boolean): string;
+  /** The picture that a result names, which the resumes of its turn carry as bytes. */
+  picture?(data: unknown): PictureNote | null;
   /** What the model reads when the reader says no, for a tool whose no is not a refusal to share. */
   readonly declined?: string;
   readonly unavailable?: string;
@@ -248,6 +259,22 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
         'The app could not trace the photo in this browser. Ask the reader for the sizes of the tool.',
     },
   ],
+  [
+    SEE_PREVIEW,
+    {
+      kind: 'yours',
+      label: () => 'Looking at the preview',
+      step: { key: 'seePreview' },
+      output: seePreviewData,
+      format: (data, _input, sent = false) => formatSeePreview(data as SeePreviewData, sent),
+      picture: (data) => {
+        const seen = data as SeePreviewData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      declined: SEE_PREVIEW_DECLINED,
+      unavailable: SEE_PREVIEW_UNAVAILABLE,
+    },
+  ],
 ];
 
 export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
@@ -397,8 +424,19 @@ export function photoScaleOf(
   return parsed.success ? (photoScaleFacts(parsed.data) ?? undefined) : undefined;
 }
 
-export function clientRun(tool: ClientTool, input: unknown, result: StoredResult): ToolRun | null {
+/**
+ * The model's tool result for one browser result, or null when it does not fit
+ * its tool. `picture` is the JPEG that the result names, sent with the resume
+ * of its own turn: it must match the hash and the size that the result signed.
+ */
+export function clientRun(
+  tool: ClientTool,
+  input: unknown,
+  result: StoredResult,
+  picture?: string
+): ToolRun | null {
   const label = tool.label(input);
+  if (picture !== undefined && result.status !== 'shared') return null;
   if (result.status === 'skipped') return { isError: false, label, content: SKIPPED_CONTENT };
   if (result.status === 'declined')
     return { isError: false, label, content: tool.declined ?? DECLINED_CONTENT };
@@ -407,5 +445,10 @@ export function clientRun(tool: ClientTool, input: unknown, result: StoredResult
   if (Buffer.byteLength(JSON.stringify(result.data ?? null)) > MAX_RESULT_BYTES) return null;
   const parsed = tool.output.safeParse(result.data);
   if (!parsed.success) return null;
-  return { isError: false, label, content: tool.format(parsed.data, input) };
+  if (picture === undefined) {
+    return { isError: false, label, content: tool.format(parsed.data, input, false) };
+  }
+  const note = tool.picture?.(parsed.data) ?? null;
+  if (note === null || !picturesMatch(picture, note)) return null;
+  return { isError: false, label, content: tool.format(parsed.data, input, true), image: picture };
 }
