@@ -1,0 +1,106 @@
+import { createHash } from 'crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLayoutStore } from '@/core/store';
+import { clearProposedBins, showProposedBins } from '@/features/grid-editor/store/proposedBins';
+import { gridPictureRef } from '@/features/grid-editor/utils/gridPicture';
+import { jpegFile } from '@/shared/photo/testing/photoFixtures';
+import { resetAllStores } from '@/test/testUtils';
+import { MAX_GRID_ELEMENTS, takeLayoutShot } from './layoutShot';
+
+const jpeg = jpegFile(1024, 512);
+const data = Buffer.from(jpeg).toString('base64');
+const drawImage = vi.fn();
+let encoded: () => string;
+let decode: () => Promise<void>;
+let unregister: (() => void) | undefined;
+const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
+
+function grid(width: number, height: number, shown = true): HTMLElement {
+  const element = document.createElement('div');
+  element.innerHTML = '<div>Screws</div>';
+  element.getBoundingClientRect = () => ({ width, height }) as DOMRect;
+  Object.defineProperty(element, 'clientWidth', { value: shown ? width : 0 });
+  Object.defineProperty(element, 'clientHeight', { value: shown ? height : 0 });
+  document.body.append(element);
+  unregister = gridPictureRef(element);
+  return element;
+}
+
+beforeEach(() => {
+  resetAllStores();
+  useLayoutStore.setState((state) => ({ layout: { ...state.layout, name: 'Kitchen drawer' } }));
+  drawImage.mockReset();
+  encoded = () => `data:image/jpeg;base64,${data}`;
+  decode = () => Promise.resolve();
+  Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+    configurable: true,
+    value: () => decode(),
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => ({ drawImage, fillRect: vi.fn() }) as unknown as CanvasRenderingContext2D
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => encoded());
+});
+
+afterEach(() => {
+  unregister?.();
+  unregister = undefined;
+  clearProposedBins();
+  if (original === undefined) {
+    Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+  } else {
+    Object.defineProperty(HTMLImageElement.prototype, 'decode', original);
+  }
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe('takeLayoutShot', () => {
+  it('takes the grid at most 1024 px on its longest edge, and names the bytes by their hash', async () => {
+    grid(1600, 800);
+    const shot = await takeLayoutShot();
+    expect(shot).toEqual({
+      data: {
+        outcome: 'shown',
+        layout: 'Kitchen drawer',
+        proposed: false,
+        sha256: createHash('sha256').update(jpeg).digest('hex'),
+        width: 1024,
+        height: 512,
+      },
+      picture: data,
+    });
+  });
+
+  it('says when ghost bins of a proposed change show on the grid', async () => {
+    grid(800, 400);
+    showProposedBins({ bins: [], leaving: [] });
+    expect((await takeLayoutShot()).data).toMatchObject({ outcome: 'shown', proposed: true });
+  });
+
+  it('takes nothing when no grid shows', async () => {
+    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+    grid(800, 400, false);
+    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+    expect(drawImage).not.toHaveBeenCalled();
+  });
+
+  it('takes nothing of a grid past the element cap, before it copies anything', async () => {
+    const big = grid(800, 400);
+    big.append(...Array.from({ length: MAX_GRID_ELEMENTS }, () => document.createElement('i')));
+    const styles = vi.spyOn(window, 'getComputedStyle');
+    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'tooLarge' } });
+    expect(styles).not.toHaveBeenCalled();
+  });
+
+  it('takes nothing when the picture does not decode, or the browser taints the canvas', async () => {
+    grid(800, 400);
+    decode = () => Promise.reject(new Error('EncodingError'));
+    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+    decode = () => Promise.resolve();
+    encoded = () => {
+      throw new DOMException('Tainted canvases may not be exported.', 'SecurityError');
+    };
+    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+  });
+});

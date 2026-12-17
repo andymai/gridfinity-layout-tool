@@ -257,6 +257,15 @@ export {
   seePreviewInput,
 } from './previewPicture';
 export type { PreviewShot, SeePreviewData, ShownPreview } from './previewPicture';
+export {
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
+  seeLayoutInput,
+} from './layoutPicture';
+export type { LayoutShot, SeeLayoutData } from './layoutPicture';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';

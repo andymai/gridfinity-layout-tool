@@ -1,4 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { formatSeeLayout, seeLayoutInput } from '@/agent/contract/layoutPicture';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import { formatSeePreview, seePreviewInput } from '@/agent/contract/previewPicture';
 import type { PreviewShot } from '@/agent/contract/previewPicture';
 import type { OpenDesign } from '@/agent/reader/designs';
@@ -23,6 +25,29 @@ export async function preparePreviewRead(
         ? t('askAi.read.previewPicture', { name: data.design })
         : t('askAi.read.noPreview'),
     preview: formatSeePreview(data, true),
+    data,
+    unavailable: false,
+    ...(data.outcome === 'shown' && shot.picture !== undefined ? { picture: shot.picture } : {}),
+  };
+}
+
+/** see_layout: a picture of the layout planner's grid, as the reader sees it, under read consent. */
+export async function prepareLayoutPictureRead(
+  call: BrowserCall,
+  t: TFunction,
+  seeLayout: (() => Promise<LayoutShot>) | undefined
+): Promise<PreparedCall | null> {
+  if (!seeLayoutInput.safeParse(call.input).success) return null;
+  const shot: LayoutShot =
+    seeLayout === undefined ? { data: { outcome: 'noLayout' } } : await seeLayout();
+  const { data } = shot;
+  return {
+    id: call.id,
+    title:
+      data.outcome === 'shown'
+        ? t('askAi.read.layoutPicture', { name: data.layout })
+        : t('askAi.read.noLayoutPicture'),
+    preview: formatSeeLayout(data, true),
     data,
     unavailable: false,
     ...(data.outcome === 'shown' && shot.picture !== undefined ? { picture: shot.picture } : {}),

@@ -185,6 +185,8 @@ A cause read runs <Ui k="binDesigner.findCause.start" /> on the design open in t
 
 A preview read sends a picture of the 3D preview of the design open in the bin designer. The picture shows the preview in your colors, from your camera or from a fixed view of the whole bin, such as from below. This browser takes it as a JPEG, at most 1024 pixels on its long edge. The server sends the picture to Anthropic only with the question that the browser took it for, and at most two pictures for each question. The chat keeps the picture's size and its hash, not the picture, so a saved chat holds no picture. The Layout Tool saves no copy.
 
+A layout picture read sends a picture of the grid of the layout open in the layout editor. The picture shows the grid as you see it, with the labels of its bins. The read also sends the layout's name. The picture follows the same rules as a preview picture: a JPEG of at most 1024 pixels, sent only with its question. The two kinds share the limit of two pictures for each question.
+
 When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the name of the design or the layout and the file format. It also gets whether the bin or the baseplate prints in pieces, whether the baseplate prints stacked, and the number of label plates. For a layout, it also gets the number of bins in the ZIP and the number that the ZIP leaves out. It doesn't get the file, and it doesn't learn whether you downloaded it.
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.

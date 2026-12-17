@@ -135,3 +135,49 @@ describe('a picture of the preview', () => {
     );
   });
 });
+
+describe('a picture of the layout grid', () => {
+  const grid = APP_CLIENT_TOOLS.get('see_layout');
+  if (grid === undefined) throw new Error('no see_layout');
+  const layout = {
+    outcome: 'shown',
+    layout: 'Kitchen drawer',
+    proposed: false,
+    sha256: hash(bytes),
+    width: 1024,
+    height: 640,
+  };
+  const seen = { callId: 'toolu_g', status: 'shared' as const, data: layout };
+
+  it('gives the model the picture with the axes of the layout read, and a note on a later turn', () => {
+    const run = clientRun(grid, {}, seen, base64(bytes));
+    expect(run?.image).toBe(base64(bytes));
+    expect(run?.content).toContain(
+      'the layout grid of "Kitchen drawer" as the reader sees it now, at the reader\'s zoom, 1024 × 640 px'
+    );
+    expect(run?.content).toContain('The front of the drawer is at the bottom, where y is 0');
+    expect(run?.content).not.toContain('Ghost bins');
+    expect(clientRun(grid, {}, seen)?.content).toContain('Call see_layout again');
+  });
+
+  it('names the ghost bins of a proposed change', () => {
+    const ghosts = { ...seen, data: { ...layout, proposed: true } };
+    expect(clientRun(grid, {}, ghosts, base64(bytes))?.content).toContain(
+      'Ghost bins on it show a proposed change that the reader has not applied'
+    );
+  });
+
+  it('refuses bytes that the result does not name, and sends the other outcomes as text', () => {
+    expect(clientRun(grid, {}, seen, base64(jpegFile(1024, 641)))).toBeNull();
+    for (const outcome of ['noLayout', 'notShown', 'tooLarge', 'limit']) {
+      const none = { ...seen, data: { outcome } };
+      expect(clientRun(grid, {}, none, base64(bytes))).toBeNull();
+      expect(clientRun(grid, {}, none)?.content).toMatch(/took no picture/);
+    }
+  });
+
+  it('is a read of the app door only', () => {
+    expect(grid.kind).toBe('yours');
+    expect(CLIENT_TOOLS.has('see_layout')).toBe(false);
+  });
+});

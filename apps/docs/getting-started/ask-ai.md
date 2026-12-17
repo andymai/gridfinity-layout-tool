@@ -96,6 +96,8 @@ When the build of the open design fails, Ask AI can run [Find the cause](../conc
 
 In the bin designer, Ask AI can also look at the 3D preview, for example when you ask why a bin looks wrong. It takes a picture of the preview as you see it, from your camera. On a computer or a tablet, it can also take the bin from a fixed side, such as from below, and your view doesn't move. The picture is a read, so the card shows the picture before Ask AI sends it. Ask AI takes at most two pictures for each question. While the designer shows a proposed change, it takes none.
 
+In the layout editor, Ask AI can look at the grid in the same way. It takes a picture of the grid as you see it, at your zoom, with the bins, their labels and the row and column numbers. When the grid shows a proposed change, the picture shows its ghost bins too. These pictures count toward the same two for each question.
+
 Ask AI sends your questions, and what you let it read, to Anthropic. [Your data and privacy](../introduction/your-data#ask-ai) tells what each question sends.
 
 ## Apply a change

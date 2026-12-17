@@ -97,7 +97,8 @@ export function useChatBridge(
           tool?.checkChange,
           () => adapter?.baseplateScreen?.() ?? null,
           () => adapter?.layoutScreen?.() ?? null,
-          signal
+          signal,
+          adapter?.seeLayout?.bind(adapter)
         );
       },
       apply: async (call: PreparedCall, signal: AbortSignal) => {

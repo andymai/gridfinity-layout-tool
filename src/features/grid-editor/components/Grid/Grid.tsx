@@ -21,14 +21,15 @@ import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants'
 import { getLayerBins } from '@/shared/utils';
 import type { Bin, GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
-import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
+import { IsometricPreview } from './lazyIsometricPreview';
 import { PlacementLoading } from './PlacementLoading';
 import { NewDesignBar } from '@/features/grid-editor/components/Grid/NewDesignBar';
 import { GridCanvas } from './GridCanvas';
 import { DrawerMargin, useDrawerMarginInsets } from './DrawerMargin';
 import { useOutlineOverhangInsets } from './DrawerOutlineOverlay';
 import { useProposedBins } from '../../store/proposedBins';
+import { gridPictureRef } from '../../utils/gridPicture';
 import { Overlay } from './Overlay';
 import { QuickLabelPopover } from './QuickLabelPopover';
 import { SelectionToolbar } from './SelectionToolbar';
@@ -43,11 +44,6 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
 import { useTranslation } from '@/i18n';
-
-// Lazy load the 3D preview component (includes three.js, ~800KB) - with retry for chunk load failures
-const IsometricPreview = lazyWithRetry(() =>
-  import('./IsometricPreview').then(namedExport('IsometricPreview'))
-);
 
 /**
  * Main grid container with zoom controls, layer indicator, and row/column numbering.
@@ -367,6 +363,7 @@ export function Grid({
           >
             {/* Grid with row/column labels wrapper - uses CSS Grid for sticky row labels */}
             <div
+              ref={gridPictureRef}
               className={`inline-grid ${isMobile ? 'pb-6' : 'pr-6 pb-6'}`}
               style={{
                 gridTemplateColumns: labelsState.axisLabelsVisible ? `auto 1fr` : '1fr',

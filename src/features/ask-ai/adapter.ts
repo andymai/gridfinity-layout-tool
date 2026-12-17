@@ -9,6 +9,7 @@ import type {
 } from '@/agent/contract';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { Result, StorageError, Unit } from '@/core/result';
@@ -72,6 +73,8 @@ export interface AskAiAdapter {
   baseplateScreen?(): BaseplateScreen | null;
   /** What the layout editor shows, for read_my_layout; absent in the other tools. */
   layoutScreen?(): LayoutScreen | null;
+  /** A picture of the layout grid as the reader sees it, for see_layout; absent in the other tools. */
+  seeLayout?(): Promise<LayoutShot>;
   /** Shows a proposed change in the tool until `clearPreview`; nothing is stored. */
   preview?(call: PreparedCall): void;
   clearPreview?(): void;
