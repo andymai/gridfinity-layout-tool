@@ -11,7 +11,10 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import { cut, getBounds, loadFont, measureVolume, mesh, unwrap } from 'brepjs';
 import type { ValidSolid } from 'brepjs';
 import { LIP_TAPER_WIDTH } from './generatorConstants';
-import { LABEL_PLATE_THICKNESS_MM } from '@/shared/constants/labelPlates';
+import {
+  LABEL_PLATE_THICKNESS_MM,
+  LABEL_TAB_LIP_HEIGHT_DEFAULT_MM,
+} from '@/shared/constants/labelPlates';
 import { isErr, isOk } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -1234,13 +1237,13 @@ describe('label text vertical position', () => {
         rimTop = Math.max(rimTop, v[i + 2]);
         freeEdge = Math.min(freeEdge, v[i + 1]);
       }
-      // The rim stands 1 mm over the shelf and the glyphs 0.4 mm, so their top faces differ.
-      const glyphTop = rimTop - 1 + 0.4;
+      const glyphTop = rimTop - LABEL_TAB_LIP_HEIGHT_DEFAULT_MM + DEFAULT_TEXT_STYLE_DEFAULTS.depth;
       let glyphFront = Infinity;
       for (let i = 0; i < v.length; i += 3) {
         if (Math.abs(v[i + 2] - glyphTop) < 1e-3) glyphFront = Math.min(glyphFront, v[i + 1]);
       }
       // A back tab's free edge is its front edge, and the rim takes one shelf thickness from it.
+      expect(Number.isFinite(glyphFront)).toBe(true);
       expect(glyphFront).toBeGreaterThan(freeEdge + wall + 0.1);
     } finally {
       tabs.delete();
