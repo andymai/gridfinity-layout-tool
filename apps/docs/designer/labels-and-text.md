@@ -92,7 +92,7 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 - **<Ui k="binDesigner.type.sizeMode" />:** <Ui k="binDesigner.type.sizeMode.auto" /> makes each caption as large as its space allows. <Ui k="binDesigner.type.sizeMode.fixed" /> prints all captions at one size from 2 to 40 mm, and shrinks text only where it can't fit.
 - **<Ui k="binDesigner.type.snapToScale" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, rounds each size down to a step on one scale, from 2.5 to 32 mm. Bins of different sizes then often share a size.
 - **<Ui k="binDesigner.type.uniformAcrossWalls" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, gives the text on every wall one size, so the front and the sides match. Floor and lid text keep their own size.
-- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface.
+- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface. This includes label tabs and label plates. Text that fills the height of its tab has no space to move up or down.
 - **<Ui k="binDesigner.type.tracking" />:** the space between letters. <Ui k="binDesigner.type.autoTracking" /> adds space as the text gets smaller, so small letters stay apart.
 - **<Ui k="binDesigner.type.lineScale" />:** the size of the lines after the first.
 - **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up.

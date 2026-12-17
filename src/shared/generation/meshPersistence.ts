@@ -100,6 +100,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin57`: label tab and swappable plate text follows the vertical anchor, where
+ * it always sat centred.
  * `bin52`: the floor pattern's holes keep clear of the walls around the cells that
  * a custom shape leaves out.
  * `bin50`: a click lid's rails keep clear of a divider between wide compartments

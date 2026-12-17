@@ -96,7 +96,7 @@ function planTabTextOverflow(
 
   const layout = planLabelTabLayout(params, innerW, innerD, wallHeight, wallThickness);
   if (!layout) return [];
-  const { dims, plannedRows, spansRows } = layout;
+  const { plannedRows, spansRows } = layout;
 
   const scope: LabelTextOverflow['scope'] = spansRows ? 'row' : 'compartment';
   const style = { ...params.textDefaults, ...params.label.textStyle };
@@ -113,7 +113,7 @@ function planTabTextOverflow(
         text: slot.text,
         style,
         availW: slot.tabWidth,
-        availD: dims.tabDepth - planned.textInset,
+        availD: planned.textDepth,
       };
       if (fitTextSize(host) !== null) continue;
       reported.add(slot.cellId);
