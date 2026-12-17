@@ -1,0 +1,31 @@
+src/features/ask-ai/utils/photoRead.ts
+  s_37d1e98be2413d::t_2847189ab2f386 4-18,22-23,29-40
+src/agent/client/exchange.ts
+  s_37d1e98be2413d::t_c1fc91aa6d0691 77-89
+src/features/ask-ai/utils/browserCalls.ts
+  s_37d1e98be2413d::t_2847189ab2f386 360
+src/agent/client/session.ts
+  s_37d1e98be2413d::t_c1fc91aa6d0691 92-94,133-135,479-483
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_37d1e98be2413d::t_114a92967c3974 17,21-23,25,202-211,221,223-225
+src/agent/client/session.test.ts
+  s_37d1e98be2413d::t_c1fc91aa6d0691 1866-1867,1881-1884
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_37d1e98be2413d::t_fee3c68ace788a 644-645,661-693
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92dbb228e66ec5ec01162c9ebb150d6c728aa4e9",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
