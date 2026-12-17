@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.588.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.587.0...gridfinity-layout-tool-v4.588.0) (2026-12-17)
+
+
+### Features
+
+* **ask-ai:** find what breaks a failed bin build, and propose its fix ([#6249](https://github.com/andymai/gridfinity-layout-tool/issues/6249)) ([a17373e](https://github.com/andymai/gridfinity-layout-tool/commit/a17373e36b96d813b645e0b1066a7e329317a4b1))
+* **ask-ai:** give measured sizes in the design read ([#6264](https://github.com/andymai/gridfinity-layout-tool/issues/6264)) ([d26beed](https://github.com/andymai/gridfinity-layout-tool/commit/d26beed282734bb9aa9c3abf8abd63a9379de1ca))
+* **ask-ai:** let a new design go into the open design ([#6265](https://github.com/andymai/gridfinity-layout-tool/issues/6265)) ([5c4c1c5](https://github.com/andymai/gridfinity-layout-tool/commit/5c4c1c5417b394fc7291a7753de394ef5e13bc9d))
+* **ask-ai:** open the export window of the open design from a card ([#6266](https://github.com/andymai/gridfinity-layout-tool/issues/6266)) ([02de58c](https://github.com/andymai/gridfinity-layout-tool/commit/02de58c365672279661a86349d7ba040d47f143a))
+
+
+### Bug Fixes
+
+* **bin-designer:** count an overhang in every size taken from the inside of a bin ([#6227](https://github.com/andymai/gridfinity-layout-tool/issues/6227)) ([a3d5894](https://github.com/andymai/gridfinity-layout-tool/commit/a3d5894bae8d6c97b01e81aa0c52f54e87c5874d))
+* **bin-designer:** keep one design's label texts and lid cutouts out of the default for new bins ([#6259](https://github.com/andymai/gridfinity-layout-tool/issues/6259)) ([702228c](https://github.com/andymai/gridfinity-layout-tool/commit/702228c9c6e570cef926fe7b8a4250ea1a16d47e))
+* **bin-designer:** move label text with the top, middle and bottom positions ([#6254](https://github.com/andymai/gridfinity-layout-tool/issues/6254)) ([f3eab3f](https://github.com/andymai/gridfinity-layout-tool/commit/f3eab3f13df393d6b7bd660e935dd0a06d778b57))
+* **generation:** build lids and tray bases whole under a short height unit ([#6240](https://github.com/andymai/gridfinity-layout-tool/issues/6240)) ([da5fde6](https://github.com/andymai/gridfinity-layout-tool/commit/da5fde6064a631f19ef882caa2936e46fad13a4c))
+* **generation:** make an angled divider as thick as set ([#6243](https://github.com/andymai/gridfinity-layout-tool/issues/6243)) ([109f395](https://github.com/andymai/gridfinity-layout-tool/commit/109f395d877124dd024289b4487f085208e01f4e))
+* **generation:** tell label texts with commas apart in the shape cache ([#6260](https://github.com/andymai/gridfinity-layout-tool/issues/6260)) ([1aa2ab6](https://github.com/andymai/gridfinity-layout-tool/commit/1aa2ab62372f84edc1d44996546faec130b28acc))
+* **generation:** weld a raised tray's magnet bosses to its floor ([#6258](https://github.com/andymai/gridfinity-layout-tool/issues/6258)) ([0237711](https://github.com/andymai/gridfinity-layout-tool/commit/0237711f5caee67050cf9b0b137e83b7706dffd2))
+* **sync:** send a layout only after somebody changed it ([#6262](https://github.com/andymai/gridfinity-layout-tool/issues/6262)) ([446c5cb](https://github.com/andymai/gridfinity-layout-tool/commit/446c5cb418ccef28175d96dbe88d8cfa057b2b8a))
+* **sync:** wipe everything a person asks to remove, in every open tab ([#6234](https://github.com/andymai/gridfinity-layout-tool/issues/6234)) ([b3e40c9](https://github.com/andymai/gridfinity-layout-tool/commit/b3e40c9df1b16dd3a95c7c3c03b1db5c5928c734))
+
+
+### Performance
+
+* **app:** keep the merge dialog and the linked design section out of the startup bundle ([#6263](https://github.com/andymai/gridfinity-layout-tool/issues/6263)) ([696659a](https://github.com/andymai/gridfinity-layout-tool/commit/696659a555d0d6e31100cd22d19e459327de5925))
+
 ## [4.587.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.586.1...gridfinity-layout-tool-v4.587.0) (2026-12-17)
 
 
