@@ -11,6 +11,7 @@ import {
   compartmentHasTiltedEdge,
   isNestingBase,
 } from '@/shared/types/bin';
+import { isSocketlessBase } from '@/shared/types/bin';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
@@ -48,7 +49,8 @@ export function builtFloorRaises(
   const out = new Map<number, number>();
   const raises = params.compartments.floorRaises;
   if (!raises || isPartialMask(params.cellMask)) return out;
-  if (params.style !== 'standard' || params.base.solid || params.base.tile === true) return out;
+  if (params.style !== 'standard' || params.base.solid) return out;
+  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return out;
   if (isLiteFloorOpen(params) || isNestingBase(params.base)) return out;
   const ceiling = Math.min(
     MAX_COMPARTMENT_FLOOR_RAISE_MM,

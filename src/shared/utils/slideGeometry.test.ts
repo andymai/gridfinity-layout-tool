@@ -75,7 +75,7 @@ describe('slideInputFromDims', () => {
   it('finds the dividers that stand above the rails, and not the lower ones', () => {
     const divided = (dividerHeight: number) =>
       of({
-        slide: { ...DEFAULT_SLIDE_CONFIG, railDropMm: 21 },
+        slide: { ...DEFAULT_SLIDE_CONFIG, enabled: true, railDropMm: 21 },
         compartments: {
           ...DEFAULT_BIN_PARAMS.compartments,
           cols: 2,
@@ -83,10 +83,18 @@ describe('slideInputFromDims', () => {
           cells: [0, 1],
           dividerHeight,
         },
-      }).trayRoom.dividers;
+      }).trayRoom?.dividers;
     // The rails are 16 mm up the 37 mm walls.
     expect(divided(16)).toEqual([]);
     expect(divided(17)).toHaveLength(1);
+  });
+
+  it('looks beside the tray only when one slides inside the bin', () => {
+    const room = (over: Partial<typeof DEFAULT_SLIDE_CONFIG>) =>
+      of({ slide: { ...DEFAULT_SLIDE_CONFIG, ...over } }).trayRoom;
+    expect(room({ enabled: true, railMount: 'interior' })).not.toBeNull();
+    expect(room({ enabled: true, railMount: 'rim' })).toBeNull();
+    expect(room({ enabled: false, railMount: 'interior' })).toBeNull();
   });
 
   it('finds no slots in a nesting base, which takes none whatever its style', () => {

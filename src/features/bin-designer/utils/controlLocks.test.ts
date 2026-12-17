@@ -371,9 +371,10 @@ describe('slideTrayLock', () => {
     ['wall-tapers', bin({ height: 6, overhang: leaning }), { railDropMm: 0 }],
     ['rail-below-floor', bin({ gridUnitMm: 8 }), { railDropMm: 0 }],
   ] as const)('stays open where a setting of the tray solves %s', (rejection, params, way) => {
-    expect(slideTrayProbe(params).rejection).toBe(rejection);
+    const on = { ...params, slide: { ...params.slide, enabled: true } };
+    expect(slideTrayProbe(on).rejection).toBe(rejection);
     expect(slideTrayLock(params, t)).toBeUndefined();
-    const solved = slideTrayProbe({ ...params, slide: { ...params.slide, ...way } });
+    const solved = slideTrayProbe({ ...on, slide: { ...on.slide, ...way } });
     expect(solved.tray).not.toBeNull();
   });
 });

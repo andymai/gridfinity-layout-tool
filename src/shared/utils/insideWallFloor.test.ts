@@ -61,6 +61,21 @@ describe('floorObstacles', () => {
     for (const o of front) expect(o.maxZ).toBeLessThanOrEqual(5 - 0.5 + 1e-6);
   });
 
+  it('keeps the raises of a flat bin that was a base-only bin before', () => {
+    const { base } = params({});
+    const raised = (over: Partial<typeof base>) =>
+      floorObstacles(
+        params({
+          compartments: grid({ floorRaises: [6] }),
+          base: { ...base, tile: true, ...over },
+        }),
+        DIMS,
+        'back'
+      );
+    expect(raised({ style: 'flat' })).toHaveLength(1);
+    expect(raised({ style: 'standard' })).toEqual([]);
+  });
+
   it('ignores floor raises the generator would not build, and clamps the rest', () => {
     expect(
       floorObstacles(params({ compartments: grid({ floorRaises: [0, 12] }) }), DIMS, 'back')

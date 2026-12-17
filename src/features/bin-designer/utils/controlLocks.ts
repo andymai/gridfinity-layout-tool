@@ -359,27 +359,27 @@ export function customShapeLock(
 
 /**
  * Probed with the tray on whatever the toggle says, so the panel knows whether
- * this bin could carry one. The worker's own resolver, so the panel never
- * explains a rejection that the generator did not make. `binDimensions`
- * mirrors the worker's `deriveDimensions`.
+ * this bin could carry one. What stands beside the tray only counts while it is
+ * on. The worker's own resolver, so the panel never explains a rejection that
+ * the generator did not make. `binDimensions` mirrors the worker's
+ * `deriveDimensions`.
  */
 export function slideTrayProbe(params: BinParams): SlideGeometry {
   const dim = binDimensions(params);
   const { innerW, innerD } = cutoutInterior(params);
-  return resolveSlideGeometry(
-    slideInputFromDims(
-      { ...params, slide: { ...params.slide, enabled: true } },
-      {
-        innerW,
-        innerD,
-        wallHeight: dim.wallHeight,
-        collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
-        hasLip: params.base.stackingLip,
-        gridUnitMmX: params.gridUnitMm,
-      },
-      isPartialMask(params.cellMask)
-    )
+  const input = slideInputFromDims(
+    params,
+    {
+      innerW,
+      innerD,
+      wallHeight: dim.wallHeight,
+      collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
+      hasLip: params.base.stackingLip,
+      gridUnitMmX: params.gridUnitMm,
+    },
+    isPartialMask(params.cellMask)
   );
+  return resolveSlideGeometry({ ...input, slide: { ...input.slide, enabled: true } });
 }
 
 const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {

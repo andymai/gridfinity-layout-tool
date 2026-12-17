@@ -240,8 +240,11 @@ export interface SlideGeometryInput {
   readonly floorMm: number;
   /** Up to here a nesting base is cut open below the cavity, after the rails are in. 0 elsewhere. */
   readonly floorCutMm: number;
-  /** Beside an `interior` tray, at the height where it rests. */
-  readonly trayRoom: TrayRoom;
+  /**
+   * Beside an `interior` tray, at the height where it rests. Null without such a
+   * tray: on a large grid this takes too long to work out on every edit.
+   */
+  readonly trayRoom: TrayRoom | null;
   readonly taper: ResolvedTaper | null;
   readonly wallHeight: number;
   readonly collarHeight: number;
@@ -354,11 +357,14 @@ export function slideInputFromDims(
     thickenedMm: pullTabWallInset(params),
     floorMm,
     floorCutMm: isNestingBase(params.base) ? floorMm : 0,
-    trayRoom: resolveTrayRoom(
-      params,
-      { ...dim, interiorHeight: dim.wallHeight - (dim.hasLip ? LIP_SMALL_TAPER : 0) },
-      { restZ, topZ: restZ + params.slide.trayDepthMm }
-    ),
+    trayRoom:
+      params.slide.enabled && params.slide.railMount === 'interior'
+        ? resolveTrayRoom(
+            params,
+            { ...dim, interiorHeight: dim.wallHeight - (dim.hasLip ? LIP_SMALL_TAPER : 0) },
+            { restZ, topZ: restZ + params.slide.trayDepthMm }
+          )
+        : null,
     taper: resolveOverhang(params.overhang).taper,
     wallHeight: dim.wallHeight,
     collarHeight: dim.collarHeight,
@@ -391,6 +397,7 @@ function besideTray(
   trayWidth: number,
   restZ: number
 ): 'tray-too-wide' | 'tray-meets-divider' | null {
+  if (!input.trayRoom) return null;
   const { dividers, wallCornerMm, dividerCornerMm, cornerBehindDividerMm } = input.trayRoom;
   const before = input.slide.clearanceMm - wallStandsIn(input, restZ, ['front', 'back']);
   const clears = (beside: number, corner: number): boolean =>
