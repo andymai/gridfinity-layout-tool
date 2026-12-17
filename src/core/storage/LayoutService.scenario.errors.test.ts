@@ -198,15 +198,6 @@ describe('storage error handling', () => {
       entries: [],
     };
 
-    it('writes activeLayoutId to localStorage', async () => {
-      await saveLibrary(testLibrary);
-
-      expect(localStorageMock.setItem).toHaveBeenCalledWith(
-        'gridfinity-library-active-id',
-        'test-id'
-      );
-    });
-
     it('returns Ok result on successful save', async () => {
       const result = await saveLibrary(testLibrary);
       expect(result).toEqual({ ok: true, value: undefined });

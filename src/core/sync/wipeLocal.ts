@@ -3,8 +3,9 @@ import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/s
 import { ClearRefusedError, isPageLeaving, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
+import { endNotedSession } from './session/pendingSignOut';
 import { clearAll as clearOutbox } from './outbox';
-import { isWipePending, noteWipe, withdrawWipe } from './pendingWipe';
+import { isWipePending, noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
 const log = createLogger('Wipe');
@@ -15,8 +16,8 @@ const RETRY_MS = 50;
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
 
 /**
- * Emptied after the others: a wipe that fails leaves this tab in use, and an
- * editor does not save to a design that storage no longer holds.
+ * Emptied after the others: a wipe that fails before these leaves this tab in
+ * use, and an editor does not save to a design that storage no longer holds.
  */
 const OPEN_IN_EDITORS: readonly SyncKind[] = ['baseplates', 'designs', 'designVersions'];
 
@@ -49,7 +50,8 @@ export async function finishPendingWipe(
     } catch (error: unknown) {
       if (!(error instanceof ClearRefusedError)) {
         stopFollowing();
-        throw new WipeUnfinishedError(error);
+        void endNotedSession();
+        throw error instanceof WipeUnfinishedError ? error : new WipeUnfinishedError(error);
       }
       // Another tab clears, and then starts this one again.
       if (isPageLeaving()) return;
@@ -71,7 +73,9 @@ export async function finishPendingWipe(
  *
  * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
  * A wipe that ends early, with its page or because another clear runs, is
- * finished by the next start.
+ * finished by the next start. So is one that rejects with a
+ * `WipeUnfinishedError`: what is open here can have lost its stored copy, so the
+ * caller must start this tab again.
  */
 export async function runWipe(
   adapters: SyncAdapters,
@@ -97,6 +101,7 @@ export async function runWipe(
     if (!done) forget();
     return done;
   } catch (error: unknown) {
+    if (error instanceof WipeUnfinishedError) throw error;
     const overtaken = error instanceof ClearRefusedError;
     if (overtaken && isWanted()) throw error;
     forget();
@@ -123,23 +128,25 @@ async function removeFiles(adapters: SyncAdapters): Promise<void> {
   }
 }
 
+async function removeItems(adapter: SyncAdapter): Promise<void> {
+  if (adapter.wipe) return adapter.wipe();
+  for (const item of await adapter.list()) {
+    await adapter.applyRemoteDelete(item.id);
+  }
+}
+
 /** Removes a person's items, and what is stored for them alone. */
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
   const others = (Object.keys(adapters) as SyncKind[]).filter(
     (kind) => !STORED_WITH_LAYOUTS.has(kind) && !OPEN_IN_EDITORS.includes(kind)
   );
-  for (const kind of [...others, ...OPEN_IN_EDITORS]) {
-    const adapter = adapters[kind];
-    if (adapter.wipe) {
-      await adapter.wipe();
-      continue;
-    }
-    for (const item of await adapter.list()) {
-      await adapter.applyRemoteDelete(item.id);
-    }
+  const [firstOpen, ...restOpen] = OPEN_IN_EDITORS;
+  for (const kind of [...others, firstOpen]) await removeItems(adapters[kind]);
+  try {
+    for (const kind of restOpen) await removeItems(adapters[kind]);
+    await clearStoredLayouts();
+    clearPersonalEntries();
+  } catch (error: unknown) {
+    throw new WipeUnfinishedError(error);
   }
-  // Last and all at once: a wipe that fails leaves this tab in use, and edits to
-  // an open layout that storage has no entry for are not saved.
-  await clearStoredLayouts();
-  clearPersonalEntries();
 }

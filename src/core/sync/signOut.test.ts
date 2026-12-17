@@ -10,7 +10,7 @@ import {
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
 import { unlessSignedOut } from './session/pendingSignOut';
-import { noteWipe } from './pendingWipe';
+import { noteWipe } from '@/core/storage/pendingWipe';
 import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
@@ -410,8 +410,17 @@ describe('runSignOut — when the server does not answer', () => {
     expect(onAnonymous).not.toHaveBeenCalled();
   });
 
-  it('keeps every page and the session when the wipe fails', async () => {
+  it('leaves the rest to the next start when the wipe fails after it emptied an editor', async () => {
     designs.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
+    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(result.status).toBe('unfinished');
+    expect([pending(), wipePending()]).toEqual(['u1:100', true]);
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(startEngineMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps every page and the session when the wipe fails', async () => {
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
     await expect(
       runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
     ).rejects.toThrow('no database');

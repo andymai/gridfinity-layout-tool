@@ -38,12 +38,7 @@ import {
   storageUnavailable,
 } from '@/core/result';
 import { notifyLibraryChanged } from './librarySync';
-import {
-  LAYOUT_KEY_PREFIX,
-  LEGACY_STORAGE_KEY,
-  LIBRARY_STORAGE_KEY,
-  ACTIVE_ID_STORAGE_KEY,
-} from './storageKeys';
+import { LAYOUT_KEY_PREFIX, LEGACY_STORAGE_KEY, LIBRARY_STORAGE_KEY } from './storageKeys';
 
 /**
  * Get the storage key for a specific layout by ID.
@@ -206,22 +201,12 @@ export function deleteLayoutSync(layoutId: string): void {
 }
 /**
  * Save the layout library index to IndexedDB.
- * Also writes activeLayoutId to localStorage for recovery.
  * Returns a Result indicating success or storage failure.
  *
  * Callers that don't need to check the result can fire-and-forget
  * (the Promise resolves silently on success).
  */
 export async function saveLibrary(library: LayoutLibrary): Promise<Result<void, StorageError>> {
-  // Best-effort write of activeLayoutId for recovery on next load.
-  // Uses raw setItem to store as plain string (not JSON) since this is
-  // a simple recovery breadcrumb, not structured data.
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // localStorage may be full; IndexedDB holds the authoritative data
-  }
-
   const result = await tryCatchAsync(
     async () => {
       await indexedDB.saveLibraryIndex(library);

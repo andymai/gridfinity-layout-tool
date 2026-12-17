@@ -1,4 +1,4 @@
-import { PENDING_WIPE_KEY } from '@/core/storage/storageKeys';
+import { PENDING_WIPE_KEY } from './storageKeys';
 
 /**
  * Keeps the wipe that the person chose until it is done. The page can be closed

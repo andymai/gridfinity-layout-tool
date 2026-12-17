@@ -47,6 +47,13 @@ describe('useSignOutFlow', () => {
     expect(restartApp).not.toHaveBeenCalled();
   });
 
+  it('starts again to finish a wipe that failed halfway', async () => {
+    vi.mocked(runSignOut).mockResolvedValue({ status: 'unfinished' });
+    const { result } = renderHook(() => useSignOutFlow());
+    await result.current.signOut();
+    expect(restartApp).toHaveBeenCalledOnce();
+  });
+
   it('says that the person is still signed in when the sign-out failed', async () => {
     vi.mocked(runSignOut).mockRejectedValue(new Error('no database'));
     const { result } = renderHook(() => useSignOutFlow());

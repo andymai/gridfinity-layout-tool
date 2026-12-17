@@ -33,7 +33,7 @@ export function useSignOutFlow(): SignOutFlow {
           }),
         onAnonymous: setAnonymous,
       });
-      if (result.status === 'wiped') restartApp();
+      if (result.status === 'wiped' || result.status === 'unfinished') restartApp();
     } catch (error: unknown) {
       log.warn('Sign-out failed', { error: String(error) });
       useToastStore.getState().addToast({ type: 'error', message: t('syncDialog.signOut.failed') });

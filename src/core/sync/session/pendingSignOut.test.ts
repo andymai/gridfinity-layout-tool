@@ -2,11 +2,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signOutMock = vi.fn<(only?: SessionUser) => Promise<void>>();
-vi.mock('./sessionApi', () => ({ signOut: (only?: SessionUser) => signOutMock(only) }));
+const getMeMock = vi.fn<() => Promise<SessionUser | null>>();
+vi.mock('./sessionApi', () => ({
+  signOut: (only?: SessionUser) => signOutMock(only),
+  getMe: () => getMeMock(),
+}));
 
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
-import { noteWipe, withdrawWipe } from '../pendingWipe';
+import { noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
 import {
+  endNotedSession,
   endSession,
   noteSignOut,
   unlessSignedOut,
@@ -57,6 +62,41 @@ describe('a sign-out that still wipes this device', () => {
     withdrawWipe();
     expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a start that cannot finish the wipe of a sign-out', () => {
+  beforeEach(() => {
+    noteWipe();
+  });
+
+  it('ends the session all the same', async () => {
+    noteSignOut(USER);
+    getMeMock.mockResolvedValue(USER);
+    await endNotedSession();
+    expect(signOutMock).toHaveBeenCalledExactlyOnceWith(USER);
+    expect(pending()).toBeNull();
+  });
+
+  it('leaves a later sign-in alone', async () => {
+    noteSignOut(USER);
+    getMeMock.mockResolvedValue({ ...USER, signedInAt: 200 });
+    await endNotedSession();
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(pending()).toBeNull();
+  });
+
+  it('keeps the note while the server does not answer', async () => {
+    noteSignOut(USER);
+    getMeMock.mockRejectedValue(new Error('offline'));
+    await endNotedSession();
+    expect(pending()).toBe('u1:100');
+  });
+
+  it('asks nothing after a discard, which keeps the session', async () => {
+    getMeMock.mockReset();
+    await endNotedSession();
+    expect(getMeMock).not.toHaveBeenCalled();
   });
 });
 

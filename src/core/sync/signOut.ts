@@ -11,8 +11,8 @@ import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine }
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims } from './claim';
 import { countLocalItems } from './localItems';
-import { noteWipe, withdrawWipe } from './pendingWipe';
-import { runWipe } from './wipeLocal';
+import { noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
+import { WipeUnfinishedError, runWipe } from './wipeLocal';
 import type { SessionUser } from './session/sessionApi';
 import type { SyncAdapters } from './adapters/types';
 
@@ -35,7 +35,9 @@ export type SignOutResult =
   | { status: 'wiped' }
   | { status: 'cancelled' }
   /** Another tab clears the data, and then starts this one again, which finishes the rest. */
-  | { status: 'interrupted' };
+  | { status: 'interrupted' }
+  /** The wipe failed halfway. The caller must start this tab again, which finishes the rest. */
+  | { status: 'unfinished' };
 
 /**
  * Explicit sign-out triggered from the user menu. Distinct from the
@@ -107,6 +109,7 @@ async function signOutAs(
     return { status: choice === 'wipe' ? 'wiped' : 'kept' };
   } catch (error: unknown) {
     if (error instanceof ClearRefusedError) return { status: 'interrupted' };
+    if (error instanceof WipeUnfinishedError) return { status: 'unfinished' };
     withdrawSignOut(user);
     if (choice === 'wipe') {
       withdrawWipe();

@@ -1,7 +1,7 @@
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { PENDING_SIGN_OUT_KEY } from '@/core/storage/storageKeys';
-import { isWipePending } from '../pendingWipe';
-import { signOut, type SessionUser } from './sessionApi';
+import { isWipePending } from '@/core/storage/pendingWipe';
+import { getMe, signOut, type SessionUser } from './sessionApi';
 
 /** The same person can sign in again, and that session must stay. */
 function sessionOf(user: SessionUser): string {
@@ -69,6 +69,22 @@ export async function endSession(user: SessionUser | null): Promise<void> {
   if (read() === null) noteSignOut(user);
   await signOut(user ?? undefined);
   withdrawSignOut(user);
+}
+
+/**
+ * Ends the session of a noted sign-out for a start that stays closed, so that no
+ * refresh of the app will. The note stays while the server does not answer.
+ */
+export async function endNotedSession(): Promise<void> {
+  const pending = read();
+  if (pending === null) return;
+  try {
+    const user = await getMe();
+    if (user && sessionOf(user) === pending) await signOut(user);
+    forget(pending);
+  } catch {
+    /* The next start tries again. */
+  }
 }
 
 /** `user` as the server names them, or null when they already signed out here. */

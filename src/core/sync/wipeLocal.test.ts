@@ -29,7 +29,7 @@ import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { noteWipe, withdrawWipe } from './pendingWipe';
+import { noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
 import { WipeUnfinishedError, finishPendingWipe, runWipe } from './wipeLocal';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
@@ -192,6 +192,25 @@ describe('a wipe', () => {
 });
 
 describe('runWipe', () => {
+  const failing = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
+  const isNoted = () => localStorage.getItem('gflt-pending-wipe') !== null;
+
+  it('is dropped when it fails while every open item still has its stored copy', async () => {
+    await startApp();
+    for (const kind of ['cutoutItems', 'baseplates']) {
+      const running: SyncAdapters = { ...adapters, [kind]: failing };
+      await expect(runWipe(running)).rejects.not.toBeInstanceOf(WipeUnfinishedError);
+      expect(isNoted()).toBe(false);
+    }
+  });
+
+  it('stays to be finished once an editor can have lost its stored copy', async () => {
+    await startApp();
+    const running = { ...adapters, designs: failing } as unknown as SyncAdapters;
+    await expect(runWipe(running)).rejects.toBeInstanceOf(WipeUnfinishedError);
+    expect(isNoted()).toBe(true);
+  });
+
   it('empties what can be open in an editor after everything else', async () => {
     const order: string[] = [];
     const noting = Object.fromEntries(
@@ -318,13 +337,6 @@ describe('the start of the app', () => {
     vi.stubGlobal('navigator', { locks: { request } });
     expect(await runWipe(withDesigns, () => false)).toBe(false);
     vi.unstubAllGlobals();
-    expect(pending()).toBeNull();
-  });
-
-  it('drops a wipe that failed while the page stays open', async () => {
-    await startApp();
-    logged.wipe.mockRejectedValueOnce(new Error('no database'));
-    await expect(runWipe(withDesigns)).rejects.toThrow('no database');
     expect(pending()).toBeNull();
   });
 
