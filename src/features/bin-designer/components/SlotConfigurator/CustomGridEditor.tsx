@@ -23,11 +23,10 @@ import {
   isRectangularSelection,
   previewSplitCells,
 } from '@/features/bin-designer/utils';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
 import { getEffectiveSlotDimensions } from '@/shared/utils/slotMath';
-import { resolveOverhang, overhangExpansion } from '@/shared/utils/overhang';
 import { useTranslation } from '@/i18n';
 import type { CompartmentGrid } from '@/shared/utils/compartmentGeometry';
 
@@ -72,12 +71,7 @@ export function CustomGridEditor() {
 
   const [selection, setSelection] = useState<Set<number>>(new Set());
 
-  // The interior grows into the overhang in lockstep with the body, so map the
-  // grid over the expanded interior (matching the generated slots/pieces).
-  const nominal = binDimensions(params);
-  const ovh = overhangExpansion(resolveOverhang(params.overhang));
-  const innerW = nominal.innerW + ovh.addW;
-  const innerD = nominal.innerD + ovh.addD;
+  const { innerW, innerD } = cutoutInterior(params);
   const { slotDepth } = getEffectiveSlotDimensions(
     params.wallThickness,
     dividerPieces.thickness,

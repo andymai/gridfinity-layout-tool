@@ -27,7 +27,7 @@ import {
   type RegridResult,
 } from '@/features/bin-designer/utils/bentoDraw';
 import { hasCompartmentData } from '@/shared/utils/compartmentRemap';
-import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
+import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { isErr } from '@/core/result';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
 import type { Set, Get } from './types';
@@ -134,16 +134,11 @@ export function createBentoActions(set: Set, get: Get) {
       if (cols === params.compartments.cols && rows === params.compartments.rows) {
         return { stashedCount: 0, droppedCount: 0 };
       }
-      const sizeCheck = validateCompartmentSizes(
-        params.width,
-        params.depth,
-        params.wallThickness,
+      const sizeCheck = validateParamsCompartments(params, {
         cols,
         rows,
-        params.compartments.thickness,
-        params.gridUnitMm,
-        params.gridUnitMmY
-      );
+        thickness: params.compartments.thickness,
+      });
       if (isErr(sizeCheck)) return null;
       const result = resizeGridPreservingCompartments(params.compartments, cols, rows);
       set((state) => {

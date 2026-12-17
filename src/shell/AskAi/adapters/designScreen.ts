@@ -4,7 +4,7 @@ import type { DesignScreen, DesignWarning, LockedControlData } from '@/agent/con
 import type { OnScreen } from '@/agent/contract/onScreen';
 import { isEffectiveTile } from '@/features/bin-designer/types/base';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import { controlLocks } from '@/features/bin-designer/utils/controlLocks';
+import { controlLocks, missingSlideTray } from '@/features/bin-designer/utils/controlLocks';
 import { getEnglishText } from '@/i18n';
 import { minPrintableStemMm } from '@/shared/utils/typePlan';
 
@@ -26,6 +26,10 @@ function buildWarnings(state: Omit<ScreenState, 'ui'>, nozzleSizeMm: number): De
     // Cut as read_my_cutouts cuts them, so the two reads name a pocket alike.
     const ids = pending.slice(0, DESIGN_SCREEN_LIMITS.POCKET_IDS).map((id) => id.slice(0, 64));
     warnings.push({ code: 'meshFilesPending', ids, total: pending.length });
+  }
+  const noTray = missingSlideTray(state.params, getEnglishText);
+  if (noTray !== undefined) {
+    warnings.push({ code: 'slideTrayMissing', reason: clip(noTray, DESIGN_SCREEN_LIMITS.REASON) });
   }
   const stem = mesh.typeStem;
   const printable = minPrintableStemMm(nozzleSizeMm);

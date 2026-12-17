@@ -202,10 +202,20 @@ describe('designSizes', () => {
 
   it('gives the raised compartment floors above the base floor', () => {
     const raised = { ...divided, compartments: { ...twoCells, floorRaises: [5, 3] } };
-    const { tops } = designSizes(raised);
+    const { tops, cavity } = designSizes(raised);
     expect(tops.floor).toBe(7);
     expect(tops.raisedFloors).toEqual({ lowest: 10, highest: 12 });
+    // Every compartment is raised, so the cavity starts at the lowest raised floor.
+    expect(cavity?.height).toBeCloseTo((designSizes(divided).cavity?.height ?? NaN) - 3, 6);
     expect(designSizes(divided).tops.raisedFloors).toBeNull();
+  });
+
+  it('counts an overhang in the cavity, as the build cuts it', () => {
+    const square = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2 };
+    const over = { ...square, overhang: { left: 4, right: 4, front: 4, back: 4, feet: false } };
+    const plain = designSizes(square).cavity;
+    expect(designSizes(over).cavity?.width).toBeCloseTo((plain?.width ?? NaN) + 8, 6);
+    expect(designSizes(over).cavity?.depth).toBeCloseTo((plain?.depth ?? NaN) + 8, 6);
   });
 
   it('gives the top of the retaining rim over a tab with a lip', () => {

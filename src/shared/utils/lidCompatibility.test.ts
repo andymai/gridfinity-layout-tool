@@ -747,6 +747,18 @@ describe('checkLidCompatibility', () => {
       expect(computeDisabledRails(checkLidCompatibility(params)).size).toBe(0);
     });
 
+    it('lets a scoop grow tall in a compartment that an overhang deepens', () => {
+      const compartments = { cols: 1, rows: 4, thickness: 1.2, cells: [0, 1, 2, 3] };
+      const warned = (over: Partial<BinParams>): boolean =>
+        checkLidCompatibility(scooped({ compartments, ...over })).some(
+          (i) => i.id === 'scoopFillsLip'
+        );
+      const overhang = { left: 0, right: 0, front: 0, back: 42 };
+      expect(warned({ depth: 1 })).toBe(false);
+      expect(warned({ depth: 2 })).toBe(true);
+      expect(warned({ depth: 1, overhang })).toBe(true);
+    });
+
     it('follows the configured side', () => {
       const params = scooped({ scoop: { ...TALL_SCOOP, side: 'left' } });
       expect(checkLidCompatibility(params).find((i) => i.id === 'scoopFillsLip')?.sides).toEqual([

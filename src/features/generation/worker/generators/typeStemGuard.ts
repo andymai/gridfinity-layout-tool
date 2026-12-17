@@ -74,7 +74,7 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
       tabDims.wallThickness
     );
     for (const row of layout?.plannedRows ?? []) {
-      const depth = row.dims.tabDepth - row.textInset;
+      const depth = row.textDepth;
       const shared = resolveUniformTabTextSize(params, row.slots, depth);
       for (const slot of row.slots) {
         if (!slot.text.trim()) continue;
@@ -83,7 +83,6 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
           style: labelStyle,
           availW: slot.tabWidth,
           availD: depth,
-          hostKind: 'plaque',
           ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
         };
         const plan = planTextForHost(host);
@@ -131,7 +130,6 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
             style: grownStyle,
             availW: slot.tabWidth,
             availD,
-            hostKind: 'plaque',
             ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
           });
           return next !== null && next.fontSize >= target - AT_ROOM_EPSILON_MM;

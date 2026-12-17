@@ -11,7 +11,7 @@ import { draw, translate, withScope, clone, unwrap, fuse, cut } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
 import { sketch } from './meshUtils';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
+import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGeometry';
 import type { SlideRailSection, SlideGeometryInput } from '@/shared/utils/slideGeometry';
 
 /**
@@ -102,27 +102,12 @@ export function buildSlideTray(input: SlideGeometryInput): Shape3D | null {
 
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
-import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
+import { buildCacheKey, stableSerialize, compactKey } from './cacheKeyUtils';
 import type { PipelineContext } from './pipeline/types';
 
 /** Resolver input from a pipeline context, so the feature and the export agree. */
 export function slideInputFromContext(ctx: PipelineContext): SlideGeometryInput {
-  const { params, dimensions: dim } = ctx;
-  return {
-    slide: params.slide,
-    isSlotted: dim.isSlotted,
-    isSolid: dim.solid,
-    isPolygon: isPartialMask(params.cellMask),
-    innerW: dim.innerW,
-    innerD: dim.innerD,
-    outerW: dim.outerW,
-    outerD: dim.outerD,
-    wallThickness: params.wallThickness,
-    wallHeight: dim.wallHeight,
-    collarHeight: dim.collarHeight,
-    hasLip: dim.hasLip,
-    gridUnitMmX: dim.gridUnitMmX,
-  };
+  return slideInputFromDims(ctx.params, ctx.dimensions, isPartialMask(ctx.params.cellMask));
 }
 
 export const slideRailsFeature: FeatureBuilder = {
@@ -131,23 +116,12 @@ export const slideRailsFeature: FeatureBuilder = {
   target: 'fuse',
   shouldBuild: (ctx: PipelineContext) =>
     ctx.params.slide.enabled && !ctx.dimensions.isSlotted && !ctx.dimensions.solid,
+  // `stableSerialize` rounds, so two walls on either side of a limit can share
+  // one input: the verdict tells them apart.
   cacheKey: (ctx: PipelineContext) => {
-    const { dimensions: dim, params } = ctx;
-    return compactKey(
-      buildCacheKey(
-        'slideRails-v1',
-        stableSerialize(params.slide),
-        quantize(dim.innerW),
-        quantize(dim.innerD),
-        quantize(dim.outerW),
-        quantize(dim.outerD),
-        quantize(dim.wallHeight),
-        quantize(dim.collarHeight),
-        quantize(params.wallThickness),
-        quantize(dim.gridUnitMmX),
-        dim.hasLip ? 'lip' : 'nolip'
-      )
-    );
+    const input = slideInputFromContext(ctx);
+    const { rejection } = resolveSlideGeometry(input);
+    return compactKey(buildCacheKey('slideRails-v3', stableSerialize({ input, rejection })));
   },
   build: (ctx: PipelineContext) => {
     const rails = buildSlideRails(slideInputFromContext(ctx));

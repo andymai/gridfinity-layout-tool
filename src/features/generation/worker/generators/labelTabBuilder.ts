@@ -264,7 +264,7 @@ function buildLabelTabsInScope(
   const layout = planLabelTabLayout(params, innerW, innerD, wallHeight, wallThickness);
   if (!layout) return null;
   const { dims, plannedRows } = layout;
-  const { socket, tabDepth } = dims;
+  const { socket } = dims;
 
   // Resolved per row/anchor group, not per bin: those tabs are what a viewer
   // sees side by side, and a bin-wide size would let one narrow compartment
@@ -273,9 +273,7 @@ function buildLabelTabsInScope(
     buildTabsAtRow(
       scope,
       planned,
-      socket
-        ? undefined
-        : resolveUniformTabTextSize(params, planned.slots, tabDepth - planned.textInset)
+      socket ? undefined : resolveUniformTabTextSize(params, planned.slots, planned.textDepth)
     )
   );
 
@@ -535,6 +533,7 @@ function buildTabsAtRow(
         shelfThickness: wt,
         centerYSign: depthSign,
         textInset: plan.textInset,
+        textDepth: plan.textDepth,
         uniformTextSize,
       });
     }
@@ -594,7 +593,7 @@ function buildTabsAtRow(
  * Apply per-compartment engraved/embossed/through-cut text on the shelf top.
  * The shelf occupies X:[0,tabWidth] and Y:[centerYSign·tabDepth, 0] (back
  * anchor sweeps to -Y, front anchor to +Y). The caption fits and centres on
- * the part `textInset` past the anchor edge, the part seen from above. Through-cut uses the shelf
+ * the part `textInset` past the anchor edge, the part seen from above, and short of a retaining rim. Through-cut uses the shelf
  * thickness `wt` as the host depth; `allerta-stencil` is auto-substituted
  * (handled inside `buildTextSolid`).
  *
@@ -615,6 +614,7 @@ function applyTabText(
     shelfThickness: number;
     centerYSign: 1 | -1;
     textInset: number;
+    textDepth: number;
     uniformTextSize: number | undefined;
   }
 ): Shape3D {
@@ -627,16 +627,15 @@ function applyTabText(
     text: ctx.text,
     style,
     availW: ctx.tabWidth,
-    availD: ctx.tabDepth - ctx.textInset,
+    availD: ctx.textDepth,
     centerX: ctx.tabWidth / 2,
-    centerY: (ctx.centerYSign * (ctx.tabDepth + ctx.textInset)) / 2,
+    centerY: ctx.centerYSign * (ctx.textInset + ctx.textDepth / 2),
     // Flat glyphs must meet the shelf's real top face, which stands
     // COPLANAR_OVERLAP proud of `tabHeight`; anything lower sinks them inside.
     topZ: style.mode === 'flat' ? ctx.tabHeight + COPLANAR_OVERLAP : ctx.tabHeight,
     depth: style.depth,
     hostThickness: ctx.shelfThickness,
     ...(ctx.uniformTextSize !== undefined ? { sharedSizeMm: ctx.uniformTextSize } : {}),
-    hostKind: 'plaque',
   });
   if (!result) return tabSolid;
 

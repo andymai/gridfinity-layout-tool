@@ -25,7 +25,7 @@ import {
   compartmentsCanBeBuilt,
 } from '@/shared/utils/compartmentCavities';
 import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
-import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
+import { binInteriorDimensions, cavityHeightMm } from '@/shared/utils/interiorDimensions';
 import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { labelTabInteriorDims, planLabelTabLayout } from '@/shared/utils/labelTabPlan';
@@ -236,7 +236,8 @@ export function designSizes(params: BinParams): DesignSizes {
       : null;
 
   const rim = labelLipReservationMm(params.label);
-  const floor = cavity === null ? null : wall - cavity.height;
+  // The cavity starts at the lowest raised floor when every compartment is raised.
+  const floor = cavity === null ? null : wall - cavityHeightMm(params);
   const raises =
     interior === null || floor === null
       ? []

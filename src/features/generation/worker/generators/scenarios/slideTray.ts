@@ -63,7 +63,7 @@ export const slideTray: ScenarioCase[] = [
       width: 3,
       depth: 2,
       height: 6,
-      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 },
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, dividerHeight: 25 },
       slide: slide({ railMount: 'interior', railDropMm: 6 }),
     },
   }),

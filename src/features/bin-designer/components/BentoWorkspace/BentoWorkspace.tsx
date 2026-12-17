@@ -34,9 +34,6 @@ export function BentoWorkspace() {
     compartments,
     width,
     depth,
-    gridUnitMm,
-    gridUnitMmY,
-    wallThickness,
     dividerTiltPreview,
     canUndo,
     canRedo,
@@ -78,6 +75,7 @@ export function BentoWorkspace() {
     stashWithToast,
     interaction,
     handleCanvasPointerMove,
+    gridFits,
     handleGridChange,
     duplicateToFreeSpot,
     contextMenu,
@@ -176,12 +174,9 @@ export function BentoWorkspace() {
                 <BentoGridSetup
                   width={width}
                   depth={depth}
-                  wallThickness={wallThickness}
-                  compartmentThickness={compartments.thickness}
-                  gridUnitMm={gridUnitMm}
-                  gridUnitMmY={gridUnitMmY}
                   interiorW={interiorW}
                   interiorD={interiorD}
+                  fits={gridFits}
                   onPick={handleGridChange}
                 />
               ) : (

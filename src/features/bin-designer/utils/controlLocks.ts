@@ -20,7 +20,7 @@ import { lipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import type { LipNotchBlocker } from '@/shared/utils/lipNotchPlan';
 import { pullTabUnavailableReason, resolvePullTab } from '@/shared/utils/pullTabPlan';
 import { rimFilletAvailable } from '@/shared/utils/rimFillet';
-import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
+import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGeometry';
 import type { SlideGeometry, SlideRejection } from '@/shared/utils/slideGeometry';
 import { resolveSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SlantBlocker } from '@/shared/utils/slantPlan';
@@ -43,7 +43,7 @@ import {
 import type { InteriorCard } from '@/features/bin-designer/types/interior';
 import { INTERIOR_CARDS } from '@/features/bin-designer/types/interior';
 import { isSlideLid, lidHasFill } from '@/features/bin-designer/types/lid';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentCount } from '@/shared/utils/compartmentGrid';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
@@ -359,27 +359,27 @@ export function customShapeLock(
 
 /**
  * Probed with the tray on whatever the toggle says, so the panel knows whether
- * this bin could carry one. The worker's own resolver, so the panel never
- * explains a rejection that the generator did not make. `binDimensions`
- * mirrors the worker's `deriveDimensions`.
+ * this bin could carry one. What stands beside the tray only counts while it is
+ * on. The worker's own resolver, so the panel never explains a rejection that
+ * the generator did not make. `binDimensions` mirrors the worker's
+ * `deriveDimensions`.
  */
 export function slideTrayProbe(params: BinParams): SlideGeometry {
   const dim = binDimensions(params);
-  return resolveSlideGeometry({
-    slide: { ...params.slide, enabled: true },
-    isSlotted: params.style === 'slotted',
-    isSolid: params.base.solid,
-    isPolygon: isPartialMask(params.cellMask),
-    innerW: dim.innerW,
-    innerD: dim.innerD,
-    outerW: dim.outerW,
-    outerD: dim.outerD,
-    wallThickness: params.wallThickness,
-    wallHeight: dim.wallHeight,
-    collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
-    hasLip: params.base.stackingLip,
-    gridUnitMmX: params.gridUnitMm,
-  });
+  const { innerW, innerD } = cutoutInterior(params);
+  const input = slideInputFromDims(
+    params,
+    {
+      innerW,
+      innerD,
+      wallHeight: dim.wallHeight,
+      collarHeight: Math.max(0, params.extraWallHeightMm ?? 0),
+      hasLip: params.base.stackingLip,
+      gridUnitMmX: params.gridUnitMm,
+    },
+    isPartialMask(params.cellMask)
+  );
+  return resolveSlideGeometry({ ...input, slide: { ...input.slide, enabled: true } });
 }
 
 const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {
@@ -388,15 +388,41 @@ const SLIDE_REJECTION: Record<Exclude<SlideRejection, 'disabled'>, string> = {
   'unsupported-shape': 'binDesigner.slideTray.unavailable.unsupportedShape',
   'no-bearing': 'binDesigner.slideTray.unavailable.noBearing',
   'rail-below-floor': 'binDesigner.slideTray.unavailable.railBelowFloor',
+  'rim-too-low': 'binDesigner.slideTray.unavailable.rimTooLow',
+  'wall-tapers': 'binDesigner.slideTray.unavailable.wallTapers',
   'bin-too-shallow': 'binDesigner.slideTray.unavailable.binTooShallow',
   'bin-too-narrow': 'binDesigner.slideTray.unavailable.trayTooSmall',
   'tray-too-thin': 'binDesigner.slideTray.unavailable.trayTooSmall',
+  'tray-too-wide': 'binDesigner.slideTray.unavailable.trayTooWide',
+  'tray-meets-divider': 'binDesigner.slideTray.unavailable.trayMeetsDivider',
 };
 
 export const slideTrayLockFrom = (geometry: SlideGeometry, t: TFunction): Lock =>
   geometry.rejection && geometry.rejection !== 'disabled'
     ? t(SLIDE_REJECTION[geometry.rejection])
     : undefined;
+
+/** The bins that no setting of the tray makes one for. */
+const TRAYLESS_BINS: ReadonlySet<SlideRejection | null> = new Set<SlideRejection>([
+  'no-cavity',
+  'slot-conflict',
+  'unsupported-shape',
+]);
+
+/**
+ * Locks the switch only where the kind of bin rules a tray out. The tray's
+ * settings show only while it is on, so for any other reason a locked switch
+ * would hide the way out. A tray that is on stays live, so it can be turned off.
+ */
+export function slideTrayLock(params: BinParams, t: TFunction, probed?: SlideGeometry): Lock {
+  if (params.slide.enabled) return undefined;
+  const geometry = probed ?? slideTrayProbe(params);
+  return TRAYLESS_BINS.has(geometry.rejection) ? slideTrayLockFrom(geometry, t) : undefined;
+}
+
+/** Why the bin is built without the tray that the design asks for. */
+export const missingSlideTray = (params: BinParams, t: TFunction): Lock =>
+  params.slide.enabled ? slideTrayLockFrom(slideTrayProbe(params), t) : undefined;
 
 export const overhangLock = customShapeGate;
 
@@ -560,7 +586,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('knifeRest.enabled', knifeRestLockFrom(knifeRestProbe(params), t));
   add('pullTab.enabled', pullTabLock(params, t));
   add('cellMask', customShapeLock(params, t, facts.shapeEditorOpen));
-  add('slide.enabled', slideTrayLockFrom(slideTrayProbe(params), t));
+  add('slide.enabled', slideTrayLock(params, t));
   const overhang = overhangLock(params, t);
   add('overhang.enabled', overhang);
   if (overhangEnabled(params.overhang) && overhang === undefined) {
