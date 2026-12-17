@@ -87,6 +87,8 @@ async function prepared(browser: BrowserCall): Promise<PreparedCall> {
   return result;
 }
 
+const tape = { shape: 'circle', x: 10, y: 10, width: 30, depth: 30, cutDepth: 5 };
+
 const linked = (id: string, x: number) =>
   createTestBin({ id: binId(id), x: gridUnits(x), linkedDesignId: designId('d1') });
 
@@ -1031,6 +1033,60 @@ describe('a new design that goes into the open design', () => {
     } finally {
       useDesignerStore.getState().setParams({ gridUnitMmY, heightUnitMm });
     }
+  });
+
+  it('offers the open design where it stores a default that the proposal leaves unset', async () => {
+    const browser = tray();
+    const proposed = prepareDesignChanges(null, browser.input, DESIGN_RULES);
+    if (proposed.kind !== 'preview') throw new Error('refused');
+    expect(proposed.params.magnetAnchor).toBeUndefined();
+    const { magnetAnchor } = useDesignerStore.getState().params;
+    try {
+      useDesignerStore.getState().setParams({ magnetAnchor: 'edge' });
+      const card = await prepared(browser);
+      expect((card.data as DesignCallData).into).toBeDefined();
+      const result = await applyDesignCall(alternative(card), createCqrsMutations(commandBus));
+      expect(result).toMatchObject({ outcome: 'applied', replaced: true });
+      expect(useDesignerStore.getState().params).toMatchObject({ width: 2, magnetAnchor: 'edge' });
+    } finally {
+      useDesignerStore.getState().setParams({ magnetAnchor });
+    }
+  });
+
+  it('sets the designer up for the new design as a load does, and Undo puts it back', async () => {
+    const memory = { bodyType: 'solid', cleared: [] };
+    useDesignerStore.setState((state) => {
+      state.ui.bodyTypeMemory = memory;
+      state.ui.shapeEditorOpen = true;
+      state.ui.halfGridMode = false;
+    });
+    useDesignerStore.setState({ history: { past: [], future: [] } });
+    const card = await prepared(
+      call(
+        [
+          { path: 'width', value: 1.5 },
+          { path: 'depth', value: 3 },
+          { path: 'style', value: 'solid' },
+        ],
+        { target: 'new', name: 'Half tray', pockets: [{ path: 'new.1', value: tape }] }
+      )
+    );
+    const result = await applyDesignCall(alternative(card), createCqrsMutations(commandBus));
+    // The counts would compare the pockets with a new design, not with the ones replaced.
+    expect(result).toMatchObject({ outcome: 'applied', replaced: true });
+    expect(result).not.toHaveProperty('pockets');
+    expect(useDesignerStore.getState().params.cutouts).toHaveLength(1);
+    expect(useDesignerStore.getState().ui).toMatchObject({
+      halfGridMode: true,
+      shapeEditorOpen: false,
+      bodyTypeMemory: null,
+    });
+
+    designOwner.undo(card.id);
+    expect(useDesignerStore.getState().ui).toMatchObject({
+      halfGridMode: false,
+      bodyTypeMemory: memory,
+    });
   });
 
   it('refuses when the reader opened another design, or the linked bins changed', async () => {

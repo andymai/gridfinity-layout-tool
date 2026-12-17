@@ -12,6 +12,7 @@ import {
   variantsOf,
 } from './designCallShared';
 import { markOpening, markWritten } from './appliedBuild';
+import { intoParams, keptUnits, replacePatch } from './designInto';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
@@ -33,8 +34,12 @@ import {
   clearDesignPreview,
   startDesignPreview,
 } from '@/features/bin-designer/utils/designPreview';
-import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
+import {
+  defaultsForNewDesign,
+  paramsNeedHalfGridMode,
+} from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
@@ -112,43 +117,6 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   };
 }
 
-/**
- * Whether the design is a variant, which its parent sets, and how many placed
- * bins link to its own variants, which a save of it rewrites. A variant whose
- * parent is gone is an ordinary design, as the designer's variant lock has it.
- */
-// The open layout sets these, so a design that takes a new design's settings keeps its own.
-const LAYOUT_KEYS: ReadonlySet<string> = new Set([
-  'gridUnitMm',
-  'gridUnitMmY',
-  'heightUnitMm',
-  'magnetAnchor',
-  'nozzleSizeMm',
-]);
-
-/** A new design's settings as the open design takes them, with the values that the layout sets. */
-function intoParams(open: Settings, proposed: Settings): Settings {
-  const next: Settings = Object.fromEntries([
-    ...Object.entries(proposed).filter(([key]) => !LAYOUT_KEYS.has(key)),
-    ...Object.entries(open).filter(([key]) => LAYOUT_KEYS.has(key)),
-  ]);
-  const openBase = open.base as Settings | undefined;
-  const base = proposed.base as Settings | undefined;
-  if (openBase !== undefined && base !== undefined) {
-    const { lowProfile: _lowProfile, ...rest } = base;
-    next.base = 'lowProfile' in openBase ? { ...rest, lowProfile: openBase.lowProfile } : rest;
-  }
-  return next;
-}
-
-/** Each top-level setting of `next` that differs from `open`, a whole replacement for setParams. */
-function replacePatch(open: Settings, next: Settings): Settings {
-  const keys = new Set([...Object.keys(open), ...Object.keys(next)]);
-  return Object.fromEntries(
-    [...keys].filter((key) => !sameJson(open[key], next[key])).map((key) => [key, next[key]])
-  );
-}
-
 /** The open design that a new design can go into instead, unless it is a variant. */
 async function intoOf(proposed: Settings): Promise<DesignInto | undefined> {
   const state = useDesignerStore.getState();
@@ -163,8 +131,8 @@ async function intoOf(proposed: Settings): Promise<DesignInto | undefined> {
     return undefined;
   }
   const after = intoParams(open.params, proposed);
-  // The card previews and checks the proposal as it is, so the open design must take it unchanged.
-  if (Object.keys(replacePatch(proposed, after)).length > 0) return undefined;
+  // The card previews and checks the proposal as it is, so the open design must build the same bin.
+  if (!sameJson(keptUnits(proposed), keptUnits(after))) return undefined;
   return {
     designId: open.id,
     session: open.session,
@@ -408,7 +376,7 @@ export async function applyDesignCall(
       return refusal(null, 'Nothing changed: the reader opened another design before applying.');
     }
     const shown = intoParams(open.params, prepared.params);
-    if (Object.keys(replacePatch(prepared.params, shown)).length > 0) {
+    if (!sameJson(keptUnits(prepared.params), keptUnits(shown))) {
       return refusal(
         null,
         'The open design now has other grid, height, magnet or nozzle settings than the bin that the card showed, so nothing changed. Make a new design instead, or propose the change again.'
@@ -430,7 +398,8 @@ export async function applyDesignCall(
       shown,
       keepFill: true,
       planned,
-      result: { ...counts, replaced: true },
+      // The pocket counts compare with a new design, not with the pockets that this replaces.
+      result: { replaced: true },
     });
   }
   if (data.target !== 'open' || open === null) {
@@ -502,6 +471,14 @@ async function writeOpen(
       now.cutoutConfig.topOffset !== shownParams.cutoutConfig.topOffset
     ) {
       store.updateCutoutConfig({ topOffset: shownParams.cutoutConfig.topOffset });
+    }
+    if (result.replaced === true) {
+      // Another design takes the open one's place, so the designer resets its view as a load does.
+      useDesignerStore.setState((state) => {
+        state.ui.halfGridMode = paramsNeedHalfGridMode(state.params);
+        state.ui.shapeEditorOpen = isPartialMask(state.params.cellMask);
+        state.ui.bodyTypeMemory = null;
+      });
     }
     store.commitTransaction();
   };

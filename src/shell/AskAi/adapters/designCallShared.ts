@@ -19,6 +19,11 @@ export function openBin(): { id: string | null; session: number; params: Setting
   };
 }
 
+/**
+ * Whether the design is a variant, which its parent sets, and how many placed
+ * bins link to its own variants, which a save of it rewrites. A variant whose
+ * parent is gone is an ordinary design, as the designer's variant lock has it.
+ */
 export async function variantsOf(
   id: string | null
 ): Promise<{ variant: boolean; variantBins: number }> {
