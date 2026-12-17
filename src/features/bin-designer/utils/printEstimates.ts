@@ -28,6 +28,7 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { taperedWalls, type TaperedWalls } from './printTaper';
+import { binDimensions } from '@/shared/utils/binDimensions';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
@@ -224,9 +225,10 @@ function trayBottomSkirt(
           hasOverhang(overhang) ? overhangExpansion(overhang) : null
         ).length
       : 0;
-  const skirt = traySkirtVolume(footprint, tray, magnets, params.heightUnitMm);
+  const { floorZ } = binDimensions(params);
+  const skirt = traySkirtVolume(footprint, tray, magnets, params.heightUnitMm, floorZ);
   return params.base.solid && isNestingBase(params.base)
-    ? skirt + nestingPlugFillVolume(footprint, tray, params.heightUnitMm)
+    ? skirt + nestingPlugFillVolume(footprint, floorZ)
     : skirt;
 }
 

@@ -84,19 +84,23 @@ describe('insideWallBounds', () => {
     expect(insideWallBounds(p, DIMS, other)?.maxZ).toBeCloseTo(DIMS.wallHeight - 2.6, 6);
   });
 
-  it("drops below a lid fill plug seated deeper than the lip's support", () => {
-    const p = params({
-      heightUnitMm: 3,
-      lid: {
-        ...DEFAULT_BIN_PARAMS.lid,
-        enabled: true,
-        attachment: 'magnetic',
-        fill: true,
-        retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 6 },
-      },
-    });
-    expect(insideWallBounds(p, DIMS, 'back')?.maxZ).toBeLessThan(DIMS.wallHeight - 4.5);
-  });
+  it.each([0, 4])(
+    "drops below a lid fill plug seated deeper than the lip's support, with %s mm of extra height",
+    (extraHeightMm) => {
+      const p = params({
+        heightUnitMm: 3,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'magnetic',
+          fill: true,
+          extraHeightMm,
+          retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, depth: 6 },
+        },
+      });
+      expect(insideWallBounds(p, DIMS, 'back')?.maxZ).toBeLessThan(DIMS.wallHeight - 4.5);
+    }
+  );
 
   it('ignores a saved fillet radius on a body that builds no fillet', () => {
     const p = params({

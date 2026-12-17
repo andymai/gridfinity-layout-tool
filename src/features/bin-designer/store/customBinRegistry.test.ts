@@ -428,6 +428,12 @@ describe('customBinRegistry', () => {
           }))
         ),
         ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom }, lid })),
+        ...trays.map((trayBottom) => ({
+          width: 2,
+          depth: 2,
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+          base: { ...tray, trayBottom },
+        })),
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
       ];
       const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];
@@ -457,6 +463,33 @@ describe('customBinRegistry', () => {
           }
         }
       }
+    });
+
+    it.each([
+      { trayExtraHeightMm: 0, nestingMagnetMm: 2 },
+      { trayExtraHeightMm: 4, raisedTrayMagnetMm: 6 },
+    ])('round-trips the skirt of a tray base through storage: %o', (tray) => {
+      localStorage.setItem(
+        'gridfinity-custom-bins-v1',
+        JSON.stringify([{ ...makeRef('d1'), assembledRiseMm: 30, ...tray }])
+      );
+      expect(loadRegistry()[0]).toMatchObject(tray);
+    });
+
+    it('reads a nesting base that was saved with only its magnet depth', () => {
+      const nesting = registryHeightFields({
+        ...DEFAULT_BIN_PARAMS,
+        base: {
+          ...DEFAULT_BIN_PARAMS.base,
+          style: 'lid',
+          trayBottom: { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', floorAtBed: true },
+        },
+      });
+      const ref = { ...makeRef('d1'), height: DEFAULT_BIN_PARAMS.height, ...nesting };
+      const layout = { heightUnitMm: 4 };
+      expect(linkedRiseMm({ ...ref, trayExtraHeightMm: undefined }, layout)).toBe(
+        linkedRiseMm(ref, layout)
+      );
     });
 
     it('round-trips the low-profile delta through storage', () => {

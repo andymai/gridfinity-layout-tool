@@ -55,12 +55,9 @@ describe('tray bin mating skirt', () => {
     const mesh = generateBin(trayParams('magnetic'));
     assertStructurallyValid(mesh);
     const box = boundingBox(mesh.vertices);
-    // A magnetic joint's retention bosses run down to the skirt line so the
-    // pads they mate with pass under it. `lidRetentionInterfaceZ` stops
-    // them exactly there rather than past it, which is what lets
-    // `trayBottomSkirtDepth` keep describing the whole part in terms of the
-    // wall; a boss allowed any deeper is buried under the bed by that lift,
-    // and every structural assertion still passes while it is.
+    // A tray is lifted by the deeper of its skirt and its retention bosses. A
+    // lift that forgets the bosses buries them under the bed, and every
+    // structural assertion still passes while it does.
     expect(box.minZ).toBeCloseTo(0, 3);
   });
 
