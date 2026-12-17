@@ -242,7 +242,7 @@ export function runFootprint(
   const length = run.to - run.from;
   const sideways = run.offsetEnd - run.offsetStart;
   const slant = Math.hypot(length, sideways);
-  const lean = dividerHeight > 0 ? (drift * length) / slant / dividerHeight : 0;
+  const lean = (dividerFootDrift(run, 1) * length) / slant;
   const reach = ((thickness / 2) * Math.hypot(1, lean)) / slant;
   const start = run.line + run.offsetStart + drift;
   const end = run.line + run.offsetEnd + drift;

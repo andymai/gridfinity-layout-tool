@@ -156,6 +156,23 @@ describe('print estimate against the exported solid', () => {
       'an angled divider that leans',
       on({}, grid(2, 1, { thickness: 4, dividerOverrides: [{ ...angled, rakeDeg: 20 }] })),
     ],
+    [
+      'dividers that lean into each other',
+      on(
+        {},
+        {
+          width: 3,
+          height: 8,
+          ...grid(3, 1, {
+            thickness: 4,
+            dividerOverrides: [
+              { ...level, rakeDeg: 24 },
+              { ...level, compartmentA: 1, compartmentB: 2, rakeDeg: -24 },
+            ],
+          }),
+        }
+      ),
+    ],
     ['dividers across lightweight feet', on({ lightweight: true }, grid(3, 3))],
     [
       'dividers across lightweight half feet',

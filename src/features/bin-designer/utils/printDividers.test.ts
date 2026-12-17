@@ -23,8 +23,8 @@ const moved = (
   rakeDeg = 0
 ) => ({ compartmentA, compartmentB, offsetStart, offsetEnd, rakeDeg });
 
-const covered = (params: BinParams, within = ALL): number | undefined =>
-  dividerSection(params, INTERIOR)?.(within);
+const covered = (params: BinParams, within = ALL, below = 0): number | undefined =>
+  dividerSection(params, INTERIOR)?.(within, below);
 
 describe('dividerSection', () => {
   it('has none without dividers', () => {
@@ -61,13 +61,21 @@ describe('dividerSection', () => {
     }
   });
 
-  it('takes a leaning divider at the middle of its height', () => {
+  it.each([0, 10, 20])('follows a leaning divider %s mm below its top', (below) => {
     const along = { cols: 2, rows: 1, cells: [0, 1], dividerOverrides: [moved(0, 1, 0, 0, 45)] };
     const params = quarters([], 4, { ...along, dividerHeight: 20 });
     const width = 4 * Math.SQRT2;
-    expect(covered(params)).toBeCloseTo(80 * width, 6);
-    const strip = { ...ALL, x0: 10 - width / 2, x1: 10 + width / 2 };
-    expect(covered(params, strip)).toBeCloseTo(80 * width, 6);
+    expect(covered(params, ALL, below)).toBeCloseTo(80 * width, 6);
+    const strip = { ...ALL, x0: below - width / 2, x1: below + width / 2 };
+    expect(covered(params, strip, below)).toBeCloseTo(80 * width, 6);
+  });
+
+  it('covers the place where two dividers lean into each other once', () => {
+    const dividerOverrides = [moved(0, 1, 0, 0, 45), moved(1, 2, 0, 0, -45)];
+    const params = quarters([], 4, { cols: 3, rows: 1, cells: [0, 1, 2], dividerOverrides });
+    const one = 80 * 4 * Math.SQRT2;
+    expect(covered(params, ALL, 5)).toBeCloseTo(2 * one, 6);
+    expect(covered(params, ALL, 80 / 6)).toBeCloseTo(one, 6);
   });
 
   it('leaves out what lies outside the walls', () => {

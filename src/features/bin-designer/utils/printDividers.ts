@@ -4,16 +4,19 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
 import { dividerConstruction, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import { intersectRegions, regionArea, type ConvexRegion } from '@/shared/utils/convexRegion';
+import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
-import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { boundsOf, regionOf, withoutOverlap, type Rect } from './printRegions';
 
-/** The area (mm²) that the dividers cover within a rectangle. Null where the bin has none. */
+/**
+ * The area (mm²) that the dividers cover within a rectangle, `below` mm under
+ * their top. Null where the bin has none.
+ */
 export function dividerSection(
   params: BinParams,
   interior: CompartmentInterior
-): ((within: Rect) => number) | null {
-  const { innerW, innerD, interiorHeight } = interior;
+): ((within: Rect, below: number) => number) | null {
+  const { innerW, innerD } = interior;
   const { compartments } = params;
   const construction = dividerConstruction(params, interior);
   if (construction === 'none') return null;
@@ -23,9 +26,16 @@ export function dividerSection(
     return (within) =>
       Math.max(0, within.x1 - within.x0) * Math.max(0, within.y1 - within.y0) - open(within);
   }
-  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
-  // A leaning divider stands further out the lower it is cut: its middle speaks for all of it.
-  return areaWithin(withoutOverlap(dividerFootprints(compartments, innerW, innerD, height / 2)));
+  const at = (below: number): ((within: Rect) => number) =>
+    areaWithin(withoutOverlap(dividerFootprints(compartments, innerW, innerD, below)));
+  if (!hasDividerLean(compartments)) return at(0);
+  // Two that lean into each other cross at one height and stand apart at another.
+  const sections = new Map<number, (within: Rect) => number>();
+  return (within, below) => {
+    const section = sections.get(below) ?? at(below);
+    sections.set(below, section);
+    return section(within);
+  };
 }
 
 /** For regions that do not overlap. */

@@ -468,12 +468,13 @@ function computeDividerVolume(
     : effectiveDividerHeight(params);
   return walls.overHeight(floorThickness, top, (z) => {
     const { left, right, front, back } = walls.insetsAt(z);
-    return section({
+    const within = {
       x0: left - innerW / 2,
       x1: innerW / 2 - right,
       y0: front - innerD / 2,
       y1: innerD / 2 - back,
-    });
+    };
+    return section(within, top - z);
   });
 }
 
