@@ -58,6 +58,8 @@ export const ASK_AI_SESSION_KEY_PREFIXES: readonly string[] = [
 export const LABEL_LIST_STORAGE_KEY = 'gridfinity-labels-v1';
 export const COMMUNITY_NAME_STORAGE_KEY = 'gridfinity-community-display-name-v1';
 export const RECENTLY_VIEWED_STORAGE_KEY = 'gridfinity-community-recently-viewed-v1';
+export const COMMUNITY_DIGEST_STORAGE_KEY = 'gridfinity-community-digest-v1';
+export const COMMUNITY_MILESTONES_STORAGE_KEY = 'gridfinity-community-milestones-v1';
 
 /** In sessionStorage: the last clear of the chats that this tab knew. */
 export const SEEN_CHATS_CLEAR_KEY = 'gridfinity-seen-chats-clear';

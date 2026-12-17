@@ -9,6 +9,7 @@ import {
 } from '@/core/storage/dataCleared';
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
+import { unlessSignedOut } from './session/pendingSignOut';
 import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
@@ -270,6 +271,25 @@ describe('runSignOut — when the session changes while it asks', () => {
   });
 });
 
+describe('runSignOut — when another account signs in before the wipe starts', () => {
+  const asked = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  afterEach(() => useSessionStore.setState({ user: null }));
+
+  it.each([
+    ['another account', { ...asked, userId: 'u2' }, 'cancelled', 0],
+    ['nobody', null, 'wiped', 1],
+  ])('with %s signed in by then', async (_title, user, status, wipes) => {
+    useSessionStore.setState({ user: asked });
+    stopEngineMock.mockImplementationOnce(async () => useSessionStore.setState({ user }));
+    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(result.status).toBe(status);
+    expect(clearOutboxMock).toHaveBeenCalledTimes(wipes);
+    expect(apiSignOutMock).toHaveBeenCalledTimes(wipes);
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+    expect(localStorage.getItem('gflt-pending-wipe')).toBeNull();
+  });
+});
+
 describe('runSignOut — when the server does not answer', () => {
   const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
   const pending = () => localStorage.getItem('gflt-pending-sign-out');
@@ -339,8 +359,27 @@ describe('runSignOut — when the server does not answer', () => {
     expect(pending()).toBe('u1:100');
   });
 
+  it('keeps the session from the other tabs while it sends the last changes', async () => {
+    const held: { name: string }[] = [];
+    const request = (name: string, _options: unknown, run: () => Promise<unknown>) => {
+      held.push({ name });
+      return run().finally(() => held.pop());
+    };
+    vi.stubGlobal('navigator', { locks: { request, query: () => Promise.resolve({ held }) } });
+    let seenByAnotherTab: SessionUser | null = null;
+    getPendingEntriesMock.mockResolvedValueOnce([{ id: 'x' }]);
+    flushNowMock.mockImplementationOnce(async () => {
+      seenByAnotherTab = await unlessSignedOut(user);
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    vi.unstubAllGlobals();
+    expect(seenByAnotherTab).toEqual(user);
+    expect(apiSignOutMock).toHaveBeenCalledOnce();
+    expect([pending(), held]).toEqual([null, []]);
+  });
+
   it('leaves the rest to the next start when another tab clears at the same time', async () => {
-    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
+    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<unknown>) =>
       run(null);
     vi.stubGlobal('navigator', { locks: { request } });
     const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });

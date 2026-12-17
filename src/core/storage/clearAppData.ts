@@ -36,6 +36,8 @@ import {
   LABEL_LIST_STORAGE_KEY,
   COMMUNITY_NAME_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
+  COMMUNITY_DIGEST_STORAGE_KEY,
+  COMMUNITY_MILESTONES_STORAGE_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
@@ -162,9 +164,11 @@ const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   LABEL_LIST_STORAGE_KEY,
   COMMUNITY_NAME_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
+  COMMUNITY_DIGEST_STORAGE_KEY,
+  COMMUNITY_MILESTONES_STORAGE_KEY,
 ]);
 
-/** Removes what a person typed or looked at outside of any layout or design. */
+/** Removes what a person typed, published or looked at, outside of any layout or design. */
 export function clearPersonalEntries(): void {
   removeLocalStorageKeys((key) => PERSONAL_ENTRY_KEYS.has(key));
 }

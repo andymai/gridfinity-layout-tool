@@ -376,6 +376,33 @@ describe('account changes', () => {
     expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
   });
 
+  it('drops its answer when the sign-out that it found under way ends first', async () => {
+    const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+    useSessionStore.setState({ status: 'authenticated', user });
+    localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+    let tell = (_held: LockManagerSnapshot): void => undefined;
+    const query = vi.fn(
+      () =>
+        new Promise<LockManagerSnapshot>((resolve) => {
+          tell = resolve;
+        })
+    );
+    vi.stubGlobal('navigator', { locks: { query } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ authenticated: true, user })))
+    );
+
+    const refreshing = useSessionStore.getState().refresh();
+    await vi.waitFor(() => expect(query).toHaveBeenCalled());
+    useSessionStore.getState().setAnonymous();
+    tell({ held: [{ name: 'gflt-pending-sign-out' }], pending: [] });
+    await refreshing;
+
+    expect(useSessionStore.getState().status).toBe('anonymous');
+    localStorage.removeItem('gflt-pending-sign-out');
+  });
+
   it("keeps a stale 401 from signing out another tab's sign-in while its user loads", async () => {
     useSessionStore.setState({
       status: 'authenticated',

@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signOutMock = vi.fn<(only?: SessionUser) => Promise<void>>();
 vi.mock('./sessionApi', () => ({ signOut: (only?: SessionUser) => signOutMock(only) }));
 
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { noteWipe, withdrawWipe } from '../pendingWipe';
-import { endSession, noteSignOut, unlessSignedOut, withdrawSignOut } from './pendingSignOut';
+import {
+  endSession,
+  noteSignOut,
+  unlessSignedOut,
+  whileSigningOut,
+  withdrawSignOut,
+} from './pendingSignOut';
 import type { SessionUser } from './sessionApi';
 
 const pending = (): string | null => localStorage.getItem('gflt-pending-sign-out');
@@ -20,7 +26,7 @@ beforeEach(() => {
 describe('a sign-out that the server confirmed', () => {
   it('leaves nothing to finish', async () => {
     await endSession(USER);
-    expect(unlessSignedOut(USER)).toBe(USER);
+    expect(await unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 
@@ -31,25 +37,25 @@ describe('a sign-out that the server confirmed', () => {
 });
 
 describe('a sign-out that still wipes this device', () => {
-  it('leaves the session in use, also when the wipe then fails', () => {
+  it('leaves the session in use, also when the wipe then fails', async () => {
     beginDataClear(false);
     noteSignOut(USER);
-    expect(unlessSignedOut(USER)).toBe(USER);
+    expect(await unlessSignedOut(USER)).toBe(USER);
     endDataClear(false);
     withdrawSignOut(USER);
-    expect(unlessSignedOut(USER)).toBe(USER);
+    expect(await unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).not.toHaveBeenCalled();
     _resetAppDataCleared();
   });
 
-  it('leaves the session in use while the wipe waits for its turn', () => {
+  it('leaves the session in use while the wipe waits for its turn', async () => {
     noteWipe();
     noteSignOut(USER);
-    expect(unlessSignedOut(USER)).toBe(USER);
+    expect(await unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).not.toHaveBeenCalled();
 
     withdrawWipe();
-    expect(unlessSignedOut(USER)).toBeNull();
+    expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledOnce();
   });
 });
@@ -61,41 +67,41 @@ describe('a sign-out that failed on the server', () => {
   });
 
   it('is finished by the next check, which gives no user', async () => {
-    expect(unlessSignedOut(USER)).toBeNull();
+    expect(await unlessSignedOut(USER)).toBeNull();
     await vi.waitFor(() => expect(pending()).toBeNull());
     expect(signOutMock).toHaveBeenCalledTimes(2);
     // The answer can be old, and the cookie then belongs to a newer sign-in.
     expect(signOutMock).toHaveBeenLastCalledWith(USER);
-    expect(unlessSignedOut(null)).toBeNull();
+    expect(await unlessSignedOut(null)).toBeNull();
     expect(signOutMock).toHaveBeenCalledTimes(2);
   });
 
   it('is tried again for as long as it fails', async () => {
     signOutMock.mockRejectedValue(new Error('offline'));
-    expect(unlessSignedOut(USER)).toBeNull();
+    expect(await unlessSignedOut(USER)).toBeNull();
     await Promise.resolve();
-    expect(unlessSignedOut(USER)).toBeNull();
+    expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([
     ['the same person signed in again', { ...USER, signedInAt: 200 }],
     ['another person signed in', { ...USER, userId: 'u2' }],
-  ])('does not end the session when %s', (_title, user) => {
-    expect(unlessSignedOut(user)).toBe(user);
+  ])('does not end the session when %s', async (_title, user) => {
+    expect(await unlessSignedOut(user)).toBe(user);
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 });
 
-it('is noted before the server answers, so a tab that starts meanwhile stays signed out', () => {
+it('is noted before the server answers, so a tab that starts meanwhile stays signed out', async () => {
   signOutMock.mockReturnValue(new Promise(() => undefined));
   void endSession(USER);
-  expect(unlessSignedOut(USER)).toBeNull();
+  expect(await unlessSignedOut(USER)).toBeNull();
 });
 
 it.each([
   ['a sign-out', () => endSession(USER)],
-  ['a retry', () => Promise.resolve(unlessSignedOut(USER))],
+  ['a retry', () => unlessSignedOut(USER)],
 ])('%s that ends late leaves the note of a newer one', async (_title, run) => {
   noteSignOut(USER);
   let answer = (): void => undefined;
@@ -124,4 +130,34 @@ it('is withdrawn when the sign-out stops before it reaches the server', () => {
   expect(pending()).toBe('u1:100');
   withdrawSignOut(USER);
   expect(pending()).toBeNull();
+});
+
+describe('a sign-out that still sends the last changes', () => {
+  beforeEach(() => {
+    const held: { name: string }[] = [];
+    const request = async (name: string, _options: LockOptions, run: () => Promise<unknown>) => {
+      held.push({ name });
+      return run().finally(() => held.pop());
+    };
+    vi.stubGlobal('navigator', { locks: { request, query: () => Promise.resolve({ held }) } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps its session from the other tabs until it ends or its page is gone', async () => {
+    let sent = (): void => undefined;
+    const signingOut = whileSigningOut(async () => {
+      noteSignOut(USER);
+      await new Promise<void>((resolve) => {
+        sent = resolve;
+      });
+    });
+    expect(await unlessSignedOut(USER)).toBe(USER);
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(pending()).toBe('u1:100');
+
+    sent();
+    await signingOut;
+    expect(await unlessSignedOut(USER)).toBeNull();
+    expect(signOutMock).toHaveBeenCalledExactlyOnceWith(USER);
+  });
 });

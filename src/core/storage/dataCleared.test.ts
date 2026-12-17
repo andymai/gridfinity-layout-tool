@@ -225,9 +225,20 @@ describe('a clear in another tab', () => {
     tab.beginDataClear(true);
     tab.endDataClear(true);
     sessionStorage.clear();
+    await loadTab();
     sessionStorage.setItem('gridfinity-docs:ask-ai', '{}');
     await loadTab();
     expect(sessionStorage.getItem('gridfinity-docs:ask-ai')).toBe('{}');
+    sessionStorage.clear();
+  });
+
+  it('removes the chats of a tab whose version did not note the clears that it knew', async () => {
+    tab.beginDataClear(true);
+    tab.endDataClear(true);
+    sessionStorage.clear();
+    sessionStorage.setItem('gridfinity:ask-ai', '{}');
+    await loadTab();
+    expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
     sessionStorage.clear();
   });
 

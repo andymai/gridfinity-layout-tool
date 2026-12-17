@@ -5,6 +5,7 @@ import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
 import { createLogger } from '@/core/logger';
+import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
@@ -203,6 +204,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
         await guard.write(() => runWipe(ctx.adapters));
       } catch (error: unknown) {
         if (error instanceof ClaimCancelled) throw error;
+        // The clear that runs starts this page again, and the next start asks again.
+        if (error instanceof ClearRefusedError) return { status: 'cancelled' };
         log.warn('The discard failed', { error: String(error) });
         return { status: 'discard-failed' };
       }

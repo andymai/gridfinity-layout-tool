@@ -49,8 +49,9 @@ function signalAtStart(): ClearSignal | null {
  */
 function dropChatsClearedMeanwhile(): void {
   try {
-    const seen = sessionStorage.getItem(SEEN_CHATS_CLEAR_KEY);
-    if (seen !== null && seen !== (own?.chats ?? '')) clearChatSession();
+    // A chat without the note is from a version that did not write one.
+    const seen = sessionStorage.getItem(SEEN_CHATS_CLEAR_KEY) ?? '';
+    if (seen !== (own?.chats ?? '')) clearChatSession();
   } catch {
     /* sessionStorage may be unavailable */
   }

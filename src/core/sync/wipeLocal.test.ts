@@ -121,10 +121,12 @@ describe('a wipe', () => {
     expect(library.entries.map((entry) => entry.name)).toEqual(['Untitled layout']);
   });
 
-  it('removes what the person typed or looked at outside of any layout', async () => {
+  it('removes what the person typed, published or looked at outside of any layout', async () => {
     localStorage.setItem('gridfinity-labels-v1', '{"state":{"entries":[]}}');
     localStorage.setItem('gridfinity-community-display-name-v1', 'Sam');
     localStorage.setItem('gridfinity-community-recently-viewed-v1', '[]');
+    localStorage.setItem('gridfinity-community-digest-v1', '{"u1":{}}');
+    localStorage.setItem('gridfinity-community-milestones-v1', '{"u1":[]}');
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
     await wipeAndStartAgain();
     expect(Object.keys(localStorage)).toEqual(['gridfinity-data-cleared']);

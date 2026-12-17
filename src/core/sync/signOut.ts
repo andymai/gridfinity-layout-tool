@@ -1,5 +1,11 @@
 import { ClearRefusedError, isPageLeaving } from '@/core/storage/dataCleared';
-import { endSession, isSameSession, noteSignOut, withdrawSignOut } from './session/pendingSignOut';
+import {
+  endSession,
+  isSameSession,
+  noteSignOut,
+  whileSigningOut,
+  withdrawSignOut,
+} from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine } from './engine';
 import { holdPulls, resetPullState } from './poller';
@@ -7,6 +13,7 @@ import { cancelClaims } from './claim';
 import { countLocalItems } from './localItems';
 import { noteWipe, withdrawWipe } from './pendingWipe';
 import { runWipe } from './wipeLocal';
+import type { SessionUser } from './session/sessionApi';
 import type { SyncAdapters } from './adapters/types';
 
 const SERVER_TIMEOUT_MS = 5_000;
@@ -48,6 +55,18 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   const user = useSessionStore.getState().user ?? asked;
   // Another tab can sign in as somebody else meanwhile, and the answer was not about them.
   if (asked && user?.userId !== asked.userId) return { status: 'cancelled' };
+  return whileSigningOut(() => signOutAs(user, choice, ctx));
+}
+
+async function signOutAs(
+  user: SessionUser | null,
+  choice: KeepLocalChoice,
+  ctx: SignOutContext
+): Promise<SignOutResult> {
+  const isStillTheirs = (): boolean => {
+    const now = useSessionStore.getState().user;
+    return !user || !now || now.userId === user.userId;
+  };
   // The periodic poll runs until the session flips to anonymous, and a pull
   // landing between the wipe's list() snapshot and its delete loop would
   // leave the prior user's data behind, so the wipe holds pulls throughout.
@@ -64,7 +83,11 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
       // Stop the engine FIRST, so no push or flush runs during the wipe, and
       // let a conflict write it had under way land before it.
       await stopEngine();
-      await runWipe(ctx.adapters);
+      if (!(await runWipe(ctx.adapters, isStillTheirs))) {
+        withdrawSignOut(user);
+        withdrawWipe();
+        return { status: 'cancelled' };
+      }
     } else {
       // Keep path: give in-flight pushes 5s to land before the cookie
       // disappears. Anything still pending stays queued for next sign-in.

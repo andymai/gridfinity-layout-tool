@@ -47,10 +47,16 @@ export async function finishPendingWipe(
  * save that waits for a clear to end, so the clear must not start before that
  * write is done. A save of the open layout behind it finds out whether the
  * clear failed, and that the layout then still needs the save.
+ *
+ * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
  */
-export function runWipe(adapters: SyncAdapters): Promise<void> {
-  return queueLibraryWrite(() =>
-    runDataClear(async () => {
+export function runWipe(
+  adapters: SyncAdapters,
+  isWanted: () => boolean = () => true
+): Promise<boolean> {
+  return queueLibraryWrite(async () => {
+    if (!isWanted()) return false;
+    await runDataClear(async () => {
       const askedBefore = isWipePending();
       noteWipe();
       try {
@@ -64,8 +70,9 @@ export function runWipe(adapters: SyncAdapters): Promise<void> {
         throw error;
       }
       await removeFiles(adapters);
-    })
-  );
+    });
+    return true;
+  });
 }
 
 /**

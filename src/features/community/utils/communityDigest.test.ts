@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import type { CommunityCard } from '@/shared/types/community';
 import {
   DIGEST_CHECK_FLOOR_MS,
@@ -73,6 +74,13 @@ describe('computeDigest', () => {
 describe('snapshot storage', () => {
   it('returns the empty record for an unknown user', () => {
     expect(loadUserDigestRecord(USER)).toEqual(EMPTY_USER_DIGEST_RECORD);
+  });
+
+  it('stores nothing after a wipe', () => {
+    beginDataClear(false);
+    saveFetchedCounts(USER, { a: counts(1, 2, 3) }, 5000);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    _resetAppDataCleared();
   });
 
   it('round-trips fetched counts with the check timestamp', () => {
