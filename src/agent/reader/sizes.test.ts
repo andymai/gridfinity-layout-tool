@@ -15,9 +15,17 @@ const tabbed: BinParams = {
 describe('measuredSizesOf', () => {
   it('gives the sizes of a 2 x 2 x 3 bin with dividers and tabs, rounded to 0.01 mm', () => {
     expect(measuredSizesOf(tabbed)).toEqual({
-      outer: { width: 83.5, depth: 83.5, cornerRadius: 3.75 },
+      outer: { width: 83.5, depth: 83.5, cornerRadius: 3.75, lean: null },
       cavity: { width: 81.1, depth: 81.1, height: 14, cornerRadius: 2.55 },
-      tops: { floor: 7, dividers: 21, tabs: 20.3, wall: 21, lip: 25.4 },
+      tops: {
+        floor: 7,
+        raisedFloors: null,
+        dividers: 21,
+        tabs: 20.3,
+        tabRims: null,
+        wall: 21,
+        lip: 25.4,
+      },
       lid: null,
     });
   });
@@ -26,7 +34,9 @@ describe('measuredSizesOf', () => {
     const sizes = measuredSizesOf(tabbed);
     if (sizes === undefined) throw new Error('no sizes');
     const lines = formatMeasuredSizes(sizes);
-    expect(lines.join('\n')).toContain('dividers 21, label tabs 20.3, walls 21, stacking lip 25.4');
+    expect(lines.join('\n')).toContain(
+      'dividers 21, label tab shelves 20.3, walls 21, stacking lip 25.4'
+    );
   });
 
   it('gives the lid of a bin that has one', () => {

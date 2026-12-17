@@ -14,6 +14,7 @@ function rounded(sizes: DesignSizes): MeasuredSizes {
       width: mm(outer.width),
       depth: mm(outer.depth),
       cornerRadius: mmOrNull(outer.cornerRadius),
+      lean: mmOrNull(outer.lean),
     },
     cavity:
       cavity === null
@@ -22,12 +23,17 @@ function rounded(sizes: DesignSizes): MeasuredSizes {
             width: mm(cavity.width),
             depth: mm(cavity.depth),
             height: mm(cavity.height),
-            cornerRadius: mm(cavity.cornerRadius),
+            cornerRadius: mmOrNull(cavity.cornerRadius),
           },
     tops: {
       floor: mmOrNull(tops.floor),
+      raisedFloors:
+        tops.raisedFloors === null
+          ? null
+          : { lowest: mm(tops.raisedFloors.lowest), highest: mm(tops.raisedFloors.highest) },
       dividers: mmOrNull(tops.dividers),
       tabs: mmOrNull(tops.tabs),
+      tabRims: mmOrNull(tops.tabRims),
       wall: mm(tops.wall),
       lip: mmOrNull(tops.lip),
     },
@@ -37,7 +43,7 @@ function rounded(sizes: DesignSizes): MeasuredSizes {
         : {
             width: mm(lid.width),
             depth: mm(lid.depth),
-            cornerRadius: mm(lid.cornerRadius),
+            cornerRadius: mmOrNull(lid.cornerRadius),
             plateThickness: mm(lid.plateThickness),
             aboveLip: mm(lid.aboveLip),
           },

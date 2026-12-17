@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
 import { resolveTrayBottomInputs } from '@/features/generation/worker/generators/trayBottomInputs';
 import { safeSectionRect } from '@/shared/generation/generatorConstants';
+import { LABEL_TAB_LIP_HEIGHT_DEFAULT_MM } from '@/shared/constants/labelPlates';
+import { LID_FIT_CLEARANCE } from '@/shared/types/bin';
+import { slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types';
 import type { BaseConfig, BinParams } from '@/features/bin-designer/types';
@@ -31,6 +34,15 @@ const tabsTooDeep: BinParams = {
   ...labelled,
   compartments: eightRows,
   label: { ...labelled.label, depth: 12 },
+};
+const slanted = {
+  ...DEFAULT_BIN_PARAMS,
+  height: 3,
+  slant: { side: 'right', angleDeg: 45 },
+} as BinParams;
+const halfMask: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  cellMask: { cols: 4, rows: 4, cells: [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0] },
 };
 const lidded: BinParams = {
   ...DEFAULT_BIN_PARAMS,
@@ -69,6 +81,15 @@ describe('designSizes matches the generator pipeline', () => {
     ['label tabs dropped', { ...labelled, label: { ...labelled.label, height: 20 } }],
     ['label tabs deeper than each compartment', tabsTooDeep],
     ['a Nesting base', nesting],
+    [
+      'a Nesting base with the slotted style',
+      { ...nesting, style: 'slotted', compartments: twoCells },
+    ],
+    ['labels on a solid body', withBase({ solid: true }, { label: labelled.label })],
+    [
+      'a raised compartment floor',
+      { ...divided, compartments: { ...twoCells, floorRaises: [5, null] } },
+    ],
     ['a lid', lidded],
     ['a lid with a stack grid', { ...lidded, lid: { ...lidded.lid, stackableTop: true } }],
   ];
@@ -110,7 +131,7 @@ describe('designSizes matches the generator pipeline', () => {
       params.wallThickness
     );
     const builtTabs = layout?.plannedRows.some((row) => row.slots.length > 0) ?? false;
-    if (params.label.enabled && layout !== null && builtTabs) {
+    if (params.label.enabled && layout !== null && builtTabs && !params.base.solid) {
       expect(sizes.tops.tabs).toBeCloseTo(dim.baseOffsetZ + layout.dims.shelfTopZ, 6);
     } else {
       expect(sizes.tops.tabs).toBeNull();
@@ -166,6 +187,78 @@ describe('designSizes', () => {
     expect(cavity?.width).toBeCloseTo(mouth.width, 6);
     expect(cavity?.depth).toBeCloseTo(mouth.depth, 6);
     expect(cavity?.cornerRadius).toBeCloseTo(mouth.radius, 6);
+  });
+
+  it('gives a Nesting base with the slotted style its fixed dividers, as the generator builds', () => {
+    const { tops } = designSizes({ ...nesting, style: 'slotted', compartments: twoCells });
+    expect(tops.dividers).toBeCloseTo(tops.wall, 6);
+  });
+
+  it('gives no tab for a solid body, which builds none', () => {
+    const solid = withBase({ solid: true }, { label: labelled.label, compartments: twoCells });
+    expect(designSizes(solid).tops.tabs).toBeNull();
+  });
+
+  it('gives the raised compartment floors above the base floor', () => {
+    const raised = { ...divided, compartments: { ...twoCells, floorRaises: [5, 3] } };
+    const { tops } = designSizes(raised);
+    expect(tops.floor).toBe(7);
+    expect(tops.raisedFloors).toEqual({ lowest: 10, highest: 12 });
+    expect(designSizes(divided).tops.raisedFloors).toBeNull();
+  });
+
+  it('gives the top of the retaining rim over a tab with a lip', () => {
+    const lipped = { ...labelled, label: { ...labelled.label, lip: true } };
+    const { tops } = designSizes(lipped);
+    expect(tops.tabRims).toBeCloseTo((tops.tabs ?? NaN) + LABEL_TAB_LIP_HEIGHT_DEFAULT_MM, 6);
+    expect(designSizes(labelled).tops.tabRims).toBeNull();
+  });
+
+  it('counts the lean of a slanted bin, and keeps the corner of its upright section', () => {
+    const { outer, lid } = designSizes({
+      ...slanted,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+    });
+    expect(outer.lean).toBeCloseTo(slantTopOffsetMm(slanted), 6);
+    expect(outer.width).toBeCloseTo(83.5 + slantTopOffsetMm(slanted), 6);
+    expect(outer.depth).toBeCloseTo(83.5, 6);
+    expect(outer.cornerRadius).toBeCloseTo(3.75, 6);
+    // A slanted bin takes no lid.
+    expect(lid).toBeNull();
+  });
+
+  it('sizes a shaped footprint by its filled cells, with no single corner', () => {
+    const { outer, lid } = designSizes({
+      ...halfMask,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
+    });
+    expect(outer.width).toBeCloseTo(41.5, 6);
+    expect(outer.depth).toBeCloseTo(83.5, 6);
+    expect(outer.cornerRadius).toBeNull();
+    expect(lid?.width).toBeCloseTo(42 - 2 * LID_FIT_CLEARANCE, 6);
+    expect(lid?.depth).toBeCloseTo(84 - 2 * LID_FIT_CLEARANCE, 6);
+    expect(lid?.cornerRadius).toBeNull();
+  });
+
+  it('leaves the cavity corner to a fillet larger than the shell corner', () => {
+    expect(designSizes({ ...divided, interiorFilletMm: 5 }).cavity?.cornerRadius).toBeNull();
+    expect(designSizes({ ...divided, interiorFilletMm: 2 }).cavity?.cornerRadius).toBeCloseTo(
+      2.55,
+      6
+    );
+  });
+
+  it("gives a small lid the corner that the lid's outline clamps", () => {
+    const small: BinParams = {
+      ...lidded,
+      width: 0.5,
+      depth: 0.5,
+      gridUnitMm: 18,
+    };
+    const inputs = resolveLidInputs(small);
+    const outline = safeSectionRect(inputs.lidOuterW, inputs.lidOuterD, inputs.lidCornerR);
+    expect(designSizes(small).lid?.cornerRadius).toBeCloseTo(outline.radius, 6);
+    expect(outline.radius).toBeLessThan(inputs.lidCornerR);
   });
 
   it('puts the lid above the lip, and gives no lid for a sliding one', () => {

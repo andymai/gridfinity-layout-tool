@@ -13,6 +13,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import { boundingBox, columnCrossings } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types';
 import type { BinParams } from '@/features/bin-designer/types';
 import { designSizes } from '@/shared/utils/designSizes';
 import { labelTabFootprints, labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
@@ -88,5 +89,63 @@ describe('measured sizes match generated geometry', () => {
     expect(highest(columnCrossings(mesh, 0, FLOOR_Y))).toBeCloseTo(sizes.tops.dividers ?? NaN, 1);
     const shelf = shelfProbe(p);
     expect(highest(columnCrossings(mesh, shelf.x, shelf.y))).toBeCloseTo(sizes.tops.tabs ?? NaN, 1);
+  });
+});
+
+describe('measured sizes follow the settings that move a part', () => {
+  const two = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+
+  it.each(['round', 'chamfer', 'flat'] as const)('the %s lip tip', (lipTip) => {
+    const p = { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, lipTip } };
+    expect(boundingBox(getGenerateBin()(p).vertices).maxZ).toBeCloseTo(
+      designSizes(p).tops.lip ?? NaN,
+      1
+    );
+  });
+
+  it('a raised compartment floor', () => {
+    const p = { ...DEFAULT_BIN_PARAMS, compartments: { ...two, floorRaises: [5, null] } };
+    const { tops } = designSizes(p);
+    const mesh = getGenerateBin()(p);
+    expect(highest(columnCrossings(mesh, -20.3, FLOOR_Y))).toBeCloseTo(
+      tops.raisedFloors?.highest ?? NaN,
+      1
+    );
+    expect(highest(columnCrossings(mesh, 20.3, FLOOR_Y))).toBeCloseTo(tops.floor ?? NaN, 1);
+  });
+
+  it('a leaning body', () => {
+    const p = { ...DEFAULT_BIN_PARAMS, height: 3, slant: { side: 'right', angleDeg: 45 } };
+    const box = boundingBox(getGenerateBin()(p as BinParams).vertices);
+    expect(box.maxX - box.minX).toBeCloseTo(designSizes(p as BinParams).outer.width, 1);
+  });
+
+  it('a shaped footprint with an empty edge', () => {
+    const p: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0] },
+    };
+    const box = boundingBox(getGenerateBin()(p).vertices);
+    const { outer } = designSizes(p);
+    expect(box.maxX - box.minX).toBeCloseTo(outer.width, 1);
+    expect(box.maxY - box.minY).toBeCloseTo(outer.depth, 1);
+  });
+
+  it('the dividers of a Nesting base with the slotted style', () => {
+    const p: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      style: 'slotted',
+      compartments: two,
+      base: {
+        ...DEFAULT_BIN_PARAMS.base,
+        style: 'lid',
+        trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true },
+      },
+    };
+    const mesh = getGenerateBin()(p);
+    expect(highest(columnCrossings(mesh, 0, FLOOR_Y))).toBeCloseTo(
+      designSizes(p).tops.dividers ?? NaN,
+      1
+    );
   });
 });
