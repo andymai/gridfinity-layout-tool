@@ -118,7 +118,12 @@ export {
 
 export { runLocalStorageMigrations } from './localStorageMigrations';
 
-export { clearAllAppData } from './clearAppData';
+export {
+  clearAllAppData,
+  clearPersonalEntries,
+  clearStoredLayouts,
+  runDataClear,
+} from './clearAppData';
 
 export { cleanupLocalStorageBackups } from './localStorageCleanup';
 export type { CleanupStats } from './localStorageCleanup';

@@ -24,6 +24,8 @@ interface MeResponse {
     email: string;
     displayName?: string;
     handle?: string;
+    /** Lets the app tell this session from one that it already ended. */
+    signedInAt: number;
   } | null;
 }
 
@@ -89,6 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         email: profile.email,
         displayName: profile.displayName,
         handle: profile.handle,
+        signedInAt: session.createdAt,
       },
     };
     res.status(200).json(body);

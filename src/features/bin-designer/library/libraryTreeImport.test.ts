@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { expectOk } from '@/test/testUtils';
 import { isErr } from '@/core/result';
 import { closeLibraryDb } from './cutoutLibraryDb';
@@ -79,6 +80,13 @@ describe('importFolderTree', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('puts nothing back while a data clear runs', async () => {
+    beginDataClear(false);
+    expect(isErr(await importFolderTree(tree, fallbacks))).toBe(true);
+    _resetAppDataCleared();
+    expect(await listItems()).toEqual([]);
   });
 
   it('adds the tree under a new top-level folder, with fresh ids', async () => {

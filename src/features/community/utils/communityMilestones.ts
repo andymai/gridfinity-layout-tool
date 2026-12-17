@@ -5,11 +5,11 @@
  * (StrictMode double-invoke, two mounted entry points) cannot double-fire.
  */
 
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { COMMUNITY_MILESTONES_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { CommunityMilestoneKind } from '@/shared/types/community';
 import { COMMUNITY_MILESTONE_KINDS } from '@/shared/types/community';
 import type { CommunityDigest, DigestCounts } from './communityDigest';
-
-const MILESTONES_KEY = 'gridfinity-community-milestones-v1';
 
 export const TEN_REMIXES_THRESHOLD = 10;
 export const HUNDRED_PRINTS_THRESHOLD = 100;
@@ -22,7 +22,7 @@ function isMilestoneKind(value: unknown): value is CommunityMilestoneKind {
 
 function loadAll(): Record<string, CommunityMilestoneKind[]> {
   try {
-    const stored = localStorage.getItem(MILESTONES_KEY);
+    const stored = localStorage.getItem(COMMUNITY_MILESTONES_STORAGE_KEY);
     if (stored === null) return {};
     const parsed: unknown = JSON.parse(stored);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
@@ -55,9 +55,12 @@ export function hasFiredMilestone(userId: string, kind: CommunityMilestoneKind):
 export function claimMilestone(userId: string, kind: CommunityMilestoneKind): boolean {
   const all = loadAll();
   const fired = all[userId] ?? [];
-  if (fired.includes(kind)) return false;
+  if (fired.includes(kind) || isAppDataCleared()) return false;
   try {
-    localStorage.setItem(MILESTONES_KEY, JSON.stringify({ ...all, [userId]: [...fired, kind] }));
+    localStorage.setItem(
+      COMMUNITY_MILESTONES_STORAGE_KEY,
+      JSON.stringify({ ...all, [userId]: [...fired, kind] })
+    );
     return true;
   } catch {
     return false;

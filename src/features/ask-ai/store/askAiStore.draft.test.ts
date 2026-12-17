@@ -16,9 +16,9 @@ describe('the unsent question', () => {
   });
 
   it('is not kept after a full data clear, so a failed /check cannot bring it back', async () => {
-    const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+    const { beginDataClear } = await import('@/core/storage/dataCleared');
     const fresh = await import('./askAiStore');
-    markAppDataCleared();
+    beginDataClear(true);
     sessionStorage.clear();
 
     fresh.useAskAiStore.getState().setDraft('/check');

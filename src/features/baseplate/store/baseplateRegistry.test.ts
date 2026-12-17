@@ -8,6 +8,7 @@ import {
   subscribeToRegistry,
   type BaseplateRef,
 } from '@/features/baseplate/store/baseplateRegistry';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { baseplateDesignId } from '@/core/types';
 
 const REGISTRY_KEY = 'gridfinity-baseplate-registry-v1';
@@ -30,6 +31,15 @@ describe('baseplateRegistry', () => {
     const refs = loadRegistry();
     expect(refs.length).toBe(1);
     expect(refs[0]).toEqual(makeRef('bp-1', 'Plate A'));
+  });
+
+  it('can be emptied, and not filled again, while a data clear runs', () => {
+    upsertRegistryEntry(makeRef('bp-1', 'Plate A'));
+    beginDataClear(false);
+    rebuildRegistry([]);
+    upsertRegistryEntry(makeRef('bp-1', 'Plate A'));
+    _resetAppDataCleared();
+    expect(loadRegistry()).toEqual([]);
   });
 
   it('replaces an existing entry with the same id', () => {

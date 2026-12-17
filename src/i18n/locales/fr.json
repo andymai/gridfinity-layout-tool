@@ -5300,6 +5300,7 @@
   "syncDialog.signOut.message": "Conserver vos {count} plans, créations, platines et dossiers sur cet appareil ? Vous pouvez aussi les effacer.",
   "syncDialog.signOut.title": "Se déconnecter",
   "syncDialog.signOut.wipe": "Effacer et se déconnecter",
+  "syncDialog.signOut.failed": "Impossible de terminer la déconnexion. Votre compte est toujours connecté. Réessayez.",
   "tablet.layersCategories": "Layers et Catégories",
   "tablet.openInspectorPanel": "Ouvrir le panneau d'inspection",
   "tablet.openLayersPanel": "Ouvrir le panneau des layers",

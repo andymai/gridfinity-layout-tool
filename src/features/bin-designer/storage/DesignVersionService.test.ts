@@ -17,6 +17,12 @@ import { saveDesign, deleteDesign } from './DesignerStorage';
 import { MAX_VERSIONS_PER_DESIGN } from '../types';
 import type { DesignVersionContent, DesignVersionOrigin } from '../types';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import {
+  _resetAppDataCleared,
+  beginDataClear,
+  endDataClear,
+  isAppDataCleared,
+} from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { designId } from '@/core/types';
 
@@ -46,6 +52,28 @@ describe('DesignVersionService', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it('stores a version that was saved during a data clear only once that clear has failed', async () => {
+    beginDataClear(false);
+    const late = save('late');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
+    endDataClear(false);
+    await late;
+    expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['late']);
+  });
+
+  it.each([
+    ['renames no version during a data clear', true, 'before'],
+    ['renames a version after a clear that failed', false, 'late'],
+  ])('%s', async (_title, works, name) => {
+    const { version } = await save('before');
+    beginDataClear(false);
+    setTimeout(() => endDataClear(works), 20);
+    await renameDesignVersion(version.id, 'late');
+    _resetAppDataCleared();
+    expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual([name]);
   });
 
   describe('create and list', () => {
@@ -143,6 +171,54 @@ describe('DesignVersionService', () => {
       expect(evicted.map((v) => v.name)).toEqual(['a newer automatic copy']);
       const names = expectOk(await listDesignVersions(DESIGN)).map((v) => v.name);
       expect(names).toContain('oldest but named');
+    });
+
+    it('saves once more when the browser closes the connection during the save', async () => {
+      const transaction = IDBDatabase.prototype.transaction;
+      let closed = false;
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+        this: IDBDatabase,
+        stores,
+        mode,
+        ...rest
+      ) {
+        if (mode === 'readwrite' && !closed) {
+          closed = true;
+          throw new DOMException('closing', 'InvalidStateError');
+        }
+        return transaction.call(this, stores, mode, ...rest);
+      });
+      await save('kept');
+      vi.restoreAllMocks();
+      expect(closed).toBe(true);
+      expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['kept']);
+    });
+
+    it('fails, and drops no version, when a clear starts before it saves once more', async () => {
+      for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) await save(`v${i}`);
+      const transaction = IDBDatabase.prototype.transaction;
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+        this: IDBDatabase,
+        stores,
+        mode,
+        ...rest
+      ) {
+        if (mode === 'readwrite' && !isAppDataCleared()) {
+          beginDataClear(false);
+          throw new DOMException('closing', 'InvalidStateError');
+        }
+        return transaction.call(this, stores, mode, ...rest);
+      });
+      const late = await createDesignVersion(DESIGN, 'late', content(), null, 'manual');
+      const clearStarted = isAppDataCleared();
+      vi.restoreAllMocks();
+      _resetAppDataCleared();
+      expect(clearStarted).toBe(true);
+      expectErr(late);
+      const names = expectOk(await listDesignVersions(DESIGN)).map((v) => v.name);
+      expect(names).toHaveLength(MAX_VERSIONS_PER_DESIGN);
+      expect(names).toContain('v0');
+      expect(names).not.toContain('late');
     });
 
     it('never evicts a pinned version', async () => {

@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 // Real storage: IndexedDB (fake-indexeddb), with no mock between the sync
 // adapter and it.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { closeBaseplateDb } from '@/features/baseplate/storage/BaseplateStorage';
+import { baseplateDesignId } from '@/core/types';
+import {
+  closeBaseplateDb,
+  getActiveDesignId,
+  setActiveDesignId,
+} from '@/features/baseplate/storage/BaseplateStorage';
+import { loadRegistry } from '@/features/baseplate/store/baseplateRegistry';
 import { baseplateAdapter } from './baseplateAdapter';
 
 beforeEach(async () => {
@@ -13,6 +19,32 @@ beforeEach(async () => {
     req.onsuccess = () => resolve();
     req.onerror = () => resolve();
     req.onblocked = () => resolve();
+  });
+});
+
+describe('baseplateAdapter.wipe', () => {
+  it('removes every baseplate and its place in the library', async () => {
+    await baseplateAdapter.applyRemote({
+      id: 'baseplate_1_remote',
+      payload: { name: 'Drawer', params: DEFAULT_BASEPLATE_PARAMS },
+      modifiedAt: 1,
+    });
+    expect(loadRegistry()).toHaveLength(1);
+    setActiveDesignId(baseplateDesignId('baseplate_1_remote'));
+
+    await baseplateAdapter.wipe?.();
+
+    expect(getActiveDesignId()).toBeNull();
+    expect(await baseplateAdapter.list()).toEqual([]);
+    expect(loadRegistry()).toEqual([]);
+  });
+
+  it('fails when the list of baseplates cannot be emptied', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await expect(baseplateAdapter.wipe?.()).rejects.toThrow('rebuildRegistry');
+    vi.restoreAllMocks();
   });
 });
 

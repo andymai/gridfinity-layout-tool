@@ -5300,6 +5300,7 @@
   "syncDialog.signOut.message": "Behold de {count} lokale oppsettene, designene, bunnplatene og mappene på denne enheten? Du kan også slette dem.",
   "syncDialog.signOut.title": "Logg ut",
   "syncDialog.signOut.wipe": "Slett og logg ut",
+  "syncDialog.signOut.failed": "Kunne ikke fullføre utloggingen. Du er fortsatt logget inn. Prøv igjen.",
   "tablet.layersCategories": "Lag og kategorier",
   "tablet.openInspectorPanel": "Åpne inspektørpanel",
   "tablet.openLayersPanel": "Åpne lagpanel",

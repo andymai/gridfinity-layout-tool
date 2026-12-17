@@ -1,7 +1,21 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { runSignOut, type KeepLocalPrompt } from './signOut';
+import {
+  _resetAppDataCleared,
+  beginDataClear,
+  endDataClear,
+  followClearsInOtherTabs,
+  isPageLeaving,
+  takeTurnToClear,
+} from '@/core/storage/dataCleared';
+import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
+import { fakeLocks } from '@/test/mocks/locks';
 import { cancelClaims } from './claim';
+import { useSessionStore } from './session/useSession';
+import { unlessSignedOut } from './session/pendingSignOut';
+import { isWipePending, noteWipe } from '@/core/storage/pendingWipe';
+import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
   SyncAdapter,
@@ -13,12 +27,17 @@ import type {
   DesignVersionAdapter,
   FolderAdapter,
 } from './adapters/types';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
+import { eventStore } from '@/core/cqrs/store/eventStore';
+import { commandId, correlationId, eventId } from '@/core/cqrs/types';
+import { layoutId } from '@/core/types';
 
 const flushNowMock = vi.fn();
 const getPendingEntriesMock = vi.fn();
 const apiSignOutMock = vi.fn();
 const clearOutboxMock = vi.fn();
 const stopEngineMock = vi.fn();
+const startEngineMock = vi.fn();
 const resetPullStateMock = vi.fn();
 const holdPullsMock = vi.fn((): { ended: Promise<void>; release: () => void } => ({
   ended: Promise.resolve(),
@@ -34,6 +53,7 @@ vi.mock('./engine', () => ({
   flushNow: () => flushNowMock(),
   getPendingEntries: () => getPendingEntriesMock(),
   stop: () => stopEngineMock(),
+  start: (running: SyncAdapters) => startEngineMock(running),
 }));
 
 vi.mock('./session/sessionApi', () => ({
@@ -75,7 +95,27 @@ const onAnonymous = vi.fn();
 const promptKeep: KeepLocalPrompt = vi.fn(async () => 'keep' as const);
 const promptWipe: KeepLocalPrompt = vi.fn(async () => 'wipe' as const);
 
-beforeEach(() => {
+const logEdit = (id: string): Promise<void> =>
+  eventStore.append([
+    {
+      type: 'layer.reordered',
+      payload: { fromIndex: 0, toIndex: 1 },
+      meta: {
+        id: eventId(id),
+        timestamp: 1000,
+        correlationId: correlationId('cor_1'),
+        commandId: commandId('cmd_1'),
+        aggregateId: layoutId('a'),
+        version: 1,
+        schemaVersion: 1,
+      },
+    },
+  ]);
+
+beforeEach(async () => {
+  _resetAppDataCleared();
+  await eventStore.clear();
+  await logEdit('before');
   vi.clearAllMocks();
   localStorage.clear();
   layouts = makeAdapter();
@@ -112,6 +152,7 @@ describe('runSignOut — keep path (default)', () => {
     expect(result.status).toBe('kept');
     expect(layouts.applyRemoteDelete).not.toHaveBeenCalled();
     expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(await eventStore.count()).toBe(1);
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(apiSignOutMock).toHaveBeenCalled();
     expect(onAnonymous).toHaveBeenCalled();
@@ -138,8 +179,51 @@ describe('runSignOut — keep path (default)', () => {
 });
 
 describe('runSignOut — wipe path', () => {
-  it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {
+  it('empties the event log, and keeps out every edit made before it has finished', async () => {
     layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    apiSignOutMock.mockImplementationOnce(() => logEdit('while_the_server_answers'));
+    onAnonymous.mockImplementationOnce(() => logEdit('before_the_session_flips'));
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    await logEdit('until_the_page_goes');
+    _resetAppDataCleared();
+    expect(await eventStore.count()).toBe(0);
+  });
+
+  it('removes an edit that reaches the log while the wipe runs', async () => {
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      await eventDb.run((db) => db.put(EVENTS_STORE, { meta: { id: 'evt_other_tab' } }));
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    _resetAppDataCleared();
+    expect(await eventStore.count()).toBe(0);
+  });
+
+  it('removes nothing and fails when the event log cannot be emptied', async () => {
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    const run = vi.spyOn(eventDb, 'run').mockRejectedValue(new Error('no database'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+    run.mockRestore();
+    warn.mockRestore();
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+  });
+
+  it('logs edits again after a wipe that failed', async () => {
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+
+    await logEdit('afterwards');
+    expect(await eventStore.count()).toBe(1);
+  });
+
+  it('returns "wiped" and clears local items, outbox, and lastSignedInUserId', async () => {
     designs.items.set('d', { id: 'd', payload: {}, modifiedAt: 1000 });
     localStorage.setItem('gflt-last-signed-in-user', 'user-1');
 
@@ -150,11 +234,223 @@ describe('runSignOut — wipe path', () => {
     });
 
     expect(result.status).toBe('wiped');
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', { keepOpen: true });
-    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d', { keepOpen: true });
+    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d');
     expect(clearOutboxMock).toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(onAnonymous).toHaveBeenCalled();
+  });
+});
+
+describe('runSignOut — when the session changes while it asks', () => {
+  const asked = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  const wipeAfter = (user: SessionUser | null): KeepLocalPrompt =>
+    vi.fn(() => {
+      useSessionStore.setState({ user });
+      return Promise.resolve('wipe' as const);
+    });
+
+  beforeEach(() => {
+    useSessionStore.setState({ user: asked });
+    designs.items.set('d', { id: 'd', payload: {}, modifiedAt: 1000 });
+  });
+  afterEach(() => useSessionStore.setState({ user: null }));
+
+  it('leaves another account alone', async () => {
+    const promptKeepLocal = wipeAfter({ ...asked, userId: 'u2', signedInAt: 200 });
+    const result = await runSignOut({ adapters, promptKeepLocal, onAnonymous });
+    expect(result.status).toBe('cancelled');
+    expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(apiSignOutMock).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+  });
+
+  it.each([
+    ['the same person signed in again', { ...asked, signedInAt: 200 }],
+    ['the session ended', null],
+  ])('goes on when %s', async (_title, user) => {
+    const promptKeepLocal = wipeAfter(user);
+    const result = await runSignOut({ adapters, promptKeepLocal, onAnonymous });
+    expect(result.status).toBe('wiped');
+    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d');
+  });
+});
+
+describe('runSignOut — when another account signs in before the wipe starts', () => {
+  const asked = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  afterEach(() => useSessionStore.setState({ user: null }));
+
+  it.each([
+    ['another account', { ...asked, userId: 'u2' }, 'cancelled', 0],
+    ['nobody', null, 'wiped', 1],
+  ])('with %s signed in by then', async (_title, user, status, wipes) => {
+    useSessionStore.setState({ user: asked });
+    stopEngineMock.mockImplementationOnce(async () => useSessionStore.setState({ user }));
+    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(result.status).toBe(status);
+    expect(clearOutboxMock).toHaveBeenCalledTimes(wipes);
+    expect(apiSignOutMock).toHaveBeenCalledTimes(wipes);
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+    expect(isWipePending()).toBe(false);
+  });
+});
+
+describe('runSignOut — when the server does not answer', () => {
+  const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+  const pending = () => localStorage.getItem('gflt-pending-sign-out');
+
+  beforeEach(() => {
+    localStorage.clear();
+    useSessionStore.setState({ status: 'authenticated', user });
+  });
+
+  it.each([
+    ['wiped', promptWipe],
+    ['kept', promptKeep],
+  ] as const)(
+    'signs out here, %s, and leaves the rest to the next start',
+    async (status, prompt) => {
+      apiSignOutMock.mockRejectedValueOnce(new Error('offline'));
+      const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+      expect(result.status).toBe(status);
+      expect(onAnonymous).toHaveBeenCalled();
+      expect(pending()).toBe('u1:100');
+    }
+  );
+
+  it.each([
+    ['another account', { userId: 'u2' }],
+    ['the same person', { signedInAt: 200 }],
+  ])('leaves the session of %s that signed in meanwhile', async (_title, later) => {
+    apiSignOutMock.mockImplementationOnce(async () => {
+      useSessionStore.setState({ user: { ...user, ...later } });
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(resetPullStateMock).not.toHaveBeenCalled();
+  });
+
+  it('notes the sign-out and the wipe before it waits, in case the page goes away', async () => {
+    const noted: unknown[] = [];
+    vi.mocked(cancelClaims).mockImplementationOnce(async () => {
+      noted.push(pending(), isWipePending());
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(noted).toEqual(['u1:100', true]);
+    expect([pending(), isWipePending()]).toEqual([null, false]);
+  });
+
+  it.each([
+    ['wipe', promptWipe],
+    ['keep', promptKeep],
+  ] as const)(
+    'leaves the rest to the next start after "%s", when a clear in another tab takes the page away',
+    async (choice, prompt) => {
+      beginDataClear(false);
+      vi.mocked(cancelClaims).mockImplementationOnce(async () => endDataClear(true));
+      const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+      expect(result.status).toBe('interrupted');
+      expect([pending(), isWipePending()]).toEqual(['u1:100', choice === 'wipe']);
+      expect(clearOutboxMock).not.toHaveBeenCalled();
+      expect(apiSignOutMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it('notes a kept sign-out before it sends the last changes, in case the page goes away', async () => {
+    getPendingEntriesMock.mockReturnValueOnce(new Promise(() => undefined));
+    void runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    await vi.waitFor(() => expect(getPendingEntriesMock).toHaveBeenCalled());
+    expect(pending()).toBe('u1:100');
+  });
+
+  function stubLocks(): { name: string }[] {
+    const locks = fakeLocks();
+    vi.stubGlobal('navigator', { locks });
+    return locks.held;
+  }
+
+  it('lets no other tab bring the account back while the server answers, after a wipe', async () => {
+    stubLocks();
+    let seenByAnotherTab: SessionUser | null = user;
+    apiSignOutMock.mockImplementationOnce(async () => {
+      // The wipe has ended this page, and the other one has started since.
+      _resetAppDataCleared();
+      seenByAnotherTab = await unlessSignedOut(user);
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    vi.unstubAllGlobals();
+    expect(seenByAnotherTab).toBeNull();
+  });
+
+  it('keeps the session from the other tabs while it sends the last changes', async () => {
+    const held = stubLocks();
+    let seenByAnotherTab: SessionUser | null = null;
+    getPendingEntriesMock.mockResolvedValueOnce([{ id: 'x' }]);
+    flushNowMock.mockImplementationOnce(async () => {
+      seenByAnotherTab = await unlessSignedOut(user);
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });
+    vi.unstubAllGlobals();
+    expect(seenByAnotherTab).toEqual(user);
+    expect(apiSignOutMock).toHaveBeenCalledOnce();
+    expect([pending(), held]).toEqual([null, []]);
+  });
+
+  it('leaves the rest to the next start when another tab clears at the same time', async () => {
+    stubLocks();
+    const unfollow = followClearsInOtherTabs();
+    const giveBack = await takeTurnToClear();
+    const signingOut = runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    await vi.waitFor(() => expect(isWipePending()).toBe(true));
+    localStorage.setItem(DATA_CLEAR_KEY, 'other  running');
+    giveBack();
+    const result = await signingOut;
+    unfollow();
+    vi.unstubAllGlobals();
+    expect(result.status).toBe('interrupted');
+    expect([pending(), isWipePending()]).toEqual(['u1:100', true]);
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(onAnonymous).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rest to the next start when the wipe fails after it emptied an editor', async () => {
+    designs.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
+    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    expect(result.status).toBe('unfinished');
+    expect([pending(), isWipePending()]).toEqual(['u1:100', true]);
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(startEngineMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps every page and the session when the wipe fails', async () => {
+    clearOutboxMock.mockRejectedValueOnce(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+    expect(isPageLeaving()).toBe(false);
+    expect([pending(), isWipePending()]).toEqual([null, false]);
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(startEngineMock).toHaveBeenCalledExactlyOnceWith(adapters);
+  });
+
+  it('leaves the wipe of somebody else noted when a kept sign-out fails', async () => {
+    noteWipe();
+    vi.mocked(cancelClaims).mockRejectedValueOnce(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous })
+    ).rejects.toThrow('no database');
+    expect([pending(), isWipePending()]).toEqual([null, true]);
+  });
+
+  it('leaves the engine to the claim of an account that signed in while the wipe failed', async () => {
+    clearOutboxMock.mockImplementationOnce(async () => {
+      useSessionStore.setState({ user: { ...user, userId: 'u2' } });
+      throw new Error('no database');
+    });
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
+    ).rejects.toThrow('no database');
+    expect(startEngineMock).not.toHaveBeenCalled();
   });
 });
 
@@ -178,10 +474,10 @@ describe('runSignOut — outbox flush', () => {
     clearOutboxMock.mockImplementation(async () => {
       order.push('clearOutbox');
     });
-    layouts.applyRemoteDelete = vi.fn(async () => {
+    designs.applyRemoteDelete = vi.fn(async () => {
       order.push('wipe');
     });
-    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(order.indexOf('clearOutbox')).toBeLessThan(order.indexOf('wipe'));
   });
@@ -194,10 +490,10 @@ describe('runSignOut — outbox flush', () => {
     stopEngineMock.mockImplementation(() => {
       order.push('stop');
     });
-    layouts.applyRemoteDelete = vi.fn(async () => {
+    designs.applyRemoteDelete = vi.fn(async () => {
       order.push('wipe');
     });
-    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(order).toEqual(['cancel', 'stop', 'wipe']);
   });
@@ -210,10 +506,10 @@ describe('runSignOut — outbox flush', () => {
     clearOutboxMock.mockImplementation(async () => {
       order.push('clearOutbox');
     });
-    layouts.applyRemoteDelete = vi.fn(async () => {
+    designs.applyRemoteDelete = vi.fn(async () => {
       order.push('wipe');
     });
-    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(order.indexOf('stop')).toBeLessThan(order.indexOf('wipe'));
   });
@@ -311,10 +607,10 @@ describe('runSignOut — poller high-water reset', () => {
     vi.mocked(cancelClaims).mockImplementationOnce(async () => {
       order.push('cancel');
     });
-    layouts.applyRemoteDelete = vi.fn(async () => {
+    designs.applyRemoteDelete = vi.fn(async () => {
       order.push('wipe');
     });
-    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     await runSignOut({
       adapters,
       promptKeepLocal: promptWipe,
@@ -330,14 +626,14 @@ describe('runSignOut — poller high-water reset', () => {
         landWrite = resolve;
       })
     );
-    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    designs.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
     const signingOut = runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(clearOutboxMock).not.toHaveBeenCalled();
 
     landWrite();
     await signingOut;
-    expect(layouts.items.size).toBe(0);
+    expect(designs.items.size).toBe(0);
   });
 
   it('releases held pulls when the wipe fails', async () => {

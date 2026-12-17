@@ -7,6 +7,7 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
@@ -108,6 +109,8 @@ export async function saveDesign(
       ),
     };
 
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(savedDesign);
     await db.put(DESIGNS_STORE, savedDesign);
     emitBaseplateEvent({ type: 'put', id: savedDesign.id, updatedAt: savedDesign.updatedAt });
     return ok(savedDesign);
@@ -208,6 +211,11 @@ export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, 
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }
+}
+
+/** Removes every baseplate, also the rows that {@link listDesigns} cannot read. */
+export function clearDesigns(): Promise<void> {
+  return baseplateDb.run((db) => db.clear(DESIGNS_STORE));
 }
 
 type SaveDesignInput = Parameters<typeof saveDesign>[0];
@@ -320,6 +328,7 @@ export function getActiveDesignId(): BaseplateDesignId | null {
  * Pass null to clear the active design.
  */
 export function setActiveDesignId(id: BaseplateDesignId | null): void {
+  if (id !== null && isAppDataCleared()) return;
   try {
     if (id === null) {
       localStorage.removeItem(ACTIVE_DESIGN_KEY);

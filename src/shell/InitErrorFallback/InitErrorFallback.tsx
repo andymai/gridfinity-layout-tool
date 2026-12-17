@@ -1,9 +1,11 @@
 /* eslint-disable i18next/no-literal-string -- Catastrophic fallback; i18n may not be available */
 
+import { WipeUnfinishedError } from '@/core/sync/wipeLocal';
 import { Button } from '@/design-system';
 
 /** Shown when IndexedDB initialization fails and the app cannot load saved data. */
 export function InitErrorFallback({ error }: { error: Error }) {
+  const wiping = error instanceof WipeUnfinishedError;
   return (
     <div className="h-screen flex items-center justify-center bg-surface p-8" role="alert">
       <div className="max-w-md text-center">
@@ -25,8 +27,9 @@ export function InitErrorFallback({ error }: { error: Error }) {
         </div>
         <h1 className="text-lg font-semibold mb-2 text-content">Unable to load app</h1>
         <p className="text-sm text-content-secondary mb-4">
-          There was a problem loading your saved data. This is often temporary — reloading usually
-          fixes it. Your layouts and designs have not been deleted.
+          {wiping
+            ? 'You chose to remove your data from this device, and that is not finished. Some of it may already be gone. Reload to try again.'
+            : 'There was a problem loading your saved data. This is often temporary — reloading usually fixes it. Your layouts and designs have not been deleted.'}
         </p>
         <pre className="text-left text-xs rounded-lg p-3 mb-4 overflow-auto max-h-24 text-error bg-surface-elevated border border-stroke-subtle">
           {error.message}
@@ -35,10 +38,9 @@ export function InitErrorFallback({ error }: { error: Error }) {
           Reload
         </Button>
         <p className="text-xs text-content-tertiary mt-4">
-          If reloading doesn&rsquo;t help, your browser&rsquo;s stored data for this site may be
-          corrupted. You can clear it from your browser&rsquo;s site settings to recover. That
-          removes your saved layouts, so export a backup first if you can still open the app
-          elsewhere.
+          {wiping
+            ? 'If reloading doesn’t help, clear the data of this site in your browser’s site settings. That removes the rest.'
+            : 'If reloading doesn’t help, your browser’s stored data for this site may be corrupted. You can clear it from your browser’s site settings to recover. That removes your saved layouts, so export a backup first if you can still open the app elsewhere.'}
         </p>
       </div>
     </div>

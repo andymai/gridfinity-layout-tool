@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import type { CommunityDigest, DigestCounts } from './communityDigest';
 import {
   HUNDRED_PRINTS_THRESHOLD,
@@ -33,6 +34,13 @@ describe('claimMilestone', () => {
     expect(claimMilestone(USER, 'first_publish')).toBe(true);
     expect(claimMilestone(USER, 'first_publish')).toBe(false);
     expect(claimMilestone(USER, 'first_publish')).toBe(false);
+  });
+
+  it('neither fires nor stores anything after a wipe', () => {
+    beginDataClear(false);
+    expect(claimMilestone(USER, 'first_publish')).toBe(false);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    _resetAppDataCleared();
   });
 
   it('tracks kinds independently', () => {

@@ -9,6 +9,7 @@ import * as localStorage from '@/core/storage/backends/localStorage';
 import * as indexedDB from '@/core/storage/backends/indexedDB';
 import { createTestLayout } from '@/test/testUtils';
 import { isOk, isErr } from '@/core/result';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 
 // Mock IndexedDB module
 vi.mock('@/core/storage/backends/indexedDB', () => ({
@@ -123,6 +124,20 @@ describe('storage backend', () => {
       expect(indexedDB.saveLayout).toHaveBeenCalledWith('test-key', layout);
       // Should NOT write to localStorage (no dual-write)
       expect(localStorageMock.setItem).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['without a database', () => Promise.resolve(false)],
+      ['whose database fails', () => Promise.resolve(true)],
+    ])('puts no layout back during a data clear in a browser %s', async (_title, available) => {
+      vi.mocked(indexedDB.isIndexedDBAvailable).mockImplementationOnce(available);
+      vi.mocked(indexedDB.saveLayout).mockRejectedValueOnce(new Error('no database'));
+      beginDataClear(false);
+
+      expect(isOk(await backend.saveAsync('test-key', createTestLayout()))).toBe(true);
+
+      _resetAppDataCleared();
+      expect(localStorageMock._store).not.toHaveProperty('test-key');
     });
   });
 

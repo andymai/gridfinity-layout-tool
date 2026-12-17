@@ -1,4 +1,5 @@
-const RECENTLY_VIEWED_KEY = 'gridfinity-community-recently-viewed-v1';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { RECENTLY_VIEWED_STORAGE_KEY } from '@/core/storage/storageKeys';
 
 export const RECENTLY_VIEWED_CAP = 50;
 
@@ -18,7 +19,7 @@ function isEntry(value: unknown): value is RecentlyViewedEntry {
 
 export function loadRecentlyViewed(): RecentlyViewedEntry[] {
   try {
-    const stored = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    const stored = localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY);
     if (stored === null) return [];
     const parsed: unknown = JSON.parse(stored);
     return Array.isArray(parsed) ? parsed.filter(isEntry) : [];
@@ -33,10 +34,11 @@ export function loadRecentlyViewedIds(): string[] {
 }
 
 export function recordRecentlyViewed(id: string): void {
+  if (isAppDataCleared()) return;
   try {
     const existing = loadRecentlyViewed().filter((entry) => entry.id !== id);
     const next = [{ id, viewedAt: Date.now() }, ...existing].slice(0, RECENTLY_VIEWED_CAP);
-    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next));
+    localStorage.setItem(RECENTLY_VIEWED_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Private browsing or quota: recently-viewed just stays empty.
   }

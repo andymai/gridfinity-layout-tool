@@ -5572,6 +5572,7 @@
   "syncDialog.signOut.message": "Залишити {count} локальних макетів, дизайнів, базових плит і тек на цьому пристрої? Ви також можете видалити їх.",
   "syncDialog.signOut.title": "Вийти",
   "syncDialog.signOut.wipe": "Видалити та вийти",
+  "syncDialog.signOut.failed": "Не вдалося завершити вихід. Ви досі в обліковому записі. Спробуйте ще раз.",
   "tablet.layersCategories": "Шари та категорії",
   "tablet.openInspectorPanel": "Відкрити панель інспектора",
   "tablet.openLayersPanel": "Відкрити панель шарів",

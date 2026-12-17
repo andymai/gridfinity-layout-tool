@@ -9,10 +9,10 @@
  * same unseen deltas instead of silently zeroing them.
  */
 
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { COMMUNITY_DIGEST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { CommunityCard } from '@/shared/types/community';
 import { isRecord } from '@/shared/utils/isRecord';
-
-const DIGEST_KEY = 'gridfinity-community-digest-v1';
 
 export const DIGEST_CHECK_FLOOR_MS = 30 * 60 * 1000;
 
@@ -68,7 +68,7 @@ function isUserDigestRecord(value: unknown): value is UserDigestRecord {
 
 function loadAll(): Record<string, UserDigestRecord> {
   try {
-    const stored = localStorage.getItem(DIGEST_KEY);
+    const stored = localStorage.getItem(COMMUNITY_DIGEST_STORAGE_KEY);
     if (stored === null) return {};
     const parsed: unknown = JSON.parse(stored);
     if (!isRecord(parsed)) return {};
@@ -83,8 +83,9 @@ function loadAll(): Record<string, UserDigestRecord> {
 }
 
 function saveAll(records: Record<string, UserDigestRecord>): void {
+  if (isAppDataCleared()) return;
   try {
-    localStorage.setItem(DIGEST_KEY, JSON.stringify(records));
+    localStorage.setItem(COMMUNITY_DIGEST_STORAGE_KEY, JSON.stringify(records));
   } catch {
     // Private browsing or quota: the digest just resets next visit.
   }

@@ -7,8 +7,12 @@
  * MUST NOT throw — otherwise the retry queue drops the event silently.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { eventStore } from './eventStore';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { connectEventStoreToBus, eventStore } from './eventStore';
+import { _processRetries, clearRetryQueue, getPendingRetryCount } from './retryQueue';
+import { eventBus } from '../bus/eventBus';
+import { eventDb } from '@/core/storage/backends/eventDb';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import type { DomainEvent } from '../events';
 import { eventId, correlationId, commandId } from '../types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
@@ -117,5 +121,48 @@ describe('eventStore.append', () => {
     expect(events[0].payload).toEqual(original.payload);
 
     warnSpy.mockRestore();
+  });
+});
+
+describe('an edit from before a wipe', () => {
+  let disconnect: () => void;
+  beforeEach(async () => {
+    await eventStore.clear();
+    disconnect = connectEventStoreToBus();
+  });
+  afterEach(() => {
+    disconnect();
+    _resetAppDataCleared();
+    clearRetryQueue();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('is not written by a retry that was waiting', async () => {
+    vi.spyOn(eventStore, 'append').mockRejectedValueOnce(new Error('connection lost'));
+    const event = makeEvent('evt_waiting');
+    eventBus.publish(event);
+    await vi.waitFor(() => expect(getPendingRetryCount()).toBe(1));
+
+    beginDataClear(false);
+    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
+    await _processRetries();
+
+    expect(getPendingRetryCount()).toBe(0);
+    expect(await eventStore.count(event.meta.aggregateId)).toBe(0);
+  });
+
+  it('is not made in a tab that still shows what was wiped', async () => {
+    beginDataClear(false);
+    await eventStore.append([makeEvent('evt_still_open')]);
+    expect(await eventStore.count()).toBe(0);
+  });
+
+  it('is not written when the wipe comes while its database opens', async () => {
+    eventDb.close();
+    const written = eventStore.append([makeEvent('evt_opening')]);
+    beginDataClear(false);
+    await written;
+    expect(await eventStore.count()).toBe(0);
   });
 });

@@ -20,6 +20,7 @@
 import type { IDBPDatabase } from 'idb';
 import { createDbAccessor } from '@/core/storage';
 import type { DbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { createLogger } from '@/core/logger';
 import { sha256Hex } from './sha256';
 
@@ -152,7 +153,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
   try {
     const hash = await sha256Hex(bytes);
     const arrived = await db().run(async (database) => {
-      if (!database) return null;
+      if (!database || isAppDataCleared()) return null;
       const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
       const files = tx.objectStore(FILES_STORE);
       const isNew = (await files.getKey(hash)) === undefined;
@@ -185,7 +186,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
 async function writeUse(hashes: readonly string[], now: number): Promise<void> {
   if (hashes.length === 0 || !hasIndexedDb()) return;
   const restored = await db().run(async (database) => {
-    if (!database) return null;
+    if (!database || isAppDataCleared()) return null;
     // Read and write in one transaction, so another tab's sweep lands wholly
     // before it (the file reads as missing and is stored again) or after it.
     const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
@@ -288,30 +289,38 @@ export async function sweepMeshFiles(
   referenced: ReadonlySet<string>,
   now: number = Date.now()
 ): Promise<string[]> {
-  if (!hasIndexedDb()) return [];
   try {
-    const doomed = await db().run(async (database) => {
-      if (!database) return [];
-      const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
-      const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
-      const hashes = metas
-        .filter((m) => !referenced.has(m.hash) && now - m.touchedAt > MESH_SWEEP_GRACE_MS)
-        .map((m) => m.hash);
-      await Promise.all([
-        ...hashes.flatMap((hash) => [
-          tx.objectStore(FILES_STORE).delete(hash),
-          tx.objectStore(META_STORE).delete(hash),
-        ]),
-        tx.done,
-      ]);
-      return hashes;
-    });
-    for (const hash of doomed) forget(hash);
-    return doomed;
+    return await deleteUnusedSince(now - MESH_SWEEP_GRACE_MS, referenced);
   } catch (e) {
     logger.warn('Mesh file sweep failed', { error: String(e) });
     return [];
   }
+}
+
+export async function removeUnreferencedMeshFiles(referenced: ReadonlySet<string>): Promise<void> {
+  await deleteUnusedSince(Infinity, referenced);
+}
+
+async function deleteUnusedSince(time: number, referenced: ReadonlySet<string>): Promise<string[]> {
+  if (!hasIndexedDb()) return [];
+  const doomed = await db().run(async (database) => {
+    if (!database) throw new Error('The mesh file store did not open');
+    const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
+    const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
+    const hashes = metas
+      .filter((m) => !referenced.has(m.hash) && m.touchedAt < time)
+      .map((m) => m.hash);
+    await Promise.all([
+      ...hashes.flatMap((hash) => [
+        tx.objectStore(FILES_STORE).delete(hash),
+        tx.objectStore(META_STORE).delete(hash),
+      ]),
+      tx.done,
+    ]);
+    return hashes;
+  });
+  for (const hash of doomed) forget(hash);
+  return doomed;
 }
 
 /** Test-only: drop the connection and every in-memory record. */

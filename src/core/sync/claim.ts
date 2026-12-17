@@ -1,12 +1,16 @@
 import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
-import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
+import { enqueue as outboxEnqueue } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import { createLogger } from '@/core/logger';
+import { ClearRefusedError } from '@/core/storage/dataCleared';
+import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
-const LAST_USER_KEY = 'gflt-last-signed-in-user';
+const log = createLogger('SyncClaim');
 
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
@@ -18,6 +22,8 @@ export type AccountMismatchPrompt = (input: {
 export type ClaimResult =
   | { status: 'merged'; pulled: number; pushed: number }
   | { status: 'discarded' }
+  /** Edits of the earlier account can still be queued, so nothing may sync. */
+  | { status: 'discard-failed' }
   | { status: 'unauthorized' }
   | { status: 'error'; message?: string }
   | { status: 'cancelled' };
@@ -192,16 +198,18 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     });
     guard.check();
     if (choice === 'discard') {
-      // Clear the outbox FIRST: if wipeLocal succeeds but clearOutbox
-      // throws (IDB failure), the prior user's pending pushes survive
-      // and would drain under the new account once the engine starts.
-      // Reverse order makes the failure safe — clearing the outbox is
-      // the only step that gates cross-account leakage.
-      await guard.write(() => outboxClearAll());
-      await guard.write(() => wipeLocal(ctx.adapters, local));
-      guard.check();
-      persistLastSignedInUserId(ctx.userId);
-      useSyncStatusStore.getState().succeed();
+      // One write, so a cancel waits for all of it: halfway, the page shows
+      // what storage lost. The next start claims for whoever is signed in then.
+      try {
+        const wiped = await guard.write(() => runWipe(ctx.adapters, () => !guard.cancelled));
+        if (!wiped) return { status: 'cancelled' };
+      } catch (error: unknown) {
+        if (error instanceof ClaimCancelled) throw error;
+        // The clear that runs starts this page again, and the next start finishes the discard.
+        if (error instanceof ClearRefusedError) return { status: 'cancelled' };
+        log.warn('The discard failed', { error: String(error) });
+        return { status: 'discard-failed' };
+      }
       return { status: 'discarded' };
     }
   }
@@ -383,44 +391,5 @@ async function fetchEnvelope(kind: SyncKind, id: string): Promise<ItemFetchRespo
     return (await res.json()) as ItemFetchResponse;
   } catch {
     return null;
-  }
-}
-
-async function wipeLocal(
-  adapters: SyncAdapters,
-  local: Record<SyncKind, SyncableItem[]>
-): Promise<void> {
-  for (const kind of Object.keys(adapters) as SyncKind[]) {
-    for (const item of local[kind]) {
-      await adapters[kind].applyRemoteDelete(item.id, { keepOpen: true });
-    }
-  }
-}
-
-function readLastSignedInUserId(): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    return localStorage.getItem(LAST_USER_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function persistLastSignedInUserId(userId: string): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(LAST_USER_KEY, userId);
-  } catch {
-    /* private mode / quota — silent. The mismatch guard becomes
-       permissive in this case (no last user → silent claim). */
-  }
-}
-
-export function clearLastSignedInUserId(): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(LAST_USER_KEY);
-  } catch {
-    /* same caveat as persist */
   }
 }

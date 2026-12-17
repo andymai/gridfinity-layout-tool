@@ -6,7 +6,6 @@
  * failures are logged but never block the command pipeline.
  */
 
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import type { LayoutId } from '@/core/types';
 import type { DomainEvent } from '../events';
 import type { CorrelationId } from '../types';
@@ -14,24 +13,10 @@ import { eventBus } from '../bus/eventBus';
 import { migrateEvent } from '../versioning';
 import { enqueueForRetry, setRetryEventStore } from './retryQueue';
 import { createLogger } from '@/core/logger';
+import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
-const DB_NAME = 'gridfinity-events-db';
-const DB_VERSION = 1;
-const EVENTS_STORE = 'events';
 const MAX_EVENTS_PER_AGGREGATE = 10_000;
-
-const eventDb = createDbAccessor({
-  name: DB_NAME,
-  version: DB_VERSION,
-  upgrade(db) {
-    if (!db.objectStoreNames.contains(EVENTS_STORE)) {
-      const store = db.createObjectStore(EVENTS_STORE, { keyPath: 'meta.id' });
-      store.createIndex('byAggregate', 'meta.aggregateId', { unique: false });
-      store.createIndex('byTimestamp', 'meta.timestamp', { unique: false });
-      store.createIndex('byCorrelation', 'meta.correlationId', { unique: false });
-    }
-  },
-});
 
 export interface EventStoreQuery {
   after?: number;
@@ -78,9 +63,11 @@ function eventsMatch(a: DomainEvent, b: DomainEvent): boolean {
 function createEventStore(): EventStore {
   return {
     async append(events) {
-      if (events.length === 0) return;
+      if (events.length === 0 || isAppDataCleared()) return;
 
       await eventDb.run(async (db) => {
+        // Again, because a wipe can start while the connection opens.
+        if (isAppDataCleared()) return;
         const tx = db.transaction(EVENTS_STORE, 'readwrite');
         const store = tx.store;
 

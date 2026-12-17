@@ -850,6 +850,14 @@ describe('designAdapter.subscribe', () => {
     off();
   });
 
+  it('pushes again after the engine has stopped and started', async () => {
+    designAdapter.subscribe(() => undefined)();
+    const off = designAdapter.subscribe(() => undefined);
+    loadDesignMock.mockResolvedValueOnce(ok(savedDesign('d1', '2026-05-03T00:00:00.000Z')));
+    await expect(designAdapter.preparePush?.('d1')).resolves.toMatchObject({ status: 'send' });
+    off();
+  });
+
   it('unsubscribe stops further events', () => {
     const events: AdapterChange[] = [];
     const off = designAdapter.subscribe((c) => events.push(c));
