@@ -1,0 +1,40 @@
+src/agent/contract/openExport.ts
+  s_37d1e98be2413d::t_db8948112612d7 14,55,76
+src/agent/reader/openExport.ts
+  s_37d1e98be2413d::t_db8948112612d7 41-42,213-214,216-217
+  s_37d1e98be2413d::t_3e701106e37180 215
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_37d1e98be2413d::t_dd956238f18e04 1148-1153,1169
+api/_lib/docsAsk/tools.ts
+  s_37d1e98be2413d::t_db8948112612d7 214
+api/_lib/docsAsk/clientTools.test.ts
+  s_37d1e98be2413d::t_db8948112612d7 722
+src/agent/reader/openExport.test.ts
+  s_37d1e98be2413d::t_643937673d5b71 97,149-155
+  s_37d1e98be2413d::t_57bce6ae6bdcc5 156-157
+src/shell/AskAi/adapters/baseplateExportCall.ts
+  s_37d1e98be2413d::t_db8948112612d7 6,22,46,51-55
+  s_37d1e98be2413d::t_643937673d5b71 23
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_db8948112612d7 127
+src/shell/AskAi/adapters/baseplateExportCall.test.ts
+  s_37d1e98be2413d::t_643937673d5b71 53-54,56-77
+  s_37d1e98be2413d::t_c0725656ff915a 20
+  s_37d1e98be2413d::t_dd956238f18e04 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3c8ea6653012bcd7b611782d2a53fe06ef381a4",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
