@@ -6,6 +6,7 @@ import {
   compartmentsBakeIntoShell,
   compartmentsCanBeBuilt,
   dividedInterior,
+  dividerBounds,
   dividerConstruction,
 } from './compartmentCavities';
 
@@ -108,5 +109,35 @@ describe('dividedInterior', () => {
     ['a slotted bin', bin(halves, { style: 'slotted' })],
   ])('holds none for %s', (_title, params) => {
     expect(dividedInterior(params).cavities).toBeNull();
+  });
+});
+
+describe('dividerBounds', () => {
+  const FLOOR = { z0: 0, z1: 0 };
+  const leaning = [{ compartmentA: 0, compartmentB: 1, offsetStart: 1, offsetEnd: 1, rakeDeg: 45 }];
+
+  it('takes in all that a leaning divider crosses between the two heights', () => {
+    const lean = bin({ cols: 2, cells: [0, 1], dividerHeight: 10, dividerOverrides: leaning });
+    const half = (1.2 / 2) * Math.SQRT2;
+    const between = (z0: number, z1: number) => dividerBounds(lean, ROOMY, { z0, z1 })[0];
+    expect(between(0, 0).x0).toBeCloseTo(11 - half);
+    expect(between(0, 4).x0).toBeCloseTo(7 - half);
+    expect(between(0, 4).x1).toBeCloseTo(11 + half);
+    expect(between(0, 25)).toEqual(between(-5, 10));
+  });
+
+  it('bounds each upright wall that the cavities leave', () => {
+    const [wall, ...more] = dividerBounds(bin({ cols: 2, cells: [0, 1] }), ROOMY, FLOOR);
+    expect(more).toEqual([]);
+    expect(wall.x0).toBeCloseTo(-0.6);
+    expect(wall.x1).toBeCloseTo(0.6);
+    expect([wall.y0, wall.y1]).toEqual([-20, 20]);
+  });
+
+  it('finds none where the dividers are not built', () => {
+    expect(dividerBounds(bin({ cols: 1, cells: [0] }), ROOMY, FLOOR)).toEqual([]);
+    expect(
+      dividerBounds(bin({ cols: 2, cells: [0, 1] }, { style: 'slotted' }), ROOMY, FLOOR)
+    ).toEqual([]);
   });
 });
