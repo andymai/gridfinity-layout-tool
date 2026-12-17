@@ -21,10 +21,12 @@ import {
   followClearsInOtherTabs,
   isAppDataCleared,
   restartApp,
+  takeTurnToClear,
 } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
@@ -227,15 +229,12 @@ describe('runWipe', () => {
 
   it('takes the session back from a sign-out that still sends changes, before it removes any', async () => {
     const order: string[] = [];
-    const request = (
-      name: string,
-      options: LockOptions,
-      run: (lock: object) => Promise<unknown>
-    ) => {
+    const { request } = fakeLocks();
+    const noteSteal = (name: string, options: LockOptions, ...rest: unknown[]) => {
       if (options.steal) order.push(name);
-      return run({});
+      return request(name, options, ...rest);
     };
-    vi.stubGlobal('navigator', { locks: { request } });
+    vi.stubGlobal('navigator', { locks: { request: noteSteal } });
     const cutoutItems = { ...NOTHING, wipe: () => Promise.resolve(void order.push('wipe')) };
     await runWipe({ ...adapters, cutoutItems } as unknown as SyncAdapters);
     vi.unstubAllGlobals();
@@ -313,16 +312,6 @@ describe('the start of the app', () => {
     expect(isWipePending()).toBe(false);
   });
 
-  it('can finish a wipe that a clear in another tab got ahead of', async () => {
-    await startApp();
-    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
-      run(null);
-    vi.stubGlobal('navigator', { locks: { request } });
-    await expect(runWipe(withDesigns)).rejects.toThrow(ClearRefusedError);
-    vi.unstubAllGlobals();
-    expect(isWipePending()).toBe(true);
-  });
-
   it('can finish the wipe that another tab asked for while this one failed', async () => {
     await startApp();
     let theirs = '';
@@ -356,28 +345,18 @@ describe('the start of the app', () => {
   it('asks once more whether it is wanted when it has got its turn among the tabs', async () => {
     await startApp();
     let wanted = true;
-    const turnGivenBack = vi.fn();
-    const request = (_name: string, _options: unknown, run: (lock: object) => Promise<void>) => {
-      wanted = false;
-      return run({}).finally(turnGivenBack);
-    };
-    vi.stubGlobal('navigator', { locks: { request } });
-    expect(await runWipe(withDesigns, () => wanted)).toBe(false);
+    const locks = fakeLocks();
+    vi.stubGlobal('navigator', { locks });
+    const giveBack = await takeTurnToClear();
+    const wipe = runWipe(withDesigns, () => wanted);
+    wanted = false;
+    giveBack();
+    expect(await wipe).toBe(false);
     vi.unstubAllGlobals();
-    expect(turnGivenBack).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(locks.held).toEqual([]));
     expect(isWipePending()).toBe(false);
     expect(isAppDataCleared()).toBe(false);
     expect(logged.wipe).not.toHaveBeenCalled();
-  });
-
-  it('drops a wipe that is no longer wanted when another tab got ahead of it', async () => {
-    await startApp();
-    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
-      run(null);
-    vi.stubGlobal('navigator', { locks: { request } });
-    expect(await runWipe(withDesigns, () => false)).toBe(false);
-    vi.unstubAllGlobals();
-    expect(isWipePending()).toBe(false);
   });
 
   it('wipes nothing that nobody asked for', async () => {
@@ -408,23 +387,14 @@ describe('the start of the app', () => {
   });
 
   describe('while another tab has the turn to clear', () => {
-    /** Grants the turn from the second time on that this page asks for it. */
-    const refuseOnce = (meanwhile: () => void): void => {
-      let refused = false;
-      const request = (_name: string, _options: unknown, run: (lock: unknown) => Promise<void>) => {
-        if (refused) return run({});
-        refused = true;
-        return run(null).finally(meanwhile);
-      };
-      vi.stubGlobal('navigator', { locks: { request } });
-    };
     let unfollow = (): void => undefined;
-    let asked = '';
+    let giveBack = (): void => undefined;
 
     beforeEach(async () => {
       await startApp();
       unfollow = followClearsInOtherTabs();
-      asked = noteWipe();
+      vi.stubGlobal('navigator', { locks: fakeLocks() });
+      giveBack = await takeTurnToClear();
     });
 
     afterEach(() => {
@@ -432,25 +402,60 @@ describe('the start of the app', () => {
       vi.unstubAllGlobals();
     });
 
-    it('leaves the wipe to that tab, which starts this one again', async () => {
-      refuseOnce(() => localStorage.setItem(DATA_CLEAR_KEY, 'other  running'));
-      await finishPendingWipe(withDesigns, stopFollowing);
+    const otherTabClears = (): void => {
+      localStorage.setItem(DATA_CLEAR_KEY, 'other  running');
+      giveBack();
+    };
+
+    it('leaves the wipe to the next start once that tab clears', async () => {
+      const wipe = runWipe(withDesigns);
+      otherTabClears();
+      await expect(wipe).rejects.toThrow(ClearRefusedError);
+      expect(isWipePending()).toBe(true);
+      expect(logged.wipe).not.toHaveBeenCalled();
+    });
+
+    it('drops a wipe that nobody wants any more once that tab clears', async () => {
+      const wipe = runWipe(withDesigns, () => false);
+      otherTabClears();
+      expect(await wipe).toBe(false);
+      expect(isWipePending()).toBe(false);
+    });
+
+    it('wipes after all when that tab gives its turn back unused', async () => {
+      const wipe = runWipe(withDesigns);
+      giveBack();
+      expect(await wipe).toBe(true);
+      expect(logged.wipe).toHaveBeenCalledOnce();
+      expect(isWipePending()).toBe(false);
+    });
+
+    it('leaves the pending wipe to that tab, which starts this one again', async () => {
+      noteWipe();
+      const finishing = finishPendingWipe(withDesigns, stopFollowing);
+      otherTabClears();
+      await finishing;
       expect(isWipePending()).toBe(true);
       expect(logged.wipe).not.toHaveBeenCalled();
       expect(stopFollowing).not.toHaveBeenCalled();
     });
 
-    it('wipes after all when that tab gives its turn back', async () => {
-      refuseOnce(() => undefined);
-      await finishPendingWipe(withDesigns, stopFollowing);
+    it('finishes the pending wipe when that tab gives its turn back unused', async () => {
+      noteWipe();
+      const finishing = finishPendingWipe(withDesigns, stopFollowing);
+      giveBack();
+      await finishing;
       expect(logged.wipe).toHaveBeenCalledOnce();
       expect(restartApp).toHaveBeenCalledOnce();
       expect(isWipePending()).toBe(false);
     });
 
     it('goes on with the start when that tab has withdrawn the wipe', async () => {
-      refuseOnce(() => withdrawWipe(asked));
-      await finishPendingWipe(withDesigns, stopFollowing);
+      const asked = noteWipe();
+      const finishing = finishPendingWipe(withDesigns, stopFollowing);
+      withdrawWipe(asked);
+      giveBack();
+      await finishing;
       expect(logged.wipe).not.toHaveBeenCalled();
       expect(restartApp).not.toHaveBeenCalled();
       expect(await getAllLayoutIds()).toHaveLength(1);

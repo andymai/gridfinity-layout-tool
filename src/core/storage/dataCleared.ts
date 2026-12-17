@@ -148,10 +148,11 @@ export class ClearRefusedError extends Error {
 }
 
 /**
- * Resolves with the function that gives the turn back, and rejects while a
- * clear runs. The signal of one in another tab has ended the database calls of
- * this page, so a clear here would never settle, and a second signal would end
- * the calls of the first clear. Browsers offer locks on secure origins only.
+ * Waits until no other tab has the turn, and resolves with the function that
+ * gives it back. Rejects when a clear ran meanwhile: its signal has ended the
+ * database calls of this page, so a clear here would never settle. A tab can
+ * also give its turn back unused, and then nothing starts this one again.
+ * Browsers offer locks on secure origins only.
  */
 export async function takeTurnToClear(): Promise<() => void> {
   const refuseIfLeaving = (): void => {
@@ -163,8 +164,7 @@ export async function takeTurnToClear(): Promise<() => void> {
   }
   return new Promise((resolve, reject) => {
     navigator.locks
-      .request(DATA_CLEAR_KEY, { ifAvailable: true }, async (lock) => {
-        if (!lock) throw new ClearRefusedError();
+      .request(DATA_CLEAR_KEY, async () => {
         refuseIfLeaving();
         await new Promise<void>((release) => {
           setTimeout(release, LONGEST_CLEAR_MS);

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeLocks } from '@/test/mocks/locks';
 import type * as DataCleared from './dataCleared';
 
 const KEY = 'gridfinity-data-cleared';
@@ -306,19 +307,7 @@ describe('a clear while another tab has its turn', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    let held = false;
-    const request = async (
-      _name: string,
-      _options: LockOptions,
-      run: (lock: object | null) => Promise<void>
-    ): Promise<void> => {
-      if (held) return run(null);
-      held = true;
-      await run({}).finally(() => {
-        held = false;
-      });
-    };
-    vi.stubGlobal('navigator', { locks: { request } });
+    vi.stubGlobal('navigator', { locks: fakeLocks() });
     other = tab;
     await loadTab();
     stop = tab.followClearsInOtherTabs();
@@ -327,14 +316,13 @@ describe('a clear while another tab has its turn', () => {
     vi.useRealTimers();
   });
 
-  it('is refused, also before the signal of the other one arrives', async () => {
+  it('is refused once that one has cleared, because this page shows what is gone', async () => {
     const giveBack = await other.takeTurnToClear();
-    await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
+    const refused = expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
     other.beginDataClear(false);
     other.endDataClear(true);
     giveBack();
-    await vi.advanceTimersByTimeAsync(0);
-    // This page shows what the other clear removed, and starts again instead.
+    await refused;
     await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
   });
 
@@ -345,13 +333,20 @@ describe('a clear while another tab has its turn', () => {
     await expect(tab.takeTurnToClear()).rejects.toThrow('Another clear');
   });
 
-  it('can start once the other one gave its turn back, or kept it for too long', async () => {
+  it('starts once the other one gives its turn back unused, or keeps it for too long', async () => {
+    const started = vi.fn();
     const giveBack = await other.takeTurnToClear();
+    void tab.takeTurnToClear().then(started);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).not.toHaveBeenCalled();
     giveBack();
     await vi.advanceTimersByTimeAsync(0);
-    await tab.takeTurnToClear();
-    await expect(other.takeTurnToClear()).rejects.toThrow('Another clear');
-    await vi.advanceTimersByTimeAsync(10_000);
-    await expect(other.takeTurnToClear()).resolves.toBeTypeOf('function');
+    expect(started).toHaveBeenCalledOnce();
+
+    void other.takeTurnToClear().then(started);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(started).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(started).toHaveBeenCalledTimes(2);
   });
 });

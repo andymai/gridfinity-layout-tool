@@ -5,8 +5,12 @@ import {
   _resetAppDataCleared,
   beginDataClear,
   endDataClear,
+  followClearsInOtherTabs,
   isPageLeaving,
+  takeTurnToClear,
 } from '@/core/storage/dataCleared';
+import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
+import { fakeLocks } from '@/test/mocks/locks';
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
 import { unlessSignedOut } from './session/pendingSignOut';
@@ -360,14 +364,9 @@ describe('runSignOut — when the server does not answer', () => {
   });
 
   function stubLocks(): { name: string }[] {
-    const held: { name: string }[] = [];
-    const request = (name: string, _options: unknown, run: (lock: object) => Promise<unknown>) => {
-      const lock = { name };
-      held.push(lock);
-      return run(lock).finally(() => held.splice(held.indexOf(lock), 1));
-    };
-    vi.stubGlobal('navigator', { locks: { request, query: () => Promise.resolve({ held }) } });
-    return held;
+    const locks = fakeLocks();
+    vi.stubGlobal('navigator', { locks });
+    return locks.held;
   }
 
   it('lets no other tab bring the account back while the server answers, after a wipe', async () => {
@@ -398,10 +397,15 @@ describe('runSignOut — when the server does not answer', () => {
   });
 
   it('leaves the rest to the next start when another tab clears at the same time', async () => {
-    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<unknown>) =>
-      run(null);
-    vi.stubGlobal('navigator', { locks: { request } });
-    const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    stubLocks();
+    const unfollow = followClearsInOtherTabs();
+    const giveBack = await takeTurnToClear();
+    const signingOut = runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    await vi.waitFor(() => expect(isWipePending()).toBe(true));
+    localStorage.setItem(DATA_CLEAR_KEY, 'other  running');
+    giveBack();
+    const result = await signingOut;
+    unfollow();
     vi.unstubAllGlobals();
     expect(result.status).toBe('interrupted');
     expect([pending(), isWipePending()]).toEqual(['u1:100', true]);

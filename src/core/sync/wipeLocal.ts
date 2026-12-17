@@ -1,6 +1,6 @@
 import { createLogger } from '@/core/logger';
 import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
-import { ClearRefusedError, isPageLeaving, restartApp } from '@/core/storage/dataCleared';
+import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
@@ -9,8 +9,6 @@ import { isWipePending, noteWipe, settleWipes, withdrawWipe } from '@/core/stora
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
 const log = createLogger('Wipe');
-
-const RETRY_MS = 50;
 
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
@@ -35,23 +33,17 @@ export async function finishPendingWipe(
   adapters: SyncAdapters,
   stopFollowing: () => void
 ): Promise<void> {
-  while (isWipePending()) {
-    try {
-      await removeEverything(adapters);
-      if (isWipePending()) throw new Error('some files are left');
-      restartApp();
-      return;
-    } catch (error: unknown) {
-      if (!(error instanceof ClearRefusedError)) {
-        stopFollowing();
-        void endNotedSession();
-        throw error instanceof WipeUnfinishedError ? error : new WipeUnfinishedError(error);
-      }
-      // Another tab clears, and then starts this one again.
-      if (isPageLeaving()) return;
-      // It has its turn but no signal yet, or it gives the turn back unused.
-      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-    }
+  if (!isWipePending()) return;
+  try {
+    if (!(await removeEverything(adapters, isWipePending))) return;
+    if (isWipePending()) throw new Error('some files are left');
+    restartApp();
+  } catch (error: unknown) {
+    // The tab that cleared starts this one again.
+    if (error instanceof ClearRefusedError) return;
+    stopFollowing();
+    void endNotedSession();
+    throw error instanceof WipeUnfinishedError ? error : new WipeUnfinishedError(error);
   }
 }
 
@@ -90,7 +82,7 @@ export async function runWipe(
   }
 }
 
-function removeEverything(adapters: SyncAdapters, isWanted?: () => boolean): Promise<boolean> {
+function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Promise<boolean> {
   return queueLibraryWrite(() =>
     runDataClear(
       async () => {
