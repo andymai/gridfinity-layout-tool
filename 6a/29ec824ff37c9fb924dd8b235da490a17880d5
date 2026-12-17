@@ -1,0 +1,27 @@
+package.json
+  s_37d1e98be2413d::t_9d7026af17476e 129
+src/agent/contract/openExport.ts
+  s_37d1e98be2413d::t_b35bcf27b927f6 14,76
+api/_lib/docsAsk/clientTools.test.ts
+  s_37d1e98be2413d::t_b35bcf27b927f6 722
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_b35bcf27b927f6 127
+src/agent/reader/openExport.ts
+  s_37d1e98be2413d::t_b35bcf27b927f6 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a29ec824ff37c9fb924dd8b235da490a17880d5",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
