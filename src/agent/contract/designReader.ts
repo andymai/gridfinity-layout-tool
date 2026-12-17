@@ -11,6 +11,7 @@ import { formatGridShift, gridShiftData } from './gridShift';
 import { formatLowProfileBase } from './lowProfileBase';
 import { baseplateScreen, formatBaseplateScreen } from './baseplateScreen';
 import { designScreen, formatDesignScreen } from './designScreen';
+import { formatMeasuredSizes, measuredSizes } from './measuredSizes';
 
 /**
  * Reads that only the app door lists: the reader's bin designs and the
@@ -144,6 +145,8 @@ export const myDesignData = z
     omitted: z.array(z.string().max(DESIGN_READER_LIMITS.KEY)).max(DESIGN_READER_LIMITS.KEYS),
     /** Only on the design open in the bin designer. */
     screen: designScreen.optional(),
+    /** Absent where the settings do not give a bin to measure. */
+    sizes: measuredSizes.optional(),
   })
   .strict();
 export type MyDesignData = z.infer<typeof myDesignData>;
@@ -319,6 +322,7 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
     lines.push(`Left out for size: ${design.omitted.join(', ')}.`);
   }
   if (design.screen) lines.push(...formatDesignScreen(design.screen));
+  if (design.sizes) lines.push(...formatMeasuredSizes(design.sizes));
   lines.push(JSON.stringify(design.settings));
   return lines.join('\n');
 }

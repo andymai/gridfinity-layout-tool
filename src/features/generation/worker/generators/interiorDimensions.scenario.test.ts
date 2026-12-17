@@ -16,7 +16,7 @@ import { boundingBox, columnCrossings } from './__kernel-tests__/meshAssertions'
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types';
 import type { BinParams } from '@/features/bin-designer/types';
-import { binInteriorDimensions } from '@/features/bin-designer/utils/interiorDimensions';
+import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
 
 beforeAll(async () => {
   await initBrepjs();

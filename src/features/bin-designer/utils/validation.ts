@@ -18,7 +18,7 @@ import {
   minHeightUnits,
 } from '../constants';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
-import { cavityHeightMm } from './interiorDimensions';
+import { cavityHeightMm } from '@/shared/utils/interiorDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';

@@ -155,7 +155,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'read_my_design',
-    description: `Read one of the reader's own bin designs: every setting as the bin designer stores it, and how many bins in the open layout link to it. Without designId it reads the design open in the bin designer, with edits that are not saved yet, and what the designer shows about it: whether the build failed and its message, and the build's warnings (a label caption that does not print, strokes too thin for the nozzle). ${ASKS_FIRST}`,
+    description: `Read one of the reader's own bin designs: every setting as the bin designer stores it, and how many bins in the open layout link to it. Without designId it reads the design open in the bin designer, with edits that are not saved yet, and what the designer shows about it: whether the build failed and its message, and the build's warnings (a label caption that does not print, strokes too thin for the nozzle). Each read also gives sizes in mm from the numbers that the build uses: the outside and inside sizes, the corner radii, how high the floor, dividers, label tabs, walls and stacking lip reach, and the size of a lid. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyDesignInput),
   },
   {

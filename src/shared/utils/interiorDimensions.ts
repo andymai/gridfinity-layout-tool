@@ -1,6 +1,5 @@
-import { LID_CORNER_RADIUS } from '@/features/bin-designer/types';
-import type { BinParams } from '@/features/bin-designer/types';
-import { isNestingBase } from '@/shared/types/bin';
+import { isNestingBase, LID_CORNER_RADIUS } from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import {

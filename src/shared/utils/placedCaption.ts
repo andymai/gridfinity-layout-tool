@@ -51,7 +51,7 @@ export function blankCaptionSlot(
   return { scope: 'compartment', index: id };
 }
 
-function buildsLabelTabs(params: BinParams): boolean {
+export function buildsLabelTabs(params: BinParams): boolean {
   // Neither a slotted body nor a custom footprint builds label tabs.
   return params.label.enabled && !isSlottedBody(params) && !isPartialMask(params.cellMask);
 }
