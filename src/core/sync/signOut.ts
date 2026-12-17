@@ -105,10 +105,12 @@ async function signOutAs(
   } catch (error: unknown) {
     if (error instanceof ClearRefusedError) return { status: 'interrupted' };
     withdrawSignOut(user);
-    withdrawWipe();
-    // Another account's claim starts the engine itself, after it has asked.
-    const sameUser = useSessionStore.getState().user?.userId === user?.userId;
-    if (choice === 'wipe' && sameUser) startEngine(ctx.adapters);
+    if (choice === 'wipe') {
+      withdrawWipe();
+      // Another account's claim starts the engine itself, after it has asked.
+      const sameUser = useSessionStore.getState().user?.userId === user?.userId;
+      if (sameUser) startEngine(ctx.adapters);
+    }
     throw error;
   } finally {
     pulls?.release();

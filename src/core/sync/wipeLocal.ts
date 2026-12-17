@@ -49,30 +49,36 @@ export async function finishPendingWipe(
  * clear failed, and that the layout then still needs the save.
  *
  * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
+ * A wipe that ends early, with its page or because another clear runs, is
+ * finished by the next start.
  */
-export function runWipe(
+export async function runWipe(
   adapters: SyncAdapters,
   isWanted: () => boolean = () => true
 ): Promise<boolean> {
-  return queueLibraryWrite(async () => {
-    if (!isWanted()) return false;
-    await runDataClear(async () => {
-      const askedBefore = isWipePending();
-      noteWipe();
-      try {
+  const askedBefore = isWipePending();
+  noteWipe();
+  // Whoever noted it earlier decides whether it is still wanted.
+  const forget = askedBefore ? () => undefined : withdrawWipe;
+  try {
+    return await queueLibraryWrite(async () => {
+      if (!isWanted()) {
+        forget();
+        return false;
+      }
+      await runDataClear(async () => {
         // First: edits that stay queued would reach the next account.
         await clearOutbox();
         await wipeLocal(adapters);
         clearLastSignedInUserId();
-      } catch (error: unknown) {
-        // Whoever noted it earlier decides whether it is still wanted.
-        if (!askedBefore) withdrawWipe();
-        throw error;
-      }
-      await removeFiles(adapters);
+        await removeFiles(adapters);
+      });
+      return true;
     });
-    return true;
-  });
+  } catch (error: unknown) {
+    if (!(error instanceof ClearRefusedError)) forget();
+    throw error;
+  }
 }
 
 /**

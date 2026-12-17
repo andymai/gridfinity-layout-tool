@@ -17,6 +17,7 @@ let clearing = false;
 let leaving = false;
 let following = false;
 let clearHere: Promise<void> | null = null;
+let clearsBegun = 0;
 let settleClearHere = (): void => undefined;
 
 function readSignal(): ClearSignal | null {
@@ -109,12 +110,16 @@ export const isAppDataCleared = (): boolean => clearing || isPageLeaving();
  */
 export function beginDataClear(chats: boolean): void {
   clearing = true;
+  clearsBegun += 1;
   clearHere = new Promise((resolve) => {
     settleClearHere = resolve;
   });
   const id = generateUUID();
   signalOtherTabs({ id, chats: chats ? id : (readSignal()?.chats ?? ''), running: true });
 }
+
+/** How often a clear has begun in this tab. One that began during a write shows as a change. */
+export const clearsBegunHere = (): number => clearsBegun;
 
 /** Lets the other tabs start again. `leave` ends the database calls here too. */
 export function endDataClear(leave: boolean): void {

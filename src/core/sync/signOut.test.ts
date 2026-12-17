@@ -10,6 +10,7 @@ import {
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
 import { unlessSignedOut } from './session/pendingSignOut';
+import { noteWipe } from './pendingWipe';
 import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
@@ -399,6 +400,15 @@ describe('runSignOut — when the server does not answer', () => {
     expect([pending(), wipePending()]).toEqual([null, false]);
     expect(onAnonymous).not.toHaveBeenCalled();
     expect(startEngineMock).toHaveBeenCalledExactlyOnceWith(adapters);
+  });
+
+  it('leaves the wipe of somebody else noted when a kept sign-out fails', async () => {
+    noteWipe();
+    vi.mocked(cancelClaims).mockRejectedValueOnce(new Error('no database'));
+    await expect(
+      runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous })
+    ).rejects.toThrow('no database');
+    expect([pending(), wipePending()]).toEqual([null, true]);
   });
 
   it('leaves the engine to the claim of an account that signed in while the wipe failed', async () => {

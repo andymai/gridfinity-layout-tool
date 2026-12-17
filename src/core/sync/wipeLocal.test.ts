@@ -15,6 +15,7 @@ import {
   saveMlData,
 } from '@/core/storage/backends/indexedDB';
 import {
+  ClearRefusedError,
   _resetAppDataCleared,
   clearHereEnded,
   isAppDataCleared,
@@ -245,6 +246,36 @@ describe('the start of the app', () => {
     await runWipe(withDesigns);
     expect(halfway).toEqual(['1']);
     expect(pending()).toBeNull();
+  });
+
+  it('can finish a wipe whose page closes while it waits for its turn', async () => {
+    await startApp();
+    let goOn = (): void => undefined;
+    const blocked = new Promise<void>((resolve) => (goOn = resolve));
+    const ahead = queueLibraryWrite(() => blocked);
+    const wipe = runWipe(withDesigns);
+    const meanwhile = pending();
+    goOn();
+    await Promise.all([ahead, wipe]);
+    expect(meanwhile).not.toBeNull();
+    expect(pending()).toBeNull();
+  });
+
+  it('can finish a wipe that a clear in another tab got ahead of', async () => {
+    await startApp();
+    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
+      run(null);
+    vi.stubGlobal('navigator', { locks: { request } });
+    await expect(runWipe(withDesigns)).rejects.toThrow(ClearRefusedError);
+    vi.unstubAllGlobals();
+    expect(pending()).not.toBeNull();
+  });
+
+  it('drops a wipe that is no longer wanted at its turn', async () => {
+    await startApp();
+    expect(await runWipe(withDesigns, () => false)).toBe(false);
+    expect(pending()).toBeNull();
+    expect(logged.wipe).not.toHaveBeenCalled();
   });
 
   it('drops a wipe that failed while the page stays open', async () => {

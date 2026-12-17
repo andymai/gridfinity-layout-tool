@@ -15,7 +15,8 @@
  *   connection with `UnknownError` once its IndexedDB process dies (memory
  *   pressure on iOS), until the page opens a new one. A shorthand call
  *   (`db.get`, `db.put`, ...) or a `run()` operation that fails that way runs
- *   once more on a new connection, and the outcome is reported once.
+ *   once more on a new connection, and the outcome is reported once. Not after
+ *   a data clear has begun in this tab: it then fails.
  * - On a page whose data was cleared, or is being cleared by another tab, no
  *   call settles any more and no transaction starts: its late writes would
  *   bring the data back, and an error would only show in a page that is going
@@ -26,7 +27,7 @@
 
 import { openDB } from 'idb';
 import type { IDBPDatabase, IDBPTransaction, OpenDBCallbacks } from 'idb';
-import { isPageLeaving } from '../dataCleared';
+import { clearsBegunHere, isPageLeaving } from '../dataCleared';
 import { isStorageQuotaError } from '../errorUtils';
 
 type UpgradeCallback = NonNullable<OpenDBCallbacks<unknown>['upgrade']>;
@@ -361,12 +362,16 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     operation: (db: IDBPDatabase) => Promise<T>
   ): Promise<T> {
     if (isPageLeaving()) return new Promise(() => undefined);
+    const clearsBefore = clearsBegunHere();
     try {
       return await attempt(connection, operation);
     } catch (first: unknown) {
       if (!(first instanceof LostConnection)) throw first;
       invalidate(connection);
       try {
+        // Run again, it could put back what a clear has removed since. It must
+        // not wait for the end of the clear, which can be waiting for it.
+        if (clearsBegunHere() !== clearsBefore) throw first.cause;
         const fresh = await getConnection();
         if (!fresh) throw first.cause;
         const result = await attempt(fresh, operation);

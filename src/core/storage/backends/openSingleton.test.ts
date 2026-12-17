@@ -10,7 +10,7 @@ import {
   closeConnectionSilently,
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
-import { _resetAppDataCleared, endDataClear } from '../dataCleared';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
@@ -417,6 +417,30 @@ describe('createDbAccessor on a lost connection', () => {
     expect(attempts).toBe(2);
     expect(await (await accessor.get()).get('things', 'key')).toBe('value again');
     await expectReportedOnce('UnknownError', 'recovered');
+    accessor.close();
+  });
+
+  it('does not write again what a clear has removed since', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    const late = db.put('things', 'late', 'key');
+    beginDataClear(false);
+    await expect(late).rejects.toMatchObject({ name: 'UnknownError' });
+    await accessor.run((conn) => conn.clear('things'));
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.count('things'))).toBe(0);
+    _resetAppDataCleared();
+    accessor.close();
+  });
+
+  it('lets a clear go on after the connection is lost', async () => {
+    const { accessor, db } = await seeded();
+    beginDataClear(false);
+    breakConnection(db, 'things');
+    await accessor.run((conn) => conn.clear('things'));
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.count('things'))).toBe(0);
+    _resetAppDataCleared();
     accessor.close();
   });
 

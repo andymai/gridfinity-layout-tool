@@ -650,7 +650,7 @@ describe('runClaim — account-mismatch guard', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('leaves the restart to a clear that already runs', async () => {
+  it('leaves the restart to a clear that already runs, and the rest to the next start', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
     designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     beginDataClear(false);
@@ -658,7 +658,7 @@ describe('runClaim — account-mismatch guard', () => {
     const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(result.status).toBe('cancelled');
     expect(clearOutboxMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem('gflt-pending-wipe')).toBeNull();
+    expect(localStorage.getItem('gflt-pending-wipe')).not.toBeNull();
   });
 
   it('reports a discard that fails after a cancel, because storage has lost a part', async () => {
