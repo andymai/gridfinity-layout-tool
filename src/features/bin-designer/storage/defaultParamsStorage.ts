@@ -6,8 +6,8 @@
  * preferred style instead of the hardcoded factory baseline.
  *
  * Per-design geometry (compartments, cutouts, custom shape, etc.) is stripped
- * before saving — see `extractStyleDefaults` / `STYLE_DEFAULT_OMIT_KEYS`. On
- * load the partial is re-completed via `migrateParams()`, which backfills the
+ * before saving and after reading — see `extractStyleDefaults`. On load the
+ * partial is re-completed via `migrateParams()`, which backfills the
  * stripped keys from `DEFAULT_BIN_PARAMS`, so the stored value survives schema
  * evolution the same way saved designs do.
  *
@@ -22,7 +22,6 @@ import {
   deleteFromLocalStorage,
   existsInLocalStorage,
 } from '@/core/storage/backends/localStorage';
-import { isPartialMask, validateMask } from '@/shared/utils/cellMask';
 import type { BinParams } from '@/features/bin-designer/types';
 import { extractStyleDefaults, migrateParams } from '@/features/bin-designer/constants';
 
@@ -48,15 +47,8 @@ export function loadDefaultParams(): BinParams | null {
   const result = loadFromLocalStorage<Partial<BinParams>>(DEFAULT_PARAMS_KEY);
   if (isErr(result) || result.value === null) return null;
 
-  let migrated = migrateParams(result.value);
-  // Belt-and-braces (parity with `loadDesign`): `extractStyleDefaults`
-  // always strips `cellMask`, but a hand-tampered localStorage value could
-  // carry a structurally-invalid mask. Drop it back to the rectangle
-  // fast-path rather than hand an invalid polygon to the generator.
-  if (isPartialMask(migrated.cellMask) && validateMask(migrated.cellMask) !== null) {
-    migrated = { ...migrated, cellMask: undefined };
-  }
-  return migrated;
+  // A stored default can hold what an older version still saved in it.
+  return migrateParams(extractStyleDefaults(result.value));
 }
 
 /** Remove the user's custom default, reverting new bins to factory defaults. */

@@ -129,7 +129,7 @@ The default keeps the size and almost all the settings of the bin. It doesn't ke
 - <Ui k="binDesigner.shape.customShape" />
 - Compartments and cutouts
 - Wall cutouts and <Ui k="binDesigner.handles" />
-- Text on the floor and the lid
+- Text on the floor, the lid and the labels
 - The overhang
 - The <Ui k="binDesigner.knifeRest.title" />
 
