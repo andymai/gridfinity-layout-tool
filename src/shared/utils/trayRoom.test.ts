@@ -43,6 +43,17 @@ describe('the dividers beside a tray', () => {
     expect(spansOf({ ...THREE_COLUMNS, cells: [0, 1, 1] })).toEqual(close([-20.6, -19.4]));
   });
 
+  it('do not count once they have openings, which can let the tray through', () => {
+    const { walls } = DEFAULT_BIN_PARAMS;
+    const opened = (enabled: boolean, interior: boolean) =>
+      spansOf(THREE_COLUMNS, {
+        walls: { ...walls, enabled, interior: { ...walls.interior, enabled: interior } },
+      });
+    expect(opened(true, true)).toEqual([]);
+    expect(opened(true, false)).toHaveLength(2);
+    expect(opened(false, true)).toHaveLength(2);
+  });
+
   it('take the whole width of their cells when they run across the bin', () => {
     expect(spansOf({ cols: 1, rows: 2, cells: [0, 1] })).toEqual(close([-60, 60]));
     // Only the left column is split, and a divider closes it off from the rest.

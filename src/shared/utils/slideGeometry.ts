@@ -314,7 +314,6 @@ export function interiorRailCeiling(wallHeight: number, hasLip: boolean): number
   return hasLip ? wallHeight - LIP_TAPER_WIDTH : wallHeight;
 }
 
-/** Z where an `interior` tray rests. */
 function interiorRailTop(slide: SlideConfig, wallHeight: number, hasLip: boolean): number {
   return Math.min(interiorRailCeiling(wallHeight, hasLip), wallHeight - slide.railDropMm);
 }

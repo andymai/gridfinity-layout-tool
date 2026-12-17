@@ -290,14 +290,15 @@ describe('the locked list', () => {
   });
 
   it('names the slide tray lock only while its labs feature is on', () => {
-    useDesignerStore.setState((state) => ({ params: { ...state.params, style: 'slotted' } }));
+    const params = { ...useDesignerStore.getState().params, style: 'slotted' as const };
+    const screen = () => designScreenOf(built({}, { params }), NOZZLE);
     setSlideFlag(true);
-    expect(designScreenOf(built({}), NOZZLE).locked).toContainEqual({
+    expect(screen().locked).toContainEqual({
       control: 'slide.enabled',
       reason: en['binDesigner.slideTray.unavailable.slotConflict'],
     });
     setSlideFlag(false);
-    const controls = designScreenOf(built({}), NOZZLE).locked?.map((lock) => lock.control);
+    const controls = screen().locked?.map((lock) => lock.control);
     expect(controls).not.toContain('slide.enabled');
   });
 

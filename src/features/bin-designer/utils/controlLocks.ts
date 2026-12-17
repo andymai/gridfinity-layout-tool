@@ -414,13 +414,10 @@ const TRAYLESS_BINS: ReadonlySet<SlideRejection | null> = new Set<SlideRejection
  * settings show only while it is on, so for any other reason a locked switch
  * would hide the way out. A tray that is on stays live, so it can be turned off.
  */
-export function slideTrayLock(
-  params: BinParams,
-  t: TFunction,
-  geometry: SlideGeometry = slideTrayProbe(params)
-): Lock {
-  if (params.slide.enabled || !TRAYLESS_BINS.has(geometry.rejection)) return undefined;
-  return slideTrayLockFrom(geometry, t);
+export function slideTrayLock(params: BinParams, t: TFunction, probed?: SlideGeometry): Lock {
+  if (params.slide.enabled) return undefined;
+  const geometry = probed ?? slideTrayProbe(params);
+  return TRAYLESS_BINS.has(geometry.rejection) ? slideTrayLockFrom(geometry, t) : undefined;
 }
 
 /** Why the bin is built without the tray that the design asks for. */

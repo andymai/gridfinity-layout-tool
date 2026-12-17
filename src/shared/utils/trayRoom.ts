@@ -141,12 +141,15 @@ export function resolveTrayRoom(
     cornerBehindDividerMm: shellMm,
   };
   if (dividerTop <= tray.restZ) return open;
-  const dividers = divided
-    ? dividerSpans(params, interior, {
-        low: Math.max(0, dividerTop - tray.topZ),
-        high: dividerTop - tray.restZ,
-      })
-    : [];
+  // An opening in the dividers can let the tray through.
+  const closed = !(params.walls.enabled && params.walls.interior.enabled);
+  const dividers =
+    divided && closed
+      ? dividerSpans(params, interior, {
+          low: Math.max(0, dividerTop - tray.topZ),
+          high: dividerTop - tray.restZ,
+        })
+      : [];
   const cornerBehindDividerMm = compartmentsBakeIntoShell(params, interior) ? 0 : shellMm;
   const filletMm = filletCornerMm(params, interior, Math.min(dividerTop, interior.interiorHeight));
   if (filletMm === 0) return { ...open, dividers, cornerBehindDividerMm };
