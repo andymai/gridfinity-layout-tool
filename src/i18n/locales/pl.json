@@ -6983,5 +6983,12 @@
   "askAi.export.note": "Nic się nie pobierze, dopóki nie naciśniesz przycisku Pobierz w oknie eksportu.",
   "askAi.export.unavailable": "Ta przeglądarka nie mogła przygotować eksportu.",
   "askAi.export.open": "Otwórz okno eksportu",
-  "askAi.export.designerOnly": "Okno eksportu jest w projektancie binów. Przełącz na {tool}, aby je otworzyć."
+  "askAi.export.designerOnly": "Okno eksportu jest w projektancie binów. Przełącz na {tool}, aby je otworzyć.",
+  "askAi.export.titleLayout": "Eksportuj układ „{name}”",
+  "askAi.export.titleBaseplate": "Eksportuj płytę bazową układu „{name}”",
+  "askAi.export.bins": "Biny z projektem",
+  "askAi.export.notLinked": "Biny bez projektu",
+  "askAi.export.stacked": "W stosie, jeden plik na wieżę",
+  "askAi.export.layoutOnly": "Okno eksportu układu jest w edytorze układu. Przełącz na {tool}, aby je otworzyć.",
+  "askAi.export.baseplateOnly": "Okno eksportu płyty bazowej jest na stronie płyty bazowej. Przełącz na {tool}, aby je otworzyć."
 }

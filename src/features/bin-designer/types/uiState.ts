@@ -109,6 +109,8 @@ export interface DesignerUIState {
   readonly exportDialogOpen: boolean;
   /** The split that the export dialog shows until the reader changes it or closes the dialog. */
   readonly exportSplit: boolean | null;
+  /** The split box as the maker last set it. It holds after the dialog closes. */
+  readonly exportSplitChoice: boolean | null;
   readonly designListOpen: boolean;
   /** Whether the version-history dialog is open. */
   readonly versionsOpen: boolean;

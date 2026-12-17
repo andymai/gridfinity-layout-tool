@@ -6380,5 +6380,12 @@
   "askAi.export.note": "在导出窗口中按下载按钮之前，不会下载任何内容。",
   "askAi.export.unavailable": "此浏览器无法准备导出。",
   "askAi.export.open": "打开导出窗口",
-  "askAi.export.designerOnly": "导出窗口位于收纳盒设计器中。请切换到{tool}来打开它。"
+  "askAi.export.designerOnly": "导出窗口位于收纳盒设计器中。请切换到{tool}来打开它。",
+  "askAi.export.titleLayout": "导出布局“{name}”",
+  "askAi.export.titleBaseplate": "导出“{name}”的底板",
+  "askAi.export.bins": "有设计的收纳盒",
+  "askAi.export.notLinked": "没有设计的收纳盒",
+  "askAi.export.stacked": "堆叠打印，每座塔一个文件",
+  "askAi.export.layoutOnly": "布局的导出窗口位于布局编辑器中。请切换到{tool}来打开它。",
+  "askAi.export.baseplateOnly": "底板的导出窗口位于底板页面。请切换到{tool}来打开它。"
 }

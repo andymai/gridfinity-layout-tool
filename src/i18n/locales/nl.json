@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Er wordt niets gedownload tot je in het exportvenster op een downloadknop drukt.",
   "askAi.export.unavailable": "Deze browser kon de export niet voorbereiden.",
   "askAi.export.open": "Exportvenster openen",
-  "askAi.export.designerOnly": "Het exportvenster zit in de bakontwerper. Schakel naar {tool} om het te openen."
+  "askAi.export.designerOnly": "Het exportvenster zit in de bakontwerper. Schakel naar {tool} om het te openen.",
+  "askAi.export.titleLayout": "Layout ‘{name}’ exporteren",
+  "askAi.export.titleBaseplate": "Basisplaat van ‘{name}’ exporteren",
+  "askAi.export.bins": "Bakken met een ontwerp",
+  "askAi.export.notLinked": "Bakken zonder ontwerp",
+  "askAi.export.stacked": "Gestapeld, één bestand per toren",
+  "askAi.export.layoutOnly": "Het exportvenster van de layout zit in de layout-editor. Schakel naar {tool} om het te openen.",
+  "askAi.export.baseplateOnly": "Het exportvenster van de basisplaat zit op de pagina van de basisplaat. Schakel naar {tool} om het te openen."
 }

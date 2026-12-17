@@ -26,11 +26,26 @@ export function AskAiExportCard({ call }: AskAiExportCardProps) {
             <dt className="text-content-tertiary">{t('binDesigner.plates.title')}</dt>
             <dd className="text-content">{planned.plates ?? 0}</dd>
           </>
+        ) : planned.kind === 'layout' ? (
+          <>
+            <dt className="text-content-tertiary">{t('askAi.export.bins')}</dt>
+            <dd className="text-content">{planned.bins ?? 0}</dd>
+            {(planned.skipped ?? 0) > 0 && (
+              <>
+                <dt className="text-content-tertiary">{t('askAi.export.notLinked')}</dt>
+                <dd className="text-content">{planned.skipped}</dd>
+              </>
+            )}
+          </>
         ) : (
           <>
             <dt className="text-content-tertiary">{t('askAi.export.pieces')}</dt>
             <dd className="text-content">
-              {planned.split === true ? t('binDesigner.splitToFitBed') : t('askAi.export.whole')}
+              {planned.stacked === true
+                ? t('askAi.export.stacked')
+                : planned.split === true
+                  ? t('binDesigner.splitToFitBed')
+                  : t('askAi.export.whole')}
             </dd>
           </>
         )}

@@ -306,7 +306,11 @@ describe('contextMessage on the app door', () => {
     expect(rules).toContain(
       'To export the bin design that is open in the bin designer, call open_export'
     );
-    expect(rules).toContain('a change to its pockets and open_export need that design open');
+    expect(rules).toContain(
+      'a change to its pockets and the export of a design or its label plates need that design open'
+    );
+    expect(rules).toContain('To export the open layout as one ZIP, or its baseplate');
+    expect(rules).toContain('the layout editor for propose_changes and the export of a layout');
     expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain('open_export');
   });
 

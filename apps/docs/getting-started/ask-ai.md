@@ -124,6 +124,8 @@ When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocke
 
 Ask Ask AI for the print file of the design that is open in the bin designer, or for its label plates. Its card has the heading <Ui k="common.export" />. The card shows the <Ui k="export.format" />, and the <Ui k="askAi.export.pieces" /> or the number of <Ui k="binDesigner.plates.title" />. Click <Ui k="askAi.export.open" />, and the bin designer opens its export window with those choices. Nothing downloads until you click a download button in that window, and you can still change the choices there.
 
+Ask AI can also export the open layout or its baseplate. The layout export is one ZIP, with a print file for each saved design that its bins link to. The app opens the layout editor or the baseplate page for these cards. A layout card counts the bins with a design and the bins without one, which the ZIP leaves out. A baseplate card shows whether the plates print stacked, in pieces or whole. The layout's export window isn't on a phone.
+
 ## Plan a drawer
 
 In the layout editor, the `/plan` command plans a drawer from its size and what it holds. For example, type `/plan 450x380 spices`. A size up to 30 without a unit is in grid units, and a larger size is in millimeters. You can also add `mm`, `cm`, `in` or `u` after the size.

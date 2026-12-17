@@ -146,6 +146,11 @@ describe('AskAiDecisionRow', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
+  it('labels a stored export that sent no name, as a declined card does', () => {
+    render(<AskAiDecisionRow callId="toolu_e" stored={{ decided: 'notOpened', summary: '' }} />);
+    expect(screen.getByRole('region', { name: 'Not opened' })).toHaveTextContent('Export');
+  });
+
   it("shows this tab's own decision in place of the stored one, with its map and Undo", () => {
     useLayoutStore.setState({ layout: { ...layout, name: 'After' } });
     useHistoryStore.getState().push(layout, 'layout.applyChangeSet');

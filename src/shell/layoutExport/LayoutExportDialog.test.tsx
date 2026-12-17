@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
 import { render, act, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
+import { useViewStore } from '@/core/store/view';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
 import { LayoutExportDialog } from './LayoutExportDialog';
@@ -70,6 +71,17 @@ describe('LayoutExportDialog', () => {
     rerender(<LayoutExportDialog open onClose={vi.fn()} />);
 
     expect(trackExportOpened.mock.calls).toEqual([['layout'], ['layout']]);
+  });
+
+  it("opens with the format of Ask AI's card, and with STL otherwise", () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+    useViewStore.getState().setLayoutExportOpen(true, '3mf');
+    const { unmount } = render(<LayoutExportDialog open onClose={vi.fn()} />);
+    expect(lastProps().activeFormat).toBe('3mf');
+    unmount();
+    useViewStore.getState().setLayoutExportOpen(false);
+    render(<LayoutExportDialog open onClose={vi.fn()} />);
+    expect(lastProps().activeFormat).toBe('stl');
   });
 
   it('explains the linking gap when bins exist but none are linked', () => {

@@ -42,15 +42,15 @@ export function AskAiDecisionRow({
 }: AskAiDecisionRowProps) {
   const t = useTranslation();
   const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
+  const storedExport = stored?.decided === 'opened' || stored?.decided === 'notOpened';
   const decision: Decision | undefined =
     own ??
     (stored && {
       outcome:
         stored.decided === 'declined' || stored.decided === 'notOpened' ? 'declined' : 'applied',
-      ...(stored.decided === 'opened' || stored.decided === 'notOpened'
-        ? { tool: 'export' as const }
-        : {}),
-      summary: stored.summary,
+      ...(storedExport ? { tool: 'export' as const } : {}),
+      // A declined export sent no name to the chat, so its stored row has none.
+      summary: storedExport && stored.summary === '' ? t('common.export') : stored.summary,
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
   const step = undoStepOf(callId);

@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Rien n'est téléchargé tant que vous n'appuyez pas sur un bouton Télécharger dans la fenêtre d'exportation.",
   "askAi.export.unavailable": "Ce navigateur n'a pas pu préparer l'exportation.",
   "askAi.export.open": "Ouvrir la fenêtre d'exportation",
-  "askAi.export.designerOnly": "La fenêtre d'exportation se trouve dans le concepteur de bacs. Passez à {tool} pour l'ouvrir."
+  "askAi.export.designerOnly": "La fenêtre d'exportation se trouve dans le concepteur de bacs. Passez à {tool} pour l'ouvrir.",
+  "askAi.export.titleLayout": "Exporter la disposition « {name} »",
+  "askAi.export.titleBaseplate": "Exporter la plaque de base de « {name} »",
+  "askAi.export.bins": "Bacs avec un design",
+  "askAi.export.notLinked": "Bacs sans design",
+  "askAi.export.stacked": "Empilées, un fichier par tour",
+  "askAi.export.layoutOnly": "La fenêtre d'exportation de la disposition se trouve dans l’éditeur de layout. Passez à {tool} pour l'ouvrir.",
+  "askAi.export.baseplateOnly": "La fenêtre d'exportation de la plaque de base se trouve sur la page de la plaque de base. Passez à {tool} pour l'ouvrir."
 }

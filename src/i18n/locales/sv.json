@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Inget laddas ner förrän du trycker på en Ladda ner-knapp i exportfönstret.",
   "askAi.export.unavailable": "Den här webbläsaren kunde inte förbereda exporten.",
   "askAi.export.open": "Öppna exportfönstret",
-  "askAi.export.designerOnly": "Exportfönstret finns i fackdesignern. Byt till {tool} för att öppna det."
+  "askAi.export.designerOnly": "Exportfönstret finns i fackdesignern. Byt till {tool} för att öppna det.",
+  "askAi.export.titleLayout": "Exportera layouten ”{name}”",
+  "askAi.export.titleBaseplate": "Exportera bottenplattan för ”{name}”",
+  "askAi.export.bins": "Fack med design",
+  "askAi.export.notLinked": "Fack utan design",
+  "askAi.export.stacked": "Staplade, en fil för varje torn",
+  "askAi.export.layoutOnly": "Exportfönstret för layouten finns i layoutredigeraren. Byt till {tool} för att öppna det.",
+  "askAi.export.baseplateOnly": "Exportfönstret för bottenplattan finns på bottenplattans sida. Byt till {tool} för att öppna det."
 }

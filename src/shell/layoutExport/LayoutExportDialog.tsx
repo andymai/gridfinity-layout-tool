@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
+import { useViewStore } from '@/core/store/view';
 import { useTranslation } from '@/i18n';
 import {
   ExportDialog,
@@ -34,11 +35,13 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   );
   const { isExporting, exportProgress, exportLayout } = useLayoutExport();
 
-  const [config, setConfig] = useState<ExportFileNameConfig>({
+  // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
+  const presetFormat = useViewStore((s) => s.layoutExportFormat);
+  const [config, setConfig] = useState<ExportFileNameConfig>(() => ({
     style: 'descriptive',
     customName: '',
-    format: 'stl',
-  });
+    format: presetFormat ?? 'stl',
+  }));
   const format: ExportFileFormat = config.format ?? 'stl';
 
   const linkedCount = useMemo(() => getLinkedBins(bins).length, [bins]);

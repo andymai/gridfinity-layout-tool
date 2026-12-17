@@ -831,6 +831,17 @@ describe('ExportDialog', () => {
       expect(mockDownloadSplit).not.toHaveBeenCalled();
     });
 
+    it("keeps the maker's own tick after the window closes", () => {
+      const { unmount } = render(<ExportDialog />);
+      fireEvent.click(screen.getByLabelText(/split into pieces/i));
+      expect(useDesignerStore.getState().ui.exportSplitChoice).toBe(true);
+      useDesignerStore.getState().setExportDialogOpen(false);
+      unmount();
+      useDesignerStore.getState().setExportDialogOpen(true);
+      render(<ExportDialog />);
+      expect(screen.getByLabelText(/split into pieces/i)).toBeChecked();
+    });
+
     it('forgets the opening choice when the window closes', () => {
       useDesignerStore.getState().setExportDialogOpen(true, true);
       useDesignerStore.getState().setExportDialogOpen(false);

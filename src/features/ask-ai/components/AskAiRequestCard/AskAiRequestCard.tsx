@@ -11,7 +11,7 @@ import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
 import type { DesignCallData } from '../../utils/designCalls';
-import { isExportCall } from '../../utils/exportCalls';
+import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exportCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -39,11 +39,13 @@ export interface AskAiRequestCardProps {
 }
 
 const toolOf = (call: PreparedCall): AskAiMode =>
-  isDesignCall(call) || isExportCall(call)
-    ? 'designer'
-    : isBaseplateCall(call)
-      ? 'baseplate'
-      : 'layout';
+  isExportCall(call)
+    ? exportToolOf(call)
+    : isDesignCall(call)
+      ? 'designer'
+      : isBaseplateCall(call)
+        ? 'baseplate'
+        : 'layout';
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
@@ -267,10 +269,10 @@ export function AskAiRequestCard({
       <div className="px-3.5 pb-3.5">
         {change === 'ok' && !inTool && (
           <p className="mb-2.5 text-xs text-content-secondary">
-            {changeTool === 'baseplate'
-              ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
-              : exporting
-                ? t('askAi.export.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+            {exporting
+              ? exportElsewhereNote(changeTool, t)
+              : changeTool === 'baseplate'
+                ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
                 : changeTool === 'designer'
                   ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
                   : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}

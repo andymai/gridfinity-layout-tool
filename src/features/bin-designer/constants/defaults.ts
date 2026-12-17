@@ -287,6 +287,7 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   returnCategory: null,
   exportDialogOpen: false,
   exportSplit: null,
+  exportSplitChoice: null,
   designListOpen: false,
   versionsOpen: false,
   wireframeMode: false,

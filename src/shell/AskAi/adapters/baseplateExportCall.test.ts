@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useLayoutStore } from '@/core/store';
+import { gridUnits, heightUnits, layoutId } from '@/core/types';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { baseplateAdapter } from './baseplateAdapter';
+
+beforeEach(() => resetAllStores());
+
+describe('the baseplate export', () => {
+  it('prepares open_export of the baseplate, and opens the window with its choices at its button', async () => {
+    useLayoutStore.setState({
+      activeLayoutId: layoutId('desk'),
+      layout: createTestLayout({
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(8)] },
+        },
+        drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+      }),
+    });
+    useBaseplatePageStore.setState({ exportDialogOpen: false, splitExport: true });
+    await expect(
+      baseplateAdapter.prepareChange?.({ id: 'x', name: 'propose_baseplate_changes', input: {} })
+    ).resolves.toBeNull();
+    const card = await baseplateAdapter.prepareChange?.({
+      id: 'toolu_e',
+      name: 'open_export',
+      input: { kind: 'baseplate', format: 'step', split: false },
+    });
+    if (card === undefined || card === null) throw new Error('not prepared');
+    expect(card.data).toMatchObject({
+      tool: 'export',
+      layoutId: 'desk',
+      export: { kind: 'baseplate', format: 'step', split: false },
+    });
+    await expect(
+      baseplateAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toMatchObject({
+      outcome: 'opened',
+      split: false,
+    });
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      exportDialogOpen: true,
+      splitExport: false,
+      exportFileNameConfig: { format: 'step' },
+    });
+  });
+
+  it('opens nothing while the page shows a preview, at the card or at its button', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+    const call = { id: 'toolu_e', name: 'open_export', input: { kind: 'baseplate' } };
+    const card = await baseplateAdapter.prepareChange?.(call);
+    if (card === undefined || card === null) throw new Error('not prepared');
+    useBaseplatePageStore.setState({ previewLowProfile: true });
+    const refused = { outcome: 'refused', reason: expect.stringContaining('preview') };
+    await expect(baseplateAdapter.prepareChange?.(call)).resolves.toMatchObject({
+      data: null,
+      settled: refused,
+    });
+    await expect(
+      baseplateAdapter.applyChange?.(card, createCqrsMutations(commandBus))
+    ).resolves.toEqual(refused);
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+  });
+
+  it('opens nothing after a Stop', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    useBaseplatePageStore.setState({ exportDialogOpen: false });
+    const card = await baseplateAdapter.prepareChange?.({
+      id: 'toolu_e',
+      name: 'open_export',
+      input: { kind: 'baseplate' },
+    });
+    if (card === undefined || card === null) throw new Error('not prepared');
+    const stop = new AbortController();
+    stop.abort();
+    await expect(
+      baseplateAdapter.applyChange?.(card, createCqrsMutations(commandBus), stop.signal)
+    ).rejects.toThrow();
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+  });
+});

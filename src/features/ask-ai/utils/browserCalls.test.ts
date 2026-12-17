@@ -833,6 +833,14 @@ describe('toolToOpen', () => {
     expect(toolToOpen([call('propose_design_changes', { target: 'copy' })])).toBe('designer');
   });
 
+  it("names the tool of a layout's or a baseplate's export, and no tool for a design's", () => {
+    expect(toolToOpen([call('open_export', { kind: 'layout' })])).toBe('layout');
+    expect(toolToOpen([call('open_export', { kind: 'baseplate' })])).toBe('baseplate');
+    expect(toolToOpen([call('open_export', { kind: 'design' })])).toBeNull();
+    expect(toolToOpen([call('open_export', { kind: 'labelPlates' })])).toBeNull();
+    expect(toolToOpen([call('open_export', null)])).toBeNull();
+  });
+
   it('names no tool for a change to the open design, which the reader opens', () => {
     expect(toolToOpen([call('propose_design_changes', { target: 'open' })])).toBeNull();
     expect(toolToOpen([call('propose_design_changes', null)])).toBeNull();

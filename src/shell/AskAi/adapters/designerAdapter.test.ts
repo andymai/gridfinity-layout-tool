@@ -576,4 +576,30 @@ describe('the export window', () => {
     ).rejects.toThrow();
     expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
   });
+
+  it("takes the window's own split when the chat leaves it out, with the maker's tick first", async () => {
+    useDesignerStore.getState().setParams({ width: 8, depth: 8 });
+    const planned = async (): Promise<unknown> => (await preparedExport()).data;
+    await expect(planned()).resolves.toMatchObject({ export: { split: true } });
+    useDesignerStore.getState().chooseExportSplit(false);
+    await expect(planned()).resolves.toMatchObject({ export: { split: false } });
+  });
+
+  it('opens for a design that the first save gave its id, and not after another opened', async () => {
+    useDesignerStore.setState({ currentDesignId: null, itemKind: 'bin', designName: 'New bin' });
+    useDesignerStore.getState().setExportDialogOpen(false);
+    const card = await designerAdapter.prepareChange?.(exportCall);
+    if (card === undefined || card === null) throw new Error('not prepared');
+    useDesignerStore.setState({ currentDesignId: 'd9' });
+    const mutations = createCqrsMutations(commandBus);
+    await expect(designerAdapter.applyChange?.(card, mutations)).resolves.toMatchObject({
+      outcome: 'opened',
+    });
+    useDesignerStore.getState().setExportDialogOpen(false);
+    useDesignerStore.setState((state) => ({ designSession: state.designSession + 1 }));
+    await expect(designerAdapter.applyChange?.(card, mutations)).resolves.toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+  });
 });
