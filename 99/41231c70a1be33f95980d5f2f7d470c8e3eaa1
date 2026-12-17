@@ -1,0 +1,488 @@
+src/features/bin-designer/utils/printBaseVolume.ts
+  s_37d1e98be2413d::t_e423ce32656f56 26-27,29-31,33-40,43-44,46,67,70-71,205-207,209-234,236-254,257,270-275,283,303,325-326,332-334
+src/core/storage/pendingWipe.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-43
+src/core/sync/session/useSession.ts
+  s_37d1e98be2413d::t_e423ce32656f56 8,91-93
+src/features/baseplate/utils/exportCache.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1,12,100-117
+  s_37d1e98be2413d::t_0a91e65e522c36 118
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 14,78-79,109,222,309
+src/core/storage/storageKeys.ts
+  s_37d1e98be2413d::t_e423ce32656f56 15-27,44-46,56-71
+  s_37d1e98be2413d::t_03cf370bb96a0f 72
+src/features/generation/worker/generators/compartmentBuilder.ts
+  s_37d1e98be2413d::t_e423ce32656f56 14,19-20,33,128,131,133-141,143-156,158,163
+src/features/generation/worker/generators/compartmentCavities.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6-7,27,35-36
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_e423ce32656f56 5167
+src/core/storage/clearAppData.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6,15-17,26,28-42,44-47,49-51,53-56,60-86,88-132,139-142,152-154,156,158-164,166-173,175-198
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_e423ce32656f56 5575
+src/shell/sync/useDeleteAccountFlow.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 9,26
+src/features/bin-designer/components/BentoWorkspace/BentoCompartmentSizeControls.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 13-14,27,37,44,47-48,50,55-61,85,88
+src/core/sync/adapters/settingsAdapter.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 86
+src/features/bin-designer/storage/designMeshFiles.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 39,332-333,351-356,367-370
+  s_37d1e98be2413d::t_2b657df6e9c93d 371-373
+src/features/community/utils/recentlyViewed.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,29-33
+  s_37d1e98be2413d::t_ce85bd6faaf5a8 34-35
+src/shared/generation/meshPersistence.ts
+  s_37d1e98be2413d::t_e423ce32656f56 21-22,35,276,358
+src/features/bin-designer/store/tagAppearance.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,34-40
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/core/sync/session/sessionApi.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 58-67
+src/features/bin-designer/components/CompartmentEditor/CompartmentSizeOverlay.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 14,19,31,46,66
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1,5,36,62
+src/shared/generation/meshStore.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,11,65-76,208-229,255-266
+  s_37d1e98be2413d::t_8dc03d0b179bf1 267
+src/features/ask-ai/store/askAiPrefs.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 53,55
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6,23
+api/_lib/cookies.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 96-101
+src/shared/utils/compartmentGrid.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,31-35
+  s_37d1e98be2413d::t_d633f607fc6f5b 36-37
+src/features/generation/worker/generators/floorPatterns.ts
+  s_37d1e98be2413d::t_e423ce32656f56 44,268-269,276,291-292
+src/features/labels/store/labelListStore.ts
+  s_37d1e98be2413d::t_e423ce32656f56 9-10,80-88,129
+src/core/sync/adapters/layoutAdapter.ts
+  s_37d1e98be2413d::t_e423ce32656f56 16,243,248
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_e423ce32656f56 5167
+src/features/bin-designer/sync/cutoutLibraryAdapters.ts
+  s_37d1e98be2413d::t_e423ce32656f56 25,146-147,200
+  s_37d1e98be2413d::t_dd9a19c0a2d3cb 201
+src/shared/hooks/useBeforeUnloadGuard.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1,3,13-14,38-40
+  s_37d1e98be2413d::t_659e53d6de69d4 41-43
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/features/bin-designer/utils/compartmentDimensions.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,12-15,102-260,266-269,277-294
+src/core/cqrs/store/eventStore.ts
+  s_37d1e98be2413d::t_e423ce32656f56 16-17,66,69-70
+src/shared/utils/convexRegion.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-71
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_37d1e98be2413d::t_e423ce32656f56 11,176,185,196
+src/features/bin-designer/storage/DesignVersionService.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 20-25,57-78,176-222
+  s_37d1e98be2413d::t_162253fecf7553 223
+src/features/bin-designer/utils/compartmentResize.ts
+  s_37d1e98be2413d::t_e423ce32656f56 22,49-51,175,178,188,207-208,213-214,217-229,231-234,236-239,242
+src/shared/utils/convexRegion.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-88
+src/core/sync/lastSignedInUser.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-24
+src/features/bin-designer/components/CompartmentEditor/CompartmentGridView.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 46,169
+src/features/community/utils/communityDigest.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12-13,71,86,88
+src/features/generation/worker/generators/scenarios/movedWalls.ts
+  s_37d1e98be2413d::t_e423ce32656f56 10-12,72-167
+src/features/baseplate/sync/baseplateAdapter.storage.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,6-12,25-48
+  s_37d1e98be2413d::t_6088bb9b4aa8a7 49-50
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_e423ce32656f56 309
+src/shared/sync/useSignOutFlow.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 1-87
+src/shared/utils/cavityCorners.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-272
+src/shell/InitErrorFallback/InitErrorFallback.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 3,8,30-32,41-43
+src/features/bin-designer/storage/defaultParamsStorage.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 10,26-30
+  s_37d1e98be2413d::t_d796dbbb7bd558 31-32
+src/core/sync/session/sessionApi.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12-13,29-38
+src/core/sync/claim.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,7-10,13,25-26,201-212
+src/features/bin-designer/library/libraryTreeImport.ts
+  s_37d1e98be2413d::t_e423ce32656f56 9,53
+src/core/storage/dataCleared.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-85,88-90,92-276,278-283
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_37d1e98be2413d::t_e423ce32656f56 29,39,232-233,464-472,666-667,718
+src/features/bin-designer/store/tagAppearance.ts
+  s_37d1e98be2413d::t_e423ce32656f56 13-19,114-118,152,158,161-166
+src/features/community/utils/displayName.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2,28-32
+  s_37d1e98be2413d::t_e13dc4a095719b 33-34
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_37d1e98be2413d::t_e423ce32656f56 54,84,280-281,297,357,359-371,590,691-693
+src/features/generation/worker/generators/dividerFootings.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-95
+api/auth/callback/[provider].ts
+  s_37d1e98be2413d::t_e423ce32656f56 16,21,173-190
+  s_37d1e98be2413d::t_d8614ef07048cf 191
+src/features/bin-designer/utils/printPatternSavings.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,12-18,20,23-33
+src/features/labels/store/labelListStore.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2-3,93-101
+  s_37d1e98be2413d::t_6663c2cd00c80a 102
+src/core/storage/readOnly.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 7,53-59
+  s_37d1e98be2413d::t_3f53765537cd1d 60-61
+src/features/generation/worker/generators/pipeline/context.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 194-230
+apps/docs/settings/settings.md
+  s_37d1e98be2413d::t_e423ce32656f56 120
+src/core/storage/backend.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12,128-140
+  s_37d1e98be2413d::t_90c9158a9e1793 141
+src/features/bin-designer/components/BentoWorkspace/BentoCanvas.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 26,50,98,114,365
+src/features/bin-designer/components/CompartmentEditor/useCompartmentGrid.ts
+  s_37d1e98be2413d::t_e423ce32656f56 29,103-104,108-110,398
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/features/community/utils/communityDigest.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,79-83
+  s_37d1e98be2413d::t_b1ada28d4ab513 84-85
+src/features/bin-designer/sync/designAdapter.ts
+  s_37d1e98be2413d::t_e423ce32656f56 17,23,27,31,38,44,319-330,431
+apps/docs/.vitepress/theme/askAi/useAskAi.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2,4-13,115-136
+  s_37d1e98be2413d::t_5b8b03cf849723 137-138
+src/features/cloud-share/utils/ownCopyRevision.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2,31-35
+  s_37d1e98be2413d::t_339ea229f9f5bc 36-37
+src/main.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 31-33,69,131-132
+api/_lib/session.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 210-218
+api/auth/me.ts
+  s_37d1e98be2413d::t_e423ce32656f56 27-28,94
+src/core/storage/backends/eventDb.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-29
+src/shared/components/UserDock/UserDock.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 11
+src/shared/generation/meshStore.ts
+  s_37d1e98be2413d::t_e423ce32656f56 23,156,189,293,300-324
+  s_37d1e98be2413d::t_9fc47877b15035 325
+src/core/cqrs/README.md
+  s_37d1e98be2413d::t_e423ce32656f56 256
+src/core/storage/clearAppData.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3-9,30-45,48,135-138,141-270,281,301,307-312,388-443
+src/core/storage/readOnly.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12,25-28,129,142
+src/features/bin-designer/storage/designVariants.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 21,241-251
+  s_37d1e98be2413d::t_599af0b2d31b15 252-253
+src/shared/hooks/useAutoSave.ts
+  s_37d1e98be2413d::t_e423ce32656f56 18,83
+src/shared/hooks/useBeforeUnloadGuard.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2,14
+src/shared/utils/labelTabPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 28-29,36,56,130,185,194,227,288,345
+src/shell/sync/SyncSessionMount.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 1-2,14,75,84,86-90,92,106,110-111
+src/features/bin-designer/utils/compartments.ts
+  s_37d1e98be2413d::t_e423ce32656f56 33-39,383
+src/shared/utils/compartmentCavities.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4-11,43-50,72-143
+src/core/sync/claim.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 10-13,69,578-579,583-584,586-636,641,653,656,661-693
+src/features/bin-designer/components/BentoWorkspace/BentoDock.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 20,40,73,104,119,273
+src/features/bin-designer/utils/printDividers.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-94
+apps/docs/sharing/accounts-and-sync.md
+  s_37d1e98be2413d::t_e423ce32656f56 35,92,98
+  s_37d1e98be2413d::t_59a93d8b24cdad 99
+src/shared/utils/dividerRuns.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-228
+src/test/mocks/locks.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-43
+src/features/baseplate/store/baseplateRegistry.ts
+  s_37d1e98be2413d::t_e423ce32656f56 13,15,76-78
+src/shell/Modals/SettingsModal/tabs/StorageTab/StorageTab.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 6,167,169-172
+src/features/cloud-share/utils/ownCopyRevision.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-2,15,39,44
+src/core/sync/wipeLocal.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-484
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_37d1e98be2413d::t_e423ce32656f56 16,98-99,110-121,180-181
+src/core/storage/pendingWipe.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-57
+src/core/storage/dataCleared.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-4,6-9,11-14,16-362
+src/core/storage/index.ts
+  s_37d1e98be2413d::t_e423ce32656f56 121-126
+src/features/bin-designer/utils/compartmentResize.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 15,34,40-46,50,92,116,120,159-165,168-171,191-224,238-240
+src/features/bin-designer/store/customBinRegistry.ts
+  s_37d1e98be2413d::t_e423ce32656f56 22,687-689
+src/features/bin-designer/utils/printRegions.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-40
+src/shared/utils/cavityCorners.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-132
+src/core/sync/lastSignedInUser.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-30
+src/core/sync/signOut.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 2,4-13,15-18,30-33,40,56,98-118,155,182-192,194-226,237,244-456,477,480,493,496,509,512,610,613,629,636
+src/features/generation/worker/generators/nestingFloorBuilder.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,10,37,59-63
+src/shared/utils/compartmentGrid.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3-8,34-42
+  s_37d1e98be2413d::t_73aee067fc7d41 43
+src/shared/utils/labelSocketPlan.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 5,59-63,77-81,84-88,94-98,106-110,117-121,127-131,138-142,150-154,161-166,172-176,184,198,205-209,382,389-394,398-401,406,411-416
+.oxlintrc.json
+  s_37d1e98be2413d::t_e423ce32656f56 1364
+api/auth/logout.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,7-27,33-39,54-72,82-85,91-93
+src/features/baseplate/store/baseplateRegistry.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 11,36-42
+  s_37d1e98be2413d::t_6d4f90b6a6e414 43-44
+src/features/bin-designer/utils/printDividers.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-65
+src/core/sync/signOut.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-10,12,14-17,19,33-40,49,53,57-74,76,79-82,85,91-95,102,104-108,110-120,133,139-143
+src/features/ask-ai/store/askAiStore.draft.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 19,21
+src/features/generation/worker/generators/pipeline/context.ts
+  s_37d1e98be2413d::t_e423ce32656f56 11,25,27-31,51,280-306,460
+src/features/generation/worker/generators/printEstimates.base.scenario.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6-7,121-143,171-200,296-326,400-429
+src/core/storage/LayoutService.ts
+  s_37d1e98be2413d::t_e423ce32656f56 41,407-436,504-506
+src/features/bin-designer/store/customBinRegistry.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 23,156-162
+  s_37d1e98be2413d::t_bed65beac64005 163-164
+src/features/bin-designer/components/BentoWorkspace/useBentoWorkspace.ts
+  s_37d1e98be2413d::t_e423ce32656f56 9,100-101,450
+api/auth/README.md
+  s_37d1e98be2413d::t_e423ce32656f56 70,85-86,143
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/shared/utils/dividerOverrides.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-74
+src/core/storage/backends/openSingleton.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 13,83-157,423-460
+  s_37d1e98be2413d::t_9d1ea57d307266 461
+src/core/sync/wipeLocal.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-140
+src/features/generation/worker/generators/floorPatterns.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 323-379
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_e423ce32656f56 444-445
+src/core/storage/SharedWithMeService.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 8,36-42
+src/core/sync/session/useSession.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 321-405
+src/features/bin-designer/components/BentoWorkspace/BentoDock.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 6,22
+src/features/bin-designer/sync/cutoutLibraryAdapters.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 9,11,39,49-67
+  s_37d1e98be2413d::t_bacff9fd8023fc 68
+src/features/bin-designer/utils/compartments.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 37,1669-1672,1678-1689,1694-1696,1702-1719,1730-1737,1748-1755,1768-1774,1791-1794,1805-1808,1812-1814
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+api/_lib/session.ts
+  s_37d1e98be2413d::t_e423ce32656f56 121-122,130
+src/shared/hooks/useAutoSave.tabs.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 16,18,25-30,82,91,148-173
+src/shell/InitErrorFallback/InitErrorFallback.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 4,23-27
+  s_37d1e98be2413d::t_bc07ca85b12d48 28-29
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_e423ce32656f56 5575
+src/core/cqrs/store/eventStore.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 10-15,126-167
+  s_37d1e98be2413d::t_d0d5bbe368c08a 168
+src/core/storage/backends/openSingleton.ts
+  s_37d1e98be2413d::t_e423ce32656f56 18-23,30,186-194,235,250,309,349-351,353-354,364-366,373-375,377,398
+src/features/bin-designer/components/BentoWorkspace/BentoWorkspace.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 55,162,243
+src/features/bin-designer/utils/printEstimates.ts
+  s_37d1e98be2413d::t_e423ce32656f56 23,46,59-62,251-263,272,306,443,447-449,455-461
+src/features/bin-designer/library/CutoutLibraryService.ts
+  s_37d1e98be2413d::t_e423ce32656f56 19,88,207,339-349,408
+src/core/sync/session/pendingSignOut.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-226
+src/features/bin-designer/utils/printPatternSavings.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12,234,320-324
+src/shared/sync/useSignOutFlow.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 2-4,8-9,11,19,27-41
+src/core/storage/localStorageMigrations.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6,197,201
+src/features/bin-designer/library/libraryTreeImport.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,85-89
+  s_37d1e98be2413d::t_b588fb521460d6 90-91
+src/features/bin-designer/utils/validation.ts
+  s_37d1e98be2413d::t_e423ce32656f56 20
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_e423ce32656f56 5167
+src/features/bin-designer/utils/compartmentDimensions.ts
+  s_37d1e98be2413d::t_e423ce32656f56 8,22-24,28,139,141-147,188,193,197-200
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_e423ce32656f56 5303
+src/features/generation/worker/generators/pipeline/stages/shellStage.ts
+  s_37d1e98be2413d::t_e423ce32656f56 41,106-110,125
+src/shared/generation/meshPersistence.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6,160-164
+  s_37d1e98be2413d::t_fe032bf7764401 165-166
+src/features/baseplate/sync/baseplateAdapter.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12,17,20,153-157
+  s_37d1e98be2413d::t_bd6f5fe1798b65 158-159
+src/features/baseplate/storage/BaseplateStorage.ts
+  s_37d1e98be2413d::t_e423ce32656f56 10,112-113,216-220,331
+src/features/community/utils/communityMilestones.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,39-43
+  s_37d1e98be2413d::t_312b1c2cd86f51 44-45
+src/shell/sync/SyncSessionMount.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 6,13-16,34-35,102-119
+  s_37d1e98be2413d::t_5e7dc7ba2ad3c0 120-121
+src/core/storage/SharedWithMeService.ts
+  s_37d1e98be2413d::t_e423ce32656f56 17,42
+src/features/baseplate/utils/exportCache.ts
+  s_37d1e98be2413d::t_e423ce32656f56 27,70,116-121,156
+src/features/bin-designer/components/BentoWorkspace/BentoCompartmentSizeControls.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 10,39,49-52,61,65,70,79,86-90,96,103-106,115
+src/core/sync/deleteAccount.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4
+src/features/ask-ai/utils/chatPlace.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 137,139
+src/core/storage/backends/indexedDB.ts
+  s_37d1e98be2413d::t_e423ce32656f56 19,93,114,168,213,260,268,286
+src/features/bin-designer/sync/designAdapter.storage.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 11-25,43-80
+  s_37d1e98be2413d::t_192a49cb69adf4 81-82
+src/core/storage/LayoutManager.ts
+  s_37d1e98be2413d::t_e423ce32656f56 109,120,206
+src/features/bin-designer/library/CutoutLibraryService.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 4,52-62
+  s_37d1e98be2413d::t_603752460a9859 63-64
+src/features/baseplate/storage/BaseplateStorage.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 20,33-45
+  s_37d1e98be2413d::t_f8ccb272e1778b 46-47
+src/features/bin-designer/utils/compartmentTabFit.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12-14,16-19,30,32-42,44-45,47-56,59-64,67-115,134,136-137
+src/features/bin-designer/utils/interiorDimensions.ts
+  s_37d1e98be2413d::t_e423ce32656f56 6-10
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 8,15,103,123,138,154
+src/features/bin-designer/utils/controlLocks.ts
+  s_37d1e98be2413d::t_e423ce32656f56 46-47,228-233
+src/features/bin-designer/utils/labelTabText.ts
+  s_37d1e98be2413d::t_e423ce32656f56 3,13-15
+src/features/generation/worker/generators/dividerFootings.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-198
+src/features/generation/worker/generators/interiorFilletPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 28,296
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 40,70-82
+  s_37d1e98be2413d::t_46e119f970f4e8 83-84
+src/core/storage/LayoutService.scenario.errors.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 13-14,24-27,315-352
+  s_37d1e98be2413d::t_d8e6572e417d93 353
+src/shared/sync/syncAdapters.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-25
+src/shared/utils/binDimensions.ts
+  s_37d1e98be2413d::t_e423ce32656f56 25,194-206
+  s_37d1e98be2413d::t_a6cdad94fd5693 207-208
+api/_lib/cookies.ts
+  s_37d1e98be2413d::t_e423ce32656f56 143,158,167-171
+src/features/ask-ai/store/askAiDecisions.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 25,27
+src/core/sync/adapters/types.ts
+  s_37d1e98be2413d::t_e423ce32656f56 104-114
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 270,278
+src/shared/utils/compartmentCavities.ts
+  s_37d1e98be2413d::t_e423ce32656f56 7,9,11-12,14-20,22,24,44,79,81,88,97,103-131,140,142-148,154-165,175-235
+src/shared/utils/dividerRailPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 27
+src/shared/utils/insideWallTextPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 53
+src/shared/utils/placedCaption.ts
+  s_37d1e98be2413d::t_e423ce32656f56 42-43,70
+src/shell/Modals/SettingsModal/tabs/StorageTab/StorageTab.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 1-2,6,25-32,34-35,40-68
+src/shared/utils/pullTabPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 9,262-266,427-461
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 591,595,605,609,619,623
+src/features/bin-designer/sync/designAdapter.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 853-857
+  s_37d1e98be2413d::t_4a162b796a8901 850-852
+src/shared/utils/dividerRuns.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-316
+src/features/bin-designer/components/CompartmentEditor/CompartmentSizeOverlay.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 5,14-16,26-30,44-48,64-68,81,94,105
+src/features/community/utils/displayName.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-2,9,18,22,25,33
+api/auth/auth.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 164,174,369-425,563-625,687
+src/features/generation/worker/generators/nestingFloor.geometry.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 341-374,396-431
+  s_37d1e98be2413d::t_b0fb0019251c85 432
+src/features/community/utils/recentlyViewed.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-2,22,37,41
+src/features/community/utils/communityMilestones.ts
+  s_37d1e98be2413d::t_e423ce32656f56 8-9,25,58,60-63
+src/core/storage/backends/indexedDB.test.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12-14,16-17,23-25,51-90
+  s_37d1e98be2413d::t_a5874cbc95b91e 91
+src/core/sync/session/pendingSignOut.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-128
+src/features/bin-designer/components/BentoWorkspace/BentoCanvas.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 7,17
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 28-29,54,64-65,172-173,182,185,197
+src/features/bin-designer/storage/defaultParamsStorage.ts
+  s_37d1e98be2413d::t_e423ce32656f56 17,25-26,37-38,48,64,69
+src/test/cutInterior.ts
+  s_37d1e98be2413d::t_e423ce32656f56 1-12
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_e423ce32656f56 5440
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_37d1e98be2413d::t_e423ce32656f56 15
+src/core/storage/backends/localStorage.ts
+  s_37d1e98be2413d::t_e423ce32656f56 12,104
+src/shared/utils/labelSocketPlan.ts
+  s_37d1e98be2413d::t_e423ce32656f56 28-29,181-182,199,249-250,252,256,269,288,308
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.wallCutoutPaths.test.ts.snap
+  s_37d1e98be2413d::t_52bd35ac5ae44c 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9941231c70a1be33f95980d5f2f7d470c8e3eaa1",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
