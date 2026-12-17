@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { compartmentAt, livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -32,6 +33,7 @@ export function useCompartmentPicker() {
   );
   const { wallHeight, floorZ } = binDimensions(params);
   const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
   const { compartments, base } = params;
   // The store hears a change of compartment, not every pointer move.
   const hovered = useRef<number | null>(null);
@@ -57,7 +59,7 @@ export function useCompartmentPicker() {
   // A picker that goes away, as a tool turns on, leaves no hover behind.
   useEffect(() => () => hover(null), [hover]);
 
-  const at = (p: PickerPoint) => compartmentAt(compartments, innerW, innerD, p.x, p.y);
+  const at = (p: PickerPoint) => compartmentAt(compartments, interior, p.x, p.y);
   const plane =
     getCompartmentCount(compartments) > 1 && innerW > 0 && innerD > 0
       ? {

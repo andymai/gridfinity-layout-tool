@@ -149,6 +149,8 @@ See [Slicer setup](./slicers#map-multi-color-zones-to-filaments).
 
 **Why:** if the export of a bin times out or runs out of memory, the design is too complex for the geometry engine.
 
+For another error, click <Ui k="binDesigner.findCause.start" /> in the export window. It builds the export again with one feature off at a time, and names the feature or pocket that breaks it. Click <Ui k="binDesigner.findCause.turnOff" /> or <Ui k="binDesigner.findCause.hidePocket" />, then export again.
+
 ## Next steps
 
 - [Fit and tolerances](./fit-and-tolerances): find the fit settings and the test prints.

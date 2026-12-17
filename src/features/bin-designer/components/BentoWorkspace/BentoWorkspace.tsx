@@ -49,6 +49,7 @@ export function BentoWorkspace() {
     previewColor,
     quickstartSeen,
     markQuickstartSeen,
+    interior,
     interiorW,
     interiorD,
     cols,
@@ -156,8 +157,7 @@ export function BentoWorkspace() {
             >
               <BentoCanvas
                 config={compartments}
-                interiorW={interiorW}
-                interiorD={interiorD}
+                interior={interior}
                 camera={{ zoom, cameraCenter, canvasWidth, canvasHeight }}
                 drawnIds={drawnIds}
                 selectedId={selectedId}
@@ -235,8 +235,7 @@ export function BentoWorkspace() {
         <BentoDock
           config={compartments}
           drawnIds={drawnIds}
-          interiorW={interiorW}
-          interiorD={interiorD}
+          interior={interior}
           selectedId={selectedId}
           onSelect={setSelectedBentoCompartmentId}
           labelFocusToken={

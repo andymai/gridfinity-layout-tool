@@ -10,24 +10,18 @@
  * moving this module out of the worker was meant to make impossible.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { loadFont, getFont } from 'brepjs/text';
 import { computeWallTextLayouts, pickByVerticalAnchor, wallTextReadingSign } from './wallTextPlan';
 import type { WallTextDims } from './wallTextPlan';
-import { createTypeMeasurer, type GlyphFont, type TypeMeasurer } from './typePlan';
+import { createTypeMeasurer, type TypeMeasurer } from './typePlan';
+import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 
-const FONT_DIR = resolve(import.meta.dirname, '..', 'fonts', 'assets');
-
 let measurer: TypeMeasurer;
 
-beforeAll(async () => {
-  const buf = readFileSync(resolve(FONT_DIR, 'AtkinsonHyperlegible-Regular.ttf'));
-  await loadFont(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), 'atkinson');
-  measurer = createTypeMeasurer((f) => getFont(f) as GlyphFont | undefined);
+beforeAll(() => {
+  measurer = loadTestTypeMeasurer(['atkinson']);
 });
 
 const DIMS: WallTextDims = {

@@ -2186,6 +2186,8 @@
   "binDesigner.findCause.base": "O compartimento ainda falha quando esta verificação desliga todos os recursos que pode. A causa está em outra configuração, como o tamanho, as paredes ou os divisores.",
   "binDesigner.findCause.none": "O compartimento ainda falha quando esta verificação desliga um recurso de cada vez. Com todos desligados, ele é gerado.",
   "binDesigner.findCause.failed": "Não foi possível executar a verificação.",
+  "binDesigner.findCause.exportFailed": "A exportação deste compartimento falhou.",
+  "binDesigner.findCause.exportBuilds": "A exportação funciona agora. Baixe o compartimento novamente.",
   "binDesigner.revertedToWorking": "Revertido para última configuração funcional",
   "binDesigner.rowEngravedTextAriaLabel": "Texto do rótulo para a linha {n}",
   "binDesigner.rowNumberLabel": "Linha {n}",

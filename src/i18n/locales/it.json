@@ -2186,6 +2186,8 @@
   "binDesigner.findCause.base": "Il contenitore fallisce ancora quando questa verifica disattiva tutte le funzioni che può. La causa è in un'altra impostazione, come la dimensione, le pareti o i divisori.",
   "binDesigner.findCause.none": "Il contenitore fallisce ancora quando questa verifica disattiva una funzione alla volta. Con tutte disattivate, viene generato.",
   "binDesigner.findCause.failed": "Impossibile eseguire la verifica.",
+  "binDesigner.findCause.exportFailed": "L'esportazione di questo contenitore non è riuscita.",
+  "binDesigner.findCause.exportBuilds": "Ora l'esportazione funziona. Scarica di nuovo il contenitore.",
   "binDesigner.revertedToWorking": "Ripristinata l'ultima configurazione funzionante",
   "binDesigner.rowEngravedTextAriaLabel": "Testo etichetta per la riga {n}",
   "binDesigner.rowNumberLabel": "Riga {n}",

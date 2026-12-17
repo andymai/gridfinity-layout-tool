@@ -2186,6 +2186,8 @@
   "binDesigner.findCause.base": "Lådan misslyckas fortfarande när den här kontrollen stänger av alla funktioner som den kan. Orsaken finns i en annan inställning, till exempel storleken, väggarna eller avdelarna.",
   "binDesigner.findCause.none": "Lådan misslyckas fortfarande när den här kontrollen stänger av en funktion i taget. Med alla avstängda skapas den.",
   "binDesigner.findCause.failed": "Kontrollen kunde inte köras.",
+  "binDesigner.findCause.exportFailed": "Exporten av den här lådan misslyckades.",
+  "binDesigner.findCause.exportBuilds": "Exporten fungerar nu. Ladda ner lådan igen.",
   "binDesigner.revertedToWorking": "Återgick till senast fungerande konfiguration",
   "binDesigner.rowEngravedTextAriaLabel": "Etikettext för rad {n}",
   "binDesigner.rowNumberLabel": "Rad {n}",

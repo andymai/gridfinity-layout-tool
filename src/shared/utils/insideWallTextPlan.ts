@@ -50,7 +50,7 @@ import {
 } from '@/shared/utils/insideWallObstacles';
 import type { WallRect } from '@/shared/utils/maximalClearRects';
 import { withBuiltFilletRequest } from '@/shared/utils/slottedFillet';
-import { crossingHalfSpan } from '@/shared/utils/dividerRailPlan';
+import { crossingHalfSpan } from '@/shared/utils/compartmentGrid';
 
 /** Why a wall's inner face cannot carry a caption at all. */
 export type InsideWallTextBlock = 'solid' | 'scoop';

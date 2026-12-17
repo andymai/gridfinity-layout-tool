@@ -19,6 +19,7 @@
 import type { CompartmentConfig, DividerOverride } from '../types';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { getCompartmentBounds } from '@/shared/utils/compartmentGrid';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { compartmentCavityExact } from './compartmentDimensions';
 import type { DividerGeometry } from './dividerAngle';
 import type { EligibleDivider } from './compartments';
@@ -168,11 +169,10 @@ export function planCompartmentResize(
   config: CompartmentConfig,
   compartmentId: number,
   axis: ResizeAxis,
-  innerW: number,
-  innerD: number,
+  interior: DividedInterior,
   walls: readonly ResizeWall[]
 ): CompartmentResizePlan | null {
-  const cavity = compartmentCavityExact(config, compartmentId, innerW, innerD);
+  const cavity = compartmentCavityExact(config, compartmentId, interior);
   if (!cavity) return null;
   const currentMm = axis === 'width' ? cavity.width : cavity.depth;
 
@@ -182,7 +182,7 @@ export function planCompartmentResize(
     const side = movableSide(config, compartmentId, axis, far, walls);
     if (!side) continue;
     const { wall } = side;
-    const neighbor = compartmentCavityExact(config, side.neighborId, innerW, innerD);
+    const neighbor = compartmentCavityExact(config, side.neighborId, interior);
     if (!neighbor) continue;
     const neighborMm = axis === 'width' ? neighbor.width : neighbor.depth;
     const lowest = Math.min(wall.offsetStart, wall.offsetEnd);

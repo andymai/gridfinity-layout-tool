@@ -115,7 +115,14 @@ type Step =
 // The settings that the cutout editor writes when pockets come and go.
 const CUTOUT_KEYS = ['cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'] as const;
 const SIZED: ReadonlySet<string> = new Set(SIZED_POCKET_SHAPES);
-const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label', 'cutDepth']);
+const MOVE_FIELDS: ReadonlySet<Field> = new Set([
+  'x',
+  'y',
+  'rotation',
+  'label',
+  'cutDepth',
+  'hidden',
+]);
 const NEW_HEAD = /^new\.[1-9][0-9]?$/;
 const TOOL_SET_HEAD = /^toolSet\.[1-9][0-9]?$/;
 const FIELDS: ReadonlySet<string> = new Set(POCKET_FIELDS);
@@ -137,6 +144,7 @@ const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL, TAPER,
 
 /** Why the value cannot go in `field`, or null when it can. */
 function fieldProblem(field: Field, value: unknown): string | null {
+  if (field === 'hidden') return typeof value === 'boolean' ? null : 'hidden takes true or false.';
   if (field === 'label') {
     return typeof value === 'string' && value.length <= LABEL
       ? null
@@ -346,7 +354,7 @@ function applyChange(
   if (!SIZED.has(pocket.shape) && !MOVE_FIELDS.has(named)) {
     return {
       path,
-      reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, or goes, here.`,
+      reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, hides, or goes, here.`,
     };
   }
   if (named === 'taper' && pocket.shape !== 'trapezoid') {

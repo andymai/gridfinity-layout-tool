@@ -1,0 +1,130 @@
+// @vitest-environment node
+/** Rays through the floor: a divider over a gap is a closed solid like any other. */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import type { BinParams, DividerOverride } from '@/shared/types/bin';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
+import { assertWatertight, verticalSolidSpans } from './__kernel-tests__/meshAssertions';
+import { getGenerateBin, initBrepjs, type GenerateBinFn } from './__kernel-tests__/wasmInit';
+import { deriveDimensions } from './pipeline/context';
+import { clearAllCaches } from './shapeCache';
+
+let generateBin: GenerateBinFn;
+beforeAll(async () => {
+  await initBrepjs();
+  generateBin = getGenerateBin();
+}, 30_000);
+
+const moved = (
+  compartmentA: number,
+  compartmentB: number,
+  offsetStart: number,
+  offsetEnd = offsetStart,
+  rakeDeg = 0
+): DividerOverride => ({ compartmentA, compartmentB, offsetStart, offsetEnd, rakeDeg });
+
+const divided = (
+  cols: number,
+  rows: number,
+  cells: number[],
+  dividerOverrides: DividerOverride[] = [],
+  rest: Partial<BinParams['compartments']> = {}
+): Pick<BinParams, 'compartments'> => ({
+  compartments: { cols, rows, cells, thickness: 1.2, dividerOverrides, ...rest },
+});
+
+const nesting = (compartments: Pick<BinParams, 'compartments'>): BinParams => {
+  const p = buildParams({ width: 2, depth: 2, height: 4, ...compartments });
+  const trayBottom = { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true, attachment: 'friction' as const };
+  return { ...p, base: { ...p.base, style: 'lid', trayBottom } };
+};
+
+/** One foot, so that the dividers run across it and not between two. */
+const lightweight = (compartments: Pick<BinParams, 'compartments'>): BinParams => {
+  const p = buildParams({ width: 1, depth: 1, height: 4, ...compartments });
+  return { ...p, base: { ...p.base, lightweight: true } };
+};
+
+/** The top of the material that stands on the bed at a point, or 0 where the bed is bare. */
+function reachesFromBed(mesh: ReturnType<GenerateBinFn>, x: number, y: number): number {
+  const spans = verticalSolidSpans(mesh, x, y);
+  return spans.length > 0 && spans[0][0] < 0.01 ? spans[0][1] : 0;
+}
+
+describe('the ground under a divider', () => {
+  it('follows a leaning divider to its foot in a nesting base', () => {
+    const params = nesting(divided(2, 1, [0, 1], [moved(0, 1, 0, 0, 20)]));
+    const dim = deriveDimensions(params, true);
+    const drift = Math.tan((20 * Math.PI) / 180) * dim.interiorHeight;
+    const mesh = generateBin(params, undefined, true);
+    assertWatertight(mesh, 'a leaning divider in a nesting base');
+    const foot = reachesFromBed(mesh, drift + 0.07, 15.7);
+    expect(foot).toBeGreaterThan(dim.floorThickness + 1);
+    // Where the top of the divider is, the floor lies open.
+    expect(reachesFromBed(mesh, 0.07, 15.7)).toBeCloseTo(dim.floorThickness, 3);
+  });
+
+  it.each<[string, Pick<BinParams, 'compartments'>, Array<[number, number]>]>([
+    [
+      'low dividers',
+      divided(2, 2, [0, 1, 2, 3], [], { dividerHeight: 6 }),
+      [
+        [0.07, 12.3],
+        [12.3, 0.07],
+      ],
+    ],
+    [
+      'dividers round a corner',
+      divided(2, 2, [0, 0, 0, 1]),
+      [
+        [0.07, 12.3],
+        [12.3, 0.07],
+      ],
+    ],
+    [
+      'dividers that cross at four angles',
+      divided(
+        2,
+        2,
+        [0, 1, 2, 3],
+        [moved(0, 1, -18, 10), moved(2, 3, 10, -8), moved(0, 2, 12, -4), moved(1, 3, -4, 16)]
+      ),
+      [
+        [-4, -9.775],
+        [1, 9.775],
+        [-9.775, 4],
+        [9.775, 6],
+      ],
+    ],
+  ])('keeps the feet solid under %s', (_title, compartments, points) => {
+    const params = lightweight(compartments);
+    const dim = deriveDimensions(params, true);
+    const mesh = generateBin(params, undefined, true);
+    assertWatertight(mesh, _title);
+    for (const [x, y] of points) {
+      const [[bottom, top]] = verticalSolidSpans(mesh, x, y);
+      expect(bottom).toBeLessThan(0.01);
+      expect(top).toBeGreaterThan(dim.baseOffsetZ + dim.floorThickness + 1);
+    }
+  });
+
+  const halves = divided(2, 1, [0, 1]);
+  const full = lightweight(halves);
+  const low = lightweight(divided(2, 1, [0, 1], [], { dividerHeight: 6 }));
+  const slotted: BinParams = { ...full, style: 'slotted' };
+  const column = (params: BinParams) =>
+    verticalSolidSpans(generateBin(params, undefined, true), 0.07, 12.3);
+
+  it.each([
+    ['low dividers after full ones', full, low],
+    ['full dividers after low ones', low, full],
+    ['a slotted bin after one with dividers', full, slotted],
+    ['low dividers after a slotted bin', slotted, low],
+  ])('builds %s as it builds them first', (_title, before, params) => {
+    clearAllCaches();
+    const first = column(params);
+    clearAllCaches();
+    column(before);
+    expect(column(params)).toEqual(first);
+  });
+});

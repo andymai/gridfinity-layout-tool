@@ -148,6 +148,14 @@ describe('FindCause', () => {
     expect(await screen.findByText('The bin builds now. Retry to show it.')).toBeInTheDocument();
   });
 
+  it('says that the export works now when an export search builds', async () => {
+    render(<FindCause tryBuild={unless(() => false)} source="export" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find the cause' }));
+    expect(
+      await screen.findByText('The export works now. Download the bin again.')
+    ).toBeInTheDocument();
+  });
+
   it('shows the progress, and an edit ends the search', async () => {
     let release: (tried: TriedBuild) => void = () => undefined;
     const tryBuild = vi.fn(

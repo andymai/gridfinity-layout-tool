@@ -7,8 +7,8 @@ import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { getInteriorDims } from '@/features/bin-designer/utils/dividerAngle';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   findFreeRect,
   getCompartmentRect,
@@ -99,7 +99,8 @@ export function useBentoWorkspace() {
   const previewColor = usePreviewColor();
   const { quickstartSeen, markQuickstartSeen } = useBentoQuickstart();
 
-  const { innerW: interiorW, innerD: interiorD } = getInteriorDims(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
+  const { innerW: interiorW, innerD: interiorD } = interior;
   const { cols, rows } = compartments;
   // A 1×1 grid has nothing to draw on — the canvas shows the grid picker
   // instead of a drag hint that cannot be followed.
@@ -460,6 +461,7 @@ export function useBentoWorkspace() {
     previewColor,
     quickstartSeen,
     markQuickstartSeen,
+    interior,
     interiorW,
     interiorD,
     cols,

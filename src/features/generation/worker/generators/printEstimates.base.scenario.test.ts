@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { clearAllCaches, getLastSolid } from './shapeCache';
@@ -92,6 +93,29 @@ describe('print estimate against the exported solid', () => {
   const magnets = { style: 'magnet' } as const;
   const both = { style: 'magnet_and_screw' } as const;
   const moved = { compartmentA: 0, compartmentB: 1, offsetStart: -15, offsetEnd: 15 };
+  const level = { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0 };
+  const angled = { ...level, offsetStart: -30, offsetEnd: 30 };
+  const bothAngled = (offset: number): Pick<BinParams, 'compartments'> =>
+    grid(2, 2, {
+      dividerOverrides: [1, 2].map((compartmentB) => ({
+        compartmentA: 0,
+        compartmentB,
+        offsetStart: -offset,
+        offsetEnd: offset,
+      })),
+    });
+  const turned = [
+    { compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: 0 },
+    { compartmentA: 2, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
+    { compartmentA: 0, compartmentB: 2, offsetStart: -30, offsetEnd: 0 },
+    { compartmentA: 1, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
+  ];
+  const apart = [
+    { compartmentA: 0, compartmentB: 2, offsetStart: 20, offsetEnd: 20 },
+    { compartmentA: 2, compartmentB: 3, offsetStart: 20, offsetEnd: 20 },
+  ];
+  // The cavity of a 2x2 bin is 81.1 mm across, so dividers at this offset never meet.
+  const parallel = 81.1 / 4;
   it.each<[string, BinParams]>([
     ['a standard base', on({})],
     ['half sockets', on({ halfSockets: true })],
@@ -119,6 +143,36 @@ describe('print estimate against the exported solid', () => {
     ['a spacer', on({ lightweight: true, spacer: true })],
     ['dividers', on({}, grid(4, 4, { thickness: 3 }))],
     ['dividers shorter than the bin', on({}, grid(2, 2, { dividerHeight: 10 }))],
+    ['an angled divider', on({}, grid(2, 1, { thickness: 4, dividerOverrides: [angled] }))],
+    [
+      'an angled divider shorter than the bin',
+      on({}, grid(2, 1, { thickness: 4, dividerHeight: 15, dividerOverrides: [angled] })),
+    ],
+    [
+      'a divider that leans',
+      on({}, grid(2, 1, { thickness: 4, dividerOverrides: [{ ...level, rakeDeg: 35 }] })),
+    ],
+    [
+      'an angled divider that leans',
+      on({}, grid(2, 1, { thickness: 4, dividerOverrides: [{ ...angled, rakeDeg: 20 }] })),
+    ],
+    [
+      'dividers that lean into each other',
+      on(
+        {},
+        {
+          width: 3,
+          height: 8,
+          ...grid(3, 1, {
+            thickness: 4,
+            dividerOverrides: [
+              { ...level, rakeDeg: 24 },
+              { ...level, compartmentA: 1, compartmentB: 2, rakeDeg: -24 },
+            ],
+          }),
+        }
+      ),
+    ],
     ['dividers across lightweight feet', on({ lightweight: true }, grid(3, 3))],
     [
       'dividers across lightweight half feet',
@@ -214,6 +268,37 @@ describe('print estimate against the exported solid', () => {
       'a moved divider across lightweight feet',
       on({ lightweight: true }, { depth: 1, ...grid(2, 1, { dividerOverrides: [moved] }) }),
     ],
+    [
+      'dividers that cross at an angle',
+      on({}, { height: 10, ...grid(2, 2, { thickness: 4, dividerOverrides: turned }) }),
+    ],
+    [
+      'low dividers across lightweight feet',
+      on({ lightweight: true }, grid(3, 3, { dividerHeight: 8 })),
+    ],
+    [
+      'a leaning divider across lightweight feet',
+      on(
+        { lightweight: true },
+        { depth: 1, ...grid(3, 1, { dividerOverrides: [{ ...level, rakeDeg: 20 }] }) }
+      ),
+    ],
+    [
+      'dividers round a corner over lightweight feet',
+      on({ lightweight: true }, { width: 1, depth: 1, ...grid(2, 2, { cells: [0, 0, 0, 1] }) }),
+    ],
+    ['parallel dividers across lightweight feet', on({ lightweight: true }, bothAngled(parallel))],
+    [
+      'dividers across lightweight feet that meet outside the bin',
+      on({ lightweight: true }, bothAngled(19)),
+    ],
+    [
+      'the walls that close the gaps between moved dividers',
+      on(
+        {},
+        { height: 10, ...grid(2, 2, { thickness: 4, dividerHeight: 50, dividerOverrides: apart }) }
+      ),
+    ],
     ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
@@ -244,5 +329,14 @@ describe('print estimate against the exported solid', () => {
     ],
   ])('prices %s nearly', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
+  });
+
+  it('prices dividers in the interior that a thick pull tab wall leaves', async () => {
+    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, thickness: 10 };
+    const bin = (cols: number): BinParams =>
+      on({ lightweight: true }, { height: 8, pullTab, ...grid(cols, 1, { thickness: 4 }) });
+    const added = (await printedVolume(bin(4))) - (await printedVolume(bin(1)));
+    const priced = estimatePrint(bin(4)).volumeMm3 - estimatePrint(bin(1)).volumeMm3;
+    expect(Math.abs(priced - added) / added).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
 });

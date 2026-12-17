@@ -2186,6 +2186,8 @@
   "binDesigner.findCause.base": "De bak mislukt nog steeds als deze controle alle functies uitschakelt die ze kan uitschakelen. De oorzaak zit in een andere instelling, zoals de grootte, de wanden of de scheidingswanden.",
   "binDesigner.findCause.none": "De bak mislukt nog steeds als deze controle één functie tegelijk uitschakelt. Met alle functies uit wordt hij gemaakt.",
   "binDesigner.findCause.failed": "De controle kon niet worden uitgevoerd.",
+  "binDesigner.findCause.exportFailed": "De export van deze bak is mislukt.",
+  "binDesigner.findCause.exportBuilds": "De export werkt nu. Download de bak opnieuw.",
   "binDesigner.revertedToWorking": "Teruggezet naar laatst werkende configuratie",
   "binDesigner.rowEngravedTextAriaLabel": "Etikettekst voor rij {n}",
   "binDesigner.rowNumberLabel": "Rij {n}",

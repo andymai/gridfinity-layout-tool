@@ -17,13 +17,12 @@ import {
   hasPatternSizeLimit,
   minHeightUnits,
 } from '../constants';
-import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
+import { collarHeightMm, cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { cavityHeightMm } from './interiorDimensions';
 import { tooNarrowForFeet } from '@/shared/generation/socketCellPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
 import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
-import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { isLiteFloorOpen } from '@/shared/utils/slotMath';

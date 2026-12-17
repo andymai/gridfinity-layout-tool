@@ -2,13 +2,13 @@ import { LID_CORNER_RADIUS } from '@/features/bin-designer/types';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isNestingBase } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { collarHeightMm } from '@/shared/utils/labelTabPlan';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import {
   binDimensions,
+  collarHeightMm,
   cutoutInterior,
   expandInteriorForOverhang,
 } from '@/shared/utils/binDimensions';

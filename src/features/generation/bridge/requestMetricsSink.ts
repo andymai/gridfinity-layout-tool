@@ -204,14 +204,14 @@ export function recordRun(run: FinishedRun): void {
 export interface DiagnosedRun {
   readonly params: BinParams;
   readonly kernel: KernelName;
-  readonly draft: boolean;
+  readonly stage: GenerationMetricStage;
   /** The error of the diagnosis's own build of `params`. */
   readonly error: unknown;
   readonly cause: string;
 }
 
 export function recordDiagnosis(run: DiagnosedRun): void {
-  const tags = binTags(run.params, run.draft ? 'draft' : 'exact', kernelTag(run.kernel));
+  const tags = binTags(run.params, run.stage, kernelTag(run.kernel));
   const { errorClass } = classifyFailure(run.error, true);
   if (errorClass === null) return;
   recordGenerationFailure(tags, errorClass, {

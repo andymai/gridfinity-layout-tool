@@ -27,6 +27,7 @@ import {
   type ResolvedOverhang,
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
+import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
@@ -48,6 +49,7 @@ import {
   type PrintSettings,
 } from '@/shared/printSettings';
 import { costPerKg } from '@/shared/printSettings/currency';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
@@ -60,7 +62,10 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
-import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
+import {
+  compartmentsBakeIntoShell,
+  type CompartmentInterior,
+} from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
@@ -80,8 +85,6 @@ import {
 import {
   computeWallPatternReduction,
   computeFloorPatternReduction,
-  dividerCrossings,
-  dividerSegments,
   effectiveDividerHeight,
 } from './printPatternSavings';
 export interface PrintEstimate {
@@ -261,6 +264,19 @@ function computeBinVolume(params: BinParams): number {
     ? resolveDetachableFeet(params).placements
     : [];
   const feetDetach = detachablePlacements.length > 0;
+  const innerW = outerW - 2 * wallThickness;
+  const innerD = outerD - 2 * wallThickness;
+  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
+  // A pull tab thickens its wall, so the dividers stand in a smaller interior than the shell's.
+  const interior: CompartmentInterior = {
+    ...cutoutInterior({ ...params, wallThickness }),
+    interiorHeight: computeInteriorHeight(
+      wallHeight,
+      params.base.stackingLip,
+      GRIDFINITY.LIP_SMALL_TAPER
+    ),
+    collarHeight: collarMm,
+  };
   let base = 0;
   if (params.base.style === 'lid') {
     base = trayBottomSkirt(params, footprint, overhang);
@@ -269,7 +285,7 @@ function computeBinVolume(params: BinParams): number {
       detachableFeetVolume(detachablePlacements.map(footKind), params.gridUnitMm, gridUnitMmY) *
       (params.base.lowProfile === true ? LOW_PROFILE_DETACHABLE_FEET_SCALE : 1);
   } else if (feet) {
-    base = socketBaseVolume(params, feet, floorThickness) - socketHoleVolume(params);
+    base = socketBaseVolume(params, feet, floorThickness, interior) - socketHoleVolume(params);
   }
 
   const relief = (bodyHeight: number): number => {
@@ -287,9 +303,6 @@ function computeBinVolume(params: BinParams): number {
     return base + slabVolume(footprint, slab, params.base.stackingLip) - relief(slab);
   }
 
-  const innerW = outerW - 2 * wallThickness;
-  const innerD = outerD - 2 * wallThickness;
-  const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
   const wallTop = wallHeight + collarMm;
   const walls = taperedWalls(overhang.taper, wallTop, wallThickness);
   let volume =
@@ -306,7 +319,7 @@ function computeBinVolume(params: BinParams): number {
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    volume += computeDividerVolume(params, walls, innerW, innerD, floorThickness, wallTop);
+    volume += computeDividerVolume(params, walls, interior, floorThickness, wallTop);
     volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
   }
 
@@ -443,46 +456,25 @@ function raisedFloorVolume(
 function computeDividerVolume(
   params: BinParams,
   walls: TaperedWalls,
-  innerW: number,
-  innerD: number,
+  interior: CompartmentInterior,
   floorThickness: number,
   wallTop: number
 ): number {
-  const { thickness } = params.compartments;
-  const segments = dividerSegments(params, innerW, innerD);
-  if (segments.length === 0) return 0;
-  const collarHeight = Math.max(0, params.extraWallHeightMm ?? 0);
-  const interiorHeight = computeInteriorHeight(
-    wallTop - collarHeight,
-    params.base.stackingLip,
-    GRIDFINITY.LIP_SMALL_TAPER
-  );
-  const interior = { innerW, innerD, interiorHeight, collarHeight };
+  const section = dividerSection(params, interior);
+  if (!section) return 0;
+  const { innerW, innerD } = interior;
   const top = compartmentsBakeIntoShell(params, interior)
     ? wallTop
     : effectiveDividerHeight(params);
-  if (top <= floorThickness) return 0;
-
-  const half = thickness / 2;
-  const crossings = dividerCrossings(params, innerW, innerD);
   return walls.overHeight(floorThickness, top, (z) => {
     const { left, right, front, back } = walls.insetsAt(z);
-    const standing = (x0: number, x1: number, y0: number, y1: number): number =>
-      Math.max(0, Math.min(x1, innerW / 2 - right) - Math.max(x0, left - innerW / 2)) *
-      Math.max(0, Math.min(y1, innerD / 2 - back) - Math.max(y0, front - innerD / 2));
-    const runs = segments.reduce(
-      (sum, { axis, at, from, to }) =>
-        sum +
-        (axis === 'x'
-          ? standing(from, to, at - half, at + half)
-          : standing(at - half, at + half, from, to)),
-      0
-    );
-    const twice = crossings.reduce(
-      (sum, { x, y, share }) => sum + share * standing(x - half, x + half, y - half, y + half),
-      0
-    );
-    return runs - twice;
+    const within = {
+      x0: left - innerW / 2,
+      x1: innerW / 2 - right,
+      y0: front - innerD / 2,
+      y1: innerD / 2 - back,
+    };
+    return section(within, top - z);
   });
 }
 

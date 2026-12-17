@@ -25,7 +25,9 @@ function roomOf(
 
 const THREE_COLUMNS = { cols: 3, rows: 1, cells: [0, 1, 2] };
 const spansOf = (...args: Parameters<typeof roomOf>): number[][] =>
-  roomOf(...args).dividers.map(({ from, to }) => [from, to]);
+  roomOf(...args)
+    .dividers.map(({ from, to }) => [from, to])
+    .sort(([a], [b]) => a - b);
 const close = (...pairs: [number, number][]): unknown[] =>
   pairs.map((pair) => pair.map((value) => expect.closeTo(value, 6)));
 
@@ -45,7 +47,7 @@ describe('the dividers beside a tray', () => {
     expect(spansOf({ cols: 1, rows: 2, cells: [0, 1] })).toEqual(close([-60, 60]));
     // Only the left column is split, and a divider closes it off from the rest.
     expect(spansOf({ cols: 2, rows: 2, cells: [0, 1, 2, 1] })).toEqual(
-      close([-0.6, 0.6], [-0.6, 0.6], [-60, 0])
+      close([-60, -0.6], [-0.6, 0.6])
     );
   });
 
@@ -64,14 +66,14 @@ describe('the dividers beside a tray', () => {
 
   it('end square to themselves where they are added to the bin', () => {
     // It leaves the middle before the tray's back edge, so one corner of its end counts.
-    const dividers = spansOf({
+    const [, angled] = spansOf({
       cols: 3,
       rows: 2,
       cells: [0, 1, 1, 2, 2, 2],
       dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: -10, offsetEnd: 10 }],
     });
     const length = Math.hypot(20, 40);
-    expect(dividers[0][1]).toBeCloseTo(-10 + (0.6 * 40) / length, 6);
+    expect(angled[1]).toBeCloseTo(-10 + (0.6 * 40) / length, 6);
   });
 
   it('reach past their cells between two rows that are angled', () => {

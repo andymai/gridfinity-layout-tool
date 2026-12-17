@@ -24,18 +24,21 @@ import {
 import { socketHoleSites, type SocketHoleSite } from '@/shared/generation/socketHoleSites';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { isPartialMask } from '@/shared/utils/cellMask';
+import { fourSidedCavities } from '@/shared/utils/cavityCorners';
+import { dividerConstruction, type CompartmentInterior } from '@/shared/utils/compartmentCavities';
 import {
-  cavityCorners,
-  compartmentsAreRectangular,
-  hasMultipleCompartments,
-} from '@/shared/utils/compartmentCavities';
+  boundsOf,
+  intersectRegions,
+  regionArea,
+  subtractRegion,
+  type ConvexRegion,
+} from '@/shared/utils/convexRegion';
+import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { clamp } from '@/shared/utils/math';
-import { polygonArea } from '@/shared/utils/polygon';
-import { isLiteFloorOpen } from '@/shared/utils/slotMath';
-import { buildOverrideLookup } from './compartments';
+import { isLiteFloorOpen, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
+import { centredRect, regionOf, type Rect } from './printRegions';
 
 const MIN_CUP_MM = 0.2;
 
@@ -44,37 +47,7 @@ export interface SocketFeet {
   readonly overhanging: readonly CellInfo[];
 }
 
-interface Rect {
-  readonly x0: number;
-  readonly x1: number;
-  readonly y0: number;
-  readonly y1: number;
-}
-
-type Point = readonly [x: number, y: number];
-/** A convex outline. */
-type Region = readonly Point[];
-
 const FAR_MM = 1e5;
-
-function regionOf({ x0, x1, y0, y1 }: Rect): Region {
-  return [
-    [x0, y0],
-    [x1, y0],
-    [x1, y1],
-    [x0, y1],
-  ];
-}
-
-function boundsOf(region: Region): Rect {
-  const xs = region.map(([x]) => x);
-  const ys = region.map(([, y]) => y);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-}
-
-function centredRect(x: number, y: number, w: number, d: number): Rect {
-  return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
-}
 
 function intersection(a: Rect, b: Rect): Rect {
   return {
@@ -85,35 +58,12 @@ function intersection(a: Rect, b: Rect): Rect {
   };
 }
 
-/** The part of a region where `sign * (coordinate - limit) >= 0`. */
-function clipped(region: Region, axis: 0 | 1, limit: number, sign: 1 | -1): Region {
-  const kept: Point[] = [];
-  region.forEach((b, i) => {
-    const a = region[(i + region.length - 1) % region.length];
-    const da = sign * (a[axis] - limit);
-    const db = sign * (b[axis] - limit);
-    if (da >= 0 !== db >= 0) {
-      const t = da / (da - db);
-      kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-    }
-    if (db >= 0) kept.push(b);
-  });
-  return kept;
-}
-
 /** The area of `rect` inside the regions, which do not overlap. Null is everywhere. */
-function areaWithin({ x0, x1, y0, y1 }: Rect, regions: readonly Region[] | null): number {
+function areaWithin({ x0, x1, y0, y1 }: Rect, regions: readonly ConvexRegion[] | null): number {
   if (x1 <= x0 || y1 <= y0) return 0;
   if (!regions) return (x1 - x0) * (y1 - y0);
-  return regions.reduce((sum, region) => {
-    const inside = [
-      [0, x0, 1] as const,
-      [0, x1, -1] as const,
-      [1, y0, 1] as const,
-      [1, y1, -1] as const,
-    ].reduce<Region>((rest, [axis, limit, sign]) => clipped(rest, axis, limit, sign), region);
-    return sum + polygonArea(inside.map(([x, y]) => ({ x, y })));
-  }, 0);
+  const within = regionOf({ x0, x1, y0, y1 });
+  return regions.reduce((sum, region) => sum + regionArea(intersectRegions(region, within)), 0);
 }
 
 /**
@@ -247,30 +197,36 @@ export function socketHoleVolume(params: BinParams): number {
 }
 
 /**
- * The floor of each compartment, which is as far as a cup may open under a
- * divider. Null where no divider stands over a cup.
+ * Finds where a cup may open between the dividers, which stand on solid ground.
+ * Null where no divider stands over a cup.
  */
-function compartmentFloors(params: BinParams): readonly Region[] | null {
-  if (
-    !hasMultipleCompartments(params) ||
-    !compartmentsAreRectangular(params) ||
-    isPartialMask(params.cellMask)
-  ) {
-    return null;
+function openingsBetweenDividers(
+  params: BinParams,
+  interior: CompartmentInterior
+): ((mouth: Rect) => readonly ConvexRegion[]) | null {
+  const { compartments } = params;
+  const { innerW, innerD, interiorHeight } = interior;
+  const { offsetX, offsetY } = cutoutInterior(params);
+  const placed = (region: ConvexRegion): ConvexRegion =>
+    region.map(([x, y]) => [x + offsetX, y + offsetY]);
+  const construction = dividerConstruction(params, interior);
+  if (construction === 'none') return null;
+  if (construction === 'cut') {
+    const cavities = fourSidedCavities(compartments, innerW, innerD)?.values() ?? [];
+    const floors = [...cavities].map(({ bl, br, tr, tl }) => placed([bl, br, tr, tl]));
+    return spatialIndex(params, floors, boundsOf);
   }
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
-  const overrides = buildOverrideLookup(params.compartments.dividerOverrides);
-  const floors: Region[] = [];
-  for (const id of new Set(params.compartments.cells)) {
-    const corners = cavityCorners(params, innerW, innerD, id, overrides);
-    if (!corners) continue;
-    const { bl, br, tr, tl } = corners;
-    floors.push([bl, br, tr, tl].map(([x, y]) => [x + offsetX, y + offsetY]));
-  }
-  return floors;
+  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const feet = dividerFootprints(compartments, innerW, innerD, height).map(placed);
+  const feetNear = spatialIndex(params, feet, boundsOf);
+  return (mouth) =>
+    feetNear(mouth).reduce<readonly ConvexRegion[]>(
+      (open, foot) => open.flatMap((region) => subtractRegion(region, foot)),
+      [regionOf(mouth)]
+    );
 }
 
-function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Region[] {
+function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly ConvexRegion[] {
   const half = UNDERSIDE_SUPPORT_RIB_MM / 2;
   return [
     { x0: -FAR_MM, x1: x - half },
@@ -283,7 +239,12 @@ function ribOpenings({ centerX: x, centerY: y }: CellInfo): readonly Region[] {
 
 type CupVolume = (cell: CellInfo, footW: number, footD: number) => number;
 
-function cupVolume(params: BinParams, socketHeight: number, floorThickness: number): CupVolume {
+function cupVolume(
+  params: BinParams,
+  socketHeight: number,
+  floorThickness: number,
+  interior: CompartmentInterior
+): CupVolume {
   const { base, wallThickness } = params;
   const relief = isUndersideRelief(base);
   const floorOpen = isLiteFloorOpen(params);
@@ -291,8 +252,7 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
   // As `buildLightweightBase` shifts the cup in its foot: up off a closed
   // bottom, or down under a closed top.
   const rise = relief || base.spacer ? 0 : floorOpen ? wallThickness : -wallThickness;
-  const floors = floorOpen ? compartmentFloors(params) : null;
-  const floorsNear = floors && spatialIndex(params, floors, boundsOf);
+  const betweenDividers = floorOpen ? openingsBetweenDividers(params, interior) : null;
   const profile = footProfileFor(socketHeight);
 
   const holes = footHoles(params);
@@ -312,7 +272,7 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
       centredRect(cell.centerX, cell.centerY, width, depth);
     const top: LoftSection = { width: w, depth: d, radius };
     const mouth = rectOf(top);
-    const openings = floorsNear?.(mouth) ?? (relief ? ribOpenings(cell) : null);
+    const openings = betweenDividers?.(mouth) ?? (relief ? ribOpenings(cell) : null);
     const open = (section: LoftSection): number =>
       Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);
@@ -334,13 +294,16 @@ function cupVolume(params: BinParams, socketHeight: number, floorThickness: numb
 export function socketBaseVolume(
   params: BinParams,
   feet: SocketFeet,
-  floorThickness: number
+  floorThickness: number,
+  interior: CompartmentInterior
 ): number {
   const { base } = params;
   const socketHeight = socketHeightMm(base.lowProfile);
   const profile = footProfileFor(socketHeight);
   const cup =
-    base.lightweight || base.spacer ? cupVolume(params, socketHeight, floorThickness) : null;
+    base.lightweight || base.spacer
+      ? cupVolume(params, socketHeight, floorThickness, interior)
+      : null;
   const sum = (cells: readonly CellInfo[], cut: CupVolume | null): number =>
     cells.reduce((total, cell) => {
       const { w, d } = footSize(params, cell);

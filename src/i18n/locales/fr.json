@@ -2186,6 +2186,8 @@
   "binDesigner.findCause.base": "Le bac échoue encore quand cette vérification désactive toutes les fonctions qu'elle peut. La cause est dans un autre réglage, comme la taille, les parois ou les séparateurs.",
   "binDesigner.findCause.none": "Le bac échoue encore quand cette vérification désactive une fonction à la fois. Avec toutes désactivées, il se génère.",
   "binDesigner.findCause.failed": "La vérification n'a pas pu s'exécuter.",
+  "binDesigner.findCause.exportFailed": "L'export de ce bac a échoué.",
+  "binDesigner.findCause.exportBuilds": "L'export fonctionne maintenant. Téléchargez à nouveau le bac.",
   "binDesigner.revertedToWorking": "Retour à la dernière configuration fonctionnelle",
   "binDesigner.rowEngravedTextAriaLabel": "Texte d’étiquette pour la ligne {n}",
   "binDesigner.rowNumberLabel": "Ligne {n}",
