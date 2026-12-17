@@ -143,23 +143,56 @@ describe('the ground under a divider', () => {
     }
   });
 
+  it.each<[string, Pick<BinParams, 'compartments'>]>([
+    ['between two pockets', divided(1, 2, [0, 1])],
+    ['beside a moved divider', divided(2, 2, [0, 0, 1, 2], [moved(1, 2, 3)])],
+  ])('keeps the feet solid under a divider thickened for a pull tab: %s', (title, compartments) => {
+    const pullTab = {
+      ...DEFAULT_PULL_TAB,
+      enabled: true,
+      walls: ['center' as const],
+      thickness: 4,
+    };
+    for (const params of [lightweight(compartments), nesting(compartments)]) {
+      const thick = { ...params, pullTab };
+      const dim = deriveDimensions(thick, true);
+      const mesh = generateBin(thick, undefined, true);
+      assertWatertight(mesh, title);
+      for (const y of [-1.8, 1.8]) {
+        expect(reachesFromBed(mesh, 12.3, y)).toBeGreaterThan(
+          dim.baseOffsetZ + dim.floorThickness + 1
+        );
+      }
+      for (const y of [-2.3, 2.3]) {
+        expect(reachesFromBed(mesh, 12.3, y)).toBeLessThan(dim.baseOffsetZ);
+      }
+    }
+  });
+
   const halves = divided(2, 1, [0, 1]);
   const full = lightweight(halves);
   const low = lightweight(divided(2, 1, [0, 1], [], { dividerHeight: 6 }));
   const slotted: BinParams = { ...full, style: 'slotted' };
-  const column = (params: BinParams) =>
-    verticalSolidSpans(generateBin(params, undefined, true), 0.07, 12.3);
+  const tabbed: BinParams = {
+    ...full,
+    pullTab: { ...DEFAULT_PULL_TAB, enabled: true, walls: ['center'], thickness: 4 },
+  };
+  const columns = (params: BinParams) => {
+    const mesh = generateBin(params, undefined, true);
+    return [0.07, 1.3].map((x) => verticalSolidSpans(mesh, x, 12.3));
+  };
 
   it.each([
     ['low dividers after full ones', full, low],
     ['full dividers after low ones', low, full],
     ['a slotted bin after one with dividers', full, slotted],
     ['low dividers after a slotted bin', slotted, low],
+    ['a center pull tab after its bin without one', full, tabbed],
   ])('builds %s as it builds them first', (_title, before, params) => {
     clearAllCaches();
-    const first = column(params);
+    const first = columns(params);
     clearAllCaches();
-    column(before);
-    expect(column(params)).toEqual(first);
+    columns(before);
+    expect(columns(params)).toEqual(first);
   });
 });

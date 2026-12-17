@@ -108,6 +108,15 @@ export const movedWalls = [
         ],
       ],
       [
+        'angles that turn a corner inwards',
+        [
+          [0, 1, -10.525, 9.401],
+          [2, 3, 10.113, -8.294],
+          [0, 2, 6.345, 2.043],
+          [1, 3, -10.381, 13.929],
+        ],
+      ],
+      [
         'walls of both directions moved at one junction',
         [
           [0, 1, 6, 6],

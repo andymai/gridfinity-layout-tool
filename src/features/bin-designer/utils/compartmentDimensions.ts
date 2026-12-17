@@ -19,13 +19,13 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { cavityExtents, cavityOutline, type CavityExtents } from '@/shared/utils/cavityCorners';
+import { cavityOutline } from '@/shared/utils/cavityCorners';
 import { regionHolds } from '@/shared/utils/convexRegion';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   getCompartmentBounds,
   getCompartmentCount,
-  dividerShift,
+  compartmentExtents,
   isRectangularCompartment,
 } from './compartments';
 
@@ -136,40 +136,11 @@ export function compartmentCavity(
 export function compartmentCavityExact(
   config: CompartmentConfig,
   compartmentId: number,
-  { innerW, innerD, cavities }: DividedInterior
+  interior: DividedInterior
 ): CompartmentCavity | null {
-  const base = compartmentCavity(config, compartmentId, innerW, innerD);
-  if (!base || !config.dividerOverrides?.length) return base;
-  const corners = cavities?.get(compartmentId);
-  if (corners) return withExtents(base, cavityExtents(corners));
-
-  const { cols, rows } = config;
-  const bounds = {
-    minCol: base.minCol,
-    maxCol: base.maxCol,
-    minRow: base.minRow,
-    maxRow: base.maxRow,
-  };
-  const hasLeft = base.minCol > 0;
-  const hasRight = base.maxCol < cols - 1;
-  const hasBottom = base.minRow > 0;
-  const hasTop = base.maxRow < rows - 1;
-
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-  // Sign handling mirrors `compartmentTabXSpan`: a near edge moves WITH the
-  // shift, a far edge moves against it.
-  const shift = (side: 'left' | 'right' | 'bottom' | 'top', cellAlongMm: number): number =>
-    dividerShift(config, compartmentId, bounds, side, cellAlongMm);
-  const xMin = base.xMin + (hasLeft ? shift('left', cellD) : 0);
-  const xMax = base.xMax + (hasRight ? shift('right', cellD) : 0);
-  const yMin = base.yMin + (hasBottom ? shift('bottom', cellW) : 0);
-  const yMax = base.yMax + (hasTop ? shift('top', cellW) : 0);
-
-  return withExtents(base, { xMin, xMax, yMin, yMax });
-}
-
-function withExtents(base: CompartmentCavity, extents: CavityExtents): CompartmentCavity {
+  const base = compartmentCavity(config, compartmentId, interior.innerW, interior.innerD);
+  const extents = compartmentExtents(config, compartmentId, interior);
+  if (!base || !extents) return null;
   const { xMin, xMax, yMin, yMax } = extents;
   const width = Math.max(0, xMax - xMin);
   const depth = Math.max(0, yMax - yMin);

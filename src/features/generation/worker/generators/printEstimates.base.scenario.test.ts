@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
-import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
+import type { BaseConfig, BinParams, OverhangConfig, PullTabWall } from '@/shared/types/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
@@ -370,11 +370,20 @@ describe('print estimate against the exported solid', () => {
     expect(Math.abs(priced - added) / added).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
 
-  it.each([
-    ['no dividers', grid(1, 1)],
-    ['low dividers', grid(3, 1, { dividerHeight: 8 })],
-  ])('prices the ground under a thick pull tab wall: %s', async (_name, compartments) => {
-    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, thickness: 4 };
+  it.each<[string, Pick<BinParams, 'compartments'>, PullTabWall]>([
+    ['no dividers', grid(1, 1), 'front'],
+    ['low dividers', grid(3, 1, { dividerHeight: 8 }), 'front'],
+    ['a divider between pockets', grid(3, 1), 'center'],
+    [
+      'a divider beside a moved one',
+      grid(2, 2, {
+        cells: [0, 0, 1, 2],
+        dividerOverrides: [{ compartmentA: 1, compartmentB: 2, offsetStart: 3, offsetEnd: 3 }],
+      }),
+      'center',
+    ],
+  ])('prices the ground under a thick pull tab wall: %s', async (_name, compartments, wall) => {
+    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, walls: [wall], thickness: 4 };
     const bin = (lightweight: boolean): BinParams =>
       on({ lightweight }, { height: 8, pullTab, ...compartments });
     const saved = (await printedVolume(bin(false))) - (await printedVolume(bin(true)));

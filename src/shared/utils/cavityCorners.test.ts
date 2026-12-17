@@ -102,6 +102,15 @@ describe('fourSidedCavities', () => {
       'four angles whose cavities meet across the corner',
       quarters(offset(0, 1, -9, 5), offset(2, 3, 5, -4), offset(0, 2, 6, -2), offset(1, 3, -2, 8)),
     ],
+    [
+      'four angles that turn one corner of a cavity inwards',
+      quarters(
+        offset(0, 1, -10.525, 9.401),
+        offset(2, 3, 10.113, -8.294),
+        offset(0, 2, 6.345, 2.043),
+        offset(1, 3, -10.381, 13.929)
+      ),
+    ],
   ])('leaves out %s', (_title, config) => {
     expect(fourSidedCavities(config, 40, 40)).toBeNull();
   });

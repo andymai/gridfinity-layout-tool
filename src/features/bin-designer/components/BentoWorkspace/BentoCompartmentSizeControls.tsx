@@ -10,6 +10,7 @@ import { Stepper } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   planCompartmentResize,
@@ -51,8 +52,13 @@ export function BentoCompartmentSizeControls({
 
   if (!cavity) return null;
 
-  const commit = (plan: CompartmentResizePlan, targetMm: number): void => {
-    setDividerOverrides(resizedDividerOverrides(config, plan, targetMm));
+  const commit = (axis: ResizeAxis, plan: CompartmentResizePlan, targetMm: number): void => {
+    const { params } = useDesignerStore.getState();
+    const sizeOf = (compartments: CompartmentConfig): number => {
+      const divided = dividedInterior({ ...params, compartments });
+      return compartmentCavityExact(compartments, compartmentId, divided)?.[axis] ?? targetMm;
+    };
+    setDividerOverrides(resizedDividerOverrides(config, plan, targetMm, sizeOf));
   };
 
   return (
@@ -76,10 +82,10 @@ export function BentoCompartmentSizeControls({
                 value={current}
                 syncKey={compartmentId}
                 onChange={(next: number) => {
-                  if (plan) commit(plan, next);
+                  if (plan) commit(axis, plan, next);
                 }}
                 onStep={(delta: number) => {
-                  if (plan) commit(plan, plan.currentMm + delta * SHIFT_UI_STEP_MM);
+                  if (plan) commit(axis, plan, plan.currentMm + delta * SHIFT_UI_STEP_MM);
                 }}
                 min={plan ? Math.ceil(plan.minMm * 10) / 10 : current}
                 max={plan ? Math.floor(plan.maxMm * 10) / 10 : current}
