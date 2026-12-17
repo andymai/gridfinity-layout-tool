@@ -80,7 +80,10 @@ export async function takePreviewShot(named?: PreviewView): Promise<PreviewShot>
     data: {
       outcome: 'shown',
       ...(named === undefined ? {} : { view: named }),
-      ...(generation.builtEpoch === generation.epoch ? {} : { building: true as const }),
+      // A rebuild after a nozzle change or a mesh file keeps its epoch, so the status counts too.
+      ...(generation.builtEpoch === generation.epoch && generation.status !== 'generating'
+        ? {}
+        : { building: true as const }),
       design: state.designName.slice(0, 100),
       sha256: await sha256Hex(new Uint8Array(bytes)),
       width: view.width,

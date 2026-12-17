@@ -514,11 +514,14 @@ function atPreset<T>(
   if (!renderer || !scene || !camera) return null;
   const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm } = binDimensions;
   const binCenter = new Vector3(0, 0, (height * heightUnitMm) / 2);
+  // On a canvas narrower than tall, the horizontal field of view is the one that must hold the bin.
+  const horizontalFov =
+    (Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) * 360) / Math.PI;
   const idealDistance = calculateIdealDistance(
     width,
     depth,
     height,
-    camera.fov,
+    Math.min(camera.fov, horizontalFov),
     gridUnitMm,
     heightUnitMm,
     gridUnitMmY ?? gridUnitMm
@@ -526,6 +529,7 @@ function atPreset<T>(
   const savedPosition = camera.position.clone();
   const savedUp = camera.up.clone();
   const savedQuaternion = camera.quaternion.clone();
+  const savedFar = camera.far;
   // Ghost overlays (renderOrder >= 2) are transient wireframes and dividers
   // that show during mesh generation.
   const hidden: Object3D[] = [];
@@ -537,6 +541,7 @@ function atPreset<T>(
     );
     camera.up.set(0, 0, 1);
     camera.lookAt(binCenter);
+    camera.far = Math.max(savedFar, idealDistance * 2);
     camera.updateProjectionMatrix();
     scene.traverse((obj) => {
       if (obj.renderOrder >= 2 && obj.visible) {
@@ -551,6 +556,7 @@ function atPreset<T>(
     camera.position.copy(savedPosition);
     camera.up.copy(savedUp);
     camera.quaternion.copy(savedQuaternion);
+    camera.far = savedFar;
     camera.updateProjectionMatrix();
     try {
       renderer.render(scene, previewViewCamera ?? camera);

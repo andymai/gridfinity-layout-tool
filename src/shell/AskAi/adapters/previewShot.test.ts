@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
-import { PerspectiveCamera, Scene } from 'three';
-import type { Vector3, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import type { WebGLRenderer } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PICTURE_MAX_BYTES } from '@/agent/contract/previewPicture';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -117,6 +117,9 @@ describe('takePreviewShot', () => {
     expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown', building: true });
     useDesignerStore.setState({ generation: { ...generation, epoch: 3, builtEpoch: 3 } });
     expect((await takePreviewShot()).data).not.toHaveProperty('building');
+    const rebuild = { ...generation, epoch: 3, builtEpoch: 3, status: 'generating' as const };
+    useDesignerStore.setState({ generation: rebuild });
+    expect((await takePreviewShot()).data).toMatchObject({ building: true });
   });
 
   it('takes nothing while a proposal shows, or outside a bin design', async () => {
@@ -152,6 +155,47 @@ describe('takePreviewShot', () => {
       expect(camera.position.toArray()).toEqual([100, -100, 80]);
       expect(poses.at(-1)?.toArray()).toEqual([100, -100, 80]);
       expect((await takePreviewShot()).data).not.toHaveProperty('view');
+    });
+
+    it('holds the whole bin in a canvas narrower than tall, then puts the far plane back', async () => {
+      const { params } = useDesignerStore.getState();
+      useDesignerStore.setState({ params: { ...params, width: 4, depth: 1, height: 3 } });
+      const { gridUnitMm, heightUnitMm } = useDesignerStore.getState().params;
+      const drawn: PerspectiveCamera[] = [];
+      render.mockImplementation((_scene: unknown, used: PerspectiveCamera) => {
+        const copy = used.clone();
+        copy.updateMatrixWorld();
+        drawn.push(copy);
+      });
+      camera.aspect = 0.4;
+      camera.far = 300;
+      try {
+        for (const view of ['front', 'top', 'side', 'iso', 'underside'] as const) {
+          drawn.length = 0;
+          expect((await takePreviewShot(view)).data).toMatchObject({ view });
+          const [shot] = drawn;
+          if (shot === undefined) throw new Error('no draw');
+          const halfW = (4 * gridUnitMm) / 2;
+          const halfD = (1 * gridUnitMm) / 2;
+          for (const x of [-halfW, halfW]) {
+            for (const y of [-halfD, halfD]) {
+              for (const z of [0, 3 * heightUnitMm]) {
+                const seen = new Vector3(x, y, z).project(shot);
+                expect(Math.abs(seen.x)).toBeLessThanOrEqual(1);
+                expect(Math.abs(seen.y)).toBeLessThanOrEqual(1);
+                expect(Math.abs(seen.z)).toBeLessThanOrEqual(1);
+              }
+            }
+          }
+        }
+        expect(camera.far).toBe(300);
+      } finally {
+        camera.aspect = 1;
+        camera.far = 2000;
+        render.mockImplementation((_scene: unknown, used: PerspectiveCamera) => {
+          poses.push(used.position.clone());
+        });
+      }
     });
 
     it('puts the camera back when the draw fails', async () => {
