@@ -5,7 +5,6 @@ import { resolveTrayBottomConfig } from '@/features/bin-designer/types/base';
 import {
   LID_CORNER_RADIUS,
   LID_FIT_CLEARANCE,
-  LID_MAGNET_LIP_CLEARANCE,
   LID_TOP_THICKNESS_BASE,
   lidWallBottomZ,
   retentionBossRadius,
@@ -51,25 +50,27 @@ export function trayMagnets(
   return { sites, radius };
 }
 
-/** The part of a quarter disc (mm²) within `x` and `y` of its centre. */
+/** The part of a disc (mm²) between its centre and `x` and `y`, negative past the centre. */
 function quarterDisc(radius: number, x: number, y: number): number {
-  const [a, b] = [Math.min(x, radius), Math.min(y, radius)];
-  if (Math.hypot(a, b) <= radius) return a * b;
-  const under = (side: number): number =>
-    side * Math.sqrt(radius ** 2 - side ** 2) + radius ** 2 * Math.asin(side / radius);
-  return (under(a) + under(b) - (Math.PI / 2) * radius ** 2) / 2;
+  const side = Math.sign(x) * Math.sign(y);
+  const [a, b] = [Math.min(Math.abs(x), radius), Math.min(Math.abs(y), radius)];
+  if (Math.hypot(a, b) <= radius) return side * a * b;
+  const under = (to: number): number =>
+    to * Math.sqrt(radius ** 2 - to ** 2) + radius ** 2 * Math.asin(to / radius);
+  return (side * (under(a) + under(b) - (Math.PI / 2) * radius ** 2)) / 2;
 }
 
-/** How far something reaches from a magnet's centre: along x and y, to the wall and away from it. */
+/** How far a magnet's share reaches from its centre, to the wall and away from it. */
 interface Reach {
-  readonly wall: readonly [number, number];
-  readonly inner: readonly [number, number];
+  readonly wall: number;
+  readonly inner: number;
 }
 
-const discWithin = (radius: number, { wall, inner }: Reach): number =>
-  [wall[0], inner[0]]
-    .flatMap((x) => [wall[1], inner[1]].map((y) => quarterDisc(radius, x, y)))
-    .reduce((sum, area) => sum + area, 0);
+const discWithin = (radius: number, x: Reach, y: Reach): number =>
+  quarterDisc(radius, x.wall, y.wall) +
+  quarterDisc(radius, x.wall, y.inner) +
+  quarterDisc(radius, x.inner, y.wall) +
+  quarterDisc(radius, x.inner, y.inner);
 
 /**
  * The magnet bosses of a lid-compatible base (mm³), less their pockets and what
@@ -90,28 +91,31 @@ export function trayMagnetVolume(params: BinParams, overhang: ResolvedOverhang):
   const height = top - bossFaceZ - (nesting ? resolveBinFloorMm(params) : 0);
   const walled = top - wallBottomZ;
   const { diameter, depth } = tray.retentionMagnet;
-  const toWall = radius + LID_MAGNET_LIP_CLEARANCE - LID_CORNER_RADIUS;
-  const { offsetX, offsetY } = overhangExpansion(overhang);
+  const { addW, addD, offsetX, offsetY } = overhangExpansion(overhang);
+  const cavityW = params.width * params.gridUnitMm + addW - 2 * LID_CORNER_RADIUS;
+  const cavityD =
+    params.depth * (params.gridUnitMmY ?? params.gridUnitMm) + addD - 2 * LID_CORNER_RADIUS;
 
+  const whole: Reach = { wall: radius, inner: radius };
+  const beside = (fromCenter: number, cavity: number): Reach => ({
+    wall: cavity / 2 - Math.abs(fromCenter),
+    inner: Math.min(Math.abs(fromCenter), radius),
+  });
   return sites.reduce((sum, { x, y, anchor }) => {
-    const [onX, onY] = [anchor !== 'y', anchor !== 'x'];
-    const inner = [
-      onX ? Math.min(Math.abs(x - offsetX), radius) : radius,
-      onY ? Math.min(Math.abs(y - offsetY), radius) : radius,
-    ] as const;
-    const whole = [radius, radius] as const;
-    const inside = discWithin(radius, {
-      wall: [onX ? toWall : radius, onY ? toWall : radius],
-      inner,
-    });
-    const pocket = discWithin(diameter / 2, { wall: whole, inner }) * depth;
+    const acrossX = anchor === 'y' ? whole : beside(x - offsetX, cavityW);
+    const acrossY = anchor === 'x' ? whole : beside(y - offsetY, cavityD);
+    const openX = { ...acrossX, wall: radius };
+    const openY = { ...acrossY, wall: radius };
+    const pocket = discWithin(diameter / 2, openX, openY) * depth;
+    const inside = discWithin(radius, acrossX, acrossY);
     if (!nesting) {
-      const boss = discWithin(radius, { wall: whole, inner });
-      return sum + boss * (height - walled) + inside * walled - pocket;
+      return sum + discWithin(radius, openX, openY) * (height - walled) + inside * walled - pocket;
     }
     const filled =
       anchor === 'corner'
-        ? toWall * (toWall + inner[0] + inner[1]) + quarterDisc(radius, ...inner)
+        ? (acrossX.wall + acrossX.inner) * (acrossY.wall + acrossY.inner) -
+          acrossX.inner * acrossY.inner +
+          quarterDisc(radius, acrossX.inner, acrossY.inner)
         : inside;
     return sum + (params.base.solid ? 0 : filled * height) - pocket;
   }, 0);

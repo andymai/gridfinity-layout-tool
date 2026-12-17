@@ -267,6 +267,7 @@ describe('print estimate against the exported solid', () => {
     ],
     ['bosses that meet in half a cell', 7, {}, { width: 0.5, depth: 0.5 }],
     ['bosses that nearly coincide', 7, {}, { width: 0.5, depth: 0.5, gridUnitMm: 32 }],
+    ['corner magnets that cross over', 7, {}, { width: 0.5, depth: 0.5, gridUnitMm: 28.5 }],
     ['wall magnets that meet', 7, { edgeMagnets: 2 }, { width: 4, depth: 0.5 }],
   ])('prices a raised tray with %s to a few mm³', async (_name, heightUnitMm, magnet, rest) => {
     const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...magnet };
