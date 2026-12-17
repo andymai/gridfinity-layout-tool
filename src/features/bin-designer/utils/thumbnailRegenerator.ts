@@ -24,17 +24,15 @@ import { knifeRestGroupPosition } from '@/features/bin-designer/components/previ
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { planSlantSupport, resolveSlant, slantTopOffsetMm } from '@/shared/utils/slantPlan';
 import type { MeshData } from '@/shared/types/generation';
+import { DEFAULT_PREVIEW_COLOR } from '../hooks/usePreviewColor';
 
 /** Thumbnail size matching the main capture utility */
 const THUMBNAIL_SIZE = 384;
 
-/** Default preview color matching PreviewCanvas default */
-const DEFAULT_COLOR = '#d4d8dc';
-
 interface RegenerateOptions {
   /** AbortSignal to cancel the operation. */
   readonly signal?: AbortSignal;
-  /** Preview color override. Defaults to `DEFAULT_COLOR`. */
+  /** Preview color override. Defaults to `DEFAULT_PREVIEW_COLOR`. */
   readonly color?: string;
 }
 
@@ -69,7 +67,7 @@ async function renderThumbnail(
   params: BinParams,
   options: RegenerateOptions
 ): Promise<string | null> {
-  const { signal, color = DEFAULT_COLOR } = options;
+  const { signal, color = DEFAULT_PREVIEW_COLOR } = options;
   // three is loaded on demand: this offscreen renderer only runs during background
   // thumbnail regeneration (idle time), so three core stays out of the eager bundle.
   const THREE = await import('three');

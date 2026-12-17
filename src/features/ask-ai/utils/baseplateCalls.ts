@@ -6,7 +6,7 @@ import type {
   LowProfileContext,
   SettingDiff,
 } from '@/agent/changes/baseplateChanges';
-import { sameSettings } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { batch } from '@/core/cqrs';
@@ -221,7 +221,7 @@ export function applyBaseplateCall(
   const prepared = prepareOn(open.layout, data.input);
   if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
   const before = open.layout;
-  const writeParams = !sameSettings(before.baseplateParams, prepared.params);
+  const writeParams = !sameJson(before.baseplateParams, prepared.params);
   const shift = shiftUpdate(before, prepared.shift);
   const lowProfile =
     prepared.lowProfileBase === undefined ||

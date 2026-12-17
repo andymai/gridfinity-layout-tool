@@ -6,7 +6,7 @@ import { splitLayoutBaseplate } from '@/features/baseplate/domain';
 import { baseplateSetupLink, buildDrawerLinkLayout } from '@/shared/utils/drawerLink';
 import { plateFootprint } from '@/shared/utils/outlineFrame';
 import type { DrawerLinkSpec } from '@/shared/utils/drawerLink';
-import { sameSettings } from '../changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import type { BaseplateSetupData, BaseplateSetupInput } from '../contract/baseplateSetup';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { prepareBaseplateChanges } from '../changes/baseplateChanges';
@@ -129,13 +129,13 @@ export async function runBaseplateSetup(
   const stored = params as unknown as Record<string, unknown>;
   const plate = Object.fromEntries(
     Object.entries(stored).filter(
-      ([key, value]) => !sameSettings(value, (before as unknown as Record<string, unknown>)[key])
+      ([key, value]) => !sameJson(value, (before as unknown as Record<string, unknown>)[key])
     )
   );
   const linked: DrawerLinkSpec = Object.keys(plate).length === 0 ? spec : { ...spec, plate };
   const opened = buildDrawerLinkLayout(emptyLayout(), linked, name);
   // The link holds the settings that differ, so a change that takes a setting away has no place in it.
-  if (isErr(opened) || !sameSettings(opened.value.baseplateParams, params)) {
+  if (isErr(opened) || !sameJson(opened.value.baseplateParams, params)) {
     return refused(
       'The link cannot hold a change that removes a setting. Give the setting a value in its place.'
     );
