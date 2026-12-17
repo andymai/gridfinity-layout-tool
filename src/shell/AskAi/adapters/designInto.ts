@@ -1,6 +1,4 @@
 import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
-import { isSocketlessBase } from '@/features/bin-designer/types/base';
-import type { BaseStyle } from '@/features/bin-designer/types/base';
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { Settings } from './designCallShared';
@@ -32,14 +30,14 @@ export function intoParams(open: Settings, proposed: Settings): Settings {
 /** The settings that the layout sets, as the build reads them: an unset one has its default. */
 export function keptUnits(params: Settings): Settings {
   const base = params.base as Settings | undefined;
-  const socketless = isSocketlessBase(base?.style as BaseStyle);
   return {
     gridUnitMm: params.gridUnitMm,
     gridUnitMmY: params.gridUnitMmY ?? params.gridUnitMm,
     heightUnitMm: params.heightUnitMm,
     magnetAnchor: params.magnetAnchor ?? DEFAULT_MAGNET_ANCHOR,
     nozzleSizeMm: params.nozzleSizeMm ?? NOZZLE_BASELINE,
-    lowProfile: !socketless && base?.lowProfile === true,
+    // A stackable lid reads it on any base, so it counts also where the bin has no sockets.
+    lowProfile: base?.lowProfile === true,
   };
 }
 

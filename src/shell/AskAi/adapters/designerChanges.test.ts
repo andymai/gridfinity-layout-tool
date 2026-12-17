@@ -1017,12 +1017,18 @@ describe('a new design that goes into the open design', () => {
   });
 
   it('offers and writes nothing where the open design keeps other units than the card shows', async () => {
-    const { gridUnitMmY, heightUnitMm } = useDesignerStore.getState().params;
+    const { gridUnitMmY, heightUnitMm, base } = useDesignerStore.getState().params;
     try {
       useDesignerStore.getState().setParams({ gridUnitMmY: 22 });
       expect(((await prepared(tray())).data as DesignCallData).into).toBeUndefined();
 
       useDesignerStore.getState().setParams({ gridUnitMmY });
+      // A stackable lid reads the low profile also on a bin without sockets.
+      useDesignerStore.getState().setParams({ base: { ...base, lowProfile: true } });
+      const flat = await prepared(tray({ set: [{ path: 'base.style', value: 'flat' }] }));
+      expect((flat.data as DesignCallData).into).toBeUndefined();
+      useDesignerStore.getState().setParams({ base });
+
       const card = await prepared(tray());
       expect((card.data as DesignCallData).into).toBeDefined();
       useDesignerStore.getState().setParams({ heightUnitMm: 6 });
@@ -1031,7 +1037,7 @@ describe('a new design that goes into the open design', () => {
       expect(JSON.stringify(result)).toContain('other grid, height, magnet or nozzle settings');
       expect(useDesignerStore.getState().params).toMatchObject({ width: 1, heightUnitMm: 6 });
     } finally {
-      useDesignerStore.getState().setParams({ gridUnitMmY, heightUnitMm });
+      useDesignerStore.getState().setParams({ gridUnitMmY, heightUnitMm, base });
     }
   });
 
