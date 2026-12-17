@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { BinId, CategoryId } from '@/core/types';
 import { CONSTRAINTS } from '@/core/constants';
 import { clamp } from '@/shared/utils/math';
+import type { ExportFileFormat } from '@/shared/types/bin';
 
 /**
  * View Store
@@ -65,6 +66,8 @@ interface ViewState {
   printModalOpen: boolean;
   whatsNewOpen: boolean;
   layoutExportOpen: boolean;
+  /** The format that Ask AI's card chose: the layout export window opens with it. */
+  layoutExportFormat: ExportFileFormat | null;
   labelsOpen: boolean;
   showLayoutManager: boolean;
   showBaseplateLibrary: boolean;
@@ -110,7 +113,7 @@ interface ViewActions {
   // Modals
   setPrintModalOpen: (open: boolean) => void;
   setWhatsNewOpen: (open: boolean) => void;
-  setLayoutExportOpen: (open: boolean) => void;
+  setLayoutExportOpen: (open: boolean, format?: ExportFileFormat) => void;
   setLabelsOpen: (open: boolean) => void;
   setShowLayoutManager: (show: boolean) => void;
   setShowBaseplateLibrary: (show: boolean) => void;
@@ -145,6 +148,7 @@ export const INITIAL_VIEW_STATE = {
   printModalOpen: false,
   whatsNewOpen: false,
   layoutExportOpen: false,
+  layoutExportFormat: null,
   labelsOpen: false,
   showLayoutManager: false,
   showBaseplateLibrary: false,
@@ -233,7 +237,8 @@ export const useViewStore = create<ViewStore>((set) => ({
   // Modal actions
   setPrintModalOpen: (open) => set({ printModalOpen: open }),
   setWhatsNewOpen: (open) => set({ whatsNewOpen: open }),
-  setLayoutExportOpen: (open) => set({ layoutExportOpen: open }),
+  setLayoutExportOpen: (open, format) =>
+    set({ layoutExportOpen: open, layoutExportFormat: open ? (format ?? null) : null }),
   setLabelsOpen: (open) => set({ labelsOpen: open }),
   setShowLayoutManager: (show) => set({ showLayoutManager: show }),
   setShowBaseplateLibrary: (show) => set({ showBaseplateLibrary: show }),

@@ -7751,6 +7751,15 @@ const en: Record<string, string> = {
   'askAi.export.open': 'Open the export window',
   'askAi.export.designerOnly':
     'The export window is in the bin designer. Switch to {tool} to open it.',
+  'askAi.export.titleLayout': 'Export the layout “{name}”',
+  'askAi.export.titleBaseplate': 'Export the baseplate of “{name}”',
+  'askAi.export.bins': 'Bins with a design',
+  'askAi.export.notLinked': 'Bins without a design',
+  'askAi.export.stacked': 'Stacked, one file for each tower',
+  'askAi.export.layoutOnly':
+    'The export window of the layout is in the layout editor. Switch to {tool} to open it.',
+  'askAi.export.baseplateOnly':
+    'The export window of the baseplate is on the baseplate page. Switch to {tool} to open it.',
   'askAi.rename.kind': 'Item',
   'askAi.rename.layout': 'Layout',
   'askAi.rename.design': 'Bin design',

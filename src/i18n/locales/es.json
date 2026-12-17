@@ -6581,5 +6581,12 @@
   "askAi.export.note": "No se descarga nada hasta que pulses un botón Descargar en la ventana de exportación.",
   "askAi.export.unavailable": "Este navegador no pudo preparar la exportación.",
   "askAi.export.open": "Abrir la ventana de exportación",
-  "askAi.export.designerOnly": "La ventana de exportación está en el diseñador de bins. Cambia a {tool} para abrirla."
+  "askAi.export.designerOnly": "La ventana de exportación está en el diseñador de bins. Cambia a {tool} para abrirla.",
+  "askAi.export.titleLayout": "Exportar la disposición «{name}»",
+  "askAi.export.titleBaseplate": "Exportar la base de «{name}»",
+  "askAi.export.bins": "Bins con diseño",
+  "askAi.export.notLinked": "Bins sin diseño",
+  "askAi.export.stacked": "Apiladas, un archivo por torre",
+  "askAi.export.layoutOnly": "La ventana de exportación de la disposición está en el editor de diseños. Cambia a {tool} para abrirla.",
+  "askAi.export.baseplateOnly": "La ventana de exportación de la base está en la página de la base. Cambia a {tool} para abrirla."
 }

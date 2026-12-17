@@ -183,7 +183,7 @@ A pocket read sends the open design's name, the size and depth of its floor, and
 
 A cause read runs <Ui k="binDesigner.findCause.start" /> on the design open in the bin designer, in this browser. It sends the design's name, the message of the failed build, and the feature or pocket that breaks it, with the pocket's id, shape and label, and the change that fixes it.
 
-When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the design's name, the file format, whether the bin prints in pieces and the number of label plates. It doesn't get the file, and it doesn't learn whether you downloaded it.
+When you click <Ui k="askAi.export.open" /> on an export card, Ask AI gets the name of the design or the layout and the file format. It also gets whether the bin or the baseplate prints in pieces, whether the baseplate prints stacked, and the number of label plates. For a layout, it also gets the number of bins in the ZIP and the number that the ZIP leaves out. It doesn't get the file, and it doesn't learn whether you downloaded it.
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins, pockets or baseplate pieces.
 

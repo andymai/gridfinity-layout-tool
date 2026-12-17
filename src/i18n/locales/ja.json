@@ -6380,5 +6380,12 @@
   "askAi.export.note": "エクスポート画面でダウンロードボタンを押すまで、何もダウンロードされません。",
   "askAi.export.unavailable": "このブラウザーではエクスポートを準備できませんでした。",
   "askAi.export.open": "エクスポート画面を開く",
-  "askAi.export.designerOnly": "エクスポート画面はビンデザイナーにあります。開くには、{tool}に切り替えてください。"
+  "askAi.export.designerOnly": "エクスポート画面はビンデザイナーにあります。開くには、{tool}に切り替えてください。",
+  "askAi.export.titleLayout": "レイアウト「{name}」をエクスポート",
+  "askAi.export.titleBaseplate": "「{name}」のベースプレートをエクスポート",
+  "askAi.export.bins": "デザインのあるビン",
+  "askAi.export.notLinked": "デザインのないビン",
+  "askAi.export.stacked": "積み重ね、タワーごとに1ファイル",
+  "askAi.export.layoutOnly": "レイアウトのエクスポート画面はレイアウトエディターにあります。開くには、{tool}に切り替えてください。",
+  "askAi.export.baseplateOnly": "ベースプレートのエクスポート画面はベースプレートのページにあります。開くには、{tool}に切り替えてください。"
 }

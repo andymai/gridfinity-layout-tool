@@ -413,6 +413,49 @@ describe('AskAiRequestCard', () => {
     expect(screen.getByRole('button', { name: 'Open the export window' })).toBeDisabled();
   });
 
+  it("opens a layout's or a baseplate's export window from that tool only", () => {
+    const exportOf = (kind: 'layout' | 'baseplate') =>
+      request([
+        {
+          id: `toolu_${kind}`,
+          kind: 'change',
+          title: `Export the ${kind}`,
+          preview: null,
+          data: {
+            tool: 'export',
+            input: { kind },
+            designId: null,
+            session: null,
+            layoutId: 'desk',
+            export: { kind, name: 'Kitchen', format: 'stl', split: null },
+          },
+          unavailable: false,
+        },
+      ]);
+    const open = (): HTMLElement => screen.getByRole('button', { name: 'Open the export window' });
+    const { unmount } = render(
+      <AskAiRequestCard request={exportOf('layout')} onAnswer={vi.fn()} toolMode="layout" />
+    );
+    expect(open()).toBeEnabled();
+    expect(screen.queryByText(/export window of the layout/)).not.toBeInTheDocument();
+    unmount();
+    const { unmount: away } = render(
+      <AskAiRequestCard request={exportOf('layout')} onAnswer={vi.fn()} toolMode="designer" />
+    );
+    expect(
+      screen.getByText(/The export window of the layout is in the layout editor/)
+    ).toBeInTheDocument();
+    expect(open()).toBeDisabled();
+    away();
+    render(
+      <AskAiRequestCard request={exportOf('baseplate')} onAnswer={vi.fn()} toolMode="layout" />
+    );
+    expect(
+      screen.getByText(/The export window of the baseplate is on the baseplate page/)
+    ).toBeInTheDocument();
+    expect(open()).toBeDisabled();
+  });
+
   it('says what Apply does on the first change card, until the first Apply', () => {
     const change = request([
       {

@@ -1,6 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { PlannedExport } from '@/agent/reader/openExport';
 import type { TFunction } from '@/i18n';
+import type { AskAiMode } from './askAiMode';
 
 export interface ExportCallData {
   readonly tool: 'export';
@@ -9,6 +10,8 @@ export interface ExportCallData {
   /** The open design that the card is for, and the designer's session that tells two unsaved designs apart. */
   readonly designId: string | null;
   readonly session: number | null;
+  /** The open layout that a layout or baseplate export is for. */
+  readonly layoutId?: string;
   /** Null when this browser could not prepare the export. */
   readonly export: PlannedExport | null;
 }
@@ -30,11 +33,31 @@ export function exportUnavailable(call: BrowserCall): PreparedCall {
   return { id: call.id, kind: 'change', title: '', preview: null, data, unavailable: true };
 }
 
+export function exportToolOf(call: PreparedCall): AskAiMode {
+  const kind = (exportDataOf(call)?.input as { kind?: unknown } | null)?.kind;
+  return kind === 'layout' || kind === 'baseplate' ? kind : 'designer';
+}
+
+export function exportElsewhereNote(tool: AskAiMode | null, t: TFunction): string {
+  if (tool === 'layout') return t('askAi.export.layoutOnly', { tool: t('toolSwitcher.layout') });
+  if (tool === 'baseplate') {
+    return t('askAi.export.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') });
+  }
+  return t('askAi.export.designerOnly', { tool: t('toolSwitcher.binDesigner') });
+}
+
 /** The card's title, which also names the row that replaces it. */
 export function exportTitle(call: PreparedCall, t: TFunction): string {
   const planned = exportDataOf(call)?.export;
   if (planned === undefined || planned === null) return t('askAi.export.titleUnknown');
-  return planned.kind === 'labelPlates'
-    ? t('askAi.export.titlePlates', { name: planned.name })
-    : t('askAi.export.titleDesign', { name: planned.name });
+  switch (planned.kind) {
+    case 'labelPlates':
+      return t('askAi.export.titlePlates', { name: planned.name });
+    case 'layout':
+      return t('askAi.export.titleLayout', { name: planned.name });
+    case 'baseplate':
+      return t('askAi.export.titleBaseplate', { name: planned.name });
+    case 'design':
+      return t('askAi.export.titleDesign', { name: planned.name });
+  }
 }

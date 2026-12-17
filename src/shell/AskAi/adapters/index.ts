@@ -23,6 +23,9 @@ function layoutSituation(): AskAiSituation {
 
 const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
+// The layout tool prepares only an export: its other changes go through the chat's own path.
+const isExport = (name: string): boolean => name === 'open_export';
+
 // The checks load as the panel opens or with /check, so their code stays out
 // of the startup chunk. The hint goes with each question at once, so it
 // reads them only once they are loaded.
@@ -67,6 +70,10 @@ const layoutAdapter: AskAiAdapter = {
     return checkLayoutOnScreen(layout);
   },
   loadLayoutCheck: async () => (await loadLayoutChecks()).checkLayoutChange,
+  prepareChange: async (call) =>
+    isExport(call.name) ? (await import('./layoutExportCall')).prepareLayoutExportCall(call) : null,
+  applyChange: async (call, _mutations, signal) =>
+    (await import('./layoutExportCall')).applyLayoutExportCall(call, signal),
   preview: (call) => layoutPreview.call((module) => module.showLayoutPreview(call)),
   // Inside the call when the ghosts show: Apply writes the layout in its next line.
   clearPreview: () => layoutPreview.callIfStarted((module) => module.endLayoutPreview()),

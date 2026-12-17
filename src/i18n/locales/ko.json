@@ -6380,5 +6380,12 @@
   "askAi.export.note": "내보내기 창에서 내려받기 버튼을 누르기 전에는 아무것도 내려받지 않습니다.",
   "askAi.export.unavailable": "이 브라우저에서 내보내기를 준비할 수 없었습니다.",
   "askAi.export.open": "내보내기 창 열기",
-  "askAi.export.designerOnly": "내보내기 창은 수납통 디자이너에 있습니다. 열려면 {tool}(으)로 전환하세요."
+  "askAi.export.designerOnly": "내보내기 창은 수납통 디자이너에 있습니다. 열려면 {tool}(으)로 전환하세요.",
+  "askAi.export.titleLayout": "레이아웃 “{name}” 내보내기",
+  "askAi.export.titleBaseplate": "“{name}”의 베이스플레이트 내보내기",
+  "askAi.export.bins": "디자인이 있는 수납통",
+  "askAi.export.notLinked": "디자인이 없는 수납통",
+  "askAi.export.stacked": "쌓기, 타워마다 파일 하나",
+  "askAi.export.layoutOnly": "레이아웃 내보내기 창은 레이아웃 편집기에 있습니다. 열려면 {tool}(으)로 전환하세요.",
+  "askAi.export.baseplateOnly": "베이스플레이트 내보내기 창은 베이스플레이트 페이지에 있습니다. 열려면 {tool}(으)로 전환하세요."
 }

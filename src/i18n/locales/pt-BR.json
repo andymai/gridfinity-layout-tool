@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Nada é baixado até você tocar em um botão Baixar na janela de exportação.",
   "askAi.export.unavailable": "Este navegador não conseguiu preparar a exportação.",
   "askAi.export.open": "Abrir a janela de exportação",
-  "askAi.export.designerOnly": "A janela de exportação fica no designer de bins. Mude para {tool} para abri-la."
+  "askAi.export.designerOnly": "A janela de exportação fica no designer de bins. Mude para {tool} para abri-la.",
+  "askAi.export.titleLayout": "Exportar o layout “{name}”",
+  "askAi.export.titleBaseplate": "Exportar a placa base de “{name}”",
+  "askAi.export.bins": "Bins com design",
+  "askAi.export.notLinked": "Bins sem design",
+  "askAi.export.stacked": "Empilhadas, um arquivo por torre",
+  "askAi.export.layoutOnly": "A janela de exportação do layout fica no editor de layout. Mude para {tool} para abri-la.",
+  "askAi.export.baseplateOnly": "A janela de exportação da placa base fica na página da placa base. Mude para {tool} para abri-la."
 }

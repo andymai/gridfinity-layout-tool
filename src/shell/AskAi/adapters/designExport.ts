@@ -1,6 +1,6 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { OpenExportData } from '@/agent/contract/openExport';
-import { prepareExport } from '@/agent/reader/openExport';
+import { openedExport, prepareExport } from '@/agent/reader/openExport';
 import type { ExportFacts, PreparedExport } from '@/agent/reader/openExport';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
@@ -36,8 +36,8 @@ export function exportFacts(): ExportFacts | null {
     colors: showsColors(params),
     imprints: hasMeshImprints(params),
     plates: designLabelPlates(params, nozzleSizeMm).length,
-    // The window's own choice: a bin that fits lying diagonally prints whole.
-    splitByDefault: offersSplit ? !fit.diagonal : null,
+    // The window's own choice: the maker's last tick, else a bin that fits lying diagonally prints whole.
+    splitByDefault: offersSplit ? (state.ui.exportSplitChoice ?? !fit.diagonal) : null,
   };
 }
 
@@ -77,7 +77,8 @@ export function applyExportCall(call: PreparedCall, signal?: AbortSignal): OpenE
     data === null ||
     data.export === null ||
     state.itemKind !== 'bin' ||
-    state.currentDesignId !== data.designId ||
+    // A first save gives the design its id in the same session.
+    (data.designId !== null && state.currentDesignId !== data.designId) ||
     state.designSession !== data.session
   ) {
     return { outcome: 'refused', reason: OTHER_DESIGN };
@@ -93,12 +94,5 @@ export function applyExportCall(call: PreparedCall, signal?: AbortSignal): OpenE
     state.setExportFileNameConfig({ ...state.exportFileNameConfig, format: planned.format });
   }
   state.setExportDialogOpen(true, planned.split ?? undefined);
-  return {
-    outcome: 'opened',
-    kind: planned.kind,
-    name: planned.name,
-    format: planned.format,
-    split: planned.split,
-    ...(planned.plates === undefined ? {} : { plates: planned.plates }),
-  };
+  return openedExport(planned);
 }

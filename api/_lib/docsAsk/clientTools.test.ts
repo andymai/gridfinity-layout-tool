@@ -705,4 +705,30 @@ describe('open_export, the export window of the open design', () => {
       'chose not to open the export window'
     );
   });
+
+  it('says what the layout ZIP holds and how the baseplate prints', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, { kind: data.kind }, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const layout = {
+      outcome: 'opened',
+      kind: 'layout',
+      name: 'Kitchen',
+      format: 'stl',
+      split: null,
+    };
+    expect(text({ ...layout, bins: 5, skipped: 0 })).toContain(
+      'the print files of the saved designs that its 5 linked bins use, and the baseplate.'
+    );
+    expect(text({ ...layout, bins: 5, skipped: 2 })).toContain(
+      '2 bins link to no saved design, so the ZIP leaves them out.'
+    );
+    const plate = { ...layout, kind: 'baseplate', format: '3mf' };
+    expect(text({ ...plate, split: true })).toContain(
+      'the baseplate of the layout "Kitchen" with 3MF set, to print in pieces'
+    );
+    expect(text({ ...plate, stacked: true })).toContain('to print the plates stacked');
+    expect(text({ ...plate, stacked: false })).toBe('');
+  });
 });

@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Ingenting lastes ned før du trykker på en Last ned-knapp i eksportvinduet.",
   "askAi.export.unavailable": "Denne nettleseren kunne ikke forberede eksporten.",
   "askAi.export.open": "Åpne eksportvinduet",
-  "askAi.export.designerOnly": "Eksportvinduet er i beholderdesigneren. Bytt til {tool} for å åpne det."
+  "askAi.export.designerOnly": "Eksportvinduet er i beholderdesigneren. Bytt til {tool} for å åpne det.",
+  "askAi.export.titleLayout": "Eksporter oppsettet «{name}»",
+  "askAi.export.titleBaseplate": "Eksporter bunnplaten til «{name}»",
+  "askAi.export.bins": "Beholdere med design",
+  "askAi.export.notLinked": "Beholdere uten design",
+  "askAi.export.stacked": "Stablet, én fil for hvert tårn",
+  "askAi.export.layoutOnly": "Eksportvinduet for oppsettet er i layoutredigereren. Bytt til {tool} for å åpne det.",
+  "askAi.export.baseplateOnly": "Eksportvinduet for bunnplaten er på bunnplate-siden. Bytt til {tool} for å åpne det."
 }

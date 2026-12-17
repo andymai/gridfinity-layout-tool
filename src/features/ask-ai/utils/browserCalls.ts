@@ -40,7 +40,8 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
-import { CHANGE_REFUSALS, CHANGE_TOOLS, EXPORT_ELSEWHERE } from './changeRefusals';
+import { CHANGE_REFUSALS, CHANGE_TOOLS } from './changeRefusals';
+import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import type { DesignCallData } from './designCalls';
@@ -269,6 +270,11 @@ function designElsewhere(call: BrowserCall): PreparedCall {
 function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === PROPOSE_CHANGES) return 'layout';
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return 'baseplate';
+  if (call.name === OPEN_EXPORT) {
+    // A design's export needs that design open, which the reader chooses.
+    const kind = (call.input as { kind?: unknown } | null)?.kind;
+    return kind === 'layout' || kind === 'baseplate' ? kind : null;
+  }
   const target = (call.input as { target?: unknown } | null)?.target;
   return call.name === PROPOSE_DESIGN_CHANGES && (target === 'new' || target === 'copy')
     ? 'designer'
@@ -316,13 +322,13 @@ async function prepareCall(
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
   if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
   if (call.name === OPEN_EXPORT) {
-    // Only the bin designer prepares an export, so from another tool the app answers at once.
+    // A tool with no export code answers at once.
     if (prepareChange === undefined) {
       return {
         ...exportUnavailable(call),
         data: null,
         unavailable: false,
-        settled: EXPORT_ELSEWHERE,
+        settled: exportElsewhere(call.input),
       };
     }
     const prepared = (await prepareChange(call).catch(() => null)) ?? exportUnavailable(call);

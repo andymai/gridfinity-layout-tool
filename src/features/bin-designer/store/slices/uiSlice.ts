@@ -72,8 +72,9 @@ export function createUISlice(set: Set) {
       });
     },
 
-    clearExportSplit: () => {
+    chooseExportSplit: (split: boolean) => {
       set((state) => {
+        state.ui.exportSplitChoice = split;
         state.ui.exportSplit = null;
       });
     },

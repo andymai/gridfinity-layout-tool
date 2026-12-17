@@ -6581,5 +6581,12 @@
   "askAi.export.note": "Nichts wird heruntergeladen, bis du im Exportfenster auf eine Download-Schaltfläche klickst.",
   "askAi.export.unavailable": "Dieser Browser konnte den Export nicht vorbereiten.",
   "askAi.export.open": "Exportfenster öffnen",
-  "askAi.export.designerOnly": "Das Exportfenster ist im Bin-Designer. Wechsle zu {tool}, um es zu öffnen."
+  "askAi.export.designerOnly": "Das Exportfenster ist im Bin-Designer. Wechsle zu {tool}, um es zu öffnen.",
+  "askAi.export.titleLayout": "Layout „{name}“ exportieren",
+  "askAi.export.titleBaseplate": "Grundplatte von „{name}“ exportieren",
+  "askAi.export.bins": "Bins mit Design",
+  "askAi.export.notLinked": "Bins ohne Design",
+  "askAi.export.stacked": "Gestapelt, eine Datei pro Turm",
+  "askAi.export.layoutOnly": "Das Exportfenster des Layouts ist im Layout-Editor. Wechsle zu {tool}, um es zu öffnen.",
+  "askAi.export.baseplateOnly": "Das Exportfenster der Grundplatte ist auf der Seite der Grundplatte. Wechsle zu {tool}, um es zu öffnen."
 }

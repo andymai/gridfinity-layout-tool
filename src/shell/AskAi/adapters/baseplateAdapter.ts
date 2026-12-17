@@ -1,5 +1,5 @@
 import { addedFindings } from '@/agent/changes/findingDiff';
-import { CHECK_LIMITS } from '@/agent/contract';
+import { CHECK_LIMITS, OPEN_EXPORT } from '@/agent/contract';
 import type { CheckFinding, MemberedFinding } from '@/agent/contract';
 import { mm } from '@/core/types';
 import type { Layout } from '@/core/types';
@@ -137,6 +137,12 @@ export const baseplateAdapter: AskAiAdapter = {
   openDesign: () => null,
   baseplateScreen,
   onScreen: () => baseplateOnScreen(baseplateScreen()),
+  prepareChange: async (call) =>
+    call.name === OPEN_EXPORT
+      ? (await import('./baseplateExportCall')).prepareBaseplateExportCall(call)
+      : null,
+  applyChange: async (call, _mutations, signal) =>
+    (await import('./baseplateExportCall')).applyBaseplateExportCall(call, signal),
   preview: (call) => {
     if (!isBaseplateCall(call)) return;
     // On the settings as they are now, and only on the card's own layout, as Apply runs it.

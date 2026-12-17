@@ -81,11 +81,6 @@ const SEVERAL_EXPORTS: OpenExportData = {
   reason:
     'The app opens one export window at a time. Propose one export now, and the next in a later answer.',
 };
-export const EXPORT_ELSEWHERE: OpenExportData = {
-  outcome: 'refused',
-  reason:
-    'The reader is not in the bin designer, where the export window is. Ask them to open the design in Bins, and call open_export when they say that it is open.',
-};
 
 /** The tools whose calls are changes. One card applies one set of one of them, in one tool. */
 export const CHANGE_TOOLS = [

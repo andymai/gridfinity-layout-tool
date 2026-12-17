@@ -24,7 +24,7 @@ import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, LayoutLibrary, StoredBaseplateParams } from '@/core/types';
 import {
   applyAppearanceCall,
@@ -61,6 +61,9 @@ import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 import { applyExportCall, prepareExportCall } from './designExport';
+import { applyLayoutExportCall, prepareLayoutExportCall } from './layoutExportCall';
+import { applyBaseplateExportCall, prepareBaseplateExportCall } from './baseplateExportCall';
+import { useViewStore } from '@/core/store/view';
 import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
@@ -1066,7 +1069,192 @@ describe('open_export in the panel', () => {
   });
 });
 
+let windowOpens = 0;
+let stopWindowWatch: (() => void) | null = null;
+
+/** Counts each export window that opens, and each format or split that the card sets. */
+function watchExportWindows(): void {
+  windowOpens = 0;
+  stopWindowWatch?.();
+  const stops = [
+    useViewStore.subscribe((state, before) => {
+      if (state.layoutExportOpen && !before.layoutExportOpen) windowOpens += 1;
+    }),
+    useBaseplatePageStore.subscribe((state, before) => {
+      if (state.exportDialogOpen && !before.exportDialogOpen) windowOpens += 1;
+      if (state.exportFileNameConfig !== before.exportFileNameConfig) windowOpens += 1;
+      if (state.splitExport !== before.splitExport) windowOpens += 1;
+    }),
+  ];
+  stopWindowWatch = () => stops.forEach((stop) => stop());
+}
+
+const exportInput =
+  (kind: string) =>
+  (edits: readonly ProposalEdit[], extra: Readonly<Record<string, unknown>> = {}): unknown => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind,
+      format: 'stl',
+    }) as object),
+    ...extra,
+  });
+
+const layoutExportSubject: HostileSubject = {
+  name: 'open_export of a layout',
+  tool: OPEN_EXPORT,
+  neighbour: PROPOSE_CHANGES,
+  output: openExportData,
+  valid: [
+    { path: 'kind', value: 'layout' },
+    { path: 'format', value: '3mf' },
+  ],
+  input: exportInput('layout'),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['kind', 'format', 'split'],
+  texts: ['kind', 'format'],
+  otherTargets: [{ layoutId: 'garage' }],
+  reset: () => {
+    resetAllStores();
+    openLayout(
+      createTestLayout({
+        bins: [
+          createTestBin({ id: binId('tray'), linkedDesignId: designId('tray') }),
+          createTestBin({ id: binId('loose'), x: gridUnits(2) }),
+        ],
+      })
+    );
+    resetCounts();
+    watchExportWindows();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareLayoutExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyLayoutExportCall(card)),
+      },
+      beforeApply
+    ),
+  retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
+  writes: () => counts.writes + windowOpens,
+  previews: () => counts.previews,
+};
+
+// The page exports a split only when each piece fits the print bed.
+const exportedPlate: StoredBaseplateParams = {
+  ...plate,
+  splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
+};
+
+const baseplateExportSubject: HostileSubject = {
+  ...layoutExportSubject,
+  name: 'open_export of a baseplate',
+  neighbour: PROPOSE_BASEPLATE_CHANGES,
+  valid: [
+    { path: 'kind', value: 'baseplate' },
+    { path: 'format', value: '3mf' },
+    { path: 'split', value: false },
+  ],
+  input: exportInput('baseplate'),
+  reset: () => {
+    resetAllStores();
+    useBaseplatePageStore.setState({ exportDialogOpen: false, splitExport: true });
+    openLayout(
+      createTestLayout({
+        baseplateParams: exportedPlate,
+        drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+      })
+    );
+    resetCounts();
+    watchExportWindows();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => Promise.resolve(prepareBaseplateExportCall(call)),
+        preview: () => undefined,
+        apply: (card) => Promise.resolve(applyBaseplateExportCall(card)),
+      },
+      beforeApply
+    ),
+};
+
+describe('open_export of a layout and a baseplate', () => {
+  it('opens the layout export window with the format of the card', async () => {
+    await layoutExportSubject.reset();
+    const [run] = await layoutExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'layout', format: '3mf' } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      kind: 'layout',
+      name: useLayoutStore.getState().layout.name,
+      format: '3mf',
+      split: null,
+      bins: 1,
+      skipped: 1,
+    });
+    expect(useViewStore.getState()).toMatchObject({
+      layoutExportOpen: true,
+      layoutExportFormat: '3mf',
+    });
+    useViewStore.getState().setLayoutExportOpen(false);
+    expect(useViewStore.getState().layoutExportFormat).toBeNull();
+  });
+
+  it('refuses at the button when the bins changed what the ZIP would hold', async () => {
+    await layoutExportSubject.reset();
+    const [run] = await layoutExportSubject.run(
+      [{ name: OPEN_EXPORT, input: { kind: 'layout' } }],
+      () =>
+        useLayoutStore.setState((state) => ({
+          layout: {
+            ...state.layout,
+            bins: state.layout.bins.map((bin) => ({ ...bin, linkedDesignId: designId('tray') })),
+          },
+        }))
+    );
+    expect(run.applied).toMatchObject({ outcome: 'refused' });
+    expect(useViewStore.getState().layoutExportOpen).toBe(false);
+  });
+
+  it("opens the baseplate page's window with the format and the split of the card", async () => {
+    await baseplateExportSubject.reset();
+    const [run] = await baseplateExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'baseplate', format: '3mf', split: false } },
+    ]);
+    expect(run.applied).toMatchObject({
+      outcome: 'opened',
+      kind: 'baseplate',
+      format: '3mf',
+      split: false,
+    });
+    expect(useBaseplatePageStore.getState()).toMatchObject({
+      exportDialogOpen: true,
+      splitExport: false,
+      exportFileNameConfig: { format: '3mf' },
+    });
+  });
+
+  it('refuses a kind of another tool, and opens nothing', async () => {
+    await baseplateExportSubject.reset();
+    const [run] = await baseplateExportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'layout' } },
+    ]);
+    expect(run.settled).toMatchObject({ outcome: 'refused' });
+    expect(windowOpens).toBe(0);
+  });
+});
+
 describeHostileProposals(layoutSubject);
+describeHostileProposals(layoutExportSubject);
+describeHostileProposals(baseplateExportSubject);
 describeHostileProposals(renameSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(gridShiftSubject);

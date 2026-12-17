@@ -6784,5 +6784,12 @@
   "askAi.export.note": "Nic se nestáhne, dokud v okně exportu nestiskneš tlačítko Stáhnout.",
   "askAi.export.unavailable": "Tento prohlížeč nedokázal připravit export.",
   "askAi.export.open": "Otevřít okno exportu",
-  "askAi.export.designerOnly": "Okno exportu je v návrháři binů. Přepni na {tool} a otevři ho."
+  "askAi.export.designerOnly": "Okno exportu je v návrháři binů. Přepni na {tool} a otevři ho.",
+  "askAi.export.titleLayout": "Exportovat rozvržení „{name}“",
+  "askAi.export.titleBaseplate": "Exportovat základní desku rozvržení „{name}“",
+  "askAi.export.bins": "Biny s návrhem",
+  "askAi.export.notLinked": "Biny bez návrhu",
+  "askAi.export.stacked": "Naskládané, jeden soubor na každou věž",
+  "askAi.export.layoutOnly": "Okno exportu rozvržení je v editoru rozvržení. Přepni na {tool} a otevři ho.",
+  "askAi.export.baseplateOnly": "Okno exportu základní desky je na stránce základní desky. Přepni na {tool} a otevři ho."
 }

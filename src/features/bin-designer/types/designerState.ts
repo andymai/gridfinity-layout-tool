@@ -482,7 +482,8 @@ export interface DesignerState {
   clearSelection: () => void;
   /** `split` sets the dialog's split choice for this open only. */
   setExportDialogOpen: (open: boolean, split?: boolean) => void;
-  clearExportSplit: () => void;
+  /** The maker's own tick of the split box, which ends a split that opened the dialog. */
+  chooseExportSplit: (split: boolean) => void;
   setDesignListOpen: (open: boolean) => void;
   setVersionsOpen: (open: boolean) => void;
   setWireframeMode: (enabled: boolean) => void;
