@@ -248,7 +248,7 @@ function validateLibraryStructure(parsed: LayoutLibrary): LayoutLibrary | null {
 
 /**
  * Reconcile library entries against actual layout data in storage.
- * Removes orphaned entries whose layout data is missing from IndexedDB.
+ * Removes orphaned entries whose layout data {@link loadLayoutAsync} cannot find.
  * Call this after mount to clean up without blocking startup.
  */
 export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<LayoutLibrary | null> {
@@ -256,9 +256,9 @@ export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<Lay
 
   const validEntries = library.entries.filter((entry: LayoutEntry) => {
     const key = getLayoutStorageKey(entry.id);
-    const exists = storedIds.has(key);
+    const exists = storedIds.has(key) || backend.loadSync(key) !== null;
     if (!exists) {
-      console.warn(`Layout ${entry.id} listed in library but not found in IndexedDB, removing`);
+      console.warn(`Layout ${entry.id} listed in library but not found in storage, removing`);
     }
     return exists;
   });
