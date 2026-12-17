@@ -147,6 +147,24 @@ export class ClearRefusedError extends Error {
   }
 }
 
+function refuseIfCleared(): void {
+  if (isAppDataCleared()) throw new ClearRefusedError();
+}
+
+function holdTurn(options: LockOptions): Promise<() => void> {
+  return new Promise((resolve, reject) => {
+    navigator.locks
+      .request(DATA_CLEAR_KEY, options, async () => {
+        refuseIfCleared();
+        await new Promise<void>((release) => {
+          setTimeout(release, LONGEST_CLEAR_MS);
+          resolve(release);
+        });
+      })
+      .catch(reject);
+  });
+}
+
 /**
  * Waits until no other tab has the turn, and resolves with the function that
  * gives it back. Rejects when a clear ran meanwhile: its signal has ended the
@@ -155,24 +173,22 @@ export class ClearRefusedError extends Error {
  * Browsers offer locks on secure origins only.
  */
 export async function takeTurnToClear(): Promise<() => void> {
-  const refuseIfLeaving = (): void => {
-    if (isAppDataCleared()) throw new ClearRefusedError();
-  };
   if (!('locks' in navigator)) {
-    refuseIfLeaving();
+    refuseIfCleared();
     return () => undefined;
   }
-  return new Promise((resolve, reject) => {
-    navigator.locks
-      .request(DATA_CLEAR_KEY, async () => {
-        refuseIfLeaving();
-        await new Promise<void>((release) => {
-          setTimeout(release, LONGEST_CLEAR_MS);
-          resolve(release);
-        });
-      })
-      .catch(reject);
-  });
+  const waiting = new AbortController();
+  const giveUp = setTimeout(() => waiting.abort(), LONGEST_CLEAR_MS);
+  try {
+    return await holdTurn({ signal: waiting.signal });
+  } catch (error: unknown) {
+    if (!waiting.signal.aborted) throw error;
+    // A tab that the browser has put to sleep keeps its lock.
+    refuseIfCleared();
+    return await holdTurn({ steal: true });
+  } finally {
+    clearTimeout(giveUp);
+  }
 }
 
 /** A restart keeps sessionStorage, so the open chat of this tab would come back. */

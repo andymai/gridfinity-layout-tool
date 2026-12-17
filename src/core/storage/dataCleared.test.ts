@@ -349,4 +349,16 @@ describe('a clear while another tab has its turn', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(started).toHaveBeenCalledTimes(2);
   });
+
+  it('takes the turn from a tab that the browser has put to sleep', async () => {
+    const started = vi.fn();
+    vi.stubGlobal('setTimeout', () => 0);
+    await other.takeTurnToClear();
+    vi.useFakeTimers();
+    void tab.takeTurnToClear().then(started);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(started).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(started).toHaveBeenCalledOnce();
+  });
 });
