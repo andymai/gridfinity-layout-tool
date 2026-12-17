@@ -428,6 +428,12 @@ describe('customBinRegistry', () => {
           }))
         ),
         ...trays.map((trayBottom) => ({ base: { ...tray, trayBottom }, lid })),
+        ...trays.map((trayBottom) => ({
+          width: 2,
+          depth: 2,
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+          base: { ...tray, trayBottom },
+        })),
         { base: { ...DEFAULT_BIN_PARAMS.base, tile: true } },
       ];
       const units = [1, 2.5, 3, 4, 5, 6, 7, 10, 22, 50];

@@ -1745,13 +1745,12 @@ export const LID_CLICK_RAIL_BAND_BELOW_WALL_TOP =
  *    corners.
  *
  * On the stock 7mm lid (2) binds by ~3.2mm, so the boss is a pillar reaching
- * down to its own skirt line rather than a stub under the floor plate. Landing
- * the boss exactly ON that line rather than past it is deliberate: the part's
- * lowest point stays the skirt, so `trayBottomSkirtDepth` still describes a
- * magnetic tray and no caller has to learn about bosses. The pad then clears the
- * skirt by one seat gap — the same clearance these two parts already hold across
- * the magnets themselves, and the skirt's bottom ring is the LAST layer printed
- * (the lid rotates 180° for print), so nothing squishes into it.
+ * down to its own skirt line rather than a stub under the floor plate. The pad
+ * then clears the skirt by one seat gap — the same clearance these two parts
+ * already hold across the magnets themselves, and the skirt's bottom ring is the
+ * LAST layer printed (the lid rotates 180° for print), so nothing squishes into
+ * it. With a deep magnet or a short height unit (1) binds instead, and the boss
+ * hangs below the skirt, so a magnetic tray stands on the deeper of the two.
  *
  * The bare {@link LID_FIT_CLEARANCE}, never plus {@link resolveLidMateRelief}:
  * the magnetic relief is XY-only, and feeding it here would lift the plane

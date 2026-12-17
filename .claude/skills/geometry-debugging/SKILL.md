@@ -149,8 +149,8 @@ footprint spans the whole band the skirt drops through, and `LID_MAGNET_LIP_CLEA
 does not help (that keeps the lid's BOSS clear of the bin's LIP, a different pair of
 parts). The mating plane is bounded by `wallBottomZ`, not the rim:
 `lidRetentionInterfaceZ` takes whichever of the pocket-fit and skirt bounds is deeper.
-Landing the boss ON that line keeps the part's lowest point the skirt, so
-`trayBottomSkirtDepth` still describes a magnetic tray without learning about bosses.
+On a stock part the boss ends ON the skirt line. A deep magnet or a short height unit
+takes it below, so a magnetic tray is lifted by the deeper of skirt and boss face.
 `magnetSeatGap` probes a ring on the magnet axis and `worstRailInterference` probes the
 rail spines: both reported clean through 2.8mm of solid-on-solid overlap.
 `worstSeatInterference` sweeps the whole footprint, which is the shape the check needs.
