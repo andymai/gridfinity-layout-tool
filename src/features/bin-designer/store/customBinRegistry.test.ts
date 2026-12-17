@@ -20,6 +20,7 @@ import {
   subscribeToRegistry,
   type CustomBinRef,
 } from './customBinRegistry';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
 import type { BinParams } from '../types';
@@ -150,6 +151,15 @@ describe('customBinRegistry', () => {
       upsertRegistryEntry(makeRef('bin-1'));
       expect(loadRegistry()).toHaveLength(1);
       expect(loadRegistry()[0].id).toBe('bin-1');
+    });
+
+    it('adds nothing while a data clear runs, which empties the list', () => {
+      upsertRegistryEntry(makeRef('bin-1'));
+      beginDataClear(false);
+      rebuildRegistry([]);
+      upsertRegistryEntry(makeRef('bin-1'));
+      _resetAppDataCleared();
+      expect(loadRegistry()).toEqual([]);
     });
 
     it('adds new entry alongside existing', () => {

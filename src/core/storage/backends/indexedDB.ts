@@ -16,6 +16,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
+import { isAppDataCleared } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
@@ -89,6 +90,7 @@ export function openLayoutDatabase(): Promise<IDBPDatabase> {
  */
 export async function saveLayout(id: string, layout: Layout): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   const compressed = compressLayout(layout);
   await db.put(LAYOUTS_STORE, compressed, id);
 }
@@ -109,6 +111,7 @@ export async function saveLayoutAndIndex(
 ): Promise<LayoutLibrary | null> {
   const compressed = compressLayout(layout);
   return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
     const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
     const libraryStore = tx.objectStore(LIBRARY_STORE);
     const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
@@ -162,6 +165,7 @@ export async function getAllLayoutIds(): Promise<string[]> {
  */
 export async function saveLibraryIndex(library: LayoutLibrary): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(LIBRARY_STORE, library, LIBRARY_KEY);
 }
 
@@ -206,6 +210,7 @@ export async function clearAllData(): Promise<void> {
  */
 export async function saveSnapshot(snapshot: CompressedSnapshot): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SNAPSHOTS_STORE, snapshot);
 }
 
@@ -252,6 +257,7 @@ export async function deleteSnapshotsByLayoutId(layoutId: string): Promise<void>
  */
 export async function updateSnapshot(snapshot: CompressedSnapshot): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SNAPSHOTS_STORE, snapshot);
 }
 /**
@@ -259,6 +265,7 @@ export async function updateSnapshot(snapshot: CompressedSnapshot): Promise<void
  */
 export async function saveMlData(key: string, data: unknown): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(ML_DATA_STORE, data, key);
 }
 
@@ -276,6 +283,7 @@ export async function loadMlData<T>(key: string): Promise<T | null> {
  */
 export async function saveSharedWithMeEntries(entries: SharedWithMeEntry[]): Promise<void> {
   const db = await openLayoutDatabase();
+  if (isAppDataCleared()) return;
   await db.put(SHARED_WITH_ME_STORE, entries, SHARED_WITH_ME_KEY);
 }
 

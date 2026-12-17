@@ -44,7 +44,6 @@ import {
 import { classifyStorageError } from './errorUtils';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
-import { ACTIVE_ID_STORAGE_KEY } from './storageKeys';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
 import { layoutCopyName } from '@/core/layoutNames';
 /** Options for saving a layout */
@@ -107,7 +106,7 @@ export interface DuplicateResult extends SaveResult {
 // circular dependency with SnapshotService)
 export { computePreview } from './preview';
 /**
- * Save library to IndexedDB (primary) with localStorage stub for activeLayoutId.
+ * Save library to IndexedDB.
  * Use this from async callers that can await the result.
  */
 async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, StorageError>> {
@@ -117,19 +116,8 @@ async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, St
   );
 
   if (isErr(result)) return result;
-  announceSavedLibrary(library);
-  return ok(undefined);
-}
-
-function announceSavedLibrary(library: LayoutLibrary): void {
-  // Best-effort: keep activeLayoutId in localStorage for cross-tab recovery.
-  // Uses raw setItem (not JSON) since this is a simple recovery breadcrumb.
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // localStorage may be full; IndexedDB holds the authoritative data
-  }
   notifyLibraryChanged();
+  return ok(undefined);
 }
 
 /**
@@ -145,12 +133,6 @@ function saveLibraryFireAndForget(library: LayoutLibrary): void {
     .catch((error: unknown) => {
       console.warn('[LayoutManager] Background library save failed:', error);
     });
-  // Best-effort: keep activeLayoutId in localStorage for cross-tab recovery
-  try {
-    window.localStorage.setItem(ACTIVE_ID_STORAGE_KEY, library.activeLayoutId);
-  } catch {
-    // Best-effort
-  }
 }
 
 /**
@@ -221,7 +203,7 @@ async function saveLayoutAndLibrary(
   );
   if (isErr(written)) return written;
   if (!written.value) return err(storageNewerCopy(key));
-  announceSavedLibrary(written.value);
+  notifyLibraryChanged();
   return ok(written.value);
 }
 

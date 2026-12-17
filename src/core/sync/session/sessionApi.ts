@@ -9,6 +9,8 @@ export interface SessionUser {
   displayName?: string;
   /** Provider login handle (GitHub `login`); never a real name. */
   handle?: string;
+  /** When this session began; tells it from a later one of the same person. */
+  signedInAt?: number;
 }
 
 interface MeResponse {
@@ -24,9 +26,16 @@ export async function getMe(): Promise<SessionUser | null> {
   return body.authenticated ? body.user : null;
 }
 
-/** POST /api/auth/logout. Idempotent: succeeds for 204 or 401. */
-export async function signOut(): Promise<void> {
-  const res = await apiFetch('/api/auth/logout', { method: 'POST' });
+/**
+ * POST /api/auth/logout. Idempotent: succeeds for 204 or 401. With `only`, the
+ * server ends that user's session and leaves one from a later sign-in alone.
+ */
+export async function signOut(only?: SessionUser): Promise<void> {
+  const named = only && {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: only.userId, signedInAt: only.signedInAt }),
+  };
+  const res = await apiFetch('/api/auth/logout', { method: 'POST', ...named });
   if (!res.ok && res.status !== 401) {
     throw new Error(`/api/auth/logout failed (${res.status})`);
   }

@@ -83,7 +83,7 @@ describe('settingsAdapter', () => {
 
   it('keeps the values through a wipe, and only drops their stamp', async () => {
     useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
-    await settingsAdapter.applyRemoteDelete(PRINT_SETTINGS_ID, { keepOpen: true });
+    await settingsAdapter.applyRemoteDelete(PRINT_SETTINGS_ID);
     expect(useSettingsStore.getState().settings.splitMode).toBe('gridLines');
     expect(syncedSettingsModifiedAt()).toBe(0);
     const [item] = await settingsAdapter.list();

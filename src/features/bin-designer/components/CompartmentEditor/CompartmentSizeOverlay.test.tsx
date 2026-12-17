@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CompartmentSizeOverlay } from './CompartmentSizeOverlay';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
+import { cutInterior } from '@/test/cutInterior';
 
 // 2x2 grid, one compartment per cell.
 const grid: CompartmentConfig = { cols: 2, rows: 2, thickness: 2, cells: [0, 1, 2, 3] };
@@ -10,7 +11,9 @@ const BIG = { boxWidthPx: 600, boxHeightPx: 400 };
 
 describe('CompartmentSizeOverlay', () => {
   it('labels every compartment once', () => {
-    render(<CompartmentSizeOverlay compartments={grid} interiorW={100} interiorD={80} {...BIG} />);
+    render(
+      <CompartmentSizeOverlay compartments={grid} interior={cutInterior(grid, 100, 80)} {...BIG} />
+    );
 
     // Interior cells lose half a wall on the shared edge only:
     // 50 - 1 = 49 wide, 40 - 1 = 39 deep.
@@ -20,7 +23,11 @@ describe('CompartmentSizeOverlay', () => {
   it('labels a merged compartment once, at its full size', () => {
     const merged: CompartmentConfig = { ...grid, cells: [0, 0, 1, 2] };
     render(
-      <CompartmentSizeOverlay compartments={merged} interiorW={100} interiorD={80} {...BIG} />
+      <CompartmentSizeOverlay
+        compartments={merged}
+        interior={cutInterior(merged, 100, 80)}
+        {...BIG}
+      />
     );
 
     // Compartment 0 spans both columns of row 0: full 100 wide, 39 deep.
@@ -34,7 +41,11 @@ describe('CompartmentSizeOverlay', () => {
       dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 10, offsetEnd: 10 }],
     };
     render(
-      <CompartmentSizeOverlay compartments={shifted} interiorW={100} interiorD={80} {...BIG} />
+      <CompartmentSizeOverlay
+        compartments={shifted}
+        interior={cutInterior(shifted, 100, 80)}
+        {...BIG}
+      />
     );
 
     // Nominal 49 wide either side; the shift grows the left one and shrinks
@@ -50,7 +61,11 @@ describe('CompartmentSizeOverlay', () => {
       dividerOverrides: [{ compartmentA: 0, compartmentB: 2, offsetStart: 8, offsetEnd: 8 }],
     };
     render(
-      <CompartmentSizeOverlay compartments={shifted} interiorW={100} interiorD={80} {...BIG} />
+      <CompartmentSizeOverlay
+        compartments={shifted}
+        interior={cutInterior(shifted, 100, 80)}
+        {...BIG}
+      />
     );
 
     // The depth axis is a separate code path from the width axis, and a sign
@@ -63,8 +78,7 @@ describe('CompartmentSizeOverlay', () => {
     const { container } = render(
       <CompartmentSizeOverlay
         compartments={grid}
-        interiorW={100}
-        interiorD={80}
+        interior={cutInterior(grid, 100, 80)}
         boxWidthPx={60}
         boxHeightPx={40}
       />
@@ -77,8 +91,7 @@ describe('CompartmentSizeOverlay', () => {
     const { container } = render(
       <CompartmentSizeOverlay
         compartments={grid}
-        interiorW={100}
-        interiorD={80}
+        interior={cutInterior(grid, 100, 80)}
         boxWidthPx={0}
         boxHeightPx={0}
       />
@@ -89,7 +102,7 @@ describe('CompartmentSizeOverlay', () => {
 
   it('stays out of the pointer path', () => {
     const { container } = render(
-      <CompartmentSizeOverlay compartments={grid} interiorW={100} interiorD={80} {...BIG} />
+      <CompartmentSizeOverlay compartments={grid} interior={cutInterior(grid, 100, 80)} {...BIG} />
     );
 
     expect((container.firstChild as HTMLElement).className).toContain('pointer-events-none');

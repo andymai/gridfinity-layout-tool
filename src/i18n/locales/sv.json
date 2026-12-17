@@ -5300,6 +5300,7 @@
   "syncDialog.signOut.message": "Behåll dina {count} lokala layouter, designer, bottenplattor och mappar på den här enheten? Du kan också radera dem.",
   "syncDialog.signOut.title": "Logga ut",
   "syncDialog.signOut.wipe": "Radera & logga ut",
+  "syncDialog.signOut.failed": "Det gick inte att slutföra utloggningen. Du är fortfarande inloggad. Försök igen.",
   "tablet.layersCategories": "Lager och kategorier",
   "tablet.openInspectorPanel": "Öppna inspektörspanel",
   "tablet.openLayersPanel": "Öppna lagerpanel",

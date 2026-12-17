@@ -5572,6 +5572,7 @@
   "syncDialog.signOut.message": "Zachować Twoje {count} lokalnych układów, projektów, płyt bazowych i folderów na tym urządzeniu? Możesz je też wymazać.",
   "syncDialog.signOut.title": "Wyloguj się",
   "syncDialog.signOut.wipe": "Wymaż i wyloguj",
+  "syncDialog.signOut.failed": "Nie udało się dokończyć wylogowania. Twoje konto jest tu nadal zalogowane. Spróbuj ponownie.",
   "tablet.layersCategories": "Warstwy i kategorie",
   "tablet.openInspectorPanel": "Otwórz panel inspektora",
   "tablet.openLayersPanel": "Otwórz panel warstw",

@@ -10,8 +10,13 @@
 
 import { create } from 'zustand';
 import type { Result, StorageError } from '@/core/result';
-import { isOk } from '@/core/result';
-import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
+import { isOk, ok } from '@/core/result';
+import {
+  deleteFromLocalStorage,
+  loadFromLocalStorage,
+  saveToLocalStorage,
+} from '@/core/storage/backends/localStorage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 export const TAG_APPEARANCE_STORAGE_KEY = 'gridfinity-tag-appearance-v1';
 
@@ -106,6 +111,11 @@ function omitKey(map: TagAppearanceMap, key: string): TagAppearanceMap {
   return Object.fromEntries(Object.entries(map).filter(([k]) => k !== key));
 }
 
+function saveAppearances(appearances: TagAppearanceMap): Result<void, StorageError> {
+  if (isAppDataCleared()) return ok(undefined);
+  return saveToLocalStorage(TAG_APPEARANCE_STORAGE_KEY, appearances);
+}
+
 interface TagAppearanceState {
   /** Stored entries always carry at least one field. */
   appearances: TagAppearanceMap;
@@ -139,12 +149,18 @@ export const useTagAppearanceStore = create<TagAppearanceState>()((set, get) => 
           }
         : omitKey(get().appearances, key);
     set({ appearances });
-    return saveToLocalStorage(TAG_APPEARANCE_STORAGE_KEY, appearances);
+    return saveAppearances(appearances);
   },
 
   clearTagAppearance: (tag) => {
     const appearances = omitKey(get().appearances, tagAppearanceKey(tag));
     set({ appearances });
-    return saveToLocalStorage(TAG_APPEARANCE_STORAGE_KEY, appearances);
+    return saveAppearances(appearances);
   },
 }));
+
+/** The keys are the tags that a person typed, so a wipe of the designs takes them too. */
+export function clearAllTagAppearances(): void {
+  deleteFromLocalStorage(TAG_APPEARANCE_STORAGE_KEY);
+  useTagAppearanceStore.setState({ appearances: {} });
+}

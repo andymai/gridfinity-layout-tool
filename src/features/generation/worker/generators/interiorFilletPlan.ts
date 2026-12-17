@@ -25,7 +25,7 @@ import type { BinParams, DividerOverride } from '@/shared/types/bin';
 import { buildOverrideLookup, dividerFootDrift, overrideKey } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { BOX_CORNER_RADIUS, CLEARANCE, capSectionRadius } from './generatorConstants';
-import { cavityCorners } from '@/shared/utils/compartmentCavities';
+import { cavityCorners } from '@/shared/utils/cavityCorners';
 import { maskOuterLoopAtInset } from './maskPolygon';
 import { signedArea } from '@/shared/utils/polygon';
 
@@ -293,7 +293,7 @@ function bakedOutline(
   id: number,
   lookup: Map<string, DividerOverride>
 ): Outline | null {
-  const corners = cavityCorners(input.params, input.innerW, input.innerD, id, lookup);
+  const corners = cavityCorners(input.params.compartments, input.innerW, input.innerD, id, lookup);
   if (!corners) return null;
   const { bl, br, tr, tl, exterior } = corners;
   // The rounding `cavityDrawing` gives a perimeter corner.

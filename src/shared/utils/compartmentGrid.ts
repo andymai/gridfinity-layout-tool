@@ -1,5 +1,11 @@
 import type { CompartmentConfig } from '@/shared/types/bin';
 
+/** The size of the cavity that the compartments divide, in mm. */
+export interface InteriorSize {
+  readonly innerW: number;
+  readonly innerD: number;
+}
+
 /** Get the compartment ID for a cell at (col, row) */
 export function getCellId(config: CompartmentConfig, col: number, row: number): number {
   return config.cells[row * config.cols + col];
@@ -23,6 +29,16 @@ export function dividersFit(
   const fits = (inner: number, count: number): boolean =>
     (inner - (count - 1) * thickness) / count >= thickness * 2;
   return fits(innerW, cols) && fits(innerD, rows);
+}
+
+/**
+ * Half of what a divider of `thickness` takes up along a grid line that it
+ * crosses, when it drifts `drift` sideways over a run of `length`. An angled
+ * divider takes up more than its thickness there.
+ */
+export function crossingHalfSpan(thickness: number, length: number, drift: number): number {
+  if (length <= 0) return thickness / 2;
+  return (thickness / 2) * Math.hypot(1, drift / length);
 }
 
 /** Get all unique compartment IDs in the grid */

@@ -18,6 +18,7 @@ import { closeDesignerDb } from './designerDb';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, Cutout } from '../types';
 import { expectOk, expectErr } from '@/test/testUtils';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { designId } from '@/core/types';
 
 const PARENT = designId('design_variant_parent');
@@ -235,6 +236,19 @@ describe('design variants', () => {
       const detached = expectOk(await detachVariant(variant.id));
 
       expect(detached.updatedAt).toBe(new Date(ahead + 1).toISOString());
+    });
+
+    it.each([
+      ['writes nothing back during a data clear', true, PARENT],
+      ['is stored after a clear that failed', false, undefined],
+    ])('%s', async (_title, works, variantOf) => {
+      await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'late', {}));
+      beginDataClear(false);
+      setTimeout(() => endDataClear(works), 20);
+      expectOk(await detachVariant(variant.id));
+      _resetAppDataCleared();
+      expect(expectOk(await loadDesign(variant.id)).variantOf).toBe(variantOf);
     });
 
     it('keeps the params it had and stops tracking the parent', async () => {

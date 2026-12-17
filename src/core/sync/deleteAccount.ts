@@ -1,7 +1,7 @@
 import { deleteAccount as apiDeleteAccount } from './session/sessionApi';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
-import { clearLastSignedInUserId } from './claim';
+import { clearLastSignedInUserId } from './lastSignedInUser';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters } from './adapters/types';
 

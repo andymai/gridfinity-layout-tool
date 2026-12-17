@@ -8,6 +8,7 @@ import type {
   RequestAnswer,
 } from '@/agent/client/session';
 import type { CompactEnd } from '@/agent/client/sessionTypes';
+import { followChatClears } from '@/core/storage/dataCleared';
 import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
@@ -172,6 +173,7 @@ function onShortcut(event: KeyboardEvent): void {
 
 export function useAskAiHost(): void {
   let dock: MediaQueryList | null = null;
+  let stopFollowing = (): void => undefined;
   const onDockChange = (): void => {
     askAi.docked = dock?.matches ?? false;
   };
@@ -180,6 +182,7 @@ export function useAskAiHost(): void {
     onDockChange();
     dock.addEventListener('change', onDockChange);
     window.addEventListener('keydown', onShortcut);
+    stopFollowing = followChatClears(newChat);
     // Until the check is done, the class stays as the head script set it.
     watchEffect(() => {
       if (!askAi.checked) return;
@@ -190,6 +193,7 @@ export function useAskAiHost(): void {
   onBeforeUnmount(() => {
     dock?.removeEventListener('change', onDockChange);
     window.removeEventListener('keydown', onShortcut);
+    stopFollowing();
   });
 }
 

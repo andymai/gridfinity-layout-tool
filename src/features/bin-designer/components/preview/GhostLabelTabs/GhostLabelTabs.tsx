@@ -11,6 +11,7 @@
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { useMemo } from 'react';
 import { baseFloorZ, cutoutInterior } from '@/shared/utils/binDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { useSettingsStore } from '@/core/store';
 import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import * as THREE from 'three';
@@ -64,20 +65,18 @@ export function GhostLabelTabs() {
     }))
   );
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  // The worker plans tabs in the overhang-expanded interior, and the fit that
-  // decides this flips at a plate-width threshold.
   const spansRows = useMemo(
     () =>
       labelTabsSpanRows(
         params,
-        cutoutInterior(params).innerW,
         effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset)
       ),
     [params, nozzleSizeMm]
   );
   const { cols, rows, cells } = compartments;
 
-  const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+  const { offsetX, offsetY } = cutoutInterior(params);
+  const interior = useMemo(() => dividedInterior(params), [params]);
   const totalH = height * heightUnitMm;
   // Floor sits at SOCKET_HEIGHT for socketed bins, at z=0 for flat. The wall
   // top is at totalH in both cases (the socket extends below the floor).
@@ -107,6 +106,7 @@ export function GhostLabelTabs() {
   const geometry = useMemo(() => {
     if (!shouldShow) return null;
 
+    const { innerW, innerD } = interior;
     const cellD = innerD / rows;
     // (The rare bin-spanning fallback — no compartment fits a plate — still
     // ghosts as per-compartment shelves; the overlay is a transient
@@ -219,7 +219,7 @@ export function GhostLabelTabs() {
 
         // Same span the worker builds against, so a shifted divider moves the
         // ghost and the mesh together.
-        const span = compartmentTabXSpan(compartments, cellId, innerW);
+        const span = compartmentTabXSpan(compartments, cellId, interior);
         if (!span) {
           col = groupEnd;
           continue;
@@ -306,8 +306,7 @@ export function GhostLabelTabs() {
     return merged;
   }, [
     shouldShow,
-    innerW,
-    innerD,
+    interior,
     cols,
     rows,
     cells,

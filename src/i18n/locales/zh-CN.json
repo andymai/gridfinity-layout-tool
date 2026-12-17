@@ -5164,6 +5164,7 @@
   "syncDialog.signOut.message": "在此设备上保留你的 {count} 个本地布局、设计、底板和文件夹吗？你也可以将它们清除。",
   "syncDialog.signOut.title": "退出登录",
   "syncDialog.signOut.wipe": "清除并退出",
+  "syncDialog.signOut.failed": "无法完成退出。你仍处于登录状态。请重试。",
   "tablet.layersCategories": "层与分类",
   "tablet.openInspectorPanel": "打开检查器面板",
   "tablet.openLayersPanel": "打开图层面板",

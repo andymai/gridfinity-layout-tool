@@ -16,6 +16,7 @@ import {
   storageQuotaExceeded,
   storageUnavailable,
 } from '@/core/result';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
@@ -84,6 +85,7 @@ async function writeItem(
     // Mesh files hold the meshes, so an item stays small and shares the file a
     // design already stored.
     const stored = { ...item, content: await storeHolderMeshes(item.content) };
+    if (isAppDataCleared()) return unavailable();
     await db.put(ITEMS_STORE, stored);
     announce({
       kind: 'item',
@@ -202,7 +204,7 @@ async function writeFolder(
   folder: CutoutLibraryFolder
 ): Promise<Result<CutoutLibraryFolder, StorageError>> {
   const db = await getLibraryDb();
-  if (!db) return unavailable();
+  if (!db || isAppDataCleared()) return unavailable();
   try {
     await db.put(FOLDERS_STORE, folder);
   } catch (error) {
@@ -334,6 +336,17 @@ export async function deleteFolder(id: string): Promise<Result<void, StorageErro
   return ok(undefined);
 }
 
+/** Rejects when the library does not open, which the lists show as an empty one. */
+export async function clearLibrary(): Promise<void> {
+  await runOnLibraryDb(async (db) => {
+    if (!db) throw new Error('The cutout library did not open');
+    const stores = [ITEMS_STORE, FOLDERS_STORE, THUMBNAILS_STORE];
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((name) => tx.objectStore(name).clear()), tx.done]);
+  });
+  notifyChanged();
+}
+
 // ── Writes pulled from the cloud: silent ───────────────────────────────────
 
 export async function putRemoteItem(item: CutoutLibraryItem): Promise<void> {
@@ -392,7 +405,7 @@ export async function getThumbnail(item: CutoutLibraryItem): Promise<string | nu
 
 export async function putThumbnail(item: CutoutLibraryItem, dataUrl: string): Promise<void> {
   const db = await getLibraryDb();
-  if (!db) return;
+  if (!db || isAppDataCleared()) return;
   const record: StoredThumbnail = { itemId: item.id, version: item.updatedAt, dataUrl };
   await db.put(THUMBNAILS_STORE, record);
 }

@@ -8,6 +8,7 @@
 import {
   activePullTab,
   pullTabWallFields,
+  centerTabFoot,
   pullTabWallInset,
   pullTabInRimShell,
   resolvePullTabWalls,
@@ -21,8 +22,13 @@ import {
   resolveTileFloorThickness,
 } from '@/shared/types/bin';
 import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
+import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { dividerGrooveDepth, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import {
+  dividerGrooveDepth,
+  resolveBinFloorMm,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
@@ -42,7 +48,7 @@ import {
   MIN_BODY_WALL_MM,
   lipSupportDepthMm,
 } from '../generatorConstants';
-import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
+import { compartmentsBakeIntoShell, dividerConstruction } from '@/shared/utils/compartmentCavities';
 import { buildCompartmentsCacheKey } from '../compartmentBuilder';
 import { planSpanningDividerClips, spanningDividerClipsKey } from '../labelTabBuilder';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from '../labelSocketKeepouts';
@@ -271,6 +277,33 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   // it on the compartment grid would only fragment its cache.
   const compartmentsKey =
     compartmentsBakedIntoShell || liteFloorOpen ? buildCompartmentsCacheKey(params) : 'none';
+  // The floor opens round the feet of the dividers, and a leaning one puts its
+  // foot further out the higher it is.
+  const construction = liteFloorOpen
+    ? dividerConstruction(params, { innerW, innerD, interiorHeight, collarHeight })
+    : 'none';
+  const tabFoot =
+    construction === 'none'
+      ? null
+      : centerTabFoot(params, {
+          innerW,
+          innerD,
+          innerOffsetX,
+          innerOffsetY,
+          rimZ: wallHeight + collarHeight,
+          floorZ: floorThickness,
+        });
+  const footings = [
+    ...(construction === 'none' ? [] : [`footings-${construction}`]),
+    ...(construction === 'walls' && hasDividerLean(params.compartments)
+      ? [
+          quantize(
+            resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight)
+          ),
+        ]
+      : []),
+    ...(tabFoot ? [stableSerialize(tabFoot)] : []),
+  ];
 
   // Only the shell-baked path carries dividers in the shell; elsewhere the
   // clip lands on the additive walls and is keyed by that feature instead.
@@ -424,6 +457,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       // them, so that clip is part of the shell. Appended only when it
       // applies, keeping every other bin's v7 key byte-identical.
       ...(spanningClipKey ? [`spanclip${spanningClipKey}`] : []),
+      ...footings,
       // A fractional axis reverses the cell run for a 'start' edge, moving
       // every lite floor opening half a unit — and those openings are cut
       // into the cached body. The socket key has always carried this; the

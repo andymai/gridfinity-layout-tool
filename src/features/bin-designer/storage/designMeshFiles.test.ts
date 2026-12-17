@@ -36,6 +36,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { closeLibraryDb } from '../library/cutoutLibraryDb';
 import { createItem } from '../library/CutoutLibraryService';
 import type { BinParams, Cutout, DesignVersion, SavedDesign } from '../types';
+import { designAdapter } from '../sync/designAdapter';
 import { subscribe as subscribeDesignerEvents } from '../sync/designerEvents';
 import {
   branchFromVersion,
@@ -328,9 +329,8 @@ describe('moveInlineMeshesToFiles', () => {
   });
 });
 
-describe('maintainMeshFiles', () => {
-  it('sweeps the file of a deleted design once the grace period has passed', async () => {
-    const start = Date.now();
+describe('a design that was deleted', () => {
+  async function saveTwoDeleteOne() {
     const kept = unwrap(
       await saveDesign({
         name: 'kept',
@@ -347,9 +347,13 @@ describe('maintainMeshFiles', () => {
         exportFileNameConfig: null,
       })
     );
-    const keptHash = holderMeshHashes(kept)[0];
-    const goneHash = holderMeshHashes(gone)[0];
     expect(isOk(await deleteDesign(gone.id))).toBe(true);
+    return { keptHash: holderMeshHashes(kept)[0], goneHash: holderMeshHashes(gone)[0] };
+  }
+
+  it('loses its file once the grace period has passed', async () => {
+    const start = Date.now();
+    const { keptHash, goneHash } = await saveTwoDeleteOne();
 
     await maintainMeshFiles();
     expect(await hasMeshFile(goneHash)).toBe(true);
@@ -357,6 +361,13 @@ describe('maintainMeshFiles', () => {
     vi.spyOn(Date, 'now').mockReturnValue(start + MESH_SWEEP_GRACE_MS + 60_000);
     await maintainMeshFiles();
 
+    expect(await hasMeshFile(goneHash)).toBe(false);
+    expect(await hasMeshFile(keptHash)).toBe(true);
+  });
+
+  it('loses its file at once in a wipe', async () => {
+    const { keptHash, goneHash } = await saveTwoDeleteOne();
+    await designAdapter.removeUnusedFiles?.();
     expect(await hasMeshFile(goneHash)).toBe(false);
     expect(await hasMeshFile(keptHash)).toBe(true);
   });

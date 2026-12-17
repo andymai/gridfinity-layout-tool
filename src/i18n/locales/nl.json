@@ -5300,6 +5300,7 @@
   "syncDialog.signOut.message": "Wil je je {count} lokale lay-outs, ontwerpen, basisplaten en mappen op dit apparaat behouden? Je kunt ze ook verwijderen.",
   "syncDialog.signOut.title": "Afmelden",
   "syncDialog.signOut.wipe": "Verwijderen en afmelden",
+  "syncDialog.signOut.failed": "Afmelden is niet voltooid. Je bent nog aangemeld. Probeer het opnieuw.",
   "tablet.layersCategories": "Layers & categorieën",
   "tablet.openInspectorPanel": "Inspector paneel openen",
   "tablet.openLayersPanel": "Layers paneel openen",

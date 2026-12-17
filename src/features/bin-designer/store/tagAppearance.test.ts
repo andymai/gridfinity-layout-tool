@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { isOk } from '@/core/result';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   useTagAppearanceStore,
   tagAppearanceKey,
@@ -30,6 +31,13 @@ describe('tagTint', () => {
 });
 
 describe('useTagAppearanceStore', () => {
+  it('stores no change while a data clear runs', () => {
+    beginDataClear(false);
+    useTagAppearanceStore.getState().setTagAppearance('Kitchen', { color: '#f87171' });
+    _resetAppDataCleared();
+    expect(localStorage.getItem(TAG_APPEARANCE_STORAGE_KEY)).toBeNull();
+  });
+
   it('sets a color and persists it under the lowercased key', () => {
     const result = useTagAppearanceStore.getState().setTagAppearance('Kitchen', {
       color: '#f87171',

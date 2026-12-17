@@ -43,6 +43,7 @@ export function CompartmentGridView({
     cols,
     rows,
     cells,
+    interior,
     interiorW,
     interiorD,
     dividerHeightMm,
@@ -165,8 +166,7 @@ export function CompartmentGridView({
       {measuredBox && !isDragging && (
         <CompartmentSizeOverlay
           compartments={compartments}
-          interiorW={interiorW}
-          interiorD={interiorD}
+          interior={interior}
           boxWidthPx={measuredBox.width}
           boxHeightPx={measuredBox.height}
         />

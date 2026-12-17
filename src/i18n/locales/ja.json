@@ -5164,6 +5164,7 @@
   "syncDialog.signOut.message": "このデバイスの{count}件のローカルレイアウト、デザイン、ベースプレート、フォルダーを保持しますか?消去することもできます。",
   "syncDialog.signOut.title": "サインアウト",
   "syncDialog.signOut.wipe": "消去してサインアウト",
+  "syncDialog.signOut.failed": "サインアウトを完了できませんでした。まだサインインしたままです。もう一度お試しください。",
   "tablet.layersCategories": "レイヤー&カテゴリー",
   "tablet.openInspectorPanel": "インスペクターパネルを開く",
   "tablet.openLayersPanel": "レイヤーパネルを開く",

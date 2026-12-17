@@ -18,6 +18,8 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { MESH_CACHE_DB_NAME } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/shared/types/bin';
 import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
@@ -30,7 +32,7 @@ import { stableJson } from '@/shared/utils/stableJson';
 
 const logger = createLogger('MeshPersistence');
 
-const DB_NAME = 'gridfinity-mesh-cache';
+const DB_NAME = MESH_CACHE_DB_NAME;
 const DB_VERSION = 1;
 const BIN_MESHES_STORE = 'binMeshes';
 // Size/timestamp metadata lives in its own store so eviction can walk it
@@ -271,6 +273,7 @@ const meshDb = createDbAccessor({
       meta.createIndex('byTs', 'ts', { unique: false });
     }
   },
+  closeOnVersionChange: true,
 });
 
 /**
@@ -352,6 +355,7 @@ async function persistMesh(key: string, mesh: MeshData): Promise<void> {
   try {
     const meta: MeshMeta = { key, byteSize: meshDataByteSize(mesh), ts: nextStamp() };
     await meshDb.run(async (db) => {
+      if (isAppDataCleared()) return;
       const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
       await Promise.all([
         writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh),

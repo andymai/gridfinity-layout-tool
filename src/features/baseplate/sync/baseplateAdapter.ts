@@ -9,12 +9,15 @@ import type {
 import type { StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import {
+  clearDesigns,
   deleteDesign,
   listDesigns,
   loadDesign,
   saveDesign,
+  setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import {
+  rebuildRegistry,
   upsertRegistryEntry,
   removeRegistryEntry,
 } from '@/features/baseplate/store/baseplateRegistry';
@@ -145,6 +148,13 @@ export const baseplateAdapter: BaseplateAdapter = {
     } finally {
       suppressed.delete(item.id);
     }
+  },
+
+  async wipe(): Promise<void> {
+    await clearDesigns();
+    setActiveDesignId(null);
+    const emptied = rebuildRegistry([]);
+    if (!isOk(emptied)) throw syncPersistError('rebuildRegistry', 'a wipe', emptied.error);
   },
 
   async applyRemoteDelete(id: string): Promise<void> {

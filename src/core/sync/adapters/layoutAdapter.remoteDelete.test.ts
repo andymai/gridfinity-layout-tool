@@ -85,13 +85,6 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
   });
 
-  it('leaves the open layout on screen for a wipe of each local layout', async () => {
-    await layoutAdapter.applyRemoteDelete(OPEN, { keepOpen: true });
-    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
-    expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
-    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OTHER]);
-  });
-
   it('opens the next layout in the tick that removes the entry, before the library save', async () => {
     const atSave: (string | null)[] = [];
     saveLibraryMock.mockImplementation(() => {
@@ -172,7 +165,6 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
   it('leaves the address and tells nobody when the open layout stays', async () => {
     const hear = vi.fn();
     window.addEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
-    await layoutAdapter.applyRemoteDelete(OPEN, { keepOpen: true });
     await layoutAdapter.applyRemoteDelete(OTHER);
     window.removeEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
     expect(window.location.pathname).toBe(`/l/${OPEN}/open-drawer`);

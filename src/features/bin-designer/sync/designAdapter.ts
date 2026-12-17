@@ -14,28 +14,34 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { importedMeshSchema } from '@/shared/items/importedMesh/descriptor';
 import {
+  clearDesigns,
   deleteDesign,
   detachVariant,
   listDesigns,
   loadDesign,
   saveDesign,
+  setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
+  rebuildRegistry,
   registerDesign,
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
+import { clearAllTagAppearances } from '@/features/bin-designer/store/tagAppearance';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { syncPersistError } from '@/core/sync/adapters/persistError';
 import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { holderMeshHashes, inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import {
+  beginMeshCloudSession,
   endMeshCloudSession,
   fetchMeshFiles,
   forgetHeldMeshes,
   meshCloudSession,
 } from '@/shared/generation/meshCloud';
+import { removeUnreferencedMeshFiles } from '@/shared/generation/meshStore';
 import { referencedMeshHashes } from '@/features/bin-designer/storage/designMeshFiles';
 import { subscribe as subscribeDesignerEvents } from './designerEvents';
 import { createMissingMeshPushes } from './missingMeshPushes';
@@ -310,6 +316,18 @@ export const designAdapter: DesignAdapter = {
 
   onMissing: forgetHeldMeshes,
 
+  async wipe(): Promise<void> {
+    await clearDesigns();
+    setActiveDesignId(null);
+    const emptied = rebuildRegistry([]);
+    if (!isOk(emptied)) throw syncPersistError('rebuildRegistry', 'a wipe', emptied.error);
+    clearAllTagAppearances();
+  },
+
+  async removeUnusedFiles(): Promise<void> {
+    await removeUnreferencedMeshFiles(await referencedMeshHashes());
+  },
+
   async applyRemote(item: SyncableItem<DesignSyncPayload>): Promise<void> {
     const session = meshCloudSession();
     suppressed.add(item.id);
@@ -410,6 +428,7 @@ export const designAdapter: DesignAdapter = {
   },
 
   subscribe(listener: AdapterChangeListener): () => void {
+    beginMeshCloudSession();
     // The engine subscribes once a signed-in session starts: the moment to try
     // again for files a pull could not fetch (offline, say) on an earlier page.
     const session = meshCloudSession();

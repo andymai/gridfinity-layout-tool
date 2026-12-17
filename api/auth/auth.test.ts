@@ -161,6 +161,7 @@ function makeReq(opts: {
   cookie?: string;
   fetchSite?: string;
   xRequestedWith?: string;
+  body?: unknown;
 }): VercelRequest {
   const headers: Record<string, string> = {};
   if (opts.cookie) headers.cookie = opts.cookie;
@@ -170,6 +171,7 @@ function makeReq(opts: {
     method: opts.method ?? 'GET',
     query: opts.query ?? {},
     headers,
+    body: opts.body,
   } as unknown as VercelRequest;
 }
 
@@ -364,6 +366,63 @@ describe('callback/[provider]', () => {
     expect(profile.provider).toBe('github');
   });
 
+  describe('in a browser that holds a session', () => {
+    async function signInAgain(held = 'old'): Promise<MockRes> {
+      mockGitHubProvider.exchangeCode.mockResolvedValueOnce(githubProfile());
+      redisStore.set(
+        'session:old',
+        JSON.stringify({
+          userId: 'u1',
+          provider: 'google',
+          createdAt: 100,
+          expiresAt: Date.now() + 60_000,
+        })
+      );
+      const { default: handler } = await import('./callback/[provider]');
+      const res = makeRes();
+      await handler(
+        makeReq({
+          query: { provider: 'github', code: 'authcode', state: 'S' },
+          cookie: `__Host-gflt_oauth_state=S; __Host-gflt_session=${held}`,
+        }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    }
+
+    it('ends it, because its cookie is gone after this sign-in', async () => {
+      const res = await signInAgain();
+      expect(res._redirect?.url).toBe('/');
+      expect(redisStore.has('session:old')).toBe(false);
+      expect([...redisStore.keys()].filter((k) => k.startsWith('session:'))).toHaveLength(1);
+    });
+
+    it('asks for another try when it cannot end it, and leaves its cookie', async () => {
+      mockRedis.del.mockRejectedValueOnce(new Error('offline'));
+      const res = await signInAgain();
+      expect(res._status).toBe(503);
+      expect(res._redirect).toBeUndefined();
+      expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(false);
+      expect([...redisStore.keys()].filter((k) => k.startsWith('session:'))).toEqual([
+        'session:old',
+      ]);
+    });
+
+    it('leaves it alone when the new session cannot be stored', async () => {
+      mockRedis.pipeline.mockImplementationOnce(() => {
+        throw new Error('offline');
+      });
+      await expect(signInAgain()).rejects.toThrow('offline');
+      expect(redisStore.has('session:old')).toBe(true);
+    });
+
+    it('replaces a damaged cookie', async () => {
+      const res = await signInAgain('%E0%A4%A');
+      expect(res._redirect?.url).toBe('/');
+      expect(setCookies(res).some((c) => c.includes('__Host-gflt_session='))).toBe(true);
+    });
+  });
+
   // The id is now random and resolved through a salted identity map, so an
   // existing account is only recognized by that map (or, once, by its legacy
   // profile) — never by re-deriving a hash of the provider subject.
@@ -501,6 +560,69 @@ describe('logout', () => {
     expect(res._status).toBe(204);
     expect(redisStore.has('session:tok')).toBe(false);
   });
+
+  describe('for one named session', () => {
+    async function logOut(body: unknown): Promise<MockRes> {
+      redisStore.set(
+        'session:tok',
+        JSON.stringify({
+          userId: 'u1',
+          provider: 'google',
+          createdAt: 200,
+          expiresAt: Date.now() + 60_000,
+        })
+      );
+      const { default: handler } = await import('./logout');
+      const res = makeRes();
+      await handler(
+        makeReq({
+          method: 'POST',
+          fetchSite: 'same-origin',
+          xRequestedWith: 'gflt',
+          cookie: '__Host-gflt_session=tok',
+          body,
+        }),
+        res as unknown as VercelResponse
+      );
+      return res;
+    }
+
+    it.each([
+      ['ends it', { userId: 'u1', signedInAt: 200 }],
+      ['ends it when the app does not know when it began', { userId: 'u1' }],
+    ])('%s', async (_title, body) => {
+      const res = await logOut(body);
+      expect(res._status).toBe(204);
+      expect(redisStore.has('session:tok')).toBe(false);
+      // A sign-in can have replaced it by the time that this answer arrives.
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it.each([
+      ['a later one of the same person', { userId: 'u1', signedInAt: 100 }],
+      ['one of another person', { userId: 'u2', signedInAt: 200 }],
+    ])('leaves %s alone', async (_title, body) => {
+      const res = await logOut(body);
+      expect(res._status).toBe(204);
+      expect(redisStore.has('session:tok')).toBe(true);
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it('asks for another try when the session could not be deleted', async () => {
+      mockRedis.del.mockRejectedValueOnce(new Error('offline'));
+      const res = await logOut({ userId: 'u1', signedInAt: 200 });
+      expect(res._status).toBe(503);
+      expect(setCookies(res)).toEqual([]);
+    });
+
+    it('keeps the cookie when it cannot tell whose session it is', async () => {
+      mockRedis.get.mockRejectedValueOnce(new Error('offline'));
+      const res = await logOut({ userId: 'u1', signedInAt: 200 });
+      expect(res._status).toBe(503);
+      expect(redisStore.has('session:tok')).toBe(true);
+      expect(setCookies(res)).toEqual([]);
+    });
+  });
 });
 
 describe('me', () => {
@@ -562,6 +684,7 @@ describe('me', () => {
         provider: 'google',
         email: 'a@example.com',
         displayName: 'A',
+        signedInAt: expect.any(Number),
       },
     });
   });

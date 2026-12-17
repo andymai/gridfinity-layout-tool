@@ -253,6 +253,7 @@ The `undoCaptureMiddleware` takes a snapshot of the layout state **before** each
 1. `connectEventStoreToBus()` subscribes to all events on the event bus.
 2. Each event is appended to IndexedDB asynchronously (fire-and-forget).
 3. After append, aggregate event count is checked. If over 10,000, oldest events are evicted.
+4. "Clear all data", a sign-out that wipes the device, and the discard at an account switch empty the log (`runDataClear()`). Events made from the start of the wipe until the page starts again are dropped on purpose, in every open tab.
 
 ### Retry Queue
 

@@ -1,3 +1,5 @@
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { OWNED_SHARES_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { Layout } from '@/core/types';
 import { isLaterRevision, stampFor, type RoomLinkStamp } from '@/shared/utils/roomLinkStamp';
 
@@ -8,11 +10,9 @@ import { isLaterRevision, stampFor, type RoomLinkStamp } from '@/shared/utils/ro
  * owner's copy only if the copy is that layout: another tab can save a
  * different layout, and a copy can change after its save.
  */
-const STORAGE_KEY = 'gridfinity-owned-share-revisions';
-
 function readAll(): Record<string, unknown> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const parsed: unknown = JSON.parse(localStorage.getItem(OWNED_SHARES_STORAGE_KEY) ?? '{}');
     return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
@@ -36,11 +36,12 @@ export function readOwnCopyRevision(shareId: string): RoomLinkStamp | undefined 
 }
 
 export function recordOwnCopyRevision(shareId: string, revision: string, layout: Layout): void {
+  if (isAppDataCleared()) return;
   const all = readAll();
   if (isLaterRevision(toSave(all[shareId])?.linkUpdatedAt, revision)) return;
   try {
     localStorage.setItem(
-      STORAGE_KEY,
+      OWNED_SHARES_STORAGE_KEY,
       JSON.stringify({ ...all, [shareId]: stampFor(layout, revision) })
     );
   } catch {

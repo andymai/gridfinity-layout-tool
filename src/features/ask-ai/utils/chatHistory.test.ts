@@ -588,11 +588,11 @@ describe('the chat history', () => {
 
     it('saves nothing, and does not make the database again', async () => {
       vi.resetModules();
-      const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+      const { beginDataClear } = await import('@/core/storage/dataCleared');
       const fresh = await import('./chatHistory');
       await fresh.saveChat(chat('a', 'Before the clear?'));
 
-      markAppDataCleared();
+      beginDataClear(true);
       expect(await deleteHistory()).toBe('deleted');
       await fresh.saveChat(chat('b', 'After the clear?'));
 
@@ -602,11 +602,11 @@ describe('the chat history', () => {
 
     it('claims and names nothing', async () => {
       vi.resetModules();
-      const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+      const { beginDataClear } = await import('@/core/storage/dataCleared');
       const fresh = await import('./chatHistory');
       await fresh.saveChat(chat('a', 'Before the clear?'));
 
-      markAppDataCleared();
+      beginDataClear(true);
 
       expect(await fresh.claimTitle('a')).toBe(false);
       await fresh.renameChat('a', 'Pen bin depth');
@@ -616,11 +616,11 @@ describe('the chat history', () => {
 
     it('drops a save that started before the clear and writes after it', async () => {
       vi.resetModules();
-      const { markAppDataCleared } = await import('@/core/storage/dataCleared');
+      const { beginDataClear } = await import('@/core/storage/dataCleared');
       const fresh = await import('./chatHistory');
 
       const saving = fresh.saveChat(chat('a', 'In flight?'));
-      markAppDataCleared();
+      beginDataClear(true);
       await saving;
 
       expect(await fresh.listChats()).toEqual([]);
