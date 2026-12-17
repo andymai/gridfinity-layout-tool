@@ -636,7 +636,6 @@ function applyTabText(
     depth: style.depth,
     hostThickness: ctx.shelfThickness,
     ...(ctx.uniformTextSize !== undefined ? { sharedSizeMm: ctx.uniformTextSize } : {}),
-    hostKind: 'plaque',
   });
   if (!result) return tabSolid;
 

@@ -181,8 +181,6 @@ export interface TypePlanOptions {
    * line has nowhere to go.
    */
   readonly allowWrap?: boolean;
-  /** Defaults to `field`. See {@link TypeHostKind}. */
-  readonly hostKind?: TypeHostKind;
 }
 
 interface Candidate {
@@ -322,32 +320,17 @@ function measureBlock(
   return { width, height, bottomReserve, lines: measured };
 }
 
-/**
- * What kind of surface the caption sits on, which changes what its anchor can
- * sensibly mean.
- *
- * A `field` is large enough that placement is a real design choice: a bin wall
- * or a lid top, where anchoring low reads as sitting on the object's own
- * baseline. A `plaque` IS the caption's frame, sized to it: a label tab or a
- * swappable plate. Flushing a plaque's caption left still reads as a set, but
- * pushing it to the bottom of its own plaque just looks like a mistake, so the
- * vertical zone collapses to centred there. One anchor field, two hosts, no
- * second knob for the user to keep in sync.
- */
-export type TypeHostKind = 'field' | 'plaque';
-
 /** Horizontal and vertical zone a nine-point anchor selects. */
-function anchorZones(
-  anchor: TextAnchor,
-  hostKind: TypeHostKind
-): { h: 'start' | 'center' | 'end'; v: 'start' | 'center' | 'end' } {
+function anchorZones(anchor: TextAnchor): {
+  h: 'start' | 'center' | 'end';
+  v: 'start' | 'center' | 'end';
+} {
   const h =
     anchor.endsWith('-left') || anchor === 'left'
       ? 'start'
       : anchor.endsWith('-right') || anchor === 'right'
         ? 'end'
         : 'center';
-  if (hostKind === 'plaque') return { h, v: 'center' };
   const v = anchor.startsWith('top') ? 'end' : anchor.startsWith('bottom') ? 'start' : 'center';
   return { h, v };
 }
@@ -559,7 +542,7 @@ export function planTypeBlock(
   const metrics = measureBlock(candidate, fontSize, style, measurer, family);
   if (!metrics) return null;
 
-  const { h, v } = anchorZones(style.anchor, options.hostKind ?? 'field');
+  const { h, v } = anchorZones(style.anchor);
   const halfW = host.width / 2;
   const halfD = host.depth / 2;
 
