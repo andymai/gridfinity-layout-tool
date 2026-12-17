@@ -1,0 +1,32 @@
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_9fdbed3700b02d 104
+src/shared/utils/labelTabPlan.ts
+  s_37d1e98be2413d::t_9fdbed3700b02d 96,98-99,243,247-250,258-259
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_37d1e98be2413d::t_e4a8061c44a4c7 1215-1251
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_37d1e98be2413d::t_a37d9db377c5f7 267
+  s_37d1e98be2413d::t_9fdbed3700b02d 276,536,617,630,632
+  s_37d1e98be2413d::t_3a9e3a705dc3ae 596
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37d1e98be2413d::t_a37d9db377c5f7 99
+  s_37d1e98be2413d::t_9fdbed3700b02d 116
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_9fdbed3700b02d 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f62c2e45d8e5c48e26888553f4b70c80bd542637",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
