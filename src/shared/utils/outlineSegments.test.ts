@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import {
   EdgeGrid,
   gapAcross,
@@ -174,10 +174,10 @@ describe('two dense outlines', () => {
       [ring(20000, 28, () => 2 * rand()), ring(20000, 40, () => 2 * rand())],
     ];
     for (const [inner, outer] of pairs) {
-      const started = performance.now();
+      const started = cpuTimeMs();
       expect(outlinesTouch(inner, outer)).toBe(false);
       expect(outlinesComeWithin(inner, outer, 3.45)).toBe(false);
-      expect(performance.now() - started).toBeLessThan(timeLimitMs(300));
+      expect(cpuTimeMs() - started).toBeLessThan(timeBudget(300));
     }
   });
 });

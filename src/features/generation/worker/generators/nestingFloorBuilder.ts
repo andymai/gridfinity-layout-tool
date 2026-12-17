@@ -44,7 +44,7 @@ export function addNestingFloor(
     const mouth = scope.register(
       buildOutlineDrawing(inputs, inputs.cavityInset).sketchOnPlane('XY', start).extrude(depth)
     );
-    const footings = dividerFootings(ctx);
+    const footings = dividerFootings(ctx, start + depth);
     const tool = footings
       ? scope.register(footingClip(scope, footings, start, depth)(mouth))
       : mouth;

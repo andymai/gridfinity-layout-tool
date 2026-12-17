@@ -6,7 +6,7 @@ import { footprintsOverlap } from '@/shared/utils/collision';
 import { buildPlanLayout } from './buildPlanLayout';
 import type { PlanArrangement, PlanResult } from './buildPlanLayout';
 import { mcpPlanInput, planInput, publicPlanInput } from './planInput';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 function plan(value: unknown, arrangement?: PlanArrangement): PlanResult {
   const built = buildPlanLayout(planInput.parse(value), arrangement);
@@ -244,7 +244,7 @@ describe('buildPlanLayout', () => {
   });
 
   it('stays quick when many upper bins cannot be carried', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const result = plan({
       grid: { width: 50, depth: 50, height: 12 },
       bins: [
@@ -254,11 +254,11 @@ describe('buildPlanLayout', () => {
     });
     expect(result.stashed).toHaveLength(59);
     expect(result.stashed[0].reason).toBe('no-support');
-    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
   });
 
   it('plans 60 bins on a large drawer quickly', () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const result = plan({
       grid: { width: 20, depth: 20, height: 12 },
       bins: [
@@ -267,13 +267,13 @@ describe('buildPlanLayout', () => {
       ],
     });
     expect(result.placed).toHaveLength(60);
-    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
   });
 
   it.each(['zones', 'largest-first'] as const)(
     'stays quick, %s, when upper bins fit the drawer but not the stack',
     (arrangement) => {
-      const started = performance.now();
+      const started = cpuTimeMs();
       const result = plan(
         {
           grid: { width: 50, depth: 50, height: 50 },
@@ -291,7 +291,7 @@ describe('buildPlanLayout', () => {
         arrangement
       );
       expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('stack-too-tall'));
-      expect(performance.now() - started).toBeLessThan(timeBudget(5000));
+      expect(cpuTimeMs() - started).toBeLessThan(timeBudget(5000));
     }
   );
 });

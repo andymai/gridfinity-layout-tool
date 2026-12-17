@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ConvexRegion } from './convexRegion';
-import { gapBetween, intersectRegions, regionArea, subtractRegion } from './convexRegion';
+import type { ConvexRegion } from '@/shared/utils/convexRegion';
+import {
+  gapBetween,
+  intersectRegions,
+  regionArea,
+  subtractRegion,
+} from '@/shared/utils/convexRegion';
 
 const rect = (x0: number, y0: number, x1: number, y1: number): ConvexRegion => [
   [x0, y0],

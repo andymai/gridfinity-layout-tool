@@ -4,13 +4,13 @@
  */
 
 import type { CompartmentConfig } from '@/shared/types/bin';
-import type { ConvexRegion, PlanPoint } from './convexRegion';
+import type { ConvexRegion, PlanPoint } from '@/shared/utils/convexRegion';
 import {
   buildOverrideLookup,
   dividerFootDrift,
   findPairAwareRuns,
   overrideKey,
-} from './dividerOverrides';
+} from '@/shared/utils/dividerOverrides';
 
 type Axis = 'x' | 'y';
 

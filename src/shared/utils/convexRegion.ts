@@ -1,6 +1,6 @@
 /** Convex outlines in plan, and the parts that two of them share. */
 
-import { polygonArea } from './polygon';
+import { polygonArea } from '@/shared/utils/polygon';
 
 export type PlanPoint = readonly [x: number, y: number];
 

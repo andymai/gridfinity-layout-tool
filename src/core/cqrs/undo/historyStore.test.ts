@@ -11,6 +11,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { layoutCommands } from '@/test/layoutCommands';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 /** Changes the layout with no undo step, so the steps are the ones that a test pushes. */
 function rename(name: string): void {
@@ -304,31 +305,26 @@ describe('history store', () => {
       useLayoutStore.setState({ layout });
 
       // Measure time for 10 push operations (simulating 10 undoable actions)
-      const startPush = performance.now();
+      const startPush = cpuTimeMs();
       for (let i = 0; i < 10; i++) {
         push(
           structuredClone ? structuredClone(layout) : JSON.parse(JSON.stringify(layout)),
           'bin.add'
         );
       }
-      const pushDuration = performance.now() - startPush;
+      const pushDuration = cpuTimeMs() - startPush;
 
-      // Should complete in reasonable time (<20000ms for 10 pushes).
-      // Threshold is very generous to avoid flakiness in CI environments
-      // which can be 5-10x slower than local dev machines. Still catches O(n²) regressions.
-      expect(pushDuration).toBeLessThan(20000);
+      expect(pushDuration).toBeLessThan(timeBudget(500));
 
       // Measure undo/redo performance
-      const startUndoRedo = performance.now();
+      const startUndoRedo = cpuTimeMs();
       for (let i = 0; i < 5; i++) {
         undo();
         redo();
       }
-      const undoRedoDuration = performance.now() - startUndoRedo;
+      const undoRedoDuration = cpuTimeMs() - startUndoRedo;
 
-      // Should complete in reasonable time. Very generous threshold for CI environments
-      // which can be 5-10x slower than local dev. Still catches algorithmic regressions.
-      expect(undoRedoDuration).toBeLessThan(20000);
+      expect(undoRedoDuration).toBeLessThan(timeBudget(500));
     });
   });
 
