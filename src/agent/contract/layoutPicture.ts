@@ -44,7 +44,7 @@ export function formatSeeLayout(data: SeeLayoutData, sent: boolean): string {
     case 'noLayout':
       return 'The reader did not ask from the layout planner, so the app took no picture. Use read_my_layout for the open layout.';
     case 'notShown':
-      return "The layout grid does not show on the reader's screen, or this browser cannot draw it, so the app took no picture. Use read_my_layout.";
+      return "The layout grid does not show on the reader's screen, so the app took no picture. Use read_my_layout.";
     case 'tooLarge':
       return 'The grid is too large for a picture, so the app took no picture. Use read_my_layout.';
     case 'limit':

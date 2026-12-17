@@ -21,14 +21,11 @@ export async function takeLayoutShot(): Promise<LayoutShot> {
   }
   const name = useLayoutStore.getState().layout.name.slice(0, 100);
   const proposed = useProposedBins.getState().proposal !== null;
-  let jpeg: ReturnType<typeof jpegOf> = null;
-  try {
-    const canvas = await drawElement(grid, PICTURE_MAX_EDGE_PX);
-    jpeg = canvas === null ? null : jpegOf(canvas);
-  } catch {
-    // A browser that taints the canvas, or cannot decode the picture, gives nothing to send.
-  }
-  if (jpeg === null) return { data: { outcome: 'notShown' } };
+  // A grid on screen that gives no JPEG, such as in a browser that taints the canvas, throws: the
+  // read goes back as unavailable, because notShown would tell the model that no grid shows.
+  const canvas = await drawElement(grid, PICTURE_MAX_EDGE_PX);
+  const jpeg = canvas === null ? null : jpegOf(canvas);
+  if (jpeg === null) throw new Error('The grid gave no picture');
   return {
     data: {
       outcome: 'shown',

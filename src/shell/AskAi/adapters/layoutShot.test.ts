@@ -93,14 +93,16 @@ describe('takeLayoutShot', () => {
     expect(styles).not.toHaveBeenCalled();
   });
 
-  it('takes nothing when the picture does not decode, or the browser taints the canvas', async () => {
+  it('fails when a grid on screen does not decode, or the browser taints the canvas', async () => {
     grid(800, 400);
     decode = () => Promise.reject(new Error('EncodingError'));
-    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+    await expect(takeLayoutShot()).rejects.toThrow('EncodingError');
     decode = () => Promise.resolve();
     encoded = () => {
       throw new DOMException('Tainted canvases may not be exported.', 'SecurityError');
     };
-    expect(await takeLayoutShot()).toEqual({ data: { outcome: 'notShown' } });
+    await expect(takeLayoutShot()).rejects.toThrow('Tainted');
+    encoded = () => 'data:image/png;base64,iVBORw0KGgo=';
+    await expect(takeLayoutShot()).rejects.toThrow('The grid gave no picture');
   });
 });
