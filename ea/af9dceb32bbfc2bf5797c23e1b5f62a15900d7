@@ -1,0 +1,61 @@
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_37d1e98be2413d::t_5f372bf573df82 917,964
+  s_37d1e98be2413d::t_ebbb2c1642c775 23,928-932
+  s_37d1e98be2413d::t_eda1de88b92536 933-934
+api/_lib/docsAsk/picture.test.ts
+  s_37d1e98be2413d::t_40403a9372eabe 65-69,71,80-88
+  s_37d1e98be2413d::t_e6c7e81d09b955 70,72-79
+src/agent/reader/designs.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 53
+  s_37d1e98be2413d::t_27890d62026375 15
+src/features/bin-designer/utils/thumbnail.ts
+  s_37d1e98be2413d::t_03fddc36e2e119 472-476,478-481,483-499,501-542,544,548-559
+  s_37d1e98be2413d::t_0fdbf05ee4f355 471
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 178
+api/_lib/docsAsk/prompt.test.ts
+  s_37d1e98be2413d::t_40403a9372eabe 313-320
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_c731ae65c1f4db 186
+src/features/bin-designer/utils/cameraFraming.ts
+  s_37d1e98be2413d::t_03fddc36e2e119 29,31-35
+  s_37d1e98be2413d::t_5af230d7af4b58 30
+api/_lib/docsAsk/tools.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 231
+src/features/ask-ai/utils/previewRead.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 13-14,16-17
+api/_lib/docsAsk/tools.test.ts
+  s_37d1e98be2413d::t_40403a9372eabe 40-54
+.claude/skills/ask-ai/SKILL.md
+  s_37d1e98be2413d::t_c731ae65c1f4db 57
+src/agent/contract/previewPicture.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 14-27,36,40-41,60-66,86-92,95-97
+  s_37d1e98be2413d::t_e6c7e81d09b955 68-71,93
+  s_37d1e98be2413d::t_253b50f8f563fe 67
+src/shell/AskAi/adapters/previewShot.test.ts
+  s_37d1e98be2413d::t_c82edefd0c6762 8-12,117-161
+  s_37d1e98be2413d::t_bfafbe9a6427c0 2-3
+  s_37d1e98be2413d::t_b9b4c98aa20c01 162
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_ab79869d054a1f 97
+src/shell/AskAi/adapters/previewShot.ts
+  s_37d1e98be2413d::t_27890d62026375 2-3,6-14,19-26,53-57,62-64,69,72-77,86
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_dbfac997f6eff6 119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eaaf9dceb32bbfc2bf5797c23e1b5f62a15900d7",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
