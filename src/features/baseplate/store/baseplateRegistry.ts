@@ -10,8 +10,9 @@
 import type { BaseplateDesignId } from '@/core/types';
 import type { Result } from '@/core/result';
 import type { StorageError } from '@/core/result/errors';
-import { isOk } from '@/core/result';
+import { isOk, ok } from '@/core/result';
 import { saveToLocalStorage, loadFromLocalStorage } from '@/core/storage/backends/localStorage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 const REGISTRY_KEY = 'gridfinity-baseplate-registry-v1';
 
@@ -72,6 +73,9 @@ export function loadRegistry(): BaseplateRef[] {
  * Persist the provided registry array to localStorage, replacing any previously stored registry.
  */
 function saveRegistry(refs: BaseplateRef[]): Result<void, StorageError> {
+  // Only a clear empties the list, and a save that ends during it must not fill
+  // the list again.
+  if (refs.length > 0 && isAppDataCleared()) return ok(undefined);
   return saveToLocalStorage(REGISTRY_KEY, refs);
 }
 

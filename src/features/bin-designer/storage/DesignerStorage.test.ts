@@ -37,6 +37,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { designId } from '@/core/types';
@@ -64,6 +65,21 @@ describe('DesignerStorage', () => {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(new Error(req.error?.message ?? 'Failed to delete database'));
     });
+  });
+
+  it.each([
+    ['puts no design back during a data clear', true, []],
+    ['stores a design that was saved during a clear that failed', false, ['Late']],
+  ])('%s', async (_title, works, stored) => {
+    beginDataClear(false);
+    setTimeout(() => endDataClear(works), 20);
+    const late = { name: 'Late', params: DEFAULT_BIN_PARAMS, thumbnail: null };
+    const { id } = expectOk(await saveDesign({ ...late, exportFileNameConfig: null }));
+    setActiveDesignId(id);
+    _resetAppDataCleared();
+    expect(expectOk(await listDesigns()).map((design) => design.name)).toEqual(stored);
+    expect(getActiveDesignId()).toBe(works ? null : id);
+    setActiveDesignId(null);
   });
 
   describe('saveDesign', () => {

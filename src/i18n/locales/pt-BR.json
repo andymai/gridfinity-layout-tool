@@ -5304,6 +5304,7 @@
   "syncDialog.signOut.message": "Manter seus {count} layouts, designs, placas base e pastas locais neste dispositivo? Você também pode apagá-los.",
   "syncDialog.signOut.title": "Sair",
   "syncDialog.signOut.wipe": "Apagar e sair",
+  "syncDialog.signOut.failed": "Não foi possível concluir a saída. Sua conta ainda está conectada. Tente novamente.",
   "tablet.layersCategories": "Layers e Categorias",
   "tablet.openInspectorPanel": "Abrir painel de inspeção",
   "tablet.openLayersPanel": "Abrir painel de layers",

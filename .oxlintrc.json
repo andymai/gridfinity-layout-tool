@@ -1361,7 +1361,7 @@
         "src/shared/hooks/useLinkedDesignOverhangs.ts",
         "src/shared/items/bin/descriptor.ts",
         "src/shared/printSettings/assembledHeight.ts",
-        "src/shared/sync/useSignOutFlow.tsx",
+        "src/shared/sync/syncAdapters.ts",
         "src/shared/types/bin.ts",
         "src/shared/types/generation.ts",
         "src/shared/utils/communityPrintCost.ts",

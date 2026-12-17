@@ -1,0 +1,140 @@
+import { createLogger } from '@/core/logger';
+import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
+import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
+import { queueLibraryWrite } from '@/core/store';
+import { clearLastSignedInUserId } from './lastSignedInUser';
+import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
+import { clearAll as clearOutbox } from './outbox';
+import { isWipePending, noteWipe, settleWipes, withdrawWipe } from '@/core/storage/pendingWipe';
+import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
+
+const log = createLogger('Wipe');
+
+/** The stores that `clearStoredLayouts` empties hold these. */
+const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
+
+/** Keeps the app closed: a wipe has begun, so some of the data can be gone and some can be left. */
+export class WipeUnfinishedError extends Error {
+  override readonly name = 'WipeUnfinishedError';
+
+  constructor(cause: unknown) {
+    super(`The data of the last sign-out could not be removed: ${String(cause)}`, { cause });
+  }
+}
+
+/**
+ * Finishes a wipe that an earlier page did not. Runs before the app reads any
+ * layout, and the app must not open after it fails: somebody else can sit here
+ * by now, and what they make would go with the next try. The page then stops
+ * following the clears of other tabs: two tabs that both fail would start each
+ * other again without end.
+ */
+export async function finishPendingWipe(
+  adapters: SyncAdapters,
+  stopFollowing: () => void
+): Promise<void> {
+  if (!isWipePending()) return;
+  try {
+    if (!(await removeEverything(adapters, isWipePending))) return;
+    if (isWipePending()) throw new Error('some files are left');
+    restartApp();
+  } catch (error: unknown) {
+    // The tab that cleared starts this one again.
+    if (error instanceof ClearRefusedError) return;
+    stopFollowing();
+    void endNotedSession();
+    throw error instanceof WipeUnfinishedError ? error : new WipeUnfinishedError(error);
+  }
+}
+
+/**
+ * Removes everything of the account that was signed in here. Every open tab
+ * still shows it, so the caller must start this one again: the others do it
+ * themselves.
+ *
+ * It runs in the library's write queue. A write ahead of it can hold a design
+ * save that waits for a clear to end, so the clear must not start before that
+ * write is done. A save of the open layout behind it finds out whether the
+ * clear failed, and that the layout then still needs the save.
+ *
+ * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
+ * A wipe that ends early, with its page or because another clear runs, is
+ * finished by the next start. So is one that rejects with a
+ * `WipeUnfinishedError`: what is open here can have lost its stored copy, so the
+ * caller must start this tab again.
+ */
+export async function runWipe(
+  adapters: SyncAdapters,
+  isWanted: () => boolean = () => true
+): Promise<boolean> {
+  const request = noteWipe();
+  try {
+    const done = await removeEverything(adapters, isWanted);
+    if (!done) withdrawWipe(request);
+    return done;
+  } catch (error: unknown) {
+    if (error instanceof WipeUnfinishedError) throw error;
+    const overtaken = error instanceof ClearRefusedError;
+    if (overtaken && isWanted()) throw error;
+    withdrawWipe(request);
+    if (overtaken) return false;
+    throw error;
+  }
+}
+
+function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Promise<boolean> {
+  return queueLibraryWrite(() =>
+    runDataClear(
+      async () => {
+        await stopSendingLastChanges();
+        // Before the rest: edits that stay queued would reach the next account.
+        await clearOutbox();
+        await wipeLocal(adapters);
+        clearLastSignedInUserId();
+        await removeFiles(adapters);
+      },
+      { isWanted }
+    )
+  );
+}
+
+/**
+ * Once nothing else can fail: after a wipe that fails, the open design and the
+ * saves that waited still need their files. Files that stay are left to the
+ * next start, because this page no longer has a layout to go on with. The wipe
+ * stays noted for it.
+ */
+async function removeFiles(adapters: SyncAdapters): Promise<void> {
+  try {
+    // Items of several kinds can share a file.
+    for (const adapter of Object.values(adapters) as SyncAdapter[]) {
+      await adapter.removeUnusedFiles?.();
+    }
+    settleWipes();
+  } catch (error: unknown) {
+    log.warn('A wipe left files', { error: String(error) });
+  }
+}
+
+async function removeItems(adapter: SyncAdapter): Promise<void> {
+  if (adapter.wipe) return adapter.wipe();
+  for (const item of await adapter.list()) {
+    await adapter.applyRemoteDelete(item.id);
+  }
+}
+
+async function wipeLocal(adapters: SyncAdapters): Promise<void> {
+  const { cutoutItems, ...rest } = adapters;
+  // One transaction, so a wipe that fails here has removed no item and this tab
+  // stays in use.
+  await removeItems(cutoutItems);
+  try {
+    for (const [kind, adapter] of Object.entries(rest) as [SyncKind, SyncAdapter][]) {
+      if (!STORED_WITH_LAYOUTS.has(kind)) await removeItems(adapter);
+    }
+    await clearStoredLayouts();
+    clearPersonalEntries();
+  } catch (error: unknown) {
+    throw new WipeUnfinishedError(error);
+  }
+}

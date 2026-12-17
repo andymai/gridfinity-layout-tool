@@ -318,6 +318,91 @@ describe('account changes', () => {
     expect(useSessionStore.getState().status).toBe('anonymous');
   });
 
+  it.each([
+    ['ends the session that the person signed out of here', 100, 'anonymous', 'u1:100'],
+    ['keeps a session that started after that sign-out', 200, 'authenticated', null],
+  ] as const)('%s', async (_title, signedInAt, status, left) => {
+    localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+    const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt };
+    const fetchSpy = vi.fn((url: string) =>
+      url === '/api/auth/me'
+        ? Promise.resolve(
+            new Response(JSON.stringify({ authenticated: true, user }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            })
+          )
+        : new Promise<Response>(() => undefined)
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await useSessionStore.getState().refresh();
+
+    expect(useSessionStore.getState().status).toBe(status);
+    const logouts = fetchSpy.mock.calls.filter(([url]) => url === '/api/auth/logout');
+    expect(logouts).toHaveLength(status === 'anonymous' ? 1 : 0);
+    // The server has not answered the logout, so the next start tries again.
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBe(left);
+  });
+
+  it('does not finish an earlier sign-out on an answer that a sign-in overtook', async () => {
+    localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+    const answers: ((res: Response) => void)[] = [];
+    const fetchSpy = vi.fn(
+      (_url: string) =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        })
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+    const me = (signedInAt: number): Response =>
+      new Response(
+        JSON.stringify({
+          authenticated: true,
+          user: { userId: 'u1', provider: 'google', email: 'a@x', signedInAt },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+
+    const early = useSessionStore.getState().refresh();
+    const signedIn = useSessionStore.getState().applyRemoteState('authenticated');
+    answers[0](me(100));
+    await early;
+    answers[1](me(200));
+    await signedIn;
+
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', '/api/auth/me']);
+    expect(useSessionStore.getState().user?.signedInAt).toBe(200);
+    expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
+  });
+
+  it('drops its answer when the sign-out that it found under way ends first', async () => {
+    const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+    useSessionStore.setState({ status: 'authenticated', user });
+    localStorage.setItem('gflt-pending-sign-out', 'u1:100');
+    let tell = (_held: LockManagerSnapshot): void => undefined;
+    const query = vi.fn(
+      () =>
+        new Promise<LockManagerSnapshot>((resolve) => {
+          tell = resolve;
+        })
+    );
+    vi.stubGlobal('navigator', { locks: { query } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ authenticated: true, user })))
+    );
+
+    const refreshing = useSessionStore.getState().refresh();
+    await vi.waitFor(() => expect(query).toHaveBeenCalled());
+    useSessionStore.getState().setAnonymous();
+    tell({ held: [{ name: 'gflt-pending-sign-out' }], pending: [] });
+    await refreshing;
+
+    expect(useSessionStore.getState().status).toBe('anonymous');
+    localStorage.removeItem('gflt-pending-sign-out');
+  });
+
   it("keeps a stale 401 from signing out another tab's sign-in while its user loads", async () => {
     useSessionStore.setState({
       status: 'authenticated',

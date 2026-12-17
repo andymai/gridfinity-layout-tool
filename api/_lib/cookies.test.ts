@@ -93,6 +93,12 @@ describe('cookies — set/clear/read roundtrip', () => {
     expect(readSessionCookie(reqWithCookies('foo=bar'))).toBe(null);
   });
 
+  it('takes a damaged value for no cookie', () => {
+    const damaged = reqWithCookies('__Host-gflt_session=%E0%A4%A; __Host-gflt_oauth_state=S');
+    expect(readSessionCookie(damaged)).toBe(null);
+    expect(readOAuthStateCookie(damaged)).toBe('S');
+  });
+
   it('reads OAuth state and verifier cookies', () => {
     const req = reqWithCookies('__Host-gflt_oauth_state=ST; __Host-gflt_oauth_verifier=VR');
     expect(readOAuthStateCookie(req)).toBe('ST');

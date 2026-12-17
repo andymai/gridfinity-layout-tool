@@ -14,6 +14,7 @@ import type { SharedWithMeEntry } from '@/core/types';
 import type { Result } from '@/core/result';
 import type { StorageError } from '@/core/result/errors';
 import { ok, err, storageCorrupted } from '@/core/result';
+import { isAppDataCleared } from './dataCleared';
 import { classifyStorageError } from './errorUtils';
 
 const SHARED_WITH_ME_KEY = 'gridfinity-shared-with-me-v1';
@@ -38,6 +39,7 @@ interface SharedWithMeIndex {
  * ```
  */
 export function saveSharedWithMe(entries: SharedWithMeEntry[]): Result<void, StorageError> {
+  if (isAppDataCleared()) return ok(undefined);
   try {
     const data: SharedWithMeIndex = {
       version: '1.0',

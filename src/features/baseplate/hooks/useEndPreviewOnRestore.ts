@@ -1,18 +1,8 @@
 import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
+import { sameJson } from '@/shared/utils/stableJson';
 import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
-
-// Objects compare by their entries, not their key order.
-function stable(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stable);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => [key, stable(item)])
-  );
-}
 
 function liveShift(layout: Layout): { x: number; y: number } {
   return { x: layout.drawer.gridShiftX ?? 0, y: layout.drawer.gridShiftY ?? 0 };
@@ -40,10 +30,7 @@ export function useEndPreviewOnRestore(): void {
         const lowProfileMoved = lowProfile !== (before.layout.lowProfileBase === true);
         if (!paramsMoved && !shiftMoved && !lowProfileMoved) return;
         const { previewParams, previewGridShift, previewLowProfile } = page;
-        const paramsKept =
-          !paramsMoved ||
-          (previewParams !== null &&
-            JSON.stringify(stable(now)) === JSON.stringify(stable(previewParams)));
+        const paramsKept = !paramsMoved || (previewParams !== null && sameJson(now, previewParams));
         const shiftKept =
           !shiftMoved ||
           (previewGridShift !== null &&

@@ -18,6 +18,8 @@
  */
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { MESH_CACHE_DB_NAME } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/shared/types/bin';
 import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
@@ -26,10 +28,11 @@ import { meshDataByteSize } from './meshBytes';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
 import { djb2 } from '@/shared/utils/djb2';
+import { stableJson } from '@/shared/utils/stableJson';
 
 const logger = createLogger('MeshPersistence');
 
-const DB_NAME = 'gridfinity-mesh-cache';
+const DB_NAME = MESH_CACHE_DB_NAME;
 const DB_VERSION = 1;
 const BIN_MESHES_STORE = 'binMeshes';
 // Size/timestamp metadata lives in its own store so eviction can walk it
@@ -268,26 +271,8 @@ const meshDb = createDbAccessor({
       meta.createIndex('byTs', 'ts', { unique: false });
     }
   },
+  closeOnVersionChange: true,
 });
-
-/**
- * Stable JSON serialization: keys sorted at every level so params from Immer /
- * undo (whose key order isn't guaranteed) hash identically. `undefined` values
- * are dropped by `JSON.stringify` already; typed arrays don't appear in params.
- */
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, val: unknown) => {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      const obj = val as Record<string, unknown>;
-      const sorted: Record<string, unknown> = {};
-      for (const k of Object.keys(obj).sort()) {
-        sorted[k] = obj[k];
-      }
-      return sorted;
-    }
-    return val;
-  });
-}
 
 /**
  * Content-addressed cache key for a bin's preview mesh, namespaced by the
@@ -301,7 +286,7 @@ function stableStringify(value: unknown): string {
  */
 export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableStringify(params))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableJson(params))}`;
 }
 
 /**
@@ -314,7 +299,7 @@ export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): stri
   const revision = KERNEL_MESH_REVISION[kernel];
   // Raise the `item` number when an item builds other geometry from the same
   // structure: unlike the revision above, it leaves the cached bins valid.
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableStringify(item))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableJson(item))}`;
 }
 
 /**
@@ -368,6 +353,7 @@ async function persistMesh(key: string, mesh: MeshData): Promise<void> {
   try {
     const meta: MeshMeta = { key, byteSize: meshDataByteSize(mesh), ts: nextStamp() };
     await meshDb.run(async (db) => {
+      if (isAppDataCleared()) return;
       const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
       await Promise.all([
         writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh),

@@ -5441,6 +5441,7 @@
   "syncDialog.signOut.message": "Ponechat tvých {count} lokálních rozvržení, návrhů, základních desek a složek v tomto zařízení? Můžeš je také smazat.",
   "syncDialog.signOut.title": "Odhlásit se",
   "syncDialog.signOut.wipe": "Smazat a odhlásit",
+  "syncDialog.signOut.failed": "Odhlášení se nepodařilo dokončit. Tvůj účet je tu stále přihlášený. Zkus to znovu.",
   "tablet.layersCategories": "Vrstvy a kategorie",
   "tablet.openInspectorPanel": "Otevřít panel inspektoru",
   "tablet.openLayersPanel": "Otevřít panel vrstev",

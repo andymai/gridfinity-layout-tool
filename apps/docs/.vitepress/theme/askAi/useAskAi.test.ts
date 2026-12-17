@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
+import { createApp } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answerRequest, ask, askAi, canCompact, compact, newChat, noticeText } from './useAskAi';
+import {
+  answerRequest,
+  ask,
+  askAi,
+  canCompact,
+  compact,
+  newChat,
+  noticeText,
+  useAskAiHost,
+} from './useAskAi';
 import { allowReadsForChat, readsAllowedForChat } from './readsConsent';
 
 vi.mock('./reads', () => ({
@@ -100,6 +110,30 @@ describe('reads of the reader data', () => {
     expect(readsAllowedForChat()).toBe(true);
     newChat();
     expect(readsAllowedForChat()).toBe(false);
+  });
+
+  it('drops the chat when another tab clears all data', async () => {
+    const mediaQuery = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('matchMedia', () => mediaQuery);
+    fetchMock.mockResolvedValueOnce(Response.json({ enabled: true }));
+    const page = createApp({
+      setup: () => {
+        useAskAiHost();
+        return () => null;
+      },
+    });
+    page.mount(document.createElement('div'));
+    fetchMock.mockResolvedValueOnce(answer(undefined));
+    await ask('Q?', '/');
+    expect(askAi.exchanges).toHaveLength(1);
+
+    localStorage.setItem('gridfinity-data-cleared', 'a a running');
+    window.dispatchEvent(new StorageEvent('storage'));
+    expect(askAi.exchanges).toEqual([]);
+    expect(sessionStorage.getItem('gridfinity-docs:ask-ai')).not.toContain('Q?');
+
+    page.unmount();
+    localStorage.clear();
   });
 
   it('sends only a decline when the reader does not allow it', async () => {

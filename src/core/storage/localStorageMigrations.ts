@@ -3,6 +3,7 @@
  * Each migration is idempotent (flag-guarded) and runs at app startup.
  */
 
+import { LEGACY_LABEL_SIZES_KEY } from './storageKeys';
 import { openLayoutDatabase, saveMlData, saveSharedWithMeEntries } from './backends/indexedDB';
 import { useSettingsStore } from '@/core/store/settings';
 import type { SharedWithMeEntry } from '@/core/types';
@@ -193,11 +194,11 @@ async function migrateMlLabelSizesToIdb(): Promise<void> {
   if (isMigrationDone('gridfinity-migration-ml-to-idb-v1')) return;
 
   try {
-    const raw = localStorage.getItem('gridfinity-ml-label-sizes-v1');
+    const raw = localStorage.getItem(LEGACY_LABEL_SIZES_KEY);
     if (raw) {
       const data = JSON.parse(raw) as Record<string, string[]>;
       await saveMlData('label-sizes', data);
-      localStorage.removeItem('gridfinity-ml-label-sizes-v1');
+      localStorage.removeItem(LEGACY_LABEL_SIZES_KEY);
     }
     setMigrationDone('gridfinity-migration-ml-to-idb-v1');
   } catch {

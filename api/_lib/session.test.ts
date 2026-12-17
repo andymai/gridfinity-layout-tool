@@ -207,6 +207,15 @@ describe('session crud', () => {
     expect(mockRedis.del).toHaveBeenCalledWith('session:tok');
     expect(mockRedis.srem).toHaveBeenCalledWith('users:u1:sessions', 'tok');
   });
+
+  it('deleteSession is done once the session has ended, whatever the set holds', async () => {
+    const now = Date.now();
+    const record = { userId: 'u1', provider: 'google', createdAt: now, expiresAt: now + 60_000 };
+    await createSession(mockRedis, 'tok', record as SessionRecord);
+    vi.mocked(mockRedis.srem).mockRejectedValueOnce(new Error('offline'));
+    await deleteSession(mockRedis, 'tok');
+    expect(await readSession(mockRedis, 'tok')).toBeNull();
+  });
 });
 
 describe('requireSession', () => {

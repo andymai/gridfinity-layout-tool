@@ -5304,6 +5304,7 @@
   "syncDialog.signOut.message": "Deine {count} lokalen Layouts, Designs, Grundplatten und Ordner auf diesem Gerät behalten? Du kannst sie auch löschen.",
   "syncDialog.signOut.title": "Abmelden",
   "syncDialog.signOut.wipe": "Löschen & Abmelden",
+  "syncDialog.signOut.failed": "Die Abmeldung konnte nicht abgeschlossen werden. Du bist noch angemeldet. Versuche es noch einmal.",
   "tablet.layersCategories": "Layers & Kategorien",
   "tablet.openInspectorPanel": "Inspektorpanel öffnen",
   "tablet.openLayersPanel": "Layerspanel öffnen",

@@ -1,7 +1,8 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
+import { sameJson } from '@/shared/utils/stableJson';
 import { proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
-import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
 type Settings = Record<string, unknown>;
@@ -170,7 +171,7 @@ const isPlain = (value: unknown): value is Settings =>
 
 // The paths, two levels deep at most, where `after` differs from `before`.
 function changedPaths(before: unknown, after: unknown, prefix: string, depth: number): string[] {
-  if (sameSettings(before, after)) return [];
+  if (sameJson(before, after)) return [];
   if (depth === 0 || !isPlain(before) || !isPlain(after)) return [prefix];
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   return keys.flatMap((key) =>
@@ -391,7 +392,7 @@ function prepare(
     // Compared with the settings after every change, since a later change can refine an earlier one.
     const intended = valueAt(derived, path);
     const kept = valueAt(cleaned, path);
-    if (intended !== undefined && !sameSettings(kept, intended)) {
+    if (intended !== undefined && !sameJson(kept, intended)) {
       return refused(
         path,
         `The designer would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`
@@ -404,14 +405,14 @@ function prepare(
   const patch = Object.fromEntries(
     keys
       .filter(
-        (key) => !LOCKED_KEYS.has(key) && (named.has(key) || !sameSettings(base[key], cleaned[key]))
+        (key) => !LOCKED_KEYS.has(key) && (named.has(key) || !sameJson(base[key], cleaned[key]))
       )
       .map((key) => [key, cleaned[key]])
   );
   // A change to a whole object, such as the lid, must leave the cutouts in it as
   // they are. The write itself may still derive their depths from the height.
   const merged = { ...base, ...patch };
-  const touched = LOCKED_PATHS.find((p) => !sameSettings(valueAt(base, p), valueAt(merged, p)));
+  const touched = LOCKED_PATHS.find((p) => !sameJson(valueAt(base, p), valueAt(merged, p)));
   if (touched !== undefined) return refused(touched, lockedReason(touched));
   // The model's numbers are untrusted: a grid of a hundred million columns must never reach the write.
   const limit = rules.limits(merged);
@@ -424,7 +425,7 @@ function prepare(
   }
   for (const path of paths) {
     const intended = valueAt(derived, path);
-    if (intended !== undefined && !sameSettings(valueAt(after, path), intended)) {
+    if (intended !== undefined && !sameJson(valueAt(after, path), intended)) {
       const reason = probeLater
         ? overwrittenReason(path, intended, after, rules)
         : 'The designer would write another value here.';
@@ -444,12 +445,12 @@ function prepare(
     .filter((path) => !paths.some((asked) => covers(asked, path)) && lockedBy(path) === undefined);
   const changes = [...paths, ...others]
     .map((path) => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
-    .filter((diff) => !sameSettings(diff.from, diff.to));
+    .filter((diff) => !sameJson(diff.from, diff.to));
   // What Apply writes: each top-level setting as the write leaves it, which the
   // store's own write then keeps. The store derives the locked ones again.
   const written = Object.fromEntries(
     [...new Set([...Object.keys(base), ...Object.keys(after)])]
-      .filter((key) => !LOCKED_KEYS.has(key) && !sameSettings(base[key], after[key]))
+      .filter((key) => !LOCKED_KEYS.has(key) && !sameJson(base[key], after[key]))
       .map((key) => [key, after[key]])
   );
   return { kind: 'preview', target, name: name ?? null, params: after, patch: written, changes };

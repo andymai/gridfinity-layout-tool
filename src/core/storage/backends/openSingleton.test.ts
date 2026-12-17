@@ -10,6 +10,7 @@ import {
   closeConnectionSilently,
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
+import { _resetAppDataCleared, beginDataClear, endDataClear } from '../dataCleared';
 import { createDbAccessor } from './openSingleton';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
@@ -79,6 +80,81 @@ afterEach(async () => {
 });
 
 describe('createDbAccessor', () => {
+  describe('on a page whose data was cleared', () => {
+    afterEach(_resetAppDataCleared);
+
+    it('neither writes nor fails, whichever way the write is made', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const opened = await accessor.get();
+      endDataClear(true);
+
+      const settled = vi.fn();
+      const writes = [
+        opened.put('things', 'late', 'shorthand'),
+        accessor.run((db) => db.put('things', 'late', 'run')),
+        accessor.get().then((db) => db.put('things', 'late', 'get')),
+        opened.transaction('things', 'readwrite').store.put('late', 'transaction'),
+        opened.transaction('things', 'readwrite').done,
+        Promise.all([opened.transaction('things').objectStore('things').index('any').getAll()]),
+      ];
+      for (const write of writes) void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(settled).not.toHaveBeenCalled();
+      _resetAppDataCleared();
+      expect(await accessor.run((db) => db.count('things'))).toBe(0);
+    });
+
+    it('keeps quiet about a write that fails, which a caller would save elsewhere', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const settled = vi.fn();
+      const write = accessor.run(async () => {
+        endDataClear(true);
+        throw new Error('no space');
+      });
+      void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(settled).not.toHaveBeenCalled();
+    });
+
+    it('gives no result that a caller could note in localStorage', async () => {
+      const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+      const settled = vi.fn();
+      const write = accessor.run(async (db) => {
+        await db.put('things', 'early', 'key');
+        endDataClear(true);
+      });
+      void write.then(settled, settled);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(settled).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['without a database', { onUnavailable: () => null }],
+      ['with an error', {}],
+    ])(
+      'does not send a write elsewhere when its database opens too late, %s',
+      async (_t, options) => {
+        const settled = vi.fn();
+        const operation = vi.fn(async () => undefined);
+        const accessor = createDbAccessor({
+          name: nextDbName(),
+          version: 1,
+          upgrade: () => {
+            endDataClear(true);
+            throw new Error('no database');
+          },
+          ...options,
+        });
+        void accessor.run(operation).then(settled, settled);
+        void accessor.get().then(settled, settled);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(operation).not.toHaveBeenCalled();
+        expect(settled).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   it('runs the upgrade callback and caches the connection', async () => {
     const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
 
@@ -341,6 +417,45 @@ describe('createDbAccessor on a lost connection', () => {
     expect(attempts).toBe(2);
     expect(await (await accessor.get()).get('things', 'key')).toBe('value again');
     await expectReportedOnce('UnknownError', 'recovered');
+    accessor.close();
+  });
+
+  it('does not write again what a clear has removed since', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    const late = db.put('things', 'late', 'key');
+    beginDataClear(false);
+    await expect(late).rejects.toMatchObject({ name: 'UnknownError' });
+    await accessor.run((conn) => conn.clear('things'));
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.count('things'))).toBe(0);
+    _resetAppDataCleared();
+    accessor.close();
+  });
+
+  it('does not write again when a clear begins while the new connection opens', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    const open = indexedDB.open.bind(indexedDB);
+    vi.spyOn(indexedDB, 'open').mockImplementationOnce((...args) => {
+      beginDataClear(false);
+      return open(...args);
+    });
+    await expect(db.put('things', 'late', 'key')).rejects.toMatchObject({ name: 'UnknownError' });
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.get('things', 'key'))).toBe('value');
+    _resetAppDataCleared();
+    accessor.close();
+  });
+
+  it('lets a clear go on after the connection is lost', async () => {
+    const { accessor, db } = await seeded();
+    beginDataClear(false);
+    breakConnection(db, 'things');
+    await accessor.run((conn) => conn.clear('things'));
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.count('things'))).toBe(0);
+    _resetAppDataCleared();
     accessor.close();
   });
 

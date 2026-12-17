@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
+import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import {
   LABEL_COPIES_MAX,
   LABEL_DETAIL_MAX_LENGTH,
   LABEL_LIST_MAX,
-  LABEL_LIST_STORAGE_KEY,
   LABEL_NAME_MAX_LENGTH,
   useLabelListStore,
 } from './labelListStore';
@@ -88,5 +89,15 @@ describe('useLabelListStore', () => {
     expect(state.printerId).toBe('brother-pt');
     expect(state.mediaId).toBe('12x40');
     expect(state.tapeLength).toBe('fit');
+  });
+
+  it('does not write the list back after a wipe', () => {
+    const { addEntries } = useLabelListStore.getState();
+    addEntries([{ name: 'Nuts', detail: 'M3' }]);
+    localStorage.clear();
+    beginDataClear(false);
+    addEntries([{ name: 'Bolts', detail: '' }]);
+    expect(localStorage.getItem(LABEL_LIST_STORAGE_KEY)).toBeNull();
+    _resetAppDataCleared();
   });
 });

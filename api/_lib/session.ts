@@ -107,7 +107,6 @@ export async function readSession(redis: Redis, token: string): Promise<SessionR
 /** The session behind the request's cookie, or null when there is none or Redis is unavailable. */
 export async function readOptionalSession(req: VercelRequest): Promise<SessionRecord | null> {
   try {
-    // readSessionCookie throws on a malformed percent escape.
     const token = readSessionCookie(req);
     if (!token) return null;
     const redis = getRedis();
@@ -119,7 +118,8 @@ export async function readOptionalSession(req: VercelRequest): Promise<SessionRe
 }
 
 /**
- * Delete a session token. Also removes it from the per-user set.
+ * Ends a session, and rejects when it may still be alive. Its entry in the
+ * per-user set may stay: the next sign-in prunes it.
  */
 export async function deleteSession(redis: Redis, token: string): Promise<void> {
   const raw = await redis.get(sessionKey(token));
@@ -127,7 +127,7 @@ export async function deleteSession(redis: Redis, token: string): Promise<void> 
   if (!raw) return;
   const parsed = parseSessionRecord(raw);
   if (parsed) {
-    await redis.srem(userSessionsKey(parsed.userId), token);
+    await redis.srem(userSessionsKey(parsed.userId), token).catch(() => undefined);
   }
 }
 

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { MeshData } from '@/shared/types/generation';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { binParamsToItem } from '@/shared/types/itemAdapter';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   binMeshCacheKey,
   itemMeshCacheKey,
@@ -154,6 +155,13 @@ describe('persistence round-trip', () => {
 
     const loaded = await loadPersistedBinMesh('k1');
     expect(loaded!.triangleCount).toBe(42);
+  });
+
+  it('keeps no mesh of a preview that finishes during a data clear', async () => {
+    beginDataClear(false);
+    await saveMesh('late', makeMesh());
+    _resetAppDataCleared();
+    expect(await loadPersistedBinMesh('late')).toBeNull();
   });
 
   it('savePersistedBinMesh (fire-and-forget) also persists', async () => {
