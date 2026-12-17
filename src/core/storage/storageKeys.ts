@@ -16,7 +16,7 @@ export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
 /** Names a session that the person ended here and the server has not confirmed. */
 export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 
-/** Set from the moment that a person wipes this device until the wipe is done. */
+/** Names the wipes of this device that a person chose and that are not done. */
 export const PENDING_WIPE_KEY = 'gflt-pending-wipe';
 
 /** Names the account that the synced items on this device belong to. */
@@ -60,6 +60,7 @@ export const COMMUNITY_NAME_STORAGE_KEY = 'gridfinity-community-display-name-v1'
 export const RECENTLY_VIEWED_STORAGE_KEY = 'gridfinity-community-recently-viewed-v1';
 export const COMMUNITY_DIGEST_STORAGE_KEY = 'gridfinity-community-digest-v1';
 export const COMMUNITY_MILESTONES_STORAGE_KEY = 'gridfinity-community-milestones-v1';
+export const DEFAULT_PARAMS_STORAGE_KEY = 'gridfinity-designer-default-params-v1';
 // The ids in it open the layouts that the person shared.
 export const OWNED_SHARES_STORAGE_KEY = 'gridfinity-owned-share-revisions';
 

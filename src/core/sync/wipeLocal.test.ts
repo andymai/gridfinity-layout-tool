@@ -131,6 +131,7 @@ describe('a wipe', () => {
     localStorage.setItem('gridfinity-community-digest-v1', '{"u1":{}}');
     localStorage.setItem('gridfinity-community-milestones-v1', '{"u1":[]}');
     localStorage.setItem('gridfinity-owned-share-revisions', '{"share-a":{}}');
+    localStorage.setItem('gridfinity-designer-default-params-v1', '{"width":2}');
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
     await wipeAndStartAgain();
     expect(Object.keys(localStorage)).toEqual(['gridfinity-data-cleared']);
@@ -225,6 +226,23 @@ describe('runWipe', () => {
     expect(order.slice(-3)).toEqual(['baseplates', 'designs', 'designVersions']);
   });
 
+  it('takes the session back from a sign-out that still sends changes, before it removes any', async () => {
+    const order: string[] = [];
+    const request = (
+      name: string,
+      options: LockOptions,
+      run: (lock: object) => Promise<unknown>
+    ) => {
+      if (options.steal) order.push(name);
+      return run({});
+    };
+    vi.stubGlobal('navigator', { locks: { request } });
+    const cutoutItems = { ...NOTHING, wipe: () => Promise.resolve(void order.push('wipe')) };
+    await runWipe({ ...adapters, cutoutItems } as unknown as SyncAdapters);
+    vi.unstubAllGlobals();
+    expect(order).toEqual(['gflt-pending-sign-out', 'wipe']);
+  });
+
   it('starts after a write ahead of it, which can wait for a clear to end', async () => {
     const order: string[] = [];
     const ahead = queueLibraryWrite(async () => {
@@ -280,7 +298,7 @@ describe('the start of the app', () => {
     const halfway: Array<string | null> = [];
     logged.wipe.mockImplementationOnce(() => Promise.resolve(void halfway.push(pending())));
     await runWipe(withDesigns);
-    expect(halfway).toEqual(['1']);
+    expect(halfway).toEqual([expect.any(String)]);
     expect(pending()).toBeNull();
   });
 
@@ -305,6 +323,27 @@ describe('the start of the app', () => {
     await expect(runWipe(withDesigns)).rejects.toThrow(ClearRefusedError);
     vi.unstubAllGlobals();
     expect(pending()).not.toBeNull();
+  });
+
+  it('can finish the wipe that another tab asked for while this one failed', async () => {
+    await startApp();
+    let theirs = '';
+    const wipe = () => {
+      theirs = noteWipe();
+      return Promise.reject(new Error('no database'));
+    };
+    const cutoutItems = { ...NOTHING, wipe };
+    const failing = { ...adapters, cutoutItems } as unknown as SyncAdapters;
+    await expect(runWipe(failing)).rejects.toThrow('no database');
+    expect(pending()).toBe(theirs);
+  });
+
+  it('has nothing to finish when one wipe did what several tabs asked for', async () => {
+    await startApp();
+    noteWipe();
+    noteWipe();
+    await runWipe(withDesigns);
+    expect(pending()).toBeNull();
   });
 
   it('drops a wipe that is no longer wanted at its turn', async () => {
@@ -380,11 +419,12 @@ describe('the start of the app', () => {
       vi.stubGlobal('navigator', { locks: { request } });
     };
     let unfollow = (): void => undefined;
+    let asked = '';
 
     beforeEach(async () => {
       await startApp();
       unfollow = followClearsInOtherTabs();
-      noteWipe();
+      asked = noteWipe();
     });
 
     afterEach(() => {
@@ -409,7 +449,7 @@ describe('the start of the app', () => {
     });
 
     it('goes on with the start when that tab has withdrawn the wipe', async () => {
-      refuseOnce(withdrawWipe);
+      refuseOnce(() => withdrawWipe(asked));
       await finishPendingWipe(withDesigns, stopFollowing);
       expect(logged.wipe).not.toHaveBeenCalled();
       expect(restartApp).not.toHaveBeenCalled();

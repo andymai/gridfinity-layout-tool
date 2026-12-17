@@ -26,6 +26,22 @@ vi.mock('@/shared/analytics/purposeInference', () => ({
   clearLabelSizesCache: mockClearLabelSizesCache,
 }));
 
+const databaseNames = async (): Promise<(string | undefined)[]> =>
+  (await indexedDB.databases()).map((database) => database.name);
+
+async function makeDatabase(name: string): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('store');
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+    request.onerror = () => reject(new Error('the open failed'));
+  });
+  expect(await databaseNames()).toContain(name);
+}
+
 describe('clearAllAppData', () => {
   beforeEach(() => {
     _resetAppDataCleared();
@@ -242,22 +258,6 @@ describe('clearAllAppData', () => {
     });
   });
 
-  const databaseNames = async (): Promise<(string | undefined)[]> =>
-    (await indexedDB.databases()).map((database) => database.name);
-
-  async function makeDatabase(name: string): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open(name, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('store');
-      request.onsuccess = () => {
-        request.result.close();
-        resolve();
-      };
-      request.onerror = () => reject(new Error('the open failed'));
-    });
-    expect(await databaseNames()).toContain(name);
-  }
-
   it.each([
     ['a full clear', clearAllAppData],
     ['a clear of the layouts', clearStoredLayouts],
@@ -382,6 +382,40 @@ describe('clearAllAppData', () => {
         value: Storage.prototype.key,
       });
     });
+  });
+});
+
+/** A browser that cannot delete one of its databases. */
+function failToDelete(database: string): void {
+  const remove = indexedDB.deleteDatabase.bind(indexedDB);
+  vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation((name) => {
+    if (name !== database) return remove(name);
+    const request = { error: new DOMException('damaged'), onerror: null as (() => void) | null };
+    queueMicrotask(() => request.onerror?.());
+    return request as unknown as IDBOpenDBRequest;
+  });
+}
+
+describe('a database that cannot be deleted', () => {
+  beforeEach(() => {
+    _resetAppDataCleared();
+    mockClearIndexedDB.mockClear();
+    failToDelete('gridfinity-mesh-cache');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('fails the removal of the layouts, whose shapes it holds', async () => {
+    await expect(clearStoredLayouts()).rejects.toThrow('damaged');
+  });
+
+  it('fails a full clear, which removes the rest all the same', async () => {
+    await makeDatabase('gridfinity-ask-ai-history-v1');
+    await expect(clearAllAppData()).rejects.toThrow('damaged');
+    expect(mockClearIndexedDB).toHaveBeenCalledOnce();
+    expect(await databaseNames()).not.toContain('gridfinity-ask-ai-history-v1');
   });
 });
 

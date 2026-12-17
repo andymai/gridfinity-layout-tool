@@ -14,6 +14,7 @@ import {
   endNotedSession,
   endSession,
   noteSignOut,
+  stopSendingLastChanges,
   unlessSignedOut,
   whileSendingLastChanges,
   withdrawSignOut,
@@ -54,12 +55,12 @@ describe('a sign-out that still wipes this device', () => {
   });
 
   it('leaves the session in use while the wipe waits for its turn', async () => {
-    noteWipe();
+    const asked = noteWipe();
     noteSignOut(USER);
     expect(await unlessSignedOut(USER)).toBe(USER);
     expect(signOutMock).not.toHaveBeenCalled();
 
-    withdrawWipe();
+    withdrawWipe(asked);
     expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledOnce();
   });
@@ -174,11 +175,16 @@ it('is withdrawn when the sign-out stops before it reaches the server', () => {
 
 describe('a sign-out that still sends the last changes', () => {
   beforeEach(() => {
-    const held: { name: string }[] = [];
-    const request = async (name: string, _options: LockOptions, run: () => Promise<unknown>) => {
-      held.push({ name });
-      return run().finally(() => held.pop());
-    };
+    const held: { name: string; steal: () => void }[] = [];
+    const request = (name: string, { steal }: LockOptions, run: () => Promise<unknown>) =>
+      new Promise((resolve, reject) => {
+        if (steal) for (const lock of held.splice(0)) lock.steal();
+        const lock = { name, steal: () => reject(new DOMException('stolen', 'AbortError')) };
+        held.push(lock);
+        const giveBack = (): void =>
+          void held.splice(0, held.length, ...held.filter((l) => l !== lock));
+        run().finally(giveBack).then(resolve, reject);
+      });
     vi.stubGlobal('navigator', { locks: { request, query: () => Promise.resolve({ held }) } });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -199,5 +205,22 @@ describe('a sign-out that still sends the last changes', () => {
     await signingOut;
     expect(await unlessSignedOut(USER)).toBeNull();
     expect(signOutMock).toHaveBeenCalledExactlyOnceWith(USER);
+  });
+
+  it('keeps it no longer once a wipe has begun, also when its page is asleep', async () => {
+    let wakeUp = (): void => undefined;
+    const signingOut = whileSendingLastChanges(async () => {
+      noteSignOut(USER);
+      await new Promise<void>((resolve) => {
+        wakeUp = resolve;
+      });
+      return 'kept';
+    });
+    await stopSendingLastChanges();
+    expect(await unlessSignedOut(USER)).toBeNull();
+    expect(signOutMock).toHaveBeenCalledExactlyOnceWith(USER);
+
+    wakeUp();
+    expect(await signingOut).toBe('kept');
   });
 });

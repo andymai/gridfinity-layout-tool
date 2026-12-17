@@ -78,7 +78,7 @@ async function signOutAs(
   const pulls = choice === 'wipe' ? holdPulls() : null;
   // At any wait below, the person can close this page, or a clear in another tab
   // can start it again. The next start finishes what is noted here.
-  if (choice === 'wipe') noteWipe();
+  const wipe = choice === 'wipe' ? noteWipe() : null;
   noteSignOut(user);
   try {
     await cancelClaims(pulls ? () => pulls.ended : undefined);
@@ -90,7 +90,7 @@ async function signOutAs(
       await stopEngine();
       if (!(await runWipe(ctx.adapters, isStillTheirs))) {
         withdrawSignOut(user);
-        withdrawWipe();
+        if (wipe) withdrawWipe(wipe);
         return { status: 'cancelled' };
       }
     } else {
@@ -111,8 +111,8 @@ async function signOutAs(
     if (error instanceof ClearRefusedError) return { status: 'interrupted' };
     if (error instanceof WipeUnfinishedError) return { status: 'unfinished' };
     withdrawSignOut(user);
-    if (choice === 'wipe') {
-      withdrawWipe();
+    if (wipe) {
+      withdrawWipe(wipe);
       // Another account's claim starts the engine itself, after it has asked.
       const sameUser = useSessionStore.getState().user?.userId === user?.userId;
       if (sameUser) startEngine(ctx.adapters);

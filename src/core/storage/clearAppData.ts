@@ -39,6 +39,7 @@ import {
   COMMUNITY_DIGEST_STORAGE_KEY,
   COMMUNITY_MILESTONES_STORAGE_KEY,
   OWNED_SHARES_STORAGE_KEY,
+  DEFAULT_PARAMS_STORAGE_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
@@ -47,15 +48,12 @@ import { createLogger } from '@/core/logger';
 
 const log = createLogger('ClearAppData');
 
-/** Delete a whole IndexedDB database, resolving regardless of outcome. */
+/** While a page still has the database open, the browser deletes it when that page goes. */
 function deleteDatabase(name: string): Promise<void> {
-  return new Promise<void>((resolve) => {
-    try {
-      const req = indexedDB.deleteDatabase(name);
-      req.onsuccess = req.onerror = req.onblocked = () => resolve();
-    } catch {
-      resolve();
-    }
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = request.onblocked = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error(`${name} was not deleted`));
   });
 }
 
@@ -146,9 +144,12 @@ async function clearEverything(): Promise<void> {
 
   clearChatSession();
 
-  await deleteGeometryCaches();
-  await deleteDatabase(ASK_AI_HISTORY_DB_NAME);
-  await clearIndexedDB();
+  // Together, so that one which fails keeps none of the others.
+  await Promise.all([
+    clearIndexedDB(),
+    deleteGeometryCaches(),
+    deleteDatabase(ASK_AI_HISTORY_DB_NAME),
+  ]);
 }
 
 /**
@@ -178,6 +179,7 @@ const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   COMMUNITY_DIGEST_STORAGE_KEY,
   COMMUNITY_MILESTONES_STORAGE_KEY,
   OWNED_SHARES_STORAGE_KEY,
+  DEFAULT_PARAMS_STORAGE_KEY,
 ]);
 
 /** Removes what a person typed, published or looked at, outside of any layout or design. */

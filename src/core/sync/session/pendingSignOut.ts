@@ -55,7 +55,27 @@ export function withdrawSignOut(user: SessionUser | null): void {
  */
 export async function whileSendingLastChanges<T>(signOutHere: () => Promise<T>): Promise<T> {
   if (!('locks' in navigator)) return signOutHere();
-  return navigator.locks.request(PENDING_SIGN_OUT_KEY, { mode: 'shared' }, signOutHere);
+  const started: { signOut?: Promise<T> } = {};
+  try {
+    return await navigator.locks.request(PENDING_SIGN_OUT_KEY, { mode: 'shared' }, () => {
+      started.signOut = signOutHere();
+      return started.signOut;
+    });
+  } catch (error: unknown) {
+    // The sign-out runs on when a wipe takes its lock away.
+    if (started.signOut) return started.signOut;
+    throw error;
+  }
+}
+
+/**
+ * For a wipe, which has the other pages start again. One that the browser has
+ * put to sleep does not, and would keep its lock. The pages that do start would
+ * then go on with the session and load the account's data once more.
+ */
+export async function stopSendingLastChanges(): Promise<void> {
+  if (!('locks' in navigator)) return;
+  await navigator.locks.request(PENDING_SIGN_OUT_KEY, { steal: true }, () => Promise.resolve());
 }
 
 async function isSendingLastChanges(): Promise<boolean> {

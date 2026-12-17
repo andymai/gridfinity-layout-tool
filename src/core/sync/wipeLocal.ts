@@ -3,9 +3,9 @@ import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/s
 import { ClearRefusedError, isPageLeaving, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
-import { endNotedSession } from './session/pendingSignOut';
+import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
 import { clearAll as clearOutbox } from './outbox';
-import { isWipePending, noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
+import { isWipePending, noteWipe, settleWipes, withdrawWipe } from '@/core/storage/pendingWipe';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
 const log = createLogger('Wipe');
@@ -43,7 +43,7 @@ export async function finishPendingWipe(
 ): Promise<void> {
   while (isWipePending()) {
     try {
-      await runWipe(adapters);
+      await removeEverything(adapters);
       if (isWipePending()) throw new Error('some files are left');
       restartApp();
       return;
@@ -81,33 +81,35 @@ export async function runWipe(
   adapters: SyncAdapters,
   isWanted: () => boolean = () => true
 ): Promise<boolean> {
-  const askedBefore = isWipePending();
-  noteWipe();
-  // Whoever noted it earlier decides whether it is still wanted.
-  const forget = askedBefore ? () => undefined : withdrawWipe;
+  const request = noteWipe();
   try {
-    const done = await queueLibraryWrite(() =>
-      runDataClear(
-        async () => {
-          // First: edits that stay queued would reach the next account.
-          await clearOutbox();
-          await wipeLocal(adapters);
-          clearLastSignedInUserId();
-          await removeFiles(adapters);
-        },
-        { isWanted }
-      )
-    );
-    if (!done) forget();
+    const done = await removeEverything(adapters, isWanted);
+    if (!done) withdrawWipe(request);
     return done;
   } catch (error: unknown) {
     if (error instanceof WipeUnfinishedError) throw error;
     const overtaken = error instanceof ClearRefusedError;
     if (overtaken && isWanted()) throw error;
-    forget();
+    withdrawWipe(request);
     if (overtaken) return false;
     throw error;
   }
+}
+
+function removeEverything(adapters: SyncAdapters, isWanted?: () => boolean): Promise<boolean> {
+  return queueLibraryWrite(() =>
+    runDataClear(
+      async () => {
+        await stopSendingLastChanges();
+        // Before the rest: edits that stay queued would reach the next account.
+        await clearOutbox();
+        await wipeLocal(adapters);
+        clearLastSignedInUserId();
+        await removeFiles(adapters);
+      },
+      { isWanted }
+    )
+  );
 }
 
 /**
@@ -122,7 +124,7 @@ async function removeFiles(adapters: SyncAdapters): Promise<void> {
     for (const adapter of Object.values(adapters) as SyncAdapter[]) {
       await adapter.removeUnusedFiles?.();
     }
-    withdrawWipe();
+    settleWipes();
   } catch (error: unknown) {
     log.warn('A wipe left files', { error: String(error) });
   }
