@@ -68,7 +68,7 @@ A flipped plate must print without supports. So while <Ui k="baseplate.stackPrin
 - <Ui k="baseplate.solidFloor" />
 - The <Ui k="baseplate.connectorStyle.snapClip" /> connector
 
-The other connector styles and a corner radius stay. You lose nothing: when you turn off the stack, your settings come back.
+The other connector styles and a corner radius stay. If you chose snap clips, a warning under the toggle tells you that the plates print with no connectors. You lose nothing: when you turn off the stack, your settings come back.
 
 Each stacked plate is also 0.4 mm shorter, so that the plates meet on a flat ridge. Bins sit in these plates in the same way. A STEP export never stacks.
 
