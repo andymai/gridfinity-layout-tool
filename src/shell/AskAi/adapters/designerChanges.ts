@@ -163,6 +163,8 @@ async function intoOf(proposed: Settings): Promise<DesignInto | undefined> {
     return undefined;
   }
   const after = intoParams(open.params, proposed);
+  // The card previews and checks the proposal as it is, so the open design must take it unchanged.
+  if (Object.keys(replacePatch(proposed, after)).length > 0) return undefined;
   return {
     designId: open.id,
     session: open.session,
@@ -406,6 +408,12 @@ export async function applyDesignCall(
       return refusal(null, 'Nothing changed: the reader opened another design before applying.');
     }
     const shown = intoParams(open.params, prepared.params);
+    if (Object.keys(replacePatch(prepared.params, shown)).length > 0) {
+      return refusal(
+        null,
+        'The open design now has other grid, height, magnet or nozzle settings than the bin that the card showed, so nothing changed. Make a new design instead, or propose the change again.'
+      );
+    }
     const planned = linkedPlan(open.id, open.params, shown, into.plan.variantBins);
     if (!samePlan(planned.plan, into.plan)) {
       return refusal(

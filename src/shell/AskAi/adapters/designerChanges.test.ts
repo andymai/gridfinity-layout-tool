@@ -979,7 +979,6 @@ describe('a new design that goes into the open design', () => {
     useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
     const config = useDesignerStore.getState().params.cutoutConfig;
     useDesignerStore.getState().setParams({
-      heightUnitMm: 6,
       wallThickness: 2,
       cutoutConfig: { ...config, fillReference: 'floor', topOffset: 5 },
     });
@@ -1000,8 +999,8 @@ describe('a new design that goes into the open design', () => {
       findings: [],
     });
     const state = useDesignerStore.getState();
-    // The bin that the card showed, with the height unit that the open layout sets.
-    expect(state.params).toEqual({ ...proposed.params, heightUnitMm: 6 });
+    // The bin that the card showed.
+    expect(state.params).toEqual(proposed.params);
     expect(state).toMatchObject({ currentDesignId: 'd1', designName: 'Screw bin' });
     expect(window.location.pathname).not.toBe('/designer');
     expect(state.history.past).toHaveLength(1);
@@ -1013,6 +1012,25 @@ describe('a new design that goes into the open design', () => {
     designOwner.undo(card.id);
     expect(useDesignerStore.getState().params).toEqual(before);
     expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(1) });
+  });
+
+  it('offers and writes nothing where the open design keeps other units than the card shows', async () => {
+    const { gridUnitMmY, heightUnitMm } = useDesignerStore.getState().params;
+    try {
+      useDesignerStore.getState().setParams({ gridUnitMmY: 22 });
+      expect(((await prepared(tray())).data as DesignCallData).into).toBeUndefined();
+
+      useDesignerStore.getState().setParams({ gridUnitMmY });
+      const card = await prepared(tray());
+      expect((card.data as DesignCallData).into).toBeDefined();
+      useDesignerStore.getState().setParams({ heightUnitMm: 6 });
+      const result = await applyDesignCall(alternative(card), createCqrsMutations(commandBus));
+      expect(result).toMatchObject({ outcome: 'refused' });
+      expect(JSON.stringify(result)).toContain('other grid, height, magnet or nozzle settings');
+      expect(useDesignerStore.getState().params).toMatchObject({ width: 1, heightUnitMm: 6 });
+    } finally {
+      useDesignerStore.getState().setParams({ gridUnitMmY, heightUnitMm });
+    }
   });
 
   it('refuses when the reader opened another design, or the linked bins changed', async () => {
