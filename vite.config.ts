@@ -63,6 +63,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/features/print-export/components/PrintModal/PrintModal.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
 
