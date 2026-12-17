@@ -1179,10 +1179,11 @@ describe('label text vertical position', () => {
     sizeMode: 'fixed' as const,
     fixedSize: 3,
   });
+  // The caption reads from the front, so its top points toward the back: +Y on the tab and the plate.
   const expectThreeRows = (top: number, middle: number, bottom: number): void => {
-    expect(Math.abs(top - bottom)).toBeGreaterThan(1);
-    expect(middle).toBeGreaterThan(Math.min(top, bottom));
-    expect(middle).toBeLessThan(Math.max(top, bottom));
+    expect(top - bottom).toBeGreaterThan(1);
+    expect(middle).toBeGreaterThan(bottom);
+    expect(middle).toBeLessThan(top);
   };
 
   it('label text vertical position moves text between top, middle and bottom', async () => {
@@ -1201,7 +1202,11 @@ describe('label text vertical position', () => {
         1.2
       );
       if (!tabs) throw new Error('no label tab');
-      return glyphMiddleY(tabs, (topZ) => topZ - 1e-3);
+      try {
+        return glyphMiddleY(tabs, (topZ) => topZ - 1e-3);
+      } finally {
+        tabs.delete();
+      }
     };
 
     expectThreeRows(tabTextY('top'), tabTextY('center'), tabTextY('bottom'));
