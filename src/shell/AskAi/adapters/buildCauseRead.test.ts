@@ -180,6 +180,25 @@ describe('causeFix', () => {
     useDesignerStore.getState().setParams(culpritOff(open, culprit));
     expect(card.params.cutouts).toEqual(live().cutouts);
   });
+
+  it('hides an imported text caption as the button does, though its box differs from its text', () => {
+    // A hand-written file can store a box that the text does not fill; each write sets it again.
+    const caption = { ...createDefaultCutout('t1', 'text', 10, 10, 20, 15), label: 'Pliers' };
+    useDesignerStore.getState().setParams({
+      ...paramsWithStyle(live(), 'solid'),
+      cutouts: [{ ...caption, width: caption.width + 30, depth: caption.depth + 6 }],
+    });
+    const open = live();
+    const culprit: BuildCulprit = { kind: 'pocket', id: 't1' };
+    const card = prepareCutoutChanges(
+      open as unknown as Settings,
+      { summary: 'Hide it', set: setOf(causeFix(open, culprit)) },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
+    useDesignerStore.getState().setParams(culpritOff(open, culprit));
+    expect(card.params.cutouts).toEqual(live().cutouts);
+  });
 });
 
 describe('readBuildCause', () => {

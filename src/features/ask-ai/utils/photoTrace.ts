@@ -197,12 +197,33 @@ function onDevice(
   return within(scene, TRACE_LIMIT_MS, 'failed' as const);
 }
 
+type DeviceScene = SceneTrace | null | 'failed';
+
+// Stop cannot end the device's trace, so a read after Stop joins the one that runs.
+const devices = new WeakMap<AskPhoto, Promise<DeviceScene>>();
+
+function deviceScene(
+  photo: AskPhoto,
+  canvas: HTMLCanvasElement,
+  image: ImageDataLike,
+  options: SceneTraceOptions
+): Promise<DeviceScene> {
+  const known = devices.get(photo);
+  if (known !== undefined) return known;
+  const scene = onDevice(canvas, image, options);
+  devices.set(photo, scene);
+  void scene.then(() => {
+    if (devices.get(photo) === scene) devices.delete(photo);
+  });
+  return scene;
+}
+
 async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   wakeServer();
   const canvas = await canvasOf(photo);
   const image = imageDataFromCanvas(canvas);
   const options = cardOptions(DEFAULT_CARD_SIZE);
-  const device = await onDevice(canvas, image, options);
+  const device = await deviceScene(photo, canvas, image, options);
   const { scene, server } = await sharpened(
     canvas,
     image,

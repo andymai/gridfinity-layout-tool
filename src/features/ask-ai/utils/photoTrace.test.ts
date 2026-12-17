@@ -527,6 +527,29 @@ describe('readPhotoOutlines', () => {
       expect(sharpened).toHaveBeenCalledTimes(2);
     });
 
+    it('keeps the device trace that Stop cut short, so the next read runs it once', async () => {
+      const stop = new AbortController();
+      let release: (value: Awaited<ReturnType<typeof traceAll>>) => void = () => undefined;
+      vi.mocked(traceAll).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(traceAll).toHaveBeenCalledTimes(1));
+      stop.abort();
+      const next = readPhotoOutlines(sent);
+      release(traced);
+      await cut;
+
+      expect((await next).server).toBe('used');
+      expect(traceAll).toHaveBeenCalledTimes(1);
+    });
+
     it('lets the server trace a photo that the device could not', async () => {
       vi.mocked(traceAll).mockRejectedValue(new Error('no model'));
       vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
