@@ -33,13 +33,11 @@ export function exportUnavailable(call: BrowserCall): PreparedCall {
   return { id: call.id, kind: 'change', title: '', preview: null, data, unavailable: true };
 }
 
-/** The tool whose export window the card opens. */
 export function exportToolOf(call: PreparedCall): AskAiMode {
   const kind = (exportDataOf(call)?.input as { kind?: unknown } | null)?.kind;
   return kind === 'layout' || kind === 'baseplate' ? kind : 'designer';
 }
 
-/** The note on an export card that shows in another tool than the one with its window. */
 export function exportElsewhereNote(tool: AskAiMode | null, t: TFunction): string {
   if (tool === 'layout') return t('askAi.export.layoutOnly', { tool: t('toolSwitcher.layout') });
   if (tool === 'baseplate') {

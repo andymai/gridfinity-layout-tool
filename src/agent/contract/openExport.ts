@@ -11,7 +11,7 @@ export const openExportInput = z
     kind: z
       .enum(EXPORT_KINDS)
       .describe(
-        'design: the print file of the bin design open in the bin designer. labelPlates: the swappable label plates of that design, which print apart from the bin. layout: one ZIP of the open layout, with a print file for each saved design that its bins link to. baseplate: the baseplate of the open layout.'
+        'design: the print file of the bin design open in the bin designer. labelPlates: the swappable label plates of that design, which print apart from the bin. layout: one ZIP of the open layout, with the print files of the saved designs that its bins link to. baseplate: the baseplate of the open layout.'
       ),
     format: z
       .enum(EXPORT_FORMATS)
@@ -73,7 +73,7 @@ function openedText(
         skipped === 0
           ? ''
           : ` ${skipped} bins link to no saved design, so the ZIP leaves them out.`;
-      return `The reader opened the export window of the layout ${name} with ${format} set. Its ZIP holds the print files of the saved designs that its ${data.bins ?? 0} linked bins use, one file for each design.${left}`;
+      return `The reader opened the export window of the layout ${name} with ${format} set. Its ZIP holds the print files of the saved designs that its ${data.bins ?? 0} linked bins use.${left}`;
     }
     case 'baseplate':
       return data.stacked === true

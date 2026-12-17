@@ -719,7 +719,7 @@ describe('open_export, the export window of the open design', () => {
       split: null,
     };
     expect(text({ ...layout, bins: 5, skipped: 0 })).toContain(
-      'the print files of the saved designs that its 5 linked bins use, one file for each design.'
+      'the print files of the saved designs that its 5 linked bins use.'
     );
     expect(text({ ...layout, bins: 5, skipped: 2 })).toContain(
       '2 bins link to no saved design, so the ZIP leaves them out.'

@@ -23,7 +23,7 @@ export interface LayoutExportFacts {
   readonly name: string;
   /** Phones show no layout export window. */
   readonly windowShown: boolean;
-  /** The bins that link to a saved design: the ZIP holds a file for each. */
+  /** The bins that link to a saved design, which the ZIP holds. */
   readonly bins: number;
   readonly skipped: number;
 }
@@ -102,7 +102,6 @@ const elsewhere = (input: unknown): PreparedExport => ({
   data: exportElsewhere(input),
 });
 
-/** The model's input, or the refusal that names its problem. */
 export function parseExport(
   input: unknown
 ):
@@ -202,7 +201,6 @@ export function prepareLayoutExport(
   };
 }
 
-/** Prepares the export window of the baseplate page. */
 export function prepareBaseplateExport(
   facts: BaseplateExportFacts,
   input: unknown
@@ -234,7 +232,6 @@ export function prepareBaseplateExport(
   };
 }
 
-/** The result of an export window that opened with the planned choices. */
 export function openedExport(planned: PlannedExport): OpenExportData {
   const { kind, name, format, split, plates, bins, skipped, stacked } = planned;
   return {
