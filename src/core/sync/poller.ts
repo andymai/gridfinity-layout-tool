@@ -1,5 +1,6 @@
 import { pullState, resetPullState } from './pullState';
 import { PAYLOAD_KEY } from './payloadKey';
+import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { firewallChallenged, isFirewallChallenge } from './firewallChallenge';
 import { useSessionStore } from './session/useSession';
@@ -243,7 +244,7 @@ async function diffKind(
   for (const item of localItems) localByMtime.set(item.id, item.modifiedAt);
 
   let applied = 0;
-  for (const [id, entry] of Object.entries(remote)) {
+  for (const [id, entry] of deletesLast(remote)) {
     if (generation !== pullState.generation || firewallChallenged()) break;
     if (skip.has(id)) continue;
     const localMtime = localByMtime.get(id);

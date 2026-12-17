@@ -1,4 +1,5 @@
 import { PAYLOAD_KEY } from './payloadKey';
+import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
@@ -283,7 +284,7 @@ async function mergeKind(
   let pulled = 0;
   let pushed = 0;
 
-  for (const [id, entry] of Object.entries(remote)) {
+  for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 
     if (entry.deletedAt !== undefined) {

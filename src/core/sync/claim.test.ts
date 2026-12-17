@@ -519,6 +519,31 @@ describe('runClaim — diff quadrants', () => {
     expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
   });
 
+  it('brings the new layout before it deletes the one that it replaces', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    fetchMock
+      .mockResolvedValueOnce(
+        manifestResponse({
+          layouts: {
+            a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 },
+            b: { modifiedAt: 4000, sizeBytes: 100 },
+          },
+          designs: {},
+          indexUpdatedAt: 5000,
+        })
+      )
+      .mockResolvedValueOnce(
+        envelopeResponse({ layout: { v: 1 }, modifiedAt: 4000, schemaVersion: 1 })
+      );
+
+    await runClaim(ctx());
+
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
+    expect(vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(layouts.applyRemoteDelete).mock.invocationCallOrder[0]
+    );
+  });
+
   it('remote tombstone older than local: pushes the local edit to resurrect it', async () => {
     layouts.items.set('a', { id: 'a', payload: { v: 'fresh' }, modifiedAt: 9000 });
     fetchMock.mockResolvedValueOnce(
