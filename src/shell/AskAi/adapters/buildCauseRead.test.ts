@@ -222,6 +222,25 @@ describe('readBuildCause', () => {
     };
     expect(await read(edited)).toMatchObject({ outcome: 'stopped', why: 'changed' });
 
+    // Another design opens with no write to the bin's settings.
+    const opened: TryBuild = (_p, signal) => {
+      const { params } = useDesignerStore.getState();
+      useDesignerStore.getState().newDesign('toolRack');
+      expect(useDesignerStore.getState().params).toBe(params);
+      expect(signal.aborted).toBe(true);
+      return Promise.resolve({ built: false, failure });
+    };
+    expect(await read(opened)).toMatchObject({ outcome: 'stopped', why: 'changed' });
+    useDesignerStore.setState({ itemKind: 'bin' });
+
+    // The first save of the same design gives it an id, and the search goes on.
+    const saved: TryBuild = (_p, signal) => {
+      useDesignerStore.setState({ currentDesignId: 'saved-design', saveStatus: 'saved' });
+      expect(signal.aborted).toBe(false);
+      return Promise.resolve({ built: true });
+    };
+    expect(await read(saved)).toMatchObject({ outcome: 'builds' });
+
     vi.useFakeTimers();
     const slow: TryBuild = (_p, signal) =>
       new Promise((resolve) => {

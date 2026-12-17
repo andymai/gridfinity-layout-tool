@@ -85,8 +85,16 @@ export async function readBuildCause(
   };
   const onStop = (): void => end(null);
   signal.addEventListener('abort', onStop);
+  // A load or a new design bumps the session, and can leave the params as they
+  // were. A first save sets the id of the same design, so the id is not watched.
   const unsubscribe = useDesignerStore.subscribe((now, before) => {
-    if (now.params !== before.params) end('changed');
+    if (
+      now.params !== before.params ||
+      now.itemKind !== before.itemKind ||
+      now.designSession !== before.designSession
+    ) {
+      end('changed');
+    }
   });
   const timer = setTimeout(() => end('timeLimit'), BUILD_CAUSE_LIMITS.SEARCH_MINUTES * 60_000);
   try {
