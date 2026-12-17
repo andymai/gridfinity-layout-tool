@@ -1,8 +1,9 @@
 import { BUILD_CAUSE_LIMITS } from '@/agent/contract/buildCause';
 import type { BuildCauseFix, FindBuildCauseData } from '@/agent/contract/buildCause';
-import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract/cutoutChanges';
+import { POCKET_ID, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract/cutoutChanges';
 import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract/designChanges';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { buildsHosted, onBuildsUnhosted } from '@/features/bin-designer/utils/buildHost';
 import type { BinParams } from '@/features/bin-designer/types';
 import { culpritOff } from '@/features/bin-designer/utils/buildFeatures';
 import type { BuildCulprit } from '@/features/bin-designer/utils/buildFeatures';
@@ -12,6 +13,7 @@ import {
   tryPreviewBuild,
 } from '@/features/bin-designer/utils/findBuildCause';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
+import { variantsOf } from './designCallShared';
 
 type Settings = Readonly<Record<string, unknown>>;
 interface SettingChange {
@@ -38,6 +40,7 @@ function leafChanges(before: unknown, after: unknown, path: string): SettingChan
 /** The change that the Find the cause button makes, as the call that proposes it. */
 export function causeFix(params: BinParams, culprit: BuildCulprit): BuildCauseFix {
   if (culprit.kind === 'pocket') {
+    if (!POCKET_ID.test(culprit.id)) return { tool: 'none', why: 'pocketId' };
     return { tool: PROPOSE_CUTOUT_CHANGES, set: [{ path: `${culprit.id}.hidden`, value: true }] };
   }
   const patch: Settings = culpritOff(params, culprit);
@@ -54,7 +57,7 @@ function culpritData(
   const pocket = params.cutouts.find((cutout) => cutout.id === culprit.id);
   return {
     kind: 'pocket',
-    id: culprit.id,
+    id: POCKET_ID.test(culprit.id) ? culprit.id : null,
     shape: pocket?.shape ?? 'rectangle',
     label: clip(pocket?.label ?? '', BUILD_CAUSE_LIMITS.NAME),
   };
@@ -64,20 +67,20 @@ const messageOf = (error: unknown): string =>
   clip(error instanceof Error ? error.message : String(error), BUILD_CAUSE_LIMITS.MESSAGE);
 
 /**
- * Runs the Find the cause search on the open design. A change to the design
- * or the time limit ends it with `stopped`; the reader's Stop rejects it, as
+ * Runs the Find the cause search on the open design. A change to the design,
+ * the bin designer's close or the time limit ends it with `stopped`; the reader's Stop rejects it, as
  * the chat has moved on.
  */
 export async function readBuildCause(
   signal: AbortSignal,
   tryBuild: TryBuild = tryPreviewBuild
 ): Promise<FindBuildCauseData> {
-  const { params, designName, itemKind } = useDesignerStore.getState();
+  const { params, designName, itemKind, currentDesignId } = useDesignerStore.getState();
   if (itemKind !== 'bin') return { outcome: 'noDesign' };
   const design = clip(designName, BUILD_CAUSE_LIMITS.NAME);
   const search = new AbortController();
   // An object, as a narrowed let would read null after the await.
-  const ended: { why: 'changed' | 'timeLimit' | null } = { why: null };
+  const ended: { why: 'changed' | 'closed' | 'timeLimit' | null } = { why: null };
   const end = (why: typeof ended.why): void => {
     if (search.signal.aborted) return;
     ended.why = why;
@@ -96,9 +99,16 @@ export async function readBuildCause(
       end('changed');
     }
   });
+  const unhosted = onBuildsUnhosted(() => end('closed'));
   const timer = setTimeout(() => end('timeLimit'), BUILD_CAUSE_LIMITS.SEARCH_MINUTES * 60_000);
   try {
     if (signal.aborted) end(null);
+    else if (!buildsHosted()) end('closed');
+    // As the panel has it: the parent's next save rewrites a variant, so a fix
+    // here would not last, and the change tools refuse it.
+    const { variant } = search.signal.aborted
+      ? { variant: false }
+      : await variantsOf(currentDesignId);
     const found = search.signal.aborted
       ? null
       : await findBuildCause(params, search.signal, () => undefined, tryBuild);
@@ -116,11 +126,12 @@ export async function readBuildCause(
       design,
       failure,
       culprit: culpritData(params, cause.culprit),
-      fix: causeFix(params, cause.culprit),
+      fix: variant ? { tool: 'none', why: 'variant' } : causeFix(params, cause.culprit),
     };
   } finally {
     signal.removeEventListener('abort', onStop);
     unsubscribe();
+    unhosted();
     clearTimeout(timer);
   }
 }

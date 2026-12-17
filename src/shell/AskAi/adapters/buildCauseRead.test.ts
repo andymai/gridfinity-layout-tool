@@ -5,11 +5,13 @@ import {
   findBuildCauseData,
   formatFindBuildCause,
 } from '@/agent/contract/buildCause';
-import type { FindBuildCauseData } from '@/agent/contract/buildCause';
+import type { BuildCauseFix, FindBuildCauseData } from '@/agent/contract/buildCause';
+import { isOk } from '@/core/result';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import { useDesignerStore } from '@/features/bin-designer';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   buildCulprits,
@@ -17,6 +19,7 @@ import {
   featureLabelKey,
 } from '@/features/bin-designer/utils/buildFeatures';
 import type { BuildCulprit, BuildFeatureId } from '@/features/bin-designer/utils/buildFeatures';
+import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
 import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import en from '@/i18n/locales/en';
@@ -72,15 +75,33 @@ const failsWhile =
 const read = (tryBuild: TryBuild, signal = new AbortController().signal) =>
   readBuildCause(signal, tryBuild);
 
-function withPocket(): void {
+function withPocket(id = 'p1'): void {
   const solid = paramsWithStyle(live(), 'solid');
   useDesignerStore.getState().setParams({
     ...solid,
-    cutouts: [{ ...createDefaultCutout('p1', 'rectangle', 10, 10, 20, 15), label: 'Pliers' }],
+    cutouts: [{ ...createDefaultCutout(id, 'rectangle', 10, 10, 20, 15), label: 'Pliers' }],
   });
 }
 
+const setOf = (fix: BuildCauseFix): readonly { path: string; value: unknown }[] => {
+  if (fix.tool === 'none') throw new Error(`no fix: ${fix.why}`);
+  return fix.set;
+};
+
+function deleteDb(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
+// The mounted bin designer, which the search needs.
+let unhost: () => void = () => undefined;
+
 beforeEach(() => {
+  unhost = hostBuilds();
   resetAllStores();
   // The designer store keeps its params through resetAllStores.
   useDesignerStore.setState({ itemKind: 'bin', params: { ...DEFAULT_BIN_PARAMS } });
@@ -88,6 +109,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  unhost();
   vi.useRealTimers();
 });
 
@@ -101,7 +123,7 @@ describe('causeFix', () => {
     expect(fix.tool).toBe('propose_design_changes');
     const card = prepareDesignChanges(
       open as unknown as Settings,
-      { summary: 'Fix the build', target: 'open', set: fix.set },
+      { summary: 'Fix the build', target: 'open', set: setOf(fix) },
       DESIGN_RULES
     );
     if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
@@ -125,10 +147,10 @@ describe('causeFix', () => {
     const open = live();
     const culprit: BuildCulprit = { kind: 'feature', id: 'wallLabelSlots' };
     const fix = causeFix(open, culprit);
-    expect(fix.set).toEqual([{ path: 'wallLabelSlots.enabled', value: false }]);
+    expect(setOf(fix)).toEqual([{ path: 'wallLabelSlots.enabled', value: false }]);
     const card = prepareDesignChanges(
       open as unknown as Settings,
-      { summary: 'Fix the build', target: 'open', set: fix.set },
+      { summary: 'Fix the build', target: 'open', set: setOf(fix) },
       DESIGN_RULES
     );
     if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
@@ -151,7 +173,7 @@ describe('causeFix', () => {
     });
     const card = prepareCutoutChanges(
       open as unknown as Settings,
-      { summary: 'Hide it', set: fix.set },
+      { summary: 'Hide it', set: setOf(fix) },
       cutoutRules(DESIGN_RULES)
     );
     if (card.kind !== 'preview') throw new Error(JSON.stringify(card));
@@ -206,6 +228,48 @@ describe('readBuildCause', () => {
     expect(both).toEqual({ outcome: 'none', design, failure: 'Fuse failed' });
   });
 
+  it('names a pocket that the pocket tools cannot name, with no fix to call', async () => {
+    // An imported design can hold such an id.
+    withPocket('pocket.1');
+    const data = await read(failsWhile((p) => p.cutouts.some((c) => c.hidden !== true)));
+    expect(data).toMatchObject({
+      outcome: 'culprit',
+      culprit: { kind: 'pocket', id: null, shape: 'rectangle', label: 'Pliers' },
+      fix: { tool: 'none', why: 'pocketId' },
+    });
+    expect(findBuildCauseData.safeParse(data).success).toBe(true);
+    const text = formatFindBuildCause(data);
+    expect(text).toContain('Its id is one that propose_cutout_changes cannot name.');
+    expect(text).not.toContain('one Undo reverts it');
+  });
+
+  it('proposes no fix on a variant, whose parent sets its settings, as the panel has it', async () => {
+    closeDesignerDb();
+    await deleteDb('gridfinity-designer-v1');
+    const design = { params: live(), thumbnail: null, exportFileNameConfig: null };
+    const parent = await saveDesign({ ...design, name: 'Parent' });
+    if (!isOk(parent)) throw new Error('no parent');
+    const variant = await saveDesign({ ...design, name: 'Variant', variantOf: parent.value.id });
+    if (!isOk(variant)) throw new Error('no variant');
+    turnOn('handles');
+    const fails = failsWhile((p) => p.handles.enabled);
+
+    useDesignerStore.setState({ currentDesignId: variant.value.id });
+    const data = await read(fails);
+    expect(data).toMatchObject({
+      outcome: 'culprit',
+      culprit: { kind: 'feature', id: 'handles' },
+      fix: { tool: 'none', why: 'variant' },
+    });
+    expect(findBuildCauseData.safeParse(data).success).toBe(true);
+    expect(formatFindBuildCause(data)).toContain('The fix goes on the parent design.');
+
+    useDesignerStore.setState({ currentDesignId: parent.value.id });
+    expect(await read(fails)).toMatchObject({ fix: { tool: 'propose_design_changes' } });
+    closeDesignerDb();
+    await deleteDb('gridfinity-designer-v1');
+  });
+
   it('has no design to test outside a bin', async () => {
     useDesignerStore.setState({ itemKind: 'toolRack' });
     const tryBuild = vi.fn(failsWhile(() => true));
@@ -240,6 +304,18 @@ describe('readBuildCause', () => {
       return Promise.resolve({ built: true });
     };
     expect(await read(saved)).toMatchObject({ outcome: 'builds' });
+
+    // The reader leaves the bin designer, which builds nothing more.
+    const left: TryBuild = (_p, signal) => {
+      unhost();
+      expect(signal.aborted).toBe(true);
+      return Promise.resolve({ built: false, failure });
+    };
+    expect(await read(left)).toMatchObject({ outcome: 'stopped', why: 'closed' });
+    const never = vi.fn(left);
+    expect(await read(never)).toMatchObject({ outcome: 'stopped', why: 'closed' });
+    expect(never).not.toHaveBeenCalled();
+    unhost = hostBuilds();
 
     vi.useFakeTimers();
     const slow: TryBuild = (_p, signal) =>

@@ -19,6 +19,9 @@ describe('formatFindBuildCause', () => {
     expect(say({ outcome: 'stopped', design: 'Tray', why: 'changed' })).toContain(
       'the design changed while it ran. Read the design again with read_my_design.'
     );
+    expect(say({ outcome: 'stopped', design: 'Tray', why: 'closed' })).toContain(
+      'the bin designer closed while it ran. It runs only while the design is open'
+    );
     expect(say({ outcome: 'stopped', design: 'Tray', why: 'timeLimit' })).toContain(
       'stopped after 10 minutes with no answer. Find the cause under the failed build'
     );
@@ -29,7 +32,7 @@ describe('formatFindBuildCause', () => {
       'The cause is in another setting'
     );
     expect(say({ outcome: 'none', design: 'Tray', failure: null })).toContain(
-      'Two or more of them fail together, so no single change fixes it.'
+      'So no one of them alone is the cause. The search did not try two of them off together'
     );
     const pocket = say({
       outcome: 'culprit',
