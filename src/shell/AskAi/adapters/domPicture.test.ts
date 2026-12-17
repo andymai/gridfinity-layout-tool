@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { drawElement, styleText, svgOf } from './domPicture';
+import { drawElement, isOpaque, styleText, svgOf } from './domPicture';
 import type { StyleValues } from './domPicture';
 
 function values(entries: Readonly<Record<string, string>>): StyleValues {
@@ -57,6 +57,30 @@ describe('svgOf', () => {
     expect(svg).toMatch(/margin:0;">/);
     expect(grid.style.margin).toBe('12px');
     expect(document.querySelector('iframe')).toBeNull();
+  });
+});
+
+describe('isOpaque', () => {
+  it('takes only a color that lets no light through', () => {
+    for (const color of [
+      'rgb(0, 0, 0)',
+      'rgb(18, 24, 32)',
+      'rgba(0, 0, 0, 1)',
+      'rgb(0 0 0 / 100%)',
+      'oklch(0.2 0.01 250)',
+    ]) {
+      expect(isOpaque(color)).toBe(true);
+    }
+    for (const color of [
+      '',
+      'transparent',
+      'rgba(0, 0, 0, 0)',
+      'rgba(18, 24, 32, 0.5)',
+      'rgb(0 0 0 / 0%)',
+      'oklch(0.2 0.01 250 / 0.4)',
+    ]) {
+      expect(isOpaque(color)).toBe(false);
+    }
   });
 });
 
@@ -123,6 +147,32 @@ describe('drawElement', () => {
     Object.defineProperty(element, 'scrollHeight', { value: 242 });
     const canvas = await drawElement(element, 1024);
     expect([canvas?.width, canvas?.height]).toEqual([600, 484]);
+  });
+
+  it('takes in a child that reaches above or left of the box, such as the drawer margin band', async () => {
+    const element = grid(300, 200);
+    element.getBoundingClientRect = () =>
+      ({ left: 50, top: 40, width: 300, height: 200 }) as DOMRect;
+    const band = document.createElement('div');
+    band.getBoundingClientRect = () => ({ left: 44, top: 28, width: 312, height: 218 }) as DOMRect;
+    element.append(band);
+    const canvas = await drawElement(element, 1024);
+    expect([canvas?.width, canvas?.height]).toEqual([612, 424]);
+    const [image] = drawImage.mock.calls[0] ?? [];
+    expect(decodeURIComponent((image as HTMLImageElement).src)).toContain('margin:12px 0 0 6px;');
+  });
+
+  it('fills with a black background, and passes over one that lets light through', async () => {
+    const element = grid(300, 200);
+    const frame = element.parentElement;
+    if (frame === null) throw new Error('no frame');
+    frame.style.backgroundColor = 'rgb(0, 0, 0)';
+    await drawElement(element, 1024);
+    frame.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+    document.body.style.backgroundColor = 'rgb(240, 240, 240)';
+    await drawElement(element, 1024);
+    document.body.style.backgroundColor = '';
+    expect(fills).toEqual(['rgb(0, 0, 0)', 'rgb(240, 240, 240)']);
   });
 
   it('fits a large grid to the longest edge, and draws nothing of an empty one', async () => {

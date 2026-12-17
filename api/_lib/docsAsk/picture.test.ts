@@ -142,6 +142,8 @@ describe('a picture of the layout grid', () => {
   const layout = {
     outcome: 'shown',
     layout: 'Kitchen drawer',
+    layer: { name: 'Bottom', number: 1, count: 1 },
+    lowerBins: false,
     proposed: false,
     sha256: hash(bytes),
     width: 1024,
@@ -153,11 +155,24 @@ describe('a picture of the layout grid', () => {
     const run = clientRun(grid, {}, seen, base64(bytes));
     expect(run?.image).toBe(base64(bytes));
     expect(run?.content).toContain(
-      'the layout grid of "Kitchen drawer" as the reader sees it now, at the reader\'s zoom, 1024 × 640 px'
+      'the whole layout grid of "Kitchen drawer" at the reader\'s zoom, 1024 × 640 px, also any part that the reader must scroll to see'
     );
     expect(run?.content).toContain('The front of the drawer is at the bottom, where y is 0');
+    expect(run?.content).toContain('"+.5" marks a half cell at an edge');
+    expect(run?.content).toContain('At a small zoom, the grid shows no axis numbers');
     expect(run?.content).not.toContain('Ghost bins');
+    expect(run?.content).not.toContain('layer');
     expect(clientRun(grid, {}, seen)?.content).toContain('Call see_layout again');
+  });
+
+  it('names the layer that the grid shows, and the bins of the layers below it', () => {
+    const upper = {
+      ...seen,
+      data: { ...layout, layer: { name: 'Top', number: 2, count: 3 }, lowerBins: true },
+    };
+    const content = clientRun(grid, {}, upper, base64(bytes))?.content;
+    expect(content).toContain('It shows layer 2 of 3, "Top", counted from the bottom.');
+    expect(content).toContain('The bins of the layers below it show too, without labels.');
   });
 
   it('names the ghost bins of a proposed change', () => {

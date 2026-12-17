@@ -313,7 +313,7 @@ async function prepareCall(
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
   signal: AbortSignal = new AbortController().signal,
-  seeLayout?: () => Promise<LayoutShot>
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -388,7 +388,7 @@ async function prepareCall(
   }
   if (call.name === SEE_LAYOUT) {
     const read = import('./previewRead').then(({ prepareLayoutPictureRead }) =>
-      prepareLayoutPictureRead(call, t, seeLayout)
+      prepareLayoutPictureRead(call, t, seeLayout, signal)
     );
     return (await read.catch(() => null)) ?? unavailable;
   }
@@ -423,7 +423,7 @@ export function prepareCalls(
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
   signal?: AbortSignal,
-  seeLayout?: () => Promise<LayoutShot>
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;

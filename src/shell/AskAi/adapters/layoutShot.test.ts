@@ -1,10 +1,11 @@
 import { createHash } from 'crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSelectionStore, useViewStore } from '@/core/store';
+import { heightUnits, layerId } from '@/core/types';
 import { clearProposedBins, showProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { gridPictureRef } from '@/features/grid-editor/utils/gridPicture';
 import { jpegFile } from '@/shared/photo/testing/photoFixtures';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { MAX_GRID_ELEMENTS, takeLayoutShot } from './layoutShot';
 
 const jpeg = jpegFile(1024, 512);
@@ -28,7 +29,15 @@ function grid(width: number, height: number, shown = true): HTMLElement {
 
 beforeEach(() => {
   resetAllStores();
-  useLayoutStore.setState((state) => ({ layout: { ...state.layout, name: 'Kitchen drawer' } }));
+  useLayoutStore.setState((state) => ({
+    layout: {
+      ...state.layout,
+      name: 'Kitchen drawer',
+      layers: [{ id: layerId('bottom'), name: 'Bottom', height: heightUnits(3) }],
+      bins: [],
+    },
+  }));
+  useSelectionStore.setState({ activeLayerId: layerId('bottom') });
   drawImage.mockReset();
   encoded = () => `data:image/jpeg;base64,${data}`;
   decode = () => Promise.resolve();
@@ -63,6 +72,8 @@ describe('takeLayoutShot', () => {
       data: {
         outcome: 'shown',
         layout: 'Kitchen drawer',
+        layer: { name: 'Bottom', number: 1, count: 1 },
+        lowerBins: false,
         proposed: false,
         sha256: createHash('sha256').update(jpeg).digest('hex'),
         width: 1024,
@@ -72,10 +83,52 @@ describe('takeLayoutShot', () => {
     });
   });
 
-  it('says when ghost bins of a proposed change show on the grid', async () => {
-    grid(800, 400);
+  it('says when ghost bins of a proposed change show on the grid, and not for a proposal that shows none', async () => {
+    const element = grid(800, 400);
     showProposedBins({ bins: [], leaving: [] });
+    expect((await takeLayoutShot()).data).toMatchObject({ outcome: 'shown', proposed: false });
+    const ghost = document.createElement('div');
+    ghost.setAttribute('data-proposed-bin', 'b1');
+    element.append(ghost);
     expect((await takeLayoutShot()).data).toMatchObject({ outcome: 'shown', proposed: true });
+  });
+
+  it('names the layer that the grid shows, and the bins of the layers below it', async () => {
+    grid(800, 400);
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        layers: [
+          { id: layerId('bottom'), name: 'Bottom', height: heightUnits(3) },
+          { id: layerId('top'), name: 'Top', height: heightUnits(2) },
+        ],
+        bins: [createTestBin({ layerId: layerId('bottom') })],
+      },
+    }));
+    useSelectionStore.setState({ activeLayerId: layerId('top') });
+    useViewStore.setState({ showOtherLayers: true });
+    expect((await takeLayoutShot()).data).toMatchObject({
+      layer: { name: 'Top', number: 2, count: 2 },
+      lowerBins: true,
+    });
+    useViewStore.setState({ showOtherLayers: false });
+    expect((await takeLayoutShot()).data).toMatchObject({ lowerBins: false });
+    useViewStore.setState({ showOtherLayers: true });
+    useSelectionStore.setState({ activeLayerId: layerId('bottom') });
+    expect((await takeLayoutShot()).data).toMatchObject({
+      layer: { name: 'Bottom', number: 1, count: 2 },
+      lowerBins: false,
+    });
+  });
+
+  it('copies nothing after Stop', async () => {
+    grid(800, 400);
+    const stop = new AbortController();
+    stop.abort();
+    const styles = vi.spyOn(window, 'getComputedStyle');
+    await expect(takeLayoutShot(stop.signal)).rejects.toThrow();
+    expect(styles).not.toHaveBeenCalled();
+    expect(drawImage).not.toHaveBeenCalled();
   });
 
   it('takes nothing when no grid shows', async () => {

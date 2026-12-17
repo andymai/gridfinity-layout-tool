@@ -1000,6 +1000,7 @@ describe('browser tool results', () => {
     const grid = {
       outcome: 'shown',
       layout: 'Kitchen drawer',
+      lowerBins: false,
       proposed: false,
       sha256,
       width: 640,

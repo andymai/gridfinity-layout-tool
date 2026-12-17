@@ -21,6 +21,17 @@ export const seeLayoutData = z.discriminatedUnion('outcome', [
     .object({
       outcome: z.literal('shown'),
       layout: z.string().max(100),
+      /** The layer that the grid shows, counted from 1 at the bottom. */
+      layer: z
+        .object({
+          name: z.string().max(100),
+          number: z.number().int().min(1),
+          count: z.number().int().min(1),
+        })
+        .strict()
+        .optional(),
+      /** The bins of the layers below the shown layer show under it, without labels. */
+      lowerBins: z.boolean(),
       /** Ghost bins of a proposed change show on the grid. */
       proposed: z.boolean(),
       sha256: z.string().regex(/^[0-9a-f]{64}$/),
@@ -51,11 +62,19 @@ export function formatSeeLayout(data: SeeLayoutData, sent: boolean): string {
       return `The app sends at most ${PICTURES_PER_QUESTION} pictures each question, so it took no picture. Answer from the pictures and reads that you have.`;
     case 'shown': {
       const size = `${data.width} × ${data.height} px`;
+      const { layer } = data;
+      const shownLayer =
+        layer === undefined || layer.count < 2
+          ? ''
+          : ` It shows layer ${layer.number} of ${layer.count}, ${quote(layer.name)}, counted from the bottom.`;
+      const lower = data.lowerBins
+        ? ' The bins of the layers below it show too, without labels.'
+        : '';
       const ghosts = data.proposed
         ? ' Ghost bins on it show a proposed change that the reader has not applied.'
         : '';
       return sent
-        ? `The picture shows the layout grid of ${quote(data.layout)} as the reader sees it now, at the reader's zoom, ${size}. The front of the drawer is at the bottom, where y is 0, and the axis numbers count from 1 at the bottom left.${ghosts} It shows what the grid draws, not measurements: take positions and sizes from read_my_layout.`
+        ? `The picture shows the whole layout grid of ${quote(data.layout)} at the reader's zoom, ${size}, also any part that the reader must scroll to see.${shownLayer}${lower} The front of the drawer is at the bottom, where y is 0. The axis numbers count whole cells from 1 at the bottom left, and "+.5" marks a half cell at an edge. At a small zoom, the grid shows no axis numbers.${ghosts} It shows what the grid draws, not measurements: take positions and sizes from read_my_layout.`
         : `[A picture of the layout grid of ${quote(data.layout)}, ${size}. The model saw it only while it answered the question that it was taken for. Call see_layout again to see the grid now.]`;
     }
   }

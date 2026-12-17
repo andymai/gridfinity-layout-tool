@@ -35,11 +35,12 @@ export async function preparePreviewRead(
 export async function prepareLayoutPictureRead(
   call: BrowserCall,
   t: TFunction,
-  seeLayout: (() => Promise<LayoutShot>) | undefined
+  seeLayout: ((signal?: AbortSignal) => Promise<LayoutShot>) | undefined,
+  signal?: AbortSignal
 ): Promise<PreparedCall | null> {
   if (!seeLayoutInput.safeParse(call.input).success) return null;
   const shot: LayoutShot =
-    seeLayout === undefined ? { data: { outcome: 'noLayout' } } : await seeLayout();
+    seeLayout === undefined ? { data: { outcome: 'noLayout' } } : await seeLayout(signal);
   const { data } = shot;
   return {
     id: call.id,

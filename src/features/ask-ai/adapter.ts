@@ -73,8 +73,8 @@ export interface AskAiAdapter {
   baseplateScreen?(): BaseplateScreen | null;
   /** What the layout editor shows, for read_my_layout; absent in the other tools. */
   layoutScreen?(): LayoutScreen | null;
-  /** A picture of the layout grid as the reader sees it, for see_layout; absent in the other tools. */
-  seeLayout?(): Promise<LayoutShot>;
+  /** A picture of the whole layout grid at the reader's zoom, for see_layout; absent in the other tools. */
+  seeLayout?(signal?: AbortSignal): Promise<LayoutShot>;
   /** Shows a proposed change in the tool until `clearPreview`; nothing is stored. */
   preview?(call: PreparedCall): void;
   clearPreview?(): void;

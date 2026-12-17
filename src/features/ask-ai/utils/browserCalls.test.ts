@@ -985,6 +985,7 @@ describe('the layout picture', () => {
     data: {
       outcome: 'shown',
       layout: 'Kitchen drawer',
+      lowerBins: false,
       proposed: true,
       sha256: 'a'.repeat(64),
       width: 900,
@@ -992,7 +993,7 @@ describe('the layout picture', () => {
     },
     picture: '/9j/AAAA',
   };
-  const grid = (seeLayout: () => Promise<LayoutShot>) =>
+  const grid = (seeLayout: (signal?: AbortSignal) => Promise<LayoutShot>, signal?: AbortSignal) =>
     prepareCalls(
       [look],
       t,
@@ -1004,7 +1005,7 @@ describe('the layout picture', () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      signal,
       seeLayout
     );
 
@@ -1051,5 +1052,12 @@ describe('the layout picture', () => {
     expect(take).not.toHaveBeenCalled();
     const [failed] = await grid(() => Promise.reject(new Error('tainted')));
     expect(failed).toMatchObject({ unavailable: true });
+  });
+
+  it('gives the capture the signal that Stop aborts', async () => {
+    const stop = new AbortController();
+    const take = vi.fn((_signal?: AbortSignal) => Promise.resolve(shown));
+    await grid(take, stop.signal);
+    expect(take).toHaveBeenCalledWith(stop.signal);
   });
 });
