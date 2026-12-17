@@ -18,6 +18,7 @@ type Pocket = {
   label?: string;
   zIndex?: number;
   rotation?: number;
+  hidden?: boolean;
   cutDepth?: number;
 };
 
@@ -127,11 +128,12 @@ const rules: CutoutRules = {
     };
   },
   // The floor ends at 65 mm plus 5 mm for each unit of width, and growing adds one unit at a
-  // time, as a packing that moves its rows in a wider bin needs.
+  // time, as a packing that moves its rows in a wider bin needs. A hidden pocket cuts nothing,
+  // so it is past no floor, as the editor's offFloorIds counts.
   offFloor: (params) => {
     const width = Number(params.width ?? 1);
     const ids = list(params)
-      .filter((p) => p.x > 65 + 5 * width)
+      .filter((p) => p.hidden !== true && p.x > 65 + 5 * width)
       .map((p) => p.id);
     return {
       ids,
@@ -318,6 +320,48 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'new.1', value: { ...pocket, width: 1 } }])).toMatchObject({
       data: { path: 'new.1' },
     });
+  });
+
+  it("hides a pocket of any shape and shows it again, as the editor's Hide does", () => {
+    const hidden = run([
+      { path: 'm1.hidden', value: true },
+      { path: 'p1.hidden', value: true },
+    ]);
+    if (hidden.kind !== 'preview') throw new Error(JSON.stringify(hidden));
+    expect(list(hidden.params).flatMap((p) => (p.hidden === true ? [p.id] : []))).toEqual([
+      'p1',
+      'm1',
+    ]);
+    expect(hidden.rows.map((r) => [r.kind, r.id])).toEqual([
+      ['change', 'p1'],
+      ['change', 'm1'],
+    ]);
+
+    const shown = run([{ path: 'p1.hidden', value: false }], hidden.params);
+    if (shown.kind !== 'preview') throw new Error(JSON.stringify(shown));
+    expect(list(shown.params).find((p) => p.id === 'p1')?.hidden).toBe(false);
+
+    expect(run([{ path: 'p1.hidden', value: 'yes' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.hidden', reason: 'hidden takes true or false.' },
+    });
+  });
+
+  it('shows a hidden pocket only where the floor holds its cut, as a move must', () => {
+    const hidden = run([{ path: 'off.hidden', value: true }]);
+    if (hidden.kind !== 'preview') throw new Error(JSON.stringify(hidden));
+    expect(run([{ path: 'off.hidden', value: false }], hidden.params)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'off.hidden', reason: expect.stringContaining('"off" past the floor') },
+    });
+    const room = run(
+      [
+        { path: 'off.x', value: 20 },
+        { path: 'off.hidden', value: false },
+      ],
+      hidden.params
+    );
+    expect(room.kind).toBe('preview');
   });
 
   it('adds a trapezoid and sets its taper, which no other pocket takes', () => {

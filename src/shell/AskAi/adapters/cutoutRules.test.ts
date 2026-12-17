@@ -121,6 +121,32 @@ describe('cutoutRules', () => {
     expect(added.cutouts).toEqual(params().cutouts);
   });
 
+  it("hides and shows a pocket as the shape list's Hide and Show do", () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const hidden = rules.update(params(), 'b', { hidden: true });
+    useDesignerStore.getState().hideCutouts(['b']);
+    expect(hidden.cutouts).toEqual(params().cutouts);
+
+    const shown = rules.update(hidden, 'b', { hidden: false });
+    useDesignerStore.getState().showCutouts(['b']);
+    expect(shown.cutouts).toEqual(params().cutouts);
+  });
+
+  it('refuses to show a hidden pocket whose cut would reach past the floor', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const { width } = rules.floor(params());
+    // The bin shrank while the pocket was hidden, so its cut now ends 5 mm past the wall.
+    useDesignerStore
+      .getState()
+      .setParams({ cutouts: [pocket('x', { x: width - 5, hidden: true })] });
+    expect(rules.offFloor(params()).ids).toEqual([]);
+    const show = { summary: 'Show it', set: [{ path: 'x.hidden', value: false }] };
+    expect(prepareCutoutChanges(params(), show, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'x.hidden', reason: expect.stringContaining('"x" past the floor') },
+    });
+  });
+
   it('adds a trapezoid with its taper, as the editor stores one', () => {
     const rules = cutoutRules(DESIGN_RULES);
     const chisel = { shape: 'trapezoid', x: 40, y: 2, width: 12, depth: 30, taper: -0.3 } as const;
