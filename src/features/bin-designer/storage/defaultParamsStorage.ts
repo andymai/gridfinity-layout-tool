@@ -14,7 +14,7 @@
  * Built on the canonical localStorage backend (mirrors `customBinRegistry`).
  */
 
-import { isErr } from '@/core/result';
+import { isErr, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import {
   saveToLocalStorage,
@@ -22,6 +22,7 @@ import {
   deleteFromLocalStorage,
   existsInLocalStorage,
 } from '@/core/storage/backends/localStorage';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_PARAMS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { isPartialMask, validateMask } from '@/shared/utils/cellMask';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -33,6 +34,7 @@ import { extractStyleDefaults, migrateParams } from '@/features/bin-designer/con
  * storage failure (e.g. quota exceeded) to the user.
  */
 export function saveDefaultParams(params: BinParams): Result<void, StorageError> {
+  if (isAppDataCleared()) return ok(undefined);
   return saveToLocalStorage(DEFAULT_PARAMS_STORAGE_KEY, extractStyleDefaults(params));
 }
 

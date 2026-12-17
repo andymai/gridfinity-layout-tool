@@ -15,12 +15,6 @@ const RETRY_MS = 50;
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
 
-/**
- * Emptied after the others: a wipe that fails before these leaves this tab in
- * use, and an editor does not save to a design that storage no longer holds.
- */
-const OPEN_IN_EDITORS: readonly SyncKind[] = ['baseplates', 'designs', 'designVersions'];
-
 /** Keeps the app closed: a wipe has begun, so some of the data can be gone and some can be left. */
 export class WipeUnfinishedError extends Error {
   override readonly name = 'WipeUnfinishedError';
@@ -138,12 +132,14 @@ async function removeItems(adapter: SyncAdapter): Promise<void> {
 }
 
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
-  const others = (Object.keys(adapters) as SyncKind[]).filter(
-    (kind) => !STORED_WITH_LAYOUTS.has(kind) && !OPEN_IN_EDITORS.includes(kind)
-  );
-  for (const kind of others) await removeItems(adapters[kind]);
+  const { cutoutItems, ...rest } = adapters;
+  // One transaction, so a wipe that fails here has removed no item and this tab
+  // stays in use.
+  await removeItems(cutoutItems);
   try {
-    for (const kind of OPEN_IN_EDITORS) await removeItems(adapters[kind]);
+    for (const [kind, adapter] of Object.entries(rest) as [SyncKind, SyncAdapter][]) {
+      if (!STORED_WITH_LAYOUTS.has(kind)) await removeItems(adapter);
+    }
     await clearStoredLayouts();
     clearPersonalEntries();
   } catch (error: unknown) {

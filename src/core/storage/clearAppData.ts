@@ -30,7 +30,7 @@ import {
   ACTIVE_ID_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
-  PENDING_WIPE_KEY,
+  PENDING_WIPE_KEY_PREFIX,
   DATA_CLEAR_KEY,
   LEGACY_LABEL_SIZES_KEY,
   LABEL_LIST_STORAGE_KEY,
@@ -89,7 +89,6 @@ const PRESERVED_KEYS = new Set([
   SETTINGS_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
-  PENDING_WIPE_KEY,
   DATA_CLEAR_KEY,
 ]);
 
@@ -150,7 +149,9 @@ async function clearEverything(): Promise<void> {
 
   clearLabelSizesCache();
 
-  removeLocalStorageKeys((key) => !PRESERVED_KEYS.has(key));
+  removeLocalStorageKeys(
+    (key) => !PRESERVED_KEYS.has(key) && !key.startsWith(PENDING_WIPE_KEY_PREFIX)
+  );
 
   clearChatSession();
 

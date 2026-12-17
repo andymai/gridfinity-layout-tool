@@ -29,7 +29,7 @@ import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
+import { isWipePending, noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
 import { WipeUnfinishedError, finishPendingWipe, runWipe } from './wipeLocal';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
@@ -194,26 +194,25 @@ describe('a wipe', () => {
 
 describe('runWipe', () => {
   const failing = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
-  const isNoted = () => localStorage.getItem('gflt-pending-wipe') !== null;
 
-  it('is dropped when it fails while every open item still has its stored copy', async () => {
+  it('is dropped when it fails before it has removed an item', async () => {
     await startApp();
     const running = { ...adapters, cutoutItems: failing } as unknown as SyncAdapters;
     await expect(runWipe(running)).rejects.not.toBeInstanceOf(WipeUnfinishedError);
-    expect(isNoted()).toBe(false);
+    expect(isWipePending()).toBe(false);
   });
 
-  it.each(['baseplates', 'designs'])(
-    'stays to be finished once an editor can have lost its stored copy: %s',
+  it.each(['cutoutFolders', 'settings', 'baseplates', 'designs'])(
+    'stays to be finished when it fails after that: %s',
     async (kind) => {
       await startApp();
       const running: SyncAdapters = { ...adapters, [kind]: failing };
       await expect(runWipe(running)).rejects.toBeInstanceOf(WipeUnfinishedError);
-      expect(isNoted()).toBe(true);
+      expect(isWipePending()).toBe(true);
     }
   );
 
-  it('empties what can be open in an editor after everything else', async () => {
+  it('empties the cutout library first, which loses all or nothing', async () => {
     const order: string[] = [];
     const noting = Object.fromEntries(
       Object.entries(adapters).map(([kind, adapter]) => [
@@ -223,7 +222,7 @@ describe('runWipe', () => {
     ) as unknown as SyncAdapters;
     await runWipe(noting);
     expect(order).toHaveLength(6);
-    expect(order.slice(-3)).toEqual(['baseplates', 'designs', 'designVersions']);
+    expect(order[0]).toBe('cutoutItems');
   });
 
   it('takes the session back from a sign-out that still sends changes, before it removes any', async () => {
@@ -274,7 +273,6 @@ describe('runWipe', () => {
 });
 
 describe('the start of the app', () => {
-  const pending = () => localStorage.getItem('gflt-pending-wipe');
   const logged = { ...NOTHING, wipe: vi.fn(() => Promise.resolve()) };
   const withDesigns = { ...adapters, designs: logged } as unknown as SyncAdapters;
   const stopFollowing = vi.fn();
@@ -288,18 +286,18 @@ describe('the start of the app', () => {
     noteWipe();
     await finishPendingWipe(withDesigns, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
     _resetAppDataCleared();
     expect(await getAllLayoutIds()).toEqual([]);
   });
 
   it('can finish any wipe whose page closes halfway', async () => {
     await startApp();
-    const halfway: Array<string | null> = [];
-    logged.wipe.mockImplementationOnce(() => Promise.resolve(void halfway.push(pending())));
+    const halfway: boolean[] = [];
+    logged.wipe.mockImplementationOnce(() => Promise.resolve(void halfway.push(isWipePending())));
     await runWipe(withDesigns);
-    expect(halfway).toEqual([expect.any(String)]);
-    expect(pending()).toBeNull();
+    expect(halfway).toEqual([true]);
+    expect(isWipePending()).toBe(false);
   });
 
   it('can finish a wipe whose page closes while it waits for its turn', async () => {
@@ -308,11 +306,11 @@ describe('the start of the app', () => {
     const blocked = new Promise<void>((resolve) => (goOn = resolve));
     const ahead = queueLibraryWrite(() => blocked);
     const wipe = runWipe(withDesigns);
-    const meanwhile = pending();
+    const meanwhile = isWipePending();
     goOn();
     await Promise.all([ahead, wipe]);
-    expect(meanwhile).not.toBeNull();
-    expect(pending()).toBeNull();
+    expect(meanwhile).toBe(true);
+    expect(isWipePending()).toBe(false);
   });
 
   it('can finish a wipe that a clear in another tab got ahead of', async () => {
@@ -322,7 +320,7 @@ describe('the start of the app', () => {
     vi.stubGlobal('navigator', { locks: { request } });
     await expect(runWipe(withDesigns)).rejects.toThrow(ClearRefusedError);
     vi.unstubAllGlobals();
-    expect(pending()).not.toBeNull();
+    expect(isWipePending()).toBe(true);
   });
 
   it('can finish the wipe that another tab asked for while this one failed', async () => {
@@ -335,7 +333,9 @@ describe('the start of the app', () => {
     const cutoutItems = { ...NOTHING, wipe };
     const failing = { ...adapters, cutoutItems } as unknown as SyncAdapters;
     await expect(runWipe(failing)).rejects.toThrow('no database');
-    expect(pending()).toBe(theirs);
+    expect(isWipePending()).toBe(true);
+    withdrawWipe(theirs);
+    expect(isWipePending()).toBe(false);
   });
 
   it('has nothing to finish when one wipe did what several tabs asked for', async () => {
@@ -343,13 +343,13 @@ describe('the start of the app', () => {
     noteWipe();
     noteWipe();
     await runWipe(withDesigns);
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
   });
 
   it('drops a wipe that is no longer wanted at its turn', async () => {
     await startApp();
     expect(await runWipe(withDesigns, () => false)).toBe(false);
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
     expect(logged.wipe).not.toHaveBeenCalled();
   });
 
@@ -365,7 +365,7 @@ describe('the start of the app', () => {
     expect(await runWipe(withDesigns, () => wanted)).toBe(false);
     vi.unstubAllGlobals();
     expect(turnGivenBack).toHaveBeenCalledOnce();
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
     expect(isAppDataCleared()).toBe(false);
     expect(logged.wipe).not.toHaveBeenCalled();
   });
@@ -377,7 +377,7 @@ describe('the start of the app', () => {
     vi.stubGlobal('navigator', { locks: { request } });
     expect(await runWipe(withDesigns, () => false)).toBe(false);
     vi.unstubAllGlobals();
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
   });
 
   it('wipes nothing that nobody asked for', async () => {
@@ -394,7 +394,7 @@ describe('the start of the app', () => {
     const designs = { ...NOTHING, removeUnusedFiles };
     const withFiles = { ...adapters, designs } as unknown as SyncAdapters;
     await wipeAndStartAgain(withFiles);
-    expect(pending()).not.toBeNull();
+    expect(isWipePending()).toBe(true);
     await expect(finishPendingWipe(withFiles, stopFollowing)).rejects.toThrow(
       'some files are left'
     );
@@ -404,7 +404,7 @@ describe('the start of the app', () => {
     removeUnusedFiles.mockResolvedValue(undefined);
     await finishPendingWipe(withFiles, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
   });
 
   describe('while another tab has the turn to clear', () => {
@@ -435,7 +435,7 @@ describe('the start of the app', () => {
     it('leaves the wipe to that tab, which starts this one again', async () => {
       refuseOnce(() => localStorage.setItem(DATA_CLEAR_KEY, 'other  running'));
       await finishPendingWipe(withDesigns, stopFollowing);
-      expect(pending()).not.toBeNull();
+      expect(isWipePending()).toBe(true);
       expect(logged.wipe).not.toHaveBeenCalled();
       expect(stopFollowing).not.toHaveBeenCalled();
     });
@@ -445,7 +445,7 @@ describe('the start of the app', () => {
       await finishPendingWipe(withDesigns, stopFollowing);
       expect(logged.wipe).toHaveBeenCalledOnce();
       expect(restartApp).toHaveBeenCalledOnce();
-      expect(pending()).toBeNull();
+      expect(isWipePending()).toBe(false);
     });
 
     it('goes on with the start when that tab has withdrawn the wipe', async () => {
@@ -468,7 +468,7 @@ describe('the start of the app', () => {
     expect(stopFollowing).toHaveBeenCalledOnce();
     await finishPendingWipe(withDesigns, stopFollowing);
     expect(restartApp).toHaveBeenCalledOnce();
-    expect(pending()).toBeNull();
+    expect(isWipePending()).toBe(false);
   });
 
   it('gives two tabs that start at once the same library', async () => {

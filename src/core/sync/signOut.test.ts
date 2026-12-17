@@ -10,7 +10,7 @@ import {
 import { cancelClaims } from './claim';
 import { useSessionStore } from './session/useSession';
 import { unlessSignedOut } from './session/pendingSignOut';
-import { noteWipe } from '@/core/storage/pendingWipe';
+import { isWipePending, noteWipe } from '@/core/storage/pendingWipe';
 import type { SessionUser } from './session/sessionApi';
 import type * as Claim from './claim';
 import type {
@@ -287,14 +287,13 @@ describe('runSignOut — when another account signs in before the wipe starts', 
     expect(clearOutboxMock).toHaveBeenCalledTimes(wipes);
     expect(apiSignOutMock).toHaveBeenCalledTimes(wipes);
     expect(localStorage.getItem('gflt-pending-sign-out')).toBeNull();
-    expect(localStorage.getItem('gflt-pending-wipe')).toBeNull();
+    expect(isWipePending()).toBe(false);
   });
 });
 
 describe('runSignOut — when the server does not answer', () => {
   const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
   const pending = () => localStorage.getItem('gflt-pending-sign-out');
-  const wipePending = () => localStorage.getItem('gflt-pending-wipe') !== null;
 
   beforeEach(() => {
     localStorage.clear();
@@ -330,11 +329,11 @@ describe('runSignOut — when the server does not answer', () => {
   it('notes the sign-out and the wipe before it waits, in case the page goes away', async () => {
     const noted: unknown[] = [];
     vi.mocked(cancelClaims).mockImplementationOnce(async () => {
-      noted.push(pending(), wipePending());
+      noted.push(pending(), isWipePending());
     });
     await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(noted).toEqual(['u1:100', true]);
-    expect([pending(), wipePending()]).toEqual([null, false]);
+    expect([pending(), isWipePending()]).toEqual([null, false]);
   });
 
   it.each([
@@ -347,7 +346,7 @@ describe('runSignOut — when the server does not answer', () => {
       vi.mocked(cancelClaims).mockImplementationOnce(async () => endDataClear(true));
       const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
       expect(result.status).toBe('interrupted');
-      expect([pending(), wipePending()]).toEqual(['u1:100', choice === 'wipe']);
+      expect([pending(), isWipePending()]).toEqual(['u1:100', choice === 'wipe']);
       expect(clearOutboxMock).not.toHaveBeenCalled();
       expect(apiSignOutMock).not.toHaveBeenCalled();
     }
@@ -405,7 +404,7 @@ describe('runSignOut — when the server does not answer', () => {
     const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     vi.unstubAllGlobals();
     expect(result.status).toBe('interrupted');
-    expect([pending(), wipePending()]).toEqual(['u1:100', true]);
+    expect([pending(), isWipePending()]).toEqual(['u1:100', true]);
     expect(clearOutboxMock).not.toHaveBeenCalled();
     expect(onAnonymous).not.toHaveBeenCalled();
   });
@@ -414,7 +413,7 @@ describe('runSignOut — when the server does not answer', () => {
     designs.list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('no database'));
     const result = await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
     expect(result.status).toBe('unfinished');
-    expect([pending(), wipePending()]).toEqual(['u1:100', true]);
+    expect([pending(), isWipePending()]).toEqual(['u1:100', true]);
     expect(onAnonymous).not.toHaveBeenCalled();
     expect(startEngineMock).not.toHaveBeenCalled();
   });
@@ -425,7 +424,7 @@ describe('runSignOut — when the server does not answer', () => {
       runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous })
     ).rejects.toThrow('no database');
     expect(isPageLeaving()).toBe(false);
-    expect([pending(), wipePending()]).toEqual([null, false]);
+    expect([pending(), isWipePending()]).toEqual([null, false]);
     expect(onAnonymous).not.toHaveBeenCalled();
     expect(startEngineMock).toHaveBeenCalledExactlyOnceWith(adapters);
   });
@@ -436,7 +435,7 @@ describe('runSignOut — when the server does not answer', () => {
     await expect(
       runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous })
     ).rejects.toThrow('no database');
-    expect([pending(), wipePending()]).toEqual([null, true]);
+    expect([pending(), isWipePending()]).toEqual([null, true]);
   });
 
   it('leaves the engine to the claim of an account that signed in while the wipe failed', async () => {

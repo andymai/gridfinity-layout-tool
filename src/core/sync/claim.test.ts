@@ -9,6 +9,7 @@ import {
 } from './claim';
 import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/storage/dataCleared';
+import { isWipePending } from '@/core/storage/pendingWipe';
 import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
@@ -631,7 +632,7 @@ describe('runClaim — account-mismatch guard', () => {
 
     expect(await runClaim(ctx({ promptAccountMismatch }))).toEqual({ status: 'cancelled' });
     expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
-    expect(localStorage.getItem('gflt-pending-wipe')).toBeNull();
+    expect(isWipePending()).toBe(false);
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
   });
 
@@ -677,7 +678,7 @@ describe('runClaim — account-mismatch guard', () => {
     const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(result.status).toBe('cancelled');
     expect(clearOutboxMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem('gflt-pending-wipe')).not.toBeNull();
+    expect(isWipePending()).toBe(true);
   });
 
   it('reports a discard that fails after a cancel, because storage has lost a part', async () => {

@@ -1,43 +1,43 @@
 import { generateUUID } from '@/shared/utils/uuid';
-import { PENDING_WIPE_KEY } from './storageKeys';
+import { PENDING_WIPE_KEY_PREFIX } from './storageKeys';
 
-function read(): readonly string[] {
+function notedKeys(): string[] {
   try {
-    return localStorage.getItem(PENDING_WIPE_KEY)?.split(' ') ?? [];
+    return Object.keys(localStorage).filter((key) => key.startsWith(PENDING_WIPE_KEY_PREFIX));
   } catch {
     return [];
-  }
-}
-
-function store(requests: readonly string[]): void {
-  try {
-    if (requests.length === 0) localStorage.removeItem(PENDING_WIPE_KEY);
-    else localStorage.setItem(PENDING_WIPE_KEY, requests.join(' '));
-  } catch {
-    // Without storage, the wipe ends with this page.
   }
 }
 
 /**
  * Keeps the wipe that the person chose until it is done. The page can be closed
  * at any moment of it, and the next one is perhaps opened by somebody else.
- * Several tabs can ask for one at a time, so each request has its own id.
+ * Several tabs can ask for one at a time, and nothing locks localStorage between
+ * them, so each request has a key of its own.
  */
 export function noteWipe(): string {
-  const request = generateUUID();
-  store([...read(), request]);
+  const request = `${PENDING_WIPE_KEY_PREFIX}${generateUUID()}`;
+  try {
+    localStorage.setItem(request, '1');
+  } catch {
+    // Without storage, the wipe ends with this page.
+  }
   return request;
 }
 
 export function withdrawWipe(request: string): void {
-  store(read().filter((id) => id !== request));
+  try {
+    localStorage.removeItem(request);
+  } catch {
+    // Nothing was noted either.
+  }
 }
 
 /** For a wipe that is done, which is what every request asked for. */
 export function settleWipes(): void {
-  store([]);
+  notedKeys().forEach(withdrawWipe);
 }
 
 export function isWipePending(): boolean {
-  return read().length > 0;
+  return notedKeys().length > 0;
 }

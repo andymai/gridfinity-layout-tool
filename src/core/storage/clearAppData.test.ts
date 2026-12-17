@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearAllAppData, clearStoredLayouts } from './clearAppData';
 import { _resetAppDataCleared, isPageLeaving } from './dataCleared';
+import { isWipePending, noteWipe } from './pendingWipe';
 import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import { commandId, correlationId, eventId } from '@/core/cqrs/types';
@@ -140,10 +141,10 @@ describe('clearAllAppData', () => {
 
     it('keeps a sign-out and a wipe that are not done', async () => {
       localStorage.setItem('gflt-pending-sign-out', 'u1:100');
-      localStorage.setItem('gflt-pending-wipe', '1');
+      noteWipe();
       await clearAllAppData();
       expect(localStorage.getItem('gflt-pending-sign-out')).toBe('u1:100');
-      expect(localStorage.getItem('gflt-pending-wipe')).toBe('1');
+      expect(isWipePending()).toBe(true);
     });
 
     it('keeps the account that the designs it leaves belong to', async () => {

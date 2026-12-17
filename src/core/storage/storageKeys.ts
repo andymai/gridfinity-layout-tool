@@ -17,7 +17,7 @@ export const ACTIVE_ID_STORAGE_KEY = 'gridfinity-library-active-id';
 export const PENDING_SIGN_OUT_KEY = 'gflt-pending-sign-out';
 
 /** Names the wipes of this device that a person chose and that are not done. */
-export const PENDING_WIPE_KEY = 'gflt-pending-wipe';
+export const PENDING_WIPE_KEY_PREFIX = 'gflt-pending-wipe:';
 
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
