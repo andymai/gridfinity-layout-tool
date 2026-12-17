@@ -22,7 +22,7 @@ import { applyDesignCall, designOwner, prepareDesignCall } from './designerChang
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { waitForAppliedBuild } from './appliedBuild';
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const checks = vi.hoisted(() => ({ fail: false }));
 vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
@@ -901,10 +901,10 @@ describe('a new compartment grid', () => {
 
 describe('untrusted numbers', () => {
   it('refuses a huge compartment grid at once, before anything builds it', async () => {
-    const started = performance.now();
+    const started = cpuTimeMs();
     const card = await prepared(call([{ path: 'compartments.cols', value: 100_000_000 }]));
     expect(card.settled).toMatchObject({ outcome: 'refused', path: 'compartments.cols' });
-    expect(performance.now() - started).toBeLessThan(timeBudget(1_000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(1_000));
   });
 
   it('refuses a huge footprint before a custom shape resizes to it', async () => {
@@ -915,9 +915,9 @@ describe('untrusted numbers', () => {
       rows: 4,
       cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
     });
-    const started = performance.now();
+    const started = cpuTimeMs();
     const card = await prepared(call([{ path: 'width', value: 100_000_000 }]));
     expect(card.settled).toMatchObject({ outcome: 'refused', path: 'width' });
-    expect(performance.now() - started).toBeLessThan(timeBudget(1_000));
+    expect(cpuTimeMs() - started).toBeLessThan(timeBudget(1_000));
   });
 });

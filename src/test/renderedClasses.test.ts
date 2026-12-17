@@ -2,7 +2,7 @@ import { beforeAll, describe, it, expect } from 'vitest';
 import { collectRenderedClasses, readAppSources } from './renderedClasses';
 import type { RenderedClass } from './renderedClasses';
 import { findClassesWithoutCss } from './tailwindClasses';
-import { timeLimitMs } from '@/test/timeLimit';
+import { timeBudget } from '@/test/timeBudget';
 
 const SRC = '/app/src';
 
@@ -502,7 +502,7 @@ describe('the app source', () => {
   // past the default hook timeout.
   beforeAll(() => {
     rendered = collectRenderedClasses(readAppSources());
-  }, timeLimitMs(30_000));
+  }, timeBudget(30_000));
 
   it('is read in full', () => {
     expect(rendered.length).toBeGreaterThan(10_000);

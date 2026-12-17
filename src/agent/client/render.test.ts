@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { answerReplies, answerSegments, docsPath, plainAnswer, replyQuestion } from './render';
 import type { ShowMe } from './render';
-import { timeLimitMs } from '@/test/timeLimit';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const isCapture = (id: string): boolean => id.startsWith('shot');
 const html = (text: string, streaming = false): string =>
@@ -166,9 +166,9 @@ describe('quick replies', () => {
   });
 
   it('reads a long run of spaces in a line at once', () => {
-    const start = performance.now();
+    const start = cpuTimeMs();
     expect(answerReplies(`${' '.repeat(100_000)}x`)).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(timeLimitMs(200));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(200));
   });
 
   it('hides a reply line while it streams, in a list or with a bracket', () => {

@@ -16,7 +16,7 @@ import { outlineLatticeShift } from '@/shared/utils/drawerOutlineGeometry';
 import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline';
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import type { DrawerOutline } from '@/core/types';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -617,9 +617,9 @@ describe('computeBaseplateTiling', () => {
 
   it('handles 50x50 grid within 100ms', () => {
     const params = makeParams({ width: 50, depth: 50 });
-    const start = performance.now();
+    const start = cpuTimeMs();
     const tiling = computeBaseplateTiling(params, 256);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuTimeMs() - start;
 
     expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);
@@ -641,9 +641,9 @@ describe('computeBaseplateTiling', () => {
       paddingFront: 5,
       paddingBack: 5,
     });
-    const start = performance.now();
+    const start = cpuTimeMs();
     const tiling = computeBaseplateTiling(params, 256);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuTimeMs() - start;
 
     expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);

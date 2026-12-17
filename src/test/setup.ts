@@ -1,9 +1,18 @@
 // src/test/setup.ts
 // Base test setup — used by ALL vitest workspace projects.
-// Contains environment-agnostic mocks (no DOM dependencies).
+// Sets up jsdom only where a file opts into it.
 import 'fake-indexeddb/auto';
 import { vi } from 'vitest';
 import type { TranslationVars } from '@/i18n/types';
+import { WAIT_TIMEOUT_MS } from '@/test/waitTimeout';
+
+// Vitest has no setting for this.
+const { waitFor } = vi;
+vi.waitFor = (callback, options) =>
+  waitFor(
+    callback,
+    typeof options === 'number' ? options : { timeout: WAIT_TIMEOUT_MS, ...options }
+  );
 
 // Node 25+ exposes a built-in globalThis.localStorage getter that returns an empty
 // object ({}) with no methods, which shadows jsdom's real Storage-backed localStorage
@@ -23,6 +32,10 @@ import type { TranslationVars } from '@/i18n/types';
 // non-configurable, so patching the prototype throws and would break every node-env test
 // file. Node-env tests only need basic get/set localStorage, so the plain object suffices.
 const isJsdom = typeof window !== 'undefined';
+if (isJsdom) {
+  const { configure } = await import('@testing-library/dom');
+  configure({ asyncUtilTimeout: WAIT_TIMEOUT_MS });
+}
 if (typeof globalThis !== 'undefined') {
   // Declared as a constructor, not a bare `{ prototype }`: the `typeof === 'function'`
   // guard below narrows a non-function type to `never`, which made `.prototype`

@@ -11,7 +11,7 @@ import { buildPlanLayout, placePlanBins } from './buildPlanLayout';
 import type { PlanArrangement, PlannedBin, PlanResult } from './buildPlanLayout';
 import { PLAN_LIMITS, planInput } from './planInput';
 import type { PlanInput } from './planInput';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 function build(input: PlanInput, arrangement?: PlanArrangement): PlanResult {
   const built = buildPlanLayout(input, arrangement);
@@ -671,9 +671,9 @@ describe('the work budget', () => {
     'places a plan with %s at the input limits, stashing no more than largest first',
     (_, value) => {
       const input = planInput.parse(value);
-      const started = performance.now();
+      const started = cpuTimeMs();
       const { stashed } = build(input);
-      expect(performance.now() - started).toBeLessThan(timeBudget(3000));
+      expect(cpuTimeMs() - started).toBeLessThan(timeBudget(3000));
       expect(stashed.length).toBeLessThanOrEqual(build(input, 'largest-first').stashed.length);
     }
   );

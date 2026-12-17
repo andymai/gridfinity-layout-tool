@@ -242,6 +242,8 @@ describe('the chat history in the panel', () => {
     await twoChats();
     fireEvent.click(await waitFor(() => titleButton('Beta?')));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Clear history' }));
+    // The question takes the focus a frame later, and would take it from the field.
+    await frame();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
