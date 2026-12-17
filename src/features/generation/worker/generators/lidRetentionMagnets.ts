@@ -24,11 +24,9 @@ import { magnetChamferFits } from '@/shared/generation/magnetHoleStyle';
 import { buildMagnetHoleCutter } from './magnetHoleCutter';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
-import { LID_COPLANAR_MARGIN } from './lidConstants';
+import { LID_COPLANAR_MARGIN, lidBossFaceZ } from './lidConstants';
 import {
   retentionBossRadius,
-  retentionBossFaceZ,
-  retentionInterfaceZ,
   retentionMagnetInset,
   retentionMagnetPositions,
   retentionMagnetPlacementsFor,
@@ -92,11 +90,7 @@ export function addLidRetentionMagnets(
   // The pocket is still only `retentionMagnetDepth` deep at the tip, so the
   // rest of the pillar is solid. It prints as a vertical column (the lid
   // exports floor-down, bosses up), needing no supports.
-  // A seated lid drops `mateRelief * √2` onto the lip, so its boss is built one
-  // settle high (`retentionBossFaceZ`) to land at the right gap. A tray bottom is
-  // anchored to the bed and never takes that drop; its boss stays on the nominal
-  // plane, matching the skirt `trayBottomSkirtDepth` sizes off `retentionInterfaceZ`.
-  const interfaceZ = inputs.floorAtBed ? retentionInterfaceZ(inputs) : retentionBossFaceZ(inputs);
+  const interfaceZ = lidBossFaceZ(inputs);
   // A Nesting floor already covers the bed under every boss. Starting the boss
   // inside that floor keeps its footprint from splitting the bed face, so the
   // pocket is the only edge there.
