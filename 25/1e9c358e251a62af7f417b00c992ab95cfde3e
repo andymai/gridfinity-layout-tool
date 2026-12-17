@@ -1,0 +1,28 @@
+apps/docs/designer/labels-and-text.md
+  s_37d1e98be2413d::t_e85d6f6e7d50a1 95
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_37d1e98be2413d::t_a346831ce9cd1f 9,11,1155-1156,1164-1168,1170-1174,1183-1185
+  s_37d1e98be2413d::t_1a6366ce41b0ab 14,1157-1158,1163,1169,1175-1182,1186-1225
+  s_37d1e98be2413d::t_a09b418195a0d5 1159-1162
+  s_37d1e98be2413d::t_ac01b0285f88e8 1226
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_7126bbb8703d03 324-327,545
+src/shared/generation/meshPersistence.ts
+  s_37d1e98be2413d::t_74be50d79bdc9f 100-101,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "251e9c358e251a62af7f417b00c992ab95cfde3e",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
