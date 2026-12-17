@@ -7706,8 +7706,15 @@ const en: Record<string, string> = {
   'askAi.change.title': 'Proposed change',
   'askAi.change.apply': 'Apply',
   'askAi.change.dontApply': "Don't apply",
+  'askAi.change.makeNew': 'Make a new design',
+  'askAi.change.changeOpen': 'Change this design',
+  'askAi.change.intoOpen':
+    'Or change “{name}”: it takes these settings and pockets in place of its own.',
+  'askAi.change.intoPlanTitle': 'Placed bins linked to “{name}”',
   'askAi.change.undoNote': 'One Undo reverts all of it.',
   'askAi.change.firstTime': 'Nothing changes until you press Apply. One Undo reverts it.',
+  'askAi.change.firstTimeChoose':
+    'Nothing changes until you press one of the two buttons. One Undo reverts it.',
   'askAi.change.legendNew': 'New',
   'askAi.change.legendChanged': 'Changed',
   'askAi.change.legendKept': 'Already there',

@@ -270,6 +270,57 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('offers a new design or a change to the open design, and one Apply for the open design', () => {
+    const plan = { resize: 2, locked: 0, unlink: 0, variantBins: 0, collab: false };
+    const tray = (into: object | undefined) =>
+      request([
+        {
+          id: 'd',
+          kind: 'change',
+          title: 'A silverware tray',
+          preview: null,
+          data: {
+            tool: 'design',
+            input: {},
+            target: 'new',
+            designId: null,
+            name: 'Silverware tray',
+            changes: [{ path: 'width', from: 1, to: 3 }],
+            plan: null,
+            ...(into ? { into } : {}),
+          },
+          unavailable: false,
+        },
+      ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard
+        request={tray({ designId: 'd1', session: 1, name: 'Screw bin', plan })}
+        onAnswer={onAnswer}
+        toolMode="designer"
+      />
+    );
+    expect(
+      screen.getByText(
+        'Or change “Screw bin”: it takes these settings and pockets in place of its own.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Placed bins linked to “Screw bin”')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(screen.getByText(/until you press one of the two buttons/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Change this design' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: 'alternative' });
+    fireEvent.click(screen.getByRole('button', { name: 'Make a new design' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    fireEvent.click(screen.getByRole('button', { name: "Don't apply" }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: false });
+    unmount();
+
+    render(<AskAiRequestCard request={tray(undefined)} onAnswer={vi.fn()} toolMode="designer" />);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Change this design' })).not.toBeInTheDocument();
+  });
+
   it('applies appearance changes from any tool, with the rows of Settings', () => {
     useSettingsStore.getState().updateSetting('theme', 'dark');
     const look = request([

@@ -60,6 +60,11 @@ export interface PreparedCall {
    * app refused. A request of only such calls goes back at once.
    */
   readonly settled?: unknown;
+  /**
+   * Set on the change that Apply runs when the reader took the second way that
+   * its card offered, such as a new design that goes into the open design.
+   */
+  readonly alternative?: true;
 }
 
 /** Browser calls that wait for the reader to allow or decline them. */
@@ -209,8 +214,11 @@ export type CompactEnd = 'done' | 'none' | 'ended' | 'failed';
 export interface RequestAnswer {
   /** Allow: send the reads that the panel showed. */
   readonly reads?: boolean;
-  /** Apply: apply the changes, and send what the host's `apply` returns. */
-  readonly changes?: boolean;
+  /**
+   * Apply: apply the changes, and send what the host's `apply` returns.
+   * `alternative` applies them the second way that the card offered.
+   */
+  readonly changes?: boolean | 'alternative';
 }
 
 export interface Session {

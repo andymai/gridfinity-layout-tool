@@ -301,13 +301,15 @@ export async function resultOf(
   if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
   if (call.unavailable) return { callId: call.id, status: 'unavailable' };
   const change = call.kind === 'change';
-  if ((change ? answer.changes : answer.reads) !== true) {
+  const answered = change ? answer.changes : answer.reads;
+  if (answered !== true && !(change && answered === 'alternative')) {
     return { callId: call.id, status: 'declined' };
   }
   if (!change) return { callId: call.id, status: 'shared', data: call.data };
   if (apply === undefined) return { callId: call.id, status: 'unavailable' };
+  const run = answered === 'alternative' ? { ...call, alternative: true as const } : call;
   try {
-    return { callId: call.id, status: 'shared', data: await apply(call, signal) };
+    return { callId: call.id, status: 'shared', data: await apply(run, signal) };
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }

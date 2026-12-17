@@ -12,6 +12,7 @@ import {
   variantsOf,
 } from './designCallShared';
 import { markOpening, markWritten } from './appliedBuild';
+import { intoParams, keptUnits, replacePatch } from './designInto';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
@@ -23,7 +24,7 @@ import type { Bin } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
-import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
+import type { DesignCallData, DesignInto, DesignPlan } from '@/features/ask-ai/utils/designCalls';
 import { useDesignerStore } from '@/features/bin-designer';
 import { createDesign } from './designCreate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -33,8 +34,12 @@ import {
   clearDesignPreview,
   startDesignPreview,
 } from '@/features/bin-designer/utils/designPreview';
-import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
+import {
+  defaultsForNewDesign,
+  paramsNeedHalfGridMode,
+} from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
@@ -112,11 +117,30 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   };
 }
 
-/**
- * Whether the design is a variant, which its parent sets, and how many placed
- * bins link to its own variants, which a save of it rewrites. A variant whose
- * parent is gone is an ordinary design, as the designer's variant lock has it.
- */
+/** The open design that a new design can go into instead, unless it is a variant. */
+async function intoOf(proposed: Settings): Promise<DesignInto | undefined> {
+  const state = useDesignerStore.getState();
+  const open = openBin();
+  if (open === null) return undefined;
+  const variants = await variantsOf(open.id);
+  if (
+    variants.variant ||
+    identityOf(useDesignerStore.getState()) !== identityOf(state) ||
+    !sameParams(open)
+  ) {
+    return undefined;
+  }
+  const after = intoParams(open.params, proposed);
+  // The card previews and checks the proposal as it is, so the open design must build the same bin.
+  if (!sameJson(keptUnits(proposed), keptUnits(after))) return undefined;
+  return {
+    designId: open.id,
+    session: open.session,
+    name: state.designName,
+    plan: linkedPlan(open.id, open.params, after, variants.variantBins).plan,
+  };
+}
+
 function targetOf(input: unknown): DesignCallData['target'] {
   const target = (input as { target?: unknown } | null)?.target;
   return target === 'new' || target === 'copy' ? target : 'open';
@@ -239,6 +263,9 @@ export async function prepareDesignCall(
       ),
     };
   }
+  // Read last: no await runs between it and the card.
+  const into =
+    target === 'new' && prepared.more === undefined ? await intoOf(prepared.params) : undefined;
   const data: DesignCallData = {
     tool: 'design',
     input: call.input,
@@ -253,6 +280,7 @@ export async function prepareDesignCall(
     ...(prepared.more
       ? { more: prepared.more.map(({ name, changes }) => ({ name, changes })) }
       : {}),
+    ...(into ? { into } : {}),
     ...checks,
   };
   return { ...base, data, unavailable: false };
@@ -342,6 +370,38 @@ export async function applyDesignCall(
   if (data.target !== 'new' && (open === null || !sameDesign(open, data))) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
+  if (call.alternative === true && data.target === 'new' && data.into !== undefined) {
+    const into = data.into;
+    if (open === null || !sameDesign(open, into)) {
+      return refusal(null, 'Nothing changed: the reader opened another design before applying.');
+    }
+    const shown = intoParams(open.params, prepared.params);
+    if (!sameJson(keptUnits(prepared.params), keptUnits(shown))) {
+      return refusal(
+        null,
+        'The open design now has other grid, height, magnet or nozzle settings than the bin that the card showed, so nothing changed. Make a new design instead, or propose the change again.'
+      );
+    }
+    const planned = linkedPlan(open.id, open.params, shown, into.plan.variantBins);
+    if (!samePlan(planned.plan, into.plan)) {
+      return refusal(
+        null,
+        'The placed bins that link to the open design changed since the card showed its plan, so nothing changed. Propose the change again to show the new plan.'
+      );
+    }
+    const patch = replacePatch(open.params, shown);
+    if (Object.keys(patch).length === 0) return SAME;
+    return writeOpen(call, mutations, watchBuild, {
+      open,
+      design: into,
+      patch,
+      shown,
+      keepFill: true,
+      planned,
+      // The pocket counts compare with a new design, not with the pockets that this replaces.
+      result: { replaced: true },
+    });
+  }
   if (data.target !== 'open' || open === null) {
     clearDesignCallPreview();
     const made = await createDesign(
@@ -363,25 +423,62 @@ export async function applyDesignCall(
       'The placed bins that link to this design changed since the card showed its plan, so nothing changed. Propose the change again to show the new plan.'
     );
   }
-  const before = useDesignerStore.getState().params;
   const asked = proposeDesignChangesInput.safeParse(data.input);
   const namesFill = asked.success && asked.data.set.some((change) => FILL_PATHS.has(change.path));
+  return writeOpen(call, mutations, watchBuild, {
+    open,
+    design: data,
+    patch: prepared.patch,
+    shown: prepared.params,
+    keepFill: namesFill,
+    planned,
+    result: counts,
+  });
+}
+
+interface OpenWrite {
+  readonly open: NonNullable<ReturnType<typeof openBin>>;
+  readonly design: Pick<DesignCallData, 'designId' | 'session'>;
+  readonly patch: Settings;
+  /** The design that the card showed, which the write must store. */
+  readonly shown: Settings;
+  /** Write the shown cutout fill even where `setParams` would hold the old one. */
+  readonly keepFill: boolean;
+  readonly planned: ReturnType<typeof linkedPlan>;
+  readonly result: Partial<Extract<ProposeDesignChangesData, { outcome: 'applied' }>>;
+}
+
+async function writeOpen(
+  call: PreparedCall,
+  mutations: Mutations,
+  watchBuild: boolean,
+  { open, design, patch, shown, keepFill, planned, result }: OpenWrite
+): Promise<ProposeDesignChangesData> {
+  const before = useDesignerStore.getState().params;
+  const shownParams = shown as unknown as BinParams;
   const write = (): void => {
     const store = useDesignerStore.getState();
-    if (store.itemKind !== 'bin' || !sameDesign(openBin(), data)) return;
+    if (store.itemKind !== 'bin' || !sameDesign(openBin(), design)) return;
     store.startTransaction();
-    store.setParams(prepared.patch);
-    // setParams holds a fill kept from the floor; a fill that the change names goes in after
+    store.setParams(patch);
+    // setParams holds a fill kept from the floor; the fill that the card showed goes in after
     // it, as the fill control writes one. The DesignerPage puts the layout's units back on
     // each write, so the fill goes in only on the wall that the card showed.
-    const shown = prepared.params as unknown as BinParams;
     const now = useDesignerStore.getState().params;
     if (
-      namesFill &&
-      cutoutWallHeightMm(now) === cutoutWallHeightMm(shown) &&
-      now.cutoutConfig.topOffset !== shown.cutoutConfig.topOffset
+      keepFill &&
+      cutoutWallHeightMm(now) === cutoutWallHeightMm(shownParams) &&
+      now.cutoutConfig.topOffset !== shownParams.cutoutConfig.topOffset
     ) {
-      store.updateCutoutConfig({ topOffset: shown.cutoutConfig.topOffset });
+      store.updateCutoutConfig({ topOffset: shownParams.cutoutConfig.topOffset });
+    }
+    if (result.replaced === true) {
+      // Another design takes the open one's place, so the designer resets its view as a load does.
+      useDesignerStore.setState((state) => {
+        state.ui.halfGridMode = paramsNeedHalfGridMode(state.params);
+        state.ui.shapeEditorOpen = isPartialMask(state.params.cellMask);
+        state.ui.bodyTypeMemory = null;
+      });
     }
     store.commitTransaction();
   };
@@ -395,7 +492,7 @@ export async function applyDesignCall(
   // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab
     ? { resized: 0, unlinked: 0 }
-    : resizeLinked(mutations, sizeOf(prepared.params), planned.resize, planned.unlink);
+    : resizeLinked(mutations, sizeOf(shown), planned.resize, planned.unlink);
   if (open.id !== null) {
     refreshRegistry(open.id, useDesignerStore.getState().params as unknown as Settings);
   }
@@ -408,7 +505,7 @@ export async function applyDesignCall(
         : null,
   });
   const checks = await changeChecksOf(useDesignerStore.getState().params, before);
-  return { outcome: 'applied', created: false, ...moved, ...counts, ...checks };
+  return { outcome: 'applied', created: false, ...moved, ...result, ...checks };
 }
 
 const BUILD: Readonly<Record<string, ChangeBuild>> = {

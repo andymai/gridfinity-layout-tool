@@ -10,6 +10,7 @@ import type { ChangeCallData } from '../../utils/browserCalls';
 import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
+import type { DesignCallData } from '../../utils/designCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -91,6 +92,13 @@ export function AskAiRequestCard({
           layoutOf(call) === activeLayoutId)
     );
   const busy = request.state !== 'asking';
+  // A new design can also go into the open design, as the card's second Apply.
+  const intoOpen = changes.some(
+    (call) =>
+      !call.unavailable &&
+      isDesignCall(call) &&
+      (call.data as DesignCallData | null)?.into !== undefined
+  );
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
   // Reads that the reader allowed for this chat or always go without a card;
   // the choice as the card first showed holds while it waits. The card mounts
@@ -115,7 +123,7 @@ export function AskAiRequestCard({
     else onAnswer({ reads: allow });
   }
 
-  function answerChanges(apply: boolean): void {
+  function answerChanges(apply: boolean | 'alternative'): void {
     if (!apply) {
       for (const call of changes) {
         if (!call.unavailable) record(call.id, { outcome: 'declined', summary: call.title });
@@ -247,7 +255,9 @@ export function AskAiRequestCard({
           </p>
         )}
         {change === 'ok' && !appliedOnce && (readsAnswer !== null || !readable) && (
-          <AskAiNote className="mb-2.5">{t('askAi.change.firstTime')}</AskAiNote>
+          <AskAiNote className="mb-2.5">
+            {t(intoOpen ? 'askAi.change.firstTimeChoose' : 'askAi.change.firstTime')}
+          </AskAiNote>
         )}
         <div className="flex flex-wrap gap-2">
           {readable && readsAnswer === null ? (
@@ -275,6 +285,33 @@ export function AskAiRequestCard({
                 onClick={() => answerReads(false)}
               >
                 {t('askAi.request.notNow')}
+              </Button>
+            </>
+          ) : change === 'ok' && intoOpen ? (
+            <>
+              <Button
+                variant="primary"
+                className="flex-1 whitespace-nowrap"
+                disabled={busy || !applicable}
+                onClick={() => answerChanges(true)}
+              >
+                {t('askAi.change.makeNew')}
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1 whitespace-nowrap"
+                disabled={busy || !applicable}
+                onClick={() => answerChanges('alternative')}
+              >
+                {t('askAi.change.changeOpen')}
+              </Button>
+              <Button
+                variant="ghost"
+                className="basis-full"
+                disabled={busy}
+                onClick={() => answerChanges(false)}
+              >
+                {t('askAi.change.dontApply')}
               </Button>
             </>
           ) : change === 'ok' ? (
