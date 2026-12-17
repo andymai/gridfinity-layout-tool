@@ -35,6 +35,7 @@ import { syncPersistError } from '@/core/sync/adapters/persistError';
 import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { holderMeshHashes, inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import {
+  beginMeshCloudSession,
   endMeshCloudSession,
   fetchMeshFiles,
   forgetHeldMeshes,
@@ -427,6 +428,7 @@ export const designAdapter: DesignAdapter = {
   },
 
   subscribe(listener: AdapterChangeListener): () => void {
+    beginMeshCloudSession();
     // The engine subscribes once a signed-in session starts: the moment to try
     // again for files a pull could not fetch (offline, say) on an earlier page.
     const session = meshCloudSession();

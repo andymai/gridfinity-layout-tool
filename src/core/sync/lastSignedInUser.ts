@@ -1,3 +1,4 @@
+import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
 
 export function readLastSignedInUserId(): string | null {
@@ -10,7 +11,7 @@ export function readLastSignedInUserId(): string | null {
 }
 
 export function persistLastSignedInUserId(userId: string): void {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined' || isAppDataCleared()) return;
   try {
     localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
   } catch {

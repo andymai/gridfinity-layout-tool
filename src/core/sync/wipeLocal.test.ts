@@ -197,19 +197,20 @@ describe('runWipe', () => {
 
   it('is dropped when it fails while every open item still has its stored copy', async () => {
     await startApp();
-    for (const kind of ['cutoutItems', 'baseplates']) {
-      const running: SyncAdapters = { ...adapters, [kind]: failing };
-      await expect(runWipe(running)).rejects.not.toBeInstanceOf(WipeUnfinishedError);
-      expect(isNoted()).toBe(false);
-    }
+    const running = { ...adapters, cutoutItems: failing } as unknown as SyncAdapters;
+    await expect(runWipe(running)).rejects.not.toBeInstanceOf(WipeUnfinishedError);
+    expect(isNoted()).toBe(false);
   });
 
-  it('stays to be finished once an editor can have lost its stored copy', async () => {
-    await startApp();
-    const running = { ...adapters, designs: failing } as unknown as SyncAdapters;
-    await expect(runWipe(running)).rejects.toBeInstanceOf(WipeUnfinishedError);
-    expect(isNoted()).toBe(true);
-  });
+  it.each(['baseplates', 'designs'])(
+    'stays to be finished once an editor can have lost its stored copy: %s',
+    async (kind) => {
+      await startApp();
+      const running: SyncAdapters = { ...adapters, [kind]: failing };
+      await expect(runWipe(running)).rejects.toBeInstanceOf(WipeUnfinishedError);
+      expect(isNoted()).toBe(true);
+    }
+  );
 
   it('empties what can be open in an editor after everything else', async () => {
     const order: string[] = [];

@@ -433,6 +433,21 @@ describe('createDbAccessor on a lost connection', () => {
     accessor.close();
   });
 
+  it('does not write again when a clear begins while the new connection opens', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    const open = indexedDB.open.bind(indexedDB);
+    vi.spyOn(indexedDB, 'open').mockImplementationOnce((...args) => {
+      beginDataClear(false);
+      return open(...args);
+    });
+    await expect(db.put('things', 'late', 'key')).rejects.toMatchObject({ name: 'UnknownError' });
+    endDataClear(false);
+    expect(await accessor.run((conn) => conn.get('things', 'key'))).toBe('value');
+    _resetAppDataCleared();
+    accessor.close();
+  });
+
   it('lets a clear go on after the connection is lost', async () => {
     const { accessor, db } = await seeded();
     beginDataClear(false);

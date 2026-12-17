@@ -363,6 +363,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
   ): Promise<T> {
     if (isPageLeaving()) return new Promise(() => undefined);
     const clearsBefore = clearsBegunHere();
+    const isOvertaken = (): boolean => clearsBegunHere() !== clearsBefore;
     try {
       return await attempt(connection, operation);
     } catch (first: unknown) {
@@ -371,9 +372,9 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
       try {
         // Run again, it could put back what a clear has removed since. It must
         // not wait for the end of the clear, which can be waiting for it.
-        if (clearsBegunHere() !== clearsBefore) throw first.cause;
+        if (isOvertaken()) throw first.cause;
         const fresh = await getConnection();
-        if (!fresh) throw first.cause;
+        if (!fresh || isOvertaken()) throw first.cause;
         const result = await attempt(fresh, operation);
         reportLostConnection(name, connection, first.cause, 'recovered');
         return result;

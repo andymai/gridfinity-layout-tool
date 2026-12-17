@@ -139,10 +139,9 @@ async function wipeLocal(adapters: SyncAdapters): Promise<void> {
   const others = (Object.keys(adapters) as SyncKind[]).filter(
     (kind) => !STORED_WITH_LAYOUTS.has(kind) && !OPEN_IN_EDITORS.includes(kind)
   );
-  const [firstOpen, ...restOpen] = OPEN_IN_EDITORS;
-  for (const kind of [...others, firstOpen]) await removeItems(adapters[kind]);
+  for (const kind of others) await removeItems(adapters[kind]);
   try {
-    for (const kind of restOpen) await removeItems(adapters[kind]);
+    for (const kind of OPEN_IN_EDITORS) await removeItems(adapters[kind]);
     await clearStoredLayouts();
     clearPersonalEntries();
   } catch (error: unknown) {
