@@ -255,12 +255,26 @@ describe('print estimate against the exported solid', () => {
     ['deep magnets', 3, { depth: 6 }, {}],
     ['wide magnets', 5, { diameter: 15 }, {}],
     ['magnets along the walls', 7, { edgeMagnets: 2 }, { width: 4, depth: 3 }],
-    ['an overhang', 7, {}, { overhang: { left: 9, right: 0, front: 0, back: 5 } }],
+    [
+      'a wall magnet that only an overhang makes room for',
+      7,
+      { edgeMagnets: 1 },
+      { width: 2, depth: 2, overhang: { left: 9, right: 9, front: 0, back: 0 } },
+    ],
   ])('prices a raised tray with %s to a few mm³', async (_name, heightUnitMm, magnet, rest) => {
     const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...magnet };
     const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet } as const;
     const params = on({ style: 'lid', trayBottom }, { heightUnitMm, ...rest });
     const error = estimatePrint(params).volumeMm3 - (await printedVolume(params));
+    expect(Math.abs(error)).toBeLessThan(5);
+  });
+
+  it('takes only the pockets out of a solid nesting base', async () => {
+    const [magnetic, plain] = [2, null].map((depth) => nesting(7, depth, { style: 'solid' }));
+    const error =
+      estimatePrint(magnetic).volumeMm3 -
+      estimatePrint(plain).volumeMm3 -
+      ((await printedVolume(magnetic)) - (await printedVolume(plain)));
     expect(Math.abs(error)).toBeLessThan(5);
   });
 

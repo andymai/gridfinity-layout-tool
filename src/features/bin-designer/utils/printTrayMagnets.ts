@@ -73,7 +73,7 @@ export function trayMagnetVolume(params: BinParams, overhang: ResolvedOverhang):
   const nesting = tray.floorAtBed === true;
   const top = nesting ? -LID_TOP_THICKNESS_BASE : 0;
   const height = top - bossFaceZ - (nesting ? resolveBinFloorMm(params) : 0);
-  const walled = top - Math.max(bossFaceZ, wallBottomZ);
+  const walled = top - wallBottomZ;
   const pocket = Math.PI * (tray.retentionMagnet.diameter / 2) ** 2 * tray.retentionMagnet.depth;
   return sites.reduce((sum, { anchor }) => {
     const sides = anchor === 'corner' ? 2 : 1;
