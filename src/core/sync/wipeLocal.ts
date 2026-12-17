@@ -1,6 +1,6 @@
 import { createLogger } from '@/core/logger';
 import { clearPersonalEntries, clearStoredLayouts, runDataClear } from '@/core/storage';
-import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
+import { ClearRefusedError, isPageLeaving, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { clearAll as clearOutbox } from './outbox';
@@ -8,6 +8,8 @@ import { isWipePending, noteWipe, withdrawWipe } from './pendingWipe';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
 
 const log = createLogger('Wipe');
+
+const RETRY_MS = 50;
 
 /** The stores that `clearStoredLayouts` empties hold these. */
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
@@ -38,16 +40,22 @@ export async function finishPendingWipe(
   adapters: SyncAdapters,
   stopFollowing: () => void
 ): Promise<void> {
-  if (!isWipePending()) return;
-  try {
-    await runWipe(adapters);
-    if (isWipePending()) throw new Error('some files are left');
-    restartApp();
-  } catch (error: unknown) {
-    // Another tab clears, and then starts this one again.
-    if (error instanceof ClearRefusedError) return;
-    stopFollowing();
-    throw new WipeUnfinishedError(error);
+  while (isWipePending()) {
+    try {
+      await runWipe(adapters);
+      if (isWipePending()) throw new Error('some files are left');
+      restartApp();
+      return;
+    } catch (error: unknown) {
+      if (!(error instanceof ClearRefusedError)) {
+        stopFollowing();
+        throw new WipeUnfinishedError(error);
+      }
+      // Another tab clears, and then starts this one again.
+      if (isPageLeaving()) return;
+      // It has its turn but no signal yet, or it gives the turn back unused.
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
   }
 }
 

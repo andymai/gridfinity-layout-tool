@@ -18,16 +18,18 @@ import {
   ClearRefusedError,
   _resetAppDataCleared,
   clearHereEnded,
+  followClearsInOtherTabs,
   isAppDataCleared,
   restartApp,
 } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
+import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
-import { noteWipe } from './pendingWipe';
+import { noteWipe, withdrawWipe } from './pendingWipe';
 import { WipeUnfinishedError, finishPendingWipe, runWipe } from './wipeLocal';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
@@ -353,17 +355,53 @@ describe('the start of the app', () => {
     expect(pending()).toBeNull();
   });
 
-  it('leaves the wipe to another tab that clears', async () => {
-    noteWipe();
-    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
-      run(null);
-    vi.stubGlobal('navigator', { locks: { request } });
-    await finishPendingWipe(withDesigns, stopFollowing);
-    vi.unstubAllGlobals();
-    expect(pending()).not.toBeNull();
-    expect(logged.wipe).not.toHaveBeenCalled();
-    expect(restartApp).not.toHaveBeenCalled();
-    expect(stopFollowing).not.toHaveBeenCalled();
+  describe('while another tab has the turn to clear', () => {
+    /** Grants the turn from the second time on that this page asks for it. */
+    const refuseOnce = (meanwhile: () => void): void => {
+      let refused = false;
+      const request = (_name: string, _options: unknown, run: (lock: unknown) => Promise<void>) => {
+        if (refused) return run({});
+        refused = true;
+        return run(null).finally(meanwhile);
+      };
+      vi.stubGlobal('navigator', { locks: { request } });
+    };
+    let unfollow = (): void => undefined;
+
+    beforeEach(async () => {
+      await startApp();
+      unfollow = followClearsInOtherTabs();
+      noteWipe();
+    });
+
+    afterEach(() => {
+      unfollow();
+      vi.unstubAllGlobals();
+    });
+
+    it('leaves the wipe to that tab, which starts this one again', async () => {
+      refuseOnce(() => localStorage.setItem(DATA_CLEAR_KEY, 'other  running'));
+      await finishPendingWipe(withDesigns, stopFollowing);
+      expect(pending()).not.toBeNull();
+      expect(logged.wipe).not.toHaveBeenCalled();
+      expect(stopFollowing).not.toHaveBeenCalled();
+    });
+
+    it('wipes after all when that tab gives its turn back', async () => {
+      refuseOnce(() => undefined);
+      await finishPendingWipe(withDesigns, stopFollowing);
+      expect(logged.wipe).toHaveBeenCalledOnce();
+      expect(restartApp).toHaveBeenCalledOnce();
+      expect(pending()).toBeNull();
+    });
+
+    it('goes on with the start when that tab has withdrawn the wipe', async () => {
+      refuseOnce(withdrawWipe);
+      await finishPendingWipe(withDesigns, stopFollowing);
+      expect(logged.wipe).not.toHaveBeenCalled();
+      expect(restartApp).not.toHaveBeenCalled();
+      expect(await getAllLayoutIds()).toHaveLength(1);
+    });
   });
 
   it('keeps the app closed while the wipe fails, and tries again', async () => {
