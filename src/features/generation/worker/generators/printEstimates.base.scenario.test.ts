@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
@@ -65,6 +66,30 @@ const flared = (
   const sides = { left: flare, right: flare, front: flare, back: flare };
   return { overhang: { ...sides, taper: { enabled: true, ...band, ...sides } } };
 };
+
+/** A tray that stands in the lip of the bin below. Deep magnets, or a short unit, take its floor below the skirt. */
+const nesting = (
+  heightUnitMm: number,
+  magnetDepth: number | null,
+  rest: Partial<BinParams> = {}
+): BinParams =>
+  on(
+    {
+      style: 'lid',
+      solid: rest.style === 'solid',
+      trayBottom: {
+        ...DEFAULT_TRAY_BOTTOM,
+        attachment: magnetDepth === null ? 'friction' : 'magnetic',
+        floorAtBed: true,
+      },
+    },
+    {
+      height: 12,
+      heightUnitMm,
+      lid: { ...P.lid, retentionMagnet: { ...P.lid.retentionMagnet, depth: magnetDepth ?? 2 } },
+      ...rest,
+    }
+  );
 
 const leaning = (flare: number): Partial<BinParams> =>
   flared(flare, { profile: 'draft', bandHeight: 200 });
@@ -300,12 +325,17 @@ describe('print estimate against the exported solid', () => {
       ),
     ],
     ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
+    ['a nesting base', nesting(7, null)],
+    ['a nesting base with magnets', nesting(7, 2)],
+    ['a nesting base whose magnets reach below its skirt', nesting(5, 6)],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
   });
 
   it.each<[string, BinParams]>([
+    ['a nesting base far below its skirt', nesting(3, 6)],
+    ['a solid nesting base far below its skirt', nesting(3, 6, { style: 'solid' })],
     ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
     [
       'a solid bin with leaning walls under a collar',
