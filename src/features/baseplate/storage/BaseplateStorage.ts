@@ -11,7 +11,7 @@ import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
-import { paramsEqual } from '../utils/paramsEqual';
+import { sameJson } from '@/shared/utils/stableJson';
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import type { Result, StorageError } from '@/core/result';
 import {
@@ -293,7 +293,7 @@ export function updateDesignParamsIfChanged(
   stillWanted: () => boolean = () => true
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
   return updateInOrder(id, (current) =>
-    !stillWanted() || paramsEqual(current.params, params) ? null : { ...current, params }
+    !stillWanted() || sameJson(current.params, params) ? null : { ...current, params }
   );
 }
 

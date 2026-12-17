@@ -24,7 +24,7 @@ import * as backend from './backend';
 import { deleteSnapshotsForLayout } from './SnapshotService';
 import * as indexedDB from './backends/indexedDB';
 import { generateLayoutId } from '@/shared/utils';
-import { CONSTRAINTS, SHARED_PREVIEW_ID } from '@/core/constants';
+import { CONSTRAINTS } from '@/core/constants';
 import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
@@ -504,17 +504,16 @@ export async function duplicateLayoutEntry(
 /**
  * Switch active layout atomically.
  *
- * Saves the current layout with metadata, updates activeLayoutId,
- * and loads the target layout.
+ * Saves `unsaved` with metadata, updates activeLayoutId, and loads the target
+ * layout.
  *
- * @param fromId - Current layout ID
- * @param fromLayout - Current layout data to save
+ * @param unsaved - The layout that closes, or null when storage holds it already
  * @param toId - Target layout ID to switch to
  * @param library - Current library state
  *
  * @example
  * ```ts
- * const result = await switchActiveLayout(activeLayoutId, layout, targetId, library);
+ * const result = await switchActiveLayout({ id: activeLayoutId, layout }, targetId, library);
  * if (isOk(result)) {
  *   setLibrary(result.value.library);
  *   importLayout(result.value.targetLayout, toId, 'init');
@@ -524,8 +523,7 @@ export async function duplicateLayoutEntry(
  * ```
  */
 export async function switchActiveLayout(
-  fromId: string,
-  fromLayout: Layout,
+  unsaved: { readonly id: string; readonly layout: Layout } | null,
   toId: string,
   library: LayoutLibrary
 ): Promise<Result<SwitchResult, StorageError>> {
@@ -535,9 +533,8 @@ export async function switchActiveLayout(
   }
 
   let updatedLibrary = library;
-  const fromEntry = library.entries.find((e) => e.id === fromId);
-  if (fromId !== SHARED_PREVIEW_ID && fromEntry) {
-    const saveResult = await saveLayoutWithMetadata(fromId, fromLayout, library);
+  if (unsaved && library.entries.some((e) => e.id === unsaved.id)) {
+    const saveResult = await saveLayoutWithMetadata(unsaved.id, unsaved.layout, library);
     if (isErr(saveResult)) {
       // Current layout save failed - don't proceed with switch
       return saveResult;

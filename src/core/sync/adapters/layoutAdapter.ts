@@ -12,7 +12,13 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
-import { computePreview, loadLayoutAsync, saveLayoutAsync, saveLibrary } from '@/core/storage';
+import {
+  computePreview,
+  isUntouchedStartingLayout,
+  loadLayoutAsync,
+  saveLayoutAsync,
+  saveLibrary,
+} from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
@@ -167,6 +173,8 @@ export const layoutAdapter: LayoutAdapter = {
     if (!payload) return null;
     return { id, payload: withPlacement(payload, entry), modifiedAt: entry.modifiedAt };
   },
+
+  isUntouched: (item) => isUntouchedStartingLayout(item.payload),
 
   // One queue turn covers the read of the local copy through the store
   // refresh. A local write in between could delete or overwrite the remote

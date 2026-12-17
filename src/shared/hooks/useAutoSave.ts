@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   baseOf,
-  isPulledCopy,
+  isStoredCopy,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   queueLibraryWrite,
@@ -86,7 +86,7 @@ async function writeNewest(
   const open = readOpenLayout();
   const newest = open.id === savingLayoutId ? open : read;
   if (savedLaterCopy(newest)) return ok(null);
-  if (isPulledCopy(newest)) return ok(newest.layout);
+  if (isStoredCopy(newest)) return ok(newest.layout);
   noteOpenLayoutWrite(newest);
   const closed = newest !== open;
   // The library entry of a closed layout can move on to another tab's save.

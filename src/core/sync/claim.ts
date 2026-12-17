@@ -350,10 +350,12 @@ async function mergeKind(
     }
   }
 
+  const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   for (const item of local) {
     // hasOwn (not `in`) so an id like "constructor" or "toString" can't
     // be falsely treated as present via Object.prototype.
     if (Object.hasOwn(remote, item.id)) continue;
+    if (accountHasOthers && adapter.isUntouched?.(item)) continue;
     await guard.write(() =>
       outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
     );

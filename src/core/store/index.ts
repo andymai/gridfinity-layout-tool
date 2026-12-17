@@ -3,7 +3,7 @@ export { useToastStore, INITIAL_TOAST_STATE } from './toast';
 export { useLibraryStore, createDefaultLibrary } from './library';
 export { queueLibraryWrite, writeLibrary } from './libraryWrites';
 export {
-  isPulledCopy,
+  isStoredCopy,
   leaveOpenLayout,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,

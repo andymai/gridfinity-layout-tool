@@ -26,7 +26,12 @@ import {
   storageNotFound,
   storageUnavailable,
 } from '@/core/result';
-import { isPulledCopy, notePulledCopy, readOpenLayout } from '@/core/store/openLayoutSaves';
+import {
+  isStoredCopy,
+  notePulledCopy,
+  noteStoredCopy,
+  readOpenLayout,
+} from '@/core/store/openLayoutSaves';
 import { layoutCommands } from '@/test/layoutCommands';
 
 const LIMIT_MESSAGE =
@@ -156,12 +161,7 @@ vi.mock('@/core/storage', () => {
     switchActiveLayout: vi
       .fn()
       .mockImplementation(
-        (
-          _fromId: string,
-          _fromLayout: unknown,
-          toId: string,
-          library: { entries: Array<{ id: string }> }
-        ) => {
+        (_unsaved: unknown, toId: string, library: { entries: Array<{ id: string }> }) => {
           const targetEntry = library.entries.find((e: { id: string }) => e.id === toId);
           if (!targetEntry) {
             return Promise.resolve({ ok: false, error: { code: 'STORAGE_NOT_FOUND' } });
@@ -339,7 +339,7 @@ describe('useLayoutSwitcher', () => {
 
     // A switch writes the open layout before it can fail, so storage may then
     // hold that copy and not the pulled one.
-    it('stops counting the open layout as a pulled copy once a switch writes it', async () => {
+    it('stops counting the open layout as stored once a switch writes it', async () => {
       const openId = useLayoutStore.getState().activeLayoutId;
       if (openId === null) throw new Error('no open layout');
       const pulled = useLayoutStore.getState().layout;
@@ -360,7 +360,7 @@ describe('useLayoutSwitcher', () => {
       });
 
       expect(useLayoutStore.getState().activeLayoutId).toBe(openId);
-      expect(isPulledCopy(readOpenLayout())).toBe(false);
+      expect(isStoredCopy(readOpenLayout())).toBe(false);
     });
 
     it('saves current layout before switching', async () => {
@@ -372,8 +372,22 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout saves the current layout atomically
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
+        SECOND_LAYOUT_ID,
+        expect.any(Object)
+      );
+    });
+
+    it('saves nothing when nobody edited the layout that closes', async () => {
+      noteStoredCopy(TEST_LAYOUT_ID, useLayoutStore.getState().layout);
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      await act(async () => {
+        await result.current.switchLayout(SECOND_LAYOUT_ID);
+      });
+
+      expect(storage.switchActiveLayout).toHaveBeenCalledWith(
+        null,
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
@@ -730,8 +744,7 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout should have been called to switch to the new active layout
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
@@ -999,10 +1012,7 @@ describe('useLayoutSwitcher', () => {
       // switchActiveLayout should have been called with the FRESH layout (width: 20)
       // not the stale closure value from when the hook was rendered
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.objectContaining({
-          drawer: expect.objectContaining({ width: 20 }),
-        }),
+        { id: TEST_LAYOUT_ID, layout: modifiedLayout },
         SECOND_LAYOUT_ID,
         expect.any(Object)
       );
@@ -1030,8 +1040,7 @@ describe('useLayoutSwitcher', () => {
 
       // switchActiveLayout should be called with the FRESH library (3 entries)
       expect(storage.switchActiveLayout).toHaveBeenCalledWith(
-        TEST_LAYOUT_ID,
-        expect.any(Object),
+        { id: TEST_LAYOUT_ID, layout: expect.any(Object) },
         SECOND_LAYOUT_ID,
         expect.objectContaining({
           entries: expect.arrayContaining([expect.objectContaining({ id: 'third-layout-id' })]),

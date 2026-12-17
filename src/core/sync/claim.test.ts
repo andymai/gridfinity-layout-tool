@@ -365,6 +365,24 @@ describe('runClaim — gated kinds', () => {
 });
 
 describe('runClaim — diff quadrants', () => {
+  it.each([
+    ['nothing', {}, ['blank', 'drawn']],
+    ['only deleted layouts', { gone: { modifiedAt: 1, deletedAt: 2 } }, ['blank', 'drawn']],
+    ['another layout', { kept: { modifiedAt: 1 } }, ['drawn']],
+  ])('an account with %s gets %o', async (_what, remote, uploaded) => {
+    layouts.items.set('blank', { id: 'blank', payload: 'untouched', modifiedAt: 1000 });
+    layouts.items.set('drawn', { id: 'drawn', payload: 'a drawer', modifiedAt: 1000 });
+    layouts.isUntouched = (item) => item.payload === 'untouched';
+    fetchMock
+      .mockResolvedValueOnce(manifestResponse({ layouts: remote, designs: {}, indexUpdatedAt: 0 }))
+      .mockResolvedValue(new Response(null, { status: 404 }));
+
+    await runClaim(ctx());
+
+    const queued = enqueueMock.mock.calls.map(([entry]) => (entry as { id: string }).id);
+    expect(queued).toEqual(uploaded);
+  });
+
   it('only-local: enqueues a PUT for each local item not in the cloud', async () => {
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     layouts.items.set('b', { id: 'b', payload: { v: 1 }, modifiedAt: 2000 });

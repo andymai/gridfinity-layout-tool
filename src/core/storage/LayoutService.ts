@@ -25,6 +25,7 @@ import {
 } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
 import { computePreview } from './preview';
+import { createStartingLayout } from './startingLayout';
 import type { Layout, LayoutId, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { mm, gridUnits, heightUnits } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -482,25 +483,7 @@ export async function initializeLayoutLibrary(): Promise<{
 
   if (!library) {
     const layoutId = generateLayoutId();
-    const { width, depth, height } = getDefaultDrawerSize();
-    const defaultLayout: Layout = {
-      version: '1.0',
-      name: DEFAULT_LAYOUT_NAME,
-      drawer: { width: gridUnits(width), depth: gridUnits(depth), height: heightUnits(height) },
-      printBedSize: mm(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
-      gridUnitMm: mm(42),
-      heightUnitMm: mm(7),
-      categories: [
-        { id: generateCategoryId(), name: 'Coral', color: '#f87171' },
-        { id: generateCategoryId(), name: 'Sky', color: '#38bdf8' },
-        { id: generateCategoryId(), name: 'Green', color: '#4ade80' },
-        { id: generateCategoryId(), name: 'Cloud', color: '#e2e8f0' },
-        { id: generateCategoryId(), name: 'Charcoal', color: '#334155' },
-      ],
-      layers: [{ id: generateLayerId(), name: 'Layer 1', height: heightUnits(3) }],
-      bins: [],
-    };
-
+    const defaultLayout = createStartingLayout();
     const starting = createLibraryWithLayout(layoutId, defaultLayout);
     library = await storeStartingLibrary(layoutId, defaultLayout, starting);
     seededThisLoad = library === starting;

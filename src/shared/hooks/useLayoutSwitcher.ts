@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import {
+  isStoredCopy,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   queueLibraryWrite,
@@ -24,12 +25,7 @@ import {
   switchActiveLayout,
 } from '@/core/storage';
 import { setLayoutURL } from '@/shared/utils/url';
-import {
-  createLayoutWithSettings,
-  DEFAULT_LAYOUT_NAME,
-  SHARED_PREVIEW_ID,
-  isRealLayoutId,
-} from '@/core/constants';
+import { createLayoutWithSettings, DEFAULT_LAYOUT_NAME, isRealLayoutId } from '@/core/constants';
 import { trackLayoutAction } from '@/shared/analytics/posthog';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type {
@@ -126,15 +122,14 @@ export function useLayoutSwitcher() {
 
         const result = await queueLibraryWrite(async (library) => {
           const open = readOpenLayout();
-          if (isRealLayoutId(open.id)) noteOpenLayoutWrite(open);
-          const switched = await switchActiveLayout(
-            open.id || SHARED_PREVIEW_ID,
-            open.layout,
-            targetId,
-            library
-          );
+          const unsaved =
+            isRealLayoutId(open.id) && !isStoredCopy(open)
+              ? { id: open.id, layout: open.layout }
+              : null;
+          if (unsaved) noteOpenLayoutWrite(open);
+          const switched = await switchActiveLayout(unsaved, targetId, library);
           if (isOk(switched)) {
-            if (isRealLayoutId(open.id)) noteOpenLayoutSaved(open);
+            if (unsaved) noteOpenLayoutSaved(open);
             setLibrary(switched.value.library);
             activateLayout(switched.value.targetLayout, targetId);
           }

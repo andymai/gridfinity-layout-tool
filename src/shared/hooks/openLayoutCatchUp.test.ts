@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
-  isPulledCopy,
+  isStoredCopy,
   noteRoomLayout,
   noteStoredCopy,
   readOpenLayout,
@@ -137,7 +137,7 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(history.future).toEqual([]);
       expect(openEntry(tab.id)?.modifiedAt).toBe(theirStamp);
       // The autosave sees the reloaded copy as stored, and does not write it back.
-      expect(isPulledCopy(readOpenLayout())).toBe(true);
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
     });
 
     it('keeps this tab on its own open layout when the other tab opened another one', async () => {

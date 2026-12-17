@@ -16,7 +16,7 @@ import {
 } from '@/core/storage/LayoutManager';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { ok, err, storageQuotaExceeded, storageUnavailable } from '@/core/result';
-import { createDefaultLayout, STAGING_ID, CONSTRAINTS, SHARED_PREVIEW_ID } from '@/core/constants';
+import { createDefaultLayout, STAGING_ID, CONSTRAINTS } from '@/core/constants';
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
@@ -684,7 +684,7 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    await switchActiveLayout({ id: 'from-id', layout: fromLayout }, 'to-id', library);
 
     expect(backend.saveAsync).toHaveBeenCalledWith('gridfinity-layout-from-id', fromLayout);
   });
@@ -696,7 +696,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.targetLayout.name).toBe('Target Layout');
@@ -710,7 +714,11 @@ describe('switchActiveLayout', () => {
     ]);
     library.activeLayoutId = layoutId('from-id');
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.library.activeLayoutId).toBe('to-id');
@@ -723,33 +731,38 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'Target Entry'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     const value = expectOk(result);
     expect(value.targetEntry.name).toBe('Target Entry');
   });
 
-  it('skips saving when fromId is __shared_preview__', async () => {
-    const fromLayout = createTestLayout();
-    const library = createTestLibrary([createTestEntry('to-id', 'To')]);
+  it('writes no layout when the one that closes is stored already', async () => {
+    const library = createTestLibrary([
+      createTestEntry('from-id', 'From'),
+      createTestEntry('to-id', 'To'),
+    ]);
 
-    await switchActiveLayout(SHARED_PREVIEW_ID, fromLayout, 'to-id', library);
+    const { library: switched } = expectOk(await switchActiveLayout(null, 'to-id', library));
 
-    // saveAsync should only be called once (for loading target, not saving from)
-    // Actually, saveAsync is for saving, loadAsync is for loading
-    // So saveAsync should NOT have been called at all for the "from" layout
-    const saveAsyncCalls = vi.mocked(backend.saveAsync).mock.calls;
-    const savingFromId = saveAsyncCalls.some(
-      (call) => call[0] === `gridfinity-layout-${SHARED_PREVIEW_ID}`
-    );
-    expect(savingFromId).toBe(false);
+    expect(backend.saveAsync).not.toHaveBeenCalled();
+    expect(switched.entries).toEqual(library.entries);
+    expect(switched.activeLayoutId).toBe('to-id');
   });
 
   it('returns error for non-existent target', async () => {
     const fromLayout = createTestLayout();
     const library = createTestLibrary([createTestEntry('from-id', 'From')]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'non-existent', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'non-existent',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
   });
@@ -762,7 +775,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
   });
@@ -775,7 +792,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expect(expectErr(result).code).toBe('STORAGE_QUOTA_EXCEEDED');
   });
@@ -792,7 +813,11 @@ describe('switchActiveLayout', () => {
       createTestEntry('to-id', 'To'),
     ]);
 
-    const result = await switchActiveLayout('from-id', fromLayout, 'to-id', library);
+    const result = await switchActiveLayout(
+      { id: 'from-id', layout: fromLayout },
+      'to-id',
+      library
+    );
 
     expectErr(result);
   });

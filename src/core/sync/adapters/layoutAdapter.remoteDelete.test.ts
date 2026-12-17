@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  isPulledCopy,
+  isStoredCopy,
   noteStoredCopy,
   readOpenLayout,
   useLayoutStore,
@@ -138,7 +138,7 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
 
   it('keeps the first save of the opened layout from a write of the same copy', async () => {
     await layoutAdapter.applyRemoteDelete(OPEN);
-    expect(isPulledCopy(readOpenLayout())).toBe(true);
+    expect(isStoredCopy(readOpenLayout())).toBe(true);
   });
 
   it('moves the address from the deleted layout to the open one, and tells the maker', async () => {
