@@ -383,10 +383,10 @@ export const newToolSet = z
   .strict();
 export type NewToolSet = z.infer<typeof newToolSet>;
 
-const pocketIds = z
-  .array(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
-  .min(1)
-  .max(CUTOUT_READER_LIMITS.POCKETS);
+/** The pocket ids that the pocket tools can name. An imported design can hold others. */
+export const POCKET_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const pocketIds = z.array(z.string().regex(POCKET_ID)).min(1).max(CUTOUT_READER_LIMITS.POCKETS);
 
 /** Each arrange tool's options, as its control in the cutout editor takes them. */
 export const arrangeOps = {
