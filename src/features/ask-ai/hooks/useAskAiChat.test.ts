@@ -14,14 +14,15 @@ import { useChatBridge } from './useAskAiChat';
 const held = vi.hoisted(() => ({
   bridge: null as unknown,
   chat: null as unknown,
-  gone: new Map<unknown, AbortSignal>(),
+  gone: new Map<unknown, AbortController>(),
 }));
 // One signal for each photo, as the chat gives for a photo that it holds.
 const goneFor = (photo: unknown): AbortSignal => {
-  const signal = held.gone.get(photo) ?? new AbortController().signal;
-  held.gone.set(photo, signal);
-  return signal;
+  const leaves = held.gone.get(photo) ?? new AbortController();
+  held.gone.set(photo, leaves);
+  return leaves.signal;
 };
+const leave = (photo: unknown): void => held.gone.get(photo)?.abort();
 
 vi.mock('../utils/askAiChat', async (original) => {
   const actual = await original<typeof AskAiChat>();
@@ -198,6 +199,16 @@ describe('the chat bridge', () => {
         new AbortController().signal
       );
 
+    // The trace's signal joins its photo's departure with Stop's, so each trace
+    // checks that it follows its own photo's departure, and no earlier photo's.
+    const follows: (boolean | undefined)[] = [];
+    vi.mocked(readPhotoOutlines).mockImplementation((sent, signal) => {
+      const before = signal?.aborted;
+      leave(sent);
+      follows.push(signal === undefined ? undefined : before === false && signal.aborted);
+      return Promise.resolve({ photo: null, missing: 'noTool' });
+    });
+
     held.chat = chat([asked(older)], [asked(photo), asked()]);
     await read();
     held.chat = chat([asked(older)], [asked()]);
@@ -207,10 +218,11 @@ describe('the chat bridge', () => {
 
     const calls = vi.mocked(readPhotoOutlines).mock.calls;
     expect(calls.map(([sent]) => sent)).toEqual([photo, older, null]);
-    expect(calls[0][1]).toBe(goneFor(photo));
-    expect(calls[1][1]).toBe(goneFor(older));
-    expect(calls[1][1]).not.toBe(calls[0][1]);
+    expect(follows).toEqual([true, true, undefined]);
     expect(calls[2][1]).toBeUndefined();
+    vi.mocked(readPhotoOutlines).mockImplementation(() =>
+      Promise.resolve({ photo: null, missing: 'noTool' })
+    );
   });
 });
 

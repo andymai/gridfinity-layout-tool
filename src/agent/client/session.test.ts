@@ -1863,6 +1863,8 @@ describe('the app door', () => {
 
     fetchMock.mockResolvedValueOnce(pending(2));
     await session.ask('And now?', 'app/designer');
+    // The stopped turn closes too, so an Apply from earlier in it stays in the chat.
+    expect(bodyOf(1).passed).toEqual({ n: 1 });
     const second = await searching(2);
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Never mind.', 'app/designer');
@@ -1876,6 +1878,10 @@ describe('the app door', () => {
     await searching(3);
     session.newChat();
     expect(signals[2]?.aborted).toBe(true);
+    // A turn of the chat that New chat left does not close in the new one.
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Hello', 'app/designer');
+    expect(bodyOf(4).passed).toBeUndefined();
   });
 
   it('does not resume on its own after Stop', async () => {

@@ -357,7 +357,7 @@ async function prepareCall(
     return { ...change, data: { ...data, ...checks }, unavailable: false };
   }
   if (call.name === READ_PHOTO_OUTLINES) {
-    return (await preparePhotoRead(call, photo(), gone).catch(() => null)) ?? unavailable;
+    return (await preparePhotoRead(call, photo(), gone, signal).catch(() => null)) ?? unavailable;
   }
   if (call.name === FIND_BUILD_CAUSE) {
     const { prepareCauseRead } = await import('./causeRead');

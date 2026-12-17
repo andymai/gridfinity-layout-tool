@@ -89,6 +89,9 @@ export function createSession(host: SessionHost): Session {
   // A read can run for minutes, such as the cause search, so Stop ends its work too;
   // an abort after a read ends does nothing.
   let preparing: AbortController | null = null;
+  // A read that Stop ended keeps its envelope, so the next question closes its
+  // turn, with an Apply from earlier in it.
+  let stopped: PassedRequest | null = null;
   const post = poster(host.endpoint, host.door);
   const traced = (analytics: boolean, target: Exchange) =>
     traceFields(analytics, host.newId, state.exchanges, target);
@@ -127,7 +130,9 @@ export function createSession(host: SessionHost): Session {
   // A request that goes ends the read that prepares it too.
   const pass = (): PassedRequest | null => {
     preparing?.abort();
-    return passRequests(state.exchanges);
+    const held = stopped && inChat(stopped.target) ? stopped : null;
+    stopped = null;
+    return passRequests(state.exchanges) ?? held;
   };
   const canCompact = (): boolean => !busy() && condensable();
 
@@ -471,7 +476,11 @@ export function createSession(host: SessionHost): Session {
     queued = null;
     controller?.abort();
     preparing?.abort();
-    if (dropLoading(state.exchanges)) changed();
+    const held = dropLoading(state.exchanges);
+    if (held) {
+      stopped = held;
+      changed();
+    }
   }
 
   function show(shownChat: Conversation): void {

@@ -641,7 +641,8 @@ describe('the read of the tools in a photo', () => {
   it('traces the photo of the chat, and sends the trace with no question to the reader', async () => {
     const call = await read({});
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone);
+    // A signal joined from the photo's and Stop's: the next test aborts each.
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal));
     expect(call).toEqual({
       id: 'p',
       title: '',
@@ -657,7 +658,39 @@ describe('the read of the tools in a photo', () => {
 
     await read({ known });
 
-    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, gone, known);
+    expect(readPhotoOutlines).toHaveBeenCalledWith(photo, expect.any(AbortSignal), known);
+  });
+
+  it('stops the trace when its photo leaves the chat, and on Stop or a new question', async () => {
+    const during = async (
+      end: (leave: AbortController, stop: AbortController) => void
+    ): Promise<boolean | undefined> => {
+      const leave = new AbortController();
+      const stop = new AbortController();
+      let aborted: boolean | undefined;
+      vi.mocked(readPhotoOutlines).mockImplementation((_photo, signal) => {
+        end(leave, stop);
+        aborted = signal?.aborted;
+        return Promise.resolve(traced);
+      });
+      const read = { id: 'p', name: 'read_photo_outlines', input: {} };
+      const args = [undefined, undefined, () => photo, () => leave.signal] as const;
+      await prepareCalls(
+        [read],
+        t,
+        ...args,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        stop.signal
+      );
+      return aborted;
+    };
+
+    expect(await during(() => undefined)).toBe(false);
+    expect(await during((leave) => leave.abort())).toBe(true);
+    expect(await during((_leave, stop) => stop.abort())).toBe(true);
   });
 
   it('says so when the page holds no photo, also with no source of one', async () => {

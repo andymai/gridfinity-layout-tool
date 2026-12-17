@@ -74,11 +74,19 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   return 'failed';
 }
 
-/** Stop ends a request that the browser still prepares, as it ends a stream. */
-export function dropLoading(exchanges: readonly Exchange[]): boolean {
-  const loading = exchanges.filter((target) => target.request?.state === 'loading');
-  for (const target of loading) dropRequest(target);
-  return loading.length > 0;
+/**
+ * Stop ends a request that the browser still prepares, as it ends a stream. It
+ * gives the last one, whose envelope the next question carries for the server
+ * to close.
+ */
+export function dropLoading(exchanges: readonly Exchange[]): PassedRequest | null {
+  let held: PassedRequest | null = null;
+  for (const target of exchanges) {
+    if (target.request?.state !== 'loading') continue;
+    held = { target, request: target.request };
+    dropRequest(target);
+  }
+  return held;
 }
 
 export function dropRequest(target: Exchange): void {
