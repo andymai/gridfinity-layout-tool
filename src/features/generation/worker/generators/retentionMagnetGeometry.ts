@@ -22,7 +22,7 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { LID_MAGNET_SEAT_GAP, lidRetentionInterfaceZ } from './lidConstants';
+import { LID_MAGNET_SEAT_GAP, lidBossFaceZ, lidRetentionInterfaceZ } from './lidConstants';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 
@@ -164,7 +164,7 @@ export function retentionInterfaceZ(
 export function retentionBossFaceZ(
   inputs: Pick<LidInputs, 'retentionMagnetDepth' | 'cavityExtraMm' | 'heightUnitMm' | 'mateRelief'>
 ): number {
-  return retentionInterfaceZ(inputs) + inputs.mateRelief * Math.SQRT2;
+  return lidBossFaceZ({ ...inputs, floorAtBed: false });
 }
 
 /**

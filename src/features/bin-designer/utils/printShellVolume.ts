@@ -9,9 +9,8 @@ import {
   LID_SNAP_PLUG_CLEARANCE,
   lidAnchorZ,
   lidWallBottomZ,
-  plugInsetAtWallBottom,
+  plugProfile,
   resolveLidCavityExtraMm,
-  trayBottomSkirtDepth,
 } from '@/features/bin-designer/types/lid';
 import {
   LIP_BIG_TAPER,
@@ -89,25 +88,23 @@ export function slabVolume(footprint: ShellFootprint, slab: number, stackingLip:
  * cut, integrated section by section over the profile `buildMatingShell`
  * lofts. Sections rather than a rate per mm of perimeter, because on a
  * footprint narrower than the shell is thick the opposite walls merge, and a
- * capped corner rounds less than the lid's full radius.
+ * capped corner rounds less than the lid's full radius. A nesting tray's plug
+ * goes down to `bedZ`.
  */
 function matingShellVolume(
   footprint: ShellFootprint,
   heightUnitMm: number,
   cavityExtraMm: number,
-  mateRelief: number
+  mateRelief: number,
+  bedZ: number
 ): number {
   const cavityInset = LID_CORNER_RADIUS - LID_FIT_CLEARANCE;
   const anchorZ = lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm);
   const wallBottomZ = lidWallBottomZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm);
   const plugInset = GRIDFINITY.LIP_BIG_TAPER + mateRelief;
-  const bottomInset = plugInsetAtWallBottom(mateRelief);
   const chamferTopZ = anchorZ + mateRelief * Math.SQRT2;
   const profile: ReadonlyArray<readonly [z: number, inset: number]> = [
-    [wallBottomZ, bottomInset],
-    ...(bottomInset > plugInset
-      ? [[wallBottomZ + bottomInset - plugInset, plugInset] as const]
-      : []),
+    ...plugProfile(wallBottomZ, mateRelief, Math.min(wallBottomZ, bedZ)),
     [chamferTopZ - plugInset, plugInset],
     [chamferTopZ, 0],
     [0, 0],
@@ -154,12 +151,14 @@ function trayCavityExtraMm(tray: TrayBottomConfig, heightUnitMm: number): number
  *
  * A rail shorter than the minimum is one the lid builder drops, but the relief
  * follows the rail toggles, so a wall too short for its rail is still relieved.
+ * `floorZ` is how far the body's floor stands above the bed.
  */
 export function traySkirtVolume(
   footprint: ShellFootprint,
   tray: TrayBottomConfig,
   magnetCount: number,
-  heightUnitMm: number
+  heightUnitMm: number,
+  floorZ: number
 ): number {
   const railed = tray.attachment === 'clickRails';
   let railLength = 0;
@@ -182,7 +181,13 @@ export function traySkirtVolume(
         ? LID_SNAP_PLUG_CLEARANCE
         : 0;
   const cavityExtraMm = trayCavityExtraMm(tray, heightUnitMm);
-  let volume = matingShellVolume(footprint, heightUnitMm, cavityExtraMm, mateRelief);
+  let volume = matingShellVolume(
+    footprint,
+    heightUnitMm,
+    cavityExtraMm,
+    mateRelief,
+    tray.floorAtBed === true ? -floorZ : 0
+  );
   volume += TRAY_RAIL_SECTION_MM2 * railLength;
   if (magnetic) {
     volume += magnetCount * TRAY_MAGNET_MM3[tray.floorAtBed === true ? 'nesting' : 'raised'];
@@ -193,21 +198,9 @@ export function traySkirtVolume(
 /**
  * The plug interior a solid nesting tray keeps (mm³). `addNestingFloor` fills
  * the plug, then a hollow tray cuts the lid cavity's section back out of it
- * from its bed floor up through the body's floor; a solid one keeps it, over
- * the skirt's whole depth. A nesting joint has no click rails, and a deep
- * magnet that sinks the bed floor below the skirt is not modelled.
+ * from its bed floor up through the body's floor; a solid one keeps it, all the
+ * way up to the body's floor at `floorZ`. A nesting joint has no click rails.
  */
-export function nestingPlugFillVolume(
-  footprint: ShellFootprint,
-  tray: TrayBottomConfig,
-  heightUnitMm: number
-): number {
-  const cavityInset = LID_CORNER_RADIUS - LID_FIT_CLEARANCE;
-  const depth = trayBottomSkirtDepth(
-    heightUnitMm,
-    LID_FIT_CLEARANCE,
-    trayCavityExtraMm(tray, heightUnitMm),
-    false
-  );
-  return footprint.outerSection(cavityInset, 0) * depth;
+export function nestingPlugFillVolume(footprint: ShellFootprint, floorZ: number): number {
+  return footprint.outerSection(LID_CORNER_RADIUS - LID_FIT_CLEARANCE, 0) * floorZ;
 }
