@@ -66,24 +66,21 @@ export async function takePreviewShot(named?: PreviewView): Promise<PreviewShot>
   // A canvas that the page hides still holds its last frame, which the reader does not see.
   const onScreen =
     source?.isConnected === true && source.clientWidth > 0 && source.clientHeight > 0;
-  const { params } = state;
-  let view: ReturnType<typeof drawView> = null;
-  try {
-    if (source !== null && onScreen) {
-      view =
-        named === undefined
-          ? drawView(source)
-          : drawViewAtPreset(params, DIRECTIONS[named], (canvas) => drawView(canvas));
-    }
-  } catch {
-    // A tainted or lost canvas shows nothing that the app can take.
-  }
-  if (view === null) return { data: { outcome: 'notShown' } };
+  if (source === null || !onScreen) return { data: { outcome: 'notShown' } };
+  const { params, generation } = state;
+  // A preview on screen that gives no JPEG, such as a tainted canvas, throws: the read goes back
+  // as unavailable, because notShown would tell the model that no preview shows.
+  const view =
+    named === undefined
+      ? drawView(source)
+      : drawViewAtPreset(params, DIRECTIONS[named], (canvas) => drawView(canvas));
+  if (view === null) throw new Error('The preview gave no picture');
   const bytes = base64ToBytes(view.data);
   return {
     data: {
       outcome: 'shown',
       ...(named === undefined ? {} : { view: named }),
+      ...(generation.builtEpoch === generation.epoch ? {} : { building: true as const }),
       design: state.designName.slice(0, 100),
       sha256: await sha256Hex(new Uint8Array(bytes)),
       width: view.width,

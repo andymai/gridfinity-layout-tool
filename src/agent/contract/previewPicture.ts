@@ -39,6 +39,8 @@ export const seePreviewData = z.discriminatedUnion('outcome', [
       outcome: z.literal('shown'),
       /** Absent for the view as the reader sees it. */
       view: z.enum(PREVIEW_VIEWS).optional(),
+      /** A build of a later change, or the exact build after a draft, had not landed. */
+      building: z.literal(true).optional(),
       design: z.string().max(100),
       sha256: z.string().regex(/^[0-9a-f]{64}$/),
       width: edge,
@@ -91,8 +93,12 @@ export function formatSeePreview(data: SeePreviewData, sent: boolean): string {
         data.view === undefined
           ? `as the reader sees it now, from the reader's camera, ${size}`
           : `from ${FROM[data.view]}, framed on the whole bin, ${size}.${data.view === 'underside' ? UNDERSIDE : ''} The reader's own view did not move`;
+      const building =
+        data.building === true
+          ? ' A build of the design was still running, so the picture can show the bin before its last change, or a rough draft of it.'
+          : '';
       return sent
-        ? `The picture shows the 3D preview of the design ${quote(data.design)} ${seen}. It shows what the preview draws, not measurements: take sizes from read_my_design.`
+        ? `The picture shows the 3D preview of the design ${quote(data.design)} ${seen}.${building} It shows what the preview draws, not measurements: take sizes from read_my_design.`
         : `[A picture of the 3D preview of the design ${quote(data.design)}${data.view === undefined ? '' : ` from ${FROM[data.view]}`}, ${size}. The model saw it only while it answered the question that it was taken for. Call see_preview again to see the preview now.]`;
     }
   }

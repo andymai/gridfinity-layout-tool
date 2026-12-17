@@ -31,7 +31,12 @@ function screen(width: number, height: number, shown = true): HTMLCanvasElement 
 
 beforeEach(() => {
   resetAllStores();
-  useDesignerStore.setState({ itemKind: 'bin', designName: 'Screw bin' });
+  const { generation } = useDesignerStore.getState();
+  useDesignerStore.setState({
+    itemKind: 'bin',
+    designName: 'Screw bin',
+    generation: { ...generation, epoch: 1, builtEpoch: 1 },
+  });
   drawImage.mockReset();
   encoded = () => `data:image/jpeg;base64,${data}`;
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
@@ -84,10 +89,10 @@ describe('takePreviewShot', () => {
     expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown' });
     expect(qualities).toEqual([0.85, 0.7, 0.5]);
     encoded = () => `data:image/jpeg;base64,${big}`;
-    expect(await takePreviewShot()).toEqual({ data: { outcome: 'notShown' } });
+    await expect(takePreviewShot()).rejects.toThrow('The preview gave no picture');
   });
 
-  it('takes nothing where no view shows, or where the browser gives no JPEG', async () => {
+  it('takes nothing where no view shows, and fails where a view shows but gives no JPEG', async () => {
     expect(await takePreviewShot()).toEqual({ data: { outcome: 'notShown' } });
     // A hidden canvas keeps its last frame, which the reader does not see.
     setPreviewCanvas(screen(800, 500, false));
@@ -98,11 +103,20 @@ describe('takePreviewShot', () => {
     expect(await takePreviewShot()).toEqual({ data: { outcome: 'notShown' } });
     setPreviewCanvas(screen(800, 500));
     encoded = () => 'data:image/png;base64,iVBORw0KGgo=';
-    expect(await takePreviewShot()).toEqual({ data: { outcome: 'notShown' } });
+    await expect(takePreviewShot()).rejects.toThrow('The preview gave no picture');
     encoded = () => {
       throw new Error('The canvas has been tainted by cross-origin data.');
     };
-    expect(await takePreviewShot()).toEqual({ data: { outcome: 'notShown' } });
+    await expect(takePreviewShot()).rejects.toThrow('tainted');
+  });
+
+  it('says when a build of the design has not landed', async () => {
+    setPreviewCanvas(screen(800, 500));
+    const { generation } = useDesignerStore.getState();
+    useDesignerStore.setState({ generation: { ...generation, epoch: 3, builtEpoch: 2 } });
+    expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown', building: true });
+    useDesignerStore.setState({ generation: { ...generation, epoch: 3, builtEpoch: 3 } });
+    expect((await takePreviewShot()).data).not.toHaveProperty('building');
   });
 
   it('takes nothing while a proposal shows, or outside a bin design', async () => {
@@ -144,7 +158,7 @@ describe('takePreviewShot', () => {
       encoded = () => {
         throw new Error('The canvas has been tainted by cross-origin data.');
       };
-      expect(await takePreviewShot('top')).toEqual({ data: { outcome: 'notShown' } });
+      await expect(takePreviewShot('top')).rejects.toThrow('tainted');
       expect(camera.position.toArray()).toEqual([100, -100, 80]);
     });
 

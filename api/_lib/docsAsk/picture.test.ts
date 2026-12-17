@@ -80,6 +80,11 @@ describe('a picture of the preview', () => {
     expect(clientRun(tool, { view: 'underside' }, under)?.content).toContain(
       'the design "Screw bin" from below, 1024 × 640 px'
     );
+    const building = { ...result, data: { ...shown, building: true } };
+    expect(clientRun(tool, {}, building, base64(bytes))?.content).toContain(
+      'A build of the design was still running, so the picture can show the bin before its last change'
+    );
+    expect(run?.content).not.toContain('still running');
     const none = { ...result, data: { outcome: 'noView' } };
     expect(clientRun(tool, { view: 'top' }, none)?.content).toContain(
       'Call see_preview without view'
