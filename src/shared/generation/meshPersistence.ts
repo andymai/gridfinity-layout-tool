@@ -26,6 +26,7 @@ import { meshDataByteSize } from './meshBytes';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
 import { djb2 } from '@/shared/utils/djb2';
+import { stableJson } from '@/shared/utils/stableJson';
 
 const logger = createLogger('MeshPersistence');
 
@@ -271,25 +272,6 @@ const meshDb = createDbAccessor({
 });
 
 /**
- * Stable JSON serialization: keys sorted at every level so params from Immer /
- * undo (whose key order isn't guaranteed) hash identically. `undefined` values
- * are dropped by `JSON.stringify` already; typed arrays don't appear in params.
- */
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, val: unknown) => {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      const obj = val as Record<string, unknown>;
-      const sorted: Record<string, unknown> = {};
-      for (const k of Object.keys(obj).sort()) {
-        sorted[k] = obj[k];
-      }
-      return sorted;
-    }
-    return val;
-  });
-}
-
-/**
  * Content-addressed cache key for a bin's preview mesh, namespaced by the
  * kernel that generated it.
  *
@@ -301,7 +283,7 @@ function stableStringify(value: unknown): string {
  */
 export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableStringify(params))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${BIN_MESH_REVISION}:${djb2(stableJson(params))}`;
 }
 
 /**
@@ -314,7 +296,7 @@ export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): stri
   const revision = KERNEL_MESH_REVISION[kernel];
   // Raise the `item` number when an item builds other geometry from the same
   // structure: unlike the revision above, it leaves the cached bins valid.
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableStringify(item))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableJson(item))}`;
 }
 
 /**

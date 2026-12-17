@@ -8,7 +8,7 @@
  * GeneratingIndicator) live in `previewCanvasOverlays.tsx`.
  */
 
-import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
+import { useRef, useCallback, useEffect, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
@@ -108,10 +108,8 @@ import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
+import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
-
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-const DEFAULT_COLOR = '#d4d8dc';
 
 interface PreviewCanvasProps {
   /**
@@ -197,17 +195,7 @@ function BinPreviewCanvas({
   const stopFramingRef = useRef<(() => void) | null>(null);
   const webgl = detectWebGL();
 
-  // Preview color persisted in localStorage
-  const [previewColor, setPreviewColor] = useState(() => {
-    return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_COLOR;
-  });
-
-  const handleColorChange = useCallback((color: string) => {
-    setPreviewColor(color);
-    localStorage.setItem(PREVIEW_COLOR_KEY, color);
-    // Dispatch custom event for same-window listeners (CompartmentEditor)
-    window.dispatchEvent(new CustomEvent('preview-color-change', { detail: color }));
-  }, []);
+  const previewColor = usePreviewColor();
 
   // Clean up canvas ref on unmount. A preview never registered one.
   useEffect(() => {
@@ -799,7 +787,7 @@ function BinPreviewCanvas({
               onWireframeToggle={toggleWireframe}
               onXrayToggle={toggleXray}
               onProjectionToggle={toggleProjection}
-              onColorChange={handleColorChange}
+              onColorChange={savePreviewColor}
               onCameraPreset={setCameraPreset}
               onResetView={resetView}
               needsSplit={needsSplit}

@@ -14,6 +14,7 @@ import { writeDxf } from '@/shared/utils/dxfWriter';
 import { flattenPathToPolyline, pathCutoutSections } from '@/shared/utils/pathCutoutOutline';
 import { dropCoincidentPoints } from '@/shared/utils/polyline';
 import type { CleanedTool } from './scanFlow';
+import { svgNumber } from '@/shared/utils/svg/svgNumber';
 
 export type TraceExportFormat = 'svg' | 'dxf' | 'stl';
 
@@ -42,7 +43,6 @@ interface FlatTool {
   readonly islands: readonly (readonly Pt[])[];
 }
 
-const DECIMALS = 3;
 /** Room round the tools, so no line sits on the page edge (mm). */
 const MARGIN_MM = 2;
 /** A hairline: visible at true size without reading as a cut width (mm). */
@@ -53,11 +53,6 @@ const MIME: Record<TraceExportFormat, string> = {
   dxf: 'application/dxf',
   stl: 'model/stl',
 };
-
-function num(v: number): string {
-  const rounded = Number(v.toFixed(DECIMALS));
-  return Object.is(rounded, -0) ? '0' : String(rounded);
-}
 
 const corner = (p: Pt): PathPoint => ({
   x: p.x,
@@ -144,7 +139,7 @@ function curveData(ring: readonly PathPoint[], at: (p: Pt) => string): string {
 export function traceSvg(tools: readonly CleanedTool[], options: TraceExportOptions): string {
   const drawn = flatTools(tools, options.clearance);
   const { minX, minY, w, h } = bounds(drawn);
-  const at = (p: Pt) => `${num(p.x - minX + MARGIN_MM)} ${num(p.y - minY + MARGIN_MM)}`;
+  const at = (p: Pt) => `${svgNumber(p.x - minX + MARGIN_MM)} ${svgNumber(p.y - minY + MARGIN_MM)}`;
   const paths = options.clearance
     ? drawn.map((tool) => [tool.outline, ...tool.islands].map((r) => polylineData(r, at)))
     : tools
@@ -152,8 +147,8 @@ export function traceSvg(tools: readonly CleanedTool[], options: TraceExportOpti
         .map((tool) =>
           [tool.path, ...tool.holes.filter((r) => flat(r).length >= 3)].map((r) => curveData(r, at))
         );
-  const width = num(w + 2 * MARGIN_MM);
-  const height = num(h + 2 * MARGIN_MM);
+  const width = svgNumber(w + 2 * MARGIN_MM);
+  const height = svgNumber(h + 2 * MARGIN_MM);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">`,
     `<g fill="none" stroke="#000" stroke-width="${STROKE_MM}" fill-rule="evenodd">`,

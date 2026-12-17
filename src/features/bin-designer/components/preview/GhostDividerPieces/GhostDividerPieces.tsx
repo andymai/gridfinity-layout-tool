@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
   calculateSlotPositions,
@@ -56,9 +57,6 @@ const GHOST_OPACITY = 0.3;
 const REFERENCE_GAP = 20;
 /** How long in-bin ghost dividers stay visible after a param change (ms) */
 const GHOST_LINGER_MS = 1500;
-/** localStorage key matching PreviewCanvas — used to sync reference divider color */
-const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
-const DEFAULT_COLOR = '#d4d8dc';
 
 export function GhostDividerPieces() {
   const { invalidate } = useThree();
@@ -196,22 +194,7 @@ export function GhostDividerPieces() {
     slotConfig.layout !== 'custom' &&
     (slotConfig.x.enabled || slotConfig.y.enabled);
 
-  // ── Sync preview color from PreviewCanvas via localStorage + custom event ─
-  const [previewColor, setPreviewColor] = useState(() => {
-    try {
-      return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_COLOR;
-    } catch {
-      return DEFAULT_COLOR;
-    }
-  });
-
-  useEffect(() => {
-    const handler = (e: CustomEvent<string>) => {
-      if (e.detail) setPreviewColor(e.detail);
-    };
-    window.addEventListener('preview-color-change', handler as EventListener);
-    return () => window.removeEventListener('preview-color-change', handler as EventListener);
-  }, []);
+  const previewColor = usePreviewColor();
 
   // ── Ghost linger: show in-bin ghosts briefly after param changes ──────
   // The geometry useMemo returns a new object ref when any dependency changes,

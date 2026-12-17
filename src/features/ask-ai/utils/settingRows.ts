@@ -1,5 +1,5 @@
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
-import { sameSettings } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
 import { featureText, getFeature } from '@/core/labs';
@@ -267,7 +267,7 @@ function designGroupOf({ path, from, to }: SettingDiff): DesignerPanelGroup {
   if (!path.includes('.') && isPlain(from) && isPlain(to)) {
     const groups = new Set(
       Object.keys({ ...from, ...to })
-        .filter((key) => !sameSettings(from[key], to[key]))
+        .filter((key) => !sameJson(from[key], to[key]))
         .map((key) => designerPanelGroupOf(`${path}.${key}`))
     );
     const [only] = groups;

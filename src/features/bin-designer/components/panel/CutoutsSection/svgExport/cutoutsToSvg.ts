@@ -24,9 +24,7 @@ import { cutoutToPolygon } from '../booleanGeometry';
 import { getPathBounds } from '../pathGeometry';
 import { rotatePoint } from '../geometryCore';
 import { flattenPath, type Point2D } from '@/shared/utils/pathGeometryBezier';
-
-/** Emitted coordinate precision. 3 dp is micron-scale — below any print resolution. */
-const DECIMALS = 3;
+import { svgNumber } from '@/shared/utils/svg/svgNumber';
 
 /** Hairline in mm: visible at real scale without implying a cut width. */
 const STROKE_MM = 0.25;
@@ -217,12 +215,8 @@ function extent(shapes: readonly Emittable[]): {
   return { minX, minY, maxX, maxY };
 }
 
-function num(n: number): string {
-  return String(Number(n.toFixed(DECIMALS)));
-}
-
 function contourPathData(contour: Contour, offsetX: number, top: number): string {
-  const at = (p: Point2D): string => `${num(p.x - offsetX)} ${num(top - p.y)}`;
+  const at = (p: Point2D): string => `${svgNumber(p.x - offsetX)} ${svgNumber(top - p.y)}`;
   const curveTo = (curve: readonly [Point2D, Point2D], to: Point2D): string =>
     `C${at(curve[0])} ${at(curve[1])} ${at(to)}`;
 
@@ -243,15 +237,15 @@ function element(shape: Emittable, offsetX: number, top: number): string {
   if (shape.kind === 'rect') {
     // SVG measures a rect from its TOP edge; a cutout's y is its bottom one.
     const attrs =
-      `x="${num(shape.x - offsetX)}" y="${num(top - shape.y - shape.depth)}" ` +
-      `width="${num(shape.width)}" height="${num(shape.depth)}"`;
-    const rounded = shape.radius > 0 ? ` rx="${num(shape.radius)}"` : '';
+      `x="${svgNumber(shape.x - offsetX)}" y="${svgNumber(top - shape.y - shape.depth)}" ` +
+      `width="${svgNumber(shape.width)}" height="${svgNumber(shape.depth)}"`;
+    const rounded = shape.radius > 0 ? ` rx="${svgNumber(shape.radius)}"` : '';
     return `<rect ${attrs}${rounded}/>`;
   }
   if (shape.kind === 'ellipse') {
     return (
-      `<ellipse cx="${num(shape.cx - offsetX)}" cy="${num(top - shape.cy)}" ` +
-      `rx="${num(shape.rx)}" ry="${num(shape.ry)}"/>`
+      `<ellipse cx="${svgNumber(shape.cx - offsetX)}" cy="${svgNumber(top - shape.cy)}" ` +
+      `rx="${svgNumber(shape.rx)}" ry="${svgNumber(shape.ry)}"/>`
     );
   }
   const holes = shape.holes ?? [];
@@ -279,8 +273,8 @@ export function cutoutsToSvg(cutouts: readonly Cutout[]): string | null {
   const paths = shapes.map((s) => element(s, minX, maxY)).join('');
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(width)}mm" height="${num(height)}mm" ` +
-    `viewBox="0 0 ${num(width)} ${num(height)}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${svgNumber(width)}mm" height="${svgNumber(height)}mm" ` +
+    `viewBox="0 0 ${svgNumber(width)} ${svgNumber(height)}">` +
     `<g fill="none" stroke="#000000" stroke-width="${STROKE_MM}">${paths}</g>` +
     `</svg>`
   );
