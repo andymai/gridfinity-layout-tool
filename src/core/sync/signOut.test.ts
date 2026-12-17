@@ -360,13 +360,32 @@ describe('runSignOut — when the server does not answer', () => {
     expect(pending()).toBe('u1:100');
   });
 
-  it('keeps the session from the other tabs while it sends the last changes', async () => {
+  function stubLocks(): { name: string }[] {
     const held: { name: string }[] = [];
-    const request = (name: string, _options: unknown, run: () => Promise<unknown>) => {
-      held.push({ name });
-      return run().finally(() => held.pop());
+    const request = (name: string, _options: unknown, run: (lock: object) => Promise<unknown>) => {
+      const lock = { name };
+      held.push(lock);
+      return run(lock).finally(() => held.splice(held.indexOf(lock), 1));
     };
     vi.stubGlobal('navigator', { locks: { request, query: () => Promise.resolve({ held }) } });
+    return held;
+  }
+
+  it('lets no other tab bring the account back while the server answers, after a wipe', async () => {
+    stubLocks();
+    let seenByAnotherTab: SessionUser | null = user;
+    apiSignOutMock.mockImplementationOnce(async () => {
+      // The wipe has ended this page, and the other one has started since.
+      _resetAppDataCleared();
+      seenByAnotherTab = await unlessSignedOut(user);
+    });
+    await runSignOut({ adapters, promptKeepLocal: promptWipe, onAnonymous });
+    vi.unstubAllGlobals();
+    expect(seenByAnotherTab).toBeNull();
+  });
+
+  it('keeps the session from the other tabs while it sends the last changes', async () => {
+    const held = stubLocks();
     let seenByAnotherTab: SessionUser | null = null;
     getPendingEntriesMock.mockResolvedValueOnce([{ id: 'x' }]);
     flushNowMock.mockImplementationOnce(async () => {

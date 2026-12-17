@@ -49,16 +49,16 @@ export function withdrawSignOut(user: SessionUser | null): void {
 }
 
 /**
- * Holds a lock while `signOutHere` runs. The browser gives it up with the page,
- * so the other tabs can tell a sign-out that still sends the last changes from
- * one that nobody will finish.
+ * Holds a lock while `signOutHere` runs, which sends the last changes first. The
+ * browser gives the lock up with the page, so the other tabs can tell it from a
+ * sign-out that nobody will finish.
  */
-export async function whileSigningOut<T>(signOutHere: () => Promise<T>): Promise<T> {
+export async function whileSendingLastChanges<T>(signOutHere: () => Promise<T>): Promise<T> {
   if (!('locks' in navigator)) return signOutHere();
   return navigator.locks.request(PENDING_SIGN_OUT_KEY, { mode: 'shared' }, signOutHere);
 }
 
-async function isSigningOut(): Promise<boolean> {
+async function isSendingLastChanges(): Promise<boolean> {
   if (!('locks' in navigator)) return false;
   const { held = [] } = await navigator.locks.query();
   return held.some(({ name }) => name === PENDING_SIGN_OUT_KEY);
@@ -81,7 +81,7 @@ export async function unlessSignedOut(user: SessionUser | null): Promise<Session
     store(null);
     return user;
   }
-  if (await isSigningOut()) return user;
+  if (await isSendingLastChanges()) return user;
   // Not awaited: the app must not wait for a server that does not answer. It
   // names `user`, because another tab may have signed in since.
   void signOut(user).then(

@@ -10,7 +10,7 @@ import {
   endSession,
   noteSignOut,
   unlessSignedOut,
-  whileSigningOut,
+  whileSendingLastChanges,
   withdrawSignOut,
 } from './pendingSignOut';
 import type { SessionUser } from './sessionApi';
@@ -145,7 +145,7 @@ describe('a sign-out that still sends the last changes', () => {
 
   it('keeps its session from the other tabs until it ends or its page is gone', async () => {
     let sent = (): void => undefined;
-    const signingOut = whileSigningOut(async () => {
+    const signingOut = whileSendingLastChanges(async () => {
       noteSignOut(USER);
       await new Promise<void>((resolve) => {
         sent = resolve;

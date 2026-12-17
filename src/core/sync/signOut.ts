@@ -3,7 +3,7 @@ import {
   endSession,
   isSameSession,
   noteSignOut,
-  whileSigningOut,
+  whileSendingLastChanges,
   withdrawSignOut,
 } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
@@ -55,7 +55,10 @@ export async function runSignOut(ctx: SignOutContext): Promise<SignOutResult> {
   const user = useSessionStore.getState().user ?? asked;
   // Another tab can sign in as somebody else meanwhile, and the answer was not about them.
   if (asked && user?.userId !== asked.userId) return { status: 'cancelled' };
-  return whileSigningOut(() => signOutAs(user, choice, ctx));
+  const signOutHere = (): Promise<SignOutResult> => signOutAs(user, choice, ctx);
+  // Not for a wipe: the other tabs start again while the server still answers,
+  // and one that takes the session for valid would bring everything back.
+  return choice === 'keep' ? whileSendingLastChanges(signOutHere) : signOutHere();
 }
 
 async function signOutAs(
