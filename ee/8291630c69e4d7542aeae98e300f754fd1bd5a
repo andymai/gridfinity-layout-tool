@@ -1,0 +1,19 @@
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_37d1e98be2413d::t_46baf4dea743e8 1182,1184-1186,1205-1209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee8291630c69e4d7542aeae98e300f754fd1bd5a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
