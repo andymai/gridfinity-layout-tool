@@ -194,7 +194,7 @@ describe('DesignVersionService', () => {
       expect(expectOk(await listDesignVersions(DESIGN)).map((v) => v.name)).toEqual(['kept']);
     });
 
-    it('does not save once more, and drops no version, when a clear starts in between', async () => {
+    it('fails, and drops no version, when a clear starts before it saves once more', async () => {
       for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) await save(`v${i}`);
       const transaction = IDBDatabase.prototype.transaction;
       vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
@@ -209,11 +209,12 @@ describe('DesignVersionService', () => {
         }
         return transaction.call(this, stores, mode, ...rest);
       });
-      await save('late');
+      const late = await createDesignVersion(DESIGN, 'late', content(), null, 'manual');
       const clearStarted = isAppDataCleared();
       vi.restoreAllMocks();
       _resetAppDataCleared();
       expect(clearStarted).toBe(true);
+      expectErr(late);
       const names = expectOk(await listDesignVersions(DESIGN)).map((v) => v.name);
       expect(names).toHaveLength(MAX_VERSIONS_PER_DESIGN);
       expect(names).toContain('v0');
