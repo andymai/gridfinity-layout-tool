@@ -1,5 +1,62 @@
 # Changelog
 
+## [4.587.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.586.1...gridfinity-layout-tool-v4.587.0) (2026-12-17)
+
+
+### Features
+
+* **ask-ai:** hide a pocket from a change card, as the editor's Hide does ([#6247](https://github.com/andymai/gridfinity-layout-tool/issues/6247)) ([23c1c8d](https://github.com/andymai/gridfinity-layout-tool/commit/23c1c8d8809ec19a0da4bf2d12edb5da7ffadf9f))
+* **ask-ai:** name the settings that the bin designer locks in the design read ([#6225](https://github.com/andymai/gridfinity-layout-tool/issues/6225)) ([72e0b22](https://github.com/andymai/gridfinity-layout-tool/commit/72e0b22a7e25bc550af0f7e92601594c700d61ef))
+* **ask-ai:** read what the layout editor shows, with its panels' warnings ([#6171](https://github.com/andymai/gridfinity-layout-tool/issues/6171)) ([f1e1d2d](https://github.com/andymai/gridfinity-layout-tool/commit/f1e1d2de06fa56c69f8cd1742e29b60a62933b0c))
+* **ask-ai:** report the designer's build in the result of a design Apply ([#6229](https://github.com/andymai/gridfinity-layout-tool/issues/6229)) ([4f44bed](https://github.com/andymai/gridfinity-layout-tool/commit/4f44bedfd2d228a5c71a96abab451901d6cd8fe3))
+* **bin-designer:** find the setting that breaks a failed bin export ([#6244](https://github.com/andymai/gridfinity-layout-tool/issues/6244)) ([83b91ee](https://github.com/andymai/gridfinity-layout-tool/commit/83b91eec5ff683fb52a798b66a58161013b12741))
+* **bin-designer:** find the setting that breaks a failed preview build ([#6239](https://github.com/andymai/gridfinity-layout-tool/issues/6239)) ([3681ea1](https://github.com/andymai/gridfinity-layout-tool/commit/3681ea1a8fd12579d1f1b5f4812025f584b414cc))
+
+
+### Bug Fixes
+
+* **a11y:** translate the loading labels, and name a busy button by its own label ([#6215](https://github.com/andymai/gridfinity-layout-tool/issues/6215)) ([646eabb](https://github.com/andymai/gridfinity-layout-tool/commit/646eabbdbc1e544faf295ba5fcf8f4cca826d5ac))
+* **api:** keep shares and supporters when storage fails for a moment ([#6195](https://github.com/andymai/gridfinity-layout-tool/issues/6195)) ([87d393c](https://github.com/andymai/gridfinity-layout-tool/commit/87d393c27c905003fb5251cfd9df1b48082819c1))
+* **ask-ai:** name the pockets that a build leaves out for a missing file ([#6236](https://github.com/andymai/gridfinity-layout-tool/issues/6236)) ([d84d7f7](https://github.com/andymai/gridfinity-layout-tool/commit/d84d7f7a41a0365e49d9aa728311b40da86bfd2a))
+* **baseplate:** keep mount-down screws inside the plate's shape ([#6201](https://github.com/andymai/gridfinity-layout-tool/issues/6201)) ([f4091a4](https://github.com/andymai/gridfinity-layout-tool/commit/f4091a43382930059f0f82cbce7cf08aa9a6002d))
+* **baseplate:** size the fit samples and the preview keys from the plate that prints ([#6198](https://github.com/andymai/gridfinity-layout-tool/issues/6198)) ([5cd171c](https://github.com/andymai/gridfinity-layout-tool/commit/5cd171ca5d9133d7ce2dd2a513cda7b31c3e11c0))
+* **bin-designer:** drop what the old compartments held when the grid changes ([#6199](https://github.com/andymai/gridfinity-layout-tool/issues/6199)) ([351a18b](https://github.com/andymai/gridfinity-layout-tool/commit/351a18ba2f3174f83c12809b95a84596a7d7eeb0))
+* **bin-designer:** estimate a bin's filament from the shape it prints ([#6228](https://github.com/andymai/gridfinity-layout-tool/issues/6228)) ([e2e4ce4](https://github.com/andymai/gridfinity-layout-tool/commit/e2e4ce480cd47a2f880446daa20367e90c40f189))
+* **bin-designer:** judge a custom divider grid by its grid, not the two directions ([#6224](https://github.com/andymai/gridfinity-layout-tool/issues/6224)) ([3cffabd](https://github.com/andymai/gridfinity-layout-tool/commit/3cffabd36f0af4f430f2051313e17c053558e583))
+* **bin-designer:** keep a design's custom shape when its thumbnail is captured ([#6185](https://github.com/andymai/gridfinity-layout-tool/issues/6185)) ([63dfcc3](https://github.com/andymai/gridfinity-layout-tool/commit/63dfcc3e90c7fb59fff59221a27682365644a3a8))
+* **bin-designer:** keep the overhang and knife rest of an imported design ([#6187](https://github.com/andymai/gridfinity-layout-tool/issues/6187)) ([321fb30](https://github.com/andymai/gridfinity-layout-tool/commit/321fb308ce1738966a98959e5544cbe9cd8639cf))
+* **bin-designer:** keep the smooth curves of an imported SVG ([#6192](https://github.com/andymai/gridfinity-layout-tool/issues/6192)) ([b5230d4](https://github.com/andymai/gridfinity-layout-tool/commit/b5230d49a20cde83d38a0c554545558640dab4ca))
+* **bin-designer:** leave pan mode in the cutout editor when the window loses focus ([#6218](https://github.com/andymai/gridfinity-layout-tool/issues/6218)) ([e849430](https://github.com/andymai/gridfinity-layout-tool/commit/e8494309cdfcb311dd6fe3b401c8c67784514655))
+* **bin-designer:** show the size and rails of the lid that prints ([#6202](https://github.com/andymai/gridfinity-layout-tool/issues/6202)) ([e944af4](https://github.com/andymai/gridfinity-layout-tool/commit/e944af4a8b7dfac5bfb18a81a855900d38fba306))
+* **cloud-share:** share the layout that was picked on a phone, not the open one ([#6188](https://github.com/andymai/gridfinity-layout-tool/issues/6188)) ([709f7b5](https://github.com/andymai/gridfinity-layout-tool/commit/709f7b557fcacc3b6a67c8cde2a646c7aaf7e171))
+* **community:** leave nothing behind when a design or an account is deleted ([#6196](https://github.com/andymai/gridfinity-layout-tool/issues/6196)) ([de508d9](https://github.com/andymai/gridfinity-layout-tool/commit/de508d9dc87a6b895561307c881dc3be153b4ef0))
+* **cqrs:** check every command with the schema that types its handler ([#6205](https://github.com/andymai/gridfinity-layout-tool/issues/6205)) ([21aa152](https://github.com/andymai/gridfinity-layout-tool/commit/21aa152f9e159972a02744b5128556d4e4499b63))
+* **deps:** move the component-test vite to 6.4.6 for a dev server advisory ([#6248](https://github.com/andymai/gridfinity-layout-tool/issues/6248)) ([5b93771](https://github.com/andymai/gridfinity-layout-tool/commit/5b93771038d64170aede302eee53556dbc4d3ac6))
+* **design-linking:** remember an undone knife rest change after a page visit ([#6204](https://github.com/andymai/gridfinity-layout-tool/issues/6204)) ([f8319a6](https://github.com/andymai/gridfinity-layout-tool/commit/f8319a645650dd8d752786e9780c19396c187f01))
+* **dialogs:** hold the keyboard in every modal and close one at a time ([#6211](https://github.com/andymai/gridfinity-layout-tool/issues/6211)) ([f0e8427](https://github.com/andymai/gridfinity-layout-tool/commit/f0e84279e43de0c8decb229995e88fdeb6ff2da0))
+* **dialogs:** translate the cancel and close buttons, and close one window at a time ([#6214](https://github.com/andymai/gridfinity-layout-tool/issues/6214)) ([a7c8c2e](https://github.com/andymai/gridfinity-layout-tool/commit/a7c8c2ebc5482fe555e00fa01182003679bf9c98))
+* **generation:** cut a split bin from the whole bin, so the rim keeps its features ([#6207](https://github.com/andymai/gridfinity-layout-tool/issues/6207)) ([4e86142](https://github.com/andymai/gridfinity-layout-tool/commit/4e861421ad58c51997a1bd62a214802c9d01d6fe))
+* **generation:** keep floor holes out from under a custom shape's walls ([#6237](https://github.com/andymai/gridfinity-layout-tool/issues/6237)) ([6d65212](https://github.com/andymai/gridfinity-layout-tool/commit/6d652120cc0af2a2553391bb11a3b69945ef0c18))
+* **generation:** log features that a failed cut drops, and keep curved previews smooth ([#6213](https://github.com/andymai/gridfinity-layout-tool/issues/6213)) ([69478d3](https://github.com/andymai/gridfinity-layout-tool/commit/69478d3f988260078ebc76009e7aad66233d545b))
+* **grid-editor:** ask before a drawer edge drag moves bins to the stash ([#6184](https://github.com/andymai/gridfinity-layout-tool/issues/6184)) ([18c6bf4](https://github.com/andymai/gridfinity-layout-tool/commit/18c6bf4ff31a6fad03374602a6483d4fae394cd9))
+* **i18n:** count one thing in the singular ([#6235](https://github.com/andymai/gridfinity-layout-tool/issues/6235)) ([ae4832e](https://github.com/andymai/gridfinity-layout-tool/commit/ae4832e74507be5e08f659f2a7d05f9f19b12dfe))
+* **i18n:** translate labels that the lint rule could not see ([#6226](https://github.com/andymai/gridfinity-layout-tool/issues/6226)) ([486c9a5](https://github.com/andymai/gridfinity-layout-tool/commit/486c9a5efce8d220408fdeafc7db46173a04d281))
+* **layout:** cut a linked bin that is too big for the bed in quick export ([#6222](https://github.com/andymai/gridfinity-layout-tool/issues/6222)) ([dee5cdd](https://github.com/andymai/gridfinity-layout-tool/commit/dee5cdd835cac600742c72ffaa035cd9174aea0c))
+* **layout:** keep a knife block with its rest, and a drag copy with its design ([#6208](https://github.com/andymai/gridfinity-layout-tool/issues/6208)) ([0bf523e](https://github.com/andymai/gridfinity-layout-tool/commit/0bf523e643d1deb3c57c3346632a0f5493f96dc6))
+* **layout:** move several bins together, and report only the ones that moved ([#6191](https://github.com/andymai/gridfinity-layout-tool/issues/6191)) ([d0c0527](https://github.com/andymai/gridfinity-layout-tool/commit/d0c05270ba8bd26dd84ce57e5e5a35d8b0eddd0c))
+* **layout:** show a leaning wall in the units of its layout ([#6221](https://github.com/andymai/gridfinity-layout-tool/issues/6221)) ([53ebfd1](https://github.com/andymai/gridfinity-layout-tool/commit/53ebfd1bfbc20419c9aaf3c39079feeb1679d7a0))
+* **print-export:** build a linked design in the units of its layout ([#6203](https://github.com/andymai/gridfinity-layout-tool/issues/6203)) ([103c37a](https://github.com/andymai/gridfinity-layout-tool/commit/103c37acc0b930c88dfc190cf6e8215242d09fcf))
+* **settings:** copy the height unit and the bed depth to the layout defaults ([#6231](https://github.com/andymai/gridfinity-layout-tool/issues/6231)) ([3f7a540](https://github.com/andymai/gridfinity-layout-tool/commit/3f7a54049bff3e671c5124ab2f4b1be04a4654f8))
+* **storage:** keep bins linked to their designs when an archive is imported ([#6189](https://github.com/andymai/gridfinity-layout-tool/issues/6189)) ([b49a0c1](https://github.com/andymai/gridfinity-layout-tool/commit/b49a0c17f022622469c3a3286dbecd74b528b2f2))
+* **sync:** accept every divider, shelf and fill size that the app allows ([#6220](https://github.com/andymai/gridfinity-layout-tool/issues/6220)) ([6d6ea9c](https://github.com/andymai/gridfinity-layout-tool/commit/6d6ea9cb9f4323b5e70bb4add1f081be9be572ba))
+* **sync:** clear old deletion records of each kind, and list the kinds once ([#6206](https://github.com/andymai/gridfinity-layout-tool/issues/6206)) ([6150c72](https://github.com/andymai/gridfinity-layout-tool/commit/6150c72c0af6ae21b89cb4f203eb0540b9239ea3))
+* **sync:** never move the time of the sync index back ([#6209](https://github.com/andymai/gridfinity-layout-tool/issues/6209)) ([f621dec](https://github.com/andymai/gridfinity-layout-tool/commit/f621dec54d0898e7953a35c11bc913dfbb187cae))
+
+
+### Performance
+
+* **bin-designer:** keep the geometry kernel library out of the page ([#6242](https://github.com/andymai/gridfinity-layout-tool/issues/6242)) ([b8bb0ab](https://github.com/andymai/gridfinity-layout-tool/commit/b8bb0ab47ba761d8f3400548476afcad5347b5fd))
+
 ## [4.586.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.586.0...gridfinity-layout-tool-v4.586.1) (2026-12-16)
 
 
