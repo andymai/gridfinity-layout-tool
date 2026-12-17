@@ -46,7 +46,7 @@ import type { Mutations } from '@/shared/contexts';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
-import { sameSettings } from '@/agent/changes/settingsPatch';
+import { sameJson } from '@/shared/utils/stableJson';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import * as Pockets from './designPockets';
 
@@ -331,7 +331,7 @@ export async function applyDesignCall(
   const data = call.data as DesignCallData;
   const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (pockets && !sameSettings(data.pocketChanges ?? [], pockets.changes)) {
+  if (pockets && !sameJson(data.pocketChanges ?? [], pockets.changes)) {
     return refusal(
       'pockets',
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'

@@ -4,15 +4,10 @@ import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import { BASEPLATE_PARAMS_KEYS } from '@/shared/schema/layoutKeys';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
+import { sameJson } from '@/shared/utils/stableJson';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import {
-  issueRefusal,
-  pathFits,
-  sameSettings,
-  valueAt,
-  withValueAt,
-} from '@/agent/changes/settingsPatch';
+import { issueRefusal, pathFits, valueAt, withValueAt } from '@/agent/changes/settingsPatch';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
@@ -40,8 +35,6 @@ const refused = (path: string | null, reason: string): PreparedBaseplate => ({
   kind: 'refused',
   data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
 });
-
-const same = sameSettings;
 
 /** The drawer fields that size a plate synced to its layout. */
 export type PlateDrawer = Pick<Drawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>;
@@ -229,7 +222,7 @@ export function prepareBaseplateChanges(
     // Compared with the settings after every change, since a later change can refine an earlier one.
     const intended = valueAt(params, path);
     const kept = valueAt(cleaned, path);
-    if (intended !== undefined && !same(kept, intended)) {
+    if (intended !== undefined && !sameJson(kept, intended)) {
       return refused(
         path,
         `The app would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`
@@ -245,7 +238,7 @@ export function prepareBaseplateChanges(
   }
   const changes = paths
     .map((path) => ({ path, from: valueAt(stored, path), to: valueAt(cleaned, path) }))
-    .filter((diff) => !same(diff.from, diff.to));
+    .filter((diff) => !sameJson(diff.from, diff.to));
   const lowProfile = checkLowProfile(cleaned, lowProfileContext, lowProfileBase);
   if (!lowProfile.ok) return lowProfile.refusal;
   if (shiftContext === undefined || (shift.x === undefined && shift.y === undefined)) {

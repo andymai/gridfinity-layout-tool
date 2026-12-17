@@ -11,21 +11,16 @@
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { writeDxf } from '@/shared/utils/dxfWriter';
 import type { Pt, ShadowBoardPlan } from './shadowBoardPlan';
+import { svgNumber } from '@/shared/utils/svg/svgNumber';
 
 export type ShadowBoardFormat = 'svg' | 'dxf';
 
 export const SHADOW_BOARD_FORMATS: readonly ShadowBoardFormat[] = ['svg', 'dxf'];
 
-const DECIMALS = 3;
 /** Room around the footprint, so its line is not on the page edge (mm). */
 const MARGIN_MM = 2;
 /** A hairline: visible at true size without reading as a cut width (mm). */
 const STROKE_MM = 0.2;
-
-function num(v: number): string {
-  const rounded = Number(v.toFixed(DECIMALS));
-  return Object.is(rounded, -0) ? '0' : String(rounded);
-}
 
 function describe(clearance: boolean): string[] {
   return [
@@ -60,7 +55,8 @@ export function shadowBoardSvg(plan: ShadowBoardPlan, clearance: boolean): strin
   const b = bounds(plan);
   const width = b.maxX - b.minX + 2 * MARGIN_MM;
   const height = b.maxY - b.minY + 2 * MARGIN_MM;
-  const at = (p: Pt) => `${num(p.x - b.minX + MARGIN_MM)} ${num(b.maxY - p.y + MARGIN_MM)}`;
+  const at = (p: Pt) =>
+    `${svgNumber(p.x - b.minX + MARGIN_MM)} ${svgNumber(b.maxY - p.y + MARGIN_MM)}`;
   const d = (rings: readonly (readonly Pt[])[]) =>
     rings
       .filter((r) => r.length >= 3)
@@ -71,7 +67,7 @@ export function shadowBoardSvg(plan: ShadowBoardPlan, clearance: boolean): strin
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<!-- ${describe(clearance).join(' ')} -->`,
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(width)}mm" height="${num(height)}mm" viewBox="0 0 ${num(width)} ${num(height)}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${svgNumber(width)}mm" height="${svgNumber(height)}mm" viewBox="0 0 ${svgNumber(width)} ${svgNumber(height)}">`,
     `  <g id="bin-outline" fill="none" stroke="#64748b" stroke-width="${STROKE_MM}">`,
     path(plan.outline),
     '  </g>',

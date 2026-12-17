@@ -15,6 +15,17 @@ describe('convexHull', () => {
     expect(hull).not.toContainEqual({ x: 5, y: 5 });
   });
 
+  it('drops points along an edge', () => {
+    const hull = convexHull([
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ]);
+    expect(hull).toHaveLength(4);
+  });
+
   it('returns the points unchanged when fewer than 3', () => {
     expect(convexHull([{ x: 1, y: 2 }])).toHaveLength(1);
   });

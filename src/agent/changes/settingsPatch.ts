@@ -60,17 +60,6 @@ export function withValueAt<T>(settings: T, path: string, value: unknown): T {
   return set(settings, 0) as T;
 }
 
-// Objects compare by their entries, not their key order; lists by their order.
-function stable(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stable);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => [key, stable(item)])
-  );
-}
-
 interface Issue {
   readonly path: readonly PropertyKey[];
   readonly message: string;
@@ -106,10 +95,6 @@ export function issueRefusal(
   const where = (path === null ? issue.path : inside).map(String).join('.');
   return { path, reason: where === '' ? issue.message : `${where}: ${issue.message}` };
 }
-
-/** Whether two settings hold the same values, whatever the order of their keys. */
-export const sameSettings = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
 /** One setting that a change set moves, as the card lists it. */
 export interface SettingDiff {

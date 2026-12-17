@@ -1154,8 +1154,6 @@ describe('shifted dividers', () => {
 });
 
 describe('label text vertical position', () => {
-  // Middle, along the caption's height, of the vertices above `floorZ`: the
-  // raised glyphs of a tab or a plate.
   const glyphMiddleY = (
     solid: Parameters<typeof mesh>[0],
     floorZ: (topZ: number) => number

@@ -32,39 +32,17 @@ function fnv1a32(str: string): number {
 }
 
 /**
- * Deterministic serializer that produces stable string representations
- * regardless of object key insertion order.
- *
- * - Objects: keys sorted alphabetically, formatted as `key1:val1,key2:val2`
- * - Arrays: `[val1,val2,val3]`
- * - Numbers: quantized to 2 decimal places
- * - Other primitives: direct string conversion
+ * JSON with sorted keys and numbers quantized to 2 decimal places, so that the
+ * same value always reads the same. Strings keep their quotes: a key can hold
+ * text that a person typed, with any delimiter in it.
  */
 export function stableSerialize(value: unknown): string {
-  if (value === null) return 'null';
   if (value === undefined) return 'undefined';
-
-  switch (typeof value) {
-    case 'number':
-      return String(quantize(value));
-    case 'string':
-      return value;
-    case 'boolean':
-      return String(value);
-    default:
-      break;
-  }
-
-  if (Array.isArray(value)) {
-    const items = (value as ReadonlyArray<unknown>).map(stableSerialize);
-    return `[${items.join(',')}]`;
-  }
-
-  // Plain object — sort keys for deterministic output
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  const parts = keys.map((k) => `${k}:${stableSerialize(obj[k])}`);
-  return parts.join(',');
+  if (typeof value === 'number') return String(quantize(value));
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1));
+  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableSerialize(item)}`).join(',')}}`;
 }
 
 /**
