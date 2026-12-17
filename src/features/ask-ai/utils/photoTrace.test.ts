@@ -504,6 +504,29 @@ describe('readPhotoOutlines', () => {
       expect(wakeServer).toHaveBeenCalledTimes(1);
     });
 
+    it('traces again after Stop cut a trace short, and no later read joins the cut one', async () => {
+      const stop = new AbortController();
+      // The server stops on the abort, and the trace of the device stands.
+      vi.mocked(sharpened).mockImplementationOnce(
+        (_canvas, _image, device, _options, gone) =>
+          new Promise((resolve) => {
+            gone?.addEventListener('abort', () => resolve({ scene: device }));
+          })
+      );
+      vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });
+      const sent = photo();
+
+      const cut = readPhotoOutlines(sent, stop.signal);
+      await vi.waitFor(() => expect(sharpened).toHaveBeenCalledTimes(1));
+      stop.abort();
+      const next = readPhotoOutlines(sent);
+
+      expect((await cut).server).toBeUndefined();
+      expect((await next).server).toBe('used');
+      expect((await readPhotoOutlines(sent)).server).toBe('used');
+      expect(sharpened).toHaveBeenCalledTimes(2);
+    });
+
     it('lets the server trace a photo that the device could not', async () => {
       vi.mocked(traceAll).mockRejectedValue(new Error('no model'));
       vi.mocked(sharpened).mockResolvedValue({ scene: sharp, server: 'used' });

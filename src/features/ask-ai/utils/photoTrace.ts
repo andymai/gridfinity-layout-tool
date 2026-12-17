@@ -262,7 +262,11 @@ function scaledBy({ data, scene }: Traced, known: KnownLength): ReadPhotoOutline
   return scaled.success ? scaled.data : FAILED;
 }
 
-/** `gone` fires when the photo leaves the chat, and the photo then stays off the GPU server. */
+/**
+ * `gone` fires when the photo leaves the chat, or when Stop or a new question
+ * ends the read. The photo then stays off the GPU server, and a later read
+ * traces it again.
+ */
 export async function readPhotoOutlines(
   photo: AskPhoto | null,
   gone?: AbortSignal,
@@ -280,9 +284,16 @@ export async function readPhotoOutlines(
     );
     const started: Reading = { answer, traced };
     traces.set(photo, started);
+    // A cut trace holds only what the device found, so no later read joins or keeps it.
+    const drop = (): void => {
+      if (traces.get(photo) === started) traces.delete(photo);
+    };
+    gone?.addEventListener('abort', drop, { once: true });
+    if (gone?.aborted) drop();
     // Only a trace with tools stays. The tracer also finds no tool when its model did not load, and the next read can mend that.
     void started.traced.then(({ data }) => {
-      if (data.photo === null && traces.get(photo) === started) traces.delete(photo);
+      gone?.removeEventListener('abort', drop);
+      if (data.photo === null) drop();
     });
     reading = started;
   }
