@@ -992,6 +992,62 @@ describe('browser tool results', () => {
     ).not.toBeNull();
   });
 
+  it('counts the pictures of see_preview and see_layout toward one cap', () => {
+    const bytes = jpegFile(640, 400);
+    const picture = Buffer.from(bytes).toString('base64');
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const preview = { outcome: 'shown', design: 'Screw bin', sha256, width: 640, height: 400 };
+    const grid = {
+      outcome: 'shown',
+      layout: 'Kitchen drawer',
+      lowerBins: false,
+      proposed: false,
+      sha256,
+      width: 640,
+      height: 400,
+    };
+    const use = (id: string, name: string) => ({ type: 'tool_use', id, name, input: {} });
+    const turn = (calls: ReturnType<typeof use>[], earlier: ClientResult[]): PendingTurn => ({
+      question: 'Does the drawer look right?',
+      page: 'app/layout',
+      locale: 'en',
+      messages: [calls],
+      results: earlier,
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 0,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    });
+    const shared = (callId: string, data: unknown): ClientResult => ({
+      callId,
+      status: 'shared',
+      data,
+    });
+    const resume = (pending: PendingTurn, results: ClientResult[], pictures: [string, string][]) =>
+      pendingMessages(
+        corpus,
+        pending,
+        results,
+        run,
+        APP_CLIENT_TOOLS,
+        'app',
+        undefined,
+        new Map(pictures)
+      );
+    const calls = [use('p1', 'see_preview'), use('g2', 'see_layout'), use('g3', 'see_layout')];
+    expect(
+      resume(
+        turn([calls[0], calls[1]], [shared('p1', preview)]),
+        [shared('g2', grid)],
+        [['g2', picture]]
+      )
+    ).not.toBeNull();
+    expect(
+      resume(turn(calls, [shared('p1', preview), shared('g2', grid)]), [shared('g3', grid)], [])
+    ).toBeNull();
+  });
+
   it('goes on with a pending turn once each awaited call has a result', () => {
     const pending: PendingTurn = {
       question: 'How do layers work?',

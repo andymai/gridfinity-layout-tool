@@ -21,6 +21,8 @@ import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { formatFindBuildCause } from '@/agent/contract/buildCause';
 import { formatSeePreview } from '@/agent/contract/previewPicture';
 import type { PreviewShot, PreviewView } from '@/agent/contract/previewPicture';
+import { formatSeeLayout } from '@/agent/contract/layoutPicture';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { FindBuildCauseData } from '@/agent/contract/buildCause';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { BrowserCall } from '@/agent/client/session';
@@ -974,5 +976,88 @@ describe('the preview picture', () => {
     expect(take).not.toHaveBeenCalled();
     const failed = open(() => Promise.reject(new Error('lost context')));
     expect((await prepareCalls([look], t, failed))[0]).toMatchObject({ unavailable: true });
+  });
+});
+
+describe('the layout picture', () => {
+  const look = { id: 'g', name: 'see_layout', input: {} };
+  const shown: LayoutShot = {
+    data: {
+      outcome: 'shown',
+      layout: 'Kitchen drawer',
+      lowerBins: false,
+      proposed: true,
+      sha256: 'a'.repeat(64),
+      width: 900,
+      height: 600,
+    },
+    picture: '/9j/AAAA',
+  };
+  const grid = (seeLayout: (signal?: AbortSignal) => Promise<LayoutShot>, signal?: AbortSignal) =>
+    prepareCalls(
+      [look],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      signal,
+      seeLayout
+    );
+
+  it('takes the picture from the layout editor, and shows the reader the picture and the text that go to the model', async () => {
+    const [call] = await grid(() => Promise.resolve(shown));
+    expect(call).toEqual({
+      id: 'g',
+      title: 'askAi.read.layoutPicture {"name":"Kitchen drawer"}',
+      preview: formatSeeLayout(shown.data, true),
+      data: shown.data,
+      unavailable: false,
+      picture: '/9j/AAAA',
+    });
+  });
+
+  it('sends no picture outside the layout editor, where none shows, or for a call that takes input', async () => {
+    const [none] = await prepareCalls([look], t);
+    expect(none).toMatchObject({
+      title: 'askAi.read.noLayoutPicture',
+      data: { outcome: 'noLayout' },
+    });
+    expect(none).not.toHaveProperty('picture');
+    const [hidden] = await grid(() =>
+      Promise.resolve({ data: { outcome: 'tooLarge' }, picture: '/9j/AAAA' })
+    );
+    expect(hidden).toMatchObject({ data: { outcome: 'tooLarge' }, unavailable: false });
+    expect(hidden).not.toHaveProperty('picture');
+    const take = vi.fn(() => Promise.resolve(shown));
+    const [odd] = await prepareCalls(
+      [{ ...look, input: { zoom: 2 } }],
+      t,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      take
+    );
+    expect(odd).toMatchObject({ unavailable: true });
+    expect(take).not.toHaveBeenCalled();
+    const [failed] = await grid(() => Promise.reject(new Error('tainted')));
+    expect(failed).toMatchObject({ unavailable: true });
+  });
+
+  it('gives the capture the signal that Stop aborts', async () => {
+    const stop = new AbortController();
+    const take = vi.fn((_signal?: AbortSignal) => Promise.resolve(shown));
+    await grid(take, stop.signal);
+    expect(take).toHaveBeenCalledWith(stop.signal);
   });
 });

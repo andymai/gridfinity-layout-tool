@@ -137,6 +137,15 @@ export {
 } from './contract/previewPicture';
 export type { SeePreviewData } from './contract/previewPicture';
 export {
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
+  seeLayoutInput,
+} from './contract/layoutPicture';
+export type { SeeLayoutData } from './contract/layoutPicture';
+export {
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,

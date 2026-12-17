@@ -63,6 +63,7 @@ const layoutAdapter: AskAiAdapter = {
     ),
   onScreen: () => layoutChecks?.layoutOnScreen(layoutScreen()),
   layoutScreen,
+  seeLayout: async (signal) => (await import('./layoutShot')).takeLayoutShot(signal),
   check: async () => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();

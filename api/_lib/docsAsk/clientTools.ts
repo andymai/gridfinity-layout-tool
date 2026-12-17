@@ -31,6 +31,11 @@ import {
   SEE_PREVIEW_UNAVAILABLE,
   formatSeePreview,
   seePreviewData,
+  SEE_LAYOUT,
+  SEE_LAYOUT_DECLINED,
+  SEE_LAYOUT_UNAVAILABLE,
+  formatSeeLayout,
+  seeLayoutData,
   formatMyDesigns,
   formatProposeCutoutChanges,
   formatProposeDesignChanges,
@@ -80,6 +85,7 @@ import type {
   RenameItemData,
   OpenExportData,
   SeePreviewData,
+  SeeLayoutData,
 } from '../agent/index.js';
 import { picturesMatch } from './picture.js';
 import type { PictureNote } from './picture.js';
@@ -273,6 +279,22 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       },
       declined: SEE_PREVIEW_DECLINED,
       unavailable: SEE_PREVIEW_UNAVAILABLE,
+    },
+  ],
+  [
+    SEE_LAYOUT,
+    {
+      kind: 'yours',
+      label: () => 'Looking at the layout',
+      step: { key: 'seeLayout' },
+      output: seeLayoutData,
+      format: (data, _input, sent = false) => formatSeeLayout(data as SeeLayoutData, sent),
+      picture: (data) => {
+        const seen = data as SeeLayoutData;
+        return seen.outcome === 'shown' ? seen : null;
+      },
+      declined: SEE_LAYOUT_DECLINED,
+      unavailable: SEE_LAYOUT_UNAVAILABLE,
     },
   ],
 ];

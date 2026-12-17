@@ -45,6 +45,8 @@ import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
 import { SEE_PREVIEW } from '@/agent/contract/previewPicture';
+import { SEE_LAYOUT } from '@/agent/contract/layoutPicture';
+import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { DesignCallData } from './designCalls';
 import type { BaseplateScreen } from '@/agent/contract/baseplateScreen';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
@@ -310,7 +312,8 @@ async function prepareCall(
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
-  signal: AbortSignal = new AbortController().signal
+  signal: AbortSignal = new AbortController().signal,
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -383,6 +386,12 @@ async function prepareCall(
     );
     return (await read.catch(() => null)) ?? unavailable;
   }
+  if (call.name === SEE_LAYOUT) {
+    const read = import('./previewRead').then(({ prepareLayoutPictureRead }) =>
+      prepareLayoutPictureRead(call, t, seeLayout, signal)
+    );
+    return (await read.catch(() => null)) ?? unavailable;
+  }
   const name = call.name;
   if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
   try {
@@ -413,7 +422,8 @@ export function prepareCalls(
   checkBaseplate?: BaseplateCheck,
   baseplateScreen?: () => BaseplateScreen | null,
   layoutScreen: () => LayoutScreen | null = () => null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -447,7 +457,8 @@ export function prepareCalls(
             checkBaseplate,
             baseplateScreen,
             layoutScreen,
-            signal
+            signal,
+            seeLayout
           )
     )
   );

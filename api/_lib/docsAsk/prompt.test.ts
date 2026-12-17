@@ -322,6 +322,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain('see_preview');
   });
 
+  it('names see_layout and its share of the two pictures, in the app only', () => {
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'see_layout gives a picture of the grid as the reader sees it, and it counts toward the same two'
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('see_layout');
+  });
+
   it('says that propose_changes changes an unsaved plan in place, until Save', () => {
     const rules = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(rules).toContain(
