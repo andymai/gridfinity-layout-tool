@@ -118,11 +118,13 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(saveLibraryMock).not.toHaveBeenCalled();
   });
 
-  it('leaves the open layout when no other layout loads', async () => {
+  it('keeps the open layout and its entry when no other layout loads, so edits are saved', async () => {
     loadLayoutAsyncMock.mockResolvedValue(null);
     await layoutAdapter.applyRemoteDelete(OPEN);
     expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
     expect(useLibraryStore.getState().library.activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
+    expect(saveLibraryMock).not.toHaveBeenCalled();
   });
 
   it('opens the next layout that loads when the first one does not', async () => {

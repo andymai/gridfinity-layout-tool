@@ -1,7 +1,7 @@
 export { useLayoutStore } from './layout';
 export { useToastStore, INITIAL_TOAST_STATE } from './toast';
 export { useLibraryStore, createDefaultLibrary } from './library';
-export { queueLibraryWrite, writeLibrary } from './libraryWrites';
+export { queueLibraryWrite, withOpenEntry, writeLibrary } from './libraryWrites';
 export {
   isStoredCopy,
   leaveOpenLayout,

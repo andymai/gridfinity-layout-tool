@@ -258,6 +258,9 @@ export const layoutAdapter: LayoutAdapter = {
       // entry a later `modifiedAt`, and from then on the delete does not apply.
       if (replaces && storedCopyOf(id) !== undefined && storedCopyOf(id) !== open.layout) return;
       const next = replaces ? await firstThatLoads(entries) : null;
+      // With nothing to open instead, the layout stays on screen, and it needs
+      // its entry for an edit to be saved.
+      if (replaces && !next) return;
       // The queue holds saves, not edits. An edit during the load is such an
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
