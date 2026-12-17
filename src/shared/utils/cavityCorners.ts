@@ -2,7 +2,7 @@
 
 import type { CompartmentConfig, DividerOverride } from '@/shared/types/bin';
 import type { ConvexRegion } from '@/shared/utils/convexRegion';
-import { boundsOf, gapBetween } from '@/shared/utils/convexRegion';
+import { boundsOf, gapBetween, regionHolds } from '@/shared/utils/convexRegion';
 import { crossingHalfSpan, getCompartmentBounds } from '@/shared/utils/compartmentGrid';
 import { buildOverrideLookup, overrideKey } from '@/shared/utils/dividerOverrides';
 
@@ -211,7 +211,8 @@ export function fourSidedCavities(
 }
 
 /**
- * Extreme offsets fold a cavity over. And where dividers of both directions
+ * Extreme offsets fold a cavity over, or turn one of its corners inwards: the
+ * outline then no longer holds all of its own corners. And where dividers of both directions
  * change their angle at one junction, or run nearly parallel, the lines of two
  * cavities across the corner from each other can cross: cutting them would open
  * a passage between the two, or leave a divider thinner than it is set.
@@ -222,7 +223,12 @@ function cavitiesLeaveDividers(
 ): boolean {
   const open = cavities.every((corners) => {
     const { xMin, xMax, yMin, yMax } = cavityExtents(corners);
-    return xMax - xMin >= thickness * 2 && yMax - yMin >= thickness * 2;
+    const outline = cavityOutline(corners);
+    return (
+      xMax - xMin >= thickness * 2 &&
+      yMax - yMin >= thickness * 2 &&
+      outline.every((corner) => regionHolds(outline, corner))
+    );
   });
   if (!open) return false;
   const outlines = cavities.map((corners) => {
