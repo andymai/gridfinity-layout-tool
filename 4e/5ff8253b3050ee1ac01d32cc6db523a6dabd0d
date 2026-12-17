@@ -1,0 +1,22 @@
+src/shell/AskAi/adapters/buildCauseRead.test.ts
+  s_37d1e98be2413d::t_adbf9113e95a1d 225-235
+  s_37d1e98be2413d::t_c72cd1b47772b6 236-243
+src/shell/AskAi/adapters/buildCauseRead.ts
+  s_37d1e98be2413d::t_c25c4d7b97e304 88-89,91-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e5ff8253b3050ee1ac01d32cc6db523a6dabd0d",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
