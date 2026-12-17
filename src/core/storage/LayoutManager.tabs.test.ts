@@ -96,6 +96,22 @@ describe('two tabs that save one layout', () => {
     expect(stored?.entries.some((e) => e.id === z.layoutId)).toBe(true);
   });
 
+  it('keeps what another tab saved when a tab with an older library adds a layout', async () => {
+    const { id: x, a } = await twoTabsOn('X');
+    const savedX = expectOk(
+      await saveLayoutWithMetadata(x, { ...a.layout, name: 'X by B' }, a.library)
+    );
+    const y = expectOk(await createLayoutEntry(named('Y'), savedX.library));
+
+    const z = expectOk(await createLayoutEntry(named('Z'), a.library, { activate: true }));
+
+    const stored = await loadLibraryAsync();
+    expect(stored).toEqual(z.library);
+    expect(stored?.activeLayoutId).toBe(z.layoutId);
+    expect(stored?.entries.find((e) => e.id === x)).toEqual(savedX.entry);
+    expect(stored?.entries.some((e) => e.id === y.layoutId)).toBe(true);
+  });
+
   it('checks against the base the caller names, over the entry in its library', async () => {
     const { id, a, b } = await twoTabsOn('Drawer');
     const base = a.library.entries[0].modifiedAt;

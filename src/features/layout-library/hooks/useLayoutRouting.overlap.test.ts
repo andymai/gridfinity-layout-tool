@@ -148,6 +148,20 @@ describe('useLayoutRouting while a library write is in flight', () => {
     return { a, pulledAt, changes };
   }
 
+  it('opens the app on the layout that a link opened last, without a save of that layout', async () => {
+    const [, b] = await seed('A', 'B');
+    const before = await loadLibraryAsync();
+    const { result } = renderHook(() => useLayoutRouting());
+
+    await act(async () => {
+      expect(await result.current.navigateToLayout(b)).toBe(true);
+    });
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.activeLayoutId).toBe(b);
+    expect(stored?.entries).toEqual(before?.entries);
+  });
+
   it('drops the waiting autosave when the pulled copy is newer than its read', async () => {
     const { a, pulledAt, changes } = await pullThenNavigateWithWaitingAutosave(60_000);
 

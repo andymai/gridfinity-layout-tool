@@ -11,6 +11,7 @@ import { useViewStore } from '@/core/store/view';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import {
   resetAllStores,
@@ -1672,6 +1673,8 @@ describe('useKeyboard', () => {
   });
 
   describe('new layout shortcut', () => {
+    beforeEach(() => clearAllData());
+
     async function settle(): Promise<void> {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));

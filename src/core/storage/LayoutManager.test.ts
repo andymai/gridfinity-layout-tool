@@ -394,8 +394,8 @@ describe('createLayoutEntry', () => {
     );
 
     expect(value.library.activeLayoutId).toBe('generated-id-123');
-    expect(indexedDBBackend.saveLibraryIndex).toHaveBeenLastCalledWith(
-      expect.objectContaining({ activeLayoutId: 'generated-id-123' })
+    expect(vi.mocked(indexedDBBackend.updateLibraryIndex).mock.lastCall?.[0](null)).toEqual(
+      value.library
     );
   });
 
@@ -753,6 +753,25 @@ describe('switchActiveLayout', () => {
     expect(backend.saveAsync).not.toHaveBeenCalled();
     expect(switched.entries).toEqual(library.entries);
     expect(switched.activeLayoutId).toBe('to-id');
+  });
+
+  it('opens the copy that another tab saved while this one was opening', async () => {
+    const library = createTestLibrary([
+      createTestEntry('from-id', 'From'),
+      createTestEntry('to-id', 'To'),
+    ]);
+    const later = { ...library.entries[1], modifiedAt: library.entries[1].modifiedAt + 1 };
+    vi.mocked(backend.loadAsync)
+      .mockResolvedValueOnce(createTestLayout('Before'))
+      .mockResolvedValueOnce(createTestLayout('After'));
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockImplementationOnce(async (next) =>
+      next({ ...library, entries: [library.entries[0], later] })
+    );
+
+    const switched = expectOk(await switchActiveLayout(null, 'to-id', library));
+
+    expect(switched.targetLayout.name).toBe('After');
+    expect(switched.targetEntry).toEqual(later);
   });
 
   it('returns error for non-existent target', async () => {

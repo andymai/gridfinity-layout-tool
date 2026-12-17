@@ -17,6 +17,7 @@ vi.mock('@/core/storage', () => ({
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
   loadLayoutAsync: vi.fn(),
+  saveLibraryOverStored: vi.fn(),
 }));
 
 // Mock url module - using the new URL API
