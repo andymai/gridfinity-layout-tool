@@ -7,6 +7,12 @@ describe('stableJson', () => {
     expect(stableJson(value)).toBe('{"a":true,"b":[1,{"c":null,"d":"x\\""}],"list":[null]}');
     expect(JSON.parse(stableJson(value))).toEqual(JSON.parse(JSON.stringify(value)));
   });
+
+  it('reads an empty slot of a list as null, as JSON does', () => {
+    const list: unknown[] = [];
+    list[2] = 1;
+    expect(stableJson(list)).toBe('[null,null,1]');
+  });
 });
 
 describe('sameJson', () => {

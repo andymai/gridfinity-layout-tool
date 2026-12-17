@@ -43,15 +43,30 @@ describe('the preview color', () => {
     expect(readPreviewColor()).toBe('#ff0000');
   });
 
-  it('still changes on a page without storage', () => {
-    const blocked = () => {
-      throw new DOMException('blocked', 'SecurityError');
-    };
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
-    const scene = renderHook(usePreviewColor);
-    expect(scene.result.current).toBe(DEFAULT_PREVIEW_COLOR);
-    act(() => savePreviewColor('#ff0000'));
-    expect(scene.result.current).toBe('#ff0000');
+  describe('on a page without storage', () => {
+    beforeEach(() => {
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    });
+
+    it('still changes, also for what opens later', () => {
+      const scene = renderHook(usePreviewColor);
+      expect(scene.result.current).toBe(DEFAULT_PREVIEW_COLOR);
+      act(() => savePreviewColor('#ff0000'));
+      expect(scene.result.current).toBe('#ff0000');
+      scene.unmount();
+      expect(renderHook(usePreviewColor).result.current).toBe('#ff0000');
+    });
+
+    it('gives way to a color that could be stored since', () => {
+      savePreviewColor('#ff0000');
+      vi.restoreAllMocks();
+      savePreviewColor('#00ff00');
+      localStorage.setItem('gridfinity-designer-preview-color', '#0000ff');
+      expect(readPreviewColor()).toBe('#0000ff');
+    });
   });
 });

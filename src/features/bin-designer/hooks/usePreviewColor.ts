@@ -11,9 +11,13 @@ const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
 const PREVIEW_COLOR_EVENT = 'preview-color-change';
 export const DEFAULT_PREVIEW_COLOR = '#d4d8dc';
 
+/** A color that storage did not take. It lasts as long as the page. */
+let unsaved: string | null = null;
+
 /** localStorage throws in private browsing and in sandboxed frames. */
 export function readPreviewColor(): string {
   if (typeof window === 'undefined') return DEFAULT_PREVIEW_COLOR;
+  if (unsaved !== null) return unsaved;
   try {
     return localStorage.getItem(PREVIEW_COLOR_KEY) ?? DEFAULT_PREVIEW_COLOR;
   } catch {
@@ -21,12 +25,12 @@ export function readPreviewColor(): string {
   }
 }
 
-/** Stores the color and gives it to every `usePreviewColor` on the page. */
 export function savePreviewColor(color: string): void {
   try {
     localStorage.setItem(PREVIEW_COLOR_KEY, color);
+    unsaved = null;
   } catch {
-    /* it then lasts as long as the page */
+    unsaved = color;
   }
   window.dispatchEvent(new CustomEvent(PREVIEW_COLOR_EVENT, { detail: color }));
 }
@@ -37,6 +41,7 @@ export function usePreviewColor(): string {
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === PREVIEW_COLOR_KEY) {
+        unsaved = null;
         setColor(e.newValue ?? DEFAULT_PREVIEW_COLOR);
       }
     };
