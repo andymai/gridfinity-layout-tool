@@ -42,15 +42,12 @@ vi.mock('@/shell/Print/SplitPreview', () => ({
 }));
 
 // Mock Print components from print-export feature
-vi.mock('@/features/print-export/components/PrintListSummary', () => ({
+vi.mock('@/features/print-export/components', () => ({
   PrintListSummary: ({ totalBins, totalPieces }: { totalBins: number; totalPieces: number }) => (
     <div data-testid="print-list-summary">
       Summary: {totalBins} bins, {totalPieces} pieces
     </div>
   ),
-}));
-
-vi.mock('@/features/print-export/components/PrintListEmpty', () => ({
   PrintListEmpty: () => <div data-testid="print-list-empty">No bins to print</div>,
 }));
 

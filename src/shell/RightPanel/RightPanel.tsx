@@ -16,11 +16,10 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const LIST_SEPARATOR = ', ';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { PrintListEmpty } from '@/features/print-export/components/PrintListEmpty';
-import { PrintListSummary } from '@/features/print-export/components/PrintListSummary';
+import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
-import { getLinkedBins } from '@/features/design-linking';
+import { getLinkedBins } from '@/features/design-linking/domain';
 import {
   useBinInspector,
   SingleBinInspector,
