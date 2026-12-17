@@ -48,13 +48,24 @@ describe('stableSerialize', () => {
     expect(a).toBe(b);
   });
 
+  it.each<[string, unknown, unknown]>([
+    ['texts with a comma', ['1,2', '3'], ['1', '2,3']],
+    ['a text with a bracket', ['a]', 'b'], ['a', ']b']],
+    ['a text that names a value', ['null', 'true', '1'], [null, true, 1]],
+    ['a text that holds an entry', { a: 'x,b:1' }, { a: 'x', b: 1 }],
+    ['an entry and the same one a level down', { a: { b: 1 }, c: 2 }, { a: { b: 1, c: 2 } }],
+    ['nothing and an empty object', [''], [{}]],
+  ])('tells %s apart', (_title, a, b) => {
+    expect(stableSerialize(a)).not.toBe(stableSerialize(b));
+  });
+
   it('formats objects as sorted key:value pairs', () => {
-    expect(stableSerialize({ z: 1, a: 2 })).toBe('a:2,z:1');
+    expect(stableSerialize({ z: 1, a: 2 })).toBe('{"a":2,"z":1}');
   });
 
   it('handles nested objects', () => {
     const result = stableSerialize({ outer: { b: 2, a: 1 } });
-    expect(result).toBe('outer:a:1,b:2');
+    expect(result).toBe('{"outer":{"a":1,"b":2}}');
   });
 
   it('handles arrays', () => {
@@ -62,7 +73,7 @@ describe('stableSerialize', () => {
   });
 
   it('handles arrays with mixed types', () => {
-    expect(stableSerialize([1, 'hello', true, null])).toBe('[1,hello,true,null]');
+    expect(stableSerialize([1, 'hello', true, null])).toBe('[1,"hello",true,null]');
   });
 
   it('handles nested arrays', () => {
@@ -76,7 +87,7 @@ describe('stableSerialize', () => {
 
   it('quantizes numbers at all nesting levels', () => {
     const result = stableSerialize({ val: 0.1 + 0.2, arr: [0.1 + 0.2] });
-    expect(result).toBe('arr:[0.3],val:0.3');
+    expect(result).toBe('{"arr":[0.3],"val":0.3}');
   });
 
   it('handles null', () => {
@@ -93,7 +104,7 @@ describe('stableSerialize', () => {
   });
 
   it('handles strings', () => {
-    expect(stableSerialize('hello')).toBe('hello');
+    expect(stableSerialize('hello')).toBe('"hello"');
   });
 
   it('handles numbers', () => {
@@ -102,14 +113,14 @@ describe('stableSerialize', () => {
   });
 
   it('handles empty objects and arrays', () => {
-    expect(stableSerialize({})).toBe('');
+    expect(stableSerialize({})).toBe('{}');
     expect(stableSerialize([])).toBe('[]');
   });
 
   it('handles deeply nested mixed structures', () => {
     const value = { config: { sizes: [1, 2], enabled: true }, name: 'test' };
     const result = stableSerialize(value);
-    expect(result).toBe('config:enabled:true,sizes:[1,2],name:test');
+    expect(result).toBe('{"config":{"enabled":true,"sizes":[1,2]},"name":"test"}');
   });
 });
 
