@@ -19,7 +19,7 @@ import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
-import { getLinkedBins } from '@/features/design-linking';
+import { getLinkedBins } from '@/features/design-linking/domain';
 import {
   useBinInspector,
   SingleBinInspector,

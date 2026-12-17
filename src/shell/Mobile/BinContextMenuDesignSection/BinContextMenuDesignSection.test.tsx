@@ -16,11 +16,12 @@ vi.mock('@/shared/components/ContextMenu', () => ({
   ContextMenuDivider: () => <div data-testid="divider" />,
 }));
 
-vi.mock('@/features/design-linking', () => ({
+vi.mock('@/features/design-linking/hooks', () => ({
   useLinkedDesign: () => ({ linkedDesign: null, hasLink: false }),
   useBinLinking: () => linking,
-  useLinkingStore: () => vi.fn(),
 }));
+
+vi.mock('@/features/design-linking/store', () => ({ useLinkingStore: () => vi.fn() }));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 

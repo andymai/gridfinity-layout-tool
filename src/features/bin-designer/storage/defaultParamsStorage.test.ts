@@ -78,6 +78,48 @@ describe('defaultParamsStorage', () => {
     expect(loaded?.cellMask).toBeUndefined();
   });
 
+  describe('the texts and shapes of one design', () => {
+    const labelled: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, span: true, rowTexts: ['M3 screws'] },
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        enabled: true,
+        cutouts: [
+          {
+            id: 'slot',
+            shape: 'rectangle',
+            x: 10,
+            y: 10,
+            width: 20,
+            depth: 5,
+            cutDepth: 1,
+            rotation: 0,
+            cornerRadius: 0,
+            groupId: 'vent',
+            label: '',
+          },
+        ],
+      },
+      cutoutGroupNames: { vent: 'Vent' },
+    };
+
+    it('leaves them out of the saved default', () => {
+      expectOk(saveDefaultParams(labelled));
+      expect(localStorage.getItem(KEY)).not.toMatch(/M3 screws|Vent|groupId/);
+    });
+
+    it('ignores them in a default that was saved with them', () => {
+      localStorage.setItem(KEY, JSON.stringify(labelled));
+      const loaded = loadDefaultParams();
+      expect(loaded?.label).toMatchObject({ enabled: true, span: true });
+      expect(loaded?.label.rowTexts).toBeUndefined();
+      expect(loaded?.lid.enabled).toBe(true);
+      expect(loaded?.lid.cutouts).toBeUndefined();
+      expect(loaded?.cutoutGroupNames).toBeUndefined();
+    });
+  });
+
   it('returns null for corrupt JSON', () => {
     localStorage.setItem(KEY, '{not valid json');
     expect(loadDefaultParams()).toBeNull();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { batch } from '@/core/cqrs';
 import { useSelectionStore } from '@/core/store/selection';
@@ -19,7 +19,13 @@ import { expandPairIds } from '@/shared/utils/binPairs';
 import type { BinId, CategoryId, LayerId } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { MakeBentoDialog } from '@/features/design-linking';
+import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+
+const MakeBentoDialog = lazyWithRetry(() =>
+  import('@/features/design-linking/components/Dialogs/MakeBentoDialog').then(
+    namedExport('MakeBentoDialog')
+  )
+);
 
 interface MultiBinContextMenuProps {
   binIds: BinId[];
@@ -327,13 +333,15 @@ export function MultiBinContextMenu({
         />
       </div>
       {showMergeDialog && (
-        <MakeBentoDialog
-          open
-          onClose={() => {
-            setShowMergeDialog(false);
-            onClose();
-          }}
-        />
+        <Suspense fallback={null}>
+          <MakeBentoDialog
+            open
+            onClose={() => {
+              setShowMergeDialog(false);
+              onClose();
+            }}
+          />
+        </Suspense>
       )}
     </ContextMenuContainer>
   );

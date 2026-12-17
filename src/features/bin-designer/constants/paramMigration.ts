@@ -44,6 +44,7 @@ import {
   LID_TOP_THICKNESS_MAX_MM,
 } from '../types/lid';
 import type { LidConfig } from '../types/lid';
+import type { LabelTabConfig } from '../types/labelTabs';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
@@ -636,6 +637,8 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'cellMask',
   'compartments',
   'cutouts',
+  'cutoutGroupNames',
+  'cutoutToolSets',
   // Surface text is a per-design label ("Cables"), not a reusable style —
   // carrying it into "default for new bins" would stamp one design's label
   // onto every subsequent design.
@@ -656,13 +659,24 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'fractionalEdgeManualY',
 ] as const satisfies readonly (keyof BinParams)[];
 
+const labelStyle = ({ rowTexts: _texts, ...style }: LabelTabConfig): LabelTabConfig => style;
+const lidStyle = ({ cutouts: _cutouts, ...style }: LidConfig): LidConfig => style;
+
 /**
- * Extract the style/feature preferences from a full set of bin params,
- * dropping per-design geometry (see `STYLE_DEFAULT_OMIT_KEYS`). The result
- * is a partial suitable for persisting as the user's default for new bins;
+ * Extract the style/feature preferences from a set of bin params, dropping
+ * what belongs to one design: the `STYLE_DEFAULT_OMIT_KEYS`, the texts of
+ * full-width labels and the cutouts in the lid. The result is a partial
+ * suitable for persisting as the user's default for new bins;
  * `migrateParams()` re-completes it on load.
  */
-export function extractStyleDefaults(params: BinParams): Partial<BinParams> {
+export function extractStyleDefaults(params: Partial<BinParams>): Partial<BinParams> {
   const omit = new Set<string>(STYLE_DEFAULT_OMIT_KEYS);
-  return Object.fromEntries(Object.entries(params).filter(([key]) => !omit.has(key)));
+  const { label, lid, ...style }: Partial<BinParams> = Object.fromEntries(
+    Object.entries(params).filter(([key]) => !omit.has(key))
+  );
+  return {
+    ...style,
+    ...(label ? { label: labelStyle(label) } : {}),
+    ...(lid ? { lid: lidStyle(lid) } : {}),
+  };
 }
