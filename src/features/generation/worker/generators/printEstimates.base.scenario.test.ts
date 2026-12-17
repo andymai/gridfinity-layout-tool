@@ -328,13 +328,50 @@ describe('print estimate against the exported solid', () => {
     ['a nesting base', nesting(7, null)],
     ['a nesting base with magnets', nesting(7, 2)],
     ['a nesting base whose magnets reach below its skirt', nesting(5, 6)],
+    ['a nesting base far below its skirt', nesting(3, 6)],
+    [
+      'a nesting base with magnets that meet in half a cell',
+      nesting(7, 2, { width: 0.5, depth: 0.5, gridUnitMm: 35, height: 3 }),
+    ],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
   });
 
+  // Its bosses are lost in the limit above, which counts the whole bin.
+  it.each<[string, number, Partial<BinParams['lid']['retentionMagnet']>, Partial<BinParams>]>([
+    ['the default magnets', 7, {}, {}],
+    ['deep magnets', 3, { depth: 6 }, {}],
+    ['wide magnets', 5, { diameter: 15 }, {}],
+    ['magnets along the walls', 7, { edgeMagnets: 2 }, { width: 4, depth: 3 }],
+    [
+      'a wall magnet that only an overhang makes room for',
+      7,
+      { edgeMagnets: 1 },
+      { width: 2, depth: 2, overhang: { left: 9, right: 9, front: 0, back: 0 } },
+    ],
+    ['bosses that meet in half a cell', 7, {}, { width: 0.5, depth: 0.5 }],
+    ['bosses that nearly coincide', 7, {}, { width: 0.5, depth: 0.5, gridUnitMm: 32 }],
+    ['corner magnets that cross over', 7, {}, { width: 0.5, depth: 0.5, gridUnitMm: 28.5 }],
+    ['wall magnets that meet', 7, { edgeMagnets: 2 }, { width: 4, depth: 0.5 }],
+  ])('prices a raised tray with %s to a few mm³', async (_name, heightUnitMm, magnet, rest) => {
+    const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...magnet };
+    const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet } as const;
+    const params = on({ style: 'lid', trayBottom }, { heightUnitMm, ...rest });
+    const error = estimatePrint(params).volumeMm3 - (await printedVolume(params));
+    expect(Math.abs(error)).toBeLessThan(5);
+  });
+
+  it('takes only the pockets out of a solid nesting base', async () => {
+    const [magnetic, plain] = [2, null].map((depth) => nesting(7, depth, { style: 'solid' }));
+    const error =
+      estimatePrint(magnetic).volumeMm3 -
+      estimatePrint(plain).volumeMm3 -
+      ((await printedVolume(magnetic)) - (await printedVolume(plain)));
+    expect(Math.abs(error)).toBeLessThan(5);
+  });
+
   it.each<[string, BinParams]>([
-    ['a nesting base far below its skirt', nesting(3, 6)],
     ['a solid nesting base far below its skirt', nesting(3, 6, { style: 'solid' })],
     ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
     [

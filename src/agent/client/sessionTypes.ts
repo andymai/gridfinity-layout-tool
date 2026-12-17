@@ -175,8 +175,14 @@ export interface SessionHost {
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
   /** What the tool on screen shows, with no content. Absent for the docs panel. */
   readonly onScreen?: () => OnScreen | undefined;
-  /** Runs each call in the browser. It must resolve, with a call marked unavailable when it cannot run. */
-  readonly prepareCalls: (calls: readonly BrowserCall[]) => Promise<PreparedCall[]>;
+  /**
+   * Runs each call in the browser. It must resolve, with a call marked
+   * unavailable when it cannot run. The signal aborts on Stop and on another chat.
+   */
+  readonly prepareCalls: (
+    calls: readonly BrowserCall[],
+    signal: AbortSignal
+  ) => Promise<PreparedCall[]>;
   /**
    * Applies a change that the reader approved, and gives the data that goes
    * back. The signal aborts when the reader stops the answer or opens another

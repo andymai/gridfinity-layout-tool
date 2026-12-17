@@ -28,6 +28,7 @@ import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
+  dropLoading,
   dropRequest,
   errorNotice,
   exchange,
@@ -64,22 +65,7 @@ import type {
   Step,
 } from './sessionTypes';
 
-export type {
-  AskPhoto,
-  BrowserCall,
-  CallResult,
-  Door,
-  Exchange,
-  NoticeCode,
-  PreparedCall,
-  ReaderRequest,
-  RequestAnswer,
-  Session,
-  SessionHost,
-  SessionState,
-  Step,
-  StepKind,
-} from './sessionTypes';
+export type * from './sessionTypes';
 
 export { isLive, isWorking } from './exchange';
 
@@ -100,6 +86,12 @@ export function createSession(host: SessionHost): Session {
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
+  // A read can run for minutes, such as the cause search, so Stop ends its work too;
+  // an abort after a read ends does nothing.
+  let preparing: AbortController | null = null;
+  // A read that Stop ended keeps its envelope, so the next question closes its
+  // turn, with an Apply from earlier in it.
+  let stopped: PassedRequest | null = null;
   const post = poster(host.endpoint, host.door);
   const traced = (analytics: boolean, target: Exchange) =>
     traceFields(analytics, host.newId, state.exchanges, target);
@@ -135,13 +127,20 @@ export function createSession(host: SessionHost): Session {
   }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
+  // A request that goes ends the read that prepares it too.
+  const pass = (): PassedRequest | null => {
+    preparing?.abort();
+    const held = stopped && inChat(stopped.target) ? stopped : null;
+    stopped = null;
+    return passRequests(state.exchanges) ?? held;
+  };
   const canCompact = (): boolean => !busy() && condensable();
 
   // Condensing signs the chain again, which moves the head that a waiting
   // request or a saved envelope signed, so neither can go on after it.
   function abandonOpen(): void {
     queued = null;
-    passRequests(state.exchanges);
+    pass();
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
       if (target) target.notice = 'appliedNoAnswer';
@@ -212,9 +211,11 @@ export function createSession(host: SessionHost): Session {
   async function prepare(current: Exchange, calls: unknown[]): Promise<void> {
     const started = generation;
     const asked = calls.filter(isCall);
+    const abort = new AbortController();
+    preparing = abort;
     let prepared: PreparedCall[];
     try {
-      prepared = await host.prepareCalls(asked);
+      prepared = await host.prepareCalls(asked, abort.signal);
     } catch {
       prepared = asked.map(unavailableCall);
     }
@@ -340,7 +341,7 @@ export function createSession(host: SessionHost): Session {
     if (full) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return false;
-    const passed = passRequests(state.exchanges);
+    const passed = pass();
     const current = push(text, page, command, photo);
     if (retried) current.retried = true;
     const { analytics, locale } = host.settings();
@@ -474,6 +475,12 @@ export function createSession(host: SessionHost): Session {
     generation++;
     queued = null;
     controller?.abort();
+    preparing?.abort();
+    const held = dropLoading(state.exchanges);
+    if (held) {
+      stopped = held;
+      changed();
+    }
   }
 
   function show(shownChat: Conversation): void {
