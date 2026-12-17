@@ -282,6 +282,8 @@ api/_lib/docsAsk/tools.test.ts
   s_37d1e98be2413d::t_40403a9372eabe 40-54
 .claude/skills/ask-ai/SKILL.md
   s_37d1e98be2413d::t_c731ae65c1f4db 57
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_ed8fae6eca08d5 119
 ---
 {
   "schema_version": "authorship/3.0.0",
