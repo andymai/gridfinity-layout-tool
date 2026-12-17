@@ -437,7 +437,9 @@ export function commandShares(command: unknown): boolean {
  * results carry an outcome.
  */
 export function changedLayout(data: unknown): boolean {
-  return isRecord(data) && (data.outcome === 'applied' || data.outcome === 'opened');
+  if (!isRecord(data)) return false;
+  // An export card's result also reads `opened`, but it names its kind and changes nothing.
+  return data.outcome === 'applied' || (data.outcome === 'opened' && data.kind === undefined);
 }
 
 /** The turn changed the reader's layout, so its question asked again could change it twice. */

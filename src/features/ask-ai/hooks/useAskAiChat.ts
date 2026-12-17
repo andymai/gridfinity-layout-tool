@@ -124,7 +124,7 @@ export function useChatBridge(
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
-          const result = (await tool.applyChange(call, mutations)) as OpenExportData;
+          const result = (await tool.applyChange(call, mutations, signal)) as OpenExportData;
           if (result.outcome === 'opened') {
             useAskAiDecisions
               .getState()

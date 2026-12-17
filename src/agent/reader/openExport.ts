@@ -87,7 +87,7 @@ export function prepareExport(facts: ExportFacts | null, input: unknown): Prepar
   }
   if (split !== undefined && facts.splitByDefault === null) {
     return refused(
-      "The export window offers no split for this design: the bin fits the reader's print bed, or the design turns Split to fit the bed off. Leave split out."
+      "The export window offers no split for this design: the bin fits the reader's print bed, the bin is slanted (a slanted bin prints whole), or the design turns Split to fit the bed off. Leave split out."
     );
   }
   return {

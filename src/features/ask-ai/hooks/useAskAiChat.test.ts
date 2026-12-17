@@ -212,6 +212,7 @@ describe('the chat bridge', () => {
     };
     await expect((held.bridge as ChatBridge).apply(call, live)).resolves.toEqual(opened);
     expect(adapter.applyChange).toHaveBeenCalledOnce();
+    expect(adapter.applyChange).toHaveBeenCalledWith(call, expect.anything(), live);
     expect(appliedBuild).not.toHaveBeenCalled();
     expect(useAskAiDecisions.getState().decisions.toolu_export).toEqual({
       outcome: 'applied',

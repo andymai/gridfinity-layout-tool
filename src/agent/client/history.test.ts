@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as contract from '@/agent/contract';
 import {
   answerText,
+  appliedChanges,
   changeCalls,
+  changedLayout,
   condensed,
   restarted,
   hasToolCall,
@@ -439,5 +441,20 @@ describe('the change sets of a stored turn', () => {
         { callId: 'toolu_b', status: 'shared', data: null },
       ])
     ).toEqual([undefined, undefined]);
+  });
+});
+
+describe('a change to the layout', () => {
+  it('counts an applied set and a set opened in the app, not an opened export window', () => {
+    const opened = { outcome: 'opened', kind: 'design', name: 'Bin', format: 'stl', split: null };
+    expect(changedLayout({ outcome: 'applied', added: {} })).toBe(true);
+    expect(changedLayout({ outcome: 'opened' })).toBe(true);
+    expect(changedLayout(opened)).toBe(false);
+    expect(changedLayout({ outcome: 'refused', reason: 'No.' })).toBe(false);
+    const turn = (data: unknown): Pick<StoredTurn, 'results'> => ({
+      results: [{ callId: 'toolu_e', status: 'shared', data }],
+    });
+    expect(appliedChanges(turn(opened))).toBe(false);
+    expect(appliedChanges(turn({ outcome: 'applied', added: {} }))).toBe(true);
   });
 });

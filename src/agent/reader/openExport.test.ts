@@ -34,6 +34,9 @@ describe('prepareExport', () => {
     expect(reason(prepareExport(facts, { kind: 'design', split: true }))).toContain(
       'offers no split for this design'
     );
+    expect(reason(prepareExport(facts, { kind: 'design', split: true }))).toContain(
+      'a slanted bin prints whole'
+    );
   });
 
   it('refuses the formats that the window turns off', () => {
