@@ -201,7 +201,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       // One write, so a cancel waits for all of it: halfway, the page shows
       // what storage lost. The next start claims for whoever is signed in then.
       try {
-        await guard.write(() => runWipe(ctx.adapters));
+        const wiped = await guard.write(() => runWipe(ctx.adapters, () => !guard.cancelled));
+        if (!wiped) return { status: 'cancelled' };
       } catch (error: unknown) {
         if (error instanceof ClaimCancelled) throw error;
         // The clear that runs starts this page again, and the next start finishes the discard.

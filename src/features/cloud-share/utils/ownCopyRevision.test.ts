@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { binId } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { stampFor } from '@/shared/utils/roomLinkStamp';
@@ -25,6 +26,13 @@ describe('own copy revision', () => {
 
     expect(readOwnCopyRevision('share-a')).toEqual(stampFor(first, T1));
     expect(readOwnCopyRevision('share-b')).toEqual(stampFor(second, T2));
+  });
+
+  it('is not put back by a save that ends during a data clear', () => {
+    beginDataClear(false);
+    recordOwnCopyRevision('share-a', T1, first);
+    _resetAppDataCleared();
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('moves forward to a later save', () => {

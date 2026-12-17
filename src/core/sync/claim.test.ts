@@ -9,6 +9,7 @@ import {
 } from './claim';
 import { EVENTS_STORE, eventDb } from '@/core/storage/backends/eventDb';
 import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/storage/dataCleared';
+import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
 import { resetServedKinds } from './servedKinds';
 import type {
@@ -614,6 +615,24 @@ describe('runClaim — account-mismatch guard', () => {
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
     _resetAppDataCleared();
     expect(await eventDb.run((db) => db.count(EVENTS_STORE))).toBe(0);
+  });
+
+  it('discards nothing when it is cancelled before its turn', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    designs.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    const promptAccountMismatch = vi.fn(async () => {
+      // An import holds the library, and the account changes before it is done.
+      void queueLibraryWrite(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        void cancelClaims();
+      });
+      return 'discard' as const;
+    });
+
+    expect(await runClaim(ctx({ promptAccountMismatch }))).toEqual({ status: 'cancelled' });
+    expect(designs.applyRemoteDelete).not.toHaveBeenCalled();
+    expect(localStorage.getItem('gflt-pending-wipe')).toBeNull();
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
   });
 
   it('discard also clears the outbox so prior-user pushes do not drain under the new account', async () => {

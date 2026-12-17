@@ -28,7 +28,7 @@ import { folderAdapter } from './adapters/folderAdapter';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import type { AdapterChange, SyncAdapter, SyncAdapters } from './adapters/types';
 import { noteWipe } from './pendingWipe';
-import { finishPendingWipe, runWipe } from './wipeLocal';
+import { WipeUnfinishedError, finishPendingWipe, runWipe } from './wipeLocal';
 
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   ...(await importOriginal<typeof DataCleared>()),
@@ -128,6 +128,7 @@ describe('a wipe', () => {
     localStorage.setItem('gridfinity-community-recently-viewed-v1', '[]');
     localStorage.setItem('gridfinity-community-digest-v1', '{"u1":{}}');
     localStorage.setItem('gridfinity-community-milestones-v1', '{"u1":[]}');
+    localStorage.setItem('gridfinity-owned-share-revisions', '{"share-a":{}}');
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
     await wipeAndStartAgain();
     expect(Object.keys(localStorage)).toEqual(['gridfinity-data-cleared']);
@@ -170,7 +171,7 @@ describe('a wipe', () => {
       designs: adapter('design'),
       cutoutItems: { ...adapter('cutout'), removeUnusedFiles: undefined },
     } as unknown as SyncAdapters);
-    expect(done).toEqual(['design', 'cutout', 'files']);
+    expect(done).toEqual(['cutout', 'design', 'files']);
   });
 
   it('leaves the layouts, the open one with its entry, and every file when a kind fails', async () => {
@@ -189,6 +190,19 @@ describe('a wipe', () => {
 });
 
 describe('runWipe', () => {
+  it('empties what can be open in an editor after everything else', async () => {
+    const order: string[] = [];
+    const noting = Object.fromEntries(
+      Object.entries(adapters).map(([kind, adapter]) => [
+        kind,
+        { ...adapter, wipe: () => Promise.resolve(void order.push(kind)) },
+      ])
+    ) as unknown as SyncAdapters;
+    await runWipe(noting);
+    expect(order).toHaveLength(6);
+    expect(order.slice(-3)).toEqual(['baseplates', 'designs', 'designVersions']);
+  });
+
   it('starts after a write ahead of it, which can wait for a clear to end', async () => {
     const order: string[] = [];
     const ahead = queueLibraryWrite(async () => {
@@ -278,6 +292,33 @@ describe('the start of the app', () => {
     expect(logged.wipe).not.toHaveBeenCalled();
   });
 
+  it('asks once more whether it is wanted when it has got its turn among the tabs', async () => {
+    await startApp();
+    let wanted = true;
+    const turnGivenBack = vi.fn();
+    const request = (_name: string, _options: unknown, run: (lock: object) => Promise<void>) => {
+      wanted = false;
+      return run({}).finally(turnGivenBack);
+    };
+    vi.stubGlobal('navigator', { locks: { request } });
+    expect(await runWipe(withDesigns, () => wanted)).toBe(false);
+    vi.unstubAllGlobals();
+    expect(turnGivenBack).toHaveBeenCalledOnce();
+    expect(pending()).toBeNull();
+    expect(isAppDataCleared()).toBe(false);
+    expect(logged.wipe).not.toHaveBeenCalled();
+  });
+
+  it('drops a wipe that is no longer wanted when another tab got ahead of it', async () => {
+    await startApp();
+    const request = (_name: string, _options: unknown, run: (lock: null) => Promise<void>) =>
+      run(null);
+    vi.stubGlobal('navigator', { locks: { request } });
+    expect(await runWipe(withDesigns, () => false)).toBe(false);
+    vi.unstubAllGlobals();
+    expect(pending()).toBeNull();
+  });
+
   it('drops a wipe that failed while the page stays open', async () => {
     await startApp();
     logged.wipe.mockRejectedValueOnce(new Error('no database'));
@@ -329,7 +370,9 @@ describe('the start of the app', () => {
     await startApp();
     noteWipe();
     logged.wipe.mockRejectedValueOnce(new Error('no database'));
-    await expect(finishPendingWipe(withDesigns, stopFollowing)).rejects.toThrow('no database');
+    const closed = finishPendingWipe(withDesigns, stopFollowing);
+    await expect(closed).rejects.toThrow(WipeUnfinishedError);
+    await expect(closed).rejects.toThrow('no database');
     expect(restartApp).not.toHaveBeenCalled();
     expect(stopFollowing).toHaveBeenCalledOnce();
     await finishPendingWipe(withDesigns, stopFollowing);

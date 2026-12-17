@@ -13,6 +13,21 @@ const log = createLogger('Wipe');
 const STORED_WITH_LAYOUTS = new Set<SyncKind>(['layouts', 'folders']);
 
 /**
+ * Emptied after the others: a wipe that fails leaves this tab in use, and an
+ * editor does not save to a design that storage no longer holds.
+ */
+const OPEN_IN_EDITORS: readonly SyncKind[] = ['baseplates', 'designs', 'designVersions'];
+
+/** Keeps the app closed: a wipe has begun, so some of the data can be gone and some can be left. */
+export class WipeUnfinishedError extends Error {
+  override readonly name = 'WipeUnfinishedError';
+
+  constructor(cause: unknown) {
+    super(`The data of the last sign-out could not be removed: ${String(cause)}`, { cause });
+  }
+}
+
+/**
  * Finishes a wipe that an earlier page did not. Runs before the app reads any
  * layout, and the app must not open after it fails: somebody else can sit here
  * by now, and what they make would go with the next try. The page then stops
@@ -32,9 +47,7 @@ export async function finishPendingWipe(
     // Another tab clears, and then starts this one again.
     if (error instanceof ClearRefusedError) return;
     stopFollowing();
-    throw new Error(`The data of the last sign-out could not be removed: ${String(error)}`, {
-      cause: error,
-    });
+    throw new WipeUnfinishedError(error);
   }
 }
 
@@ -61,22 +74,25 @@ export async function runWipe(
   // Whoever noted it earlier decides whether it is still wanted.
   const forget = askedBefore ? () => undefined : withdrawWipe;
   try {
-    return await queueLibraryWrite(async () => {
-      if (!isWanted()) {
-        forget();
-        return false;
-      }
-      await runDataClear(async () => {
-        // First: edits that stay queued would reach the next account.
-        await clearOutbox();
-        await wipeLocal(adapters);
-        clearLastSignedInUserId();
-        await removeFiles(adapters);
-      });
-      return true;
-    });
+    const done = await queueLibraryWrite(() =>
+      runDataClear(
+        async () => {
+          // First: edits that stay queued would reach the next account.
+          await clearOutbox();
+          await wipeLocal(adapters);
+          clearLastSignedInUserId();
+          await removeFiles(adapters);
+        },
+        { isWanted }
+      )
+    );
+    if (!done) forget();
+    return done;
   } catch (error: unknown) {
-    if (!(error instanceof ClearRefusedError)) forget();
+    const overtaken = error instanceof ClearRefusedError;
+    if (overtaken && isWanted()) throw error;
+    forget();
+    if (overtaken) return false;
     throw error;
   }
 }
@@ -101,9 +117,10 @@ async function removeFiles(adapters: SyncAdapters): Promise<void> {
 
 /** Removes a person's items, and what is stored for them alone. */
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
-  const kinds = Object.keys(adapters) as SyncKind[];
-  for (const kind of kinds) {
-    if (STORED_WITH_LAYOUTS.has(kind)) continue;
+  const others = (Object.keys(adapters) as SyncKind[]).filter(
+    (kind) => !STORED_WITH_LAYOUTS.has(kind) && !OPEN_IN_EDITORS.includes(kind)
+  );
+  for (const kind of [...others, ...OPEN_IN_EDITORS]) {
     const adapter = adapters[kind];
     if (adapter.wipe) {
       await adapter.wipe();

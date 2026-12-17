@@ -663,6 +663,8 @@ export async function detachVariant(
       ...rest,
       updatedAt: storedTime(remoteModifiedAt, isoStampAfter(loaded.value.updatedAt)),
     };
+    await clearHereEnded();
+    if (isAppDataCleared()) return ok(detached);
     await db.put(DESIGNS_STORE, detached);
     emitDesignerEvent({ type: 'put', id: detached.id, updatedAt: detached.updatedAt });
     return ok(detached);

@@ -60,6 +60,8 @@ export const COMMUNITY_NAME_STORAGE_KEY = 'gridfinity-community-display-name-v1'
 export const RECENTLY_VIEWED_STORAGE_KEY = 'gridfinity-community-recently-viewed-v1';
 export const COMMUNITY_DIGEST_STORAGE_KEY = 'gridfinity-community-digest-v1';
 export const COMMUNITY_MILESTONES_STORAGE_KEY = 'gridfinity-community-milestones-v1';
+// The ids in it open the layouts that the person shared.
+export const OWNED_SHARES_STORAGE_KEY = 'gridfinity-owned-share-revisions';
 
 /** In sessionStorage: the last clear of the chats that this tab knew. */
 export const SEEN_CHATS_CLEAR_KEY = 'gridfinity-seen-chats-clear';

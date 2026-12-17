@@ -38,6 +38,7 @@ import {
   RECENTLY_VIEWED_STORAGE_KEY,
   COMMUNITY_DIGEST_STORAGE_KEY,
   COMMUNITY_MILESTONES_STORAGE_KEY,
+  OWNED_SHARES_STORAGE_KEY,
 } from './storageKeys';
 import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
@@ -91,12 +92,21 @@ const PRESERVED_KEYS = new Set([
  *
  * A clear that fails leaves this tab in use, unless `everything` was to go. The
  * log comes first, so a clear that cannot empty it removes nothing and says so.
+ *
+ * Resolves with false, and removes nothing, when `isWanted` says no at its turn.
  */
 export async function runDataClear(
   clear: () => Promise<void>,
-  { everything = false }: { readonly everything?: boolean } = {}
-): Promise<void> {
+  {
+    everything = false,
+    isWanted = () => true,
+  }: { readonly everything?: boolean; readonly isWanted?: () => boolean } = {}
+): Promise<boolean> {
   const giveTurnBack = await takeTurnToClear();
+  if (!isWanted()) {
+    giveTurnBack();
+    return false;
+  }
   beginDataClear(everything);
   let leave = everything;
   try {
@@ -111,14 +121,15 @@ export async function runDataClear(
     endDataClear(leave);
     giveTurnBack();
   }
+  return true;
 }
 
 /**
  * Clear all app data except settings.
  * Awaits IndexedDB clearing before returning so callers can safely reload.
  */
-export function clearAllAppData(): Promise<void> {
-  return runDataClear(clearEverything, { everything: true });
+export async function clearAllAppData(): Promise<void> {
+  await runDataClear(clearEverything, { everything: true });
 }
 
 async function clearEverything(): Promise<void> {
@@ -166,6 +177,7 @@ const PERSONAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
   RECENTLY_VIEWED_STORAGE_KEY,
   COMMUNITY_DIGEST_STORAGE_KEY,
   COMMUNITY_MILESTONES_STORAGE_KEY,
+  OWNED_SHARES_STORAGE_KEY,
 ]);
 
 /** Removes what a person typed, published or looked at, outside of any layout or design. */
