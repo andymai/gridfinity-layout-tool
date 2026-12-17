@@ -1,9 +1,10 @@
 import { useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
+import type { TFunction } from '@/i18n';
 import { changeOwnerOf } from '../../adapter';
 import { useDesignShown } from '../../hooks/useDesignShown';
-import type { DesignCallData } from '../../utils/designCalls';
+import type { DesignCallData, DesignPlan } from '../../utils/designCalls';
 import { findingRows } from '../../utils/findingRows';
 import { designRows } from '../../utils/settingRows';
 import { pocketRows } from '../../utils/pocketRows';
@@ -18,6 +19,35 @@ const noop = (): void => undefined;
  * link to the design, what the checks find on the proposed design, and how
  * the preview in the bin designer builds.
  */
+function planRowsOf(
+  plan: DesignPlan | null,
+  t: TFunction
+): { readonly key: string; readonly count: number; readonly text: string }[] {
+  if (plan === null) return [];
+  return [
+    {
+      key: 'resize',
+      count: plan.resize,
+      text: t('askAi.change.planResize', { count: plan.resize }),
+    },
+    {
+      key: 'locked',
+      count: plan.locked,
+      text: t('askAi.change.planLocked', { count: plan.locked }),
+    },
+    {
+      key: 'unlink',
+      count: plan.unlink,
+      text: t('askAi.change.planUnlink', { count: plan.unlink }),
+    },
+    {
+      key: 'variants',
+      count: plan.variantBins,
+      text: t('askAi.change.planVariants', { count: plan.variantBins }),
+    },
+  ].filter((row) => row.count > 0);
+}
+
 export function AskAiDesignChanges({
   call,
   previewing,
@@ -74,30 +104,9 @@ export function AskAiDesignChanges({
   // An open design marks the pockets of its change as ghosts; a new one shows whole.
   const ghosts = pockets || (data?.target === 'open' && pocketLines.length > 0);
   const plan = data?.plan ?? null;
-  const planRows = plan
-    ? [
-        {
-          key: 'resize',
-          count: plan.resize,
-          text: t('askAi.change.planResize', { count: plan.resize }),
-        },
-        {
-          key: 'locked',
-          count: plan.locked,
-          text: t('askAi.change.planLocked', { count: plan.locked }),
-        },
-        {
-          key: 'unlink',
-          count: plan.unlink,
-          text: t('askAi.change.planUnlink', { count: plan.unlink }),
-        },
-        {
-          key: 'variants',
-          count: plan.variantBins,
-          text: t('askAi.change.planVariants', { count: plan.variantBins }),
-        },
-      ].filter((row) => row.count > 0)
-    : [];
+  const planRows = planRowsOf(plan, t);
+  const into = data?.into;
+  const intoRows = planRowsOf(into?.plan ?? null, t);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       {designs.length > 0 ? (
@@ -113,6 +122,11 @@ export function AskAiDesignChanges({
         <>
           {data !== null && data.target !== 'open' && (
             <p className="text-xs font-medium text-content">{heading(data.name ?? '')}</p>
+          )}
+          {into !== undefined && (
+            <p className="text-xs text-content-secondary">
+              {t('askAi.change.intoOpen', { name: into.name })}
+            </p>
           )}
           <AskAiSettingGroups groups={groups} links={onScreen ? links : undefined} />
         </>
@@ -167,6 +181,21 @@ export function AskAiDesignChanges({
             ))}
           </ul>
           {plan?.collab && (
+            <p className="mt-1 text-content-tertiary">{t('askAi.change.planCollab')}</p>
+          )}
+        </div>
+      )}
+      {intoRows.length > 0 && into !== undefined && (
+        <div className="text-xs">
+          <div className="mb-1 font-medium text-content">
+            {t('askAi.change.intoPlanTitle', { name: into.name })}
+          </div>
+          <ul className="space-y-0.5 text-content-secondary">
+            {intoRows.map((row) => (
+              <li key={row.key}>{row.text}</li>
+            ))}
+          </ul>
+          {into.plan.collab && (
             <p className="mt-1 text-content-tertiary">{t('askAi.change.planCollab')}</p>
           )}
         </div>

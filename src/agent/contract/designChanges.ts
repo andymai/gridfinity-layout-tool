@@ -54,7 +54,7 @@ export const proposeDesignChangesInput = z
     target: z
       .enum(['open', 'new', 'copy'])
       .describe(
-        'open: change the design open in the bin designer. new: make a new design from the designer defaults with these settings. copy: make a new design from the open design, with each of its settings and pockets, then apply set and pockets to the copy. The open design does not change.'
+        'open: change the design open in the bin designer, when the reader asks to change that design. new: make a new design from the designer defaults with these settings. Use new for another object, such as a box for a tool that the open design is not for, also while a design is open: the card then lets the reader put it into the open design instead. copy: make a new design from the open design, with each of its settings and pockets, then apply set and pockets to the copy. The open design does not change.'
       ),
     name: designName
       .optional()
@@ -125,6 +125,8 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** A new design was made and opened. */
       created: z.boolean(),
       copy: z.literal(true).optional(),
+      /** The reader put the proposed new design into the open design, in place of its settings. */
+      replaced: z.literal(true).optional(),
       /** The id of that new design, which a layout change can link bins to. */
       designId: z.string().max(64).optional(),
       designIds: z.array(z.string().max(64)).max(DESIGN_BINS_MAX).optional(),
@@ -205,5 +207,8 @@ export function formatProposeDesignChanges(
     data.resized + data.unlinked === 0
       ? ''
       : ` In the open layout, ${data.resized} linked bins resized to match${data.unlinked > 0 ? ` and ${data.unlinked} could not and were unlinked` : ''}.`;
+  if (data.replaced === true) {
+    return `The reader put the proposed design (${JSON.stringify(summary)}) into the open design instead of making a new design. Its settings and pockets replaced those of the open design, which keeps its name and id, and the result has no new design id. One Undo in the bin designer reverts it.${pockets}${linked}${findings}`;
+  }
   return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}${findings}`;
 }

@@ -1554,6 +1554,24 @@ describe('the app door', () => {
     });
   });
 
+  it('marks the change that Apply runs the second way, and declines nothing', async () => {
+    const apply = vi.fn((call: PreparedCall) =>
+      Promise.resolve({ outcome: 'applied', alternative: call.alternative ?? false })
+    );
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ door: 'app', apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', 'app/layout');
+    await asking();
+    fetchMock.mockResolvedValueOnce(answer());
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { changes: 'alternative' });
+    expect(apply).toHaveBeenCalledOnce();
+    expect(bodyOf(1).results).toEqual([
+      { callId: 'toolu_c', status: 'shared', data: { outcome: 'applied', alternative: true } },
+    ]);
+  });
+
   it('gives Apply a signal that Stop aborts, so a wait for its data ends', async () => {
     let signal: AbortSignal | undefined;
     const apply = vi.fn(

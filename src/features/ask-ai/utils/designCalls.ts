@@ -35,6 +35,19 @@ export interface DesignCallData extends ChangeChecks {
   readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
   readonly more?: readonly { readonly name: string; readonly changes: readonly SettingDiff[] }[];
+  /**
+   * The open design, which "Change this design" gives a new design's settings
+   * and pockets in place of its own. Only for one new design while a bin that
+   * is no variant is open.
+   */
+  readonly into?: DesignInto;
+}
+
+export interface DesignInto {
+  readonly designId: string | null;
+  readonly session: number;
+  readonly name: string;
+  readonly plan: DesignPlan;
 }
 
 export const isDesignCall = (call: PreparedCall): boolean =>

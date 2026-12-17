@@ -50,8 +50,10 @@ export const sameParams = (open: ReturnType<typeof openBin>): boolean =>
   (openBin()?.params ?? null) === (open?.params ?? null);
 
 /** The open design is the one that the card was for: its id, and its session for an unsaved one. */
-export const sameDesign = (open: ReturnType<typeof openBin>, data: DesignCallData): boolean =>
-  open !== null && open.id === data.designId && open.session === data.session;
+export const sameDesign = (
+  open: ReturnType<typeof openBin>,
+  data: Pick<DesignCallData, 'designId' | 'session'>
+): boolean => open !== null && open.id === data.designId && open.session === data.session;
 
 export interface DesignUndo {
   /** Null for a design that had no id yet; the designer's history alone then says it is on top. */
