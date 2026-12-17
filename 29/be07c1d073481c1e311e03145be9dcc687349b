@@ -258,6 +258,8 @@ api/_lib/docsAsk/history.ts
   s_37d1e98be2413d::t_d481064b411c0b 23-25,442-445
 src/features/bin-designer/utils/thumbnail.ts
   s_37d1e98be2413d::t_9df111c773eb4a 78-82
+api/_lib/docsAsk/prompt.ts
+  s_37d1e98be2413d::t_42186001250cf4 119
 ---
 {
   "schema_version": "authorship/3.0.0",
