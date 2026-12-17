@@ -1,0 +1,216 @@
+src/i18n/locales/pt-BR.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/shared/utils/designSizes.ts
+  s_37d1e98be2413d::t_38339f2bfb01f6 28,239-240
+src/shared/utils/lidCompatibility.ts
+  s_37d1e98be2413d::t_c632e3268e9840 68,218-219
+src/features/generation/worker/generators/slideOrchestrator.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 68-84
+src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
+  s_37d1e98be2413d::t_c632e3268e9840 25,36,39-40,73
+src/i18n/locales/es.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/shared/generation/meshPersistence.ts
+  s_37d1e98be2413d::t_c632e3268e9840 103-104,205
+src/shared/utils/binDimensions.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 103,113-123
+  s_37d1e98be2413d::t_1411b1ee400f9a 124-125
+src/shared/utils/slottedFillet.ts
+  s_37d1e98be2413d::t_c632e3268e9840 17-22,186-189,193
+src/agent/contract/measuredSizes.test.ts
+  s_37d1e98be2413d::t_38339f2bfb01f6 48-50
+  s_37d1e98be2413d::t_4ed50adb98be28 51-53
+src/shared/utils/lidCompatibility.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 750-761
+src/shared/utils/slideGeometry.ts
+  s_37d1e98be2413d::t_c632e3268e9840 32-38,45-46,138-187,211-213,216-219,237-248,274-279,317-320,334,345-346,349-351,356-367,375-424,426,463,469-473,510-514,517,522-528,532-533,535-536,541,549-550
+src/features/generation/worker/generators/labelTabRoom.ts
+  s_37d1e98be2413d::t_c632e3268e9840 104
+src/agent/contract/designScreen.ts
+  s_37d1e98be2413d::t_c632e3268e9840 59-66,72,168-169
+src/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner.ts
+  s_37d1e98be2413d::t_c632e3268e9840 312
+src/i18n/locales/pl.json
+  s_37d1e98be2413d::t_c632e3268e9840 2365-2366,2369-2370
+src/shared/utils/interiorDimensions.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 50-53,72-73,101-140,142-161
+src/features/bin-designer/utils/validation.ts
+  s_37d1e98be2413d::t_c632e3268e9840 8,20,269-270,297,306-307,329-333,336,341-344,347,355-370,373-374,376
+src/features/bin-designer/components/panel/BaseSection/bodyTypeMemory.ts
+  s_37d1e98be2413d::t_c632e3268e9840 19,167
+src/shared/utils/insideWallFloor.ts
+  s_37d1e98be2413d::t_c632e3268e9840 14,52-53,74
+src/shared/utils/pullTabPlan.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 17,299,303-304,310-311
+src/features/bin-designer/components/BentoWorkspace/useBentoWorkspace.ts
+  s_37d1e98be2413d::t_c632e3268e9840 8,10,239-250,490
+src/features/generation/worker/generators/nestingFloor.geometry.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 332-355
+  s_37d1e98be2413d::t_c48056d500a80a 31
+  s_37d1e98be2413d::t_6e4f98972d7707 356-357
+src/features/generation/worker/generators/slideLidMeshImprint.scenario.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 20,143
+src/features/bin-designer/components/BentoWorkspace/BentoGridSetup.test.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 13,47-48,50-51
+src/features/bin-designer/components/BentoWorkspace/BentoWorkspace.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 78,179
+src/i18n/locales/ko.json
+  s_37d1e98be2413d::t_c632e3268e9840 2257-2258,2261-2262
+src/features/bin-designer/store/slices/paramSlice/bentoActions.ts
+  s_37d1e98be2413d::t_c632e3268e9840 30,137,140-141
+src/shared/utils/interiorFillet.ts
+  s_37d1e98be2413d::t_c632e3268e9840 30-35,71-83,91-94,97-99,129,140
+src/features/bin-designer/components/SlotConfigurator/useSlotConfigurator.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 1-40
+src/shared/utils/trayRoom.ts
+  s_37d1e98be2413d::t_c632e3268e9840 1-158
+src/i18n/locales/uk.json
+  s_37d1e98be2413d::t_c632e3268e9840 2365-2366,2369-2370
+src/features/bin-designer/components/BentoWorkspace/BentoGridSetup.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 18,21,37,56,61
+src/features/bin-designer/components/panel/HandleSection/useHandleSection.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 6,352-363
+  s_37d1e98be2413d::t_06b2ccb7ebac7b 364
+src/features/bin-designer/components/panel/HandleSection/useHandleSection.ts
+  s_37d1e98be2413d::t_c632e3268e9840 5,135
+src/features/bin-designer/utils/index.ts
+  s_37d1e98be2413d::t_c632e3268e9840 36-37
+src/features/bin-designer/utils/validation.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 14-15,614-615,619,625,631,639,647,654-658,662-674,676-680,688,695,702-706,714-718,726-728,734-791,840-844
+src/shared/utils/labelTabPlan.ts
+  s_37d1e98be2413d::t_c632e3268e9840 96,98-99,243,247-250,258-259
+src/i18n/locales/it.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/shared/utils/trayRoom.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 1-222
+src/features/bin-designer/utils/dividerPatternFit.ts
+  s_37d1e98be2413d::t_c632e3268e9840 17,93-94
+src/features/bin-designer/store/slices/paramSlice/coreParamActions.ts
+  s_37d1e98be2413d::t_c632e3268e9840 10,18-22,38,69-70
+src/agent/contract/measuredSizes.ts
+  s_37d1e98be2413d::t_38339f2bfb01f6 69
+src/shared/utils/designSizes.test.ts
+  s_37d1e98be2413d::t_4ed50adb98be28 213-220
+  s_37d1e98be2413d::t_38339f2bfb01f6 205,208-209
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 198-216,293-294,296,298,301
+src/features/bin-designer/components/panel/SlantSection/useSlantSection.ts
+  s_37d1e98be2413d::t_c632e3268e9840 4,113-114
+src/agent/reader/designs.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 156,177-178
+  s_37d1e98be2413d::t_153e63ff591a13 179
+src/features/bin-designer/utils/controlLocks.ts
+  s_37d1e98be2413d::t_c632e3268e9840 23,46,362-365,369-382,391-392,396-397,405-426,589
+src/i18n/locales/ka.json
+  s_37d1e98be2413d::t_c632e3268e9840 3781-3782,3785-3786
+src/shared/utils/overhang.ts
+  s_37d1e98be2413d::t_c632e3268e9840 183-202
+  s_37d1e98be2413d::t_9e42001e91171b 182
+src/shared/utils/slideGeometry.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 7,17-21,33-42,51-112,200-215,226-311,314,324,327,352-392,394-494,500,508,583,605-610
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 9,11,14-17,1158-1268
+  s_37d1e98be2413d::t_6f52ca3f3370b9 1269
+src/features/bin-designer/components/panel/SlideTraySection/useSlideTraySection.ts
+  s_37d1e98be2413d::t_c632e3268e9840 5-9,27,78
+src/i18n/locales/cs.json
+  s_37d1e98be2413d::t_c632e3268e9840 2329-2330,2333-2334
+apps/docs/designer/special-bins.md
+  s_37d1e98be2413d::t_c632e3268e9840 107
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_37d1e98be2413d::t_c632e3268e9840 7,265,341
+src/i18n/locales/nb.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/i18n/locales/zh-CN.json
+  s_37d1e98be2413d::t_c632e3268e9840 2257-2258,2261-2262
+src/i18n/locales/sv.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/features/bin-designer/store/designer.scenario.compartments.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 604-617
+src/features/bin-designer/components/panel/ScoopSection/useScoopSection.ts
+  s_37d1e98be2413d::t_c632e3268e9840 8,50-51,93-94
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_37d1e98be2413d::t_c632e3268e9840 77
+src/features/generation/worker/generators/interiorFilletPlan.ts
+  s_37d1e98be2413d::t_c632e3268e9840 23-27,159,199,258
+apps/docs/designer/labels-and-text.md
+  s_37d1e98be2413d::t_c632e3268e9840 95
+src/shared/utils/binDimensions.ts
+  s_37d1e98be2413d::t_c632e3268e9840 184,229,247,249-254
+src/features/bin-designer/components/BentoWorkspace/BentoWorkspace.test.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 56-65
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 14-15,312-380
+  s_37d1e98be2413d::t_ef359646d170f9 381
+src/features/generation/worker/generators/slideRailBuilder.ts
+  s_37d1e98be2413d::t_c632e3268e9840 14,105,110,119-120,122-124
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37d1e98be2413d::t_c632e3268e9840 99,116
+src/shell/AskAi/adapters/designScreen.ts
+  s_37d1e98be2413d::t_c632e3268e9840 7,30-32
+  s_37d1e98be2413d::t_85b31cead19a49 33
+src/shared/utils/insideWallFloor.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 64-78
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 11-12,28,48-49,57,61
+src/features/generation/worker/generators/slideLidSeating.scenario.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 42,565,568-569,741-742,826,846
+src/i18n/locales/nl.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/features/bin-designer/components/panel/ScoopSection/useScoopSection.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 6,246-263
+  s_37d1e98be2413d::t_b3a07ce1bda6e1 264
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.test.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 74-83
+src/shared/utils/slideLidPlanForParams.ts
+  s_37d1e98be2413d::t_c632e3268e9840 32,50,56,67-70
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_37d1e98be2413d::t_c632e3268e9840 267,276,536,596,617,630,632
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 9,153-166
+  s_37d1e98be2413d::t_fec009f3e32bcd 167-168
+src/shared/utils/typePlan.ts
+  s_37d1e98be2413d::t_c632e3268e9840 324-327,545
+src/features/bin-designer/components/SlotConfigurator/useSlotConfigurator.ts
+  s_37d1e98be2413d::t_c632e3268e9840 7,54-55
+src/features/generation/worker/generators/slideRailBuilder.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 5-11,33-42,306-345
+  s_37d1e98be2413d::t_de9d9af65d44b1 346-347
+src/i18n/locales/en.ts
+  s_37d1e98be2413d::t_c632e3268e9840 4757-4760,4765-4768
+src/features/bin-designer/components/SlotConfigurator/CustomGridEditor.tsx
+  s_37d1e98be2413d::t_c632e3268e9840 26,74
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 12-14,79,82-96,150-294,296-360,406-416,439-464,466-469
+  s_37d1e98be2413d::t_5ec82f403eb180 465,470
+src/features/bin-designer/store/designer.scenario.bento.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 9,230-231
+src/i18n/locales/ja.json
+  s_37d1e98be2413d::t_c632e3268e9840 2257-2258,2261-2262
+src/i18n/locales/de.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/i18n/locales/fr.json
+  s_37d1e98be2413d::t_c632e3268e9840 2293-2294,2297-2298
+src/features/bin-designer/hooks/useCutoutSocketPlan.test.ts
+  s_37d1e98be2413d::t_c632e3268e9840 5,63
+src/features/generation/worker/generators/scenarios/slideTray.ts
+  s_37d1e98be2413d::t_c632e3268e9840 66
+src/shared/utils/interiorDimensions.ts
+  s_37d1e98be2413d::t_c632e3268e9840 4-6,11,14,37-38,42-100,106-110,118,120-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b3d32ed5d41b761faacbb00c68679c7ffde3aec",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
