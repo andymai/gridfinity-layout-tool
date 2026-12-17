@@ -64,6 +64,22 @@ describe('the ground under a divider', () => {
     expect(reachesFromBed(mesh, 0.07, 15.7)).toBeCloseTo(dim.floorThickness, 3);
   });
 
+  it.each([
+    ['a thin divider that leans far', 0.4, 45],
+    ['a common divider that leans a little', 1.2, 20],
+  ])('carries %s through the floor of a nesting base', (_title, thickness, rakeDeg) => {
+    const leaning = divided(2, 1, [0, 1], [moved(0, 1, 0, 0, rakeDeg)], { thickness });
+    const params = nesting(leaning);
+    const dim = deriveDimensions(params, true);
+    const slope = Math.tan((rakeDeg * Math.PI) / 180);
+    const mesh = generateBin(params, undefined, true);
+    assertWatertight(mesh, _title);
+    for (const z of [0.1, 0.5, 1, 1.5, 2, dim.floorThickness].map((at) => at + 0.03)) {
+      const middle = slope * (dim.interiorHeight - z);
+      expect(reachesFromBed(mesh, middle, 15.7), `${z} mm up`).toBeGreaterThan(dim.baseOffsetZ + z);
+    }
+  });
+
   it.each<[string, Pick<BinParams, 'compartments'>, Array<[number, number]>]>([
     [
       'low dividers',

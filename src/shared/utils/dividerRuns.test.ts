@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CompartmentConfig, DividerOverride } from '@/shared/types/bin';
-import { pointInPolygon } from './polygon';
-import { dividerFootprints, dividerJogs, dividerRuns, runFootprint } from './dividerRuns';
+import { pointInPolygon } from '@/shared/utils/polygon';
+import {
+  dividerFootprints,
+  dividerJogs,
+  dividerRuns,
+  runFootprint,
+} from '@/shared/utils/dividerRuns';
 
 /** A 2×2 grid, 80 mm across and deep, so each cell is 40 mm and the grid lines meet at 0, 0. */
 const grid = (cells: number[], dividerOverrides: DividerOverride[]): CompartmentConfig => ({

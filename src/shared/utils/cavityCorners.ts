@@ -1,10 +1,10 @@
 /** The four corners of each compartment's cavity in plan, where four describe it. */
 
 import type { CompartmentConfig, DividerOverride } from '@/shared/types/bin';
-import type { ConvexRegion } from './convexRegion';
-import { boundsOf, gapBetween } from './convexRegion';
-import { crossingHalfSpan, getCompartmentBounds } from './compartmentGrid';
-import { buildOverrideLookup, overrideKey } from './dividerOverrides';
+import type { ConvexRegion } from '@/shared/utils/convexRegion';
+import { boundsOf, gapBetween } from '@/shared/utils/convexRegion';
+import { crossingHalfSpan, getCompartmentBounds } from '@/shared/utils/compartmentGrid';
+import { buildOverrideLookup, overrideKey } from '@/shared/utils/dividerOverrides';
 
 export interface CavityCorners {
   bl: [number, number];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CompartmentConfig, DividerOverride } from '@/shared/types/bin';
-import { cavityCorners, cavityExtents, fourSidedCavities } from './cavityCorners';
-import { buildOverrideLookup } from './dividerOverrides';
+import { cavityCorners, cavityExtents, fourSidedCavities } from '@/shared/utils/cavityCorners';
+import { buildOverrideLookup } from '@/shared/utils/dividerOverrides';
 
 const grid = (config: Partial<CompartmentConfig>): CompartmentConfig => ({
   cols: 1,
