@@ -13,7 +13,6 @@ import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compart
 // Overlap the old floor just enough to avoid coincident Boolean faces.
 const FLOOR_OVERLAP_MM = 0.01;
 
-/** The tapered plug, filled. */
 function buildPlugFill(inputs: LidInputs, bottom: number): Shape3D {
   const { wallBottomZ, mateRelief } = inputs;
   const plugInset = LIP_BIG_TAPER + mateRelief;
