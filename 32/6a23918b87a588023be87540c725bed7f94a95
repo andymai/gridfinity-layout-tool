@@ -1,0 +1,67 @@
+src/features/bin-designer/utils/validation.ts
+  s_37d1e98be2413d::t_401ef451b3bf61 21
+src/shared/utils/designSizes.ts
+  s_37d1e98be2413d::t_5c1a23516fc00b 18-21,31,125-136,138-141,148,151-153
+  s_37d1e98be2413d::t_c16250de0f9094 149-150,154-155,157-158
+  s_37d1e98be2413d::t_8f5e26b697ea10 4,9-14,102
+  s_37d1e98be2413d::t_5ba730b5cc3ea3 142-145
+  s_37d1e98be2413d::t_c3ea7b2c74e068 1-3,5-8,15-17,22-30,32-101,103-124,137,146-147,156,159-187
+src/shared/utils/designSizes.test.ts
+  s_37d1e98be2413d::t_5ba730b5cc3ea3 74,76-82,121,123-124
+  s_37d1e98be2413d::t_612b414498a9a1 1-3,5-17,22-28,40-44,49-73,75,83-120,122,125-140
+  s_37d1e98be2413d::t_c16250de0f9094 4,18-21,29-39,45-48
+src/agent/reader/sizes.ts
+  s_37d1e98be2413d::t_5af053eac86eaf 1-15,17-56
+  s_37d1e98be2413d::t_f3ea887be6220b 16
+src/agent/contract/measuredSizes.test.ts
+  s_37d1e98be2413d::t_c9abf182afdcaf 1-28
+src/agent/reader/sizes.test.ts
+  s_37d1e98be2413d::t_3b577849410a09 1-25,29-62
+  s_37d1e98be2413d::t_d7a4268a0a02a1 26-28
+src/shared/utils/interiorDimensions.ts
+  s_37d1e98be2413d::t_503e8cb4705ec4 1-63
+src/shared/utils/placedCaption.ts
+  s_37d1e98be2413d::t_bb2ffc258409de 55
+src/features/generation/worker/generators/interiorDimensions.scenario.test.ts
+  s_37d1e98be2413d::t_503e8cb4705ec4 19
+src/features/bin-designer/README.md
+  s_37d1e98be2413d::t_a108d435550d57 158
+api/_lib/docsAsk/tools.ts
+  s_37d1e98be2413d::t_5adcac8b4920f1 158
+src/agent/contract/designReader.ts
+  s_37d1e98be2413d::t_8a51778cf74d3a 14,148-149,325
+src/features/generation/worker/generators/designSizes.scenario.test.ts
+  s_37d1e98be2413d::t_d225074257d245 1-83
+  s_37d1e98be2413d::t_a2eee163d7df2f 84-86
+  s_37d1e98be2413d::t_93c59eb7fcc6a3 87-92
+apps/docs/getting-started/ask-ai.md
+  s_37d1e98be2413d::t_4fa9694d385988 92
+  s_37d1e98be2413d::t_5adcac8b4920f1 93
+src/agent/contract/measuredSizes.ts
+  s_37d1e98be2413d::t_ac3f5f54549efc 1-33,35-61
+  s_37d1e98be2413d::t_3b577849410a09 34
+src/agent/reader/designs.ts
+  s_37d1e98be2413d::t_40ab5263cf984d 20,117,128
+scripts/docs-diagrams/diagrams.ts
+  s_37d1e98be2413d::t_401ef451b3bf61 4
+src/features/bin-designer/components/panel/DimensionsSection/useDimensionsSection.ts
+  s_37d1e98be2413d::t_503e8cb4705ec4 11
+apps/docs/introduction/your-data.md
+  s_37d1e98be2413d::t_5adcac8b4920f1 178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "326a23918b87a588023be87540c725bed7f94a95",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
