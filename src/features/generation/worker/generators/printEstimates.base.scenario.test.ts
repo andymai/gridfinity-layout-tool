@@ -244,6 +244,10 @@ describe('print estimate against the exported solid', () => {
     ['a nesting base with magnets', nesting(7, 2)],
     ['a nesting base whose magnets reach below its skirt', nesting(5, 6)],
     ['a nesting base far below its skirt', nesting(3, 6)],
+    [
+      'a nesting base with magnets that meet in half a cell',
+      nesting(7, 2, { width: 0.5, depth: 0.5, gridUnitMm: 35, height: 3 }),
+    ],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_RESIDUAL);
@@ -261,6 +265,9 @@ describe('print estimate against the exported solid', () => {
       { edgeMagnets: 1 },
       { width: 2, depth: 2, overhang: { left: 9, right: 9, front: 0, back: 0 } },
     ],
+    ['bosses that meet in half a cell', 7, {}, { width: 0.5, depth: 0.5 }],
+    ['bosses that nearly coincide', 7, {}, { width: 0.5, depth: 0.5, gridUnitMm: 32 }],
+    ['wall magnets that meet', 7, { edgeMagnets: 2 }, { width: 4, depth: 0.5 }],
   ])('prices a raised tray with %s to a few mm³', async (_name, heightUnitMm, magnet, rest) => {
     const retentionMagnet = { ...DEFAULT_TRAY_BOTTOM.retentionMagnet, ...magnet };
     const trayBottom = { ...DEFAULT_TRAY_BOTTOM, attachment: 'magnetic', retentionMagnet } as const;
