@@ -12,6 +12,7 @@ import {
   type ResizeAxis,
   type ResizeWall,
 } from './compartmentResize';
+import { cutInterior } from '@/test/cutInterior';
 
 // A 2×5 bin, the shape from the original request.
 const params: BinParams = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 5 };
@@ -30,7 +31,7 @@ function wallsOf(config: CompartmentConfig): ResizeWall[] {
 }
 
 function plan(config: CompartmentConfig, id: number, axis: ResizeAxis, walls = wallsOf(config)) {
-  return planCompartmentResize(config, id, axis, innerW, innerD, walls);
+  return planCompartmentResize(config, id, axis, cutInterior(config, innerW, innerD), walls);
 }
 
 function resize(config: CompartmentConfig, id: number, axis: ResizeAxis, mm: number) {
@@ -40,7 +41,9 @@ function resize(config: CompartmentConfig, id: number, axis: ResizeAxis, mm: num
 }
 
 function widthOf(config: CompartmentConfig, id: number): number {
-  return compartmentCavityExact(config, id, innerW, innerD)?.width ?? Number.NaN;
+  return (
+    compartmentCavityExact(config, id, cutInterior(config, innerW, innerD))?.width ?? Number.NaN
+  );
 }
 
 // Three compartments side by side, two grid cells each.
@@ -150,7 +153,13 @@ describe('planCompartmentResize', () => {
       ...d,
       geometry: getDividerGeometry({ ...wide, compartments: pair, dividerHeightMm: 30 }, pair, d),
     }));
-    const p = planCompartmentResize(pair, 0, 'width', dims.innerW, dims.innerD, walls);
+    const p = planCompartmentResize(
+      pair,
+      0,
+      'width',
+      cutInterior(pair, dims.innerW, dims.innerD),
+      walls
+    );
     if (!p) throw new Error('expected a resize plan');
     for (const target of [0, 23, 10_000]) {
       for (const o of resizedDividerOverrides(pair, p, target)) {
@@ -186,6 +195,8 @@ describe('planCompartmentResize', () => {
   it('sets a depth by moving the back wall', () => {
     const column = grid(1, 3, [0, 1, 2]);
     const resized = resize(column, 0, 'depth', 50);
-    expect(compartmentCavityExact(resized, 0, innerW, innerD)?.depth).toBeCloseTo(50, 2);
+    expect(
+      compartmentCavityExact(resized, 0, cutInterior(resized, innerW, innerD))?.depth
+    ).toBeCloseTo(50, 2);
   });
 });

@@ -9,13 +9,13 @@
  */
 
 import type { CompartmentConfig, DividerOverride } from '../types';
-import { cavityExtents, fourSidedCavities } from '@/shared/utils/cavityCorners';
+import { cavityExtents } from '@/shared/utils/cavityCorners';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   crossingHalfSpan,
   getCompartmentBounds,
   isRectangularCompartment,
 } from '@/shared/utils/compartmentGrid';
-import type { InteriorSize } from '@/shared/utils/compartmentGrid';
 
 /** Which wall of a row a label tab hangs from. */
 export type TabAnchorSide = 'back' | 'front';
@@ -121,13 +121,13 @@ export function dividerShift(
 export function compartmentTabXSpan(
   config: CompartmentConfig,
   compartmentId: number,
-  { innerW, innerD }: InteriorSize
+  { innerW, innerD, cavities }: DividedInterior
 ): CompartmentTabSpan | null {
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return null;
 
   if (config.dividerOverrides?.length) {
-    const corners = fourSidedCavities(config, innerW, innerD)?.get(compartmentId);
+    const corners = cavities?.get(compartmentId);
     if (corners) {
       const { xMin, xMax } = cavityExtents(corners);
       return { left: xMin, right: xMax };

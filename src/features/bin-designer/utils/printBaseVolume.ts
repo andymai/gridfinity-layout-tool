@@ -37,6 +37,7 @@ import type { ResolvedOverhang } from '@/shared/utils/overhang';
 import { clamp } from '@/shared/utils/math';
 import { isLiteFloorOpen, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { footLoftVolume, roundedRectArea, type LoftSection } from './printFootprint';
+import { boundsOf, centredRect, regionOf, type Rect } from './printRegions';
 
 const MIN_CUP_MM = 0.2;
 
@@ -45,33 +46,7 @@ export interface SocketFeet {
   readonly overhanging: readonly CellInfo[];
 }
 
-interface Rect {
-  readonly x0: number;
-  readonly x1: number;
-  readonly y0: number;
-  readonly y1: number;
-}
-
 const FAR_MM = 1e5;
-
-function regionOf({ x0, x1, y0, y1 }: Rect): ConvexRegion {
-  return [
-    [x0, y0],
-    [x1, y0],
-    [x1, y1],
-    [x0, y1],
-  ];
-}
-
-function boundsOf(region: ConvexRegion): Rect {
-  const xs = region.map(([x]) => x);
-  const ys = region.map(([, y]) => y);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-}
-
-function centredRect(x: number, y: number, w: number, d: number): Rect {
-  return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
-}
 
 function intersection(a: Rect, b: Rect): Rect {
   return {

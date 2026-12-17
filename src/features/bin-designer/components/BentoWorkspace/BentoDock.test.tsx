@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { BentoDock, type BentoDockProps } from './BentoDock';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
+import { cutInterior } from '@/test/cutInterior';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -18,8 +19,7 @@ function makeProps(overrides: Partial<BentoDockProps> = {}): BentoDockProps {
   return {
     config,
     drawnIds: getDrawnCompartmentIds(config),
-    interiorW: 80,
-    interiorD: 60,
+    interior: cutInterior(config, 80, 60),
     selectedId: null,
     onSelect: vi.fn(),
     labelFocusToken: 0,

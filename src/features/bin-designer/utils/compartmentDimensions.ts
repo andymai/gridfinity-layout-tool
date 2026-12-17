@@ -19,7 +19,8 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { cavityExtents, fourSidedCavities, type CavityExtents } from '@/shared/utils/cavityCorners';
+import { cavityExtents, type CavityExtents } from '@/shared/utils/cavityCorners';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   getCompartmentBounds,
   getCompartmentCount,
@@ -134,12 +135,11 @@ export function compartmentCavity(
 export function compartmentCavityExact(
   config: CompartmentConfig,
   compartmentId: number,
-  innerW: number,
-  innerD: number
+  { innerW, innerD, cavities }: DividedInterior
 ): CompartmentCavity | null {
   const base = compartmentCavity(config, compartmentId, innerW, innerD);
   if (!base || !config.dividerOverrides?.length) return base;
-  const corners = fourSidedCavities(config, innerW, innerD)?.get(compartmentId);
+  const corners = cavities?.get(compartmentId);
   if (corners) return withExtents(base, cavityExtents(corners));
 
   const { cols, rows } = config;
@@ -213,16 +213,16 @@ export function shownCompartmentIds(
  */
 export function compartmentAt(
   config: CompartmentConfig,
-  innerW: number,
-  innerD: number,
+  interior: DividedInterior,
   x: number,
   y: number
 ): number | null {
   const { cols, rows, cells } = config;
+  const { innerW, innerD } = interior;
   const col = Math.floor(((x + innerW / 2) / innerW) * cols);
   const row = Math.floor(((y + innerD / 2) / innerD) * rows);
   const holds = (id: number) => {
-    const cavity = compartmentCavityExact(config, id, innerW, innerD);
+    const cavity = compartmentCavityExact(config, id, interior);
     return !!cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax;
   };
   const candidates: number[] = [];

@@ -7,6 +7,7 @@ import { getEligibleDividers } from '@/features/bin-designer/utils/compartments'
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getDividerGeometry, getInteriorDims } from '@/features/bin-designer/utils/dividerAngle';
 import type { ResizeWall } from '@/features/bin-designer/utils/compartmentResize';
+import { cutInterior } from '@/test/cutInterior';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -35,8 +36,7 @@ describe('BentoCompartmentSizeControls', () => {
       <BentoCompartmentSizeControls
         config={config}
         compartmentId={0}
-        interiorW={innerW}
-        interiorD={innerD}
+        interior={cutInterior(config, innerW, innerD)}
         walls={walls}
       />
     );
@@ -46,7 +46,10 @@ describe('BentoCompartmentSizeControls', () => {
     fireEvent.blur(input);
 
     const next = useDesignerStore.getState().params.compartments;
-    expect(compartmentCavityExact(next, 0, innerW, innerD)?.width).toBeCloseTo(23, 2);
+    expect(compartmentCavityExact(next, 0, cutInterior(next, innerW, innerD))?.width).toBeCloseTo(
+      23,
+      2
+    );
   });
 
   it('focuses the field, not the decrease button, from the caption', () => {
@@ -55,17 +58,16 @@ describe('BentoCompartmentSizeControls', () => {
       <BentoCompartmentSizeControls
         config={config}
         compartmentId={0}
-        interiorW={innerW}
-        interiorD={innerD}
+        interior={cutInterior(config, innerW, innerD)}
         walls={walls}
       />
     );
-    const before = compartmentCavityExact(config, 0, innerW, innerD)?.width;
+    const before = compartmentCavityExact(config, 0, cutInterior(config, innerW, innerD))?.width;
 
     fireEvent.click(screen.getByText('binDesigner.bento.widthField'));
 
     const next = useDesignerStore.getState().params.compartments;
-    expect(compartmentCavityExact(next, 0, innerW, innerD)?.width).toBe(before);
+    expect(compartmentCavityExact(next, 0, cutInterior(next, innerW, innerD))?.width).toBe(before);
   });
 
   it('drops a typed draft when another compartment is selected', () => {
@@ -74,30 +76,34 @@ describe('BentoCompartmentSizeControls', () => {
       <BentoCompartmentSizeControls
         config={config}
         compartmentId={0}
-        interiorW={innerW}
-        interiorD={innerD}
+        interior={cutInterior(config, innerW, innerD)}
         walls={walls}
       />
     );
     const input = screen.getByRole('spinbutton', { name: 'binDesigner.bento.widthField' });
     fireEvent.change(input, { target: { value: '23' } });
     // 0 and 2 both meet a bin wall, so their widths, and the field's value, match.
-    const before = compartmentCavityExact(config, 2, innerW, innerD)?.width;
-    expect(before).toBeCloseTo(compartmentCavityExact(config, 0, innerW, innerD)?.width ?? 0, 6);
+    const before = compartmentCavityExact(config, 2, cutInterior(config, innerW, innerD))?.width;
+    expect(before).toBeCloseTo(
+      compartmentCavityExact(config, 0, cutInterior(config, innerW, innerD))?.width ?? 0,
+      6
+    );
 
     rerender(
       <BentoCompartmentSizeControls
         config={config}
         compartmentId={2}
-        interiorW={innerW}
-        interiorD={innerD}
+        interior={cutInterior(config, innerW, innerD)}
         walls={walls}
       />
     );
     fireEvent.blur(screen.getByRole('spinbutton', { name: 'binDesigner.bento.widthField' }));
 
     const next = useDesignerStore.getState().params.compartments;
-    expect(compartmentCavityExact(next, 2, innerW, innerD)?.width).toBeCloseTo(before ?? 0, 3);
+    expect(compartmentCavityExact(next, 2, cutInterior(next, innerW, innerD))?.width).toBeCloseTo(
+      before ?? 0,
+      3
+    );
   });
 
   it('locks a size that no drawn neighbour can change, and says why', () => {
@@ -106,8 +112,7 @@ describe('BentoCompartmentSizeControls', () => {
       <BentoCompartmentSizeControls
         config={config}
         compartmentId={0}
-        interiorW={innerW}
-        interiorD={innerD}
+        interior={cutInterior(config, innerW, innerD)}
         walls={walls}
       />
     );

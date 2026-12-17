@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BaseConfig, BinParams, OverhangConfig } from '@/shared/types/bin';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { clearAllCaches, getLastSolid } from './shapeCache';
@@ -108,6 +109,10 @@ describe('print estimate against the exported solid', () => {
     { compartmentA: 2, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
     { compartmentA: 0, compartmentB: 2, offsetStart: -30, offsetEnd: 0 },
     { compartmentA: 1, compartmentB: 3, offsetStart: 0, offsetEnd: 30 },
+  ];
+  const apart = [
+    { compartmentA: 0, compartmentB: 2, offsetStart: 20, offsetEnd: 20 },
+    { compartmentA: 2, compartmentB: 3, offsetStart: 20, offsetEnd: 20 },
   ];
   // The cavity of a 2x2 bin is 81.1 mm across, so dividers at this offset never meet.
   const parallel = 81.1 / 4;
@@ -265,6 +270,18 @@ describe('print estimate against the exported solid', () => {
       'dividers round a corner over lightweight feet',
       on({ lightweight: true }, { width: 1, depth: 1, ...grid(2, 2, { cells: [0, 0, 0, 1] }) }),
     ],
+    ['parallel dividers across lightweight feet', on({ lightweight: true }, bothAngled(parallel))],
+    [
+      'dividers across lightweight feet that meet outside the bin',
+      on({ lightweight: true }, bothAngled(19)),
+    ],
+    [
+      'the walls that close the gaps between moved dividers',
+      on(
+        {},
+        { height: 10, ...grid(2, 2, { thickness: 4, dividerHeight: 50, dividerOverrides: apart }) }
+      ),
+    ],
     ['magnet and screw pads in a lightweight base', on({ ...both, lightweight: true })],
     ['magnets as deep as a low-profile foot', on({ ...magnets, magnetDepth: 5, lowProfile: true })],
   ])('prices %s', async (_name, params) => {
@@ -273,11 +290,6 @@ describe('print estimate against the exported solid', () => {
 
   it.each<[string, BinParams]>([
     ['a floor pattern over a relief', on(underside, { floorPattern: honeycomb })],
-    ['parallel dividers across lightweight feet', on({ lightweight: true }, bothAngled(parallel))],
-    [
-      'dividers across lightweight feet that meet outside the bin',
-      on({ lightweight: true }, bothAngled(19)),
-    ],
     [
       'a solid bin with leaning walls under a collar',
       on({ solid: true }, { style: 'solid', height: 6, extraWallHeightMm: 15, ...leaning(15) }),
@@ -300,5 +312,14 @@ describe('print estimate against the exported solid', () => {
     ],
   ])('prices %s nearly', async (_name, params) => {
     expect(await residual(params)).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
+  });
+
+  it('prices dividers in the interior that a thick pull tab wall leaves', async () => {
+    const pullTab = { ...DEFAULT_PULL_TAB, enabled: true, thickness: 10 };
+    const bin = (cols: number): BinParams =>
+      on({ lightweight: true }, { height: 8, pullTab, ...grid(cols, 1, { thickness: 4 }) });
+    const added = (await printedVolume(bin(4))) - (await printedVolume(bin(1)));
+    const priced = estimatePrint(bin(4)).volumeMm3 - estimatePrint(bin(1)).volumeMm3;
+    expect(Math.abs(priced - added) / added).toBeLessThan(MAX_SIMPLIFIED_RESIDUAL);
   });
 });

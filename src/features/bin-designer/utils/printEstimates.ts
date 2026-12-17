@@ -27,6 +27,7 @@ import {
   type ResolvedOverhang,
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
+import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
@@ -48,6 +49,7 @@ import {
   type PrintSettings,
 } from '@/shared/printSettings';
 import { costPerKg } from '@/shared/printSettings/currency';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
@@ -83,8 +85,6 @@ import {
 import {
   computeWallPatternReduction,
   computeFloorPatternReduction,
-  dividerCrossings,
-  dividerSegments,
   effectiveDividerHeight,
 } from './printPatternSavings';
 export interface PrintEstimate {
@@ -267,9 +267,9 @@ function computeBinVolume(params: BinParams): number {
   const innerW = outerW - 2 * wallThickness;
   const innerD = outerD - 2 * wallThickness;
   const collarMm = Math.max(0, params.extraWallHeightMm ?? 0);
+  // A pull tab thickens its wall, so the dividers stand in a smaller interior than the shell's.
   const interior: CompartmentInterior = {
-    innerW,
-    innerD,
+    ...cutoutInterior({ ...params, wallThickness }),
     interiorHeight: computeInteriorHeight(
       wallHeight,
       params.base.stackingLip,
@@ -460,36 +460,20 @@ function computeDividerVolume(
   floorThickness: number,
   wallTop: number
 ): number {
-  const { thickness } = params.compartments;
+  const section = dividerSection(params, interior);
+  if (!section) return 0;
   const { innerW, innerD } = interior;
-  const segments = dividerSegments(params, innerW, innerD);
-  if (segments.length === 0) return 0;
   const top = compartmentsBakeIntoShell(params, interior)
     ? wallTop
     : effectiveDividerHeight(params);
-  if (top <= floorThickness) return 0;
-
-  const half = thickness / 2;
-  const crossings = dividerCrossings(params, innerW, innerD);
   return walls.overHeight(floorThickness, top, (z) => {
     const { left, right, front, back } = walls.insetsAt(z);
-    const standing = (x0: number, x1: number, y0: number, y1: number): number =>
-      Math.max(0, Math.min(x1, innerW / 2 - right) - Math.max(x0, left - innerW / 2)) *
-      Math.max(0, Math.min(y1, innerD / 2 - back) - Math.max(y0, front - innerD / 2));
-    const runs = segments.reduce((sum, { axis, at, from, to, stretch }) => {
-      const reach = half * stretch;
-      return (
-        sum +
-        (axis === 'x'
-          ? standing(from, to, at - reach, at + reach)
-          : standing(at - reach, at + reach, from, to))
-      );
-    }, 0);
-    const twice = crossings.reduce(
-      (sum, { x, y, share }) => sum + share * standing(x - half, x + half, y - half, y + half),
-      0
-    );
-    return runs - twice;
+    return section({
+      x0: left - innerW / 2,
+      x1: innerW / 2 - right,
+      y0: front - innerD / 2,
+      y1: innerD / 2 - back,
+    });
   });
 }
 

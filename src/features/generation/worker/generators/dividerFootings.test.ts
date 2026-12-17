@@ -7,6 +7,7 @@ import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { assertWatertight, verticalSolidSpans } from './__kernel-tests__/meshAssertions';
 import { getGenerateBin, initBrepjs, type GenerateBinFn } from './__kernel-tests__/wasmInit';
 import { deriveDimensions } from './pipeline/context';
+import { clearAllCaches } from './shapeCache';
 
 let generateBin: GenerateBinFn;
 beforeAll(async () => {
@@ -88,7 +89,12 @@ describe('the ground under a divider', () => {
         [0, 1, 2, 3],
         [moved(0, 1, -18, 10), moved(2, 3, 10, -8), moved(0, 2, 12, -4), moved(1, 3, -4, 16)]
       ),
-      [],
+      [
+        [-4, -9.775],
+        [1, 9.775],
+        [-9.775, 4],
+        [9.775, 6],
+      ],
     ],
   ])('keeps the feet solid under %s', (_title, compartments, points) => {
     const params = lightweight(compartments);
@@ -100,5 +106,25 @@ describe('the ground under a divider', () => {
       expect(bottom).toBeLessThan(0.01);
       expect(top).toBeGreaterThan(dim.baseOffsetZ + dim.floorThickness + 1);
     }
+  });
+
+  const halves = divided(2, 1, [0, 1]);
+  const full = lightweight(halves);
+  const low = lightweight(divided(2, 1, [0, 1], [], { dividerHeight: 6 }));
+  const slotted: BinParams = { ...full, style: 'slotted' };
+  const column = (params: BinParams) =>
+    verticalSolidSpans(generateBin(params, undefined, true), 0.07, 12.3);
+
+  it.each([
+    ['low dividers after full ones', full, low],
+    ['full dividers after low ones', low, full],
+    ['a slotted bin after one with dividers', full, slotted],
+    ['low dividers after a slotted bin', slotted, low],
+  ])('builds %s as it builds them first', (_title, before, params) => {
+    clearAllCaches();
+    const first = column(params);
+    clearAllCaches();
+    column(before);
+    expect(column(params)).toEqual(first);
   });
 });

@@ -38,10 +38,9 @@ export function blankCaptionSlot(
   const { label, compartments } = params;
   if (!buildsLabelTabs(params)) return null;
 
-  const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  if (labelTabsSpanRows(params, inner, clearanceMm)) {
-    const row = soleTabRow(params, inner.innerD);
+  if (labelTabsSpanRows(params, clearanceMm)) {
+    const row = soleTabRow(params, cutoutInterior(params).innerD);
     if (row === null || (label.rowTexts?.[row] ?? '').trim() !== '') return null;
     return { scope: 'row', index: row };
   }
@@ -67,9 +66,8 @@ export function engravedCaptions(
 ): readonly string[] {
   if (!buildsLabelTabs(params)) return [];
   const { label, compartments } = params;
-  const inner = cutoutInterior(params);
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  return labelTabsSpanRows(params, inner, clearanceMm)
+  return labelTabsSpanRows(params, clearanceMm)
     ? (label.rowTexts ?? [])
     : (compartments.compartmentTexts ?? []);
 }

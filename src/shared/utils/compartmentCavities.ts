@@ -6,15 +6,17 @@
 
 import type { BinParams } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
+import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
 import { cavitySpan, fourSidedCavities, hasExteriorCorner } from './cavityCorners';
 import type { CavityCorners } from './cavityCorners';
 import { dividersFit, getCompartmentBounds } from './compartmentGrid';
 import type { InteriorSize } from './compartmentGrid';
 import { hasDividerLean } from './dividerOverrides';
+import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
 
-const { BOX_CORNER_RADIUS } = GRIDFINITY_SPEC;
+const { BOX_CORNER_RADIUS, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
 
 /**
  * Whether the bin's compartments produce internal divider walls (>1 distinct
@@ -93,6 +95,35 @@ export interface CompartmentInterior extends InteriorSize {
   readonly collarHeight: number;
 }
 
+function compartmentInterior(params: BinParams): CompartmentInterior {
+  const { innerW, innerD } = cutoutInterior(params);
+  return {
+    innerW,
+    innerD,
+    interiorHeight: computeInteriorHeight(
+      binDimensions(params).wallHeight,
+      params.base.stackingLip,
+      LIP_SMALL_TAPER
+    ),
+    collarHeight: collarHeightMm(params),
+  };
+}
+
+/** An interior with the openings that the worker cuts between its dividers. */
+export interface DividedInterior extends InteriorSize {
+  /** One cavity per compartment. Null where the dividers are walls of their own, or missing. */
+  readonly cavities: ReadonlyMap<number, CavityCorners> | null;
+}
+
+export function dividedInterior(
+  params: BinParams,
+  interior: Partial<CompartmentInterior> = {}
+): DividedInterior {
+  const resolved = { ...compartmentInterior(params), ...interior };
+  const { innerW, innerD } = resolved;
+  return { innerW, innerD, cavities: cutCavities(params, resolved) };
+}
+
 /**
  * Whether the worker cuts one cavity per compartment from a solid body, which
  * leaves the dividers standing. It avoids the fuse T-junction at the cavity
@@ -101,8 +132,15 @@ export interface CompartmentInterior extends InteriorSize {
  */
 export function compartmentsBakeIntoShell(
   params: BinParams,
-  { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
+  interior: CompartmentInterior
 ): boolean {
+  return cutCavities(params, interior) !== null;
+}
+
+function cutCavities(
+  params: BinParams,
+  { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
+): DividedInterior['cavities'] {
   // A cut pocket reaches the rim: it can express neither a divider that stops
   // below the interior's top nor one that stops below a collar.
   const { dividerHeight } = params.compartments;
@@ -116,10 +154,10 @@ export function compartmentsBakeIntoShell(
     !hasMultipleCompartments(params) ||
     !cavitiesAreViable(params, innerW, innerD)
   ) {
-    return false;
+    return null;
   }
   const cavities = fourSidedCavities(params.compartments, innerW, innerD);
-  return cavities !== null && cornersRoundCleanly(params, cavities);
+  return cavities && cornersRoundCleanly(params, cavities) ? cavities : null;
 }
 
 /** Whether a hollow bin with this interior gets the dividers of its grid, either way. */

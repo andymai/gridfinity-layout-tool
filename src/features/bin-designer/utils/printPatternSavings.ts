@@ -9,14 +9,7 @@ import {
   isKumikoPattern,
 } from '@/features/bin-designer/types';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { intersectRegions, regionArea, type ConvexRegion } from '@/shared/utils/convexRegion';
-import {
-  dividerRuns,
-  runFinder,
-  runFootprint,
-  runSlope,
-  type DividerRun,
-} from '@/shared/utils/dividerRuns';
+import { dividerRuns, runSlope } from '@/shared/utils/dividerRuns';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -324,77 +317,9 @@ export function effectiveDividerHeight(params: BinParams): number {
   return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
 }
 
-/** One run of a divider between two compartments, in mm from the interior's centre. */
-interface DividerSegment {
-  readonly axis: 'x' | 'y';
-  /** Where its middle crosses the other axis. */
-  readonly at: number;
-  readonly from: number;
-  readonly to: number;
-  readonly leans: boolean;
-  /** What its angle and its lean multiply its level section by, at the same thickness. */
-  readonly stretch: number;
-}
-
-export function dividerSegments(
-  params: BinParams,
-  innerW: number,
-  innerD: number
-): readonly DividerSegment[] {
-  return dividerRuns(params.compartments, innerW, innerD).map((run) => ({
-    axis: run.axis,
-    at: run.line + (run.offsetStart + run.offsetEnd) / 2,
-    from: run.from,
-    to: run.to,
-    leans: run.rakeDeg !== 0,
-    stretch: Math.hypot(1, runSlope(run), Math.tan((run.rakeDeg * Math.PI) / 180)),
-  }));
-}
-
 /** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */
 export function patternedDividerLength(params: BinParams, innerW: number, innerD: number): number {
-  return dividerSegments(params, innerW, innerD)
-    .filter(({ leans }) => !leans)
-    .reduce((sum, { from, to, stretch }) => sum + (to - from) * stretch, 0);
-}
-
-interface DividerCrossing {
-  readonly x: number;
-  readonly y: number;
-  /**
-   * What the segments meeting here cover twice, in squares of their thickness:
-   * upright ones cover half of one at a T, and all of it at a cross.
-   */
-  readonly share: number;
-}
-
-export function dividerCrossings(
-  params: BinParams,
-  innerW: number,
-  innerD: number
-): readonly DividerCrossing[] {
-  const { compartments } = params;
-  const { cols, rows, thickness } = compartments;
-  const height = effectiveDividerHeight(params);
-  const footprint = (run: DividerRun): ConvexRegion => runFootprint(run, thickness, height);
-  const runAt = runFinder(dividerRuns(compartments, innerW, innerD));
-  const crossings: DividerCrossing[] = [];
-  for (let row = 1; row < rows; row++) {
-    for (let col = 1; col < cols; col++) {
-      const level = [runAt('x', row, col - 1), runAt('x', row, col)].filter((run) => !!run);
-      const upright = [runAt('y', col, row - 1), runAt('y', col, row)].filter((run) => !!run);
-      // Two segments that only turn a corner each end short of its outer side,
-      // which makes up for the square that they share.
-      if (level.length + upright.length <= 2) continue;
-      const shared = level.flatMap((a) =>
-        upright.map((b) => regionArea(intersectRegions(footprint(a), footprint(b))))
-      );
-      crossings.push({
-        x: (col / cols - 0.5) * innerW,
-        y: (row / rows - 0.5) * innerD,
-        share: shared.reduce((sum, area) => sum + area, 0) / thickness ** 2,
-      });
-    }
-  }
-  return crossings;
+  return dividerRuns(params.compartments, innerW, innerD)
+    .filter(({ rakeDeg }) => rakeDeg === 0)
+    .reduce((sum, run) => sum + (run.to - run.from) * Math.hypot(1, runSlope(run)), 0);
 }

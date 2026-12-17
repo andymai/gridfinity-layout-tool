@@ -25,13 +25,15 @@ import {
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU, LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { hiddenAnchorMm } from '@/shared/utils/labelTabCaption';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { isSocketlessBase } from '@/features/bin-designer/types/base';
+import { collarHeightMm } from '@/shared/utils/binDimensions';
 import {
   LID_CLICK_RAIL_DROP_BELOW_WALL,
   LID_CLICK_RAIL_TOP_CHAMFER,
@@ -51,9 +53,7 @@ export interface SocketBuildInfo {
   readonly removalHole: boolean;
 }
 
-export interface TabBuildDimensions {
-  readonly innerW: number;
-  readonly innerD: number;
+export interface TabBuildDimensions extends DividedInterior {
   readonly cellW: number;
   readonly cellD: number;
   readonly tabHeight: number;
@@ -125,7 +125,7 @@ export function planLabelTabLayout(
   wallThickness: number
 ): TabLayout | null {
   const { cols, rows } = params.compartments;
-  const interior = { innerW, innerD };
+  const interior = dividedInterior(params, { innerW, innerD, interiorHeight: wallHeight });
   const tabDepth = params.label.depth;
 
   // Tab envelope height equals depth (design invariant — the gusset is a
@@ -222,8 +222,7 @@ export function planLabelTabLayout(
   if (shelfT >= tabHeight) return null;
 
   const dims: TabBuildDimensions = {
-    innerW,
-    innerD,
+    ...interior,
     cellW: innerW / cols,
     cellD: innerD / rows,
     tabHeight,
@@ -278,7 +277,7 @@ function planTabsAtRow(
   const widthPercent = params.label.width;
   const alignment = params.label.alignment;
   const inset = params.label.inset ?? 0;
-  const { innerW, innerD, cellD, tabDepth } = dims;
+  const { innerD, cellD, tabDepth } = dims;
 
   const depthSign: 1 | -1 = anchor === 'back' ? -1 : 1;
 
@@ -335,7 +334,7 @@ function planTabsAtRow(
     // Deducts half a divider at each boundary that has one (merged columns
     // share no divider) and follows any `dividerOverrides` shifting those
     // dividers off their grid lines.
-    const span = compartmentTabXSpan(params.compartments, cellId, { innerW, innerD });
+    const span = compartmentTabXSpan(params.compartments, cellId, dims);
     if (!span) {
       col = groupEnd;
       continue;
@@ -568,21 +567,6 @@ export function footprintFoulsRailBand(
 ): boolean {
   const band = clickRailZBandAboveFloor(interiorHeight, collarHeight);
   return fp.zMax > band.lo && fp.zMin < band.hi;
-}
-
-/**
- * The exterior-wall collar (`extraWallHeightMm`), resolved as `deriveDimensions`
- * resolves it: a base-only bin has no walls to raise, and a stray NaN or
- * negative reads as none.
- */
-export function collarHeightMm(
-  params: Pick<BinParams, 'extraWallHeightMm'> & {
-    readonly base: Pick<BinParams['base'], 'style' | 'tile'>;
-  }
-): number {
-  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return 0;
-  const raw = params.extraWallHeightMm ?? 0;
-  return Number.isFinite(raw) ? Math.max(0, raw) : 0;
 }
 
 type LabelShelfCollarHost = Pick<BinParams, 'extraWallHeightMm'> & {

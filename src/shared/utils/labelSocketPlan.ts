@@ -25,7 +25,8 @@ import {
   LABEL_PLATE_WIDTHS_U,
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
-import type { InteriorSize } from '@/shared/utils/compartmentGrid';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
 import { planWallLabelSlots, type WallLabelSlotSide } from './wallLabelSlotPlan';
 
@@ -160,7 +161,6 @@ function planWallSlotPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
 function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
   const { params, innerWmm, innerDmm, wallHeightMm, clearanceMm } = input;
   const { compartments, label } = params;
-  const interior = { innerW: innerWmm, innerD: innerDmm };
 
   // A shadow board's sockets hang off no wall, so they are planned from the
   // cutouts and the label-tab feature is not even available on one. The gate
@@ -178,6 +178,7 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
   if (edges === 'back' || edges === 'both') anchors.push('back');
   if (edges === 'front' || edges === 'both') anchors.push('front');
 
+  const interior = dividedInterior(params, { innerW: innerWmm, innerD: innerDmm });
   const plan = planLabelSockets(compartments, interior, clearanceMm, label.width);
   const fitAt = (cellD: number): LabelTabFit => ({
     tabDepth: label.depth,
@@ -245,18 +246,14 @@ function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
 
 /**
  * Whether label tabs run one per row: the `label.span` feature, or socket mode
- * with no compartment wide enough for a standard plate. `interior` and
- * `clearanceMm` must be the worker's, since the fit decides it.
+ * with no compartment wide enough for a standard plate. `clearanceMm` must be
+ * the worker's, since the fit decides it.
  */
-export function labelTabsSpanRows(
-  params: BinParams,
-  interior: InteriorSize,
-  clearanceMm: number
-): boolean {
+export function labelTabsSpanRows(params: BinParams, clearanceMm: number): boolean {
   if (params.label.span === true) return true;
   if ((params.label.mode ?? 'text') !== 'socket') return false;
   return (
-    planLabelSockets(params.compartments, interior, clearanceMm, params.label.width)
+    planLabelSockets(params.compartments, dividedInterior(params), clearanceMm, params.label.width)
       .spanningWidthU !== null
   );
 }
@@ -269,7 +266,7 @@ export function labelTabsSpanRows(
  */
 export function planLabelSockets(
   compartments: CompartmentConfig,
-  interior: InteriorSize,
+  interior: DividedInterior,
   clearanceMm: number,
   widthPercent = 100
 ): LabelSocketPlan {

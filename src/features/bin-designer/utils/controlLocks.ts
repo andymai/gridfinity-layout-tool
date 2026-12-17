@@ -43,7 +43,8 @@ import {
 import type { InteriorCard } from '@/features/bin-designer/types/interior';
 import { INTERIOR_CARDS } from '@/features/bin-designer/types/interior';
 import { isSlideLid, lidHasFill } from '@/features/bin-designer/types/lid';
-import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { binDimensions } from '@/shared/utils/binDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentCount } from '@/shared/utils/compartmentGrid';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
@@ -226,7 +227,7 @@ export function labelSocketPlan(params: BinParams, nozzleSizeMm: number): LabelS
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset);
   return planLabelSockets(
     params.compartments,
-    cutoutInterior(params),
+    dividedInterior(params),
     clearanceMm,
     params.label.width
   );

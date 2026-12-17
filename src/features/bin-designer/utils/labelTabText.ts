@@ -1,6 +1,6 @@
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import { spanningTabEligible } from '@/shared/types/bin';
-import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { labelTabsSpanRows as tabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import type { BinParams } from '../types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { getCompartmentReadingOrder } from './compartments';
@@ -10,12 +10,10 @@ import { getCompartmentReadingOrder } from './compartments';
  * mode forces rows when no compartment is wide enough for its own plate.
  */
 export function labelTabsSpanRows(params: BinParams, nozzleSizeMm: number | undefined): boolean {
-  const { label, compartments } = params;
-  if (label.span === true) return true;
-  if ((label.mode ?? 'text') !== 'socket') return false;
-  const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
-  const plan = planLabelSockets(compartments, cutoutInterior(params), clearanceMm, label.width);
-  return plan.spanningWidthU !== null;
+  return tabsSpanRows(
+    params,
+    effectiveLabelSocketClearance(nozzleSizeMm, params.label.plateFitOffset)
+  );
 }
 
 /**

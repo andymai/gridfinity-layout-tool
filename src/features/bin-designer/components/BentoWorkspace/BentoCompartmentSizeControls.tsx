@@ -10,6 +10,7 @@ import { Stepper } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import {
   planCompartmentResize,
   resizedDividerOverrides,
@@ -22,8 +23,7 @@ import { SHIFT_UI_STEP_MM } from '@/features/bin-designer/utils/dividerAngle';
 export interface BentoCompartmentSizeControlsProps {
   readonly config: CompartmentConfig;
   readonly compartmentId: number;
-  readonly interiorW: number;
-  readonly interiorD: number;
+  readonly interior: DividedInterior;
   /** Walls this compartment may move: only those shared with drawn compartments. */
   readonly walls: readonly ResizeWall[];
 }
@@ -33,21 +33,20 @@ const AXES: readonly ResizeAxis[] = ['width', 'depth'];
 export function BentoCompartmentSizeControls({
   config,
   compartmentId,
-  interiorW,
-  interiorD,
+  interior,
   walls,
 }: BentoCompartmentSizeControlsProps) {
   const t = useTranslation();
   const setDividerOverrides = useDesignerStore((s) => s.setDividerOverrides);
   const idBase = useId();
 
-  const cavity = compartmentCavityExact(config, compartmentId, interiorW, interiorD);
+  const cavity = compartmentCavityExact(config, compartmentId, interior);
   const plans = useMemo(
     () => ({
-      width: planCompartmentResize(config, compartmentId, 'width', interiorW, interiorD, walls),
-      depth: planCompartmentResize(config, compartmentId, 'depth', interiorW, interiorD, walls),
+      width: planCompartmentResize(config, compartmentId, 'width', interior, walls),
+      depth: planCompartmentResize(config, compartmentId, 'depth', interior, walls),
     }),
-    [config, compartmentId, interiorW, interiorD, walls]
+    [config, compartmentId, interior, walls]
   );
 
   if (!cavity) return null;

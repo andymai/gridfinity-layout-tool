@@ -47,7 +47,7 @@ import {
   MIN_BODY_WALL_MM,
   lipSupportDepthMm,
 } from '../generatorConstants';
-import { compartmentsBakeIntoShell } from '@/shared/utils/compartmentCavities';
+import { compartmentsBakeIntoShell, dividerConstruction } from '@/shared/utils/compartmentCavities';
 import { buildCompartmentsCacheKey } from '../compartmentBuilder';
 import { planSpanningDividerClips, spanningDividerClipsKey } from '../labelTabBuilder';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from '../labelSocketKeepouts';
@@ -282,10 +282,19 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
     compartmentsBakedIntoShell || liteFloorOpen ? buildCompartmentsCacheKey(params) : 'none';
   // The floor opens round the feet of the dividers, and a leaning one puts its
   // foot further out the higher it is.
-  const footingHeight =
-    liteFloorOpen && hasDividerLean(params.compartments)
-      ? resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight)
-      : null;
+  const construction = liteFloorOpen
+    ? dividerConstruction(params, { innerW, innerD, interiorHeight, collarHeight })
+    : 'none';
+  const footings = [
+    ...(construction === 'none' ? [] : [`footings-${construction}`]),
+    ...(construction === 'walls' && hasDividerLean(params.compartments)
+      ? [
+          quantize(
+            resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight)
+          ),
+        ]
+      : []),
+  ];
 
   // Only the shell-baked path carries dividers in the shell; elsewhere the
   // clip lands on the additive walls and is keyed by that feature instead.
@@ -439,7 +448,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       // them, so that clip is part of the shell. Appended only when it
       // applies, keeping every other bin's v7 key byte-identical.
       ...(spanningClipKey ? [`spanclip${spanningClipKey}`] : []),
-      ...(footingHeight === null ? [] : [`footing${quantize(footingHeight)}`]),
+      ...footings,
       // A fractional axis reverses the cell run for a 'start' edge, moving
       // every lite floor opening half a unit — and those openings are cut
       // into the cached body. The socket key has always carried this; the

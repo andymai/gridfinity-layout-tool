@@ -34,6 +34,7 @@ import {
   deriveWallSegments,
 } from '@/features/bin-designer/utils/compartments';
 import type { CompartmentConfig, DividerOverride } from '@/features/bin-designer/types';
+import { cutInterior } from '@/test/cutInterior';
 
 describe('compartments', () => {
   // =============================================================================
@@ -1665,7 +1666,7 @@ describe('compartmentTabXSpan', () => {
   });
 
   it('runs wall to wall for the only compartment', () => {
-    expect(compartmentTabXSpan(grid(1, 1, [0]), 0, { innerW: 100, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(grid(1, 1, [0]), 0, cutInterior(grid(1, 1, [0]), 100, 80))).toEqual({
       left: -50,
       right: 50,
     });
@@ -1674,15 +1675,15 @@ describe('compartmentTabXSpan', () => {
   it('deducts half a divider at each interior boundary', () => {
     const g = grid(3, 1, [0, 1, 2]);
 
-    expect(compartmentTabXSpan(g, 0, { innerW: 120, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 120, 80))).toEqual({
       left: -60,
       right: -20.6,
     });
-    expect(compartmentTabXSpan(g, 1, { innerW: 120, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 120, 80))).toEqual({
       left: -19.4,
       right: 19.4,
     });
-    expect(compartmentTabXSpan(g, 2, { innerW: 120, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 2, cutInterior(g, 120, 80))).toEqual({
       left: 20.6,
       right: 60,
     });
@@ -1690,7 +1691,9 @@ describe('compartmentTabXSpan', () => {
 
   it('takes no deduction between merged columns', () => {
     // Compartment 0 spans both left columns, so no divider runs through it.
-    expect(compartmentTabXSpan(grid(3, 1, [0, 0, 1]), 0, { innerW: 120, innerD: 80 })).toEqual({
+    expect(
+      compartmentTabXSpan(grid(3, 1, [0, 0, 1]), 0, cutInterior(grid(3, 1, [0, 0, 1]), 120, 80))
+    ).toEqual({
       left: -60,
       right: 19.4,
     });
@@ -1709,7 +1712,7 @@ describe('compartmentTabXSpan', () => {
       [0, 1, 2, 3],
       [moved(0, 1, -10, 10), moved(0, 2, 10, 10), moved(1, 3, 10, 10)]
     );
-    const span = compartmentTabXSpan(g, 1, { innerW: 80, innerD: 80 });
+    const span = compartmentTabXSpan(g, 1, cutInterior(g, 80, 80));
     expect(span?.left).toBeCloseTo(9.4 / 2 + 10 + 0.6 * Math.hypot(1, 0.5), 9);
     expect(span?.right).toBe(40);
   });
@@ -1724,11 +1727,11 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 0, compartmentB: 1, offsetStart: -30, offsetEnd: -30 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, { innerW: 160, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 160, 80))).toEqual({
       left: -80,
       right: -30.6,
     });
-    expect(compartmentTabXSpan(g, 1, { innerW: 160, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 160, 80))).toEqual({
       left: -29.4,
       right: 80,
     });
@@ -1742,11 +1745,11 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 0, compartmentB: 1, offsetStart: 25, offsetEnd: 25 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, { innerW: 160, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 160, 80))).toEqual({
       left: -80,
       right: 24.4,
     });
-    expect(compartmentTabXSpan(g, 1, { innerW: 160, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 1, cutInterior(g, 160, 80))).toEqual({
       left: 25.6,
       right: 80,
     });
@@ -1764,7 +1767,7 @@ describe('compartmentTabXSpan', () => {
 
     // Across the bin, it is wider than its 1.2 mm.
     const half = 0.6 * Math.hypot(1, 40 / 80);
-    const interior = { innerW: 160, innerD: 80 };
+    const interior = cutInterior(g, 160, 80);
     expect(compartmentTabXSpan(g, 0, interior)?.left).toBe(-80);
     expect(compartmentTabXSpan(g, 0, interior)?.right).toBeCloseTo(-20 - half, 9);
     expect(compartmentTabXSpan(g, 1, interior)?.left).toBeCloseTo(20 + half, 9);
@@ -1785,7 +1788,7 @@ describe('compartmentTabXSpan', () => {
     );
 
     // Compartment 2's left wall is at +10 in one row and +30 in the other.
-    expect(compartmentTabXSpan(g, 2, { innerW: 160, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 2, cutInterior(g, 160, 80))).toEqual({
       left: 30.6,
       right: 80,
     });
@@ -1799,13 +1802,15 @@ describe('compartmentTabXSpan', () => {
       [{ compartmentA: 1, compartmentB: 2, offsetStart: -10, offsetEnd: -10 }]
     );
 
-    expect(compartmentTabXSpan(g, 0, { innerW: 120, innerD: 80 })).toEqual({
+    expect(compartmentTabXSpan(g, 0, cutInterior(g, 120, 80))).toEqual({
       left: -60,
       right: -20.6,
     });
   });
 
   it('returns null for an id absent from the grid', () => {
-    expect(compartmentTabXSpan(grid(2, 1, [0, 1]), 7, { innerW: 120, innerD: 80 })).toBeNull();
+    expect(
+      compartmentTabXSpan(grid(2, 1, [0, 1]), 7, cutInterior(grid(2, 1, [0, 1]), 120, 80))
+    ).toBeNull();
   });
 });

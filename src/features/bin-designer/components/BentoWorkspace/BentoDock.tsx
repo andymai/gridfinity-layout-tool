@@ -17,6 +17,7 @@ import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { getCompartmentReadingOrder } from '@/features/bin-designer/utils/compartments';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentRect, type CellRect } from '@/features/bin-designer/utils/bentoDraw';
 import {
   ANGLE_UI_MAX_DEG,
@@ -36,8 +37,7 @@ const BENTO_DOCK_MAX_WIDTH = 420;
 export interface BentoDockProps {
   readonly config: CompartmentConfig;
   readonly drawnIds: ReadonlySet<number>;
-  readonly interiorW: number;
-  readonly interiorD: number;
+  readonly interior: DividedInterior;
   readonly selectedId: number | null;
   readonly onSelect: (id: number | null) => void;
   /**
@@ -70,8 +70,7 @@ function Icon({ paths }: { readonly paths: readonly string[] }) {
 export function BentoDock({
   config,
   drawnIds,
-  interiorW,
-  interiorD,
+  interior,
   selectedId,
   onSelect,
   labelFocusToken,
@@ -102,7 +101,7 @@ export function BentoDock({
       .filter((id) => drawnIds.has(id))
       .map((id, index) => {
         const rect = getCompartmentRect(config, id);
-        const cavity = compartmentCavityExact(config, id, interiorW, interiorD);
+        const cavity = compartmentCavityExact(config, id, interior);
         return {
           id,
           number: index + 1,
@@ -117,7 +116,7 @@ export function BentoDock({
         };
       })
       .filter((row): row is typeof row & { rect: CellRect } => row.rect !== null);
-  }, [config, drawnIds, interiorW, interiorD]);
+  }, [config, drawnIds, interior]);
 
   const selectedRow = selectedId !== null ? rows.find((r) => r.id === selectedId) : undefined;
 
@@ -271,8 +270,7 @@ export function BentoDock({
               <BentoCompartmentSizeControls
                 config={config}
                 compartmentId={selectedRow.id}
-                interiorW={interiorW}
-                interiorD={interiorD}
+                interior={interior}
                 walls={selectedWalls}
               />
             )}
