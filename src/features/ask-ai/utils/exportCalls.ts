@@ -2,7 +2,6 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { PlannedExport } from '@/agent/reader/openExport';
 import type { TFunction } from '@/i18n';
 
-/** What an export card carries to the card and to its button. */
 export interface ExportCallData {
   readonly tool: 'export';
   /** The model's own input, which the button prepares again on the design as it is then. */
@@ -20,7 +19,6 @@ export const isExportCall = (call: PreparedCall): boolean =>
 export const exportDataOf = (call: PreparedCall): ExportCallData | null =>
   isExportCall(call) ? (call.data as ExportCallData) : null;
 
-/** An export that the tool on screen could not prepare. */
 export function exportUnavailable(call: BrowserCall): PreparedCall {
   const data: ExportCallData = {
     tool: 'export',

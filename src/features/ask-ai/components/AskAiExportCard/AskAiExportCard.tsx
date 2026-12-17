@@ -2,8 +2,11 @@ import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
 import { exportDataOf } from '../../utils/exportCalls';
 
-/** What the export window opens with: the format, and the pieces or the label plates. */
-export function AskAiExportCard({ call }: { readonly call: PreparedCall }) {
+export interface AskAiExportCardProps {
+  readonly call: PreparedCall;
+}
+
+export function AskAiExportCard({ call }: AskAiExportCardProps) {
   const t = useTranslation();
   const planned = exportDataOf(call)?.export ?? null;
   if (planned === null) {
