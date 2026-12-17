@@ -12,7 +12,6 @@ export interface Jpeg {
 
 const JPEG_PREFIX = 'data:image/jpeg;base64,';
 
-/** The whole canvas at most PICTURE_MAX_EDGE_PX on its longest edge, as base64 JPEG within PICTURE_MAX_BYTES. */
 export function jpegOf(source: HTMLCanvasElement): Jpeg | null {
   if (source.width < 1 || source.height < 1) return null;
   const scale = Math.min(1, PICTURE_MAX_EDGE_PX / Math.max(source.width, source.height));
@@ -34,7 +33,6 @@ export function jpegOf(source: HTMLCanvasElement): Jpeg | null {
   return null;
 }
 
-/** The hash that a picture's result signs, of the JPEG's bytes. */
 export async function jpegHash(data: string): Promise<string> {
   return sha256Hex(new Uint8Array(base64ToBytes(data)));
 }

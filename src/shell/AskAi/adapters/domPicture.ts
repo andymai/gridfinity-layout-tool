@@ -33,7 +33,6 @@ function defaultsIn(probe: Document): Defaults {
   };
 }
 
-/** What `styleText` reads of a computed style. */
 export interface StyleValues {
   readonly length: number;
   item(index: number): string;
