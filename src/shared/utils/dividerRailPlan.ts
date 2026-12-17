@@ -24,6 +24,7 @@ import {
 import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { crossingHalfSpan } from '@/shared/utils/compartmentGrid';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { clickRailZBandAboveFloor, labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import type { WallSpanBlock } from '@/shared/utils/labelTabPlan';
@@ -49,19 +50,6 @@ export const DIVIDER_RAIL_MARGIN = 1;
  * applies them all with one pass.
  */
 export type DividerRailBlock = WallSpanBlock;
-
-/**
- * Half the footprint a divider of `thickness` leaves on the wall it crosses.
- *
- * A strip crossing a line at angle θ to it leaves an intercept of
- * `thickness / sin θ`, and for a run of `segLen` that drifts `drift` sideways
- * (a `dividerOverride` tilt) `sin θ` is `segLen / hypot(segLen, drift)`. A 45°
- * tilt is 1.41x thickness — inside the margin — but a steeper one is not.
- */
-export function crossingHalfSpan(thickness: number, segLen: number, drift: number): number {
-  if (segLen <= 0) return thickness / 2;
-  return (thickness * Math.hypot(segLen, drift)) / segLen / 2;
-}
 
 /**
  * Every stretch of wall a compartment divider denies to a click rail.

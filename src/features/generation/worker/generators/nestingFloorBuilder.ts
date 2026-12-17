@@ -1,14 +1,13 @@
 /** Close a lid-compatible base at the bed instead of bridging its whole mouth.
  * All coordinates are lid-local: the bin body begins at Z=0. */
-import { cut, fuse, intersect, isOk, simplify, translate, unwrap } from 'brepjs';
+import { cut, fuse, isOk, simplify, translate, unwrap } from 'brepjs';
 import type { DisposalScope, Shape3D, Sketch, ValidSolid } from 'brepjs';
 import type { PipelineContext } from './pipeline/types';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { buildOutlineDrawing } from './lidProfile';
 import { LIP_BIG_TAPER } from './generatorConstants';
 import { plugProfile } from './lidConstants';
-import { compartmentsAreRectangular } from '@/shared/utils/compartmentCavities';
-import { buildCompartmentCavityDrawings, buildCompartmentWalls } from './compartmentBuilder';
+import { dividerFootings, footingClip } from './dividerFootings';
 
 // Overlap the old floor just enough to avoid coincident Boolean faces.
 const FLOOR_OVERLAP_MM = 0.01;
@@ -35,7 +34,7 @@ export function addNestingFloor(
   inputs: LidInputs,
   ctx: PipelineContext
 ): Shape3D {
-  const { dimensions: dim, params } = ctx;
+  const { dimensions: dim } = ctx;
   const bottom = -dim.baseOffsetZ;
   // Fill the tapered plug before hollowing it. This also leaves material under
   // divider walls, so no part of their floor has to bridge the box's width.
@@ -57,32 +56,11 @@ export function addNestingFloor(
     const mouth = scope.register(
       buildOutlineDrawing(inputs, inputs.cavityInset).sketchOnPlane('XY', start).extrude(depth)
     );
-    // Rectangular compartment cavities leave their dividers supported to the bed.
-    if (compartmentsAreRectangular(params)) {
-      for (const drawing of buildCompartmentCavityDrawings(params, dim.innerW, dim.innerD)) {
-        const cavity = scope.register(
-          drawing
-            .translate(dim.innerOffsetX, dim.innerOffsetY)
-            .sketchOnPlane('XY', start)
-            .extrude(depth)
-        );
-        const tool = scope.register(unwrap(intersect(mouth, cavity)));
-        local = scope.register(unwrap(cut(local, tool as ValidSolid)));
-      }
-    } else {
-      // Merged compartments use wall segments instead of rectangular cavities.
-      // Subtract their supports from the opening tool, not from the floor.
-      const walls = buildCompartmentWalls(params, dim.innerW, dim.innerD, depth);
-      let tool: Shape3D = mouth;
-      if (walls) {
-        scope.register(walls);
-        const supports = scope.register(
-          translate(walls, [dim.innerOffsetX, dim.innerOffsetY, start])
-        );
-        tool = scope.register(unwrap(cut(mouth as ValidSolid, supports as ValidSolid)));
-      }
-      local = scope.register(unwrap(cut(local, tool as ValidSolid)));
-    }
+    const footings = dividerFootings(ctx, start + depth);
+    const tool = footings
+      ? scope.register(footingClip(scope, footings, start, depth)(mouth))
+      : mouth;
+    local = scope.register(unwrap(cut(local, tool as ValidSolid)));
   }
   return local;
 }

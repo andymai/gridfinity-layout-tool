@@ -9,7 +9,14 @@
  */
 
 import type { CompartmentConfig } from '../types';
+import { cavityExtents, cornersBetweenDividers, cornersInBin } from '@/shared/utils/cavityCorners';
+import type { CavityExtents } from '@/shared/utils/cavityCorners';
+import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentBounds, isRectangularCompartment } from '@/shared/utils/compartmentGrid';
+import { dividerJogs, dividerRuns, runSlope } from '@/shared/utils/dividerRuns';
+import type { DividerRun } from '@/shared/utils/dividerRuns';
+
+const ON_LINE_MM = 1e-6;
 
 /** Which wall of a row a label tab hangs from. */
 export type TabAnchorSide = 'back' | 'front';
@@ -20,80 +27,92 @@ export interface CompartmentTabSpan {
   readonly right: number;
 }
 
-/**
- * Signed mm shift of one vertical boundary of `compartmentId`, resolved from
- * `dividerOverrides`.
- *
- * `side` names which boundary of the compartment this is, and therefore which
- * endpoint of a TILTED divider bounds an axis-aligned tab: the left boundary is
- * bounded by its rightmost endpoint, the right boundary by its leftmost. A
- * straight shift has both endpoints equal, so the choice is moot there.
- *
- * A tall compartment can border different neighbours per row, each with its own
- * override, so every bordering row is folded in: the tab is one rectangle and
- * has to clear all of them.
- */
-/**
- * How far a compartment's edge has been pushed off its grid line by
- * `dividerOverrides`, in mm.
- *
- * The two axes are the same problem with rows and columns swapped: a positive
- * offset moves a vertical divider toward +X and a horizontal one toward +Y, so
- * the near side ('left'/'bottom') takes the most-positive offset and the far
- * side ('right'/'top') the most-negative. Taking the extreme is deliberate —
- * a tilted wall has two different endpoint offsets, and the compartment's
- * usable extent is bounded by whichever end intrudes furthest.
- */
-export function dividerShift(
-  config: CompartmentConfig,
-  compartmentId: number,
-  bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number },
-  side: 'left' | 'right' | 'bottom' | 'top'
-): number {
-  const overrides = config.dividerOverrides;
-  if (!overrides || overrides.length === 0) return 0;
-  const { cols, rows, cells } = config;
-  const isX = side === 'left' || side === 'right';
-  const isNear = side === 'left' || side === 'bottom';
+const isAngled = ({ offsetStart, offsetEnd }: DividerRun): boolean => offsetStart !== offsetEnd;
 
-  const neighborIndex = isX
-    ? isNear
-      ? bounds.minCol - 1
-      : bounds.maxCol + 1
-    : isNear
-      ? bounds.minRow - 1
-      : bounds.maxRow + 1;
-  const limit = isX ? cols : rows;
-  if (neighborIndex < 0 || neighborIndex >= limit) return 0;
-
-  const spanStart = isX ? bounds.minRow : bounds.minCol;
-  const spanEnd = isX ? bounds.maxRow : bounds.maxCol;
-
-  let shift = isNear ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
-  for (let i = spanStart; i <= spanEnd; i++) {
-    const neighborId = isX ? cells[i * cols + neighborIndex] : cells[neighborIndex * cols + i];
-    if (neighborId === compartmentId) continue;
-    const a = Math.min(compartmentId, neighborId);
-    const b = Math.max(compartmentId, neighborId);
-    const ov = overrides.find((o) => o.compartmentA === a && o.compartmentB === b);
-    // A bordering row/column with no override pins the boundary to its grid line.
-    const stepShift = ov
-      ? isNear
-        ? Math.max(ov.offsetStart, ov.offsetEnd)
-        : Math.min(ov.offsetStart, ov.offsetEnd)
-      : 0;
-    shift = isNear ? Math.max(shift, stepShift) : Math.min(shift, stepShift);
-  }
-  return Number.isFinite(shift) ? shift : 0;
+function standingDividers(config: CompartmentConfig, innerW: number, innerD: number) {
+  const runs = dividerRuns(config, innerW, innerD);
+  const angled = runs.some(isAngled);
+  return {
+    innerW,
+    innerD,
+    runs,
+    jogs: angled ? dividerJogs(config, innerW, innerD, runs) : [],
+    corners: angled ? cornersBetweenDividers(config, innerW, innerD) : null,
+  };
 }
 
-function dividerXShift(
+/** The last answer for each grid: a size readout asks for every compartment in turn. */
+const standing = new WeakMap<CompartmentConfig, ReturnType<typeof standingDividers>>();
+
+function dividersOf(
+  config: CompartmentConfig,
+  innerW: number,
+  innerD: number
+): ReturnType<typeof standingDividers> {
+  const known = standing.get(config);
+  if (known?.innerW === innerW && known.innerD === innerD) return known;
+  const dividers = standingDividers(config, innerW, innerD);
+  standing.set(config, dividers);
+  return dividers;
+}
+
+/**
+ * The upright rectangle that a compartment leaves open all along, with its
+ * dividers where `dividerOverrides` put them. Null for an id that isn't in the
+ * grid.
+ */
+export function compartmentExtents(
   config: CompartmentConfig,
   compartmentId: number,
-  bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number },
-  side: 'left' | 'right'
-): number {
-  return dividerShift(config, compartmentId, bounds, side);
+  { innerW, innerD, cavities }: DividedInterior
+): CavityExtents | null {
+  const bounds = getCompartmentBounds(config, compartmentId);
+  if (!bounds) return null;
+  const cut = config.dividerOverrides?.length ? cavities?.get(compartmentId) : undefined;
+  if (cut) return cavityExtents(cut);
+
+  const { minCol, maxCol, minRow, maxRow } = bounds;
+  const { runs, jogs, corners } = dividersOf(config, innerW, innerD);
+  const beside = (axis: DividerRun['axis'], boundary: number): DividerRun[] => {
+    const [first, last] = axis === 'y' ? [minRow, maxRow] : [minCol, maxCol];
+    return runs.filter(
+      (run) =>
+        run.axis === axis && run.boundary === boundary && run.start <= last && run.end > first
+    );
+  };
+  const left = beside('y', minCol);
+  const right = beside('y', maxCol + 1);
+  const front = beside('x', minRow);
+  const back = beside('x', maxRow + 1);
+  const half = config.thickness / 2;
+  /** How far in a divider stands, for a compartment on that side of it. */
+  const face = (run: DividerRun, inward: 1 | -1): number => {
+    const atEnd = run.offsetEnd * inward > run.offsetStart * inward;
+    const across = run.line + (atEnd ? run.offsetEnd : run.offsetStart);
+    const along = atEnd ? run.to : run.from;
+    const [x, y] = run.axis === 'y' ? [across, along] : [along, across];
+    // A connecting piece stands square round the end that it joins.
+    const joined = jogs.some(
+      ({ x0, y0, x1, y1 }) => Math.max(x0 - x, x - x1, y0 - y, y - y1) < ON_LINE_MM
+    );
+    return across + inward * (joined ? half : half / Math.hypot(1, runSlope(run)));
+  };
+  const built: CavityExtents = {
+    xMin: Math.max(-innerW / 2, ...left.map((run) => face(run, 1))),
+    xMax: Math.min(innerW / 2, ...right.map((run) => face(run, -1))),
+    yMin: Math.max(-innerD / 2, ...front.map((run) => face(run, 1))),
+    yMax: Math.min(innerD / 2, ...back.map((run) => face(run, -1))),
+  };
+  // Another divider can cover the end of an angled one, where that reaches furthest in.
+  const meeting = corners?.get(compartmentId);
+  if (!meeting || !cornersInBin(meeting, innerW, innerD)) return built;
+  const crossed = cavityExtents(meeting);
+  return {
+    xMin: Math.min(built.xMin, crossed.xMin),
+    xMax: Math.max(built.xMax, crossed.xMax),
+    yMin: Math.min(built.yMin, crossed.yMin),
+    yMax: Math.max(built.yMax, crossed.yMax),
+  };
 }
 
 /**
@@ -112,26 +131,10 @@ function dividerXShift(
 export function compartmentTabXSpan(
   config: CompartmentConfig,
   compartmentId: number,
-  innerW: number
+  interior: DividedInterior
 ): CompartmentTabSpan | null {
-  const bounds = getCompartmentBounds(config, compartmentId);
-  if (!bounds) return null;
-
-  const { cols, thickness } = config;
-  const cellW = innerW / cols;
-  const hasLeftWall = bounds.minCol > 0;
-  const hasRightWall = bounds.maxCol < cols - 1;
-
-  const left =
-    -innerW / 2 +
-    bounds.minCol * cellW +
-    (hasLeftWall ? thickness / 2 + dividerXShift(config, compartmentId, bounds, 'left') : 0);
-  const right =
-    -innerW / 2 +
-    (bounds.maxCol + 1) * cellW -
-    (hasRightWall ? thickness / 2 - dividerXShift(config, compartmentId, bounds, 'right') : 0);
-
-  return { left, right };
+  const extents = compartmentExtents(config, compartmentId, interior);
+  return extents && { left: extents.xMin, right: extents.xMax };
 }
 
 /**

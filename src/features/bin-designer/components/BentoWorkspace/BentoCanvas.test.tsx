@@ -4,6 +4,7 @@ import { BentoCanvas, type BentoCanvasProps } from './BentoCanvas';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
 import { drawCompartment, getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
+import { cutInterior } from '@/test/cutInterior';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -13,8 +14,7 @@ const camera = { zoom: 1, cameraCenter: { x: 40, y: 30 }, canvasWidth: 200, canv
 function makeProps(config: CompartmentConfig, overrides: Partial<BentoCanvasProps> = {}) {
   return {
     config,
-    interiorW: 80,
-    interiorD: 60,
+    interior: cutInterior(config, 80, 60),
     camera,
     drawnIds: getDrawnCompartmentIds(config),
     selectedId: null,
