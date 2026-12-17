@@ -365,6 +365,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Ninguna de estas placas puede apoyarse con seguridad sobre otra con los márgenes y contornos actuales, así que cada una se imprime como un archivo propio. Otros márgenes o una cama de impresión más grande pueden ayudar.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Con una separación de {gap}mm, tu altura de impresión de {maxHeight}mm solo admite una placa por pila. Reduce la separación o aumenta el límite de altura en los ajustes de impresión para apilar en torres.",
   "baseplate.stackPrint.warning.plateTooTall": "Una sola placa es más alta que tu altura de impresión de {maxHeight}mm, así que no se imprimirá. Aumenta el límite de altura en los ajustes de impresión.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Los clips a presión no se pueden apilar verticalmente, así que estas placas se imprimen sin conectores. Desactiva Pila vertical para recuperar los clips o elige otro conector.",
   "baseplate.stackPrint.warning.singlePlate": "Esta base es una sola placa, así que no hay nada que apilar. Aumenta Juegos completos para apilar copias.",
   "baseplate.syncWithLayout": "Sincronizar con el diseño",
   "baseplate.editShapeNeedsSync": "Activa Sincronizar con el diseño para editar la forma.",

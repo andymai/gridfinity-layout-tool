@@ -358,6 +358,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "現在の余白と輪郭では、どのプレートも他のプレートの上に安全に載せられないため、それぞれ別のファイルとして印刷されます。余白を変えるか、より大きな造形台を使うと改善する場合があります。",
   "baseplate.stackPrint.warning.buildHeightCapped": "{gap}mmの隙間では、造形高さ{maxHeight}mmにスタックあたり1枚しか収まりません。隙間を小さくするか、印刷設定で造形高さの上限を上げてタワー状にスタックしてください。",
   "baseplate.stackPrint.warning.plateTooTall": "1枚のプレートが造形高さ{maxHeight}mmより高いため印刷できません。印刷設定で造形高さの上限を上げてください。",
+  "baseplate.stackPrint.warning.snapClipStripped": "Snap clipは縦積みできないため、これらのプレートはコネクタなしで印刷されます。クリップを戻すには縦積みをオフにするか、別のコネクタを選んでください。",
   "baseplate.stackPrint.warning.singlePlate": "このベースプレートは1枚のプレートなので、積み重ねるものがありません。完全セット数を増やすと、そのコピーを積み重ねられます。",
   "baseplate.syncWithLayout": "レイアウトと同期",
   "baseplate.editShapeNeedsSync": "形状を編集するには「レイアウトと同期」をオンにしてください。",

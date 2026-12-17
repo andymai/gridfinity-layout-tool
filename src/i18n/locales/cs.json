@@ -372,6 +372,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Žádná z těchto desek nemůže s aktuálními okraji a obrysy bezpečně ležet na jiné, takže se každá vytiskne jako samostatný soubor. Pomoci mohou jiné okraje nebo větší podložka.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Při mezeře {gap} mm se do tvé výšky tisku {maxHeight} mm vejde jen jedna deska na stoh. Sniž mezeru nebo zvyš limit výšky tisku v nastavení tisku pro stohování do věží.",
   "baseplate.stackPrint.warning.plateTooTall": "Jedna deska je vyšší než tvá výška tisku {maxHeight} mm, takže se nevytiskne. Zvyš limit výšky tisku v nastavení tisku.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Zaklapávací klipy nelze svisle stohovat, takže se tyto desky tisknou bez spojek. Vypněte Svislý stoh, aby se klipy vrátily, nebo zvolte jiný spojovací prvek.",
   "baseplate.stackPrint.warning.singlePlate": "Tato základní deska je jen jedna deska, takže není co stohovat. Zvyš Úplné sady a stohuj její kopie.",
   "baseplate.syncWithLayout": "Synchronizovat s rozvržením",
   "baseplate.editShapeNeedsSync": "Pro úpravu tvaru zapněte Synchronizovat s rozvržením.",

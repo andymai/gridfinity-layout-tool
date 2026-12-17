@@ -365,6 +365,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Nenhuma destas placas pode se apoiar com segurança sobre outra com as margens e contornos atuais, então cada uma é impressa como um arquivo próprio. Outras margens ou uma mesa de impressão maior podem ajudar.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Com um espaço de {gap}mm, sua altura de impressão de {maxHeight}mm comporta apenas uma placa por pilha. Reduza o espaço ou aumente o limite de altura nas configurações de impressão para empilhar em torres.",
   "baseplate.stackPrint.warning.plateTooTall": "Uma única placa é mais alta que sua altura de impressão de {maxHeight}mm, então não será impressa. Aumente o limite de altura nas configurações de impressão.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Snap clips não podem ser empilhados verticalmente, então estas placas são impressas sem conectores. Desative Pilha vertical para recuperar os clipes ou escolha outro conector.",
   "baseplate.stackPrint.warning.singlePlate": "Esta placa base é uma única placa, então não há nada para empilhar. Aumente Conjuntos completos para empilhar cópias dela.",
   "baseplate.syncWithLayout": "Sincronizar com o layout",
   "baseplate.editShapeNeedsSync": "Ative Sincronizar com o layout para editar o formato.",

@@ -365,6 +365,7 @@
   "baseplate.stackPrint.warning.incompatibleFootprints": "Aucune de ces plaques ne peut reposer en sécurité sur une autre avec les marges et contours actuels, donc chacune s’imprime dans son propre fichier. D’autres marges ou un plateau d’impression plus grand peuvent aider.",
   "baseplate.stackPrint.warning.buildHeightCapped": "Avec un espace de {gap}mm, votre hauteur d’impression de {maxHeight}mm ne contient qu’une plaque par pile. Réduisez l’espace ou augmentez la limite de hauteur dans les paramètres d’impression pour empiler en tours.",
   "baseplate.stackPrint.warning.plateTooTall": "Une seule plaque est plus haute que votre hauteur d’impression de {maxHeight}mm, elle ne s’imprimera donc pas. Augmentez la limite de hauteur dans les paramètres d’impression.",
+  "baseplate.stackPrint.warning.snapClipStripped": "Les snap clips ne peuvent pas être empilés verticalement, donc ces plaques s’impriment sans connecteurs. Désactivez Pile verticale pour récupérer les clips, ou choisissez un autre connecteur.",
   "baseplate.stackPrint.warning.singlePlate": "Cette platine de base ne compte qu’une plaque, il n’y a donc rien à empiler. Augmentez Jeux complets pour empiler des copies.",
   "baseplate.syncWithLayout": "Synchroniser avec la disposition",
   "baseplate.editShapeNeedsSync": "Activez Synchroniser avec la disposition pour modifier la forme.",

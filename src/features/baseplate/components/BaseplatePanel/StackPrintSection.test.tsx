@@ -6,13 +6,70 @@ import type { StackPrintParams } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import type { StoredBaseplateParams } from '@/core/types';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import type { BaseplatePiece } from '../../types/tiling';
 import { StackPrintSection } from './StackPrintSection';
 
 const enabled: StackPrintParams = { enabled: true, gapMm: mm(0.2) };
 
+function piece(label: string, col: number, edges: BaseplatePiece['edges']): BaseplatePiece {
+  return {
+    label,
+    col,
+    row: 0,
+    widthUnits: 5,
+    depthUnits: 4,
+    gridOffsetX: col * 5,
+    gridOffsetY: 0,
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingFront: 0,
+    paddingBack: 0,
+    fractionalEdgeX: 'none',
+    fractionalEdgeY: 'none',
+    edges,
+    placementRotationDeg: 0,
+  };
+}
+
+function splitStackedPlate(connector: Partial<StoredBaseplateParams>): void {
+  useBaseplatePageStore.getState().setTiling({
+    isSplit: true,
+    cols: 2,
+    rows: 1,
+    pieces: [
+      piece('A1', 0, { left: 'exterior', right: 'join', front: 'exterior', back: 'exterior' }),
+      piece('B1', 1, { left: 'join', right: 'exterior', front: 'exterior', back: 'exterior' }),
+    ],
+    margins: [],
+    colSizes: [5, 5],
+    rowSizes: [4],
+    totalWidthUnits: 10,
+    totalDepthUnits: 4,
+    stackCount: 1,
+    stackSeparatorThickness: 0,
+    bedLoads: 1,
+    paddingReductionHint: null,
+    isCustomSplit: false,
+    bedOverages: [],
+  });
+  useLayoutStore.getState().setBaseplateParams({
+    ...DEFAULT_BASEPLATE_PARAMS,
+    ...connector,
+    stackPrint: enabled,
+  });
+}
+
+const snapClipStripped = /Snap clips can.t be vertically stacked/i;
+
 describe('StackPrintSection', () => {
   afterEach(() => {
     resetAllStores();
+    useBaseplatePageStore.getState().setTiling(null);
+    useBaseplatePageStore
+      .getState()
+      .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'stl' });
   });
 
   it('renders the toggle without an experimental badge', () => {
@@ -91,5 +148,52 @@ describe('StackPrintSection', () => {
     render(<StackPrintSection stackPrint={{ ...enabled, copies: 3 }} onChange={vi.fn()} />);
     expect(screen.queryByText(/nothing to stack/i)).not.toBeInTheDocument();
     expect(screen.getByText(/3 plates stacked into 1 print file/i)).toBeInTheDocument();
+  });
+
+  it('shows a warning when vertical stack replaces snap clip', () => {
+    splitStackedPlate({ connectorNubs: true, connectorStyle: 'snapClip' });
+    render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.getByText(snapClipStripped)).toBeInTheDocument();
+  });
+
+  it('does not warn when vertical stack is enabled without snap clip', () => {
+    splitStackedPlate({ connectorNubs: true, connectorStyle: 'puzzle' });
+    render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
+  });
+
+  it('does not warn when the connector is none', () => {
+    splitStackedPlate({ connectorNubs: false, connectorStyle: undefined });
+    render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
+  });
+
+  it('does not warn on a plate with no seams', () => {
+    splitStackedPlate({ connectorNubs: true, connectorStyle: 'snapClip' });
+    useBaseplatePageStore.getState().setTiling(null);
+    render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
+  });
+
+  it('does not warn for a STEP export, which keeps the clips', () => {
+    splitStackedPlate({ connectorNubs: true, connectorStyle: 'snapClip' });
+    useBaseplatePageStore
+      .getState()
+      .setExportFileNameConfig({ style: 'descriptive', customName: '', format: 'step' });
+    render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
+  });
+
+  it('drops the warning when stacking is turned off, and the snap clip comes back', () => {
+    splitStackedPlate({ connectorNubs: true, connectorStyle: 'snapClip' });
+    const { rerender } = render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.getByText(snapClipStripped)).toBeInTheDocument();
+    useLayoutStore.getState().setBaseplateParams({
+      ...DEFAULT_BASEPLATE_PARAMS,
+      connectorNubs: true,
+      connectorStyle: 'snapClip',
+    });
+    rerender(<StackPrintSection stackPrint={undefined} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
   });
 });
