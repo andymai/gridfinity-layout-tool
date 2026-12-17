@@ -1,0 +1,25 @@
+src/agent/reader/openExport.ts
+  s_37d1e98be2413d::t_1de2f3b9361c2c 164-166,176
+src/shell/AskAi/adapters/baseplateExportCall.test.ts
+  s_37d1e98be2413d::t_1de2f3b9361c2c 59
+src/agent/reader/openExport.test.ts
+  s_37d1e98be2413d::t_ebe45aa61cf364 112-114
+src/shell/AskAi/adapters/baseplateExportCall.ts
+  s_37d1e98be2413d::t_1de2f3b9361c2c 3,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2d702e2d25063e42d3fa9d3be4c96ac1c97c7a1",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
