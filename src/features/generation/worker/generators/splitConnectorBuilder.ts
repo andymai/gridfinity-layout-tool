@@ -38,6 +38,7 @@ import {
   measureVolume,
   translate,
   getBounds,
+  getSolids,
   translateDrawing,
 } from 'brepjs';
 import { isOk } from '@/core/result';
@@ -281,7 +282,7 @@ function addScarfLapFeature(
       floorZ,
       edgeOffset
     );
-    const kept = body ? overFloor(wedge, body) : wedge;
+    const kept = body ? overFloor(wedge, body, face.axis, face.position) : wedge;
     if (kept) fuseTargets.push(kept);
   } else {
     // Female: ramp cut into floor — SAME wedge shape as male (flat top,
@@ -318,9 +319,10 @@ function volumeOf(shape: Shape3D): number {
 /**
  * The part of a male wedge over the bin's floor. Where a pocket opens the
  * floor at the seam, the wedge has nothing to join and would lie across the
- * hole. Null when too little of it is left.
+ * hole. Null when too little of it is left, or when a pocket across the
+ * tongue leaves a part past the seam that the piece does not hold.
  */
-function overFloor(wedge: Shape3D, body: Shape3D): Shape3D | null {
+function overFloor(wedge: Shape3D, body: Shape3D, axis: 'x' | 'y', seam: number): Shape3D | null {
   let kept: Shape3D;
   try {
     kept = unwrap(intersect(wedge, body));
@@ -335,7 +337,11 @@ function overFloor(wedge: Shape3D, body: Shape3D): Shape3D | null {
     return wedge;
   }
   wedge.delete();
-  if (left > whole * SCARF_MIN_SHARE) return kept;
+  const held = getSolids(kept).every((part) => {
+    const b = getBounds(part);
+    return (axis === 'x' ? b.xMin : b.yMin) < seam;
+  });
+  if (held && left > whole * SCARF_MIN_SHARE) return kept;
   kept.delete();
   return null;
 }

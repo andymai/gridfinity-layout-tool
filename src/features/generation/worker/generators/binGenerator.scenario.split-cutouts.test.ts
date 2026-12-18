@@ -255,6 +255,39 @@ describe('split + a pocket that opens the floor at the seam', () => {
     expect(tongueTop(params)).toBeLessThanOrEqual(sideBFloorZ + 0.01);
   }, 120000);
 
+  /** Loose parts of a mesh, its vertices welded by position. */
+  function partCount(vertices: Float32Array, indices: Uint32Array): number {
+    const ids = new Map<string, number>();
+    const parent: number[] = [];
+    const find = (i: number): number => {
+      let r = i;
+      while (parent[r] !== r) r = parent[r] ?? r;
+      return r;
+    };
+    const weld = (v: number): number => {
+      const key = [0, 1, 2].map((k) => Math.round((vertices[v * 3 + k] ?? 0) * 1e3)).join(',');
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = parent.length;
+        ids.set(key, id);
+        parent.push(id);
+      }
+      return id;
+    };
+    for (let t = 0; t + 2 < indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => find(weld(indices[t + k] ?? 0)));
+      parent[b ?? 0] = a ?? 0;
+      parent[find(c ?? 0)] = a ?? 0;
+    }
+    return new Set(parent.map((_, i) => find(i))).size;
+  }
+
+  it('drops a scarf that a narrow pocket across the tongue would leave loose', () => {
+    const params = onSeam({ x: innerW / 2 + 0.2, width: 0.6, depthMode: 'through' });
+    const left = getGenerateSplitPreview()(params, [0], [], CONNECTORS).pieces[0];
+    expect(partCount(left.vertices, left.indices)).toBe(1);
+  }, 120000);
+
   it('keeps the scarf under a pocket that keeps its floor', () => {
     const params = onSeam({ cutDepth: 8 });
     expect(leftPieceReach(params, CONNECTORS)).toBeGreaterThan(
