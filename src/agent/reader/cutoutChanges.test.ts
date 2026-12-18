@@ -50,6 +50,7 @@ const rules: CutoutRules = {
           ? {
               cutDepth: KNIFE_DEPTHS[pocket.preset] ?? 10,
               width: 60,
+              depth: 4,
               rotation: pocket.rotation ?? 0,
             }
           : {}),
@@ -186,7 +187,16 @@ const open: Settings = {
   cutouts: [
     { id: 'p1', shape: 'rectangle', x: 5, y: 5, label: '', rotation: 0, cutDepth: 5 },
     { id: 'm1', shape: 'mesh', x: 30, y: 5, rotation: 0, cutDepth: 5 },
-    { id: 'k1', shape: 'knifeSlot', x: 40, y: 5, rotation: 0, cutDepth: 5 },
+    {
+      id: 'k1',
+      shape: 'knifeSlot',
+      x: 40,
+      y: 5,
+      width: 10,
+      depth: 4,
+      rotation: 0,
+      cutDepth: 5,
+    },
     { id: 'off', shape: 'knifeSlot', x: 85, y: 5, rotation: 0, cutDepth: 5 },
     { id: 't1', shape: 'text', x: 50, y: 5, rotation: 0, cutDepth: 0 },
   ],
@@ -1838,7 +1848,10 @@ describe('a new knife slot', () => {
   };
 
   it('prepares a slot from a preset and a handle side, with its turn and its label', () => {
-    const prepared = run([{ path: 'new.1', value: { ...slot, rotation: 90, label: 'Utility' } }]);
+    // Turned, the 60 mm slot reaches 28 mm toward the front from its corner.
+    const prepared = run([
+      { path: 'new.1', value: { ...slot, y: 30, rotation: 90, label: 'Utility' } },
+    ]);
     if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
     expect(prepared.rows.map((r) => [r.kind, r.id])).toEqual([['add', 'n1']]);
     expect(list(prepared.params).at(-1)).toMatchObject({
