@@ -306,8 +306,7 @@ interface EntrySections extends LeanedEntrySections {
 /**
  * A parametric shape's chamfer outlines. The rim grows each bounding dimension
  * by `2·flare` (and the corner radius by `flare`), matching the vertical drop
- * for a true 45° bevel. `squareRim` keeps a square corner square at every
- * height instead, as a trapezoid's is.
+ * for a true 45° bevel.
  */
 function profileSections(
   p: {
