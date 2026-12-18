@@ -224,7 +224,7 @@ export const FEATURE_MANIFESTS: Record<FeatureKey, FeatureManifest> = {
     key: 'raisedShapes',
     label: 'Raised Shapes',
     isEnabled: raisedShapesBuild,
-    apply: (_p, enabled) => (enabled ? {} : { raisedShapes: [] }),
+    apply: (_p, enabled) => (enabled ? {} : { raisedShapes: undefined }),
   },
 
   slotConfig: {

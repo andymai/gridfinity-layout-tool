@@ -986,6 +986,8 @@ describe('raised shapes and the floor pattern', () => {
   it('clears the list when asked to turn raised shapes off', () => {
     const params = makeParams({ raisedShapes: [peg] });
     const result = resolveConstraints(params, { feature: 'raisedShapes', enabled: false });
-    expect(result.params.raisedShapes).toEqual([]);
+    // Written through as undefined, so `setParams` clears the store's list.
+    expect('raisedShapes' in result.params).toBe(true);
+    expect(result.params.raisedShapes).toBeUndefined();
   });
 });
