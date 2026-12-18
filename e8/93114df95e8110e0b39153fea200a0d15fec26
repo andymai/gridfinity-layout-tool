@@ -1,0 +1,46 @@
+src/shared/utils/cutoutArray.test.ts
+  s_b065107671e0fb::t_a35e55463dcb80 615-623
+  s_b065107671e0fb::t_67c724a35e38e6 3-4
+src/shared/utils/cutoutCutSize.ts
+  s_b065107671e0fb::t_50bb0dd13875f0 1-5,8-9,19,34-36,46-60,62-65,67-85,89-98
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.test.tsx
+  s_b065107671e0fb::t_a35e55463dcb80 5-7,93-103,114,119,123,130-131,136,139-140,147,150-151,155,158-159
+src/shared/utils/cutoutDepth.ts
+  s_b065107671e0fb::t_50bb0dd13875f0 277-280
+src/features/generation/worker/generators/binGenerator.scenario.cutSize.test.ts
+  s_b065107671e0fb::t_3fdde21678cea9 73,86
+  s_b065107671e0fb::t_e2c1d259570d8f 12-13,40,46-47,67-68,100
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
+  s_b065107671e0fb::t_2d6c0ef010c84e 7,11,144-148,152-155
+src/features/generation/worker/generators/pipeline/stages/featuresStage.ts
+  s_b065107671e0fb::t_50bb0dd13875f0 29
+src/shared/utils/cutoutCutSize.test.ts
+  s_b065107671e0fb::t_45d9aaf17035a5 2-3,6-8,17,33-78,81-82,91,98,106,114,120,125,129-140,144-146,151-174,176-191
+src/shared/utils/cutoutArray.ts
+  s_b065107671e0fb::t_50bb0dd13875f0 250-254
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_b065107671e0fb::t_2d6c0ef010c84e 26-27,111,431
+src/features/bin-designer/components/CutoutWorkspace/useCutSize.ts
+  s_b065107671e0fb::t_aa3b6382e22b16 20-21
+  s_b065107671e0fb::t_2d6c0ef010c84e 1-19,22
+src/features/bin-designer/components/CutoutWorkspace/useCutSize.test.ts
+  s_b065107671e0fb::t_3bf371fc3414a3 1-52
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.tsx
+  s_b065107671e0fb::t_2d6c0ef010c84e 20-21,31-32,40,105,109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e893114df95e8110e0b39153fea200a0d15fec26",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
