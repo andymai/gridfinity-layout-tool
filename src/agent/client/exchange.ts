@@ -352,3 +352,10 @@ export function answeredSteps(
     return { ...rest, state: 'done', label: declinedLabel(call) };
   });
 }
+
+/** Ends a turn that failed for no cause that the reader gave, such as a broken stream. */
+export function markBroken(target: Exchange, caught: unknown, lost?: (error: Error) => void): void {
+  target.status = 'error';
+  target.notice = errorNotice(0, null);
+  lost?.(caught instanceof Error ? caught : new Error(String(caught)));
+}

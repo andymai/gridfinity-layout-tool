@@ -240,6 +240,79 @@ describe('createSession', () => {
     expect(state.exchanges[0]?.steps[0]?.state).toBe('error');
   });
 
+  describe('a turn that ends with no answer', () => {
+    const broken = (): Response => {
+      const encoder = new TextEncoder();
+      let sent = false;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent) {
+              controller.error(new TypeError('network error'));
+              return;
+            }
+            sent = true;
+            const text = { content: [{ type: 'text', text: 'Half of an answer' }] };
+            controller.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(text)}\n\n`));
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream' } }
+      );
+    };
+
+    it('tells the host when the stream ends before its done event', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          ['start', { traceId: '00000000-0000-4000-8000-000000000003' }],
+          ['message', { content: [{ type: 'text', text: 'Half of an answer' }] }],
+        ])
+      );
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
+      expect(lost).toHaveBeenCalledTimes(1);
+      expect(lost.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    });
+
+    it('tells the host when the stream breaks', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(broken());
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
+      expect(lost).toHaveBeenCalledTimes(1);
+      expect(lost.mock.calls[0]?.[0]).toMatchObject({ message: 'network error' });
+    });
+
+    it('tells the host nothing for an answer or for Stop', async () => {
+      const lost = vi.fn();
+      session = start({ lost });
+      fetchMock.mockResolvedValueOnce(answer());
+      await session.ask('Q?', '/');
+
+      fetchMock.mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError'))
+            );
+          })
+      );
+      const asked = session.ask('Again?', '/');
+      await vi.waitFor(() => expect(session.busy()).toBe(true));
+      session.stop();
+      await asked;
+
+      expect(state.exchanges.map((item) => item.status)).toEqual(['done', 'stopped']);
+      expect(lost).not.toHaveBeenCalled();
+    });
+  });
+
   describe('a request that the reader passes with a new question', () => {
     const skipped = [{ callId: 'toolu_r', status: 'skipped' }];
     const closedThen = (text: string): Response =>

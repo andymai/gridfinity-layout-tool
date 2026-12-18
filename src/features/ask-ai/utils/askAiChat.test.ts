@@ -43,9 +43,13 @@ const condensed = (kept: string[]): Response =>
 // The title of a chat is one more request, and these tests count the requests.
 vi.mock('./chatTitle', () => ({ nameChat: () => Promise.resolve() }));
 
+const captureException = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException }));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(async () => {
+  captureException.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
@@ -188,6 +192,32 @@ describe('a photo that leaves the chat', () => {
 
   it('fires at once for a photo that the chat does not hold', () => {
     expect(photoGone(sent()).aborted).toBe(true);
+  });
+});
+
+describe('a turn that the page loses', () => {
+  it('reports the error, which nothing in the panel shows but a notice', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000009' }],
+        ['message', { content: [{ type: 'text', text: 'About Q?' }] }],
+      ])
+    );
+    await chatSession().ask('Q?', 'app/layout');
+
+    expect(chatSnapshot().exchanges.at(-1)).toMatchObject({ status: 'error', stored: false });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error), {
+      source: 'ask_ai_turn_lost',
+    });
+  });
+
+  it('reports nothing for an answer that the chat keeps', async () => {
+    fetchMock.mockResolvedValueOnce(answered('Q0?', 0));
+    await chatSession().ask('Q0?', 'app/layout');
+
+    expect(chatSnapshot().exchanges.at(-1)).toMatchObject({ status: 'done', stored: true });
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
 

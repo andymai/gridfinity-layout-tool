@@ -179,6 +179,8 @@ export interface SessionHost {
   readonly kept?: (conversation: Conversation) => void;
   /** Called with the count of the summary and turns that the server could not verify, which the chat loses. */
   readonly dropped?: (count: number) => void;
+  /** Called when a turn ends in an error that the reader did not cause, with no answer that the chat keeps. */
+  readonly lost?: (error: Error) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
   /** What the tool on screen shows, with no content. Absent for the docs panel. */
   readonly onScreen?: () => OnScreen | undefined;

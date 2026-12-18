@@ -32,6 +32,7 @@ import {
   errorNotice,
   exchange,
   markAnswered,
+  markBroken,
   arrived,
   failed,
   feedbackToSend,
@@ -316,6 +317,7 @@ export function createSession(host: SessionHost): Session {
     if (current.status === 'streaming') {
       current.status = 'error';
       current.notice = errorNotice(500, null);
+      host.lost?.(new Error('The answer stream ended with no done event'));
       changed();
     }
   }
@@ -390,11 +392,10 @@ export function createSession(host: SessionHost): Session {
         return true;
       }
       await consume(current, response.body, [], passed);
-    } catch {
+    } catch (caught) {
       // A stopped question takes no answer for a request that it had asked.
       if (abort.signal.aborted) dropRequest(current);
-      else current.status = 'error';
-      if (current.status === 'error') current.notice = errorNotice(0, null);
+      else markBroken(current, caught, host.lost);
     } finally {
       settle(current);
     }
@@ -455,10 +456,10 @@ export function createSession(host: SessionHost): Session {
       }
       unanswered.delete(target.id);
       await consume(target, response.body, [...sent.messages]);
-    } catch {
+    } catch (caught) {
       target.request = null;
-      target.status = abort.signal.aborted ? 'stopped' : 'error';
-      if (target.status === 'error') target.notice = errorNotice(0, null);
+      if (abort.signal.aborted) target.status = 'stopped';
+      else markBroken(target, caught, host.lost);
     } finally {
       // consume() moves the status on, which narrowing in this function cannot see.
       const ended = statusOf(target);
