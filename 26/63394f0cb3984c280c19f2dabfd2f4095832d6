@@ -1,0 +1,26 @@
+src/features/bin-designer/utils/printRaisedShapeVolume.test.ts
+  s_044f3da04bc450::t_d9449090aa279b 60-88
+src/features/bin-designer/constants/paramMigrationCutouts.ts
+  s_044f3da04bc450::t_9a1d0272d77be9 509-512
+src/features/bin-designer/utils/importedParams.test.ts
+  s_044f3da04bc450::t_d9449090aa279b 6,208-227
+  s_044f3da04bc450::t_1f770e04cf5bfc 228-229
+src/features/bin-designer/utils/printRaisedShapeVolume.ts
+  s_044f3da04bc450::t_9a1d0272d77be9 15-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2663394f0cb3984c280c19f2dabfd2f4095832d6",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
