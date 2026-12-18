@@ -13,6 +13,7 @@ import type { FeedbackDetail, OnScreen } from '@/agent/contract';
 
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { trackAskAiHistoryDropped } from '@/shared/analytics/posthog/events';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { generateUUID } from '@/shared/utils/uuid';
 
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -159,6 +160,7 @@ export function chatSession(): Session {
     storage: sessionStore,
     kept: (conversation) => void keep(conversation),
     dropped: trackAskAiHistoryDropped,
+    lost: (error) => captureException(error, { source: 'ask_ai_turn_lost' }),
     settings: () => bridge?.settings() ?? { analytics: false, locale: 'en' },
     onScreen: () => bridge?.onScreen?.(),
     prepareCalls: (calls, signal) =>
