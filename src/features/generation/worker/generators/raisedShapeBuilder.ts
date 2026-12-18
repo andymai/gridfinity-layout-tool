@@ -10,6 +10,7 @@
  */
 
 import {
+  box,
   clone,
   cut,
   fuseAll,
@@ -46,6 +47,9 @@ import { buildMaskDrawingInset, buildMaskHoleDrawings } from './maskPolygon';
 
 /** How far a post's root sinks into the floor, so the fuse overlaps real volume. */
 export const RAISED_ROOT_OVERLAP_MM = 0.2;
+
+/** The thickness of the slice that measures a post's body. */
+const BODY_SLICE_MM = 0.1;
 
 export interface RaisedFrame {
   readonly innerW: number;
@@ -268,16 +272,14 @@ export function buildRaisedShapes(
       // spans a divider reaches the lower floor and fuses into the higher slab.
       // The flare is left out: where it reaches over a divider, it fuses there.
       const floorsOf = (built: Cutout[], solids: Shape3D[]): number[] => {
-        const flare = Math.min(...built.map(entryChamferWidth));
+        const flare = Math.max(0, ...built.map(entryChamferWidth));
+        const shortest = Math.min(...built.map((c) => c.cutDepth));
+        const sliceZ = surfaceZ - Math.min(flare + BODY_SLICE_MM, shortest / 2);
         return solids.map((solid) => {
-          const b = getBounds(solid);
-          const body = {
-            xMin: b.xMin + flare,
-            xMax: b.xMax - flare,
-            yMin: b.yMin + flare,
-            yMax: b.yMax - flare,
-          };
-          return raiseUnder(grid, body, Math.min);
+          const bounds = getBounds(solid);
+          const lowest = raiseUnder(grid, bounds, Math.min);
+          if (lowest === raiseUnder(grid, bounds, Math.max)) return lowest;
+          return raiseUnder(grid, bodyBounds(scope, solid, bounds, sliceZ), Math.min);
         });
       };
       let solids = tools.flatMap((t) => getSolids(t));
@@ -314,6 +316,27 @@ export function buildRaisedShapes(
     );
     return clipped.at(0) ?? null;
   });
+}
+
+/**
+ * The bounds of a solid's body: a thin slice past the flare, in the tool frame.
+ * A subtract's cut faces have no flare, so no one inset of the solid's own
+ * bounds finds the body on every side.
+ */
+function bodyBounds(scope: DisposalScope, solid: Shape3D, bounds: Box2D, z: number): Box2D {
+  try {
+    const slab = scope.register(
+      box(bounds.xMax - bounds.xMin + 1, bounds.yMax - bounds.yMin + 1, BODY_SLICE_MM, {
+        at: [(bounds.xMin + bounds.xMax) / 2, (bounds.yMin + bounds.yMax) / 2, z],
+      })
+    );
+    const slice = scope.register(unwrap(intersect(solid as ValidSolid, slab)));
+    const b = getBounds(slice);
+    if (b.xMax > b.xMin && b.yMax > b.yMin) return b;
+  } catch {
+    // The whole solid's bounds hold the lowest floor a root can always reach.
+  }
+  return bounds;
 }
 
 /**

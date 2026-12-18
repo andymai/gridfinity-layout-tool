@@ -329,6 +329,47 @@ export const raisedShapes: ScenarioCase[] = [
       expect(topAt(mesh, params, 36.5, 18)).toBeCloseTo(floorTop(params) + 15, 1);
     },
   }),
+  defineScenario('raised shapes', 'a subtract that ends past a divider stands on the lower floor', {
+    // The cut face at x 42 has no flare, and the divider's far face is at x 41.15.
+    params: {
+      width: 2,
+      depth: 1,
+      height: 6,
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+      raisedShapes: [
+        peg({
+          id: 'base',
+          shape: 'rectangle',
+          x: 30,
+          y: 10,
+          width: 30,
+          depth: 20,
+          cutDepth: 5,
+          chamferWidth: 2,
+          groupId: 'cut',
+          groupOp: 'subtract',
+          zIndex: 0,
+        }),
+        peg({
+          id: 'hole',
+          shape: 'rectangle',
+          x: 42,
+          y: 5,
+          width: 30,
+          depth: 30,
+          cutDepth: 5,
+          chamferWidth: 2,
+          groupId: 'cut',
+          groupOp: 'subtract',
+          zIndex: 1,
+        }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 41.6, 20)).toBeCloseTo(floorTop(params) + 5, 1);
+    },
+  }),
   defineScenario('raised shapes', 'a union across a divider reaches the ceiling on both floors', {
     params: {
       width: 2,
