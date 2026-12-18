@@ -3,6 +3,7 @@ import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
 import { raisedShapesFloor } from '@/shared/utils/raisedShapes';
+import { useResponsive } from '@/shared/hooks/useResponsive';
 import { WorkspaceLaunchButton } from './WorkspaceLaunchButton';
 
 function RaisedShapesIcon() {
@@ -30,19 +31,25 @@ export function RaisedShapesLauncher() {
   const { params, setCutoutEditorOpen } = useDesignerStore(
     useShallow((s) => ({ params: s.params, setCutoutEditorOpen: s.setCutoutEditorOpen }))
   );
+  const { isDesktop } = useResponsive();
   const t = useTranslation();
   const title = t('binDesigner.raisedShapes.title');
+  // The page shows the editor on desktop only. A launcher that opens nothing
+  // would also leave the cutout target on the raised list for the phone panel.
+  const lock = !raisedShapesFloor(params)
+    ? t('binDesigner.raisedShapes.noFloor')
+    : isDesktop
+      ? undefined
+      : t('binDesigner.cutoutDesktopOnly');
 
-  if (!raisedShapesFloor(params)) {
+  if (lock !== undefined) {
     return (
       <div className="w-full rounded-lg border border-stroke-subtle bg-surface/40 p-3 text-left opacity-70">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-content-secondary">
           {title}
           <ExperimentalBadge />
         </span>
-        <p className="mt-0.5 text-micro leading-relaxed text-content-tertiary">
-          {t('binDesigner.raisedShapes.noFloor')}
-        </p>
+        <p className="mt-0.5 text-micro leading-relaxed text-content-tertiary">{lock}</p>
       </div>
     );
   }

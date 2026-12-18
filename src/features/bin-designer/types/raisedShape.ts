@@ -4,7 +4,7 @@
  * read as the height above the floor top.
  */
 
-import type { CutoutShape } from './cutout';
+import type { Cutout, CutoutShape } from './cutout';
 
 /**
  * Cap on `BinParams.raisedShapes`. Each element is a boolean fuse into the
@@ -30,4 +30,32 @@ export type RaisedShapeKind = (typeof RAISED_SHAPE_KINDS)[number];
 
 export function isRaisedShapeKind(shape: CutoutShape): shape is RaisedShapeKind {
   return (RAISED_SHAPE_KINDS as readonly CutoutShape[]).includes(shape);
+}
+
+const POCKET_ONLY_KEYS = [
+  'cradle',
+  'finger',
+  'split',
+  'openSides',
+  'depthMode',
+  'floorMm',
+] as const satisfies readonly (keyof Cutout)[];
+
+/**
+ * The shape without the pocket fields and the label. The raised builder drops
+ * them, but the board would still draw them, and a cradle would still square
+ * its corners on each edit.
+ */
+export function asRaisedShape(c: Cutout): Cutout {
+  if (c.label === '' && !POCKET_ONLY_KEYS.some((key) => key in c)) return c;
+  const {
+    cradle: _cradle,
+    finger: _finger,
+    split: _split,
+    openSides: _openSides,
+    depthMode: _depthMode,
+    floorMm: _floorMm,
+    ...rest
+  } = c;
+  return { ...rest, label: '' };
 }

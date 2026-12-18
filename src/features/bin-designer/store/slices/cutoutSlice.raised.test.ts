@@ -61,6 +61,25 @@ describe('cutout actions on the raised board', () => {
     expect(stored?.cornerRadius).toBe(3);
   });
 
+  it('drops the label, split and open sides that the build ignores, so the board does not draw them', () => {
+    const tagged = peg('r', {
+      shape: 'rectangle',
+      width: 20,
+      depth: 10,
+      label: 'M3',
+      split: { a: { x: 0, y: 5 }, b: { x: 20, y: 5 }, cutDepth: 2 },
+      openSides: [{ side: 'front' }],
+      depthMode: 'floor',
+      floorMm: 2,
+    });
+    expect(store().addLibraryCutouts([tagged], {}, {})).toBe('added');
+    const [stored] = store().params.raisedShapes ?? [];
+    expect(stored?.label).toBe('');
+    for (const key of ['split', 'openSides', 'depthMode', 'floorMm']) {
+      expect(stored).not.toHaveProperty(key);
+    }
+  });
+
   it('refuses a shape that cannot stand', () => {
     expect(store().addCutout(peg('t', { shape: 'text' }))).toBe(false);
     expect(store().addCutout(peg('m', { shape: 'mesh' }))).toBe(false);

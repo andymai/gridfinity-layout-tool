@@ -73,6 +73,7 @@ interface UseCutoutPointerHandlersOptions {
   readonly pastDeadZoneRef: React.RefObject<boolean>;
   readonly commitPath: (points: readonly PathPoint[]) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
+  readonly onAddRefused?: () => void;
   readonly onUpdate: (id: string, updates: Partial<Cutout>) => void;
   readonly onUpdateBatch?: (updates: ReadonlyMap<string, Partial<Cutout>>) => void;
   readonly onSplitLine?: (cutoutId: string, line: RulerMeasurement) => void;
@@ -121,6 +122,7 @@ export function useCutoutPointerHandlers(
     pastDeadZoneRef,
     commitPath,
     onAdd,
+    onAddRefused,
     onUpdate,
     onUpdateBatch,
     onSplitLine,
@@ -301,8 +303,8 @@ export function useCutoutPointerHandlers(
         return;
       }
 
-      onAdd(created);
-      setSelection(new Set([newId]));
+      if (onAdd(created)) setSelection(new Set([newId]));
+      else onAddRefused?.();
       setMode({ type: 'idle' });
     },
     [
@@ -313,6 +315,7 @@ export function useCutoutPointerHandlers(
       maskCellSize,
       meshAssets,
       onAdd,
+      onAddRefused,
       setSelection,
       setMode,
     ]
@@ -376,16 +379,17 @@ export function useCutoutPointerHandlers(
         drawingPreview.width,
         drawingPreview.depth
       );
-      onAdd(
+      const added = onAdd(
         drawingPreview.rotation === undefined
           ? created
           : { ...created, rotation: drawingPreview.rotation }
       );
-      setSelection(new Set([newId]));
+      if (added) setSelection(new Set([newId]));
+      else onAddRefused?.();
     }
     setDrawingPreview(null);
     setMode({ type: 'idle' });
-  }, [drawingPreview, onAdd, setSelection, setDrawingPreview, setMode]);
+  }, [drawingPreview, onAdd, onAddRefused, setSelection, setDrawingPreview, setMode]);
 
   const handlePointerUp = useCallback(() => {
     switch (mode.type) {

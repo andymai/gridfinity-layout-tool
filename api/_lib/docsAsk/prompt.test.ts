@@ -143,6 +143,11 @@ describe('contextMessage', () => {
       'When the question may be about it, read the design with read_my_design before you answer.'
     );
     expect(lid).toContain('call find_build_cause');
+    // read_my_cutouts reads the pockets, not the raised shapes.
+    const raised = say('app/designer/cutouts/raised', 'warnings');
+    expect(raised).toContain('the bin designer showed warnings on the open design');
+    expect(raised).toContain('read the design with read_my_design before you answer');
+    expect(raised).not.toContain('read the pockets with read_my_cutouts');
     // The docs door never words it.
     expect(
       contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs', undefined, false, 'warnings')
@@ -218,6 +223,9 @@ describe('contextMessage on the app door', () => {
     expect(inspector).toContain('call propose_changes');
     expect(contextMessage(corpus, 'app/designer/cutouts/lid', 'en', 'app')).toContain(
       "The reader is in the app, in the bin designer's cutout editor, on the cutouts in the lid."
+    );
+    expect(contextMessage(corpus, 'app/designer/cutouts/raised', 'en', 'app')).toContain(
+      "The reader is in the app, in the bin designer's cutout editor, on the raised shapes that stand on the bin's floor."
     );
     for (const group of ['shape', 'lid', 'interior', 'base', 'appearance']) {
       expect(contextMessage(corpus, `app/designer/${group}`, 'en', 'app')).toContain(

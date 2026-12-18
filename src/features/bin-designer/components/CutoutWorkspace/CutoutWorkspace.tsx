@@ -22,6 +22,7 @@ import {
   remainingCutoutCapacity,
 } from '@/features/bin-designer/store';
 import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { fullNotice } from '@/features/bin-designer/utils/clippedNotice';
 import {
   MAX_LID_CUTOUTS,
   MAX_RAISED_SHAPES,
@@ -542,6 +543,7 @@ export function CutoutWorkspace() {
     onUpdate: updateCutout,
     onRemove: removeCutout,
     onAdd: addCutout,
+    onAddRefused: () => addToast(fullNotice(t, cutoutTarget), 'error'),
     onGroup: handleGroup,
     onUngroup: handleUngroup,
     // Via a ref because the handler needs `selection`, which this hook returns.

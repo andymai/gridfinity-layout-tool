@@ -5,6 +5,10 @@ import type { BinParams } from '@/shared/types/bin';
 import { RaisedShapesLauncher } from './RaisedShapesLauncher';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+const view = vi.hoisted(() => ({ isDesktop: true }));
+vi.mock('@/shared/hooks/useResponsive', () => ({
+  useResponsive: () => ({ isDesktop: view.isDesktop }),
+}));
 
 function setBase(base: Partial<BinParams['base']>): void {
   useDesignerStore.setState((s) => ({
@@ -14,6 +18,7 @@ function setBase(base: Partial<BinParams['base']>): void {
 
 describe('RaisedShapesLauncher', () => {
   beforeEach(() => {
+    view.isDesktop = true;
     useDesignerStore.setState(useDesignerStore.getInitialState());
   });
 
@@ -33,5 +38,13 @@ describe('RaisedShapesLauncher', () => {
     render(<RaisedShapesLauncher />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('binDesigner.raisedShapes.noFloor')).toBeInTheDocument();
+  });
+
+  it('opens nothing off desktop, where the editor does not show', () => {
+    view.isDesktop = false;
+    render(<RaisedShapesLauncher />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutoutDesktopOnly')).toBeInTheDocument();
+    expect(useDesignerStore.getState().ui.cutoutTarget).toBe('bin');
   });
 });
