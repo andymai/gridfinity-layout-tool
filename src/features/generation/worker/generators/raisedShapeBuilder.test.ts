@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
+import { deriveDimensions } from './pipeline/context';
 import { RAISED_ROOT_OVERLAP_MM, raisedBuildList } from './raisedShapeBuilder';
 
 const FRAME = { floorZ: 1.2, ceilingZ: 38 };
@@ -77,5 +81,25 @@ describe('raisedBuildList', () => {
 
   it('builds nothing when the floor is at the ceiling', () => {
     expect(raisedBuildList([shape()], { floorZ: 5, ceilingZ: 5 })).toEqual([]);
+  });
+});
+
+describe('raisedShapeMaxHeightMm', () => {
+  const cases: [string, Partial<BinParams>, Partial<BinParams['base']>][] = [
+    ['a lipped 6u bin', { height: 6 }, { stackingLip: true }],
+    ['a lipless 3u bin', { height: 3 }, { stackingLip: false }],
+    ['a low-profile base', { height: 4 }, { lowProfile: true }],
+    ['a flat base', { height: 5 }, { style: 'flat' }],
+    ['a thick wall', { height: 6, wallThickness: 2.4 }, {}],
+    ['a 2u bin', { height: 2 }, {}],
+  ];
+  it.each(cases)('agrees with the worker on %s', (_name, over, base) => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      ...over,
+      base: { ...DEFAULT_BIN_PARAMS.base, ...base },
+    };
+    const dim = deriveDimensions(params, false);
+    expect(raisedShapeMaxHeightMm(params)).toBeCloseTo(dim.interiorHeight - dim.floorThickness, 6);
   });
 });

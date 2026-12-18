@@ -51,6 +51,7 @@ import {
   shiftOneSlot,
   stackBottomToTop,
   remainingCapacity,
+  targetTakesShapes,
   togglePropertyAffectsGeometry,
   zOrderAffectsGeometry,
   withTopZIndex,
@@ -305,6 +306,7 @@ export function createCutoutSlice(rawSet: Set) {
       let added = false;
       set((state) => {
         if (remainingCapacity(state) < 1) return;
+        if (!targetTakesShapes(state.ui.cutoutTarget, [cutout])) return;
         pushHistoryEntry(state);
         const owner = cutoutOwner(state);
         owner.cutouts = [...owner.cutouts, withTopZIndex(state, cutout)];
@@ -316,7 +318,7 @@ export function createCutoutSlice(rawSet: Set) {
     addFingerAccess: (pocketId: string, finger: Cutout): boolean => {
       let added = false;
       set((state) => {
-        if (remainingCapacity(state) < 1) return;
+        if (remainingCapacity(state) < 1 || state.ui.cutoutTarget === 'raised') return;
         const owner = cutoutOwner(state);
         const next = withFingerCut(
           owner.cutouts,
@@ -348,6 +350,10 @@ export function createCutoutSlice(rawSet: Set) {
         // A mesh imprint lives in the bin's array only; see addMeshCutout.
         if (state.ui.cutoutTarget === 'lid' && cutouts.some((c) => c.shape === 'mesh')) {
           outcome = 'meshOnLid';
+          return;
+        }
+        if (!targetTakesShapes(state.ui.cutoutTarget, cutouts)) {
+          outcome = 'notRaisable';
           return;
         }
         const assets = { ...(state.params.meshAssets ?? {}), ...meshAssets };

@@ -72,7 +72,7 @@ export const PathShapeMesh = memo(function PathShapeMesh({
 
   // Cutout colors derived from the bin surface color
   const shapeColors = useShapeColors(binColor);
-  const { cutFillColor } = shapeColors;
+  const { cutFillColor, shade } = shapeColors;
 
   // Geometry center from committed path — stable reference for local coords
   const { geoCenterX, geoCenterY, area } = useMemo(() => {
@@ -197,6 +197,7 @@ export const PathShapeMesh = memo(function PathShapeMesh({
       uniforms: {
         u_fillColor: { value: new THREE.Vector3(cutFillColor.r, cutFillColor.g, cutFillColor.b) },
         u_opacity: { value: isDragging ? 0.85 : 0.95 },
+        u_shade: { value: shade.clone() },
         u_distField: { value: distField.texture },
         u_boundsMin: { value: new THREE.Vector2(distField.boundsMin[0], distField.boundsMin[1]) },
         u_boundsSize: {
@@ -207,7 +208,7 @@ export const PathShapeMesh = memo(function PathShapeMesh({
       depthTest: false,
       side: THREE.DoubleSide,
     });
-  }, [cutFillColor, isDragging, distField]);
+  }, [cutFillColor, shade, isDragging, distField]);
 
   if (!path || path.length < MIN_PATH_POINTS || effectiveFlatPoints.length < MIN_POLYLINE_POINTS)
     return null;

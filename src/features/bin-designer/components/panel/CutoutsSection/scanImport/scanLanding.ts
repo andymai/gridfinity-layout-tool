@@ -5,7 +5,7 @@
  */
 
 import { defaultEntryChamfer } from '@/features/bin-designer/types';
-import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import type { BinParams, Cutout, CutoutTarget } from '@/features/bin-designer/types';
 import { SCAN_CLEARANCE_MM } from '@/shared/scanReview/traceExport';
 import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -183,7 +183,8 @@ export function planScanLanding(
 const NONE: readonly Cutout[] = [];
 
 /** The cutouts a scan joins: the lid plate's for a lid, else the bin's. */
-export function landingNeighbours(params: BinParams, target: 'bin' | 'lid'): readonly Cutout[] {
+export function landingNeighbours(params: BinParams, target: CutoutTarget): readonly Cutout[] {
+  if (target === 'raised') return params.raisedShapes ?? NONE;
   return target === 'lid' ? (params.lid.cutouts ?? NONE) : params.cutouts;
 }
 

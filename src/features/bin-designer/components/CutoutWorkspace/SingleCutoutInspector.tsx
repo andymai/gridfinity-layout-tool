@@ -5,6 +5,7 @@
  */
 
 import type { Cutout, CutoutArrayConfig } from '@/features/bin-designer/types';
+import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import {
   isCradle,
   LEAN_SHAPES,
@@ -71,6 +72,12 @@ interface SingleCutoutInspectorProps {
    * number the geometry does not use.
    */
   readonly throughOnly?: boolean;
+  /**
+   * The shape stands on the floor: `cutDepth` is its height, the floor round is
+   * its top round and the entry edge is its root flare. Clearance, lean and the
+   * pocket-only sections do not apply.
+   */
+  readonly raised?: boolean;
   readonly onUpdate: (id: string, updates: Partial<Cutout>) => void;
   readonly onFitCue?: (cue: FitCue) => void;
   readonly onFlattenArray?: (id: string) => void;
@@ -89,6 +96,7 @@ export function SingleCutoutInspector({
   binDepth,
   maxCutDepth,
   throughOnly = false,
+  raised = false,
   onUpdate,
   onFitCue,
   onFlattenArray,
@@ -110,9 +118,15 @@ export function SingleCutoutInspector({
   const live = { ...cutout, ...preview.get(cutout.id) };
   const cutSize = useCutSize(cutout, preview.get(cutout.id));
   const depthShortfall =
-    throughOnly || throughCut ? null : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
+    throughOnly || throughCut || raised
+      ? null
+      : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
   // A cradle's arc is its floor: no corner radius, lean or scoop applies.
   const cradle = isCradle(cutout);
+  // The generator rounds only a union group's top, so a subtract or intersect
+  // member would show a radius that builds nothing.
+  const squareTop =
+    raised && cutout.groupId !== null && (cutout.groupOp ?? DEFAULT_GROUP_OP) !== 'union';
   return (
     <>
       <div className="-mx-4 border-b border-stroke-subtle px-4 py-3">
@@ -218,6 +232,22 @@ export function SingleCutoutInspector({
                     depth: maxCutDepth.toFixed(1),
                   })}
                 </p>
+              ) : raised ? (
+                <SliderInput
+                  label={t('binDesigner.raisedShapes.height')}
+                  value={Math.min(live.cutDepth, maxCutDepth)}
+                  onChange={(cutDepth) => onUpdate(cutout.id, { cutDepth })}
+                  min={0.5}
+                  max={Math.max(0.5, maxCutDepth)}
+                  step={0.5}
+                  unit="mm"
+                  disabled={disabled}
+                  labelAddon={
+                    <LabelInfo label={t('binDesigner.raisedShapes.height')}>
+                      {t('binDesigner.raisedShapes.heightInfo')}
+                    </LabelInfo>
+                  }
+                />
               ) : (
                 <CutoutDepthControl
                   withTip
@@ -273,7 +303,7 @@ export function SingleCutoutInspector({
                 disabled={disabled}
               />
               {/* A lid's plate cuts clean through, so it has no floor to curve. */}
-              {!throughOnly && (
+              {!throughOnly && !raised && (
                 <CutoutCradleControls
                   cutout={live}
                   maxCutDepth={maxCutDepth}
@@ -281,7 +311,7 @@ export function SingleCutoutInspector({
                   disabled={disabled}
                 />
               )}
-              {LEAN_SHAPES.includes(cutout.shape) && !throughOnly && !cradle && (
+              {LEAN_SHAPES.includes(cutout.shape) && !throughOnly && !raised && !cradle && (
                 <SliderInput
                   label={t('binDesigner.cutouts.lean')}
                   value={cutout.leanDeg ?? 0}
@@ -304,7 +334,8 @@ export function SingleCutoutInspector({
               )}
               {cutout.shape !== 'mesh' &&
                 !throughOnly &&
-                !throughCut &&
+                (raised || !throughCut) &&
+                !squareTop &&
                 !cradle &&
                 fingerBottom(cutout) !== 'curved' && (
                   <CutoutScoopControls
@@ -313,9 +344,10 @@ export function SingleCutoutInspector({
                     preview={preview.get(cutout.id)}
                     disabled={disabled}
                     onUpdate={(patch) => onUpdate(cutout.id, patch)}
+                    radiusLabel={raised ? t('binDesigner.raisedShapes.topRound') : undefined}
                   />
                 )}
-              {!throughOnly && (
+              {!throughOnly && !raised && (
                 <FingerAccessControls
                   cutout={cutout}
                   onUpdate={(patch) => onUpdate(cutout.id, patch)}
@@ -334,7 +366,7 @@ export function SingleCutoutInspector({
                 />
               )}
               {/* A lid's plate cuts clean through, so it has no wall to open. */}
-              {!throughOnly && (
+              {!throughOnly && !raised && (
                 <CutoutOpenSidesControls
                   cutout={cutout}
                   disabled={disabled}
@@ -407,7 +439,7 @@ export function SingleCutoutInspector({
           so on a lid the swatch would silently switch the design into
           multi-colour mode for a zone nothing paints; a text element has no
           cavity to paint at all (its glyphs are the design-wide TEXT zone). */}
-      {!throughOnly && cutout.shape !== 'text' && (
+      {!throughOnly && !raised && cutout.shape !== 'text' && (
         <div className="-mx-4 border-b border-stroke-subtle px-4 pt-2 pb-3">
           <Collapsible title={t('binDesigner.cutouts.section.color')} size="sm">
             <CutoutColorControls key={cutout.id} cutouts={[cutout]} disabled={disabled} />
@@ -418,17 +450,22 @@ export function SingleCutoutInspector({
       {hasFitControls(cutout) && (
         <div className="-mx-4 border-b border-stroke-subtle px-4 pt-2 pb-3">
           <Collapsible
-            title={t('binDesigner.cutouts.section.fit')}
+            title={t(
+              raised ? 'binDesigner.raisedShapes.section.root' : 'binDesigner.cutouts.section.fit'
+            )}
             size="sm"
-            summary={formatFitSummary(cutout, {
+            summary={formatFitSummary(raised ? { ...cutout, clearance: 0 } : cutout, {
               clearance: t('binDesigner.cutouts.clearance'),
-              chamfer: t('binDesigner.cutouts.chamfer'),
+              chamfer: t(
+                raised ? 'binDesigner.raisedShapes.rootFlare' : 'binDesigner.cutouts.chamfer'
+              ),
               none: t('binDesigner.cutouts.fitNone'),
             })}
           >
             <CutoutFitControls
               cutout={cutout}
-              cutSize={throughOnly ? null : cutSize}
+              raised={raised}
+              cutSize={throughOnly || raised ? null : cutSize}
               onUpdate={(patch) => onUpdate(cutout.id, patch)}
               onCueChange={onFitCue}
               disabled={disabled}
@@ -438,7 +475,7 @@ export function SingleCutoutInspector({
       )}
 
       {/* Lid holes are not held apart: the rule measures a bin's surface. */}
-      {!throughOnly && cutout.shape !== 'text' && (
+      {!throughOnly && !raised && cutout.shape !== 'text' && (
         <div className="-mx-4 border-b border-stroke-subtle px-4 pt-2 pb-3">
           <Collapsible title={t('binDesigner.cutouts.section.spacing')} size="sm">
             <CutoutSpacingChoice
@@ -453,7 +490,7 @@ export function SingleCutoutInspector({
       {/* Ordinary cutouts have no label path on a lid (`applyLidCutouts` cuts
           holes only), but a text element IS its label — the lid pipeline
           engraves it — so the section stays for text on either host. */}
-      {(!throughOnly || cutout.shape === 'text') && (
+      {(!throughOnly || cutout.shape === 'text') && !raised && (
         <div className="-mx-4 border-b border-stroke-subtle px-4 pt-2 pb-3">
           <Collapsible title={t('binDesigner.cutouts.section.label')} size="sm">
             <CutoutEngraveLabelControls

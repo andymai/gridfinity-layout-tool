@@ -22,7 +22,12 @@ import {
   remainingCutoutCapacity,
 } from '@/features/bin-designer/store';
 import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
-import { MAX_LID_CUTOUTS, type Cutout } from '@/features/bin-designer/types';
+import {
+  MAX_LID_CUTOUTS,
+  MAX_RAISED_SHAPES,
+  RAISED_SHAPE_KINDS,
+  type Cutout,
+} from '@/features/bin-designer/types';
 import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { useCutoutInteraction } from '../panel/CutoutsSection/useCutoutInteraction';
@@ -35,6 +40,7 @@ import {
 import { computeGrowToFit } from '../panel/CutoutsSection/growBinToFit';
 import { cutoutDepthShortfall } from '../panel/CutoutsSection/cutoutDepthShortfall';
 import { cutoutDepthFrame, isThroughCut, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import { CutoutCanvas3D } from '../panel/CutoutsSection/renderer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { CutoutShapeToolbar } from '../panel/CutoutsSection/CutoutShapeToolbar';
@@ -145,18 +151,23 @@ export function CutoutWorkspace() {
   // `cutoutOwner`), so everything below is about the BOARD: which array to draw,
   // how big it is, and what a depth means on it.
   const isLid = cutoutTarget === 'lid';
+  const isRaised = cutoutTarget === 'raised';
+  // Scans, imports, finger cuts, splits and the pocket checks all describe a
+  // pocket in the bin body, so only the bin's own board offers them.
+  const onBin = cutoutTarget === 'bin';
   const lidWindow = useMemo(() => (isLid ? lidCutoutWindow(params) : null), [isLid, params]);
   const lidHost = useMemo(() => (isLid ? lidCutoutHostFace(params) : null), [isLid, params]);
 
   // Memoized because `lid.cutouts` is absent rather than empty on a lid with no
   // holes, and a fresh `[]` each render would invalidate every memo below it.
   const cutouts = useMemo(
-    () => (isLid ? params.lid.cutouts : params.cutouts) ?? [],
-    [isLid, params.lid.cutouts, params.cutouts]
+    () => (isLid ? params.lid.cutouts : isRaised ? params.raisedShapes : params.cutouts) ?? [],
+    [isLid, isRaised, params.lid.cutouts, params.raisedShapes, params.cutouts]
   );
   // The depth ceiling and the shortfall warning measure from the fill surface,
   // not the wall top. A lid host bores its plate through.
-  const maxCutDepth = lidHost?.thickness ?? maxPocketDepthMm(params);
+  const maxCutDepth =
+    lidHost?.thickness ?? (isRaised ? raisedShapeMaxHeightMm(params) : maxPocketDepthMm(params));
   // Cutouts live on the interior floor, which grows outward with overhang — use
   // the overhang-expanded interior so cutouts can be placed/centered over that
   // extra floor and land where the generator puts them.
@@ -171,7 +182,7 @@ export function CutoutWorkspace() {
   // there is no tapered wall to clip against, and a polygon lid never reaches the
   // editor because `lidCutoutsAllowed` refuses one.
   const taperBand = isLid ? null : cutoutTaperBand(params);
-  const depthFrame = useMemo(() => (isLid ? undefined : cutoutDepthFrame(params)), [isLid, params]);
+  const depthFrame = useMemo(() => (onBin ? cutoutDepthFrame(params) : undefined), [onBin, params]);
   const boardMask = isLid ? undefined : params.cellMask;
   // On the lid, put the bin's interior on screen as a dashed underlay. The two
   // frames are deliberately separate (a shared origin would be one more
@@ -211,7 +222,7 @@ export function CutoutWorkspace() {
     }),
     [binWidth, binDepth, boardMask, maskCellSize, lidWindow, meshAssets]
   );
-  const spacing = useSpacingRule(params, cutoutBoard, isLid);
+  const spacing = useSpacingRule(params, cutoutBoard, !onBin);
 
   const offBoardIds = useMemo(
     () => getOffBoardCutoutIds(cutouts, cutoutBoard),
@@ -223,14 +234,14 @@ export function CutoutWorkspace() {
   // a wall or the floor). Hidden cutouts are not cut at all, so they cannot
   // fall short. Through-cut lid holes have no depth to miss.
   const depthShortfallCount = useMemo(() => {
-    if (isLid) return 0;
+    if (!onBin) return 0;
     let count = 0;
     for (const c of cutouts) {
       if (c.hidden === true || isThroughCut(c, params)) continue;
       if (cutoutDepthShortfall(c, binWidth, binDepth, maxCutDepth)) count++;
     }
     return count;
-  }, [isLid, cutouts, params, binWidth, binDepth, maxCutDepth]);
+  }, [onBin, cutouts, params, binWidth, binDepth, maxCutDepth]);
 
   const t = useTranslation();
   const { triggerImport: triggerSvgImport } = useSvgImport();
@@ -293,7 +304,7 @@ export function CutoutWorkspace() {
   } = useCutoutWorkspaceCamera(binWidth, binDepth);
   // Off while a scan dialog is up, so a paste inside it stays its own.
   const photoDrop = usePhotoDropAndPaste(
-    !isLid && scanDialogSource === null,
+    onBin && scanDialogSource === null,
     takePhoto,
     canvasContainerRef
   );
@@ -344,7 +355,7 @@ export function CutoutWorkspace() {
         tag === null
           ? undefined
           : cutouts.find((c) => unitTag(c, groupContext) === tag && c.array !== undefined)?.array;
-      const capacity = remainingCutoutCapacity(cutoutTarget, params.lid.cutouts);
+      const capacity = remainingCutoutCapacity(cutoutTarget, params);
       const outcome = applyFlattenGroupArray(
         id,
         cutouts,
@@ -355,7 +366,12 @@ export function CutoutWorkspace() {
         groupContext
       );
       if (outcome === 'no-room') {
-        addToast(t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }), 'error');
+        addToast(
+          cutoutTarget === 'raised'
+            ? t('toast.raisedFlattenNoRoom', { max: MAX_RAISED_SHAPES })
+            : t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }),
+          'error'
+        );
         return;
       }
       if (outcome === 'flattened' && config) {
@@ -371,7 +387,7 @@ export function CutoutWorkspace() {
       updateCutout,
       addCutout,
       cutoutTarget,
-      params.lid.cutouts,
+      params,
       addToast,
       t,
       startTransaction,
@@ -382,13 +398,18 @@ export function CutoutWorkspace() {
   const handleFlattenArray = useCallback(
     (id: string) => {
       const master = cutouts.find((c) => c.id === id);
-      const capacity = remainingCutoutCapacity(cutoutTarget, params.lid.cutouts);
+      const capacity = remainingCutoutCapacity(cutoutTarget, params);
       const outcome = applyFlattenArray(id, cutouts, updateCutout, addCutout, capacity, {
         start: startTransaction,
         commit: commitTransaction,
       });
       if (outcome === 'no-room') {
-        addToast(t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }), 'error');
+        addToast(
+          cutoutTarget === 'raised'
+            ? t('toast.raisedFlattenNoRoom', { max: MAX_RAISED_SHAPES })
+            : t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }),
+          'error'
+        );
         return;
       }
       // Tracked after the fact: a declined flatten is not a flatten, and the
@@ -405,7 +426,7 @@ export function CutoutWorkspace() {
       updateCutout,
       addCutout,
       cutoutTarget,
-      params.lid.cutouts,
+      params,
       addToast,
       t,
       startTransaction,
@@ -432,8 +453,8 @@ export function CutoutWorkspace() {
   // mechanism at all on a lid — a shape sitting on a magnet boss is not short of
   // room — so the line would be a false explanation.
   const growTarget = useMemo(
-    () => (isLid ? undefined : computeGrowToFit(params, cutouts, halfGridMode)),
-    [isLid, params, cutouts, halfGridMode]
+    () => (onBin ? computeGrowToFit(params, cutouts, halfGridMode) : undefined),
+    [onBin, params, cutouts, halfGridMode]
   );
 
   const handleGrowToFit = useCallback(() => {
@@ -536,7 +557,7 @@ export function CutoutWorkspace() {
     onSplitLine: handleSplitLine,
     onImportSvg: triggerSvgImport,
     // Matches the toolbar: an STL lands in the bin's array, never the lid's.
-    onImportStl: isLid ? undefined : stlImport.triggerImport,
+    onImportStl: onBin ? stlImport.triggerImport : undefined,
     binWidth,
     binDepth,
     gridSize,
@@ -556,17 +577,17 @@ export function CutoutWorkspace() {
   }, [splitDrawingId, selection, setMode]);
   const splitTool = useMemo(
     () =>
-      isLid
-        ? undefined
-        : {
+      onBin
+        ? {
             drawingId: splitDrawingId,
             onDraw: (id: string) =>
               setMode(
                 splitDrawingId === id ? { type: 'idle' } : { type: 'ruler-ready', splitId: id }
               ),
             onChange: setCutoutSplit,
-          },
-    [isLid, splitDrawingId, setMode, setCutoutSplit]
+          }
+        : undefined,
+    [onBin, splitDrawingId, setMode, setCutoutSplit]
   );
 
   const pointTool = useMemo((): PointTool => {
@@ -593,7 +614,7 @@ export function CutoutWorkspace() {
     cutouts,
     params,
     cutoutBoard,
-    !isLid,
+    onBin,
     selectIds,
     updateCutout
   );
@@ -648,7 +669,7 @@ export function CutoutWorkspace() {
     groupNames,
     meshAssets: params.meshAssets,
     maxCutDepth,
-    isLid,
+    target: cutoutTarget,
     binWidth,
     binDepth,
     grid: snapEnabled ? gridSize : null,
@@ -803,7 +824,8 @@ export function CutoutWorkspace() {
         onClearAll={clearCutouts}
         disabled={isInteracting}
         onShowHelp={handleShowHelp}
-        onScanTool={!isLid ? () => openScanDialog('header') : undefined}
+        onScanTool={onBin ? () => openScanDialog('header') : undefined}
+        title={isRaised ? t('binDesigner.raisedShapes.title') : undefined}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -823,22 +845,23 @@ export function CutoutWorkspace() {
               // (a lid cutout can never be a mesh imprint). Offered on the lid
               // board they would report success and add the shape to a part the
               // canvas is not showing.
-              onImportStl={isLid ? undefined : stlImport.triggerImport}
-              onScanTool={!isLid ? () => openScanDialog('toolbar') : undefined}
-              onToolSet={!isLid ? () => openToolSetDialog(null) : undefined}
+              onImportStl={onBin ? stlImport.triggerImport : undefined}
+              onScanTool={onBin ? () => openScanDialog('toolbar') : undefined}
+              onToolSet={onBin ? () => openToolSetDialog(null) : undefined}
+              shapes={isRaised ? RAISED_SHAPE_KINDS : undefined}
             />
           </div>
         </div>
 
         <ScanToolDialog
-          open={scanDialogSource !== null && !isLid}
+          open={scanDialogSource !== null && onBin}
           source={scanDialogSource ?? 'toolbar'}
           onClose={handleScanDialogClose}
           photo={droppedPhoto}
           onPhotoDone={() => setDroppedPhoto(null)}
         />
 
-        {toolSetDialog && !isLid && (
+        {toolSetDialog && onBin && (
           <ToolSetDialog setId={toolSetDialog.setId} onClose={closeToolSetDialog} />
         )}
 
@@ -893,7 +916,8 @@ export function CutoutWorkspace() {
                 !library.placing && (
                   <CutoutEmptyState
                     variant="workspace"
-                    onScanTool={!isLid ? () => openScanDialog('empty_board') : undefined}
+                    onScanTool={onBin ? () => openScanDialog('empty_board') : undefined}
+                    hint={isRaised ? t('binDesigner.raisedShapes.emptyHint') : undefined}
                   />
                 )}
               <ToolThicknessPrompt placement="chip" onFocusTools={(ids) => selectIds(ids, false)} />
@@ -970,12 +994,13 @@ export function CutoutWorkspace() {
           binDepth={binDepth}
           maxCutDepth={maxCutDepth}
           throughOnly={isLid}
+          raised={isRaised}
           onUpdate={updateCutout}
           onUpdateBatch={updateCutoutsBatch}
           disabled={isInteracting}
           onFitCue={setFitCue}
           onFlattenArray={handleFlattenArray}
-          onAddFingerAccess={isLid ? undefined : handleAddFingerAccess}
+          onAddFingerAccess={onBin ? handleAddFingerAccess : undefined}
           splitTool={splitTool}
           pointTool={pointTool}
           onFlattenGroupArray={handleFlattenGroupArray}
@@ -1004,8 +1029,9 @@ export function CutoutWorkspace() {
         <RepeatSuggestion suggestion={repeatSuggestion} placement="chip" disabled={isInteracting} />
       )}
 
-      {showQuickstart && (
-        <CutoutQuickstartOverlay onDismiss={handleDismissQuickstart} showScan={!isLid} />
+      {/* The tour teaches pockets, so it waits for the bin's own board. */}
+      {showQuickstart && !isRaised && (
+        <CutoutQuickstartOverlay onDismiss={handleDismissQuickstart} showScan={onBin} />
       )}
 
       {library.dialogs}

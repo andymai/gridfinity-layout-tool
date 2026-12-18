@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import type { Cutout } from '@/features/bin-designer/types';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types';
+
+function peg(id: string, over: Partial<Cutout> = {}): Cutout {
+  return {
+    id,
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 20,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+    ...over,
+  };
+}
+
+const store = () => useDesignerStore.getState();
+
+describe('cutout actions on the raised board', () => {
+  beforeEach(() => {
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+    store().setCutoutEditorOpen(true, 'raised');
+  });
+
+  it('writes to the raised list and leaves the pockets and the lid alone', () => {
+    expect(store().addCutout(peg('a'))).toBe(true);
+    const { params } = store();
+    expect(params.raisedShapes?.map((c) => c.id)).toEqual(['a']);
+    expect(params.cutouts).toHaveLength(0);
+    expect(params.lid.cutouts).toBeUndefined();
+  });
+
+  it('edits, duplicates and removes through the same actions as pockets', () => {
+    store().addCutout(peg('a'));
+    store().updateCutout('a', { cutDepth: 30 });
+    store().duplicateCutouts(['a']);
+    expect(store().params.raisedShapes?.map((c) => c.cutDepth)).toEqual([30, 30]);
+    for (const { id } of store().params.raisedShapes ?? []) store().removeCutout(id);
+    expect(store().params).not.toHaveProperty('raisedShapes', expect.anything());
+  });
+
+  it('refuses a shape that cannot stand', () => {
+    expect(store().addCutout(peg('t', { shape: 'text' }))).toBe(false);
+    expect(store().addCutout(peg('m', { shape: 'mesh' }))).toBe(false);
+    expect(store().params.raisedShapes).toBeUndefined();
+  });
+
+  it('refuses a library item with a shape that cannot stand', () => {
+    const outcome = store().addLibraryCutouts([peg('a'), peg('t', { shape: 'text' })], {}, {});
+    expect(outcome).toBe('notRaisable');
+    expect(store().params.raisedShapes).toBeUndefined();
+  });
+
+  it('adds no finger cut', () => {
+    store().addCutout(peg('a'));
+    expect(store().addFingerAccess('a', peg('f'))).toBe(false);
+    expect(store().params.raisedShapes).toHaveLength(1);
+  });
+
+  it('stops at the cap', () => {
+    for (let i = 0; i < MAX_RAISED_SHAPES; i++) store().addCutout(peg(`p${i}`));
+    expect(store().addCutout(peg('over'))).toBe(false);
+    expect(store().params.raisedShapes).toHaveLength(MAX_RAISED_SHAPES);
+  });
+
+  it('undoes an add', () => {
+    store().addCutout(peg('a'));
+    store().undo();
+    expect(store().params.raisedShapes).toBeUndefined();
+  });
+
+  it('sends the pocket actions back to the bin when the editor closes', () => {
+    store().setCutoutEditorOpen(false);
+    expect(store().ui.cutoutTarget).toBe('bin');
+    store().addCutout(peg('a', { shape: 'rectangle' }));
+    expect(store().params.cutouts.map((c) => c.id)).toEqual(['a']);
+    expect(store().params.raisedShapes).toBeUndefined();
+  });
+});

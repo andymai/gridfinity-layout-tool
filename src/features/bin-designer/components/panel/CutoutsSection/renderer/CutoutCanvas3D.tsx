@@ -35,6 +35,7 @@ import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { SceneContent } from './SceneContent';
 import { GhostPockets3D } from './GhostPockets3D';
 import type { GhostMarks } from './ghostPocketMarks';
+import { ShapeToneContext } from './shapeInteraction';
 
 interface DrawingPreview {
   readonly x: number;
@@ -334,55 +335,57 @@ export function CutoutCanvas3D({
       onCreated={handleCreated}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <SceneContent
-        cutouts={cutouts}
-        binWidth={binWidth}
-        binDepth={binDepth}
-        cellMask={cellMask}
-        taperBand={taperBand}
-        depthFrame={depthFrame}
-        referenceOutline={referenceOutline}
-        lidWindow={lidWindow}
-        binColor={binColor}
-        groupContext={groupContext}
-        selection={selection}
-        offBoardIds={offBoardIds}
-        issueInstanceIds={issueInstanceIds}
-        preview={preview}
-        mode={mode}
-        isDragging={isDragging}
-        isInteracting={isInteracting}
-        memoizedDragStart={memoizedDragStart}
-        onLabelDragStart={memoizedLabelDragStart}
-        selectedCutout={selectedCutout}
-        tooltipInfo={tooltipInfo}
-        groupBounds={groupBounds}
-        drawingPreview={drawingPreview}
-        fitCue={fitCue}
-        pathDrawingPreview={pathDrawingPreview}
-        activeGuides={activeGuides}
-        marqueeWorld={marqueeWorld}
-        onBackgroundPointerDown={onBackgroundPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onSelectCutout={onSelectCutout}
-        onDoubleClickCutout={onDoubleClickCutout}
-        onResizeStart={onResizeStart}
-        onRotateStart={onRotateStart}
-        onGroupRotateStart={onGroupRotateStart}
-        onGroupScaleStart={onGroupScaleStart}
-        segmentHover={segmentHover}
-        onPathDrawingVertexDown={onPathDrawingVertexDown}
-        onVertexPointDown={onVertexPointDown}
-        onVertexHandleDown={onVertexHandleDown}
-        onVertexTransformDown={onVertexTransformDown}
-        externalZoom={externalZoom}
-        externalCameraCenter={externalCameraCenter}
-        rulerMeasurement={rulerMeasurement}
-        zoomRef={zoomRef}
-      />
-      <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
-      {sceneOverlay}
+      <ShapeToneContext.Provider value={board === 'raised' ? 'raised' : 'cut'}>
+        <SceneContent
+          cutouts={cutouts}
+          binWidth={binWidth}
+          binDepth={binDepth}
+          cellMask={cellMask}
+          taperBand={taperBand}
+          depthFrame={depthFrame}
+          referenceOutline={referenceOutline}
+          lidWindow={lidWindow}
+          binColor={binColor}
+          groupContext={groupContext}
+          selection={selection}
+          offBoardIds={offBoardIds}
+          issueInstanceIds={issueInstanceIds}
+          preview={preview}
+          mode={mode}
+          isDragging={isDragging}
+          isInteracting={isInteracting}
+          memoizedDragStart={memoizedDragStart}
+          onLabelDragStart={memoizedLabelDragStart}
+          selectedCutout={selectedCutout}
+          tooltipInfo={tooltipInfo}
+          groupBounds={groupBounds}
+          drawingPreview={drawingPreview}
+          fitCue={fitCue}
+          pathDrawingPreview={pathDrawingPreview}
+          activeGuides={activeGuides}
+          marqueeWorld={marqueeWorld}
+          onBackgroundPointerDown={onBackgroundPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onSelectCutout={onSelectCutout}
+          onDoubleClickCutout={onDoubleClickCutout}
+          onResizeStart={onResizeStart}
+          onRotateStart={onRotateStart}
+          onGroupRotateStart={onGroupRotateStart}
+          onGroupScaleStart={onGroupScaleStart}
+          segmentHover={segmentHover}
+          onPathDrawingVertexDown={onPathDrawingVertexDown}
+          onVertexPointDown={onVertexPointDown}
+          onVertexHandleDown={onVertexHandleDown}
+          onVertexTransformDown={onVertexTransformDown}
+          externalZoom={externalZoom}
+          externalCameraCenter={externalCameraCenter}
+          rulerMeasurement={rulerMeasurement}
+          zoomRef={zoomRef}
+        />
+        <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
+        {sceneOverlay}
+      </ShapeToneContext.Provider>
     </Canvas>
   );
 }
