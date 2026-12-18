@@ -1,15 +1,15 @@
-src/features/ask-ai/hooks/useChatScroll.ts
-  s_3491139dd23336::t_48934f12792f0d 70-77,115,117,170
-src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
-  s_3491139dd23336::t_3e80f279cbef05 1211-1214
-  s_3491139dd23336::t_9d2d123fe568f4 9,1208-1210,1215-1231
-  s_3491139dd23336::t_803cab6c60f2aa 1232
 src/features/ask-ai/hooks/useChatScroll.test.ts
   s_3491139dd23336::t_def2668c8feb60 404,408
   s_3491139dd23336::t_b8f7fbe34a085e 377-403,405-407,410-413,415-418
-  s_3491139dd23336::t_3113ae2cb07c3d 2-4
   s_3491139dd23336::t_c69dcc534ad046 409
+  s_3491139dd23336::t_3113ae2cb07c3d 2-4
   s_3491139dd23336::t_3e1aa5dd602cfc 414
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_3491139dd23336::t_3e80f279cbef05 1211-1214
+  s_3491139dd23336::t_9d2d123fe568f4 9,1208-1210,1215-1231
+  s_3491139dd23336::t_54d5e7d22a3e67 1232
+src/features/ask-ai/hooks/useChatScroll.ts
+  s_3491139dd23336::t_48934f12792f0d 70-77,115,117,170
 ---
 {
   "schema_version": "authorship/3.0.0",
