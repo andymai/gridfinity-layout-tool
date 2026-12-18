@@ -57,6 +57,35 @@ describe('raisedShapesVolume', () => {
     );
   });
 
+  it('counts each copy of a repeated group', () => {
+    const repeat = {
+      mode: 'grid' as const,
+      cols: 3,
+      rows: 1,
+      pitchX: 30,
+      pitchY: 30,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const outer = peg({ id: 'outer', groupId: 'tube', groupOp: 'subtract', array: repeat });
+    const bore = peg({
+      id: 'bore',
+      x: 22,
+      y: 22,
+      width: 6,
+      depth: 6,
+      groupId: 'tube',
+      groupOp: 'subtract',
+      array: repeat,
+    });
+    expect(raisedShapesVolume({ ...BIN, raisedShapes: [outer, bore] }, 100)).toBeCloseTo(
+      3 * CYLINDER,
+      3
+    );
+  });
+
   it('adds nothing on a bin the shapes do not build on', () => {
     expect(raisedShapesVolume({ ...BIN, style: 'slotted', raisedShapes: [peg()] }, 100)).toBe(0);
   });

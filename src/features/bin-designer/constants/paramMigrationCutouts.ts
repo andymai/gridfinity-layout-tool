@@ -506,7 +506,10 @@ export function migrateLidCutouts(raw: unknown): Cutout[] | undefined {
  */
 export function migrateRaisedShapes(raw: unknown): Cutout[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const out = normalizeGroupChains(raw.map((c) => migrateCutout(c as Cutout & LegacyCutoutFields)))
+  const entries = raw.filter((c): c is object => typeof c === 'object' && c !== null);
+  const out = normalizeGroupChains(
+    entries.map((c) => migrateCutout(c as Cutout & LegacyCutoutFields))
+  )
     .filter((c) => isRaisedShapeKind(c.shape))
     .slice(0, MAX_RAISED_SHAPES);
   return out.length > 0 ? out : undefined;

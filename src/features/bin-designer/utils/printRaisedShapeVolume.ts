@@ -12,7 +12,13 @@ export function raisedShapesVolume(params: BinParams, ceilingMm: number): number
   if (!raisedShapesBuild(params) || ceilingMm <= 0) return 0;
   const shapes = (params.raisedShapes ?? [])
     .filter((c) => c.hidden !== true && isRaisedShapeKind(c.shape))
-    .flatMap(expandCutoutArray);
+    .flatMap((shape) =>
+      // Copy i of every member of a repeated group builds together, so each
+      // copy is its own group for the largest-member bound.
+      expandCutoutArray(shape).map((copy, i) =>
+        copy.groupId === null ? copy : { ...copy, groupId: `${copy.groupId}#${i}` }
+      )
+    );
   return sumOverCutoutList(
     shapes,
     (shape) =>
