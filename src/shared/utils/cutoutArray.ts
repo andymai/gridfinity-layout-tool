@@ -247,6 +247,11 @@ export function arrayCopyId(masterId: string, index: number): string {
   return `${masterId}::a${index}`;
 }
 
+/** Whether `id` is the cutout `masterId` or one of its repeat copies. */
+export function isCopyOf(id: string, masterId: string): boolean {
+  return id === masterId || id.startsWith(`${masterId}::a`);
+}
+
 /**
  * Expand an array master into concrete cutouts — one per instance, with the
  * array stripped, positioned/rotated per {@link arrayInstances}. Instance 0

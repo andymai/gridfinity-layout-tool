@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CutoutFitControls } from './CutoutFitControls';
 import { cutSizeText, hasFitControls } from './cutoutSectionVisibility';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { planNestedOpenings } from '@/shared/utils/nestedCutoutOpenings';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -88,7 +90,17 @@ describe('CutoutFitControls', () => {
   });
 });
 
-const FILL = 100;
+/** The text for `cutout` alone in a solid bin, as the inspector builds it. */
+function textOf(cutout: Cutout) {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    height: 6,
+    style: 'solid',
+    base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+    cutouts: [cutout],
+  };
+  return cutSizeText(cutout, params, planNestedOpenings([], 0));
+}
 
 describe('cutSizeText', () => {
   it('names the wall and the rim that a clearance and a chamfer cut', () => {
@@ -99,51 +111,52 @@ describe('cutSizeText', () => {
       clearance: 0.4,
       chamferWidth: 1.2,
     });
-    expect(cutSizeText(cutout, FILL)).toEqual({ wall: 'Ø81.4 mm', rim: 'Ø83.8 mm' });
+    expect(textOf(cutout)).toEqual({ wall: 'Ø81.4 mm', rim: 'Ø83.8 mm' });
   });
 
   it('gives width by depth for other shapes', () => {
     const cutout = makeCutout({ shape: 'rectangle', width: 40, depth: 20, chamferWidth: 1 });
-    expect(cutSizeText(cutout, FILL)).toEqual({ wall: '40 × 20 mm', rim: '42 × 22 mm' });
+    expect(textOf(cutout)).toEqual({ wall: '40 × 20 mm', rim: '42 × 22 mm' });
   });
 
   it('names only the wall without an entry edge', () => {
-    expect(cutSizeText(makeCutout({ clearance: 0.4 }), FILL)).toEqual({
+    expect(textOf(makeCutout({ clearance: 0.4 }))).toEqual({
       wall: 'Ø20.4 mm',
       rim: null,
     });
   });
 
   it('says nothing when the pocket cuts what W and H say', () => {
-    expect(cutSizeText(makeCutout(), FILL)).toBeNull();
-    expect(cutSizeText(makeCutout({ shape: 'rectangle', clearance: 0.4 }), FILL)).toBeNull();
+    expect(textOf(makeCutout())).toBeNull();
+    expect(textOf(makeCutout({ shape: 'rectangle', clearance: 0.4 }))).toBeNull();
   });
 });
 
 describe('CutoutFitControls cut size', () => {
-  it('shows the rim line when the pocket has an entry edge', () => {
+  it('shows the rim line when the size has a rim', () => {
     render(
       <CutoutFitControls
-        cutout={makeCutout({ clearance: 0.4, chamferWidth: 1 })}
-        fillDepthMm={FILL}
+        cutout={makeCutout()}
+        cutSize={{ wall: 'Ø20.4 mm', rim: 'Ø22.4 mm' }}
         onUpdate={vi.fn()}
       />
     );
     expect(screen.getByText('binDesigner.cutouts.cutSizeRim')).toBeInTheDocument();
   });
 
-  it('shows no line on a lid, which passes no fill depth', () => {
+  it('shows the wall line when the size has no rim', () => {
     render(
       <CutoutFitControls
-        cutout={makeCutout({ clearance: 0.4, chamferWidth: 1 })}
+        cutout={makeCutout()}
+        cutSize={{ wall: 'Ø20.4 mm', rim: null }}
         onUpdate={vi.fn()}
       />
     );
-    expect(screen.queryByText(/binDesigner\.cutouts\.cutSize/)).not.toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutouts.cutSize')).toBeInTheDocument();
   });
 
-  it('shows no line when the pocket cuts what W and H say', () => {
-    render(<CutoutFitControls cutout={makeCutout()} fillDepthMm={FILL} onUpdate={vi.fn()} />);
+  it('shows no line without a size, as on a lid', () => {
+    render(<CutoutFitControls cutout={makeCutout()} cutSize={null} onUpdate={vi.fn()} />);
     expect(screen.queryByText(/binDesigner\.cutouts\.cutSize/)).not.toBeInTheDocument();
   });
 });

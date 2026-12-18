@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  arrayCopyId,
+  isCopyOf,
   arrayInstances,
   arrayInstanceCount,
   defaultArrayConfig,
@@ -607,6 +609,15 @@ describe('groupRepeatConfig', () => {
 
   it('declines for a group with no repeat at all', () => {
     expect(groupRepeatConfig([cut(), cut({ id: 'b' })])).toBeUndefined();
+  });
+});
+
+describe('isCopyOf', () => {
+  it('matches the cutout and its repeat copies only', () => {
+    expect(isCopyOf('slot', 'slot')).toBe(true);
+    expect(isCopyOf(arrayCopyId('slot', 3), 'slot')).toBe(true);
+    expect(isCopyOf('slot2', 'slot')).toBe(false);
+    expect(isCopyOf(arrayCopyId('slot2', 0), 'slot')).toBe(false);
   });
 });
 

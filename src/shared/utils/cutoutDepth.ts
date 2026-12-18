@@ -274,6 +274,10 @@ export function throughBlockedReason(
   return null;
 }
 
+/** How far a through cut reaches past the underside, so it never ends on the
+ *  bottom face it is meant to open. */
+export const THROUGH_CUT_MARGIN_MM = 1;
+
 export function isThroughCut(
   cutout: Pick<Cutout, 'groupId' | 'leanDeg' | 'shape' | 'depthMode' | 'cradle'>,
   params: BinParams

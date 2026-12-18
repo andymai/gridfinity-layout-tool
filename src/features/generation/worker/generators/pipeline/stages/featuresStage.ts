@@ -26,10 +26,7 @@ import { buildWallPatterns } from '../../wallPatternBuilder';
 import { buildKumikoWallPatterns } from '../../kumikoWrapBuilder';
 import { buildDividerPatterns } from '../../dividerPatternBuilder';
 import { buildFloorPattern } from '../../floorPatternBuilder';
-
-/** How far a through cut reaches past the underside, so it never ends on the
- *  bottom face it is meant to open. */
-const THROUGH_CUT_MARGIN_MM = 1;
+import { THROUGH_CUT_MARGIN_MM } from '@/shared/utils/cutoutDepth';
 
 export const featuresStage: PipelineStage = {
   name: 'features',

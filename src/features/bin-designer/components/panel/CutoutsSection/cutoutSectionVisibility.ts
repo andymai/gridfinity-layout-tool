@@ -4,10 +4,11 @@
  * (component modules must export only components).
  */
 
-import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
+import type { BinParams, Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { CLEARANCE_SHAPES, CHAMFER_SHAPES, isCradle } from '@/features/bin-designer/types';
 import { cutoutCutSize } from '@/shared/utils/cutoutCutSize';
 import type { CutExtent } from '@/shared/utils/cutoutCutSize';
+import type { NestedOpeningPlan } from '@/shared/utils/nestedCutoutOpenings';
 import { formatMm } from '@/shared/utils/format';
 import type { InteractionMode } from './cutoutInteractionTypes';
 
@@ -140,12 +141,18 @@ function sizeText(shape: CutoutShape, size: CutExtent): string {
     : `${formatMm(size.w)} × ${formatMm(size.d)} mm`;
 }
 
+export interface CutSizeLines {
+  readonly wall: string;
+  readonly rim: string | null;
+}
+
 /** The size a pocket is cut to, or null when that is what its W and H say. */
 export function cutSizeText(
   cutout: Cutout,
-  fillDepthMm: number
-): { readonly wall: string; readonly rim: string | null } | null {
-  const cut = cutoutCutSize(cutout, fillDepthMm);
+  params: BinParams,
+  nested: NestedOpeningPlan
+): CutSizeLines | null {
+  const cut = cutoutCutSize(cutout, params, nested);
   if (!cut) return null;
   const asTyped =
     cut.rim === null &&
