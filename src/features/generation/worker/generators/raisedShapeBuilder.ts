@@ -156,9 +156,9 @@ export function raiseUnder(
 
 /**
  * The floor that caps each shape's height: the highest of the floors its copies
- * stand on. A copy stands on the lowest floor under it, and the build can only
- * stand a solid lower than that, never higher. The members of a group share one
- * cap over every copy of the group, so a subtract keeps its members level.
+ * stand on, where a copy stands on the lowest floor under it. The members of a
+ * group share one cap over every copy of the group, so a subtract keeps its
+ * members level.
  */
 function capFloors(shapes: readonly Cutout[], grid: FloorRaiseGrid): Map<string, number> {
   const standsOn = (copies: readonly Cutout[]): number =>
@@ -228,41 +228,41 @@ export function raisedBuildList(
   return out;
 }
 
-function buildPocketTools(
-  list: readonly Cutout[],
-  surfaceZ: number,
-  frame: RaisedFrame
-): Shape3D[] {
-  const originX = -frame.innerW / 2;
-  const originY = -frame.innerD / 2;
+/** The shapes that build together: an ungrouped shape with its copies, or a group. */
+function buildUnits(list: readonly Cutout[]): Cutout[][] {
+  const units: Cutout[][] = [];
   const groups = new Map<string, Cutout[]>();
-  const tools: Shape3D[] = [];
   for (const c of list) {
-    if (c.groupId !== null) {
-      const members = groups.get(c.groupId);
-      if (members) members.push(c);
-      else groups.set(c.groupId, [c]);
+    if (c.groupId === null) {
+      units.push([c]);
       continue;
     }
-    try {
-      if (c.array) {
-        tools.push(...buildArrayUngroupedCutouts(c, surfaceZ, originX, originY));
-        continue;
-      }
-      const tool = buildUngroupedCutout(c, surfaceZ, originX, originY);
-      if (tool) tools.push(tool);
-    } catch {
-      // One shape that cannot build is dropped; the rest still stand.
+    const members = groups.get(c.groupId);
+    if (members) {
+      members.push(c);
+      continue;
     }
+    const fresh = [c];
+    groups.set(c.groupId, fresh);
+    units.push(fresh);
   }
-  for (const members of groups.values()) {
-    try {
-      tools.push(...buildGroupedCutouts(members, surfaceZ, originX, originY));
-    } catch {
-      // As above, per group.
-    }
+  return units;
+}
+
+function buildUnitTools(unit: Cutout[], surfaceZ: number, frame: RaisedFrame): Shape3D[] {
+  const originX = -frame.innerW / 2;
+  const originY = -frame.innerD / 2;
+  const first = unit.at(0);
+  if (!first) return [];
+  try {
+    if (first.groupId !== null) return buildGroupedCutouts(unit, surfaceZ, originX, originY);
+    if (first.array) return buildArrayUngroupedCutouts(first, surfaceZ, originX, originY);
+    const tool = buildUngroupedCutout(first, surfaceZ, originX, originY);
+    return tool ? [tool] : [];
+  } catch {
+    // A shape or group that cannot build is dropped; the rest still stand.
+    return [];
   }
-  return tools;
 }
 
 /**
@@ -278,28 +278,44 @@ export function buildRaisedShapes(
   // The tools hang from `surfaceZ`, which only has to clear the tallest one.
   const surfaceZ = Math.max(...list.map((c) => c.cutDepth)) + 1;
   const rootZ = frame.floorZ - RAISED_ROOT_OVERLAP_MM;
-  const tools = buildPocketTools(list, surfaceZ, frame);
-  if (tools.length === 0) return null;
+  const room = frame.ceilingZ - frame.floorZ;
+  const grid = frame.floorRaises;
 
   return withScope((scope: DisposalScope): Shape3D | null => {
-    for (const t of tools) scope.register(t);
+    const build = (unit: Cutout[]): Shape3D[] =>
+      buildUnitTools(unit, surfaceZ, frame).map((t) => scope.register(t));
     // The mirror plane sits halfway between the pocket mouth and the root, so
     // the mouth lands on the root and each tool's floor at its post's top.
     const stand = (t: Shape3D, root: number): Shape3D => {
       const at: [number, number, number] = [0, 0, (surfaceZ + root) / 2];
       return scope.register(mirror(t, { normal: [0, 0, 1], at }));
     };
-    const grid = frame.floorRaises;
-    // A group builds one tool, which can hold separate solids. Each solid stands
-    // on the lowest compartment floor under it, so a root that spans a divider
-    // reaches the lower floor and fuses into the higher slab.
-    const posts = grid
-      ? tools.flatMap((t) =>
-          getSolids(t).map((solid) =>
-            stand(solid, rootZ + raiseUnder(grid, getBounds(solid), Math.min))
-          )
-        )
-      : tools.map((t) => stand(t, rootZ));
+    const posts: Shape3D[] = [];
+    for (const unit of buildUnits(list)) {
+      const tools = build(unit);
+      if (!grid) {
+        posts.push(...tools.map((t) => stand(t, rootZ)));
+        continue;
+      }
+      // A group builds one tool, which can hold separate solids. Each solid
+      // stands on the lowest compartment floor under it, so a root that spans a
+      // divider reaches the lower floor and fuses into the higher slab.
+      const floorsOf = (solids: Shape3D[]): number[] =>
+        solids.map((solid) => raiseUnder(grid, getBounds(solid), Math.min));
+      let solids = tools.flatMap((t) => getSolids(t));
+      let floors = floorsOf(solids);
+      // A subtract or intersect can leave a piece on a higher floor than the
+      // shapes it came from span, and the height cap sees only those shapes.
+      const limit = room - Math.max(0, ...floors) + RAISED_ROOT_OVERLAP_MM;
+      if (unit.some((c) => c.cutDepth > limit + 1e-6)) {
+        if (limit <= RAISED_ROOT_OVERLAP_MM) continue;
+        const lowered = unit.map((c) => ({ ...c, cutDepth: Math.min(c.cutDepth, limit) }));
+        solids = build(lowered).flatMap((t) => getSolids(t));
+        floors = floorsOf(solids);
+      }
+      posts.push(...solids.map((solid, i) => stand(solid, rootZ + (floors[i] ?? 0))));
+    }
+    if (posts.length === 0) return null;
     const fused =
       posts.length === 1 ? posts[0] : scope.register(unwrap(fuseAll(posts as ValidSolid[])));
     // The clip reaches past the tallest top, which the height clamp already

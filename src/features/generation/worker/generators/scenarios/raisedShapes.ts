@@ -261,6 +261,50 @@ export const raisedShapes: ScenarioCase[] = [
       expect(topAt(mesh, params, 60, 20)).toBeCloseTo(floor + 5, 1);
     },
   }),
+  defineScenario(
+    'raised shapes',
+    'a piece a subtract leaves on a raised floor stops at the ceiling',
+    {
+      // Both shapes span the divider, but the piece left of the cut stands on the raised floor.
+      params: {
+        width: 2,
+        depth: 1,
+        height: 6,
+        compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+        raisedShapes: [
+          peg({
+            id: 'base',
+            shape: 'rectangle',
+            x: 30,
+            y: 10,
+            width: 30,
+            depth: 20,
+            cutDepth: 500,
+            groupId: 'cut',
+            groupOp: 'subtract',
+            zIndex: 0,
+          }),
+          peg({
+            id: 'hole',
+            shape: 'rectangle',
+            x: 35,
+            y: 5,
+            width: 35,
+            depth: 30,
+            cutDepth: 500,
+            groupId: 'cut',
+            groupOp: 'subtract',
+            zIndex: 1,
+          }),
+        ],
+      },
+      assert: 'structural',
+      customAssert: (mesh, params) => {
+        const dim = deriveDimensions(params, false);
+        expect(topAt(mesh, params, 32.5, 20)).toBeCloseTo(dim.baseOffsetZ + dim.interiorHeight, 1);
+      },
+    }
+  ),
   defineScenario('raised shapes', 'a custom footprint keeps its posts on the floor it builds', {
     params: {
       width: 3,
