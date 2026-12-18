@@ -24,8 +24,7 @@ import type { DisposalScope, Shape3D, ValidSolid } from 'brepjs';
 import type { Cutout } from '@/shared/types/bin';
 import { isRaisedShapeKind } from '@/shared/types/bin';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
-import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
-import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
+import { entryChamferWidth } from '@/shared/utils/cutoutFit';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveFloorRaises } from './floorRaisePlan';
 import { floorRaiseFeature } from './floorRaiseBuilder';
@@ -155,38 +154,6 @@ export function raiseUnder(
 }
 
 /**
- * The floor that caps each shape's height: the highest of the floors its copies
- * stand on, where a copy stands on the lowest floor under it. The members of a
- * group share one cap over every copy of the group, so a subtract keeps its
- * members level.
- */
-function capFloors(shapes: readonly Cutout[], grid: FloorRaiseGrid): Map<string, number> {
-  const standsOn = (copies: readonly Cutout[]): number =>
-    Math.max(
-      0,
-      ...copies.map((copy) => {
-        const box = cutoutWorldAabb(copy, grid.originX, grid.originY);
-        return raiseUnder(
-          grid,
-          { xMin: box.minX, xMax: box.maxX, yMin: box.minY, yMax: box.maxY },
-          Math.min
-        );
-      })
-    );
-  const out = new Map<string, number>();
-  const groups = new Map<string, Cutout[]>();
-  for (const c of shapes) {
-    if (c.groupId === null) out.set(c.id, standsOn(expandCutoutArray(c)));
-    else groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
-  }
-  for (const members of groups.values()) {
-    const floor = standsOn(expandCutoutGroup(members).flat());
-    for (const m of members) out.set(m.id, floor);
-  }
-  return out;
-}
-
-/**
  * The shapes the generator builds, each as the pocket tool for its post: the
  * height clamped under the ceiling and lengthened by the root overlap, and the
  * pocket-only fields stripped. Clearance would grow a post, lean is not
@@ -195,15 +162,14 @@ function capFloors(shapes: readonly Cutout[], grid: FloorRaiseGrid): Map<string,
  */
 export function raisedBuildList(
   shapes: readonly Cutout[] | undefined,
-  frame: Pick<RaisedFrame, 'floorZ' | 'ceilingZ' | 'floorRaises'>
+  frame: Pick<RaisedFrame, 'floorZ' | 'ceilingZ'>
 ): Cutout[] {
   const room = frame.ceilingZ - frame.floorZ;
   if (!shapes || room <= 0) return [];
-  const standing = shapes.filter((c) => c.hidden !== true && isRaisedShapeKind(c.shape));
-  const caps = frame.floorRaises ? capFloors(standing, frame.floorRaises) : undefined;
   const out: Cutout[] = [];
-  for (const c of standing) {
-    const height = Math.min(c.cutDepth, room - (caps?.get(c.id) ?? 0));
+  for (const c of shapes) {
+    if (c.hidden === true || !isRaisedShapeKind(c.shape)) continue;
+    const height = Math.min(c.cutDepth, room);
     if (!(height > 0)) continue;
     const {
       finger: _finger,
@@ -298,20 +264,33 @@ export function buildRaisedShapes(
         continue;
       }
       // A group builds one tool, which can hold separate solids. Each solid
-      // stands on the lowest compartment floor under it, so a root that spans a
-      // divider reaches the lower floor and fuses into the higher slab.
-      const floorsOf = (solids: Shape3D[]): number[] =>
-        solids.map((solid) => raiseUnder(grid, getBounds(solid), Math.min));
+      // stands on the lowest compartment floor under its body, so a root that
+      // spans a divider reaches the lower floor and fuses into the higher slab.
+      // The flare is left out: where it reaches over a divider, it fuses there.
+      const floorsOf = (built: Cutout[], solids: Shape3D[]): number[] => {
+        const flare = Math.min(...built.map(entryChamferWidth));
+        return solids.map((solid) => {
+          const b = getBounds(solid);
+          const body = {
+            xMin: b.xMin + flare,
+            xMax: b.xMax - flare,
+            yMin: b.yMin + flare,
+            yMax: b.yMax - flare,
+          };
+          return raiseUnder(grid, body, Math.min);
+        });
+      };
       let solids = tools.flatMap((t) => getSolids(t));
-      let floors = floorsOf(solids);
-      // A subtract or intersect can leave a piece on a higher floor than the
-      // shapes it came from span, and the height cap sees only those shapes.
+      let floors = floorsOf(unit, solids);
+      // The height cap comes from the solids, not the shapes: a boolean can
+      // leave a piece on a floor that no single shape's bounds show. All the
+      // members and copies of a unit share the cap, so a subtract stays level.
       const limit = room - Math.max(0, ...floors) + RAISED_ROOT_OVERLAP_MM;
       if (unit.some((c) => c.cutDepth > limit + 1e-6)) {
         if (limit <= RAISED_ROOT_OVERLAP_MM) continue;
         const lowered = unit.map((c) => ({ ...c, cutDepth: Math.min(c.cutDepth, limit) }));
         solids = build(lowered).flatMap((t) => getSolids(t));
-        floors = floorsOf(solids);
+        floors = floorsOf(lowered, solids);
       }
       posts.push(...solids.map((solid, i) => stand(solid, rootZ + (floors[i] ?? 0))));
     }

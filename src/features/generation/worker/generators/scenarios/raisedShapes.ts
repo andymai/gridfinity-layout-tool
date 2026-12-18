@@ -305,6 +305,129 @@ export const raisedShapes: ScenarioCase[] = [
       },
     }
   ),
+  defineScenario('raised shapes', 'a flared peg beside a divider stands on its own floor', {
+    // The root flare reaches over the divider at x 40.55, but the peg does not.
+    params: {
+      width: 2,
+      depth: 1,
+      height: 6,
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+      raisedShapes: [
+        peg({
+          shape: 'rectangle',
+          x: 33.5,
+          y: 15,
+          width: 6,
+          depth: 6,
+          cutDepth: 5,
+          chamferWidth: 2,
+        }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 36.5, 18)).toBeCloseTo(floorTop(params) + 15, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'a union across a divider reaches the ceiling on both floors', {
+    params: {
+      width: 2,
+      depth: 1,
+      height: 6,
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+      raisedShapes: [
+        peg({
+          id: 'left',
+          shape: 'rectangle',
+          x: 20,
+          y: 10,
+          width: 15,
+          depth: 20,
+          cutDepth: 500,
+          groupId: 'wall',
+          groupOp: 'union',
+        }),
+        peg({
+          id: 'across',
+          shape: 'rectangle',
+          x: 30,
+          y: 10,
+          width: 30,
+          depth: 20,
+          cutDepth: 500,
+          groupId: 'wall',
+          groupOp: 'union',
+        }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const dim = deriveDimensions(params, false);
+      const ceiling = dim.baseOffsetZ + dim.interiorHeight;
+      expect(topAt(mesh, params, 25, 20)).toBeCloseTo(ceiling, 1);
+      expect(topAt(mesh, params, 50, 20)).toBeCloseTo(ceiling, 1);
+    },
+  }),
+  defineScenario(
+    'raised shapes',
+    'a repeated tube keeps one height and an open bore on each floor',
+    {
+      // The repeat sits on the bore only; its second copy lands on the raised floor.
+      params: {
+        width: 2,
+        depth: 1,
+        height: 6,
+        compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+        raisedShapes: [
+          peg({
+            id: 'outer',
+            shape: 'rectangle',
+            x: 50,
+            y: 10,
+            width: 20,
+            depth: 20,
+            cutDepth: 500,
+            groupId: 'tube',
+            groupOp: 'subtract',
+            zIndex: 0,
+          }),
+          peg({
+            id: 'bore',
+            shape: 'rectangle',
+            x: 55,
+            y: 15,
+            width: 10,
+            depth: 10,
+            cutDepth: 500,
+            groupId: 'tube',
+            groupOp: 'subtract',
+            zIndex: 1,
+            array: {
+              mode: 'grid',
+              cols: 2,
+              rows: 1,
+              pitchX: -40,
+              pitchY: 0,
+              count: 1,
+              radius: 0,
+              startAngle: 0,
+              rotateToCenter: false,
+            },
+          }),
+        ],
+      },
+      assert: 'structural',
+      customAssert: (mesh, params) => {
+        const dim = deriveDimensions(params, false);
+        const ceiling = dim.baseOffsetZ + dim.interiorHeight;
+        const floor = floorTop(params);
+        expect(topAt(mesh, params, 12, 20)).toBeCloseTo(ceiling, 1);
+        expect(topAt(mesh, params, 52, 20)).toBeCloseTo(ceiling - 10, 1);
+        expect(topAt(mesh, params, 20, 20)).toBeCloseTo(floor + 10, 1);
+        expect(topAt(mesh, params, 60, 20)).toBeCloseTo(floor, 1);
+      },
+    }
+  ),
   defineScenario('raised shapes', 'a custom footprint keeps its posts on the floor it builds', {
     params: {
       width: 3,
