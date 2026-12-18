@@ -1,0 +1,55 @@
+src/i18n/locales/pl.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1648-1652
+src/i18n/locales/ka.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 3867-3869
+src/i18n/locales/ja.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1555-1556
+src/i18n/locales/en.ts
+  s_044f3da04bc450::t_40ccf3c6de1d0b 4859-4863
+src/i18n/locales/fr.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/it.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/pt-BR.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/nb.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/sv.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/cs.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1617-1620
+src/i18n/locales/zh-CN.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1555-1556
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx
+  s_044f3da04bc450::t_f196b042c2d266 281,310,737-746
+src/i18n/locales/uk.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1648-1652
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.test.tsx
+  s_044f3da04bc450::t_1bb0a1a13319c9 116-135
+src/i18n/locales/de.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/ko.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1555-1556
+src/i18n/locales/es.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/i18n/locales/nl.json
+  s_044f3da04bc450::t_40ccf3c6de1d0b 1586-1588
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_044f3da04bc450::t_f196b042c2d266 829,832
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b2c7d949c80cee72a9d26326dcef7704965fddf",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
