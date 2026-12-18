@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/raisedShapeBuilder.ts
+  s_044f3da04bc450::t_aa648f74087991 12-22,27,31,157-174,176-184,186,202-203,205-206,288,291-302,355-362,366-368
+src/features/generation/worker/generators/scenarios/raisedShapes.ts
+  s_044f3da04bc450::t_eb048019b54c69 246-277
+src/features/generation/worker/generators/raisedShapeBuilder.test.ts
+  s_044f3da04bc450::t_eb048019b54c69 154-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c7f77925e6baca6ee885e1e9adfb3c2bdc30cc1f",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
