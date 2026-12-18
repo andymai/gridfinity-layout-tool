@@ -45,6 +45,8 @@ interface UseCutoutPathToolOptions {
   readonly setMode: (mode: InteractionMode) => void;
   readonly cutouts: readonly Cutout[];
   readonly onAdd: (cutout: Cutout) => boolean;
+  /** The board refused a drawn shape, so nothing new is selected. */
+  readonly onAddRefused?: () => void;
   readonly onUpdate: (id: string, updates: Partial<Cutout>) => void;
   readonly setSelection: (sel: ReadonlySet<string>) => void;
   readonly setPathDrawingPreview: (next: PathDrawingPreviewState | null) => void;
@@ -92,6 +94,7 @@ export function useCutoutPathTool({
   setMode,
   cutouts,
   onAdd,
+  onAddRefused,
   onUpdate,
   setSelection,
   setPathDrawingPreview,
@@ -142,13 +145,14 @@ export function useCutoutPathTool({
         return;
       }
 
-      onAdd(created);
-      setSelection(new Set([newId]));
+      if (onAdd(created)) setSelection(new Set([newId]));
+      else onAddRefused?.();
       setMode({ type: 'idle' });
       setPathDrawingPreview(null);
     },
     [
       onAdd,
+      onAddRefused,
       setSelection,
       setMode,
       setPathDrawingPreview,

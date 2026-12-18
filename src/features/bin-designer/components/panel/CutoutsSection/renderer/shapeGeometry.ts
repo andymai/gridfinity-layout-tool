@@ -31,6 +31,7 @@ export const sdfFragmentShader = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 
@@ -64,7 +65,7 @@ export const sdfFragmentShader = /* glsl */ `
     float maxInner = min(u_size.x, u_size.y) * 0.5;
     float depthNorm = clamp(innerDist / maxInner, 0.0, 1.0);
     // Edge of cutout is darkest (wall shadow), center is lighter (bottom of cut)
-    float shadow = mix(0.55, 0.9, smoothstep(0.0, 0.35, depthNorm));
+    float shadow = mix(u_shade.x, u_shade.y, smoothstep(0.0, 0.35, depthNorm));
     vec4 shadedFill = vec4(u_fillColor.rgb * shadow, u_fillColor.a) * fill;
 
     // Stroke band shifted fully inside: centered at d = -strokeWidth/2
@@ -85,6 +86,7 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 
@@ -115,7 +117,7 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
     float innerDist = max(-d, 0.0);
     float maxInner = min(u_size.x, u_size.y) * 0.5;
     float depthNorm = clamp(innerDist / maxInner, 0.0, 1.0);
-    float shadow = mix(0.55, 0.9, smoothstep(0.0, 0.35, depthNorm));
+    float shadow = mix(u_shade.x, u_shade.y, smoothstep(0.0, 0.35, depthNorm));
     gl_FragColor = vec4(u_fillColor.rgb * shadow, u_fillColor.a) * fill;
 
     if (gl_FragColor.a < 0.01) discard;
@@ -130,6 +132,7 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
   uniform vec4 u_strokeColor;
   uniform float u_strokeWidth;
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
+  uniform vec2 u_shade;
 
   varying vec2 vUv;
 

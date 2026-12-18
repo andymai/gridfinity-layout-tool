@@ -10,7 +10,8 @@ import { isErr } from '@/core/result';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { generateUUID } from '@/shared/utils/uuid';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
-import type { Cutout, LibraryInsertOutcome } from '@/features/bin-designer/types';
+import type { Cutout, CutoutTarget, LibraryInsertOutcome } from '@/features/bin-designer/types';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { CutoutLibraryItem } from '@/features/bin-designer/library/libraryTypes';
@@ -29,6 +30,7 @@ import { useLibraryRowDrag } from './useLibraryRowDrag';
 const REFUSALS: Record<Exclude<LibraryInsertOutcome, 'added'>, string> = {
   noRoom: 'binDesigner.cutouts.library.noRoom',
   meshOnLid: 'binDesigner.cutouts.library.meshOnLid',
+  notRaisable: 'binDesigner.cutouts.library.notRaisable',
   overBudget: 'binDesigner.cutouts.library.overBudget',
 };
 
@@ -39,7 +41,7 @@ interface UseCutoutLibraryWorkspaceArgs {
   readonly groupNames: Readonly<Record<string, string>> | undefined;
   readonly meshAssets: Readonly<Record<string, MeshAssetEntry>> | undefined;
   readonly maxCutDepth: number;
-  readonly isLid: boolean;
+  readonly target: CutoutTarget;
   readonly binWidth: number;
   readonly binDepth: number;
   /** The snap step in mm, or null when snapping is off. */
@@ -91,7 +93,7 @@ export function useCutoutLibraryWorkspace({
   groupNames,
   meshAssets,
   maxCutDepth,
-  isLid,
+  target,
   binWidth,
   binDepth,
   grid,
@@ -211,7 +213,12 @@ export function useCutoutLibraryWorkspace({
         .getState()
         .addLibraryCutouts(placed.cutouts, placed.meshAssets, placed.groupNames);
       if (outcome !== 'added') {
-        addToast(t(REFUSALS[outcome]), 'error');
+        addToast(
+          outcome === 'noRoom' && target === 'raised'
+            ? t('binDesigner.raisedShapes.full', { max: MAX_RAISED_SHAPES })
+            : t(REFUSALS[outcome]),
+          'error'
+        );
         return;
       }
       selectIds(
@@ -220,11 +227,11 @@ export function useCutoutLibraryWorkspace({
       );
       trackEvent('cutout_library_item_inserted', {
         shapes: placed.cutouts.length,
-        target: isLid ? 'lid' : 'bin',
+        target,
       });
       setPlacement(null);
     },
-    [placingRef, maxCutDepth, addToast, t, selectIds, isLid]
+    [placingRef, maxCutDepth, addToast, t, selectIds, target]
   );
 
   // Capture phase, ahead of the workspace's own keys, so Esc ends the

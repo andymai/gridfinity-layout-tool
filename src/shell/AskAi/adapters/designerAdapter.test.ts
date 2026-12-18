@@ -71,6 +71,17 @@ describe('designerPlace', () => {
       'app/designer/top'
     );
   });
+
+  it('names the raised board while a closed floor shows it, and the settings once it hides', () => {
+    const open = {
+      cutoutEditorOpen: true,
+      activeCategory: 'interior',
+      cutoutTarget: 'raised',
+    } as const;
+    expect(designerPlace(state(open, 'standard'))).toBe('app/designer/cutouts/raised');
+    // A solid body hides the raised board, so the bin's pockets are not on screen either.
+    expect(designerPlace(state(open, 'solid'))).toBe('app/designer/interior');
+  });
 });
 
 describe('designerAdapter', () => {

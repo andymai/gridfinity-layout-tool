@@ -361,6 +361,20 @@ describe('handleCutoutKeyDown — tool shortcuts', () => {
     expect(selected.setMode).not.toHaveBeenCalled();
     expect(selected.onUpdate).toHaveBeenCalledWith('c1', { rotation: 90 });
   });
+
+  it('ignores a tool key whose shape the board does not take', () => {
+    const shapes = ['rectangle', 'circle'] as const;
+    for (const key of ['k', 't', 'g']) {
+      const ctx = makeCtx({ shapes });
+      const event = press(key);
+      handleCutoutKeyDown(event, ctx);
+      expect(ctx.setMode).not.toHaveBeenCalled();
+      expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+    }
+    const ctx = makeCtx({ shapes });
+    handleCutoutKeyDown(press('c'), ctx);
+    expect(ctx.setMode).toHaveBeenCalledWith({ type: 'placing', shape: 'circle' });
+  });
 });
 
 describe('handleCutoutKeyDown — rotate 90', () => {

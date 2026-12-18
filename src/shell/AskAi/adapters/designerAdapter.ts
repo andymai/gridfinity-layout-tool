@@ -3,6 +3,7 @@ import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adap
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   designerStartupOver,
@@ -46,11 +47,12 @@ export function designerPlace(
   state: Pick<DesignerState, 'params' | 'ui'>,
   desktop = window.innerWidth >= BREAKPOINTS.LG
 ): string {
-  const { ui, params } = state;
-  // As DesignerPage decides: the editor shows on a desktop, for a lid or for a
-  // solid bin. Below that width the page shows the settings and a banner.
-  if (desktop && ui.cutoutEditorOpen && (ui.cutoutTarget === 'lid' || params.style === 'solid')) {
-    return ui.cutoutTarget === 'lid' ? 'app/designer/cutouts/lid' : 'app/designer/cutouts';
+  const { ui } = state;
+  // Below the desktop width the page shows the settings and a banner.
+  if (desktop && cutoutEditorShows(state)) {
+    return ui.cutoutTarget === 'bin'
+      ? 'app/designer/cutouts'
+      : `app/designer/cutouts/${ui.cutoutTarget}`;
   }
   return `app/designer/${ui.activeCategory}`;
 }

@@ -940,4 +940,52 @@ describe('useCutoutInteraction', () => {
       expect(result.current.mode).toEqual({ type: 'ruler-ready', splitId: 'a' });
     });
   });
+
+  describe('a board that refuses the new shape', () => {
+    const refusing = () => {
+      const onAddRefused = vi.fn();
+      const hook = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          cutouts: [],
+          onAdd: vi.fn(() => false),
+          onAddRefused,
+        })
+      );
+      return { result: hook.result, onAddRefused };
+    };
+
+    it('reports a refused click placement and selects nothing', () => {
+      const { result, onAddRefused } = refusing();
+      act(() =>
+        result.current.setMode({
+          type: 'pending-place',
+          shape: 'circle',
+          startMmX: 20,
+          startMmY: 20,
+        })
+      );
+      act(() => result.current.handlePointerUp());
+      expect(onAddRefused).toHaveBeenCalledTimes(1);
+      expect(result.current.selection.size).toBe(0);
+      expect(result.current.mode).toEqual({ type: 'idle' });
+    });
+
+    it('reports a refused drag draw and selects nothing', () => {
+      const { result, onAddRefused } = refusing();
+      act(() =>
+        result.current.setMode({
+          type: 'pending-place',
+          shape: 'rectangle',
+          startMmX: 10,
+          startMmY: 10,
+        })
+      );
+      act(() => result.current.handlePointerMove(15, 15));
+      act(() => result.current.handlePointerMove(30, 25));
+      act(() => result.current.handlePointerUp());
+      expect(onAddRefused).toHaveBeenCalledTimes(1);
+      expect(result.current.selection.size).toBe(0);
+    });
+  });
 });

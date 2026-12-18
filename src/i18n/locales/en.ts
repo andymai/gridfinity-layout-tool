@@ -1785,6 +1785,10 @@ const en: Record<string, string> = {
   'toast.svgImport.success_other': 'Imported {count} shapes from SVG',
   'toast.cutoutsClipped': 'Added {added} of {requested} shapes. A lid holds at most {max}.',
   'toast.flattenNoRoom': 'Not enough room to flatten this repeat. A lid holds at most {max}.',
+  'toast.raisedClipped':
+    'Added {added} of {requested} shapes. A bin holds at most {max} raised shapes.',
+  'toast.raisedFlattenNoRoom':
+    'Not enough room to flatten this repeat. A bin holds at most {max} raised shapes.',
   'toast.svgImport.parseFailed': 'Could not read the SVG file',
   'toast.svgImport.noShapes': 'No supported shapes found in SVG',
   'toast.svgImport.shapeLimitExceeded': 'SVG contains too many shapes (max 500)',
@@ -4155,6 +4159,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.library.noRoom': 'The lid has no room for this item.',
   'binDesigner.cutouts.library.meshOnLid':
     'This item has an imprint, and imprints cannot go on a lid.',
+  'binDesigner.cutouts.library.notRaisable':
+    'Raised shapes cannot use one or more shapes in this item.',
   'binDesigner.cutouts.library.overBudget':
     'This item would put the design over its mesh triangle limit.',
   'binDesigner.cutouts.library.newFolder': 'New folder',
@@ -4835,6 +4841,26 @@ const en: Record<string, string> = {
   'binDesigner.interior.standard.description': 'Compartments with walls',
   'binDesigner.interior.bento.title': 'Bento',
   'binDesigner.interior.bento.description': 'Compartments any size, walls where you want them',
+  'binDesigner.raisedShapes.title': 'Raised shapes',
+  'binDesigner.raisedShapes.subtitle': 'Pegs, spines and walls that stand on the floor',
+  'binDesigner.raisedShapes.noFloor':
+    'Raised shapes stand on the floor, and this bin has no closed floor.',
+  'binDesigner.raisedShapes.emptyHint': 'Drag to draw a raised shape',
+  'binDesigner.raisedShapes.height': 'Height',
+  'binDesigner.raisedShapes.heightInfo':
+    'Height above the floor. A shape stops at the top of the bin interior, so a bin above it still sits flat.',
+  'binDesigner.raisedShapes.topRound': 'Top round',
+  'binDesigner.raisedShapes.rootFlare': 'Root flare',
+  'binDesigner.raisedShapes.rootFlareInfo':
+    'Widens the shape where it meets the floor. A flare makes a tall, thin shape stronger.',
+  'binDesigner.raisedShapes.section.root': 'Root',
+  'binDesigner.raisedShapes.full':
+    'A bin holds at most {max} raised shapes. Delete some to add more.',
+  'binDesigner.raisedShapes.clearAllTitle': 'Clear all raised shapes',
+  'binDesigner.raisedShapes.clearAllMessage_one':
+    'This will remove {count} raised shape. You can undo this action.',
+  'binDesigner.raisedShapes.clearAllMessage_other':
+    'This will remove all {count} raised shapes. You can undo this action.',
   'binDesigner.openBentoWorkspace': 'Bento workspace',
   'binDesigner.openBentoWorkspaceSubtitle': 'Drag to draw compartments any size you want',
   'binDesigner.bento.summary_one': '{cols}×{rows} grid · {count} compartment',

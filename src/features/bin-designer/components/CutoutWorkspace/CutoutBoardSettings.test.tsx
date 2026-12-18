@@ -39,6 +39,14 @@ describe('CutoutBoardSettings', () => {
     expect(onGridSizeChange).toHaveBeenCalledWith(2);
   });
 
+  it('keeps the pocket-only settings off the raised board', () => {
+    render(<CutoutBoardSettings {...baseProps} raised />);
+    expect(screen.getByText('binDesigner.raisedShapes.title')).toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutoutEditor.boardCutouts')).not.toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutouts.fillLevel')).not.toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutouts.section.spacing')).not.toBeInTheDocument();
+  });
+
   it('toggles snap', () => {
     const onSnapToggle = vi.fn();
     render(<CutoutBoardSettings {...baseProps} snapEnabled onSnapToggle={onSnapToggle} />);

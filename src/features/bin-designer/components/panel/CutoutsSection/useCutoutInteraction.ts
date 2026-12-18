@@ -45,6 +45,7 @@ export function useCutoutInteraction({
   onUpdate,
   onRemove,
   onAdd,
+  onAddRefused,
   onGroup,
   onUngroup,
   onMakeRepeat,
@@ -59,6 +60,7 @@ export function useCutoutInteraction({
   onSplitLine,
   onImportSvg,
   onImportStl,
+  shapes,
   binWidth,
   binDepth,
   gridSize = 0.5,
@@ -292,6 +294,7 @@ export function useCutoutInteraction({
     setMode,
     cutouts,
     onAdd,
+    onAddRefused,
     onUpdate,
     setSelection,
     setPathDrawingPreview,
@@ -369,6 +372,7 @@ export function useCutoutInteraction({
     pastDeadZoneRef,
     commitPath,
     onAdd,
+    onAddRefused,
     onUpdate,
     onUpdateBatch,
     onSplitLine,
@@ -405,6 +409,7 @@ export function useCutoutInteraction({
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
   });
 
   useCutoutRecovery({

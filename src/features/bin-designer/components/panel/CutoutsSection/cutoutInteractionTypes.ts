@@ -123,6 +123,8 @@ export interface UseCutoutInteractionOptions {
   readonly onUpdate: (id: string, updates: Partial<Cutout>) => void;
   readonly onRemove: (id: string) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
+  /** The board refused a shape the user placed or drew, so it can say why. */
+  readonly onAddRefused?: () => void;
   readonly onGroup?: (cutoutIds: readonly string[]) => void;
   readonly onUngroup?: (cutoutIds: readonly string[]) => void;
   /** Ctrl+Shift+D: create a repeat from the selection, or merge a pattern. */
@@ -139,6 +141,8 @@ export interface UseCutoutInteractionOptions {
   readonly onSplitLine?: (cutoutId: string, line: RulerMeasurement) => void;
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
+  /** The shapes this board takes, for its tool keys. Every shape when absent. */
+  readonly shapes?: readonly CutoutShape[];
   readonly binWidth: number;
   readonly binDepth: number;
   readonly gridSize?: number;

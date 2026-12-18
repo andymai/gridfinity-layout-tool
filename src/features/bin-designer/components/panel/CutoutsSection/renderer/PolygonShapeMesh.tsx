@@ -90,7 +90,7 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
   const area = effective.width * effective.depth;
 
   const shapeColors = useShapeColors(binColor);
-  const { cutFillColor } = shapeColors;
+  const { cutFillColor, shade } = shapeColors;
 
   const fillGeometry = useMemo(() => {
     if (points.length < MIN_POLYLINE_POINTS) return null;
@@ -136,6 +136,7 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
       uniforms: {
         u_fillColor: { value: new THREE.Vector3() },
         u_opacity: { value: 0.95 },
+        u_shade: { value: new THREE.Vector2() },
         u_distField: { value: distField.texture },
         u_boundsMin: { value: new THREE.Vector2(distField.boundsMin[0], distField.boundsMin[1]) },
         u_boundsSize: {
@@ -153,7 +154,8 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
     const u = fillMaterial.uniforms;
     (u.u_fillColor.value as THREE.Vector3).set(cutFillColor.r, cutFillColor.g, cutFillColor.b);
     setUniformValue(u.u_opacity, isDragging ? 0.85 : 0.95);
-  }, [fillMaterial, cutFillColor, isDragging]);
+    (u.u_shade.value as THREE.Vector2).copy(shade);
+  }, [fillMaterial, cutFillColor, shade, isDragging]);
 
   useEffect(() => () => fillMaterial?.dispose(), [fillMaterial]);
 

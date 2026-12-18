@@ -23,7 +23,7 @@ import {
   KNIFE_REST_MAX_GROOVE_DEPTH_MM,
 } from '../types';
 import { MAX_LID_CUTOUTS } from '../types/lid';
-import { MAX_RAISED_SHAPES, isRaisedShapeKind } from '../types/raisedShape';
+import { MAX_RAISED_SHAPES, asRaisedShape, isRaisedShapeKind } from '../types/raisedShape';
 import type { CutoutFingerBottom, CutoutSplit } from '../types/cutout';
 import {
   CUTOUT_ENTRY_PROFILES,
@@ -502,13 +502,15 @@ export function migrateLidCutouts(raw: unknown): Cutout[] | undefined {
 
 /**
  * `BinParams.raisedShapes`, absent rather than empty, as `lid.cutouts` is. A
- * shape that cannot stand (a mesh, a knife slot, a text element) is dropped.
+ * shape that cannot stand (a mesh, a knife slot, a text element) is dropped,
+ * and the rest lose their pocket fields.
  */
 export function migrateRaisedShapes(raw: unknown): Cutout[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const entries = raw.filter((c): c is object => typeof c === 'object' && c !== null);
+  // Stripped before the migration, which squares a cradle's corners.
   const out = normalizeGroupChains(
-    entries.map((c) => migrateCutout(c as Cutout & LegacyCutoutFields))
+    entries.map((c) => migrateCutout(asRaisedShape(c as Cutout) as Cutout & LegacyCutoutFields))
   )
     .filter((c) => isRaisedShapeKind(c.shape))
     .slice(0, MAX_RAISED_SHAPES);

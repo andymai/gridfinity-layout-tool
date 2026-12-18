@@ -276,6 +276,9 @@ interface WorkspaceHeaderProps {
   readonly onShowHelp?: () => void;
   /** Opens the "Scan a tool" dialog; omitted on the lid, which takes no scans. */
   readonly onScanTool?: () => void;
+  /** Names the board; the bin's own reads "Cutout editor". */
+  readonly title?: string;
+  readonly raised?: boolean;
 }
 
 export function WorkspaceHeader({
@@ -303,6 +306,8 @@ export function WorkspaceHeader({
   disabled = false,
   onShowHelp,
   onScanTool,
+  title,
+  raised = false,
 }: WorkspaceHeaderProps) {
   const setCutoutEditorOpen = useDesignerStore((s) => s.setCutoutEditorOpen);
   const t = useTranslation();
@@ -550,7 +555,7 @@ export function WorkspaceHeader({
       <div className="flex h-10 items-center justify-between px-3">
         <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
           <span className="text-sm font-medium text-content">
-            {t('binDesigner.cutoutEditor.title')}
+            {title ?? t('binDesigner.cutoutEditor.title')}
           </span>
 
           <GroupBreadcrumb
@@ -729,8 +734,16 @@ export function WorkspaceHeader({
 
         <ConfirmDialog
           isOpen={clearConfirm}
-          title={t('binDesigner.cutouts.clearAllConfirmTitle')}
-          message={t('binDesigner.cutouts.clearAllConfirmMessage', { count: cutouts.length })}
+          title={t(
+            raised
+              ? 'binDesigner.raisedShapes.clearAllTitle'
+              : 'binDesigner.cutouts.clearAllConfirmTitle'
+          )}
+          message={
+            raised
+              ? t('binDesigner.raisedShapes.clearAllMessage', { count: cutouts.length })
+              : t('binDesigner.cutouts.clearAllConfirmMessage', { count: cutouts.length })
+          }
           confirmText={t('binDesigner.cutouts.clearAll')}
           destructive
           onConfirm={onClearAll}

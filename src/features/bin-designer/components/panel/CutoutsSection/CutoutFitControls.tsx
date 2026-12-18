@@ -30,6 +30,8 @@ interface CutoutFitControlsProps {
   readonly cutout: Cutout;
   /** The size it cuts, from `useCutSize`; a lid hole passes none. */
   readonly cutSize?: CutSizeLines | null;
+  /** A raised shape: no clearance, and the entry edge is a flare at its root. */
+  readonly raised?: boolean;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
   readonly onCueChange?: (cue: FitCue) => void;
   readonly disabled?: boolean;
@@ -38,6 +40,7 @@ interface CutoutFitControlsProps {
 export function CutoutFitControls({
   cutout,
   cutSize,
+  raised = false,
   onUpdate,
   onCueChange,
   disabled = false,
@@ -60,7 +63,7 @@ export function CutoutFitControls({
 
   return (
     <div className="space-y-1.5">
-      {isClearanceShape && (
+      {isClearanceShape && !raised && (
         <FitStepRow
           {...cueProps('clearance')}
           label={t('binDesigner.cutouts.clearance')}
@@ -84,12 +87,18 @@ export function CutoutFitControls({
           <FitStepRow
             {...cueProps('chamfer')}
             label={t(
-              profile === 'round' ? 'binDesigner.cutouts.entryRound' : 'binDesigner.cutouts.chamfer'
+              raised
+                ? 'binDesigner.raisedShapes.rootFlare'
+                : profile === 'round'
+                  ? 'binDesigner.cutouts.entryRound'
+                  : 'binDesigner.cutouts.chamfer'
             )}
             info={t(
-              profile === 'round'
-                ? 'binDesigner.cutouts.entryRoundInfo'
-                : 'binDesigner.cutouts.chamferInfo'
+              raised
+                ? 'binDesigner.raisedShapes.rootFlareInfo'
+                : profile === 'round'
+                  ? 'binDesigner.cutouts.entryRoundInfo'
+                  : 'binDesigner.cutouts.chamferInfo'
             )}
             unit="mm"
             value={Math.min(cutout.chamferWidth ?? 0, maxChamfer)}

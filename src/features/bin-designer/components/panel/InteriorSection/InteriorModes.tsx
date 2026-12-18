@@ -19,6 +19,7 @@ import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw'
 import { CompartmentEditor } from '../../CompartmentEditor';
 import { SlotConfigurator } from '../../SlotConfigurator/SlotConfigurator';
 import { WorkspaceLaunchButton } from './WorkspaceLaunchButton';
+import { RaisedShapesLauncher } from './RaisedShapesLauncher';
 import { FeatureTip } from '../../FeatureTip';
 import { BentoMiniPreview } from './BentoMiniPreview';
 import { BentoIcon } from './icons';
@@ -54,6 +55,7 @@ function BentoModeContent() {
           </Hint>
         </div>
         <CompartmentEditor />
+        <RaisedShapesLauncher />
       </div>
     );
   }
@@ -74,6 +76,7 @@ function BentoModeContent() {
           count: drawnCount,
         })}
       </p>
+      <RaisedShapesLauncher />
     </div>
   );
 }
@@ -167,7 +170,12 @@ function SolidModeContent() {
 export function InteriorModeContent({ card }: { card: InteriorCard }) {
   switch (card) {
     case 'standard':
-      return <CompartmentEditor />;
+      return (
+        <div className="space-y-3">
+          <CompartmentEditor />
+          <RaisedShapesLauncher />
+        </div>
+      );
     case 'bento':
       return <BentoModeContent />;
     case 'slotted':

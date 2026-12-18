@@ -39,7 +39,63 @@ function renderit(cutout: Cutout) {
   );
 }
 
+function renderRaised(cutout: Cutout) {
+  return render(
+    <SingleCutoutInspector
+      cutout={cutout}
+      preview={new Map()}
+      binWidth={100}
+      binDepth={100}
+      maxCutDepth={20}
+      raised
+      onUpdate={vi.fn()}
+      disabled={false}
+    />
+  );
+}
+
 describe('SingleCutoutInspector', () => {
+  describe('on a raised shape', () => {
+    it('asks for a height and drops the sections that only a pocket uses', () => {
+      renderRaised(makeCutout({ shape: 'rectangle' }));
+      expect(screen.getAllByText('binDesigner.raisedShapes.height').length).toBeGreaterThan(0);
+      expect(screen.getByText('binDesigner.raisedShapes.section.root')).toBeInTheDocument();
+      for (const key of [
+        'binDesigner.cutouts.lean',
+        'binDesigner.cutouts.section.color',
+        'binDesigner.cutouts.section.fit',
+        'binDesigner.cutouts.section.spacing',
+        'binDesigner.cutouts.section.label',
+      ]) {
+        expect(screen.queryByText(key)).not.toBeInTheDocument();
+      }
+    });
+
+    it('keeps the round controls for a shape that carries pocket-only flags', () => {
+      renderRaised(makeCutout({ shape: 'rectangle', cradle: true, finger: { bottom: 'curved' } }));
+      expect(screen.getAllByText('binDesigner.cutouts.cornerRadius').length).toBeGreaterThan(0);
+      expect(screen.getByText('binDesigner.raisedShapes.topRound')).toBeInTheDocument();
+    });
+
+    it('calls the floor round a top round, and drops it where the build keeps a square top', () => {
+      const { rerender } = renderRaised(makeCutout({ shape: 'rectangle' }));
+      expect(screen.getByText('binDesigner.raisedShapes.topRound')).toBeInTheDocument();
+      rerender(
+        <SingleCutoutInspector
+          cutout={makeCutout({ shape: 'rectangle', groupId: 'g', groupOp: 'subtract' })}
+          preview={new Map()}
+          binWidth={100}
+          binDepth={100}
+          maxCutDepth={20}
+          raised
+          onUpdate={vi.fn()}
+          disabled={false}
+        />
+      );
+      expect(screen.queryByText('binDesigner.raisedShapes.topRound')).not.toBeInTheDocument();
+    });
+  });
+
   it('explains the lean in the card of its clip', () => {
     renderit(makeCutout({ shape: 'rectangle' }));
     fireEvent.click(

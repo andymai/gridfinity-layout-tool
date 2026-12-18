@@ -12,7 +12,8 @@
 
 import { useCallback } from 'react';
 import type { Cutout } from '@/features/bin-designer/types';
-import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
+import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { selectionVisualBounds } from './cutoutGroups';
@@ -52,7 +53,7 @@ export function useCutoutTransformStarters({
   const reportClipped = useCallback(
     (landed: number, requested: number) => {
       addToast({
-        message: t('toast.cutoutsClipped', { added: landed, requested, max: MAX_LID_CUTOUTS }),
+        message: clippedNotice(t, useDesignerStore.getState().ui.cutoutTarget, landed, requested),
         type: 'error',
       });
     },

@@ -109,6 +109,8 @@ const APP_PLACES: Readonly<Record<string, string>> = {
     'the bin designer, with a compartment, a divider or a label tab selected',
   'app/designer/cutouts': "the bin designer's cutout editor, on the pockets in the bin's floor",
   'app/designer/cutouts/lid': "the bin designer's cutout editor, on the cutouts in the lid",
+  'app/designer/cutouts/raised':
+    "the bin designer's cutout editor, on the raised shapes that stand on the bin's floor",
   'app/baseplate': 'the baseplate page',
 };
 
@@ -134,6 +136,13 @@ const SCREEN_READS: readonly {
 }[] = [
   {
     page: 'app/designer/cutouts/lid',
+    tool: 'the bin designer',
+    item: 'the open design',
+    read: 'read the design with read_my_design',
+    now: `The read gives the design as it is now, ${ONE_READ}`,
+  },
+  {
+    page: 'app/designer/cutouts/raised',
     tool: 'the bin designer',
     item: 'the open design',
     read: 'read the design with read_my_design',

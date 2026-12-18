@@ -24,6 +24,7 @@ interface CutoutScoopControlsProps {
   readonly preview?: Partial<Cutout>;
   readonly disabled?: boolean;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
+  readonly radiusLabel?: string;
 }
 
 function getField<K extends keyof Cutout>(
@@ -40,8 +41,10 @@ export function CutoutScoopControls({
   preview,
   disabled,
   onUpdate,
+  radiusLabel,
 }: CutoutScoopControlsProps) {
   const t = useTranslation();
+  const label = radiusLabel ?? t('binDesigner.cutouts.scoopRadius');
   const radiusW = getField(cutout, preview, 'scoopRadiusW') ?? 0;
   const radiusD = getField(cutout, preview, 'scoopRadiusD') ?? 0;
   const edges = getField(cutout, preview, 'scoopEdges') ?? DEFAULT_SCOOP_EDGES;
@@ -78,7 +81,7 @@ export function CutoutScoopControls({
     return (
       <div className="space-y-1.5">
         <SliderInput
-          label={t('binDesigner.cutouts.scoopRadius')}
+          label={label}
           value={uniformValue}
           onChange={handleUniformChange}
           min={0}
@@ -115,9 +118,7 @@ export function CutoutScoopControls({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-content-tertiary">
-          {t('binDesigner.cutouts.scoopRadius')}
-        </span>
+        <span className="text-xs text-content-tertiary">{label}</span>
         <Button
           type="button"
           variant="ghost"

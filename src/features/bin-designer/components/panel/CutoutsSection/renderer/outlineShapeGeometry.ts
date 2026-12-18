@@ -20,6 +20,7 @@ export const outlineVertexShader = /* glsl */ `
 export const outlineFragmentShader = /* glsl */ `
   uniform vec3 u_fillColor;
   uniform float u_opacity;
+  uniform vec2 u_shade;
   uniform sampler2D u_distField;
   uniform vec2 u_boundsMin;
   uniform vec2 u_boundsSize;
@@ -29,7 +30,7 @@ export const outlineFragmentShader = /* glsl */ `
   void main() {
     vec2 uv = (v_local - u_boundsMin) / u_boundsSize;
     float edgeDist = texture2D(u_distField, uv).r;
-    float shadow = mix(0.55, 0.9, smoothstep(0.0, 0.35, edgeDist));
+    float shadow = mix(u_shade.x, u_shade.y, smoothstep(0.0, 0.35, edgeDist));
     gl_FragColor = vec4(u_fillColor * shadow, u_opacity);
     if (gl_FragColor.a < 0.01) discard;
   }

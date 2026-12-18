@@ -27,6 +27,8 @@ interface CutoutBoardSettingsProps {
   readonly cutoutCount: number;
   /** A lid's holes are not held apart, so its board hides the rule. */
   readonly throughOnly?: boolean;
+  /** Fill level, spacing and label plates shape pockets, not raised shapes. */
+  readonly raised?: boolean;
 }
 
 function fmt(mm: number): string {
@@ -42,6 +44,7 @@ export function CutoutBoardSettings({
   binDepth,
   cutoutCount,
   throughOnly = false,
+  raised = false,
 }: CutoutBoardSettingsProps) {
   const t = useTranslation();
   return (
@@ -95,7 +98,11 @@ export function CutoutBoardSettings({
             </dd>
           </div>
           <div className="flex items-center justify-between">
-            <dt className="text-content-tertiary">{t('binDesigner.cutoutEditor.boardCutouts')}</dt>
+            <dt className="text-content-tertiary">
+              {raised
+                ? t('binDesigner.raisedShapes.title')
+                : t('binDesigner.cutoutEditor.boardCutouts')}
+            </dt>
             <dd className="tabular-nums text-content-secondary">{cutoutCount}</dd>
           </div>
         </dl>
@@ -103,19 +110,21 @@ export function CutoutBoardSettings({
 
       {/* Fill level: a bin-level plane, but the cutouts are cut from it, so the
           workspace has to expose it or the only control is in the sidebar. */}
-      <div className="space-y-3 border-t border-stroke-subtle pt-3">
-        <SubHeader>{t('binDesigner.cutouts.fillLevel')}</SubHeader>
-        <CutoutFillControls />
-      </div>
+      {!raised && (
+        <div className="space-y-3 border-t border-stroke-subtle pt-3">
+          <SubHeader>{t('binDesigner.cutouts.fillLevel')}</SubHeader>
+          <CutoutFillControls />
+        </div>
+      )}
 
-      {!throughOnly && (
+      {!throughOnly && !raised && (
         <div className="space-y-3 border-t border-stroke-subtle pt-3">
           <SubHeader>{t('binDesigner.cutouts.section.spacing')}</SubHeader>
           <CutoutSpacingControls />
         </div>
       )}
 
-      <CutoutPlateSettings />
+      {!raised && <CutoutPlateSettings />}
     </div>
   );
 }

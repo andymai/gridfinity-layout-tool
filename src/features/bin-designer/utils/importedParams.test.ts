@@ -226,4 +226,31 @@ describe('importing raised shapes', () => {
     const migrated = migrateParams(raw as unknown as Partial<BinParams>);
     expect(migrated.raisedShapes?.map((c) => c.id)).toEqual(['peg']);
   });
+
+  it('drops the pocket fields that a raised shape does not build', () => {
+    const peg = {
+      id: 'peg',
+      shape: 'rectangle',
+      x: 10,
+      y: 10,
+      width: 20,
+      depth: 10,
+      cutDepth: 20,
+      rotation: 0,
+      cornerRadius: 3,
+      label: 'M3',
+      groupId: null,
+      cradle: true,
+      openSides: [{ side: 'front' }],
+    };
+    const migrated = migrateParams({
+      ...DEFAULT_BIN_PARAMS,
+      raisedShapes: [peg],
+    } as unknown as Partial<BinParams>);
+    const [stored] = migrated.raisedShapes ?? [];
+    expect(stored?.label).toBe('');
+    expect(stored).not.toHaveProperty('cradle');
+    expect(stored).not.toHaveProperty('openSides');
+    expect(stored?.cornerRadius).toBe(3);
+  });
 });

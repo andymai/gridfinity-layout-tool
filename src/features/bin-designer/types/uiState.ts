@@ -79,7 +79,7 @@ export type SplitViewMode = 'assembled' | 'exploded';
  * are measured in different frames — which is why they are separate arrays rather
  * than one tagged list. See `@/shared/utils/lidCutoutPlan`.
  */
-export type CutoutTarget = 'bin' | 'lid';
+export type CutoutTarget = 'bin' | 'lid' | 'raised';
 
 /** UI state for the designer page */
 /** Which quantity the 3D measuring tool reports. */

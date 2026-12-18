@@ -54,6 +54,7 @@ import { useDesignNameEditor } from './useDesignNameEditor';
 import { useShareLoading } from './useShareLoading';
 import { useFractionalEdgeMismatch } from './useFractionalEdgeMismatch';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
+import { cutoutEditorShows } from '@/features/bin-designer/utils/cutoutEditorShows';
 
 /**
  * Designer page for creating, previewing, sharing, and exporting bin designs.
@@ -104,15 +105,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   useEffect(() => clearDesignPreview, []);
 
   const { isDesktop, isMobile, isLandscape } = useResponsive();
-  // Resolved against the style for the same reason the interior card is: the
-  // bin's cutouts are only built on a solid body, so an undo that walks the
-  // style back while the workspace is open leaves the user drawing pockets
-  // into a hollow bin that the generator will not cut. The lid's cutouts are a
-  // separate array with no such dependency. The flag itself is left alone, so
-  // redoing the style brings the workspace back.
-  const cutoutEditorOpen = useDesignerStore(
-    (s) => s.ui.cutoutEditorOpen && (s.ui.cutoutTarget === 'lid' || s.params.style === 'solid')
-  );
+  const cutoutEditorOpen = useDesignerStore(cutoutEditorShows);
   const bentoWorkspaceOpen = useDesignerStore((s) => s.ui.bentoWorkspaceOpen);
   useScanDialogFollowsWorkspace(isDesktop && cutoutEditorOpen, !isDesktop);
   const designListOpen = useDesignerStore((s) => s.ui.designListOpen);

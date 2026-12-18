@@ -48,6 +48,8 @@ interface CutoutShapeToolbarProps {
   readonly onScanTool?: () => void;
   /** Opens the tool set dialog. When omitted, the button is hidden. */
   readonly onToolSet?: () => void;
+  /** The drawing tools to offer. All of them when omitted. */
+  readonly shapes?: readonly CutoutShape[];
 }
 
 export function CutoutShapeToolbar({
@@ -62,6 +64,7 @@ export function CutoutShapeToolbar({
   onImportStl,
   onScanTool,
   onToolSet,
+  shapes,
 }: CutoutShapeToolbarProps) {
   const t = useTranslation();
   // Derive which tool is "active" across all transient interaction states
@@ -122,22 +125,24 @@ export function CutoutShapeToolbar({
 
   /** A drawing tool, lit while its shape is being placed or drawn. */
   const shapeTool = (shape: CutoutShape, label: string, shortcut: string, icon: ReactNode) =>
-    wrap(
-      label,
-      shortcut,
-      <Button
-        type="button"
-        variant="ghost"
-        touchTarget={false}
-        className={`${btnBase} ${activeShape === shape ? btnActive : btnInactive}`}
-        onClick={() => handleClick(shape)}
-        aria-label={label}
-        title={!vertical ? label : undefined}
-      >
-        {icon}
-        {!vertical && label}
-      </Button>
-    );
+    shapes && !shapes.includes(shape)
+      ? null
+      : wrap(
+          label,
+          shortcut,
+          <Button
+            type="button"
+            variant="ghost"
+            touchTarget={false}
+            className={`${btnBase} ${activeShape === shape ? btnActive : btnInactive}`}
+            onClick={() => handleClick(shape)}
+            aria-label={label}
+            title={!vertical ? label : undefined}
+          >
+            {icon}
+            {!vertical && label}
+          </Button>
+        );
 
   return (
     // The vertical strip sits in a column that clips, so its spacing decides how

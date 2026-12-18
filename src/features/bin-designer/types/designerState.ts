@@ -579,4 +579,4 @@ export interface DesignerState {
 }
 
 /** What a library insert did. Anything but `added` means nothing changed. */
-export type LibraryInsertOutcome = 'added' | 'noRoom' | 'meshOnLid' | 'overBudget';
+export type LibraryInsertOutcome = 'added' | 'noRoom' | 'meshOnLid' | 'notRaisable' | 'overBudget';

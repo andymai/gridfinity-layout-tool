@@ -61,7 +61,7 @@ export function useScanImport(): UseScanImportReturn {
       // paths state: a batch that cannot land a single shape must not spend an
       // undo slot or bump the generation epoch for unchanged geometry.
       const { ui, params } = useDesignerStore.getState();
-      if (remainingCutoutCapacity(ui.cutoutTarget, params.lid.cutouts) < 1) return 0;
+      if (remainingCutoutCapacity(ui.cutoutTarget, params) < 1) return 0;
 
       const addedIds: string[] = [];
       startTransaction();

@@ -171,7 +171,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   );
 
   // Cutout colors derived from the bin surface color
-  const { cutFillColor, strokeDefault, strokeHover } = useShapeColors(binColor);
+  const { cutFillColor, strokeDefault, strokeHover, shade } = useShapeColors(binColor);
 
   // Visual styling — screen-space stroke width converted to world mm
   const fillOpacity = isDragging ? 0.85 : 0.95; // Opaque — these are physical cuts
@@ -215,6 +215,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
         u_strokeColor: { value: new THREE.Vector4() },
         u_strokeWidth: { value: 0 },
         u_shapeType: { value: 0 },
+        u_shade: { value: new THREE.Vector2() },
       },
       transparent: true,
       depthTest: false,
@@ -257,11 +258,13 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
     (u.u_strokeColor.value as THREE.Vector4).set(strokeColor.r, strokeColor.g, strokeColor.b, 1);
     setUniformValue(u.u_strokeWidth, strokeWidth);
     setUniformValue(u.u_shapeType, shapeType);
+    (u.u_shade.value as THREE.Vector2).copy(shade);
   }, [
     material,
     effective,
     fillOpacity,
     cutFillColor,
+    shade,
     strokeColor,
     strokeWidth,
     shapeType,

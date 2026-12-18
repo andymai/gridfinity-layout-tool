@@ -254,6 +254,26 @@ describe('DesignerPage — the cutout workspace follows the style', () => {
     expect(screen.getByTestId('parameter-panel')).toBeInTheDocument();
   });
 
+  it('opens the raised board on a hollow bin and closes it when the floor goes', () => {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, style: 'standard' },
+      ui: { ...DEFAULT_UI_STATE, cutoutEditorOpen: true, cutoutTarget: 'raised' },
+    });
+    const { unmount } = render(<DesignerPage />);
+    expect(screen.getByTestId('cutout-workspace')).toBeInTheDocument();
+    unmount();
+
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        style: 'standard',
+        base: { ...DEFAULT_BIN_PARAMS.base, tile: true },
+      },
+    });
+    render(<DesignerPage />);
+    expect(screen.queryByTestId('cutout-workspace')).not.toBeInTheDocument();
+  });
+
   it('leaves the lid cutout workspace open — the lid has its own array', () => {
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, style: 'standard' },
