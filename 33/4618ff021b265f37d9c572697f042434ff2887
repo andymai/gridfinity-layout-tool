@@ -1,0 +1,131 @@
+docs/schemas/bin-design.md
+  s_044f3da04bc450::t_08c29edf088fde 105
+src/agent/changes/designChanges.ts
+  s_044f3da04bc450::t_4e1f7248628ed5 55-62
+src/features/generation/worker/generators/binGenerator.export.raisedShapes.test.ts
+  s_044f3da04bc450::t_253ecc0a8b53fa 1-5
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_044f3da04bc450::t_53fcdf1634e8a3 24,2474-2482,2710-2732,2736-2756
+  s_044f3da04bc450::t_a3939f7ac2ae7d 2733-2735
+  s_044f3da04bc450::t_f67243658f8337 2757
+api/_lib/designerValidationConstants.ts
+  s_044f3da04bc450::t_647e6ad6f51e29 113-114
+src/shared/types/bin.ts
+  s_044f3da04bc450::t_1583e18f643d47 239
+src/shared/schema/binDesignKeys.ts
+  s_044f3da04bc450::t_a258b6448c4a4a 101
+public/schema/bin-design.schema.json
+  s_044f3da04bc450::t_08c29edf088fde 417-427
+src/features/generation/worker/generators/binDirectMesh.ts
+  s_044f3da04bc450::t_fe224e725aa436 437
+src/features/bin-designer/types/raisedShape.ts
+  s_044f3da04bc450::t_e3bff14204133e 1-33
+src/features/generation/worker/generators/binDirectMesh.test.ts
+  s_044f3da04bc450::t_53fcdf1634e8a3 302-307
+src/features/generation/worker/generators/raisedShapeBuilder.test.ts
+  s_044f3da04bc450::t_6176aabee6267d 53
+  s_044f3da04bc450::t_eed12df4f034ae 2
+  s_044f3da04bc450::t_d380863286773c 1,4-52,54-81
+  s_044f3da04bc450::t_5bc021544403f2 3
+src/shared/utils/fitTestPlan.ts
+  s_044f3da04bc450::t_c9c612621eebf9 583,698-704,707
+docs/schemas/constraints.md
+  s_044f3da04bc450::t_08c29edf088fde 233
+src/shared/utils/designerPanelGroup.test.ts
+  s_044f3da04bc450::t_109a8c8265deab 8
+api/_lib/designerValidation.ts
+  s_044f3da04bc450::t_1583e18f643d47 581-582
+  s_044f3da04bc450::t_647e6ad6f51e29 39,176
+  s_044f3da04bc450::t_55bc125bca0cc9 583
+scripts/schema/bounds.test.ts
+  s_044f3da04bc450::t_08c29edf088fde 153,310
+src/features/generation/worker/generators/raisedShapeBuilder.ts
+  s_044f3da04bc450::t_dc7ddaad1b3a2c 12,29-31,44-49,154-159,164,167,171-192,197-201,226,238
+  s_044f3da04bc450::t_5b47d42b64eab3 1-11,13,17-28,32-43,50-92,98-153,161-163,165-166,168,170,202-211,219-225,228-237,239-247
+  s_044f3da04bc450::t_5bc021544403f2 15-16,227
+  s_044f3da04bc450::t_1583e18f643d47 160,169
+  s_044f3da04bc450::t_bac3408ac954f7 14
+  s_044f3da04bc450::t_d1a4f653703302 196
+  s_044f3da04bc450::t_8b30371d813ccb 193-195,212-218
+  s_044f3da04bc450::t_fe224e725aa436 93-97
+src/features/bin-designer/types/binParams.ts
+  s_044f3da04bc450::t_cb95633bc0b957 107-108
+  s_044f3da04bc450::t_660c720de907e7 87-92
+  s_044f3da04bc450::t_c4c769edd2ed3c 86
+src/features/generation/worker/generators/pipeline/stages/featuresStage.ts
+  s_044f3da04bc450::t_b12925e1a2bbac 30,52-53,74
+src/features/generation/worker/generators/scenarios/index.ts
+  s_044f3da04bc450::t_253ecc0a8b53fa 54,153
+src/features/generation/worker/generators/binGenerator.scenario.raisedShapes.test.ts
+  s_044f3da04bc450::t_253ecc0a8b53fa 1-5
+src/features/generation/worker/generators/interiorTaper.ts
+  s_044f3da04bc450::t_855185f5dead00 1-20
+src/shared/utils/raisedShapes.test.ts
+  s_044f3da04bc450::t_aa29aa6a533810 1-52
+src/features/bin-designer/utils/printRaisedShapeVolume.ts
+  s_044f3da04bc450::t_c9c612621eebf9 1-18,20-21
+  s_044f3da04bc450::t_aa29aa6a533810 19
+src/features/generation/worker/generators/scenarios/raisedShapes.ts
+  s_044f3da04bc450::t_90bb60232827bc 1-26,28-91,94-114,116-141,143-189,191-235
+  s_044f3da04bc450::t_d84c6f7b10ed33 27
+  s_044f3da04bc450::t_3e3d74f2ba9711 92-93
+  s_044f3da04bc450::t_acf38d86759910 115
+  s_044f3da04bc450::t_bbce0bb8fb7358 142
+  s_044f3da04bc450::t_f95fa587b21289 190
+src/features/generation/worker/generators/pipeline/featureCacheKeyDiscipline.test.ts
+  s_044f3da04bc450::t_d24d6abe63fd57 121
+api/_lib/designerControlRanges.crossBoundary.test.ts
+  s_044f3da04bc450::t_4e1f7248628ed5 184
+api/_lib/designerValidation.test.ts
+  s_044f3da04bc450::t_6176aabee6267d 150-151
+  s_044f3da04bc450::t_4ccb144c029fe9 107-149,152-154
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_044f3da04bc450::t_baae85c6e2431e 161-163
+  s_044f3da04bc450::t_cb95633bc0b957 168-172
+src/shared/utils/raisedShapes.ts
+  s_044f3da04bc450::t_5bc021544403f2 1-21
+src/features/bin-designer/utils/printEstimates.ts
+  s_044f3da04bc450::t_c9c612621eebf9 66,309
+src/features/bin-designer/constants/paramMigrationCutouts.ts
+  s_044f3da04bc450::t_18216524d4c1be 26,503-511
+  s_044f3da04bc450::t_bccc016de15fbe 512-514
+src/features/bin-designer/constants/paramMigration.ts
+  s_044f3da04bc450::t_18216524d4c1be 92,481-486,520-521,650
+  s_044f3da04bc450::t_cb95633bc0b957 476-477
+api/_lib/designerCutoutValidation.ts
+  s_044f3da04bc450::t_1583e18f643d47 150
+  s_044f3da04bc450::t_647e6ad6f51e29 22-31,144-149,151-166
+  s_044f3da04bc450::t_12237ebfd99e08 167-168
+src/features/bin-designer/utils/printRaisedShapeVolume.test.ts
+  s_044f3da04bc450::t_3b538503f779cd 67
+  s_044f3da04bc450::t_aa29aa6a533810 1-66,68-69
+src/features/generation/worker/generators/pipeline/featureComposition.ts
+  s_044f3da04bc450::t_fe224e725aa436 30,41
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_044f3da04bc450::t_b12925e1a2bbac 2157
+api/_lib/designerValidation.crossBoundary.test.ts
+  s_044f3da04bc450::t_1583e18f643d47 52
+  s_044f3da04bc450::t_647e6ad6f51e29 98-101,205,267
+src/features/bin-designer/utils/designRules.test.ts
+  s_044f3da04bc450::t_4e1f7248628ed5 23
+src/shared/utils/designerPanelGroup.ts
+  s_044f3da04bc450::t_28ce0bbc651f7c 38
+src/features/bin-designer/types/index.ts
+  s_044f3da04bc450::t_e7f32ef35df0bc 349-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "334618ff021b265f37d9c572697f042434ff2887",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
