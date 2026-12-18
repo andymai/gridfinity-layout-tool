@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.589.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.588.0...gridfinity-layout-tool-v4.589.0) (2026-12-18)
+
+
+### Features
+
+* **ask-ai:** let Ask AI see the 3D preview of the open design ([#6269](https://github.com/andymai/gridfinity-layout-tool/issues/6269)) ([2b1c9a4](https://github.com/andymai/gridfinity-layout-tool/commit/2b1c9a418c45d684b9f4b824652e507f604fb062))
+* **ask-ai:** let Ask AI see the layout grid as the reader sees it ([#6271](https://github.com/andymai/gridfinity-layout-tool/issues/6271)) ([da6e2b7](https://github.com/andymai/gridfinity-layout-tool/commit/da6e2b7e1372109d38e51fc7b517a38bb549f153))
+* **ask-ai:** let see_preview take a named view of the bin ([#6270](https://github.com/andymai/gridfinity-layout-tool/issues/6270)) ([bbd012f](https://github.com/andymai/gridfinity-layout-tool/commit/bbd012f5eeff7daab3828841e3abaad02b48e9d2))
+* **ask-ai:** open the export window of the layout and the baseplate from a card ([#6268](https://github.com/andymai/gridfinity-layout-tool/issues/6268)) ([65aebe2](https://github.com/andymai/gridfinity-layout-tool/commit/65aebe238e97d0509d6291ab12ef3e829e5f2bb5))
+
+
+### Bug Fixes
+
+* **ask-ai:** let a turned pocket start below the floor's corner ([#6275](https://github.com/andymai/gridfinity-layout-tool/issues/6275)) ([6a7ac39](https://github.com/andymai/gridfinity-layout-tool/commit/6a7ac395c1f601741166c569fb3da4b5a73d52e3))
+* **baseplate:** warn when a vertical stack strips snap clips ([#6272](https://github.com/andymai/gridfinity-layout-tool/issues/6272)) ([437cf26](https://github.com/andymai/gridfinity-layout-tool/commit/437cf262288142ff4c7fac07c8ef936445039f53))
+* **bin-designer:** keep the bin's sizes in view when it splits into pieces ([#6273](https://github.com/andymai/gridfinity-layout-tool/issues/6273)) ([2ad7a7e](https://github.com/andymai/gridfinity-layout-tool/commit/2ad7a7e8b15724c5759923cb4dc05958a559631f))
+* **design-linking:** offer Design this bin when no saved design fits ([#6276](https://github.com/andymai/gridfinity-layout-tool/issues/6276)) ([74f4828](https://github.com/andymai/gridfinity-layout-tool/commit/74f482837b1534cb43a7b7e486ae449393b02a34))
+
 ## [4.588.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.587.0...gridfinity-layout-tool-v4.588.0) (2026-12-17)
 
 
