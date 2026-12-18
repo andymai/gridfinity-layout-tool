@@ -24,6 +24,7 @@ import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
 import type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { cutoutDepthFrame, cutoutDepthMode, floorUnderCutout } from '@/shared/utils/cutoutDepth';
 export { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
 export type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 
@@ -86,6 +87,23 @@ export function shiftCutPlanesOffCellBoundaries(
   });
 }
 
+/** Slack for the fill's bottom, which the depth frame and the worker each derive. */
+const FLOOR_REACH_MARGIN_MM = 0.05;
+
+/**
+ * Whether a pocket cuts down into the floor that a floor scarf lies in. Only
+ * then can a scarf stand in a pocket, and its clip is a boolean on the whole bin.
+ */
+function pocketReachesFloor(params: BinParams, floorThickness: number): boolean {
+  if (params.cutouts.length === 0) return false;
+  const frame = cutoutDepthFrame(params);
+  return params.cutouts.some(
+    (c) =>
+      cutoutDepthMode(c) === 'through' ||
+      floorUnderCutout(c, frame) - frame.baseMm < floorThickness + FLOOR_REACH_MARGIN_MM
+  );
+}
+
 /**
  * Split the bin solid into pieces via boolean intersection.
  *
@@ -137,6 +155,7 @@ function splitSolidIntoPieces(
       : rawConnectorConfig;
 
   const splitDims = deriveDimensions(params, true);
+  const scarfNeedsClip = pocketReachesFloor(params, params.wallThickness);
   const totalHeight = splitDims.totalHeight;
   const wallHeight = splitDims.wallHeight;
   const floorZ = splitDims.baseOffsetZ;
@@ -337,6 +356,7 @@ function splitSolidIntoPieces(
             floorThickness: params.wallThickness,
             nozzleSizeMm: connectorConfig.nozzleSizeMm,
             taper: overhang.taper,
+            ...(scarfNeedsClip ? { body: bodySolid } : {}),
           };
           piece = applySplitConnectors(piece, cutFaces, geometryContext, connectorConfig);
         }

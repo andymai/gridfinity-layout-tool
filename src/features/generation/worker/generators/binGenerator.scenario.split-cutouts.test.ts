@@ -10,6 +10,12 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { BinParams, Cutout, SplitConnectorConfig } from '@/shared/types/bin';
 import { initBrepjs, getGenerateBin, getGenerateSplitPreview } from './__kernel-tests__/wasmInit';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
+import {
+  cutoutDepthFrame,
+  floorUnderCutout,
+  withResolvedCutoutDepths,
+} from '@/shared/utils/cutoutDepth';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -141,5 +147,65 @@ describe('split + top-down cutouts', () => {
       [...mixed].filter((z) => !base.has(z)),
       'the good cutout should still carve a cavity alongside a filtered-out degenerate tool'
     ).not.toHaveLength(0);
+  }, 120000);
+});
+
+describe('split + a pocket that opens the floor at the seam', () => {
+  const CONNECTORS: SplitConnectorConfig = { ...DEFAULT_SPLIT_CONNECTOR_CONFIG, enabled: true };
+  const { innerW, innerD } = cutoutInterior(SOLID_LIPPED_BIN);
+
+  // Centred on the seam and across nearly all of the floor's depth, so the
+  // whole floor scarf falls inside it.
+  function onSeam(overrides: Partial<Cutout>): BinParams {
+    return withResolvedCutoutDepths({
+      ...SOLID_LIPPED_BIN,
+      cutouts: [
+        makeRectCutout({ x: innerW / 2 - 30, y: 4, width: 60, depth: innerD - 8, ...overrides }),
+      ],
+    });
+  }
+
+  /** How far the left piece reaches toward its right neighbour. */
+  function leftPieceReach(params: BinParams, connectors: SplitConnectorConfig): number {
+    const left = getGenerateSplitPreview()(params, [0], [], connectors).pieces[0];
+    let reach = -Infinity;
+    for (let i = 0; i < left.vertices.length; i += 3) {
+      reach = Math.max(reach, left.vertices[i] ?? reach);
+    }
+    return reach;
+  }
+
+  it('leaves no scarf in the hole of a through pocket', () => {
+    const params = onSeam({ depthMode: 'through' });
+    expect(leftPieceReach(params, CONNECTORS)).toBeCloseTo(
+      leftPieceReach(params, NO_CONNECTORS),
+      2
+    );
+  }, 120000);
+
+  it('keeps the scarf below the floor of a pocket that keeps a thin one', () => {
+    const params = onSeam({ depthMode: 'floor', floorMm: 0 });
+    const pocket = params.cutouts[0];
+    if (!pocket) throw new Error('no pocket');
+    const pocketFloorZ = floorUnderCutout(pocket, cutoutDepthFrame(params));
+    expect(pocketFloorZ - params.wallThickness).toBeLessThan(cutoutDepthFrame(params).baseMm);
+
+    const seam = leftPieceReach(params, NO_CONNECTORS);
+    const left = getGenerateSplitPreview()(params, [0], [], CONNECTORS).pieces[0];
+    let tongueTop = -Infinity;
+    for (let i = 0; i + 2 < left.vertices.length; i += 3) {
+      if ((left.vertices[i] ?? seam) > seam + 0.05) {
+        tongueTop = Math.max(tongueTop, left.vertices[i + 2] ?? tongueTop);
+      }
+    }
+    expect(tongueTop).toBeGreaterThan(-Infinity);
+    expect(tongueTop).toBeLessThanOrEqual(pocketFloorZ + 0.01);
+  }, 120000);
+
+  it('keeps the scarf under a pocket that keeps its floor', () => {
+    const params = onSeam({ cutDepth: 8 });
+    expect(leftPieceReach(params, CONNECTORS)).toBeGreaterThan(
+      leftPieceReach(params, NO_CONNECTORS) + 0.5
+    );
   }, 120000);
 });
