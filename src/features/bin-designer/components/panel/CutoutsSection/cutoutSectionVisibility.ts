@@ -142,9 +142,10 @@ function sizeText(shape: CutoutShape, size: CutExtent): string {
 
 /** The size a pocket is cut to, or null when that is what its W and H say. */
 export function cutSizeText(
-  cutout: Cutout
+  cutout: Cutout,
+  fillDepthMm: number
 ): { readonly wall: string; readonly rim: string | null } | null {
-  const cut = cutoutCutSize(cutout);
+  const cut = cutoutCutSize(cutout, fillDepthMm);
   if (!cut) return null;
   const asTyped =
     cut.rim === null &&

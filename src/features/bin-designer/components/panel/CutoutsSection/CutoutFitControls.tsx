@@ -28,6 +28,8 @@ const FIT_STEP = 0.2;
 
 interface CutoutFitControlsProps {
   readonly cutout: Cutout;
+  /** The bin's fill depth, which caps the cut. Without it, no cut size shows. */
+  readonly fillDepthMm?: number;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
   readonly onCueChange?: (cue: FitCue) => void;
   readonly disabled?: boolean;
@@ -35,6 +37,7 @@ interface CutoutFitControlsProps {
 
 export function CutoutFitControls({
   cutout,
+  fillDepthMm,
   onUpdate,
   onCueChange,
   disabled = false,
@@ -44,7 +47,7 @@ export function CutoutFitControls({
   const isChamferShape = CHAMFER_SHAPES.includes(cutout.shape);
   const maxChamfer = maxEntryChamfer(cutout.cutDepth);
   const profile = cutoutEntryProfile(cutout);
-  const cutSize = cutSizeText(cutout);
+  const cutSize = fillDepthMm === undefined ? null : cutSizeText(cutout, fillDepthMm);
 
   // Show the cue while a fit control is being interacted with (focus enters on
   // both the buttons and the number field; pointerenter covers drags without a
