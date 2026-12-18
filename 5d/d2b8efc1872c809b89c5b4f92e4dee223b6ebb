@@ -1,0 +1,30 @@
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_b065107671e0fb::t_abe29e3ab9b938 158,359
+  s_b065107671e0fb::t_3d6e33341691b7 27,90,92-106
+  s_b065107671e0fb::t_7585f2cc60f1f1 91
+src/features/generation/worker/generators/splitConnectorBuilder.ts
+  s_b065107671e0fb::t_a06cf293fc42d6 32-43,258-259,273-282,284-285,310-339,397-398
+src/features/generation/worker/generators/binGenerator.scenario.split-cutouts.test.ts
+  s_b065107671e0fb::t_faef9fa53f01f2 13,152-161,165-183,203-210
+  s_b065107671e0fb::t_7585f2cc60f1f1 14-18,184-202
+  s_b065107671e0fb::t_0bfd1b6a52fc9b 162-164
+  s_b065107671e0fb::t_e072d6232fd3c5 211
+src/features/generation/worker/generators/splitConnectorFrame.ts
+  s_b065107671e0fb::t_749b5650ca8896 6,56-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5dd2b8efc1872c809b89c5b4f92e4dee223b6ebb",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
