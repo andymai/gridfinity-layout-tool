@@ -1,0 +1,31 @@
+src/shared/analytics/posthog/errorFilters.ts
+  s_3491139dd23336::t_8e16a84dc5981c 87-93
+  s_3491139dd23336::t_3febf9e92770ca 399-407
+  s_3491139dd23336::t_e8d62e858d568b 441-446
+  s_3491139dd23336::t_becee4543c18c3 125-126,135-136
+  s_3491139dd23336::t_45c13d2e17885b 86
+  s_3491139dd23336::t_f57e3c2adedff8 438-440
+src/shared/analytics/posthog/errorFilters.test.ts
+  s_3491139dd23336::t_0554d31816ec11 563-567,569,571
+  s_3491139dd23336::t_6cc52a1fb3b2b8 223
+  s_3491139dd23336::t_6f6763ede34ab9 465-507
+  s_3491139dd23336::t_d0fafa5260c43e 200
+  s_3491139dd23336::t_834c56f368e2d8 216
+  s_3491139dd23336::t_bcbca5ee061fa7 280-314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bfa38f351697d9aca52cd807c186732d09903d0a",
+  "prompts": {},
+  "sessions": {
+    "s_3491139dd23336": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e86b8ca9-15ca-4867-b68a-2691a7ec1f28",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
