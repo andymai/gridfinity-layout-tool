@@ -49,6 +49,7 @@ import {
   validateDesignerShare,
 } from './designerValidation.js';
 import { VALID_WALL_TEXT_FACES } from './designerTextValidation.js';
+import { VALID_RAISED_SHAPE_KINDS } from './designerCutoutValidation.js';
 import {
   PULL_TAB_RANGES,
   VALID_PULL_TAB_CENTER_AXES,
@@ -94,6 +95,10 @@ import {
   STORED_CUTOUT_DEPTH_MODES,
 } from '../../src/features/bin-designer/types/cutout.js';
 import { MAX_COMPARTMENT_FLOOR_RAISE_MM } from '../../src/features/bin-designer/types/compartments.js';
+import {
+  MAX_RAISED_SHAPES,
+  RAISED_SHAPE_KINDS,
+} from '../../src/features/bin-designer/types/raisedShape.js';
 import { MAX_WALL_LABEL_SLOT_PITCH_CELLS } from '../../src/features/bin-designer/types/walls.js';
 import {
   LIP_AXIS_COUNTS,
@@ -197,6 +202,7 @@ const ALLOWLIST_MIRRORS: readonly (readonly [string, Allowlist, Allowlist])[] = 
     CUTOUT_FILL_REFERENCES,
   ],
   ['VALID_CUTOUT_LABEL_MODES / CUTOUT_LABEL_MODES', VALID_CUTOUT_LABEL_MODES, CUTOUT_LABEL_MODES],
+  ['VALID_RAISED_SHAPE_KINDS / RAISED_SHAPE_KINDS', VALID_RAISED_SHAPE_KINDS, RAISED_SHAPE_KINDS],
   [
     'VALID_CUTOUT_SPACING_EDGES / CUTOUT_SPACING_EDGES',
     VALID_CUTOUT_SPACING_EDGES,
@@ -258,6 +264,7 @@ const BOUND_MIRRORS: readonly (readonly [string, number, number])[] = [
   ['MAX_GROUP_NAME_LENGTH', CONSTRAINTS.MAX_GROUP_NAME_LENGTH, MAX_GROUP_NAME_LENGTH],
   ['MAX_CUTOUT_GROUP_NAMES', CONSTRAINTS.MAX_CUTOUT_GROUP_NAMES, MAX_CUTOUT_GROUP_NAMES],
   ['MAX_LID_CUTOUTS', CONSTRAINTS.MAX_LID_CUTOUTS, MAX_LID_CUTOUTS],
+  ['MAX_RAISED_SHAPES', CONSTRAINTS.MAX_RAISED_SHAPES, MAX_RAISED_SHAPES],
   ['LID_MATE_CLEARANCE_MIN_MM', CONSTRAINTS.LID_MATE_CLEARANCE_MIN_MM, LID_MATE_CLEARANCE_MIN_MM],
   ['LID_MATE_CLEARANCE_MAX_MM', CONSTRAINTS.LID_MATE_CLEARANCE_MAX_MM, LID_MATE_CLEARANCE_MAX_MM],
   ['MAX_MESH_TRIANGLES_TOTAL', CONSTRAINTS.MAX_MESH_TRIANGLES_TOTAL, MAX_MESH_TRIANGLES_PER_DESIGN],

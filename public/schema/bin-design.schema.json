@@ -414,6 +414,17 @@
         "cutoutConfig": {
           "$ref": "#/$defs/CutoutConfig"
         },
+        "raisedShapes": {
+          "type": "array",
+          "maxItems": 64,
+          "x-constant": {
+            "maxItems": "MAX_RAISED_SHAPES"
+          },
+          "items": {
+            "$ref": "#/$defs/Cutout"
+          },
+          "description": "Shapes that rise from the floor of a 'standard' bin: pegs, spines and posts. Same Cutout shape as cutouts, with cutDepth as the height above the floor top. Only rectangle, circle, path, polygon, slot and trapezoid build. Omit when the bin has none."
+        },
         "meshAssets": {
           "type": "object",
           "additionalProperties": {

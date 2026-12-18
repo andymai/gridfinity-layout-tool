@@ -236,6 +236,7 @@ export {
   retentionBossRadius,
   retentionMagnetInset,
   MAX_LID_CUTOUTS,
+  isRaisedShapeKind,
   LID_GRIP_MODES,
   LID_GRIP_SPAN_MIN_MM,
   LID_GRIP_SPAN_MAX_MM,

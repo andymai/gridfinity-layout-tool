@@ -89,6 +89,7 @@ import {
   migrateCutoutGroupNames,
   shareGroupArrays,
   migrateLidCutouts,
+  migrateRaisedShapes,
   migrateKnifeRest,
 } from './paramMigrationCutouts';
 import {
@@ -472,12 +473,17 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     (c) =>
       c.shape !== 'mesh' || (c.meshId !== undefined && params.meshAssets?.[c.meshId] !== undefined)
   );
-  // Hoisted out of the `lid` block below so the group-name sweep can see BOTH
-  // cutout arrays — one name map serves the bin and its lid.
+  // Hoisted out of the `lid` block below so the group-name sweep can see
+  // every cutout array: one name map serves them all.
   const migratedLidCutouts = migrateLidCutouts(
     (params.lid as { cutouts?: unknown } | undefined)?.cutouts
   );
-  const referencedGroups = referencedGroupIds(migratedCutouts, migratedLidCutouts ?? []);
+  const migratedRaisedShapes = migrateRaisedShapes(params.raisedShapes);
+  const referencedGroups = referencedGroupIds(
+    migratedCutouts,
+    migratedLidCutouts ?? [],
+    migratedRaisedShapes ?? []
+  );
   const migratedGroupNames = migrateCutoutGroupNames(params.cutoutGroupNames, referencedGroups);
   const migratedToolSets = migrateCutoutToolSets(params.cutoutToolSets, referencedGroups);
   const referencedMeshIds = new Set(
@@ -511,6 +517,8 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     cutoutGroupNames: migratedGroupNames,
     cutoutToolSets: migratedToolSets,
     cutoutConfig,
+    // Spread `undefined` deliberately: none is an absent key.
+    raisedShapes: migratedRaisedShapes,
     wallPattern: wallPatternConfig,
     floorPattern: floorPatternConfig,
     featureColors: migrateFeatureColors(params.featureColors, wallHeightMm),
@@ -639,6 +647,7 @@ export const STYLE_DEFAULT_OMIT_KEYS = [
   'cutouts',
   'cutoutGroupNames',
   'cutoutToolSets',
+  'raisedShapes',
   // Surface text is a per-design label ("Cables"), not a reusable style —
   // carrying it into "default for new bins" would stamp one design's label
   // onto every subsequent design.

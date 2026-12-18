@@ -346,6 +346,9 @@ export {
   snapKnifeRotation,
 } from './knifeBlock';
 
+export type { RaisedShapeKind } from './raisedShape';
+export { MAX_RAISED_SHAPES, RAISED_SHAPE_KINDS, isRaisedShapeKind } from './raisedShape';
+
 // Generation Types
 
 /** Auto-save status indicator. Defined in shared — the baseplate page uses it too. */

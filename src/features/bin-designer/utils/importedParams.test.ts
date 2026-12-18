@@ -3,6 +3,7 @@ import { testT as t } from '@/test/i18nTestUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams } from '../types';
 import { validateImportedBinParams } from './importedParams';
+import { migrateParams } from '../constants/paramMigration';
 
 function makeParams(overrides: Partial<BinParams> = {}): BinParams {
   return { ...DEFAULT_BIN_PARAMS, ...overrides };
@@ -202,5 +203,27 @@ describe('validateImportedBinParams', () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(1);
+  });
+});
+
+describe('importing raised shapes', () => {
+  it('drops an entry that is not an object and keeps the rest', () => {
+    const peg = {
+      id: 'peg',
+      shape: 'circle',
+      x: 10,
+      y: 10,
+      width: 8,
+      depth: 8,
+      cutDepth: 20,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    const raw = { ...DEFAULT_BIN_PARAMS, raisedShapes: [null, 'peg', peg] };
+    expect(validateImportedBinParams(raw, t).valid).toBe(true);
+    const migrated = migrateParams(raw as unknown as Partial<BinParams>);
+    expect(migrated.raisedShapes?.map((c) => c.id)).toEqual(['peg']);
   });
 });

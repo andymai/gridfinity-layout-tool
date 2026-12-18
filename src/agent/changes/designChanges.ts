@@ -52,7 +52,14 @@ export interface DesignRules {
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
 // and the nozzle are not design settings.
-const CUTOUT_PATHS = ['cutouts', 'lid.cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'];
+const CUTOUT_PATHS = [
+  'cutouts',
+  'lid.cutouts',
+  'raisedShapes',
+  'cutoutGroupNames',
+  'cutoutToolSets',
+  'meshAssets',
+];
 // The open layout sets these, and the designer page puts the layout's value back on each write.
 const LAYOUT_PATHS = ['gridUnitMm', 'heightUnitMm', 'magnetAnchor', 'base.lowProfile'];
 const LOCKED_PATHS = [...CUTOUT_PATHS, ...LAYOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];

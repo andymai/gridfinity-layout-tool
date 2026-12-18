@@ -5,6 +5,7 @@ describe('designerPanelGroupOf', () => {
   it('files each setting under the group that edits it', () => {
     expect(designerPanelGroupOf('lid.enabled')).toBe('top');
     expect(designerPanelGroupOf('compartments')).toBe('interior');
+    expect(designerPanelGroupOf('raisedShapes')).toBe('interior');
     expect(designerPanelGroupOf('floorPattern.type')).toBe('base');
     expect(designerPanelGroupOf('surfaceText.walls.front')).toBe('text');
     expect(designerPanelGroupOf('featureColors.enabled')).toBe('appearance');

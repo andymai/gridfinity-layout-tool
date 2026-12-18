@@ -51,6 +51,7 @@ import { lightweight } from './lightweight';
 import { spacer } from './spacer';
 import { wallLabelSlots } from './wallLabelSlots';
 import { floorRaise } from './floorRaise';
+import { raisedShapes } from './raisedShapes';
 import { interiorFillet } from './interiorFillet';
 import { interiorFilletScoops } from './interiorFilletScoops';
 import { slottedFillet } from './slottedFillet';
@@ -149,6 +150,7 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...scoopMultiCompartment,
   ...wallLabelSlots,
   ...floorRaise,
+  ...raisedShapes,
   ...interiorFillet,
   ...interiorFilletScoops,
   ...slottedFillet,

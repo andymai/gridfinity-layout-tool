@@ -84,6 +84,13 @@ export interface BinParams {
   readonly cutouts: Cutout[];
   readonly cutoutConfig: CutoutConfig;
   /**
+   * Shapes that rise from the floor of a hollow bin. `cutDepth` is the height
+   * above the floor top. Built only on a standard bin with a closed floor; on
+   * any other style the list is inert, as {@link cutouts} is on a hollow bin.
+   * Absent when the bin has none.
+   */
+  readonly raisedShapes?: Cutout[];
+  /**
    * Imported STL imprint meshes, keyed by the id that `Cutout.meshId`
    * references (shape 'mesh' cutouts). Absent/empty for designs without mesh
    * imprints, so existing designs serialize byte-identically. Entries are
@@ -97,8 +104,8 @@ export interface BinParams {
    * simply absent and fall back to a derived "Group of N" row, so a design that
    * never renames anything carries no entry at all.
    *
-   * One map serves both `cutouts` and `lid.cutouts` — group ids are UUIDs, so
-   * they cannot collide across the two arrays. GC'd by the store when a group's
+   * One map serves `cutouts`, `lid.cutouts` and `raisedShapes`: group ids are
+   * UUIDs, so they cannot collide across the arrays. GC'd by the store when a group's
    * last member goes, the same way {@link meshAssets} is.
    *
    * Editor metadata the generator never reads: writing one must not bump the

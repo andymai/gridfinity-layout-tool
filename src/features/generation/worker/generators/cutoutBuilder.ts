@@ -2154,7 +2154,7 @@ function tagKeepingText(shape: Shape3D, tag: number): void {
  * `setShapeOrigin`. It MUST be applied here, after the intersect — the boolean
  * regenerates the tool's faces, so an origin set on the input shape is lost.
  */
-function clipToInterior(
+export function clipToInterior(
   shapes: Shape3D[],
   innerW: number,
   innerD: number,

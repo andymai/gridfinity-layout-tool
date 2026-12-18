@@ -63,6 +63,7 @@ import {
 import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
+import { raisedShapesVolume } from './printRaisedShapeVolume';
 import {
   footTopArea,
   socketBaseVolume,
@@ -305,6 +306,7 @@ function computeBinVolume(params: BinParams): number {
   if (params.style === 'standard') {
     volume += computeDividerVolume(params, walls, interior, floorThickness, wallTop);
     volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
+    volume += raisedShapesVolume(params, interior.interiorHeight - floorThickness);
   }
 
   // Label tabs (shelf + support structure)
