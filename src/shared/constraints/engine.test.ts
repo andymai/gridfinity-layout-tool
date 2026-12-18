@@ -970,6 +970,14 @@ describe('raised shapes and the floor pattern', () => {
     ).toBe(false);
   });
 
+  it('leaves the pattern free when every shape is hidden', () => {
+    const status = getFeatureStatus(
+      makeParams({ raisedShapes: [{ ...peg, hidden: true }] }),
+      'floorPattern'
+    );
+    expect(status.available).toBe(true);
+  });
+
   it('refuses to turn the pattern on over raised shapes, and keeps the shapes', () => {
     const params = makeParams({ raisedShapes: [peg] });
     const result = resolveConstraints(params, { feature: 'floorPattern', enabled: true });

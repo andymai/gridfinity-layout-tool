@@ -39,6 +39,13 @@ describe('raisedShapesBuild', () => {
     expect(raisedShapesBuild(bin({ raisedShapes: [] }))).toBe(false);
   });
 
+  it('builds only the shapes the worker builds: visible, of a raised kind', () => {
+    const hidden = { ...PEG, id: 'h', hidden: true };
+    expect(raisedShapesBuild(bin({ raisedShapes: [hidden] }))).toBe(false);
+    expect(raisedShapesBuild(bin({ raisedShapes: [{ ...PEG, shape: 'mesh' }] }))).toBe(false);
+    expect(raisedShapesBuild(bin({ raisedShapes: [hidden, PEG] }))).toBe(true);
+  });
+
   it('builds nothing where the floor is not there to stand on', () => {
     expect(raisedShapesBuild(bin({ style: 'solid' }, { solid: true }))).toBe(false);
     expect(raisedShapesBuild(bin({ style: 'slotted' }))).toBe(false);
