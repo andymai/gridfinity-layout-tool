@@ -20,6 +20,7 @@ export const LOCKED_CONTROLS = [
   'interior.slotted',
   'interior.solid',
   'cutouts',
+  'raisedShapes',
   'label.enabled',
   'label.mode.socket',
   'wallPattern.enabled',

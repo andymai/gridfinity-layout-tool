@@ -3460,6 +3460,10 @@ const en: Record<string, string> = {
   'binDesigner.lightweightDisablesFloorPattern':
     'An interior lightweight floor is already open: there is no slab to perforate',
   'binDesigner.floorPatternDisablesLightweight': 'Drainage holes need a slab to perforate',
+  'binDesigner.raisedShapesDisableFloorPattern':
+    'Raised shapes stand on the floor, so it cannot take holes',
+  'binDesigner.floorPatternDisablesRaisedShapes':
+    'Raised shapes need a floor without holes to stand on',
   'binDesigner.tileDisablesLightweight':
     'A base-only bin is just the floor: switch the mode to Underside to lighten it',
   'binDesigner.spacerDisablesInterior': 'A spacer has no floor to hold interior features',

@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Um espaçador precisa de pés para atravessar",
   "binDesigner.flatFloorDisablesTile": "Uma base sozinha precisa de pés para se apoiar",
   "binDesigner.floorPatternDisablesLightweight": "Os furos de drenagem precisam de uma laje para perfurar",
+  "binDesigner.raisedShapesDisableFloorPattern": "Formas elevadas ficam sobre o fundo, então ele não pode ter furos",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Formas elevadas precisam de um fundo sem furos",
   "binDesigner.footLattice": "Malha dos pés",
   "binDesigner.footLattice.axis.x": "Eixo de largura",
   "binDesigner.footLattice.axis.y": "Eixo de profundidade",

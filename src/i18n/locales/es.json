@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Un separador necesita pies por los que abrirse",
   "binDesigner.flatFloorDisablesTile": "Una base sola necesita pies sobre los que apoyarse",
   "binDesigner.floorPatternDisablesLightweight": "Los orificios de drenaje necesitan una losa que perforar",
+  "binDesigner.raisedShapesDisableFloorPattern": "Las formas elevadas se apoyan en el fondo, así que no puede tener agujeros",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Las formas elevadas necesitan un fondo sin agujeros",
   "binDesigner.footLattice": "Retícula de pies",
   "binDesigner.footLattice.axis.x": "Eje de ancho",
   "binDesigner.footLattice.axis.y": "Eje de profundidad",

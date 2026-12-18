@@ -15,6 +15,7 @@ import {
 import type { FeatureKey, FeatureManifest } from './types';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import { defaultInteriorFilletMm, interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 
 /**
  * Complete registry of feature manifests.
@@ -217,6 +218,13 @@ export const FEATURE_MANIFESTS: Record<FeatureKey, FeatureManifest> = {
     label: 'Top Cutouts',
     isEnabled: (p) => p.cutouts.length > 0,
     apply: (_p, enabled) => (enabled ? {} : { cutouts: [] }),
+  },
+
+  raisedShapes: {
+    key: 'raisedShapes',
+    label: 'Raised Shapes',
+    isEnabled: raisedShapesBuild,
+    apply: (_p, enabled) => (enabled ? {} : { raisedShapes: [] }),
   },
 
   slotConfig: {

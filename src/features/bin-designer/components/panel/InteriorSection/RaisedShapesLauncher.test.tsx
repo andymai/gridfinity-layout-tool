@@ -30,6 +30,15 @@ describe('RaisedShapesLauncher', () => {
     expect(ui.cutoutTarget).toBe('raised');
   });
 
+  it('says why it is closed while the floor pattern is on', () => {
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, floorPattern: { enabled: true, pattern: 'round', scale: 0.5 } },
+    }));
+    render(<RaisedShapesLauncher />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('binDesigner.floorPatternDisablesRaisedShapes')).toBeInTheDocument();
+  });
+
   it.each<[string, Partial<BinParams['base']>]>([
     ['a base-only tile', { tile: true }],
     ['an open lite floor', { lightweight: true, lightweightMode: 'interior' }],

@@ -1512,6 +1512,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Rozpěrka potřebuje nožky, kterými se otevře",
   "binDesigner.flatFloorDisablesTile": "Samotná základna potřebuje nožičky, na kterých stojí",
   "binDesigner.floorPatternDisablesLightweight": "Odtokové otvory potřebují desku k perforování",
+  "binDesigner.raisedShapesDisableFloorPattern": "Vystouplé tvary stojí na dně, takže v něm nemohou být otvory",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Vystouplé tvary potřebují dno bez otvorů",
   "binDesigner.footLattice": "Rastr patek",
   "binDesigner.footLattice.axis.x": "Osa šířky",
   "binDesigner.footLattice.axis.y": "Osa hloubky",

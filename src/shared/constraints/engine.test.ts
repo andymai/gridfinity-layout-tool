@@ -936,3 +936,56 @@ describe('resolveConstraints — interior fillet', () => {
     expect(result.params.interiorFilletMm).toBe(3);
   });
 });
+
+describe('raised shapes and the floor pattern', () => {
+  const peg = {
+    id: 'p',
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 10,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  } as const;
+  const pattern = { enabled: true, pattern: 'round', scale: 0.5 } as const;
+
+  it('locks the floor pattern while raised shapes build', () => {
+    const status = getFeatureStatus(makeParams({ raisedShapes: [peg] }), 'floorPattern');
+    expect(status.available).toBe(false);
+    expect(status.reason).toBe('binDesigner.raisedShapesDisableFloorPattern');
+  });
+
+  it('leaves the pattern free when the list cannot build', () => {
+    const inert = makeParams({
+      raisedShapes: [peg],
+      base: { ...DEFAULT_BIN_PARAMS.base, tile: true },
+    });
+    expect(FEATURE_MANIFESTS.raisedShapes.isEnabled(inert)).toBe(false);
+    expect(
+      CONSTRAINT_RULES.filter((r) => r.source === 'raisedShapes').some((r) => r.when(inert))
+    ).toBe(false);
+  });
+
+  it('refuses to turn the pattern on over raised shapes, and keeps the shapes', () => {
+    const params = makeParams({ raisedShapes: [peg] });
+    const result = resolveConstraints(params, { feature: 'floorPattern', enabled: true });
+    expect(result.params).toBe(params);
+  });
+
+  it('keeps raised shapes when a style switch locks the pattern instead', () => {
+    const params = makeParams({ raisedShapes: [peg], floorPattern: pattern });
+    const result = resolveConstraints(params, { feature: 'style.solid', enabled: true });
+    expect(result.params.raisedShapes).toEqual([peg]);
+    expect(result.autoDisabled).not.toContain('raisedShapes');
+  });
+
+  it('clears the list when asked to turn raised shapes off', () => {
+    const params = makeParams({ raisedShapes: [peg] });
+    const result = resolveConstraints(params, { feature: 'raisedShapes', enabled: false });
+    expect(result.params.raisedShapes).toEqual([]);
+  });
+});

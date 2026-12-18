@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'raised-shapes',
+    date: '2026-12-18',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Stand pegs, spines and walls on the floor of a bin' },
+    body: {
+      en: 'In the bin designer, open the Interior group and click Raised shapes on the Grid dividers or Bento card. Draw pegs, spines or short walls on the floor, then set the height of each one, round its top and widen its root. A shape stops at the top of the bin interior, so a bin above it still sits flat. Raised shapes are experimental, so print a small test first.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'design-layout-handoff',
     date: '2026-12-15',
     kind: 'new',

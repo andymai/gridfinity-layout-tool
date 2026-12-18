@@ -1450,6 +1450,8 @@
   "binDesigner.flatFloorDisablesSpacer": "スペーサーには貫通させる脚が必要です",
   "binDesigner.flatFloorDisablesTile": "ベースのみのビンには支える脚が必要です",
   "binDesigner.floorPatternDisablesLightweight": "水抜き穴には貫通させる底板が必要です",
+  "binDesigner.raisedShapesDisableFloorPattern": "隆起形状が床の上に立つため、床に穴を開けられません",
+  "binDesigner.floorPatternDisablesRaisedShapes": "隆起形状には穴のない床が必要です",
   "binDesigner.footLattice": "脚の割り付け",
   "binDesigner.footLattice.axis.x": "幅の軸",
   "binDesigner.footLattice.axis.y": "奥行きの軸",

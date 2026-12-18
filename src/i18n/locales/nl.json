@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Een afstandhouder heeft voetjes nodig om door te openen",
   "binDesigner.flatFloorDisablesTile": "Een kale basis heeft voetjes nodig om op te staan",
   "binDesigner.floorPatternDisablesLightweight": "Afvoergaten hebben een plaat nodig om te perforeren",
+  "binDesigner.raisedShapesDisableFloorPattern": "Verhoogde vormen staan op de bodem, dus die kan geen gaten hebben",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Verhoogde vormen hebben een bodem zonder gaten nodig",
   "binDesigner.footLattice": "Voetjesraster",
   "binDesigner.footLattice.axis.x": "Breedte-as",
   "binDesigner.footLattice.axis.y": "Diepte-as",

@@ -1543,6 +1543,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Przekładka potrzebuje stopek, przez które się otwiera",
   "binDesigner.flatFloorDisablesTile": "Sama podstawa potrzebuje nóżek, na których stanie",
   "binDesigner.floorPatternDisablesLightweight": "Otwory odpływowe wymagają płyty do perforowania",
+  "binDesigner.raisedShapesDisableFloorPattern": "Kształty wypukłe stoją na dnie, więc nie może ono mieć otworów",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Kształty wypukłe potrzebują dna bez otworów",
   "binDesigner.footLattice": "Siatka stopek",
   "binDesigner.footLattice.axis.x": "Oś szerokości",
   "binDesigner.footLattice.axis.y": "Oś głębokości",
