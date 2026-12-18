@@ -21,6 +21,7 @@ import { validateBinParams } from '../utils/validation';
 import { makeUniformLipCells } from '../types/featureColors';
 import { lidTopAboveRimMm } from '@/shared/printSettings/assembledHeight';
 import { DEFAULT_SLIDE_CONFIG } from '../types/slide';
+import { MAX_RAISED_SHAPES } from '../types/raisedShape';
 import { DEFAULT_DETACHABLE_PIN_DIAMETER_MM, DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { expectOk } from '@/test/testUtils';
 import {
@@ -2470,6 +2471,15 @@ describe('cutoutGroupNames', () => {
     expect(migrated.cutoutGroupNames).toBeUndefined();
   });
 
+  it('keeps a name referenced only by a raised shape', () => {
+    const migrated = migrateParams({
+      cutouts: [cut({ id: 'a' })],
+      raisedShapes: [cut({ id: 'r', groupId: 'tube' })],
+      cutoutGroupNames: { tube: 'Spool peg' },
+    });
+    expect(migrated.cutoutGroupNames).toEqual({ tube: 'Spool peg' });
+  });
+
   it('keeps a name referenced only by a LID cutout', () => {
     const migrated = migrateParams({
       cutouts: [cut({ id: 'a' })],
@@ -2695,5 +2705,53 @@ describe('migrateParams - split to fit the bed', () => {
   it('carries into the defaults for new bins', () => {
     const style = extractStyleDefaults({ ...DEFAULT_BIN_PARAMS, splitToFitBed: false });
     expect(migrateParams(style).splitToFitBed).toBe(false);
+  });
+});
+
+describe('raised shapes migration', () => {
+  const shape = (over: Partial<Cutout> & { id: string }): Cutout => ({
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 20,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+    ...over,
+  });
+
+  it('keeps raised shapes through a load', () => {
+    const migrated = migrateParams({ raisedShapes: [shape({ id: 'peg' })] });
+    expect(migrated.raisedShapes?.map((c) => [c.id, c.shape, c.cutDepth])).toEqual([
+      ['peg', 'circle', 20],
+    ]);
+  });
+
+  it('stores nothing when there are none', () => {
+    expect(JSON.stringify(migrateParams({}))).not.toContain('raisedShapes');
+    expect(JSON.stringify(migrateParams({ raisedShapes: [] }))).not.toContain('raisedShapes');
+  });
+
+  it('drops shapes that cannot stand as a solid', () => {
+    const migrated = migrateParams({
+      raisedShapes: [
+        shape({ id: 'peg' }),
+        shape({ id: 'imprint', shape: 'mesh' }),
+        shape({ id: 'caption', shape: 'text' }),
+      ],
+    });
+    expect(migrated.raisedShapes?.map((c) => c.id)).toEqual(['peg']);
+  });
+
+  it('truncates past the cap', () => {
+    const many = Array.from({ length: MAX_RAISED_SHAPES + 3 }, (_, i) => shape({ id: `p${i}` }));
+    expect(migrateParams({ raisedShapes: many }).raisedShapes).toHaveLength(MAX_RAISED_SHAPES);
+  });
+
+  it('is per-design geometry, not a style default', () => {
+    expect(STYLE_DEFAULT_OMIT_KEYS).toContain('raisedShapes');
   });
 });

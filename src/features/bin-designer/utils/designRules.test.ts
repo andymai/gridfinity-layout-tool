@@ -20,6 +20,7 @@ const schema = JSON.parse(
 const SKIPPED = [
   'cutouts',
   'lid.cutouts',
+  'raisedShapes',
   'inserts',
   'cellMask',
   'compartments.dividerOverrides',

@@ -27,6 +27,7 @@ import {
 import { scoopRampsFeature } from '../scoopRampBuilder';
 import { interiorFilletFeature } from '../interiorFilletBuilder';
 import { floorRaiseFeature } from '../floorRaiseBuilder';
+import { raisedShapesFeature } from '../raisedShapeBuilder';
 import { wallCutoutsFeature } from '../wallCutoutBuilder';
 import { slideRailsFeature } from '../slideRailBuilder';
 import { dividerBlendFeature } from '../dividerBlendBuilder';
@@ -37,6 +38,7 @@ import { wallLabelSlotBossesFeature, wallLabelSlotCutsFeature } from '../wallLab
 export const BIN_FEATURE_BUILDERS: readonly FeatureBuilder[] = [
   compartmentWallsFeature,
   floorRaiseFeature,
+  raisedShapesFeature,
   insertCutsFeature,
   slotCutsFeature,
   labelTabsFeature,

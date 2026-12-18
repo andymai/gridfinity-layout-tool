@@ -299,4 +299,10 @@ describe('binDirectMesh — canBinUseDirectMesh gate', () => {
     const withCutout = { ...params, cutouts: [{} as never] };
     expect(canBinUseDirectMesh(withCutout)).toBe(false);
   });
+
+  it('falls back when a raised shape is present', () => {
+    const params = bin();
+    const withRaised = { ...params, raisedShapes: [{} as never] };
+    expect(canBinUseDirectMesh(withRaised)).toBe(false);
+  });
 });

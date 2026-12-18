@@ -434,6 +434,7 @@ export function canBinUseDirectMesh(params: BinParams): boolean {
   // above), so it needs no separate gate — and it defaults to x.enabled = true.
   if (params.inserts.length > 0) return false;
   if (params.cutouts.length > 0) return false;
+  if ((params.raisedShapes?.length ?? 0) > 0) return false;
   if (params.wallPattern.enabled) return false;
   // Floor pattern perforates the cavity floor — visible straight down
   // the open top — and the feet the draft draws solid.

@@ -181,6 +181,7 @@ const FULL_DESIGN: Json = {
   },
   inserts: [{ ...CUTOUT, openSides: undefined, split: undefined, array: undefined }],
   lid: { ...DEFAULT_BIN_PARAMS.lid, cutouts: [CUTOUT, OUTLINE] },
+  raisedShapes: [CUTOUT, OUTLINE],
   surfaceText: { wallStyles: { front: {} } },
   knifeRest: { enabled: true, style: 'companion' },
   wallLabelSlots: {

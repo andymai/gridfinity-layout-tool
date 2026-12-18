@@ -580,7 +580,7 @@ export function planFitTestSplit(
 }
 
 /** Area (mm²) a cutout's opening removes from the card's top face. */
-function openingAreaMm2(cutout: Cutout): number {
+export function openingAreaMm2(cutout: Cutout): number {
   // Clearance only: the chamfer's flare reaches its full width exactly at the
   // rim, so charging the flared area for the whole depth would overstate the
   // displaced volume by the flare times nearly the full cut.
@@ -695,9 +695,16 @@ export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity):
  * the honest bound for those; only `union` accumulates.
  */
 export function sumOverCutouts(params: BinParams, valueOf: (cutout: Cutout) => number): number {
+  return sumOverCutoutList(fitTestCutouts(params), valueOf);
+}
+
+export function sumOverCutoutList(
+  cutouts: readonly Cutout[],
+  valueOf: (cutout: Cutout) => number
+): number {
   let total = 0;
   const groups = new Map<string, number>();
-  for (const cutout of fitTestCutouts(params)) {
+  for (const cutout of cutouts) {
     const value = valueOf(cutout);
     if (cutout.groupId === null || (cutout.groupOp ?? 'union') === 'union') {
       total += value;

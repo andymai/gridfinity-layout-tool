@@ -35,6 +35,7 @@ const GROUP_OF: Partial<Record<keyof BinParams, DesignerPanelGroup>> = {
   cutoutConfig: 'interior',
   cutoutGroupNames: 'interior',
   cutoutToolSets: 'interior',
+  raisedShapes: 'interior',
   meshAssets: 'interior',
   knifeRest: 'interior',
   slide: 'interior',

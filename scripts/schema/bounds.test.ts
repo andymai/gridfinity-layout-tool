@@ -150,6 +150,7 @@ import {
   MAX_LID_CUTOUTS,
   TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types/lid';
+import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types/raisedShape';
 import {
   KNIFE_REST_DEFAULT_GAP_MM,
   KNIFE_REST_MAX_DEPTH_U,
@@ -306,6 +307,7 @@ const SOURCES: Record<string, unknown> = {
   MAX_CUTOUT_LEAN_DEG,
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
+  MAX_RAISED_SHAPES,
   MAX_CUTOUT_CORNER_RADIUS,
   MAX_MASK_DIMENSION,
   MAX_POLYGON_SIDES,

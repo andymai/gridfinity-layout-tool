@@ -158,14 +158,18 @@ export function gcMeshAssets(state: Draft<DesignerState>): void {
  * doesn't leave its metadata behind to be re-adopted by a later group that
  * happens to reuse the id.
  *
- * Reads BOTH cutout arrays, unlike {@link gcMeshAssets}: one name map serves
- * the bin and its lid, so counting references through `cutoutOwner` alone would
- * drop every name the other array still uses.
+ * Reads every cutout array, unlike {@link gcMeshAssets}: one name map serves
+ * them all, so counting references through `cutoutOwner` alone would drop
+ * every name another array still uses.
  */
 export function gcCutoutGroupMetadata(state: Draft<DesignerState>): void {
   const { cutoutGroupNames: names, cutoutToolSets: sets } = state.params;
   if (!names && !sets) return;
-  const referenced = referencedGroupIds(state.params.cutouts, state.params.lid.cutouts ?? []);
+  const referenced = referencedGroupIds(
+    state.params.cutouts,
+    state.params.lid.cutouts ?? [],
+    state.params.raisedShapes ?? []
+  );
   if (names) {
     const kept = Object.entries(names).filter(([id]) => referenced.has(id));
     if (kept.length !== Object.keys(names).length) {

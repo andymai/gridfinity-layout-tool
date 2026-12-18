@@ -98,6 +98,7 @@ export const BIN_PARAMS_KEYS = [
   'inserts',
   'cutouts',
   'cutoutConfig',
+  'raisedShapes',
   'meshAssets',
   'cutoutGroupNames',
   'cutoutToolSets',

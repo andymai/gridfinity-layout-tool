@@ -27,6 +27,7 @@ import { buildKumikoWallPatterns } from '../../kumikoWrapBuilder';
 import { buildDividerPatterns } from '../../dividerPatternBuilder';
 import { buildFloorPattern } from '../../floorPatternBuilder';
 import { THROUGH_CUT_MARGIN_MM } from '@/shared/utils/cutoutDepth';
+import { interiorTaperOf } from '../../interiorTaper';
 
 export const featuresStage: PipelineStage = {
   name: 'features',
@@ -48,19 +49,8 @@ export const featuresStage: PipelineStage = {
       // we'd never apply would just leak their WASM shapes.
       if (!ctx.solid) return ctx;
       // A tapered outer wall narrows toward the floor, so the interior clip has
-      // to narrow with it or a pocket near a flared side cuts straight through
-      //. Dimensions must match the box builder's: it extrudes to
-      // `wallHeight + collarHeight`, and the band is clamped against that.
-      const { taper } = dim.overhang;
-      const interiorTaper = taper
-        ? {
-            outerW: dim.innerW + 2 * params.wallThickness,
-            outerD: dim.innerD + 2 * params.wallThickness,
-            wallHeight: dim.wallHeight + dim.collarHeight,
-            wallThickness: params.wallThickness,
-            taper,
-          }
-        : undefined;
+      // to narrow with it or a pocket near a flared side cuts straight through.
+      const interiorTaper = interiorTaperOf(params, dim);
       const {
         cutTools,
         fuseTools,
@@ -81,7 +71,7 @@ export const featuresStage: PipelineStage = {
       // Integrated knife rest: the rear shelf + saddle grooves carve the block
       // itself. Skipped under a tapered wall along with the breach channels —
       // a shelf whose exit stayed enclosed would be a cradle behind a wall.
-      if (!taper) {
+      if (!interiorTaper) {
         cutTools.push(
           ...buildIntegratedKnifeRestTools(params, {
             innerW: dim.innerW,
