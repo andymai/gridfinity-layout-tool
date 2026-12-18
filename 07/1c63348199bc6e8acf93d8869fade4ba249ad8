@@ -1,0 +1,42 @@
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_853f40b579f3cb::t_4e2a0f660071d2 329-342,351-357
+  s_853f40b579f3cb::t_24420fdf442b67 358
+src/features/bin-designer/utils/controlLocks.ts
+  s_853f40b579f3cb::t_6e1a074ba34438 211
+  s_853f40b579f3cb::t_a3bed0e62c4110 53
+src/features/bin-designer/utils/cutoutEditorShows.test.ts
+  s_853f40b579f3cb::t_86fde44f565f98 1,3-4
+  s_853f40b579f3cb::t_bd26fdea4d7393 29-77
+src/features/bin-designer/utils/printEstimates.test.ts
+  s_853f40b579f3cb::t_719bdd23eeee9a 645-670
+src/features/bin-designer/utils/floorPatternFit.test.ts
+  s_853f40b579f3cb::t_5c944a370d02ec 43-59
+src/features/bin-designer/utils/cutoutEditorShows.ts
+  s_853f40b579f3cb::t_0ac18841a322ce 3,7-9
+  s_853f40b579f3cb::t_4c2512807fe832 21
+src/features/bin-designer/utils/floorPatternFit.ts
+  s_853f40b579f3cb::t_55a9c8d1f726af 19
+  s_853f40b579f3cb::t_c0d36f9d04dead 48
+src/features/bin-designer/utils/printPatternSavings.ts
+  s_853f40b579f3cb::t_07ceab8b33c1a2 263
+  s_853f40b579f3cb::t_6f4d379c5f3c2c 17
+src/shared/utils/raisedShapes.ts
+  s_853f40b579f3cb::t_0f0cec9f16bf5f 25-33
+  s_853f40b579f3cb::t_f963bcc6d62c0e 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "071c63348199bc6e8acf93d8869fade4ba249ad8",
+  "prompts": {},
+  "sessions": {
+    "s_853f40b579f3cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7bcc5039-3194-4029-b909-7503d8dca733",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
