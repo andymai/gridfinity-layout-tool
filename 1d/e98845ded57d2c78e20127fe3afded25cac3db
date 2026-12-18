@@ -1,0 +1,23 @@
+src/shared/constraints/engine.test.ts
+  s_044f3da04bc450::t_70cc4f8e12a7ce 989-991
+src/shared/constraints/engine.ts
+  s_044f3da04bc450::t_25465f9323ad3c 25
+src/shared/constraints/features.ts
+  s_044f3da04bc450::t_25465f9323ad3c 227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1de98845ded57d2c78e20127fe3afded25cac3db",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
