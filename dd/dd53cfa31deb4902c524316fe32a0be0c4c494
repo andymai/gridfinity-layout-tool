@@ -1,0 +1,19 @@
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_b065107671e0fb::t_9805c0fa670f72 309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dddd53cfa31deb4902c524316fe32a0be0c4c494",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
