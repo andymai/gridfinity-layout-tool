@@ -50,7 +50,7 @@ import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';
 import { buildBlockerReason } from '@/features/bin-designer/components/panel/LidSection/useLidSection.helpers';
-import { raisedShapesFloor } from '@/shared/utils/raisedShapes';
+import { floorPatternShutsRaisedShapes, raisedShapesFloor } from '@/shared/utils/raisedShapes';
 
 /** A lock's reason as the panel shows it, or undefined when the control is live. */
 type Lock = string | undefined;
@@ -208,7 +208,7 @@ export const cutoutsLock = (params: BinParams, t: TFunction): Lock =>
 
 export function raisedShapesLock(params: BinParams, t: TFunction): Lock {
   if (!raisedShapesFloor(params)) return t('binDesigner.raisedShapes.noFloor');
-  if (params.floorPattern?.enabled === true) {
+  if (floorPatternShutsRaisedShapes(params)) {
     return t('binDesigner.floorPatternDisablesRaisedShapes');
   }
   return engineLock(params, 'raisedShapes', t);

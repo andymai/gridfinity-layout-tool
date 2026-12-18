@@ -40,6 +40,23 @@ describe('assessFloorPatternFit', () => {
     ).toBe('unavailable');
   });
 
+  it('is unavailable under raised shapes, which the generator builds instead', () => {
+    const peg = {
+      id: 'p',
+      shape: 'circle',
+      x: 10,
+      y: 10,
+      width: 8,
+      depth: 8,
+      cutDepth: 10,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    } as const;
+    expect(assessFloorPatternFit(makeParams({ raisedShapes: [peg] }))).toBe('unavailable');
+  });
+
   it('fits a standard foot at neutral scale', () => {
     expect(assessFloorPatternFit(makeParams())).toBe('fits');
   });

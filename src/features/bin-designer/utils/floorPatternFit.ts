@@ -16,6 +16,7 @@
  */
 
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
@@ -44,6 +45,7 @@ export type FloorPatternFit =
 export function assessFloorPatternFit(params: BinParams): FloorPatternFit {
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return 'unavailable';
+  if (raisedShapesBuild(params)) return 'unavailable';
   if (isNestingBase(params.base) && isPartialMask(params.cellMask)) return 'unavailable';
   if (params.base.solid || params.style === 'solid') return 'unavailable';
   // Mirrors `floorPatternApplies`: the underside relief keeps the slab the

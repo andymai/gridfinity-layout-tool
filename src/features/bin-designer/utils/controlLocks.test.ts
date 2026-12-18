@@ -326,26 +326,35 @@ describe('raisedShapesLock', () => {
     );
   });
 
+  const peg = {
+    id: 'p',
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 10,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  } as const;
+
   it('reports both directions of the floor pattern pair in the lock list', () => {
     expect(locked(bin({ floorPattern: pattern }))['raisedShapes']).toBe(
       'binDesigner.floorPatternDisablesRaisedShapes'
     );
-    const peg = {
-      id: 'p',
-      shape: 'circle',
-      x: 10,
-      y: 10,
-      width: 8,
-      depth: 8,
-      cutDepth: 10,
-      rotation: 0,
-      cornerRadius: 0,
-      label: '',
-      groupId: null,
-    } as const;
     expect(locked(bin({ raisedShapes: [peg] }))['floorPattern.enabled']).toBe(
       'binDesigner.raisedShapesDisableFloorPattern'
     );
+  });
+
+  it('keeps the editor open on a design that carries both, so its shapes can be cleared', () => {
+    const both = bin({ raisedShapes: [peg], floorPattern: pattern });
+    expect(locked(both)['floorPattern.enabled']).toBe(
+      'binDesigner.raisedShapesDisableFloorPattern'
+    );
+    expect(raisedShapesLock(both, t)).toBeUndefined();
   });
 });
 

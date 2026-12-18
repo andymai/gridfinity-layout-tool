@@ -22,6 +22,16 @@ export function raisedShapesBuild(params: BinParams): boolean {
 }
 
 /**
+ * Whether the floor pattern keeps the raised-shapes editor shut. A list that
+ * builds wins, as it does in the worker: the engine then locks the pattern, so
+ * shutting the editor too would leave a design that carries both with no way
+ * to turn either off.
+ */
+export function floorPatternShutsRaisedShapes(params: BinParams): boolean {
+  return params.floorPattern?.enabled === true && !raisedShapesBuild(params);
+}
+
+/**
  * The tallest a raised shape builds: from the floor top to the interior
  * ceiling, where dividers stop. Mirrors `deriveDimensions` term for term.
  */

@@ -14,6 +14,7 @@ import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import {
@@ -259,6 +260,7 @@ export function computeFloorPatternReduction(
 ): number {
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return 0;
+  if (raisedShapesBuild(params)) return 0;
   // `style === 'solid'` alongside `base.solid`: the two are kept in lockstep by
   // a runtime IMPLICATION_RULE, not by `migrateParams`, so a crafted design can
   // carry one without the other.
