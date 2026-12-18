@@ -1,0 +1,69 @@
+src/i18n/locales/ka.json
+  s_b065107671e0fb::t_f481540240f612 2991-2992
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.test.tsx
+  s_b065107671e0fb::t_918c98149bbee3 4,90-133
+src/shared/utils/cutoutCutSize.ts
+  s_b065107671e0fb::t_d493f96a086503 1-49
+src/i18n/locales/nl.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+apps/docs/cutouts/basics.md
+  s_b065107671e0fb::t_16fef8785a9d7e 123-124
+src/i18n/locales/zh-CN.json
+  s_b065107671e0fb::t_f481540240f612 832-833
+src/i18n/locales/it.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/i18n/locales/fr.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/i18n/locales/es.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/shared/utils/cutoutCutSize.test.ts
+  s_b065107671e0fb::t_7d4f3807341689 21-27
+  s_b065107671e0fb::t_3473b3c2640d0c 1-20,28-91
+src/i18n/locales/de.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/shared/utils/leanedOpening.ts
+  s_b065107671e0fb::t_640a7740bcf35e 45
+  s_b065107671e0fb::t_a5962580915ae3 17,123,156
+src/i18n/locales/ja.json
+  s_b065107671e0fb::t_f481540240f612 832-833
+src/i18n/locales/pl.json
+  s_b065107671e0fb::t_f481540240f612 901-902
+src/i18n/locales/ko.json
+  s_b065107671e0fb::t_f481540240f612 832-833
+src/i18n/locales/nb.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/i18n/locales/cs.json
+  s_b065107671e0fb::t_f481540240f612 878-879
+src/i18n/locales/en.ts
+  s_b065107671e0fb::t_f481540240f612 3728-3729
+src/i18n/locales/sv.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/i18n/locales/pt-BR.json
+  s_b065107671e0fb::t_f481540240f612 855-856
+src/i18n/locales/uk.json
+  s_b065107671e0fb::t_f481540240f612 901-902
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.tsx
+  s_b065107671e0fb::t_918c98149bbee3 21,47,102,104-106
+  s_b065107671e0fb::t_a4308681d89c00 101,103,107
+  s_b065107671e0fb::t_1c8583e1aa9222 108
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
+  s_b065107671e0fb::t_918c98149bbee3 7,9-11,133-158
+src/features/generation/worker/generators/binGenerator.scenario.cutSize.test.ts
+  s_b065107671e0fb::t_ba1dcae8211da5 1-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "570fc3f5e7e16f2b75940700efcc4e71baa9e8ed",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
