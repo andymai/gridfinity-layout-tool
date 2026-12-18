@@ -6,7 +6,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
-import { chatSession } from '../../utils/askAiChat';
+import { chatSession, chatSnapshot } from '../../utils/askAiChat';
 import type { CheckFinding } from '@/agent/contract';
 import { CheckUnavailable } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
@@ -1204,5 +1204,30 @@ describe('AskAiPanel', () => {
     expect(screen.getAllByText('Ask AI reached its limit for today.')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps an answer whose events all arrive in one task', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const words: [string, unknown][] = Array.from({ length: 80 }, () => [
+      'text',
+      { text: 'word ' },
+    ]);
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ...words,
+        ['message', { content: [{ type: 'text', text: 'word '.repeat(80) }] }],
+        ['done', {}],
+      ])
+    );
+    const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const previous = actEnvironment.IS_REACT_ACT_ENVIRONMENT;
+    // act() renders the whole stream at once, and the browser renders once for each event.
+    actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      await chatSession().ask('Q?', 'app/layout');
+    } finally {
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = previous;
+    }
+    expect(chatSnapshot().exchanges.at(-1)?.status).toBe('done');
   });
 });

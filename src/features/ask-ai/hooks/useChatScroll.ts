@@ -67,6 +67,14 @@ export interface ChatScroll {
 export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): ChatScroll {
   const scroller = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  // React schedules a render for an equal value set just after a store render. One for each
+  // streamed event adds up, and a burst in one task passes React's limit of 50 nested updates.
+  const givenAtEnd = useRef(true);
+  const showAtEnd = useCallback((next: boolean): void => {
+    if (next === givenAtEnd.current) return;
+    givenAtEnd.current = next;
+    setAtEnd(next);
+  }, []);
   const follow = useRef<Follow>('end');
   // The chat as the panel last left it. A different position now is the reader's own move.
   const seen = useRef<Seen | null>(null);
@@ -104,9 +112,9 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
         el.scrollTop = el.scrollHeight;
       }
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el) && !cardCut(el, card));
+      showAtEnd(nearEnd(el) && !cardCut(el, card));
     },
-    [track]
+    [track, showAtEnd]
   );
 
   // The end of an answer adds the action row or a notice, with no new text.
@@ -159,7 +167,7 @@ export function useChatScroll(exchanges: readonly Exchange[], chatKey: string): 
       if (!el) return;
       track(el);
       seen.current = seenOf(el);
-      setAtEnd(nearEnd(el) && !cardCut(el, shownCard.current));
+      showAtEnd(nearEnd(el) && !cardCut(el, shownCard.current));
     },
     jumpToLatest: () => {
       scroller.current?.scrollTo({

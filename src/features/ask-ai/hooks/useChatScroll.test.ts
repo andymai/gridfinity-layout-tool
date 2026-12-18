@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement, useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 import { act, renderHook } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { useChatScroll } from './useChatScroll';
@@ -369,6 +372,48 @@ describe('useChatScroll', () => {
       state.height = 2134;
       act(() => resizes.forEach((entry) => entry.fit()));
       expect(state.top).toBe(900);
+    });
+  });
+
+  describe('an answer that streams in while the page is busy', () => {
+    const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    let previous: boolean | undefined;
+    let root: Root | null = null;
+
+    // act() renders a burst at once, so these tests schedule as the browser does.
+    beforeEach(() => {
+      previous = actEnvironment.IS_REACT_ACT_ENVIRONMENT;
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+    });
+
+    afterEach(() => {
+      root?.unmount();
+      root = null;
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = previous;
+    });
+
+    it('takes each event of a burst in one task without a React update loop', async () => {
+      let exchanges = [exchange(1, '')];
+      const listeners = new Set<() => void>();
+      const subscribe = (listener: () => void): (() => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      };
+      function Chat() {
+        const shown = useSyncExternalStore(subscribe, () => exchanges);
+        return createElement('div', { ref: useChatScroll(shown, 'chat').scroller });
+      }
+      root = createRoot(document.createElement('div'));
+      root.render(createElement(Chat));
+      // The store subscription comes in a passive effect, after the first render.
+      while (listeners.size === 0) await new Promise((settled) => setTimeout(settled, 0));
+
+      // The events of a stream that waited for a busy page run in one task, one store change each.
+      for (let at = 1; at <= 80; at++) {
+        exchanges = [exchange(1, 'x'.repeat(at))];
+        expect(() => listeners.forEach((listener) => listener())).not.toThrow();
+        await Promise.resolve();
+      }
     });
   });
 });
