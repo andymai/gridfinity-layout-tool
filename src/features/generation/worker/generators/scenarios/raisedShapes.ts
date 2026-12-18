@@ -214,6 +214,35 @@ export const raisedShapes: ScenarioCase[] = [
       expect(columnCrossings(mesh, x, y)).toEqual([]);
     },
   }),
+  defineScenario('raised shapes', 'a peg stands on the raised floor of its compartment', {
+    params: {
+      width: 2,
+      depth: 1,
+      height: 6,
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+      raisedShapes: [
+        peg({ id: 'high', x: 15, y: 15, cutDepth: 5, chamferWidth: 1, entryProfile: 'chamfer' }),
+        peg({ id: 'low', x: 55, y: 15, cutDepth: 5 }),
+        // Across the divider: its root reaches the lower floor.
+        peg({ id: 'spine', shape: 'rectangle', x: 30, y: 30, width: 24, depth: 2, cutDepth: 15 }),
+        peg({ id: 'tall', x: 5, y: 30, width: 6, depth: 6, cutDepth: 500 }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const floor = floorTop(params);
+      expect(topAt(mesh, params, 20, 20)).toBeCloseTo(floor + 15, 1);
+      expect(topAt(mesh, params, 60, 20)).toBeCloseTo(floor + 5, 1);
+      // The flare sits on the raised floor, not under it.
+      const flare = topAt(mesh, params, 14.5, 20);
+      expect(flare).toBeGreaterThan(floor + 10.2);
+      expect(flare).toBeLessThan(floor + 10.8);
+      expect(topAt(mesh, params, 35, 31)).toBeCloseTo(floor + 15, 1);
+      expect(topAt(mesh, params, 50, 31)).toBeCloseTo(floor + 15, 1);
+      const dim = deriveDimensions(params, false);
+      expect(topAt(mesh, params, 8, 33)).toBeCloseTo(dim.baseOffsetZ + dim.interiorHeight, 1);
+    },
+  }),
   defineScenario('raised shapes', 'a hidden shape builds nothing', {
     params: { ...BIN, raisedShapes: [peg({ x: 20, y: 20, hidden: true })] },
     assert: 'structural',

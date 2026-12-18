@@ -9,11 +9,15 @@
  * floor without a second implementation of any of them.
  */
 
-import { clone, cut, fuseAll, intersect, mirror, unwrap, withScope } from 'brepjs';
+import { clone, cut, fuseAll, getBounds, intersect, mirror, unwrap, withScope } from 'brepjs';
 import type { DisposalScope, Shape3D, ValidSolid } from 'brepjs';
 import type { Cutout } from '@/shared/types/bin';
 import { isRaisedShapeKind } from '@/shared/types/bin';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
+import type { BinParams } from '@/shared/types/bin';
+import { resolveFloorRaises } from './floorRaisePlan';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
 import { FeatureTag } from './featureTags';
@@ -47,6 +51,110 @@ export interface RaisedFrame {
     readonly gridUnitMm: { readonly x: number; readonly y: number };
     readonly wallThickness: number;
   };
+  /** Raised compartment floors, absent when no compartment is raised. */
+  readonly floorRaises?: FloorRaiseGrid;
+}
+
+/** Each compartment cell's floor raise, on the cavity-centred frame. */
+export interface FloorRaiseGrid {
+  readonly cols: number;
+  readonly rows: number;
+  readonly cellW: number;
+  readonly cellD: number;
+  readonly originX: number;
+  readonly originY: number;
+  /** Raise (mm) of each cell, row by row from the front left; 0 for none. */
+  readonly raise: readonly number[];
+  /** Half a divider: a box that reaches no further into a cell stands on the divider. */
+  readonly slack: number;
+}
+
+interface Box2D {
+  readonly xMin: number;
+  readonly xMax: number;
+  readonly yMin: number;
+  readonly yMax: number;
+}
+
+export function floorRaiseGrid(
+  params: BinParams,
+  innerW: number,
+  innerD: number,
+  floorZ: number,
+  ceilingZ: number
+): FloorRaiseGrid | undefined {
+  const raises = resolveFloorRaises(params, floorZ, ceilingZ);
+  if (raises.size === 0) return undefined;
+  const { cols, rows, cells, thickness } = params.compartments;
+  return {
+    cols,
+    rows,
+    cellW: innerW / cols,
+    cellD: innerD / rows,
+    originX: -innerW / 2,
+    originY: -innerD / 2,
+    raise: cells.map((id) => raises.get(id) ?? 0),
+    slack: thickness / 2,
+  };
+}
+
+function cellSpan(min: number, max: number, size: number, count: number, slack: number): number[] {
+  const at = (v: number): number => Math.min(count - 1, Math.max(0, Math.floor(v / size)));
+  let first = at(min + slack);
+  let last = at(max - slack);
+  // A box no wider than a divider, on a cell edge.
+  if (last < first) first = last = at((min + max) / 2);
+  const out: number[] = [];
+  for (let i = first; i <= last; i++) out.push(i);
+  return out;
+}
+
+/**
+ * The raises of the cells a box in the cavity-centred frame stands over,
+ * reduced by `pick`: the lowest floor is the one a root must reach.
+ */
+export function raiseUnder(
+  grid: FloorRaiseGrid | undefined,
+  box: Box2D,
+  pick: (a: number, b: number) => number
+): number {
+  if (!grid) return 0;
+  const cols = cellSpan(
+    box.xMin - grid.originX,
+    box.xMax - grid.originX,
+    grid.cellW,
+    grid.cols,
+    grid.slack
+  );
+  const rows = cellSpan(
+    box.yMin - grid.originY,
+    box.yMax - grid.originY,
+    grid.cellD,
+    grid.rows,
+    grid.slack
+  );
+  let out: number | undefined;
+  for (const row of rows) {
+    for (const col of cols) {
+      const raise = grid.raise[row * grid.cols + col] ?? 0;
+      out = out === undefined ? raise : pick(out, raise);
+    }
+  }
+  return out ?? 0;
+}
+
+/** The highest floor under any copy of a shape, which caps its height. */
+function highestFloorUnder(c: Cutout, grid: FloorRaiseGrid | undefined): number {
+  if (!grid) return 0;
+  let highest = 0;
+  for (const copy of expandCutoutArray(c)) {
+    const box = cutoutWorldAabb(copy, grid.originX, grid.originY);
+    highest = Math.max(
+      highest,
+      raiseUnder(grid, { xMin: box.minX, xMax: box.maxX, yMin: box.minY, yMax: box.maxY }, Math.max)
+    );
+  }
+  return highest;
 }
 
 /**
@@ -58,14 +166,14 @@ export interface RaisedFrame {
  */
 export function raisedBuildList(
   shapes: readonly Cutout[] | undefined,
-  frame: Pick<RaisedFrame, 'floorZ' | 'ceilingZ'>
+  frame: Pick<RaisedFrame, 'floorZ' | 'ceilingZ' | 'floorRaises'>
 ): Cutout[] {
   const room = frame.ceilingZ - frame.floorZ;
   if (!shapes || room <= 0) return [];
   const out: Cutout[] = [];
   for (const c of shapes) {
     if (c.hidden === true || !isRaisedShapeKind(c.shape)) continue;
-    const height = Math.min(c.cutDepth, room);
+    const height = Math.min(c.cutDepth, room - highestFloorUnder(c, frame.floorRaises));
     if (!(height > 0)) continue;
     const {
       finger: _finger,
@@ -147,8 +255,15 @@ export function buildRaisedShapes(
     for (const t of tools) scope.register(t);
     // The mirror plane sits halfway between the pocket mouth and the root, so
     // the mouth lands on the root and each tool's floor at its post's top.
-    const at: [number, number, number] = [0, 0, (surfaceZ + rootZ) / 2];
-    const posts = tools.map((t) => scope.register(mirror(t, { normal: [0, 0, 1], at })));
+    // Each tool stands on the lowest compartment floor under it, so a root that
+    // spans a divider reaches the lower floor and fuses into the higher slab.
+    const posts = tools.map((t) => {
+      const root = frame.floorRaises
+        ? rootZ + raiseUnder(frame.floorRaises, getBounds(t), Math.min)
+        : rootZ;
+      const at: [number, number, number] = [0, 0, (surfaceZ + root) / 2];
+      return scope.register(mirror(t, { normal: [0, 0, 1], at }));
+    });
     const fused =
       posts.length === 1 ? posts[0] : scope.register(unwrap(fuseAll(posts as ValidSolid[])));
     // The clip reaches past the tallest top, which the height clamp already
@@ -204,6 +319,13 @@ function clipToMask(
 function frameOf(ctx: PipelineContext): RaisedFrame {
   const { dimensions: dim, params } = ctx;
   return {
+    floorRaises: floorRaiseGrid(
+      params,
+      dim.innerW,
+      dim.innerD,
+      dim.floorThickness,
+      dim.interiorHeight
+    ),
     innerW: dim.innerW,
     innerD: dim.innerD,
     floorZ: dim.floorThickness,
@@ -236,6 +358,7 @@ export const raisedShapesFeature: FeatureBuilder = {
         quantize(frame.ceilingZ),
         stableSerialize(frame.taper ?? null),
         stableSerialize(frame.mask ?? null),
+        stableSerialize(frame.floorRaises ?? null),
         stableSerialize(raisedBuildList(ctx.params.raisedShapes, frame))
       )
     );
