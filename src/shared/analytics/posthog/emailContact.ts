@@ -25,6 +25,13 @@ export interface SessionSnapshot {
  */
 export const EMAIL_CONTACT_STORAGE_KEY = 'gridfinity-analytics-email-contact';
 
+/**
+ * Part of the cached value, so a new version sends every cached contact again.
+ * Raise it when PostHog lost or garbled what earlier builds sent: the cache
+ * otherwise never resends an unchanged contact.
+ */
+const CONTACT_FORMAT_VERSION = 2;
+
 let sentInMemory: string | null = null;
 
 /**
@@ -85,7 +92,7 @@ export function applyEmailContact(posthog: PostHog, session: SessionSnapshot): v
   const distinctId = posthog.get_distinct_id();
   if (distinctId !== loadAnalyticsData().userId) return;
   contactSeen = true;
-  const key = JSON.stringify({ distinctId, ...contact });
+  const key = JSON.stringify({ v: CONTACT_FORMAT_VERSION, distinctId, ...contact });
   if (key === readSent()) return;
   posthog.setPersonProperties({ ...contact, email_opt_in: true });
   if (!contact.name) posthog.unsetPersonProperties(['name']);
