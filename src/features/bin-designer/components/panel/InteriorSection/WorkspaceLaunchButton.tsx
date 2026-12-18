@@ -39,8 +39,8 @@ export function WorkspaceLaunchButton({
           {illustration}
         </div>
         <div className="flex-1 min-w-0">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-accent group-hover:text-accent/90">
-            {title}
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-accent group-hover:text-accent/90">
+            <span>{title}</span>
             {badge}
           </span>
           <p className="text-micro text-content-tertiary mt-0.5 leading-relaxed">{subtitle}</p>

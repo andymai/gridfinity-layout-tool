@@ -558,6 +558,7 @@ export function CutoutWorkspace() {
     onImportSvg: triggerSvgImport,
     // Matches the toolbar: an STL lands in the bin's array, never the lid's.
     onImportStl: onBin ? stlImport.triggerImport : undefined,
+    shapes: isRaised ? RAISED_SHAPE_KINDS : undefined,
     binWidth,
     binDepth,
     gridSize,

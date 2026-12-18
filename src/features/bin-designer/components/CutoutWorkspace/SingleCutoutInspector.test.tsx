@@ -71,6 +71,12 @@ describe('SingleCutoutInspector', () => {
       }
     });
 
+    it('keeps the round controls for a shape that carries pocket-only flags', () => {
+      renderRaised(makeCutout({ shape: 'rectangle', cradle: true, finger: { bottom: 'curved' } }));
+      expect(screen.getAllByText('binDesigner.cutouts.cornerRadius').length).toBeGreaterThan(0);
+      expect(screen.getByText('binDesigner.raisedShapes.topRound')).toBeInTheDocument();
+    });
+
     it('calls the floor round a top round, and drops it where the build keeps a square top', () => {
       const { rerender } = renderRaised(makeCutout({ shape: 'rectangle' }));
       expect(screen.getByText('binDesigner.raisedShapes.topRound')).toBeInTheDocument();

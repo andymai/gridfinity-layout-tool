@@ -33,11 +33,11 @@ graph TB
   /designer landers (desktop/tablet only). Dismissed by "Got it", Escape, or the first edit;
   state in `hooks/useDesignerFirstRun.ts`. `hooks/usePlannerBridge.ts` shows the one-time
   post-export toast pointing at the layout editor.
-- **Cutout editor targets** (#3542) — one editor serves the bin's interior floor AND the lid's
-  plate. `ui.cutoutTarget` (`'bin' | 'lid'`) is set when the editor opens and reset when it
-  closes; every action in `cutoutSlice` resolves its array through `cutoutOwner`, which returns
-  the OWNER (`params` or `params.lid`) rather than the array, so the same path serves reads and
-  immer assignments and an action added later is retargetable by construction. What differs is
+- **Cutout editor targets** (#3542) — one editor serves the bin's floor, the lid's plate and
+  the raised shapes. `ui.cutoutTarget` (`'bin' | 'lid' | 'raised'`) lives while the editor is
+  open; every `cutoutSlice` action resolves its array through `cutoutOwner`, which returns the
+  OWNER (`params`, `params.lid`, or a `{ cutouts }` face over `params.raisedShapes`), so one path
+  serves reads and immer writes. The raised board needs `raisedShapesFloor`. What differs is
   the BOARD: on the lid it is the mating-cavity window from `@/shared/utils/lidCutoutPlan` (not
   the bin's overhang-expanded interior, and not the lid's outer plate), the bin's interior is
   drawn under it as a dashed `ReferenceOutline3D` for alignment, and cut depth plus both scoop

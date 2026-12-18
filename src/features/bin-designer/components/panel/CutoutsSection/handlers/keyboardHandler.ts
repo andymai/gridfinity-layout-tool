@@ -5,7 +5,7 @@
  * group/ungroup, rotate 90-degree, tab cycling, arrow nudge, and lock toggle.
  */
 
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { rotatePoint, flipSelectionHorizontal, flipSelectionVertical } from '../geometry';
 import { selectionVisualBounds } from '../cutoutGroups';
 import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
@@ -59,6 +59,8 @@ export interface KeyboardHandlerContext {
   readonly exitGroup?: () => void;
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
+  /** The shapes this board takes; a tool key for any other shape does nothing. */
+  readonly shapes?: readonly CutoutShape[];
 }
 
 /**
@@ -85,6 +87,13 @@ export function focusOwnsKeys(target: EventTarget | null): boolean {
 function controlOwnsKey(target: EventTarget | null): boolean {
   const element = target as Partial<Pick<HTMLElement, 'tagName'>> | null;
   return element?.tagName === 'BUTTON' || element?.tagName === 'A' || element?.tagName === 'SELECT';
+}
+
+function placeShape(e: KeyboardEvent, ctx: KeyboardHandlerContext, shape: CutoutShape): void {
+  if (ctx.shapes !== undefined && !ctx.shapes.includes(shape)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  ctx.setMode({ type: 'placing', shape });
 }
 
 /**
@@ -217,9 +226,7 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
           ctx.onUndo?.();
         }
       } else {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'trapezoid' });
+        placeShape(e, ctx, 'trapezoid');
       }
       break;
     case 'Z':
@@ -246,9 +253,7 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
         e.preventDefault();
         ctx.copySelected();
       } else {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'circle' });
+        placeShape(e, ctx, 'circle');
       }
       break;
     case 'v':
@@ -288,9 +293,7 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
           ctx.onGroup?.([...ctx.selection]);
         }
       } else {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'polygon' });
+        placeShape(e, ctx, 'polygon');
       }
       break;
     case 'G':
@@ -308,7 +311,7 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
         if (ctx.selection.size > 0) {
           handleRotate90(ctx);
         } else {
-          ctx.setMode({ type: 'placing', shape: 'rectangle' });
+          placeShape(e, ctx, 'rectangle');
         }
       }
       break;
@@ -316,36 +319,28 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
     // P: switch to pen tool
     case 'p':
       if (!mod) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'path' });
+        placeShape(e, ctx, 'path');
       }
       break;
 
     // S: switch to slot tool
     case 's':
       if (!mod) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'slot' });
+        placeShape(e, ctx, 'slot');
       }
       break;
 
     // K: switch to knife-slot tool
     case 'k':
       if (!mod) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'knifeSlot' });
+        placeShape(e, ctx, 'knifeSlot');
       }
       break;
 
     // T: switch to text tool
     case 't':
       if (!mod) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        ctx.setMode({ type: 'placing', shape: 'text' });
+        placeShape(e, ctx, 'text');
       }
       break;
 

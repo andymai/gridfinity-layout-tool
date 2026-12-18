@@ -7,7 +7,7 @@
  */
 
 import { useEffect } from 'react';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { handleCutoutKeyDown } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
@@ -43,6 +43,7 @@ interface UseCutoutKeyboardShortcutsOptions {
   readonly setSelection: (next: ReadonlySet<string>) => void;
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
+  readonly shapes?: readonly CutoutShape[];
 }
 
 export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptions): void {
@@ -75,6 +76,7 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
   } = deps;
 
   useEffect(() => {
@@ -113,6 +115,7 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
         exitGroup: useCutoutSelection.getState().exitGroup,
         onImportSvg,
         onImportStl,
+        shapes,
       });
     };
 
@@ -147,5 +150,6 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
   ]);
 }

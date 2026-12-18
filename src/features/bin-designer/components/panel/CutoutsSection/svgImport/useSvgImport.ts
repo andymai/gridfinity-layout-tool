@@ -8,11 +8,7 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore, remainingCutoutCapacity } from '@/features/bin-designer/store';
-import {
-  MAX_LID_CUTOUTS,
-  MAX_RAISED_SHAPES,
-  type CutoutTarget,
-} from '@/features/bin-designer/types';
+import { clippedNotice } from '@/features/bin-designer/utils/clippedNotice';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
@@ -63,10 +59,6 @@ export function useSvgImport(): UseSvgImportReturn {
 
   const handleFile = useCallback(
     (file: File) => {
-      const clippedNotice = (target: CutoutTarget, added: number, requested: number): string =>
-        target === 'raised'
-          ? t('toast.raisedClipped', { added, requested, max: MAX_RAISED_SHAPES })
-          : t('toast.cutoutsClipped', { added, requested, max: MAX_LID_CUTOUTS });
       if (file.size > MAX_SVG_FILE_SIZE) {
         addToast(t(ERROR_TOAST_KEYS.SVG_FILE_TOO_LARGE), 'error');
         trackEvent('svg_import', { success: false, error_code: 'SVG_FILE_TOO_LARGE' });
@@ -99,7 +91,7 @@ export function useSvgImport(): UseSvgImportReturn {
         // an undo slot or bump the generation epoch for unchanged geometry.
         const { ui, params } = useDesignerStore.getState();
         if (remainingCutoutCapacity(ui.cutoutTarget, params) < 1) {
-          addToast(clippedNotice(ui.cutoutTarget, 0, specs.length), 'error');
+          addToast(clippedNotice(t, ui.cutoutTarget, 0, specs.length), 'error');
           return;
         }
 
@@ -136,7 +128,7 @@ export function useSvgImport(): UseSvgImportReturn {
         // A lid at its cap refuses the tail of the batch, so reporting
         // `specs.length` would claim shapes the design never stored.
         if (added < specs.length) {
-          addToast(clippedNotice(ui.cutoutTarget, added, specs.length), 'error');
+          addToast(clippedNotice(t, ui.cutoutTarget, added, specs.length), 'error');
           return;
         }
         addToast(t('toast.svgImport.success', { count: added }), 'success');

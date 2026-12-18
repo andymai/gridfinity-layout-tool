@@ -139,6 +139,8 @@ export interface UseCutoutInteractionOptions {
   readonly onSplitLine?: (cutoutId: string, line: RulerMeasurement) => void;
   readonly onImportSvg?: () => void;
   readonly onImportStl?: () => void;
+  /** The shapes this board takes, for its tool keys. Every shape when absent. */
+  readonly shapes?: readonly CutoutShape[];
   readonly binWidth: number;
   readonly binDepth: number;
   readonly gridSize?: number;

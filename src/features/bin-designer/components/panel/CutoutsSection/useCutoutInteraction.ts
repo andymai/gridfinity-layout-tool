@@ -59,6 +59,7 @@ export function useCutoutInteraction({
   onSplitLine,
   onImportSvg,
   onImportStl,
+  shapes,
   binWidth,
   binDepth,
   gridSize = 0.5,
@@ -405,6 +406,7 @@ export function useCutoutInteraction({
     setSelection,
     onImportSvg,
     onImportStl,
+    shapes,
   });
 
   useCutoutRecovery({

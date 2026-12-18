@@ -121,8 +121,10 @@ export function SingleCutoutInspector({
     throughOnly || throughCut || raised
       ? null
       : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
-  // A cradle's arc is its floor: no corner radius, lean or scoop applies.
-  const cradle = isCradle(cutout);
+  // A cradle's arc is its floor: no corner radius, lean or scoop applies. A
+  // raised shape builds without a cradle or a finger, so neither flag counts.
+  const cradle = !raised && isCradle(cutout);
+  const curvedFinger = !raised && fingerBottom(cutout) === 'curved';
   // The generator rounds only a union group's top, so a subtract or intersect
   // member would show a radius that builds nothing.
   const squareTop =
@@ -337,7 +339,7 @@ export function SingleCutoutInspector({
                 (raised || !throughCut) &&
                 !squareTop &&
                 !cradle &&
-                fingerBottom(cutout) !== 'curved' && (
+                !curvedFinger && (
                   <CutoutScoopControls
                     key={cutout.id}
                     cutout={cutout}
