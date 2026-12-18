@@ -1,11 +1,12 @@
 import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
-import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
 import { useToastStore } from '@/core/store/toast';
-import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../../constants';
+import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
+import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
@@ -294,6 +295,8 @@ vi.mock('../preview', async (importOriginal) => ({
     return null;
   },
   LidGuideLine: () => null,
+  AssembledBinDimensions: () => <div data-testid="bin-dimensions" />,
+  SplitBinMeshes: () => <div data-testid="split-pieces" />,
 }));
 
 vi.mock('../preview/MeasureTool', () => ({
@@ -728,6 +731,65 @@ describe('PreviewCanvas', () => {
       renderWithMesh(params);
       expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
+  });
+});
+
+describe('PreviewCanvas with a bin in pieces', () => {
+  const MESH = {
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    error: null,
+    timingMs: 50,
+  };
+  const PIECE = {
+    label: 'A',
+    col: 0,
+    row: 0,
+    widthUnits: 4,
+    depthUnits: 2,
+    offsetX: 0,
+    offsetY: 0,
+    mesh: {
+      vertices: MESH.vertices,
+      normals: MESH.normals,
+      indices: MESH.indices,
+      edgeVertices: MESH.edgeVertices,
+    },
+  };
+
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  afterEach(() => {
+    useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS, ui: DEFAULT_UI_STATE });
+  });
+
+  function showPieces(splitViewMode: 'assembled' | 'exploded'): void {
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 12, depth: 2 },
+      wasmStatus: 'ready',
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: MESH },
+      ui: { ...DEFAULT_UI_STATE, splitPieceMeshes: [PIECE], splitViewMode },
+    });
+  }
+
+  it('keeps the size lines while the pieces sit together', () => {
+    showPieces('assembled');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.getByTestId('bin-dimensions')).toBeInTheDocument();
+  });
+
+  it('drops the whole-bin lines while the pieces sit apart', () => {
+    showPieces('exploded');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.queryByTestId('bin-dimensions')).not.toBeInTheDocument();
   });
 });
 

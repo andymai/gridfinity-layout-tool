@@ -369,6 +369,8 @@ function BinPreviewCanvas({
 
   // Show split piece meshes when pieces are generated and bin needs splitting
   const showSplitPieces = splitPieceMeshes.length > 0 && needsSplit;
+  // Apart, the pieces no longer meet the whole bin's size lines; each piece names its own size.
+  const piecesApart = showSplitPieces && splitViewMode === 'exploded';
 
   // Screen reader description
   const binDescription = describeBin(params);
@@ -653,8 +655,7 @@ function BinPreviewCanvas({
                 />
               )}
 
-              {/* Dimension markers and labels — hidden for split pieces */}
-              {!hideChrome && !showSplitPieces && (
+              {!hideChrome && !piecesApart && (
                 <>
                   <BinAxisLabels
                     width={width}
@@ -684,11 +685,15 @@ function BinPreviewCanvas({
                             : undefined
                         }
                       />
-                      {/* Active-compartment cavity dimensions (hover/select driven) */}
-                      <CompartmentDimensions />
-                      {/* Measure and the colour tool take clicks on the bin, and a
-                          proposed design must not pin the live one. */}
-                      {!isPreview && !measureActive && !toolActive && <CompartmentPicker />}
+                      {!showSplitPieces && (
+                        <>
+                          {/* Active-compartment cavity dimensions (hover/select driven) */}
+                          <CompartmentDimensions />
+                          {/* Measure and the colour tool take clicks on the bin, and a
+                              proposed design must not pin the live one. */}
+                          {!isPreview && !measureActive && !toolActive && <CompartmentPicker />}
+                        </>
+                      )}
                     </>
                   )}
                   <BinNameLabel

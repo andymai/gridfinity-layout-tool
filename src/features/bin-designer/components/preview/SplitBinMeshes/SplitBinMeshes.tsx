@@ -11,6 +11,7 @@ import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { getAccentHex } from '@/shared/utils/color';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
@@ -18,6 +19,7 @@ import { colorFrameOf, mergeColorFrameParts } from '@/features/bin-designer/util
 import type { ColorFrame } from '@/features/bin-designer/utils/colorFrame';
 import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesign';
 import {
+  pieceFootprintMm,
   splitPieceCenterMm,
   splitPieceInBinFrame,
 } from '@/features/bin-designer/utils/splitPieceFrame';
@@ -46,6 +48,7 @@ interface PieceMeshProps {
   readonly wireframe: boolean;
   readonly xray: boolean;
   readonly labelZ: number;
+  readonly size: string | null;
   readonly onZoneClick?: ZoneClickHandler;
 }
 
@@ -62,6 +65,7 @@ function PieceMesh({
   wireframe,
   xray,
   labelZ,
+  size,
   onZoneClick,
 }: PieceMeshProps) {
   const colors = useThreeColors();
@@ -108,7 +112,7 @@ function PieceMesh({
           renderOrder={2}
           raycast={() => null}
         >
-          {entry.label}
+          {size ? `${entry.label}\n${size}` : entry.label}
         </Text>
       )}
     </group>
@@ -143,6 +147,7 @@ export function SplitBinMeshes({
   const { width, depth, gridUnitMm, gridUnitMmY } = params;
   const totalH = params.height * params.heightUnitMm;
   const isExploded = splitViewMode === 'exploded';
+  const { readout } = useMeasureUnit();
 
   const pieces = useMemo(() => {
     const bin = { width, depth, gridUnitMm, gridUnitMmY };
@@ -150,6 +155,7 @@ export function SplitBinMeshes({
       entry,
       center: splitPieceCenterMm(entry, bin),
       mesh: splitPieceInBinFrame(entry, bin),
+      footprint: pieceFootprintMm(entry.mesh.vertices),
     }));
   }, [splitPieceMeshes, width, depth, gridUnitMm, gridUnitMmY]);
 
@@ -185,7 +191,7 @@ export function SplitBinMeshes({
 
   return (
     <>
-      {pieces.map(({ entry, center, mesh }) => {
+      {pieces.map(({ entry, center, mesh, footprint }) => {
         const explodeX = isExploded ? explodeOffsetMm(entry.col, maxCol + 1) : 0;
         const explodeY = isExploded ? explodeOffsetMm(entry.row, maxRow + 1) : 0;
 
@@ -203,6 +209,7 @@ export function SplitBinMeshes({
             wireframe={wireframe}
             xray={xray}
             labelZ={labelZ}
+            size={footprint && readout(footprint.width, footprint.depth)}
             onZoneClick={onZoneClick}
           />
         );
