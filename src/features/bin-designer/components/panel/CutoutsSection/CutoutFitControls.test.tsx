@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CutoutFitControls } from './CutoutFitControls';
-import { hasFitControls } from './cutoutSectionVisibility';
+import { cutSizeText, hasFitControls } from './cutoutSectionVisibility';
 import type { Cutout } from '@/features/bin-designer/types';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -85,5 +85,49 @@ describe('CutoutFitControls', () => {
       screen.getByRole('button', { name: 'binDesigner.cutouts.entryProfile.chamfer' })
     );
     expect(onUpdate).toHaveBeenCalledWith({ entryProfile: undefined });
+  });
+});
+
+describe('cutSizeText', () => {
+  it('names the wall and the rim that a clearance and a chamfer cut', () => {
+    const cutout = makeCutout({
+      width: 81,
+      depth: 81,
+      cutDepth: 50,
+      clearance: 0.4,
+      chamferWidth: 1.2,
+    });
+    expect(cutSizeText(cutout)).toEqual({ wall: 'Ø81.4 mm', rim: 'Ø83.8 mm' });
+  });
+
+  it('gives width by depth for other shapes', () => {
+    const cutout = makeCutout({ shape: 'rectangle', width: 40, depth: 20, chamferWidth: 1 });
+    expect(cutSizeText(cutout)).toEqual({ wall: '40 × 20 mm', rim: '42 × 22 mm' });
+  });
+
+  it('names only the wall without an entry edge', () => {
+    expect(cutSizeText(makeCutout({ clearance: 0.4 }))).toEqual({ wall: 'Ø20.4 mm', rim: null });
+  });
+
+  it('says nothing when the pocket cuts what W and H say', () => {
+    expect(cutSizeText(makeCutout())).toBeNull();
+    expect(cutSizeText(makeCutout({ shape: 'rectangle', clearance: 0.4 }))).toBeNull();
+  });
+});
+
+describe('CutoutFitControls cut size', () => {
+  it('shows the rim line when the pocket has an entry edge', () => {
+    render(
+      <CutoutFitControls
+        cutout={makeCutout({ clearance: 0.4, chamferWidth: 1 })}
+        onUpdate={vi.fn()}
+      />
+    );
+    expect(screen.getByText('binDesigner.cutouts.cutSizeRim')).toBeInTheDocument();
+  });
+
+  it('shows no line when the pocket cuts what W and H say', () => {
+    render(<CutoutFitControls cutout={makeCutout()} onUpdate={vi.fn()} />);
+    expect(screen.queryByText(/binDesigner\.cutouts\.cutSize/)).not.toBeInTheDocument();
   });
 });

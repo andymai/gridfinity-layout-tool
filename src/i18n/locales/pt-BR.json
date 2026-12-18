@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Centralizar verticalmente",
   "binDesigner.cutouts.chamfer": "Chanfro de entrada",
   "binDesigner.cutouts.chamferInfo": "Borda chanfrada para as peças se centralizarem",
+  "binDesigner.cutouts.cutSize": "Furo de {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Furo de {wall}, {rim} na borda",
   "binDesigner.cutouts.entryProfile": "Borda de entrada",
   "binDesigner.cutouts.entryProfile.chamfer": "Chanfro",
   "binDesigner.cutouts.entryProfile.round": "Arredondado",

@@ -120,6 +120,8 @@ Open <Ui k="binDesigner.cutouts.section.fit" />:
 
 A cutout with an entry edge gets a dashed line on the board. The line shows the hole at the top surface, with the clearance and the entry edge. When the dashed lines of two cutouts touch, the two cutouts cut one hole.
 
+Under the fields, a line gives the size that the cutout cuts. An 81 mm circle with 0.4 mm of clearance and a 1.2 mm chamfer reads "Cuts Ø81.4 mm, Ø83.8 mm at the rim". To check a printed hole, measure it below the entry edge, where the wall is straight.
+
 New circles, polygons, slots, trapezoids and pen shapes start with 0.4 mm of clearance and a small chamfer. For a 1/4 inch hex bit (6.35 mm), the hole is 6.75 mm across the flats. That leaves room for a printed hole that comes out a little small. For a bit that must not move, lower the clearance to 0.2 mm.
 
 Not sure? Keep the start, and [print a fit test](./print-checks#print-a-fit-test) before the whole bin. A rectangle has no clearance setting: it cuts to the size that you set. To find the clearance that suits your printer, see [Fit and tolerances](../printing/fit-and-tolerances).

@@ -829,6 +829,8 @@
   "binDesigner.cutouts.centerV": "垂直方向に中央揃え",
   "binDesigner.cutouts.chamfer": "入口面取り",
   "binDesigner.cutouts.chamferInfo": "部品が中心に収まる面取り縁",
+  "binDesigner.cutouts.cutSize": "穴 {wall}",
+  "binDesigner.cutouts.cutSizeRim": "穴 {wall}、縁で {rim}",
   "binDesigner.cutouts.entryProfile": "入口の縁",
   "binDesigner.cutouts.entryProfile.chamfer": "面取り",
   "binDesigner.cutouts.entryProfile.round": "丸み",

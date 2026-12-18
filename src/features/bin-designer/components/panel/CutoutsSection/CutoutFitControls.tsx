@@ -18,6 +18,7 @@ import { useTranslation } from '@/i18n';
 import { Stepper, showLabelProps } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
 import type { FitCue } from './cutoutSectionVisibility';
+import { cutSizeText } from './cutoutSectionVisibility';
 import { EntryProfileToggle } from './EntryProfileToggle';
 import { cutoutEntryProfile } from '@/shared/utils/cutoutFit';
 
@@ -43,6 +44,7 @@ export function CutoutFitControls({
   const isChamferShape = CHAMFER_SHAPES.includes(cutout.shape);
   const maxChamfer = maxEntryChamfer(cutout.cutDepth);
   const profile = cutoutEntryProfile(cutout);
+  const cutSize = cutSizeText(cutout);
 
   // Show the cue while a fit control is being interacted with (focus enters on
   // both the buttons and the number field; pointerenter covers drags without a
@@ -95,6 +97,14 @@ export function CutoutFitControls({
             disabled={disabled}
           />
         </>
+      )}
+
+      {cutSize && (
+        <p className="text-xs text-content-tertiary">
+          {cutSize.rim
+            ? t('binDesigner.cutouts.cutSizeRim', { wall: cutSize.wall, rim: cutSize.rim })
+            : t('binDesigner.cutouts.cutSize', { wall: cutSize.wall })}
+        </p>
       )}
     </div>
   );

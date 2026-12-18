@@ -3725,6 +3725,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.clearanceInfo': 'Extra size added so parts drop in',
   'binDesigner.cutouts.chamfer': 'Entry chamfer',
   'binDesigner.cutouts.chamferInfo': 'Beveled rim so parts self-center',
+  'binDesigner.cutouts.cutSize': 'Cuts {wall}',
+  'binDesigner.cutouts.cutSizeRim': 'Cuts {wall}, {rim} at the rim',
   'binDesigner.cutouts.entryProfile': 'Entry edge',
   'binDesigner.cutouts.entryProfile.chamfer': 'Chamfer',
   'binDesigner.cutouts.entryProfile.round': 'Round',

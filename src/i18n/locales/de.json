@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Vertikal zentrieren",
   "binDesigner.cutouts.chamfer": "Einführfase",
   "binDesigner.cutouts.chamferInfo": "Abgeschrägter Rand zum Selbstzentrieren der Teile",
+  "binDesigner.cutouts.cutSize": "Loch {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Loch {wall}, am Rand {rim}",
   "binDesigner.cutouts.entryProfile": "Einführkante",
   "binDesigner.cutouts.entryProfile.chamfer": "Fase",
   "binDesigner.cutouts.entryProfile.round": "Rundung",

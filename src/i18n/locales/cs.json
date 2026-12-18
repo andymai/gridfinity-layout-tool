@@ -875,6 +875,8 @@
   "binDesigner.cutouts.centerV": "Vystředit svisle",
   "binDesigner.cutouts.chamfer": "Nájezdové zkosení",
   "binDesigner.cutouts.chamferInfo": "Zkosený okraj, aby se díly samy vystředily",
+  "binDesigner.cutouts.cutSize": "Otvor {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Otvor {wall}, u okraje {rim}",
   "binDesigner.cutouts.entryProfile": "Nájezdová hrana",
   "binDesigner.cutouts.entryProfile.chamfer": "Zkosení",
   "binDesigner.cutouts.entryProfile.round": "Zaoblení",

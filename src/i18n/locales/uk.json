@@ -898,6 +898,8 @@
   "binDesigner.cutouts.centerV": "Центрувати вертикально",
   "binDesigner.cutouts.chamfer": "Вхідна фаска",
   "binDesigner.cutouts.chamferInfo": "Скошений край для самоцентрування деталей",
+  "binDesigner.cutouts.cutSize": "Отвір {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Отвір {wall}, {rim} біля краю",
   "binDesigner.cutouts.entryProfile": "Вхідний край",
   "binDesigner.cutouts.entryProfile.chamfer": "Фаска",
   "binDesigner.cutouts.entryProfile.round": "Заокруглення",

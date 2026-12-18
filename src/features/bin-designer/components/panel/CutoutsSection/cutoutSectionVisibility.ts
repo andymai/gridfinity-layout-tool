@@ -4,8 +4,11 @@
  * (component modules must export only components).
  */
 
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { CLEARANCE_SHAPES, CHAMFER_SHAPES, isCradle } from '@/features/bin-designer/types';
+import { cutoutCutSize } from '@/shared/utils/cutoutCutSize';
+import type { CutExtent } from '@/shared/utils/cutoutCutSize';
+import { formatMm } from '@/shared/utils/format';
 import type { InteractionMode } from './cutoutInteractionTypes';
 
 /**
@@ -126,4 +129,30 @@ export function formatFitSummary(
   if (clearance > 0) parts.push(`${labels.clearance} +${clearance}mm`);
   if (chamfer > 0) parts.push(`${labels.chamfer} ${chamfer}mm`);
   return parts.length > 0 ? parts.join(' · ') : labels.none;
+}
+
+/** Sizes closer than this read as the same at two decimals. */
+const SAME_MM = 0.005;
+
+function sizeText(shape: CutoutShape, size: CutExtent): string {
+  return shape === 'circle' && Math.abs(size.w - size.d) < SAME_MM
+    ? `Ø${formatMm(size.w)} mm`
+    : `${formatMm(size.w)} × ${formatMm(size.d)} mm`;
+}
+
+/** The size a pocket is cut to, or null when that is what its W and H say. */
+export function cutSizeText(
+  cutout: Cutout
+): { readonly wall: string; readonly rim: string | null } | null {
+  const cut = cutoutCutSize(cutout);
+  if (!cut) return null;
+  const asTyped =
+    cut.rim === null &&
+    Math.abs(cut.wall.w - cutout.width) < SAME_MM &&
+    Math.abs(cut.wall.d - cutout.depth) < SAME_MM;
+  if (asTyped) return null;
+  return {
+    wall: sizeText(cutout.shape, cut.wall),
+    rim: cut.rim ? sizeText(cutout.shape, cut.rim) : null,
+  };
 }
