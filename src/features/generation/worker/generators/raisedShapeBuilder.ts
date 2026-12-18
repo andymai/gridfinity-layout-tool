@@ -273,28 +273,36 @@ export function buildRaisedShapes(
       // The flare is left out: where it reaches over a divider, it fuses there.
       const floorsOf = (built: Cutout[], solids: Shape3D[]): number[] => {
         // A flare is as deep as it is wide, and its clamp leaves a straight
-        // wall below it. A solid shorter than another member's flare slices
-        // empty and keeps its own bounds.
-        const flare = Math.max(0, ...built.map(entryChamferWidth));
-        const sliceZ = surfaceZ - flare - BODY_SLICE_MM;
+        // wall below it. Past each member's flare, deepest first: a solid that
+        // ends above a sibling's deeper flare slices empty there.
+        const sliceZs = [...new Set(built.map(entryChamferWidth))]
+          .sort((a, b) => b - a)
+          .map((flare) => surfaceZ - flare - BODY_SLICE_MM);
         return solids.map((solid) => {
           const bounds = getBounds(solid);
           const lowest = raiseUnder(grid, bounds, Math.min);
           if (lowest === raiseUnder(grid, bounds, Math.max)) return lowest;
-          return raiseUnder(grid, bodyBounds(scope, solid, bounds, sliceZ), Math.min);
+          return raiseUnder(grid, bodyBounds(scope, solid, bounds, sliceZs), Math.min);
         });
       };
+      let built = unit;
       let solids = tools.flatMap((t) => getSolids(t));
-      let floors = floorsOf(unit, solids);
+      let floors = floorsOf(built, solids);
       // The height cap comes from the solids, not the shapes: a boolean can
       // leave a piece on a floor that no single shape's bounds show. All the
       // members and copies of a unit share the cap, so a subtract stays level.
-      const limit = room - Math.max(0, ...floors) + RAISED_ROOT_OVERLAP_MM;
-      if (unit.some((c) => c.cutDepth > limit + 1e-6)) {
-        if (limit <= RAISED_ROOT_OVERLAP_MM) continue;
-        const lowered = unit.map((c) => ({ ...c, cutDepth: Math.min(c.cutDepth, limit) }));
-        solids = build(lowered).flatMap((t) => getSolids(t));
-        floors = floorsOf(lowered, solids);
+      // A lower cap can cut a subtract through and split a piece onto a higher
+      // floor, so it repeats; the cap only falls, once for each floor at most.
+      for (let pass = 0; pass <= grid.raise.length; pass++) {
+        const limit = room - Math.max(0, ...floors) + RAISED_ROOT_OVERLAP_MM;
+        if (!built.some((c) => c.cutDepth > limit + 1e-6)) break;
+        if (limit <= RAISED_ROOT_OVERLAP_MM) {
+          solids = [];
+          break;
+        }
+        built = built.map((c) => ({ ...c, cutDepth: Math.min(c.cutDepth, limit) }));
+        solids = build(built).flatMap((t) => getSolids(t));
+        floors = floorsOf(built, solids);
       }
       posts.push(...solids.map((solid, i) => stand(solid, rootZ + (floors[i] ?? 0))));
     }
@@ -325,19 +333,27 @@ export function buildRaisedShapes(
  * A subtract's cut faces have no flare, so no one inset of the solid's own
  * bounds finds the body on every side.
  */
-function bodyBounds(scope: DisposalScope, solid: Shape3D, bounds: Box2D, z: number): Box2D {
-  try {
-    const slab = scope.register(
-      box(bounds.xMax - bounds.xMin + 1, bounds.yMax - bounds.yMin + 1, BODY_SLICE_MM, {
-        at: [(bounds.xMin + bounds.xMax) / 2, (bounds.yMin + bounds.yMax) / 2, z],
-      })
-    );
-    const slice = scope.register(unwrap(intersect(solid as ValidSolid, slab)));
-    const b = getBounds(slice);
-    if (b.xMax > b.xMin && b.yMax > b.yMin) return b;
-  } catch {
-    // The whole solid's bounds hold the lowest floor a root can always reach.
+function bodyBounds(
+  scope: DisposalScope,
+  solid: Shape3D,
+  bounds: Box2D,
+  sliceZs: readonly number[]
+): Box2D {
+  for (const z of sliceZs) {
+    try {
+      const slab = scope.register(
+        box(bounds.xMax - bounds.xMin + 1, bounds.yMax - bounds.yMin + 1, BODY_SLICE_MM, {
+          at: [(bounds.xMin + bounds.xMax) / 2, (bounds.yMin + bounds.yMax) / 2, z],
+        })
+      );
+      const slice = scope.register(unwrap(intersect(solid as ValidSolid, slab)));
+      const b = getBounds(slice);
+      if (b.xMax > b.xMin && b.yMax > b.yMin) return b;
+    } catch {
+      // Try the next slice.
+    }
   }
+  // The whole solid's bounds hold the lowest floor a root can always reach.
   return bounds;
 }
 

@@ -184,6 +184,102 @@ export const raisedShapeFloors: ScenarioCase[] = [
       },
     }
   ),
+  defineScenario(
+    'raised shapes',
+    'a short flared peg grouped with a deeper flare stands on its own floor',
+    {
+      // The tall peg's flare is deeper than the short peg is tall.
+      params: {
+        width: 2,
+        depth: 1,
+        height: 6,
+        compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+        raisedShapes: [
+          peg({
+            id: 'short',
+            shape: 'rectangle',
+            x: 33.5,
+            y: 15,
+            width: 6,
+            depth: 6,
+            cutDepth: 5,
+            chamferWidth: 2,
+            groupId: 'pair',
+            groupOp: 'union',
+          }),
+          peg({
+            id: 'tall',
+            x: 5,
+            y: 15,
+            width: 10,
+            depth: 10,
+            cutDepth: 20,
+            chamferWidth: 6,
+            groupId: 'pair',
+            groupOp: 'union',
+          }),
+        ],
+      },
+      assert: 'structural',
+      customAssert: (mesh, params) => {
+        expect(topAt(mesh, params, 36.5, 18)).toBeCloseTo(floorTop(params) + 15, 1);
+        expect(topAt(mesh, params, 10, 20)).toBeCloseTo(floorTop(params) + 30, 1);
+      },
+    }
+  ),
+  defineScenario(
+    'raised shapes',
+    'a subtract that the cap cuts through is capped again on its higher floor',
+    {
+      // At full height the cut leaves a bridge over the divider at x 41.03. Capped
+      // for the 10 mm floor, the cut goes through, and the left piece stands on 20.
+      params: {
+        width: 3,
+        depth: 1,
+        height: 6,
+        compartments: {
+          cols: 3,
+          rows: 1,
+          cells: [0, 1, 2],
+          thickness: 1.2,
+          floorRaises: [20, 10, null],
+        },
+        raisedShapes: [
+          peg({
+            id: 'bar',
+            shape: 'rectangle',
+            x: 30,
+            y: 10,
+            width: 25,
+            depth: 20,
+            cutDepth: 500,
+            groupId: 'split',
+            groupOp: 'subtract',
+            zIndex: 0,
+          }),
+          peg({
+            id: 'cut',
+            shape: 'rectangle',
+            x: 38,
+            y: 5,
+            width: 7,
+            depth: 30,
+            cutDepth: 30,
+            groupId: 'split',
+            groupOp: 'subtract',
+            zIndex: 1,
+          }),
+        ],
+      },
+      assert: 'structural',
+      customAssert: (mesh, params) => {
+        const dim = deriveDimensions(params, false);
+        const ceiling = dim.baseOffsetZ + dim.interiorHeight;
+        expect(topAt(mesh, params, 34, 20)).toBeCloseTo(ceiling, 1);
+        expect(topAt(mesh, params, 50, 20)).toBeCloseTo(ceiling - 10, 1);
+      },
+    }
+  ),
   defineScenario('raised shapes', 'a subtract that ends past a divider stands on the lower floor', {
     // The cut face at x 42 has no flare, and the divider's far face is at x 41.15.
     params: {
