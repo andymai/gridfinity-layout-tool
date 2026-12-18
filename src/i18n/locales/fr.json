@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Une entretoise a besoin de pieds à traverser",
   "binDesigner.flatFloorDisablesTile": "Une base seule a besoin de pieds pour reposer",
   "binDesigner.floorPatternDisablesLightweight": "Les trous de drainage ont besoin d’une dalle à perforer",
+  "binDesigner.raisedShapesDisableFloorPattern": "Les formes en relief reposent sur le fond, il ne peut donc pas avoir de trous",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Les formes en relief ont besoin d’un fond sans trous",
   "binDesigner.footLattice": "Trame des pieds",
   "binDesigner.footLattice.axis.x": "Axe largeur",
   "binDesigner.footLattice.axis.y": "Axe profondeur",

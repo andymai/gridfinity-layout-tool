@@ -54,6 +54,24 @@ describe('floorPatternApplies', () => {
     expect(floorPatternApplies(crafted, deriveDimensions(crafted, false))).toBe(false);
   });
 
+  it('rejects a crafted design that also stands raised shapes on the floor', () => {
+    const peg = {
+      id: 'p',
+      shape: 'circle',
+      x: 10,
+      y: 10,
+      width: 8,
+      depth: 8,
+      cutDepth: 10,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    } as const;
+    const crafted = makeParams({ raisedShapes: [peg] });
+    expect(floorPatternApplies(crafted, deriveDimensions(crafted, false))).toBe(false);
+  });
+
   it('rejects a lightweight base (already open, no slab to perforate)', () => {
     const lite = makeParams({ base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true } });
     expect(floorPatternApplies(lite, deriveDimensions(lite, false))).toBe(false);

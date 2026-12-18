@@ -1543,6 +1543,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Проставці потрібні ніжки, крізь які вона відкривається",
   "binDesigner.flatFloorDisablesTile": "Основі потрібні ніжки, щоб стояти",
   "binDesigner.floorPatternDisablesLightweight": "Дренажні отвори потребують плити для перфорації",
+  "binDesigner.raisedShapesDisableFloorPattern": "Опуклі форми стоять на дні, тож у ньому не може бути отворів",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Опуклим формам потрібне дно без отворів",
   "binDesigner.footLattice": "Сітка ніжок",
   "binDesigner.footLattice.axis.x": "Вісь ширини",
   "binDesigner.footLattice.axis.y": "Вісь глибини",

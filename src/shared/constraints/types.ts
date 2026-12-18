@@ -21,6 +21,7 @@ export type FeatureKey =
   | 'floorPattern'
   | 'inserts'
   | 'cutouts'
+  | 'raisedShapes'
   | 'slotConfig'
   | 'wallCutouts'
   | 'handles';

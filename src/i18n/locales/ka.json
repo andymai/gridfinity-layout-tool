@@ -2758,6 +2758,8 @@
   "binDesigner.attachmentDisablesFlatFloor": "სამაგრის ხვრელებს ბუდეები სჭირდება",
   "binDesigner.lightweightDisablesFloorPattern": "შიდა მსუბუქი ძირი უკვე ღიაა: დასახვრეტი ფირფიტა არ არსებობს",
   "binDesigner.floorPatternDisablesLightweight": "სადრენაჟო ხვრელებს დასახვრეტი ფირფიტა სჭირდება",
+  "binDesigner.raisedShapesDisableFloorPattern": "ამოწეული ფორმები ძირზე დგას, ამიტომ ძირს ხვრელები ვერ ექნება",
+  "binDesigner.floorPatternDisablesRaisedShapes": "ამოწეულ ფორმებს ხვრელების გარეშე ძირი სჭირდებათ",
   "binDesigner.tileDisablesLightweight": "მხოლოდ ძირიანი ყუთი თავად ძირია: შესამსუბუქებლად რეჟიმი „ქვედა მხარეზე“ გადართეთ",
   "binDesigner.spacerDisablesInterior": "შუალედურ ჩარჩოს შიდა ფუნქციების დასაჭერი ძირი არ აქვს",
   "binDesigner.spacerDisablesStyle": "შუალედური ჩარჩო ღია კონსტრუქციაა: ფორმის მისაცემი შიდა სივრცე არ აქვს",

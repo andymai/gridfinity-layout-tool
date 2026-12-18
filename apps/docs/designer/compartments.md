@@ -121,6 +121,10 @@ Small things in a deep compartment are hard to pick out. <Ui k="binDesigner.bent
 
 The raised floor is solid, and the infill of your slicer keeps it light. The bin designer keeps at least 3 mm of depth above the raised floor. A finger scoop climbs from the raised floor. For a <Ui k="binDesigner.interior.standard.title" /> bin, pick <Ui k="binDesigner.interior.bento.title" />: the compartments stay the same, and you get the same control.
 
+## Stand pegs and walls on the floor
+
+A peg, a spine or a short wall can stand up from the floor of a <Ui k="binDesigner.interior.standard.title" /> or <Ui k="binDesigner.interior.bento.title" /> bin. On the card, click <Ui k="binDesigner.raisedShapes.title" />, and draw the shapes on the floor. Each shape has its own height. [Pegs and spines on the floor of a bin](../recipes/pegs-and-spines) shows the steps.
+
 ## Use removable dividers
 
 Not sure how you'll split the bin yet? <Ui k="binDesigner.interior.slotted.title" /> cuts slots into the walls. The divider pieces print separately and slide into the slots, so you can move them later. The export includes the pieces, and an STL export with pieces downloads as a ZIP file.

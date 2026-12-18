@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Un distanziale ha bisogno di piedini da attraversare",
   "binDesigner.flatFloorDisablesTile": "Una base sola ha bisogno di piedini su cui appoggiarsi",
   "binDesigner.floorPatternDisablesLightweight": "I fori di drenaggio richiedono una lastra da perforare",
+  "binDesigner.raisedShapesDisableFloorPattern": "Le forme in rilievo poggiano sul fondo, quindi non può avere fori",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Le forme in rilievo richiedono un fondo senza fori",
   "binDesigner.footLattice": "Reticolo dei piedini",
   "binDesigner.footLattice.axis.x": "Asse larghezza",
   "binDesigner.footLattice.axis.y": "Asse profondità",

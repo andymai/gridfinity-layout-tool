@@ -11,6 +11,7 @@ import {
   dividerPatternLock,
   footLatticeLocks,
   lidLock,
+  raisedShapesLock,
   slideTrayLock,
   slideTrayProbe,
 } from './controlLocks';
@@ -306,6 +307,54 @@ describe('controlLocks', () => {
     expect(dividerPatternLock(custom([0, 0], true), t)).toBe(
       'binDesigner.walls.pattern.dividers.noSlots'
     );
+  });
+});
+
+describe('raisedShapesLock', () => {
+  const pattern = { enabled: true, pattern: 'round', scale: 0.5 } as const;
+
+  it('opens on a hollow bin with a closed floor', () => {
+    expect(raisedShapesLock(bin(), t)).toBeUndefined();
+  });
+
+  it('names the missing floor first, then the floor pattern', () => {
+    expect(raisedShapesLock(bin({ base: base({ tile: true }), floorPattern: pattern }), t)).toBe(
+      'binDesigner.raisedShapes.noFloor'
+    );
+    expect(raisedShapesLock(bin({ floorPattern: pattern }), t)).toBe(
+      'binDesigner.floorPatternDisablesRaisedShapes'
+    );
+  });
+
+  const peg = {
+    id: 'p',
+    shape: 'circle',
+    x: 10,
+    y: 10,
+    width: 8,
+    depth: 8,
+    cutDepth: 10,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  } as const;
+
+  it('reports both directions of the floor pattern pair in the lock list', () => {
+    expect(locked(bin({ floorPattern: pattern }))['raisedShapes']).toBe(
+      'binDesigner.floorPatternDisablesRaisedShapes'
+    );
+    expect(locked(bin({ raisedShapes: [peg] }))['floorPattern.enabled']).toBe(
+      'binDesigner.raisedShapesDisableFloorPattern'
+    );
+  });
+
+  it('keeps the editor open on a design that carries both, so its shapes can be cleared', () => {
+    const both = bin({ raisedShapes: [peg], floorPattern: pattern });
+    expect(locked(both)['floorPattern.enabled']).toBe(
+      'binDesigner.raisedShapesDisableFloorPattern'
+    );
+    expect(raisedShapesLock(both, t)).toBeUndefined();
   });
 });
 

@@ -642,6 +642,32 @@ describe('printEstimates', () => {
       }
     });
 
+    it('drainage holes are inert under raised shapes', () => {
+      const withShapes: BinParams = {
+        ...DEFAULT_BIN_PARAMS,
+        height: 4,
+        raisedShapes: [
+          {
+            id: 'p',
+            shape: 'circle',
+            x: 10,
+            y: 10,
+            width: 8,
+            depth: 8,
+            cutDepth: 10,
+            rotation: 0,
+            cornerRadius: 0,
+            label: '',
+            groupId: null,
+          },
+        ],
+      };
+      const floorPattern = { enabled: true, pattern: 'round' as const, scale: 0.5 };
+      expect(estimatePrint({ ...withShapes, floorPattern }).volumeMm3).toBe(
+        estimatePrint(withShapes).volumeMm3
+      );
+    });
+
     // The underside relief keeps the slab, so unlike the interior mode above it
     // is NOT in the inert list — it patterns the floor like a standard bin.
     it('drainage holes still count on an underside-relieved base', () => {

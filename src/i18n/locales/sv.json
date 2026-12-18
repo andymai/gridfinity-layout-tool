@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "En distans behöver fötter att öppna genom",
   "binDesigner.flatFloorDisablesTile": "En ren bas behöver fötter att stå på",
   "binDesigner.floorPatternDisablesLightweight": "Dräneringshål behöver en platta att perforera",
+  "binDesigner.raisedShapesDisableFloorPattern": "Upphöjda former står på botten, så den kan inte ha hål",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Upphöjda former behöver en botten utan hål",
   "binDesigner.footLattice": "Fotraster",
   "binDesigner.footLattice.axis.x": "Breddaxel",
   "binDesigner.footLattice.axis.y": "Djupaxel",

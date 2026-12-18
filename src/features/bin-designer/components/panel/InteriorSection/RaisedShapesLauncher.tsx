@@ -2,8 +2,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
-import { raisedShapesFloor } from '@/shared/utils/raisedShapes';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { raisedShapesLock } from '@/features/bin-designer/utils/controlLocks';
 import { WorkspaceLaunchButton } from './WorkspaceLaunchButton';
 
 function RaisedShapesIcon() {
@@ -36,12 +36,8 @@ export function RaisedShapesLauncher() {
   const title = t('binDesigner.raisedShapes.title');
   // The page shows the editor on desktop only. A launcher that opens nothing
   // would also leave the cutout target on the raised list for the phone panel.
-  const lock = !raisedShapesFloor(params)
-    ? t('binDesigner.raisedShapes.noFloor')
-    : isDesktop
-      ? undefined
-      : t('binDesigner.cutoutDesktopOnly');
-
+  const lock =
+    raisedShapesLock(params, t) ?? (isDesktop ? undefined : t('binDesigner.cutoutDesktopOnly'));
   if (lock !== undefined) {
     return (
       <div className="w-full rounded-lg border border-stroke-subtle bg-surface/40 p-3 text-left opacity-70">

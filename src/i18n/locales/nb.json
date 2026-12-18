@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "En avstandsdel trenger føtter å åpne gjennom",
   "binDesigner.flatFloorDisablesTile": "En ren base trenger føtter å stå på",
   "binDesigner.floorPatternDisablesLightweight": "Dreneringshull trenger en plate å perforere",
+  "binDesigner.raisedShapesDisableFloorPattern": "Opphøyde former står på bunnen, så den kan ikke ha hull",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Opphøyde former trenger en bunn uten hull",
   "binDesigner.footLattice": "Fotraster",
   "binDesigner.footLattice.axis.x": "Breddeakse",
   "binDesigner.footLattice.axis.y": "Dybdeakse",

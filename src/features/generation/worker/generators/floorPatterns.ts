@@ -52,6 +52,7 @@ import { FLOOR_PATTERN_BORDER, floorWindowInset } from './floorPatternWindow';
 import { CLEARANCE, COPLANAR_MARGIN } from './generatorConstants';
 import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import type { BinDimensions } from './pipeline/types';
+import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 
 /** One patternable floor region: placement, extent, and its keep-outs. */
 export interface FloorPatternWindow extends PatternPanelSpec {
@@ -87,10 +88,12 @@ export interface FloorPatternPlan {
  * `base.solid`) because the two are kept in lockstep by an IMPLICATION_RULE at
  * runtime, not by `migrateParams` — so a crafted or hand-edited design can
  * carry one without the other, and this must refuse the same bins the
- * constraint engine and the timeout budget do.
+ * constraint engine and the timeout budget do. Raised shapes lock the pattern
+ * in the engine for the same reason, so they refuse it here too.
  */
 export function floorPatternApplies(params: BinParams, dim: BinDimensions): boolean {
   if (params.floorPattern?.enabled !== true) return false;
+  if (raisedShapesBuild(params)) return false;
   if (isNestingBase(params.base) && isPartialMask(params.cellMask)) return false;
   if (dim.solid || params.style === 'solid' || dim.liteFloorOpen) return false;
   return dim.innerW > 0 && dim.innerD > 0;

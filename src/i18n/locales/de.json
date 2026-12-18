@@ -1481,6 +1481,8 @@
   "binDesigner.flatFloorDisablesSpacer": "Ein Abstandshalter braucht Füße, durch die er öffnet",
   "binDesigner.flatFloorDisablesTile": "Eine reine Basis braucht Füße zum Stehen",
   "binDesigner.floorPatternDisablesLightweight": "Ablauflöcher brauchen eine Platte zum Durchbrechen",
+  "binDesigner.raisedShapesDisableFloorPattern": "Erhöhte Formen stehen auf dem Boden, daher kann er keine Löcher haben",
+  "binDesigner.floorPatternDisablesRaisedShapes": "Erhöhte Formen brauchen einen Boden ohne Löcher",
   "binDesigner.footLattice": "Fußraster",
   "binDesigner.footLattice.axis.x": "Breitenachse",
   "binDesigner.footLattice.axis.y": "Tiefenachse",

@@ -1450,6 +1450,8 @@
   "binDesigner.flatFloorDisablesSpacer": "垫高件需要可打通的底脚",
   "binDesigner.flatFloorDisablesTile": "仅底座的箱体需要底脚来支撑",
   "binDesigner.floorPatternDisablesLightweight": "排水孔需要可穿孔的板面",
+  "binDesigner.raisedShapesDisableFloorPattern": "凸起形状立在底面上，因此底面不能开孔",
+  "binDesigner.floorPatternDisablesRaisedShapes": "凸起形状需要一个没有孔的底面",
   "binDesigner.footLattice": "底脚排布",
   "binDesigner.footLattice.axis.x": "宽度轴",
   "binDesigner.footLattice.axis.y": "深度轴",

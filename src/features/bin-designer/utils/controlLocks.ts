@@ -50,6 +50,7 @@ import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';
 import { buildBlockerReason } from '@/features/bin-designer/components/panel/LidSection/useLidSection.helpers';
+import { floorPatternShutsRaisedShapes, raisedShapesFloor } from '@/shared/utils/raisedShapes';
 
 /** A lock's reason as the panel shows it, or undefined when the control is live. */
 type Lock = string | undefined;
@@ -204,6 +205,14 @@ export function interiorCardLock(params: BinParams, card: InteriorCard, t: TFunc
 
 export const cutoutsLock = (params: BinParams, t: TFunction): Lock =>
   engineLock(params, 'cutouts', t);
+
+export function raisedShapesLock(params: BinParams, t: TFunction): Lock {
+  if (!raisedShapesFloor(params)) return t('binDesigner.raisedShapes.noFloor');
+  if (floorPatternShutsRaisedShapes(params)) {
+    return t('binDesigner.floorPatternDisablesRaisedShapes');
+  }
+  return engineLock(params, 'raisedShapes', t);
+}
 
 // ── Label tabs and walls ─────────────────────────────────────────────
 
@@ -555,6 +564,7 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
 
   for (const card of INTERIOR_CARDS) add(`interior.${card}`, interiorCardLock(params, card, t));
   if (params.style === 'solid') add('cutouts', cutoutsLock(params, t));
+  if (params.style === 'standard') add('raisedShapes', raisedShapesLock(params, t));
 
   const footprint = customShapeGate(params, t);
   if (params.style === 'standard') {

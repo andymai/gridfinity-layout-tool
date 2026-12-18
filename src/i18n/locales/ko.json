@@ -1450,6 +1450,8 @@
   "binDesigner.flatFloorDisablesSpacer": "스페이서에는 관통할 발이 필요합니다",
   "binDesigner.flatFloorDisablesTile": "베이스만 있는 빈은 딛고 설 발이 필요합니다",
   "binDesigner.floorPatternDisablesLightweight": "배수 구멍에는 뚫을 판이 필요합니다",
+  "binDesigner.raisedShapesDisableFloorPattern": "돌출 모양이 바닥 위에 서 있으므로 바닥에 구멍을 낼 수 없습니다",
+  "binDesigner.floorPatternDisablesRaisedShapes": "돌출 모양에는 구멍 없는 바닥이 필요합니다",
   "binDesigner.footLattice": "발 배치",
   "binDesigner.footLattice.axis.x": "너비 축",
   "binDesigner.footLattice.axis.y": "깊이 축",

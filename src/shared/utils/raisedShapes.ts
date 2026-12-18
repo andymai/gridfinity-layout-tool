@@ -1,5 +1,5 @@
 import type { BinParams } from '@/shared/types/bin';
-import { isNestingBase } from '@/shared/types/bin';
+import { isNestingBase, isRaisedShapeKind } from '@/shared/types/bin';
 import { LIP_SMALL_TAPER, MIN_BODY_WALL_MM } from '@/shared/generation/generatorConstants';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { isLiteFloorOpen, resolveBinFloorMm } from './slotMath';
@@ -16,9 +16,26 @@ export function raisedShapesFloor(params: BinParams): boolean {
   return params.style === 'standard' && !solid && !isLiteFloorOpen(params) && !isNestingBase(base);
 }
 
-/** Whether the worker stands the design's raised shapes on its floor. */
+/**
+ * Whether the worker stands the design's raised shapes on its floor. Filters
+ * as `raisedBuildList` does: a list of hidden shapes builds no roots, so it
+ * must not lock the floor pattern.
+ */
 export function raisedShapesBuild(params: BinParams): boolean {
-  return raisedShapesFloor(params) && (params.raisedShapes?.length ?? 0) > 0;
+  return (
+    raisedShapesFloor(params) &&
+    (params.raisedShapes ?? []).some((c) => c.hidden !== true && isRaisedShapeKind(c.shape))
+  );
+}
+
+/**
+ * Whether the floor pattern keeps the raised-shapes editor shut. A list that
+ * builds wins, as it does in the worker: the engine then locks the pattern, so
+ * shutting the editor too would leave a design that carries both with no way
+ * to turn either off.
+ */
+export function floorPatternShutsRaisedShapes(params: BinParams): boolean {
+  return params.floorPattern?.enabled === true && !raisedShapesBuild(params);
 }
 
 /**
