@@ -19,6 +19,7 @@ import { useLinkingStore } from '../../../store';
 import { footprintFitsAllowingRotation } from '../../../domain';
 import { useBinLinking } from '../../../hooks';
 import { Button, Dialog, IconButton, Input, XIcon } from '@/design-system';
+import { PencilIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 
 export function LinkDesignDialog() {
@@ -29,7 +30,7 @@ export function LinkDesignDialog() {
       hideLinkDesignDialog: s.hideLinkDesignDialog,
     }))
   );
-  const { linkBin } = useBinLinking();
+  const { linkBin, createDesignFromBin } = useBinLinking();
 
   const [designs, setDesigns] = useState<SavedDesign[]>([]);
   const [fetchedForBinId, setFetchedForBinId] = useState<string | null>(null);
@@ -70,6 +71,13 @@ export function LinkDesignDialog() {
     hideLinkDesignDialog();
     setSearchQuery('');
   }, [hideLinkDesignDialog]);
+
+  const handleDesignBin = useCallback(() => {
+    if (!pendingLinkDesign) return;
+    hideLinkDesignDialog();
+    setSearchQuery('');
+    createDesignFromBin(pendingLinkDesign.binId);
+  }, [pendingLinkDesign, hideLinkDesignDialog, createDesignFromBin]);
 
   const handleSelect = useCallback(
     (design: SavedDesign) => {
@@ -223,6 +231,15 @@ export function LinkDesignDialog() {
               <p className="mt-1 text-xs text-content-disabled max-w-xs mx-auto">
                 {t('designLinking.linkDialog.noCompatibleHint', { width, depth })}
               </p>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleDesignBin}
+                leftIcon={<PencilIcon size="sm" />}
+                className="mt-4"
+              >
+                {t('designLinking.inspector.designThisBin')}
+              </Button>
             </div>
           ) : !hasSearchResults && isSearching ? (
             /* Search returned no results */
