@@ -11,6 +11,7 @@ import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { getAccentHex } from '@/shared/utils/color';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
@@ -46,6 +47,8 @@ interface PieceMeshProps {
   readonly wireframe: boolean;
   readonly xray: boolean;
   readonly labelZ: number;
+  /** The piece's footprint, as the whole bin's size lines word it. */
+  readonly size: string;
   readonly onZoneClick?: ZoneClickHandler;
 }
 
@@ -62,6 +65,7 @@ function PieceMesh({
   wireframe,
   xray,
   labelZ,
+  size,
   onZoneClick,
 }: PieceMeshProps) {
   const colors = useThreeColors();
@@ -108,7 +112,7 @@ function PieceMesh({
           renderOrder={2}
           raycast={() => null}
         >
-          {entry.label}
+          {`${entry.label}\n${size}`}
         </Text>
       )}
     </group>
@@ -143,6 +147,12 @@ export function SplitBinMeshes({
   const { width, depth, gridUnitMm, gridUnitMmY } = params;
   const totalH = params.height * params.heightUnitMm;
   const isExploded = splitViewMode === 'exploded';
+  const { readout } = useMeasureUnit();
+  const sizeOf = (entry: SplitPieceMeshEntry): string =>
+    readout(
+      Math.round(entry.widthUnits * gridUnitMm),
+      Math.round(entry.depthUnits * (gridUnitMmY ?? gridUnitMm))
+    );
 
   const pieces = useMemo(() => {
     const bin = { width, depth, gridUnitMm, gridUnitMmY };
@@ -203,6 +213,7 @@ export function SplitBinMeshes({
             wireframe={wireframe}
             xray={xray}
             labelZ={labelZ}
+            size={sizeOf(entry)}
             onZoneClick={onZoneClick}
           />
         );

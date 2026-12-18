@@ -294,6 +294,8 @@ vi.mock('../preview', async (importOriginal) => ({
     return null;
   },
   LidGuideLine: () => null,
+  AssembledBinDimensions: () => <div data-testid="bin-dimensions" />,
+  SplitBinMeshes: () => <div data-testid="split-pieces" />,
 }));
 
 vi.mock('../preview/MeasureTool', () => ({
@@ -728,6 +730,58 @@ describe('PreviewCanvas', () => {
       renderWithMesh(params);
       expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
+  });
+});
+
+describe('PreviewCanvas with a bin in pieces', () => {
+  const MESH = {
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    error: null,
+    timingMs: 50,
+  };
+  const PIECE = {
+    label: 'A',
+    col: 0,
+    row: 0,
+    widthUnits: 4,
+    depthUnits: 2,
+    offsetX: 0,
+    offsetY: 0,
+    mesh: {
+      vertices: MESH.vertices,
+      normals: MESH.normals,
+      indices: MESH.indices,
+      edgeVertices: MESH.edgeVertices,
+    },
+  };
+
+  function showPieces(splitViewMode: 'assembled' | 'exploded'): void {
+    const state = useDesignerStore.getState();
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 12, depth: 2 },
+      wasmStatus: 'ready',
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: MESH },
+      ui: { ...state.ui, splitPieceMeshes: [PIECE], splitViewMode },
+    });
+  }
+
+  it('keeps the size lines while the pieces sit together', () => {
+    showPieces('assembled');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.getByTestId('bin-dimensions')).toBeInTheDocument();
+  });
+
+  it('drops the whole-bin lines while the pieces sit apart', () => {
+    showPieces('exploded');
+    render(<PreviewCanvas />);
+
+    expect(screen.getByTestId('split-pieces')).toBeInTheDocument();
+    expect(screen.queryByTestId('bin-dimensions')).not.toBeInTheDocument();
   });
 });
 

@@ -162,8 +162,27 @@ describe('SplitBinMeshes', () => {
     const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
     const labels = getAllByTestId('drei-text');
     const texts = labels.map((el) => el.textContent);
-    expect(texts).toContain('top-left');
-    expect(texts).toContain('top-right');
+    expect(texts).toEqual(['top-left\n168 × 126 mm', 'top-right\n168 × 126 mm']);
+  });
+
+  it("names each piece's own footprint on a non-square grid", () => {
+    const pieces: SplitPieceMeshEntry[] = [
+      makePieceEntry({ label: 'A', col: 0, row: 0, widthUnits: 3, depthUnits: 2 }),
+      makePieceEntry({ label: 'B', col: 1, row: 0, widthUnits: 2.5, depthUnits: 2 }),
+    ];
+
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 5.5, depth: 2, gridUnitMm: 42, gridUnitMmY: 40 },
+      ui: {
+        ...DEFAULT_UI_STATE,
+        splitPieceMeshes: pieces,
+        splitViewMode: 'exploded',
+      },
+    });
+
+    const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
+    const texts = getAllByTestId('drei-text').map((el) => el.textContent);
+    expect(texts).toEqual(['A\n126 × 80 mm', 'B\n105 × 80 mm']);
   });
 
   it('renders no labels when splitPieceMeshes is empty in exploded mode', () => {
