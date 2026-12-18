@@ -29,7 +29,19 @@
  *   overhang, producing a channel/ramp that opens cleanly at the mating face.
  */
 
-import { drawRectangle, unwrap, fuse, cut, translate, getBounds, translateDrawing } from 'brepjs';
+import {
+  drawRectangle,
+  unwrap,
+  fuse,
+  cut,
+  intersect,
+  measureVolume,
+  translate,
+  getBounds,
+  getSolids,
+  translateDrawing,
+} from 'brepjs';
+import { isOk } from '@/core/result';
 import type { Shape3D, Sketch } from 'brepjs';
 import type { SplitConnectorConfig } from '@/shared/types/bin';
 import {
@@ -244,7 +256,8 @@ function addScarfLapFeature(
   floorZ: number,
   effectiveWidth: number,
   edgeOffset: number,
-  minFeatureWidth: number
+  minFeatureWidth: number,
+  body?: Shape3D
 ): void {
   const overlapLen = floorThickness * SCARF_SLOPE;
 
@@ -258,19 +271,19 @@ function addScarfLapFeature(
   if (face.isMale) {
     // Male: wedge extends past cut face. Base (full height) is inside piece,
     // tip (near-zero height) is at the far end of the overhang.
-    fuseTargets.push(
-      buildScarfWedge(
-        face.axis,
-        face.position - OVERLAP,
-        overlapLen + OVERLAP,
-        effectiveWidth,
-        tipWidth,
-        floorThickness,
-        MIN_FEATURE_HEIGHT,
-        floorZ,
-        edgeOffset
-      )
+    const wedge = buildScarfWedge(
+      face.axis,
+      face.position - OVERLAP,
+      overlapLen + OVERLAP,
+      effectiveWidth,
+      tipWidth,
+      floorThickness,
+      MIN_FEATURE_HEIGHT,
+      floorZ,
+      edgeOffset
     );
+    const kept = body ? overFloor(wedge, body, face.axis, face.position) : wedge;
+    if (kept) fuseTargets.push(kept);
   } else {
     // Female: ramp cut into floor — SAME wedge shape as male (flat top,
     // sloped bottom), positioned at the cut face extending into the piece body.
@@ -293,6 +306,44 @@ function addScarfLapFeature(
       )
     );
   }
+}
+
+const SCARF_CLIP_TOLERANCE = 0.001;
+const SCARF_MIN_SHARE = 0.01;
+
+function volumeOf(shape: Shape3D): number {
+  const v = measureVolume(shape);
+  return isOk(v) ? v.value : 0;
+}
+
+/**
+ * The part of a male wedge over the bin's floor. Where a pocket opens the
+ * floor at the seam, the wedge has nothing to join and would lie across the
+ * hole. Null when too little of it is left, or when a pocket across the
+ * tongue leaves a part past the seam that the piece does not hold.
+ */
+function overFloor(wedge: Shape3D, body: Shape3D, axis: 'x' | 'y', seam: number): Shape3D | null {
+  let kept: Shape3D;
+  try {
+    kept = unwrap(intersect(wedge, body));
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    return wedge;
+  }
+  const whole = volumeOf(wedge);
+  const left = volumeOf(kept);
+  if (left >= whole * (1 - SCARF_CLIP_TOLERANCE)) {
+    kept.delete();
+    return wedge;
+  }
+  wedge.delete();
+  const held = getSolids(kept).every((part) => {
+    const b = getBounds(part);
+    return (axis === 'x' ? b.xMin : b.yMin) < seam;
+  });
+  if (held && left > whole * SCARF_MIN_SHARE) return kept;
+  kept.delete();
+  return null;
 }
 
 // ── Connector Orchestration ─────────────────────────────────────────────────
@@ -352,7 +403,8 @@ function addConnectors(
         context.floorZ,
         effectiveWidth,
         floorCenter,
-        minWidth
+        minWidth,
+        context.body
       );
     }
   }

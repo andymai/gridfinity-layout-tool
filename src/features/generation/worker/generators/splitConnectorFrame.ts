@@ -3,6 +3,7 @@
  * the bin geometry around them, plus the tolerances every connector builds to.
  */
 
+import type { Shape3D } from 'brepjs';
 import type { ResolvedTaper } from './overhang';
 
 /** Overlap into the piece body so booleans have shared volume (mm). */
@@ -52,4 +53,9 @@ export interface BinGeometryContext {
    * are placed off the wall's face at each height, not off that edge.
    */
   readonly taper?: ResolvedTaper | null;
+  /**
+   * The whole bin before the split. A floor scarf keeps only its part over
+   * this body's floor, so a pocket that opens a seam's floor stays open.
+   */
+  readonly body?: Shape3D;
 }
