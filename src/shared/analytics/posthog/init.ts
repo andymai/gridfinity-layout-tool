@@ -87,6 +87,9 @@ export function initAnalytics(): void {
         capture_pageleave: true,
         persistence: 'localStorage',
         autocapture: false, // We'll track specific events manually
+        // Support tickets arrive through the GitHub sync. The widget is never
+        // shown, but loading it bills a $conversations_loaded on every page load.
+        disable_conversations: true,
 
         // Error tracking - auto-capture exceptions
         capture_exceptions: true,

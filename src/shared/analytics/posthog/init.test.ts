@@ -35,11 +35,13 @@ type BeforeSend = (event: {
 
 describe('initAnalytics before_send', () => {
   let beforeSend: BeforeSend;
+  let options: { before_send: BeforeSend; disable_conversations?: boolean };
 
   beforeAll(async () => {
     initAnalytics();
     await vi.waitFor(() => expect(posthog.init).toHaveBeenCalled());
-    beforeSend = (posthog.init.mock.calls[0]?.[1] as { before_send: BeforeSend }).before_send;
+    options = posthog.init.mock.calls[0]?.[1] as typeof options;
+    beforeSend = options.before_send;
   });
 
   it('reads the display mode for each event, so it survives a session rotation', () => {
@@ -54,6 +56,10 @@ describe('initAnalytics before_send', () => {
     const sent = beforeSend({ event: 'x', properties: { display_mode: 'browser' } });
 
     expect(sent?.properties?.display_mode).toBe('standalone');
+  });
+
+  it('does not load the conversations widget, whose load event bills each page load', () => {
+    expect(options.disable_conversations).toBe(true);
   });
 });
 
