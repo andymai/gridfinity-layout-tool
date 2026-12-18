@@ -1,6 +1,7 @@
 src/features/generation/worker/generators/raisedShapeBuilder.test.ts
   s_044f3da04bc450::t_cdb9b16f5ada71 2-3,6-11,90,111-153
   s_044f3da04bc450::t_0cae4e228f1dfd 154
+  s_044f3da04bc450::t_54e9a93abe5a8b 110
 src/features/generation/worker/generators/scenarios/raisedShapes.ts
   s_044f3da04bc450::t_0e58db4bdd901d 226-228,240-243
   s_044f3da04bc450::t_e178fc79cb96b1 217-225,229-239,244-245
