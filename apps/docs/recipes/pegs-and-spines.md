@@ -63,6 +63,6 @@ Make each gap between two spines a little wider than the stack that it holds.
 - A bin holds up to 64 raised shapes.
 - A raised shape stands straight up. It has no lean and no fit clearance.
 - Raised shapes and <Ui k="binDesigner.base.floorPattern" /> do not go together, because a shape needs solid floor under it. While one of the two is on, the other shows why it is off.
-- Raised shapes are not the same as a raised compartment floor. To lift the floor of a whole compartment, see [Raise a compartment floor](../designer/compartments#raise-a-compartment-floor).
+- Raised shapes are not the same as a raised compartment floor. To lift the floor of a whole compartment, see [Raise a compartment floor](../designer/compartments#raise-a-compartment-floor). A raised shape in a compartment with a raised floor stands on that floor.
 
 <RecipeCards />
