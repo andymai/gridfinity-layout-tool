@@ -306,7 +306,8 @@ interface EntrySections extends LeanedEntrySections {
 /**
  * A parametric shape's chamfer outlines. The rim grows each bounding dimension
  * by `2·flare` (and the corner radius by `flare`), matching the vertical drop
- * for a true 45° bevel.
+ * for a true 45° bevel. `squareRim` keeps a square corner square at every
+ * height instead, as a trapezoid's is.
  */
 function profileSections(
   p: {
@@ -316,7 +317,8 @@ function profileSections(
     readonly cornerRadius: number;
     readonly sides?: number;
   },
-  flare: number
+  flare: number,
+  squareRim = false
 ): EntrySections {
   const grown = (fraction: number, yScale: number) => {
     const grow = fraction * flare;
@@ -324,7 +326,7 @@ function profileSections(
       shape: p.shape,
       w: p.w + 2 * grow,
       d: p.d + 2 * grow * yScale,
-      cornerRadius: p.cornerRadius + grow,
+      cornerRadius: squareRim ? p.cornerRadius : p.cornerRadius + grow,
       sides: p.sides,
     };
   };
@@ -440,14 +442,32 @@ function buildChamferedCutoutShape(p: {
   readonly sunk?: SunkMouth;
 }): Shape3D {
   const flare = p.sunk?.flare ?? p.chamfer;
-  return loftEntry(
-    profileSections(p, flare),
-    p.cutDepth - (p.sunk?.depth ?? 0),
-    flare,
-    p.cutDepth + p.topExtension,
-    p.profile,
-    0
-  );
+  const lofted = (squareRim: boolean): Shape3D =>
+    loftEntry(
+      profileSections(p, flare, squareRim),
+      p.cutDepth - (p.sunk?.depth ?? 0),
+      flare,
+      p.cutDepth + p.topExtension,
+      p.profile,
+      0
+    );
+  try {
+    return lofted(false);
+  } catch (e) {
+    // A square foot has 4 edges and its rounded rim 8, and at some sizes the
+    // ruled loft cannot match the two. A square rim has 4 edges too.
+    if (!hasSquareCorners(p)) throw e;
+    return lofted(true);
+  }
+}
+
+function hasSquareCorners(p: {
+  readonly shape: string;
+  readonly w: number;
+  readonly d: number;
+  readonly cornerRadius: number;
+}): boolean {
+  return p.shape !== 'circle' && p.shape !== 'polygon' && profileCornerRadius(p) === 0;
 }
 
 /**

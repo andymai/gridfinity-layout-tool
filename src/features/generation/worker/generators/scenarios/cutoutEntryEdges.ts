@@ -111,6 +111,17 @@ export const cutoutEntryEdges = [
       expect(drop).toBeCloseTo(ROUND_DROP, 1);
     },
   }),
+  // At this size the kernel cannot loft a square foot to a rounded rim, so the
+  // rim stays square. The edge still falls at 45° along each side.
+  defineScenario('cutoutEntryEdges', 'square 7 × 24 mm pocket under a 3 mm chamfer', {
+    params: bin(makeCutout({ ...POCKET, width: 7, depth: 24, chamferWidth: 3 })),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      const drop = dropAt(result, params, POCKET.x - PROBE_OUT, POCKET.y + 12);
+      expect(drop).toBeCloseTo(3 - PROBE_OUT, 1);
+    },
+  }),
   // Crossing the shallow pocket's back edge, the round there is a flare of its
   // own, trimmed to the shallow outline. Probed in front of the circle, inside it.
   defineScenario('cutoutEntryEdges', 'rounded entry trimmed to a floor it crosses', {
