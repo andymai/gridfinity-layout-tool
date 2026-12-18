@@ -162,13 +162,19 @@ describe('SplitBinMeshes', () => {
     const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
     const labels = getAllByTestId('drei-text');
     const texts = labels.map((el) => el.textContent);
-    expect(texts).toEqual(['top-left\n168 × 126 mm', 'top-right\n168 × 126 mm']);
+    expect(texts).toEqual(['top-left\n1 × 1 mm', 'top-right\n1 × 1 mm']);
   });
 
-  it("names each piece's own footprint on a non-square grid", () => {
+  it("names the size of each piece's mesh, its connector keys included", () => {
+    const span = (width: number, depth: number): SplitPieceMeshEntry['mesh'] => ({
+      vertices: new Float32Array([-width / 2, -depth / 2, 0, width / 2, depth / 2, 21]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 0]),
+      edgeVertices: new Float32Array(0),
+    });
     const pieces: SplitPieceMeshEntry[] = [
-      makePieceEntry({ label: 'A', col: 0, row: 0, widthUnits: 3, depthUnits: 2 }),
-      makePieceEntry({ label: 'B', col: 1, row: 0, widthUnits: 2.5, depthUnits: 2 }),
+      makePieceEntry({ label: 'A', col: 0, row: 0, widthUnits: 3, mesh: span(127.9, 79.5) }),
+      makePieceEntry({ label: 'B', col: 1, row: 0, widthUnits: 2.5, mesh: span(104.6, 79.5) }),
     ];
 
     useDesignerStore.setState({
@@ -182,7 +188,7 @@ describe('SplitBinMeshes', () => {
 
     const { getAllByTestId } = render(<SplitBinMeshes color="#ff0000" wireframe={false} />);
     const texts = getAllByTestId('drei-text').map((el) => el.textContent);
-    expect(texts).toEqual(['A\n126 × 80 mm', 'B\n105 × 80 mm']);
+    expect(texts).toEqual(['A\n127.9 × 79.5 mm', 'B\n104.6 × 79.5 mm']);
   });
 
   it('renders no labels when splitPieceMeshes is empty in exploded mode', () => {

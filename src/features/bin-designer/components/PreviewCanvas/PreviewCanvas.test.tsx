@@ -1,11 +1,12 @@
 import type * as ThreeModule from 'three';
 import type * as PreviewModule from '../preview';
 import type { ReactNode } from 'react';
-import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useDesignerStore } from '../../store';
 import { useToastStore } from '@/core/store/toast';
-import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../../constants';
+import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
+import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
@@ -758,13 +759,20 @@ describe('PreviewCanvas with a bin in pieces', () => {
     },
   };
 
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  afterEach(() => {
+    useDesignerStore.setState({ params: DEFAULT_BIN_PARAMS, ui: DEFAULT_UI_STATE });
+  });
+
   function showPieces(splitViewMode: 'assembled' | 'exploded'): void {
-    const state = useDesignerStore.getState();
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS, width: 12, depth: 2 },
       wasmStatus: 'ready',
       generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: MESH },
-      ui: { ...state.ui, splitPieceMeshes: [PIECE], splitViewMode },
+      ui: { ...DEFAULT_UI_STATE, splitPieceMeshes: [PIECE], splitViewMode },
     });
   }
 

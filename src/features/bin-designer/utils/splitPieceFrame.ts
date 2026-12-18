@@ -63,3 +63,23 @@ export function splitPieceInBinFrame(
     faceGroups: entry.mesh.faceGroups ?? null,
   };
 }
+
+/** The width and depth that a piece's mesh spans, its connector keys included. */
+export function pieceFootprintMm(
+  vertices: Float32Array | null
+): { readonly width: number; readonly depth: number } | null {
+  if (!vertices || vertices.length < 3) return null;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i + 2 < vertices.length; i += 3) {
+    const x = vertices[i] ?? 0;
+    const y = vertices[i + 1] ?? 0;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return { width: maxX - minX, depth: maxY - minY };
+}

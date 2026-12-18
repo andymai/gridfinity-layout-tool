@@ -19,6 +19,7 @@ import { colorFrameOf, mergeColorFrameParts } from '@/features/bin-designer/util
 import type { ColorFrame } from '@/features/bin-designer/utils/colorFrame';
 import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesign';
 import {
+  pieceFootprintMm,
   splitPieceCenterMm,
   splitPieceInBinFrame,
 } from '@/features/bin-designer/utils/splitPieceFrame';
@@ -47,8 +48,7 @@ interface PieceMeshProps {
   readonly wireframe: boolean;
   readonly xray: boolean;
   readonly labelZ: number;
-  /** The piece's footprint, as the whole bin's size lines word it. */
-  readonly size: string;
+  readonly size: string | null;
   readonly onZoneClick?: ZoneClickHandler;
 }
 
@@ -112,7 +112,7 @@ function PieceMesh({
           renderOrder={2}
           raycast={() => null}
         >
-          {`${entry.label}\n${size}`}
+          {size ? `${entry.label}\n${size}` : entry.label}
         </Text>
       )}
     </group>
@@ -148,11 +148,6 @@ export function SplitBinMeshes({
   const totalH = params.height * params.heightUnitMm;
   const isExploded = splitViewMode === 'exploded';
   const { readout } = useMeasureUnit();
-  const sizeOf = (entry: SplitPieceMeshEntry): string =>
-    readout(
-      Math.round(entry.widthUnits * gridUnitMm),
-      Math.round(entry.depthUnits * (gridUnitMmY ?? gridUnitMm))
-    );
 
   const pieces = useMemo(() => {
     const bin = { width, depth, gridUnitMm, gridUnitMmY };
@@ -160,6 +155,7 @@ export function SplitBinMeshes({
       entry,
       center: splitPieceCenterMm(entry, bin),
       mesh: splitPieceInBinFrame(entry, bin),
+      footprint: pieceFootprintMm(entry.mesh.vertices),
     }));
   }, [splitPieceMeshes, width, depth, gridUnitMm, gridUnitMmY]);
 
@@ -195,7 +191,7 @@ export function SplitBinMeshes({
 
   return (
     <>
-      {pieces.map(({ entry, center, mesh }) => {
+      {pieces.map(({ entry, center, mesh, footprint }) => {
         const explodeX = isExploded ? explodeOffsetMm(entry.col, maxCol + 1) : 0;
         const explodeY = isExploded ? explodeOffsetMm(entry.row, maxRow + 1) : 0;
 
@@ -213,7 +209,7 @@ export function SplitBinMeshes({
             wireframe={wireframe}
             xray={xray}
             labelZ={labelZ}
-            size={sizeOf(entry)}
+            size={footprint && readout(footprint.width, footprint.depth)}
             onZoneClick={onZoneClick}
           />
         );

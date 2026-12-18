@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SplitPieceMeshEntry } from '../types';
-import { splitPieceCenterMm, splitPieceInBinFrame } from './splitPieceFrame';
+import { pieceFootprintMm, splitPieceCenterMm, splitPieceInBinFrame } from './splitPieceFrame';
 
 function entry(overrides: Partial<SplitPieceMeshEntry> = {}): SplitPieceMeshEntry {
   return {
@@ -63,5 +63,21 @@ describe('splitPieceInBinFrame', () => {
       splitPieceInBinFrame(entry({ mesh: { ...entry().mesh, faceGroups: groups } }), BIN).faceGroups
     ).toBe(groups);
     expect(splitPieceInBinFrame(entry(), BIN).faceGroups).toBeNull();
+  });
+});
+
+describe('pieceFootprintMm', () => {
+  it('spans every vertex in X and Y, a key past the cut face included', () => {
+    const cut = [-84, -42, 0, 84, 42, 21];
+    const key = [86.4, 0, 2];
+    expect(pieceFootprintMm(new Float32Array([...cut, ...key]))).toEqual({
+      width: expect.closeTo(170.4, 4),
+      depth: 84,
+    });
+  });
+
+  it('measures nothing for a piece with no mesh', () => {
+    expect(pieceFootprintMm(null)).toBeNull();
+    expect(pieceFootprintMm(new Float32Array(0))).toBeNull();
   });
 });
