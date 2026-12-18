@@ -272,9 +272,11 @@ export function buildRaisedShapes(
       // spans a divider reaches the lower floor and fuses into the higher slab.
       // The flare is left out: where it reaches over a divider, it fuses there.
       const floorsOf = (built: Cutout[], solids: Shape3D[]): number[] => {
+        // A flare is as deep as it is wide, and its clamp leaves a straight
+        // wall below it. A solid shorter than another member's flare slices
+        // empty and keeps its own bounds.
         const flare = Math.max(0, ...built.map(entryChamferWidth));
-        const shortest = Math.min(...built.map((c) => c.cutDepth));
-        const sliceZ = surfaceZ - Math.min(flare + BODY_SLICE_MM, shortest / 2);
+        const sliceZ = surfaceZ - flare - BODY_SLICE_MM;
         return solids.map((solid) => {
           const bounds = getBounds(solid);
           const lowest = raiseUnder(grid, bounds, Math.min);
