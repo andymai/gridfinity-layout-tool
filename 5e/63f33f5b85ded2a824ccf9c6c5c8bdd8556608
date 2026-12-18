@@ -1,0 +1,27 @@
+src/shared/analytics/posthog/emailContact.ts
+  s_679a5d4feabb9f::t_f12f44673f4173 95
+  s_679a5d4feabb9f::t_42566051449f77 28-34
+src/shared/analytics/posthog/init.test.ts
+  s_679a5d4feabb9f::t_762865fe780308 38,43-44
+  s_679a5d4feabb9f::t_0383beaa1f82b8 60-63
+src/shared/analytics/posthog/init.ts
+  s_679a5d4feabb9f::t_651e0f94a55928 90-92
+src/shared/analytics/posthog/emailContact.test.ts
+  s_679a5d4feabb9f::t_d23a7236f8feeb 168-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e63f33f5b85ded2a824ccf9c6c5c8bdd8556608",
+  "prompts": {},
+  "sessions": {
+    "s_679a5d4feabb9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "67980a09-980b-4eba-8366-526828d9166c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
