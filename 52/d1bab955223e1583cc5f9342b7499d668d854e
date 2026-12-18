@@ -1,0 +1,28 @@
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_b065107671e0fb::t_b05a50a61a2549 372-373,658,688-696
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_b065107671e0fb::t_583366f9886a87 297-298,736-785
+  s_b065107671e0fb::t_4110f7edffd578 786-787
+src/features/bin-designer/components/preview/SplitBinMeshes/SplitBinMeshes.test.tsx
+  s_b065107671e0fb::t_583366f9886a87 165-185
+src/features/bin-designer/components/preview/SplitBinMeshes/SplitBinMeshes.tsx
+  s_b065107671e0fb::t_b05a50a61a2549 14,50-51,68,115,150-155,216
+apps/docs/concepts/print-bed-fit.md
+  s_b065107671e0fb::t_927fed1c931084 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "52d1bab955223e1583cc5f9342b7499d668d854e",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
