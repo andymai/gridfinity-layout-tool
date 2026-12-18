@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_b065107671e0fb::t_2cbf745ec4b329 445-456,459-470
+  s_b065107671e0fb::t_36fc25dd32b5b7 309-310,320-321,329
+  s_b065107671e0fb::t_8541431d8ffeae 457-458
+src/features/generation/worker/generators/scenarios/cutoutEntryEdges.ts
+  s_b065107671e0fb::t_98878ce64b5557 114-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f3a163f47787340f319da77e82553261a8278a6",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
