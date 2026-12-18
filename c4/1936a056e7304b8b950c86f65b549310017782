@@ -1,0 +1,33 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/GroupResultMesh.tsx
+  s_044f3da04bc450::t_c8111ef12fb40f 16-17,46-50
+src/features/bin-designer/components/panel/CutoutsSection/renderer/GroupResultMesh.test.tsx
+  s_044f3da04bc450::t_c9d5813bbca5f0 5,7,48-74
+  s_044f3da04bc450::t_de006fafb378f3 75
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_044f3da04bc450::t_0610ef9811fa56 245,250-257
+  s_044f3da04bc450::t_903445485c19db 258-259
+src/features/bin-designer/components/CutoutWorkspace/CutoutBoardSettings.test.tsx
+  s_044f3da04bc450::t_0b72b3291799d9 42-49
+src/features/bin-designer/components/CutoutWorkspace/CutoutBoardSettings.tsx
+  s_044f3da04bc450::t_b4336824b28ae3 30-31,47,101-105,113-118,120,127
+src/features/bin-designer/store/slices/cutoutSlice.raised.test.ts
+  s_044f3da04bc450::t_204900070348d4 48-63
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  s_044f3da04bc450::t_b4336824b28ae3 277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c41936a056e7304b8b950c86f65b549310017782",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
