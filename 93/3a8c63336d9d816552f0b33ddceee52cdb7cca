@@ -1,0 +1,186 @@
+src/i18n/locales/fr.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/i18n/locales/ko.json
+  s_044f3da04bc450::t_115053f98ee7fb 1546-1556,5234-5235,5799
+  s_044f3da04bc450::t_aee785e3e2ce0a 1453-1454
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutShapeMesh.tsx
+  s_044f3da04bc450::t_1ba1c5ca0e1358 174,218,261,267
+src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeInteraction.test.ts
+  s_044f3da04bc450::t_04f413ed0193c7 42
+  s_044f3da04bc450::t_3ff5eb1b2314b9 4,7,36-41,43
+  s_044f3da04bc450::t_53df98caad4b20 44-46
+  s_044f3da04bc450::t_21c725b24ab400 47-49
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathShapeMesh.tsx
+  s_044f3da04bc450::t_1ba1c5ca0e1358 75,200,211
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.test.tsx
+  s_044f3da04bc450::t_3ff5eb1b2314b9 14-30
+src/i18n/locales/ja.json
+  s_044f3da04bc450::t_115053f98ee7fb 1546-1556,5234-5235,5799
+  s_044f3da04bc450::t_aee785e3e2ce0a 1453-1454
+src/i18n/locales/nb.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/features/bin-designer/components/panel/InteriorSection/InteriorModes.tsx
+  s_044f3da04bc450::t_add237154ed91f 22,58,79,173-178
+src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeInteraction.ts
+  s_044f3da04bc450::t_1ba1c5ca0e1358 1,10-11,17-21,23,27,29,34
+  s_044f3da04bc450::t_04f413ed0193c7 28
+src/i18n/locales/uk.json
+  s_044f3da04bc450::t_115053f98ee7fb 1639-1649,5672-5673,6312
+  s_044f3da04bc450::t_aee785e3e2ce0a 1546-1547
+src/i18n/locales/cs.json
+  s_044f3da04bc450::t_115053f98ee7fb 1608-1618,5527-5528,6143
+  s_044f3da04bc450::t_aee785e3e2ce0a 1515-1516
+src/i18n/locales/zh-CN.json
+  s_044f3da04bc450::t_115053f98ee7fb 1546-1556,5234-5235,5799
+  s_044f3da04bc450::t_aee785e3e2ce0a 1453-1454
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_044f3da04bc450::t_37441bd59566e3 26-31,370-375,408-413
+  s_044f3da04bc450::t_75532505bf204a 391,430
+  s_044f3da04bc450::t_8bba4b2f341966 44,155-158,165-166,170-171,186,226,238,245,308,359,402,457-458,562,583-584,591-593,620,675,830-831,852-855,861,868,923-924,1001,1007,1036-1038
+src/i18n/locales/de.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/useSvgImport.ts
+  s_044f3da04bc450::t_37441bd59566e3 93
+src/i18n/locales/nl.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/i18n/locales/pl.json
+  s_044f3da04bc450::t_115053f98ee7fb 1639-1649,5672-5673,6312
+  s_044f3da04bc450::t_aee785e3e2ce0a 1546-1547
+src/features/bin-designer/components/DesignerPage/DesignerPage.test.tsx
+  s_044f3da04bc450::t_8b2f2b97592733 257-276
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PolygonShapeMesh.tsx
+  s_044f3da04bc450::t_1ba1c5ca0e1358 93,139,157-158
+src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.ts
+  s_044f3da04bc450::t_1ba1c5ca0e1358 34,68,89,120,135
+src/i18n/locales/ka.json
+  s_044f3da04bc450::t_115053f98ee7fb 1421-1422,3858-3868,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 2761-2762
+src/features/bin-designer/components/panel/CutoutsSection/renderer/outlineShapeGeometry.ts
+  s_044f3da04bc450::t_1ba1c5ca0e1358 23,33
+src/i18n/locales/it.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/i18n/locales/en.ts
+  s_044f3da04bc450::t_115053f98ee7fb 1788-1791,4166-4167,4848-4862
+  s_044f3da04bc450::t_aee785e3e2ce0a 3463-3466
+src/features/bin-designer/components/panel/InteriorSection/RaisedShapesLauncher.test.tsx
+  s_044f3da04bc450::t_db197aa76f1b77 1-7,12-20,22-32,42-50,59
+  s_044f3da04bc450::t_49a7e8faf05f89 33-41
+src/i18n/locales/sv.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/features/bin-designer/components/CutoutLibrary/useCutoutLibraryWorkspace.tsx
+  s_044f3da04bc450::t_8bba4b2f341966 13-14,33,44,96,217,230,234
+  s_044f3da04bc450::t_341a8e57c32908 216,218-221
+src/features/bin-designer/components/CutoutLibrary/useCutoutLibraryWorkspace.test.tsx
+  s_044f3da04bc450::t_1428f43274d095 4-5,43,46,50-55,60,235,243-249,251-277
+  s_044f3da04bc450::t_514618bd2ad4b5 250
+  s_044f3da04bc450::t_15ef832f1a7e81 278
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.test.tsx
+  s_044f3da04bc450::t_4e2fc07b8affdd 42-56,58-73,80-98
+src/features/bin-designer/components/panel/CutoutsSection/CutoutEmptyState.tsx
+  s_044f3da04bc450::t_13205a16e1dfc6 15,18,28,44,49,81
+src/i18n/locales/es.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/i18n/locales/pt-BR.json
+  s_044f3da04bc450::t_115053f98ee7fb 1577-1587,5380-5381,5970
+  s_044f3da04bc450::t_aee785e3e2ce0a 1484-1485
+src/features/bin-designer/components/CutoutWorkspace/CutoutScoopControls.tsx
+  s_044f3da04bc450::t_307f7a1b1ab04d 27,44,47,84,121
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  s_044f3da04bc450::t_66f0d8ca155b2a 79-80,183,250-251,403,517,558-564,570
+src/features/bin-designer/components/CutoutWorkspace/InspectorDock.tsx
+  s_044f3da04bc450::t_1bee5cb84bca33 34-35
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_044f3da04bc450::t_d08d3ca822863a 8,75-80,99,121-123,128-131,237-252,308,316,339-340,349,352,371,444,455-457,459,461-463,469-470,480,495
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx
+  s_044f3da04bc450::t_c9f630fa19b0c6 279-280,309,558
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.tsx
+  s_044f3da04bc450::t_e66aa1b44c18b2 33-34,43,66,90-94,97-101
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.tsx
+  s_044f3da04bc450::t_60b66a4ce7afa8 51-52,67,128-145
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_044f3da04bc450::t_0e4d6b58819c1d 38,338-388
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.ts
+  s_044f3da04bc450::t_d350e3c454bfe4 8,186-187
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.ts
+  s_044f3da04bc450::t_5dbedcc6c6fd39 64
+src/features/bin-designer/components/panel/InteriorSection/WorkspaceLaunchButton.tsx
+  s_044f3da04bc450::t_1b3837773e7456 17,27,44
+src/features/bin-designer/store/slices/cutoutSlice.ts
+  s_044f3da04bc450::t_e5345d2959e9f6 54,309,321,355-358
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_044f3da04bc450::t_bdc9769b38f139 7-14,35,57,215,217-219,221,225-227,228-244,246-247
+src/features/bin-designer/types/designerState.ts
+  s_044f3da04bc450::t_c33901dbf195d7 582
+src/features/bin-designer/types/uiState.ts
+  s_044f3da04bc450::t_7200b714f3ae41 82
+src/features/generation/worker/generators/raisedShapeBuilder.test.ts
+  s_044f3da04bc450::t_eed51265b1b03a 3-6,86-105
+src/shared/utils/raisedShapes.ts
+  s_044f3da04bc450::t_19999f1db1c188 3-5,8,12,16-37
+src/features/bin-designer/components/panel/InteriorSection/RaisedShapesLauncher.tsx
+  s_044f3da04bc450::t_93ab8bd19817a1 1-4,7-33,35-36,42-47,49-62
+  s_044f3da04bc450::t_a6ce925f4a5c3c 6,41
+  s_044f3da04bc450::t_03bd46300f4b8c 48
+src/features/bin-designer/store/slices/cutoutSlice.raised.test.ts
+  s_044f3da04bc450::t_305c8f46e8c2ef 1-47,83-120
+src/features/bin-designer/utils/controlLocks.ts
+  s_044f3da04bc450::t_ce52df5926815c 53,216,567
+  s_044f3da04bc450::t_350009e1defed6 209-215
+apps/docs/recipes/pegs-and-spines.md
+  s_044f3da04bc450::t_062d9d458fd828 1-68
+src/agent/contract/lockedControls.ts
+  s_044f3da04bc450::t_ce52df5926815c 23
+src/features/whats-new/entries.ts
+  s_044f3da04bc450::t_92e9de7d14526d 17-26
+  s_044f3da04bc450::t_ac8221b4513270 16
+apps/docs/designer/compartments.md
+  s_044f3da04bc450::t_373276f1113aa1 124-127
+src/features/whats-new/latest.ts
+  s_044f3da04bc450::t_af2bf110087b29 17
+src/features/generation/worker/generators/floorPatterns.test.ts
+  s_044f3da04bc450::t_32ed230fe90eff 57-72
+  s_044f3da04bc450::t_ae362386465194 55-56
+src/shared/constraints/types.ts
+  s_044f3da04bc450::t_ce52df5926815c 24
+src/shared/constraints/features.ts
+  s_044f3da04bc450::t_350009e1defed6 227
+  s_044f3da04bc450::t_ce52df5926815c 18,223-226
+  s_044f3da04bc450::t_80121d0bf1ea12 228-229
+src/shared/constraints/engine.test.ts
+  s_044f3da04bc450::t_350009e1defed6 976-981,983-989
+  s_044f3da04bc450::t_03bd46300f4b8c 939-975,982,990-991
+src/features/generation/worker/generators/floorPatterns.ts
+  s_044f3da04bc450::t_4720ae9f71548b 55,91-92,96
+src/shared/constraints/rules.ts
+  s_044f3da04bc450::t_350009e1defed6 477-479
+  s_044f3da04bc450::t_ce52df5926815c 22,473-476,480-485
+  s_044f3da04bc450::t_5f3269dba28106 486-487
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_044f3da04bc450::t_49a7e8faf05f89 14,313-349
+  s_044f3da04bc450::t_4fed69ed5d8f99 350-351
+apps/docs/.vitepress/navigation.ts
+  s_044f3da04bc450::t_373276f1113aa1 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "933a8c63336d9d816552f0b33ddceee52cdb7cca",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
