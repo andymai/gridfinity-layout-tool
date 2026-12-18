@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Centrar verticalmente",
   "binDesigner.cutouts.chamfer": "Bisel de entrada",
   "binDesigner.cutouts.chamferInfo": "Borde biselado para que las piezas se autocentren",
+  "binDesigner.cutouts.cutSize": "Hueco de {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Hueco de {wall}, {rim} en el borde",
   "binDesigner.cutouts.entryProfile": "Borde de entrada",
   "binDesigner.cutouts.entryProfile.chamfer": "Bisel",
   "binDesigner.cutouts.entryProfile.round": "Redondeo",

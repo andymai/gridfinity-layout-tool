@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Verticaal centreren",
   "binDesigner.cutouts.chamfer": "Invoerafschuining",
   "binDesigner.cutouts.chamferInfo": "Schuine rand zodat onderdelen zichzelf centreren",
+  "binDesigner.cutouts.cutSize": "Gat van {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Gat van {wall}, {rim} aan de rand",
   "binDesigner.cutouts.entryProfile": "Invoerrand",
   "binDesigner.cutouts.entryProfile.chamfer": "Afschuining",
   "binDesigner.cutouts.entryProfile.round": "Afronding",

@@ -41,7 +41,6 @@ import type { Shape3D, ValidSolid, Edge, Dimension, DisposalScope, Drawing, Sket
 import type { BinParams, Cutout, CutoutEntryProfile, PathPoint, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
 import {
-  effectiveOpenSides,
   openSideChannelOutline,
   openSideChannelRun,
   openSideChannels,
@@ -73,6 +72,7 @@ import {
   groupCopyOffsets,
   hasCutSize,
   planCutoutCuts,
+  buildableCutouts,
 } from '@/shared/utils/cutoutCutPlan';
 import { combineGroupSolids } from './cutoutGroupOps';
 import {
@@ -1698,20 +1698,11 @@ export function buildCutoutCuts(
   // shift every subsequent unit's tag and recolor the wrong cavities.
   const colorOrdinal = new Map(enumerateCutoutColorUnits(params.cutouts).map((u, i) => [u.key, i]));
 
-  // Two reasons a cutout never becomes a tool, both narrowing the list AFTER the
-  // ordinals above. Mesh imprints are not profile-extrudable: they subtract
-  // post-tessellation in the mesh domain (meshImprint stage), never through the
-  // BREP cut path. `hidden` means absent — the same reading the imprint path
-  // (`meshAsset.ts`), the lid cutout builder and `checkLidCompatibility` already
-  // apply, and the one the store's epoch bump has always assumed. Group MEMBERS
-  // are dropped too, so a hidden subtract-member stops subtracting and a group
-  // whose members are all hidden builds nothing.
-  // Mesh imprints stay in `labelable` for the LABEL loop below (their text
-  // engraves on the bin top like any other cutout's), but are dropped from
-  // `buildable` because their cavity is not profile-extrudable: it subtracts
-  // post-tessellation in the mesh domain (meshImprint stage), never here.
+  // The list narrows AFTER the ordinals above. Mesh imprints stay in
+  // `labelable` for the LABEL loop below (their text engraves on the bin top
+  // like any other cutout's), but `buildableCutouts` drops them.
   const labelable = params.cutouts.filter((c) => c.hidden !== true);
-  const buildable = labelable.filter((c) => c.shape !== 'mesh');
+  const buildable = buildableCutouts(params);
   // Emit nothing only when there is neither a buildable cavity nor a labelled
   // mesh imprint (whose label this function still owns). Check per-instance
   // labels, not just the master's, so a repeated mesh cutout labelled only
@@ -1723,10 +1714,7 @@ export function buildCutoutCuts(
       labelledInstances(c).some((i) => i.label.trim() !== '')
   );
   if (buildable.length === 0 && !hasMeshLabel) return { cutTools: [], fuseTools: [] };
-  params = {
-    ...params,
-    cutouts: buildable.map((c) => withThroughScoopsOff(withOpenSideScoopsOff(c, params), params)),
-  };
+  params = { ...params, cutouts: buildable };
 
   // Cutout x,y are relative to interior bottom-left corner (0,0).
   // The bin body is centered at model origin, so interior left/front is at -innerW/2, -innerD/2.
@@ -1980,34 +1968,6 @@ function breachHeight(params: BinParams, frame: BreachFrame, effectiveDepth: num
     LIP_HEIGHT +
     CUT_RIM_CLEARANCE
   );
-}
-
-/**
- * A through cut has no floor, so a fillet at its bottom edge would leave a
- * rounded lip around the opening where it leaves the body.
- */
-function withThroughScoopsOff(cutout: Cutout, params: BinParams): Cutout {
-  if (!isThroughCut(cutout, params)) return cutout;
-  const { scoopRadiusW: _w, scoopRadiusD: _d, scoopEdges: _e, finger: _f, ...rest } = cutout;
-  return rest;
-}
-
-/**
- * A pocket that opens a wall loses its scoop: the channel carries the floor
- * out flat from the shape's centre, so a fillet on any edge would leave a hump
- * where the flat floor meets the curve. Every member of an open group loses
- * it too, since the group's cavity is one fused solid.
- */
-function withOpenSideScoopsOff(cutout: Cutout, params: BinParams): Cutout {
-  const open =
-    cutout.groupId === null
-      ? effectiveOpenSides(cutout, params).length > 0
-      : params.cutouts.some(
-          (c) => c.groupId === cutout.groupId && effectiveOpenSides(c, params).length > 0
-        );
-  if (!open) return cutout;
-  const { scoopRadiusW: _w, scoopRadiusD: _d, scoopEdges: _e, finger: _f, ...rest } = cutout;
-  return rest;
 }
 
 /**

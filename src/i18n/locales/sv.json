@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Centrera vertikalt",
   "binDesigner.cutouts.chamfer": "Insticksfas",
   "binDesigner.cutouts.chamferInfo": "Fasad kant så att delar centreras",
+  "binDesigner.cutouts.cutSize": "Hål {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Hål {wall}, {rim} vid kanten",
   "binDesigner.cutouts.entryProfile": "Instickskant",
   "binDesigner.cutouts.entryProfile.chamfer": "Fas",
   "binDesigner.cutouts.entryProfile.round": "Rundning",

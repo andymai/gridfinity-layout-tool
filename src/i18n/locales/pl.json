@@ -898,6 +898,8 @@
   "binDesigner.cutouts.centerV": "Wyśrodkuj w pionie",
   "binDesigner.cutouts.chamfer": "Faza wejściowa",
   "binDesigner.cutouts.chamferInfo": "Sfazowane obrzeże, aby części same się centrowały",
+  "binDesigner.cutouts.cutSize": "Otwór {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Otwór {wall}, {rim} przy obrzeżu",
   "binDesigner.cutouts.entryProfile": "Krawędź wejściowa",
   "binDesigner.cutouts.entryProfile.chamfer": "Faza",
   "binDesigner.cutouts.entryProfile.round": "Zaokrąglenie",

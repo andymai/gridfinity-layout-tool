@@ -2988,6 +2988,8 @@
   "binDesigner.cutouts.clearanceInfo": "დამატებითი ზომა, რათა ნაწილები თავისუფლად ჩაჯდეს",
   "binDesigner.cutouts.chamfer": "შესასვლელი ცერობი",
   "binDesigner.cutouts.chamferInfo": "დახრილი კიდე, რათა ნაწილები თავად გაცენტრდეს",
+  "binDesigner.cutouts.cutSize": "ხვრელი {wall}",
+  "binDesigner.cutouts.cutSizeRim": "ხვრელი {wall}, კიდესთან {rim}",
   "binDesigner.cutouts.entryProfile": "შესასვლელი კიდე",
   "binDesigner.cutouts.entryProfile.chamfer": "ცერობი",
   "binDesigner.cutouts.entryProfile.round": "მომრგვალება",

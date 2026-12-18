@@ -24,6 +24,7 @@ import { CutoutPointControls, type PointTool } from './CutoutPointControls';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { CutoutDepthControl } from '../panel/CutoutsSection/CutoutDepthControl';
 import { isThroughCut } from '@/shared/utils/cutoutDepth';
+import { useCutSize } from './useCutSize';
 import { CutoutShapeControls } from '../panel/CutoutsSection/CutoutShapeControls';
 import { CutoutSpacingChoice } from '../panel/CutoutsSection/CutoutSpacingChoice';
 import { CutoutFitControls } from '../panel/CutoutsSection/CutoutFitControls';
@@ -107,6 +108,7 @@ export function SingleCutoutInspector({
   // has to read the same box — a center taken from the stored x/width while an
   // override is live would re-anchor on a position the user cannot see.
   const live = { ...cutout, ...preview.get(cutout.id) };
+  const cutSize = useCutSize(cutout, preview.get(cutout.id));
   const depthShortfall =
     throughOnly || throughCut ? null : cutoutDepthShortfall(live, binWidth, binDepth, maxCutDepth);
   // A cradle's arc is its floor: no corner radius, lean or scoop applies.
@@ -426,6 +428,7 @@ export function SingleCutoutInspector({
           >
             <CutoutFitControls
               cutout={cutout}
+              cutSize={throughOnly ? null : cutSize}
               onUpdate={(patch) => onUpdate(cutout.id, patch)}
               onCueChange={onFitCue}
               disabled={disabled}

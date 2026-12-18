@@ -852,6 +852,8 @@
   "binDesigner.cutouts.centerV": "Sentrer vertikalt",
   "binDesigner.cutouts.chamfer": "Innføringsfas",
   "binDesigner.cutouts.chamferInfo": "Skråkant så deler sentrerer seg selv",
+  "binDesigner.cutouts.cutSize": "Hull {wall}",
+  "binDesigner.cutouts.cutSizeRim": "Hull {wall}, {rim} ved kanten",
   "binDesigner.cutouts.entryProfile": "Innføringskant",
   "binDesigner.cutouts.entryProfile.chamfer": "Fas",
   "binDesigner.cutouts.entryProfile.round": "Avrunding",

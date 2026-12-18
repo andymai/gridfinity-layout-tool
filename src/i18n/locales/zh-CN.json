@@ -829,6 +829,8 @@
   "binDesigner.cutouts.centerV": "垂直居中",
   "binDesigner.cutouts.chamfer": "入口倒角",
   "binDesigner.cutouts.chamferInfo": "带斜面的边沿，便于零件自动居中",
+  "binDesigner.cutouts.cutSize": "孔 {wall}",
+  "binDesigner.cutouts.cutSizeRim": "孔 {wall}，边沿处 {rim}",
   "binDesigner.cutouts.entryProfile": "入口边",
   "binDesigner.cutouts.entryProfile.chamfer": "倒角",
   "binDesigner.cutouts.entryProfile.round": "圆角",

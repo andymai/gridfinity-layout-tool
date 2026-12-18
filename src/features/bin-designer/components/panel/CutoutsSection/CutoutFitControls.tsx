@@ -17,7 +17,8 @@ import {
 import { useTranslation } from '@/i18n';
 import { Stepper, showLabelProps } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
-import type { FitCue } from './cutoutSectionVisibility';
+import { Readout } from '../shared';
+import type { CutSizeLines, FitCue } from './cutoutSectionVisibility';
 import { EntryProfileToggle } from './EntryProfileToggle';
 import { cutoutEntryProfile } from '@/shared/utils/cutoutFit';
 
@@ -27,6 +28,8 @@ const FIT_STEP = 0.2;
 
 interface CutoutFitControlsProps {
   readonly cutout: Cutout;
+  /** The size it cuts, from `useCutSize`; a lid hole passes none. */
+  readonly cutSize?: CutSizeLines | null;
   readonly onUpdate: (patch: Partial<Cutout>) => void;
   readonly onCueChange?: (cue: FitCue) => void;
   readonly disabled?: boolean;
@@ -34,6 +37,7 @@ interface CutoutFitControlsProps {
 
 export function CutoutFitControls({
   cutout,
+  cutSize,
   onUpdate,
   onCueChange,
   disabled = false,
@@ -95,6 +99,14 @@ export function CutoutFitControls({
             disabled={disabled}
           />
         </>
+      )}
+
+      {cutSize && (
+        <Readout>
+          {cutSize.rim
+            ? t('binDesigner.cutouts.cutSizeRim', { wall: cutSize.wall, rim: cutSize.rim })
+            : t('binDesigner.cutouts.cutSize', { wall: cutSize.wall })}
+        </Readout>
       )}
     </div>
   );

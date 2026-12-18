@@ -829,6 +829,8 @@
   "binDesigner.cutouts.centerV": "세로 가운데 정렬",
   "binDesigner.cutouts.chamfer": "입구 모따기",
   "binDesigner.cutouts.chamferInfo": "부품이 스스로 중심을 잡도록 비스듬히 깎은 테두리",
+  "binDesigner.cutouts.cutSize": "구멍 {wall}",
+  "binDesigner.cutouts.cutSizeRim": "구멍 {wall}, 테두리에서 {rim}",
   "binDesigner.cutouts.entryProfile": "입구 가장자리",
   "binDesigner.cutouts.entryProfile.chamfer": "모따기",
   "binDesigner.cutouts.entryProfile.round": "라운드",
