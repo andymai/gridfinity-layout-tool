@@ -6,7 +6,7 @@
  */
 
 import { box, unwrap, intersect, getBounds } from 'brepjs';
-import type { BinParams, SplitConnectorConfig } from '@/shared/types/bin';
+import type { BinParams, Cutout, SplitConnectorConfig } from '@/shared/types/bin';
 import type { ExportFormat } from '../../bridge/types';
 
 import { CLEARANCE } from './generatorTypes';
@@ -24,7 +24,13 @@ import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
 import type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { cutoutDepthFrame, cutoutDepthMode, floorUnderCutout } from '@/shared/utils/cutoutDepth';
+import {
+  cutoutDepthFrame,
+  cutoutDepthMode,
+  floorUnderCutout,
+  splitSideB,
+  withResolvedCutoutDepths,
+} from '@/shared/utils/cutoutDepth';
 export { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
 export type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 
@@ -96,12 +102,12 @@ const FLOOR_REACH_MARGIN_MM = 0.05;
  */
 function pocketReachesFloor(params: BinParams, floorThickness: number): boolean {
   if (params.cutouts.length === 0) return false;
-  const frame = cutoutDepthFrame(params);
-  return params.cutouts.some(
-    (c) =>
-      cutoutDepthMode(c) === 'through' ||
-      floorUnderCutout(c, frame) - frame.baseMm < floorThickness + FLOOR_REACH_MARGIN_MM
-  );
+  const resolved = withResolvedCutoutDepths(params);
+  const frame = cutoutDepthFrame(resolved);
+  const reaches = (c: Cutout): boolean =>
+    cutoutDepthMode(c) === 'through' ||
+    floorUnderCutout(c, frame) - frame.baseMm < floorThickness + FLOOR_REACH_MARGIN_MM;
+  return resolved.cutouts.some((c) => reaches(c) || (c.split ? reaches(splitSideB(c)) : false));
 }
 
 /**

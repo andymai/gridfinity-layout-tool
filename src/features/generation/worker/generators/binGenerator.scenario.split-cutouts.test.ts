@@ -14,6 +14,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import {
   cutoutDepthFrame,
   floorUnderCutout,
+  splitSideB,
   withResolvedCutoutDepths,
 } from '@/shared/utils/cutoutDepth';
 
@@ -183,23 +184,75 @@ describe('split + a pocket that opens the floor at the seam', () => {
     );
   }, 120000);
 
+  /** The top of the left piece's scarf tongue, past the seam. */
+  function tongueTop(params: BinParams): number {
+    const seam = leftPieceReach(params, NO_CONNECTORS);
+    const left = getGenerateSplitPreview()(params, [0], [], CONNECTORS).pieces[0];
+    let top = -Infinity;
+    for (let i = 0; i + 2 < left.vertices.length; i += 3) {
+      if ((left.vertices[i] ?? seam) > seam + 0.05) {
+        top = Math.max(top, left.vertices[i + 2] ?? top);
+      }
+    }
+    expect(top).toBeGreaterThan(-Infinity);
+    return top;
+  }
+
+  /** Whether a pocket floor at `floorZ` lies within the scarf's height. */
+  function inScarf(params: BinParams, floorZ: number): boolean {
+    return floorZ - params.wallThickness < cutoutDepthFrame(params).baseMm;
+  }
+
   it('keeps the scarf below the floor of a pocket that keeps a thin one', () => {
     const params = onSeam({ depthMode: 'floor', floorMm: 0 });
     const pocket = params.cutouts[0];
     if (!pocket) throw new Error('no pocket');
     const pocketFloorZ = floorUnderCutout(pocket, cutoutDepthFrame(params));
-    expect(pocketFloorZ - params.wallThickness).toBeLessThan(cutoutDepthFrame(params).baseMm);
+    expect(inScarf(params, pocketFloorZ)).toBe(true);
+    expect(tongueTop(params)).toBeLessThanOrEqual(pocketFloorZ + 0.01);
+  }, 120000);
 
-    const seam = leftPieceReach(params, NO_CONNECTORS);
-    const left = getGenerateSplitPreview()(params, [0], [], CONNECTORS).pieces[0];
-    let tongueTop = -Infinity;
-    for (let i = 0; i + 2 < left.vertices.length; i += 3) {
-      if ((left.vertices[i] ?? seam) > seam + 0.05) {
-        tongueTop = Math.max(tongueTop, left.vertices[i + 2] ?? tongueTop);
-      }
-    }
-    expect(tongueTop).toBeGreaterThan(-Infinity);
-    expect(tongueTop).toBeLessThanOrEqual(pocketFloorZ + 0.01);
+  it('reads the depth of a floor-mode pocket before its stored depth is resolved', () => {
+    const stale: BinParams = {
+      ...SOLID_LIPPED_BIN,
+      cutouts: [
+        makeRectCutout({
+          x: innerW / 2 - 30,
+          y: 4,
+          width: 60,
+          depth: innerD - 8,
+          cutDepth: 8,
+          depthMode: 'floor',
+          floorMm: 0,
+        }),
+      ],
+    };
+    const resolved = withResolvedCutoutDepths(stale).cutouts[0];
+    if (!resolved) throw new Error('no pocket');
+    expect(resolved.cutDepth).not.toBe(8);
+    const pocketFloorZ = floorUnderCutout(resolved, cutoutDepthFrame(stale));
+    expect(tongueTop(stale)).toBeLessThanOrEqual(pocketFloorZ + 0.01);
+  }, 120000);
+
+  it('keeps the scarf below side B of a pocket cut to two depths', () => {
+    // Side B is the half right of the line, where the left piece's tongue lies.
+    const params = onSeam({
+      cutDepth: 8,
+      split: {
+        a: { x: 0, y: -10 },
+        b: { x: 0, y: 10 },
+        cutDepth: 8,
+        depthMode: 'floor',
+        floorMm: 0,
+      },
+    });
+    const pocket = params.cutouts[0];
+    if (!pocket) throw new Error('no pocket');
+    const frame = cutoutDepthFrame(params);
+    expect(inScarf(params, floorUnderCutout(pocket, frame))).toBe(false);
+    const sideBFloorZ = floorUnderCutout(splitSideB(pocket), frame);
+    expect(inScarf(params, sideBFloorZ)).toBe(true);
+    expect(tongueTop(params)).toBeLessThanOrEqual(sideBFloorZ + 0.01);
   }, 120000);
 
   it('keeps the scarf under a pocket that keeps its floor', () => {

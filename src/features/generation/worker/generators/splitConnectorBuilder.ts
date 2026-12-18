@@ -307,10 +307,7 @@ function addScarfLapFeature(
   }
 }
 
-/** A clip that loses less than this share of the wedge leaves the wedge as built. */
 const SCARF_CLIP_TOLERANCE = 0.001;
-
-/** A clipped wedge with less than this share left has nothing worth joining. */
 const SCARF_MIN_SHARE = 0.01;
 
 function volumeOf(shape: Shape3D): number {
@@ -333,8 +330,14 @@ function overFloor(wedge: Shape3D, body: Shape3D): Shape3D | null {
   }
   const whole = volumeOf(wedge);
   const left = volumeOf(kept);
-  if (left >= whole * (1 - SCARF_CLIP_TOLERANCE)) return wedge;
-  return left > whole * SCARF_MIN_SHARE ? kept : null;
+  if (left >= whole * (1 - SCARF_CLIP_TOLERANCE)) {
+    kept.delete();
+    return wedge;
+  }
+  wedge.delete();
+  if (left > whole * SCARF_MIN_SHARE) return kept;
+  kept.delete();
+  return null;
 }
 
 // ── Connector Orchestration ─────────────────────────────────────────────────
