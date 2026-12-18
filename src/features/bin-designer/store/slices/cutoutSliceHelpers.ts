@@ -242,9 +242,19 @@ function raisedOwner(params: Draft<BinParams>): { cutouts: Cutout[] } {
       return params.raisedShapes ?? [];
     },
     set cutouts(next: Cutout[]) {
-      params.raisedShapes = next.length > 0 ? next : undefined;
+      params.raisedShapes = next.length > 0 ? next.map(withoutPocketRoles) : undefined;
     },
   };
+}
+
+/**
+ * A cradle or a finger describes a pocket, and the raised builder drops both.
+ * Kept on a raised shape, a cradle would still square its corners on each edit.
+ */
+function withoutPocketRoles(c: Cutout): Cutout {
+  if (!('cradle' in c) && !('finger' in c)) return c;
+  const { cradle: _cradle, finger: _finger, ...rest } = c;
+  return rest;
 }
 
 export type Set = (fn: (state: Draft<DesignerState>) => void) => void;

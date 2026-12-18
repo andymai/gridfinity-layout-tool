@@ -45,6 +45,22 @@ describe('cutout actions on the raised board', () => {
     expect(store().params).not.toHaveProperty('raisedShapes', expect.anything());
   });
 
+  it('drops pocket-only roles on the way in, so a corner radius edit holds', () => {
+    const cradle = peg('r', {
+      shape: 'rectangle',
+      width: 20,
+      depth: 10,
+      cradle: true,
+      finger: { bottom: 'curved' },
+    });
+    expect(store().addLibraryCutouts([cradle], {}, {})).toBe('added');
+    store().updateCutout('r', { cornerRadius: 3 });
+    const [stored] = store().params.raisedShapes ?? [];
+    expect(stored).not.toHaveProperty('cradle');
+    expect(stored).not.toHaveProperty('finger');
+    expect(stored?.cornerRadius).toBe(3);
+  });
+
   it('refuses a shape that cannot stand', () => {
     expect(store().addCutout(peg('t', { shape: 'text' }))).toBe(false);
     expect(store().addCutout(peg('m', { shape: 'mesh' }))).toBe(false);

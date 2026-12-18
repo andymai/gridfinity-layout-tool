@@ -2,7 +2,9 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import polygonClipping from 'polygon-clipping';
 import type { Cutout } from '@/features/bin-designer/types';
+import * as THREE from 'three';
 import { GroupResultMesh } from './GroupResultMesh';
+import { ShapeToneContext } from './shapeInteraction';
 
 const member = (overrides: Partial<Cutout>): Cutout => ({
   id: 'c1',
@@ -42,5 +44,33 @@ describe('GroupResultMesh', () => {
 
     expect(polygonClipping.intersection).toHaveBeenCalled();
     expect(container.innerHTML).toBe('');
+  });
+
+  // jsdom renders R3F tags as unknown elements; React keeps their props on the node.
+  function fillColor(container: HTMLElement): THREE.Color {
+    const node = container.querySelector('meshbasicmaterial');
+    if (node === null) throw new Error('no fill material');
+    const key = Object.keys(node).find((k) => k.startsWith('__reactProps$'));
+    if (key === undefined) throw new Error('no React props on the fill material');
+    return (node as unknown as Record<string, { color: THREE.Color }>)[key].color;
+  }
+
+  it('draws a raised group lighter than the bin, and a pocket group darker', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const members = [
+      member({ id: 'a', groupOp: 'subtract', width: 20, depth: 20 }),
+      member({ id: 'b', groupOp: 'subtract', width: 6, depth: 6 }),
+    ];
+    const bin = new THREE.Color('#808080');
+    const raised = render(
+      <ShapeToneContext.Provider value="raised">
+        <GroupResultMesh members={members} isSelected={false} binColor="#808080" />
+      </ShapeToneContext.Provider>
+    );
+    expect(fillColor(raised.container).r).toBeGreaterThan(bin.r);
+    raised.unmount();
+
+    const cut = render(<GroupResultMesh members={members} isSelected={false} binColor="#808080" />);
+    expect(fillColor(cut.container).r).toBeLessThan(bin.r);
   });
 });
