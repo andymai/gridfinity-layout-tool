@@ -1,0 +1,72 @@
+src/features/bin-designer/components/panel/InteriorSection/RaisedShapesLauncher.test.tsx
+  s_044f3da04bc450::t_76c986b36b839c 8-11,21,42-48
+  s_044f3da04bc450::t_46d217ffc1273a 49
+src/features/bin-designer/utils/cutoutEditorShows.test.ts
+  s_044f3da04bc450::t_7aeebd2d62e182 1-26
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_044f3da04bc450::t_7aeebd2d62e182 74-75,81-84
+  s_044f3da04bc450::t_558ff079023b4b 76-80
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPathTool.ts
+  s_044f3da04bc450::t_a4b68de381a393 48-49,97,148-149,155
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
+  s_044f3da04bc450::t_2bb8274ad85e30 76,125,306-307,318,382,387-388,392
+src/features/bin-designer/utils/clippedNotice.ts
+  s_044f3da04bc450::t_036f0a32dfda60 16-22
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_044f3da04bc450::t_9e088a15fe0c76 6,50-52
+  s_044f3da04bc450::t_558ff079023b4b 53-55
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_044f3da04bc450::t_888c60e9358f47 15,246
+src/features/bin-designer/utils/importedParams.test.ts
+  s_044f3da04bc450::t_fbf7c2831b3847 229-255
+src/features/bin-designer/constants/paramMigrationCutouts.ts
+  s_044f3da04bc450::t_888c60e9358f47 26,505-506
+  s_044f3da04bc450::t_deb25383b6a13a 511,513
+src/features/bin-designer/types/raisedShape.ts
+  s_044f3da04bc450::t_888c60e9358f47 7,34-60
+  s_044f3da04bc450::t_c71755916d4f6c 61
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts
+  s_044f3da04bc450::t_e3c64d6f4125cd 48,297,375
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.test.ts
+  s_044f3da04bc450::t_7495a948ed1ceb 943-990
+src/features/bin-designer/components/panel/CutoutsSection/cutoutInteractionTypes.ts
+  s_044f3da04bc450::t_2bb8274ad85e30 126-127
+src/features/bin-designer/store/slices/cutoutSlice.raised.test.ts
+  s_044f3da04bc450::t_b045166ea991fe 64-82
+api/_lib/docsAsk/prompt.ts
+  s_044f3da04bc450::t_dca8ca8506f1f3 112-113,144-145
+  s_044f3da04bc450::t_79443135917255 146-150
+api/_lib/docsAsk/prompt.test.ts
+  s_044f3da04bc450::t_351a8352fc1593 146-149,227-228
+  s_044f3da04bc450::t_39f76f4386cdc0 150
+  s_044f3da04bc450::t_7dbc7ecf6bd908 229
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_044f3da04bc450::t_b274532b190801 25,546
+src/features/bin-designer/components/panel/InteriorSection/RaisedShapesLauncher.tsx
+  s_044f3da04bc450::t_8d87a1fc838a53 6,34,37-43,45,52
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_044f3da04bc450::t_9e088a15fe0c76 57,108
+src/features/bin-designer/utils/cutoutEditorShows.ts
+  s_044f3da04bc450::t_9e088a15fe0c76 1-24
+src/features/bin-designer/utils/clippedNotice.test.ts
+  s_044f3da04bc450::t_036f0a32dfda60 4,17-24
+  s_044f3da04bc450::t_33b33866460650 25
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPathTool.test.ts
+  s_044f3da04bc450::t_a4b68de381a393 140-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "23fb36c5791eafcc88043e1d1f378dbda09873ac",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
