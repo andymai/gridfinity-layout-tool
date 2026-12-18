@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { isStaleAssetError, isUnsupportedWasmError, stableAssetName } from './wasmLoadError';
+import {
+  isStaleAssetError,
+  isUnsupportedWasmError,
+  refusedFetchError,
+  stableAssetName,
+} from './wasmLoadError';
 
 describe('isStaleAssetError', () => {
   it('flags the fetchWasmBinary stale-asset message', () => {
@@ -203,5 +208,36 @@ describe('stableAssetName', () => {
     expect(stableAssetName('/assets/occt-wasm-DgtMD5nS.wasm')).toBe(
       stableAssetName('/assets/occt-wasm-BRiVxOM5.wasm')
     );
+  });
+});
+
+describe('refusedFetchError', () => {
+  const refused = (headers: Record<string, string>) =>
+    refusedFetchError(
+      'OCCT',
+      '/assets/occt-wasm-DVSq216o.wasm',
+      new Response(null, { status: 403, statusText: 'Forbidden', headers })
+    ).message;
+
+  it('names the server that refused the asset, and the edge mitigation', () => {
+    expect(refused({ server: 'Vercel', 'x-vercel-mitigated': 'deny' })).toBe(
+      'OCCT WASM fetch failed: 403 Forbidden (occt-wasm-[hash].wasm, from Vercel, mitigated deny)'
+    );
+  });
+
+  it('keeps only the product name of a proxy, so one proxy groups as one issue', () => {
+    expect(refused({ server: 'squid/4.15' })).toBe(
+      'OCCT WASM fetch failed: 403 Forbidden (occt-wasm-[hash].wasm, from squid)'
+    );
+  });
+
+  it('says when the response names no server', () => {
+    expect(refused({})).toBe(
+      'OCCT WASM fetch failed: 403 Forbidden (occt-wasm-[hash].wasm, from unknown)'
+    );
+  });
+
+  it('stays a stale-asset error, so the page still reloads onto the current build', () => {
+    expect(isStaleAssetError(new Error(refused({ server: 'Vercel' })))).toBe(true);
   });
 });

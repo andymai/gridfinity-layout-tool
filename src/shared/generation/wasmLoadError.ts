@@ -118,3 +118,22 @@ export function stableAssetName(url: string): string {
   const basename = path.slice(path.lastIndexOf('/') + 1) || path;
   return basename.replace(/([-.])[A-Za-z0-9_]{8,}(\.[A-Za-z0-9]+)$/, '$1[hash]$2');
 }
+
+/**
+ * The error for a WASM download that the server refused, with the server that
+ * answered and any edge mitigation. A refusal from a proxy on the reader's
+ * network and one from the edge look the same in the status line alone.
+ * Only the product name of the server goes in, so the message keeps grouping.
+ */
+export function refusedFetchError(
+  label: string,
+  url: string,
+  response: Pick<Response, 'status' | 'statusText' | 'headers'>
+): Error {
+  const server = response.headers.get('server')?.split(/[/\s]/)[0] || 'unknown';
+  const mitigated = response.headers.get('x-vercel-mitigated');
+  return new Error(
+    `${label} WASM fetch failed: ${response.status} ${response.statusText} ` +
+      `(${stableAssetName(url)}, from ${server}${mitigated ? `, mitigated ${mitigated}` : ''})`
+  );
+}

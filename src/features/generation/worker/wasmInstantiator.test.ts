@@ -211,9 +211,7 @@ describe('wasmInstantiator', () => {
     it('fails when the WASM asset 404s', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn(
-          async () => ({ ok: false, status: 404, statusText: 'Not Found' }) as unknown as Response
-        )
+        vi.fn(async () => new Response(null, { status: 404, statusText: 'Not Found' }))
       );
       const { loadOcctWasm } = await import('./wasmInstantiator');
 

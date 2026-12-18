@@ -19,7 +19,7 @@ import { collectTextFontFamilies } from '@/shared/utils/textFonts';
 import type { OcctWasmModule } from 'occt-wasm';
 import { EAGER_TEXT_FONT_FAMILIES } from '@/shared/types/bin';
 import { isErr } from '@/core/result';
-import { stableAssetName } from '@/shared/generation/wasmLoadError';
+import { refusedFetchError, stableAssetName } from '@/shared/generation/wasmLoadError';
 
 export interface WasmLoadResult {
   /** Whether multi-threaded WASM is being used */
@@ -53,11 +53,7 @@ async function fetchWasmBinary(
 ): Promise<ArrayBuffer> {
   const response = await fetch(url);
   const asset = stableAssetName(url);
-  if (!response.ok) {
-    throw new Error(
-      `${label} WASM fetch failed: ${response.status} ${response.statusText} (${asset})`
-    );
-  }
+  if (!response.ok) throw refusedFetchError(label, url, response);
   const buffer =
     onProgress && response.body
       ? await readWithProgress(response.body, onProgress)
