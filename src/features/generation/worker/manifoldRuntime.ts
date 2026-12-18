@@ -18,7 +18,7 @@
 
 import type { ManifoldToplevel } from 'manifold-3d';
 
-import { stableAssetName } from '@/shared/generation/wasmLoadError';
+import { refusedFetchError, stableAssetName } from '@/shared/generation/wasmLoadError';
 
 let modulePromise: Promise<ManifoldToplevel> | null = null;
 let loadedModule: ManifoldToplevel | null = null;
@@ -36,11 +36,7 @@ async function instantiate(): Promise<ManifoldToplevel> {
   // so a per-deploy hash would fingerprint one recurring failure as a fresh
   // issue every release.
   const asset = stableAssetName(url);
-  if (!response.ok) {
-    throw new Error(
-      `Manifold WASM fetch failed: ${response.status} ${response.statusText} (${asset})`
-    );
-  }
+  if (!response.ok) throw refusedFetchError('Manifold', url, response);
   const wasmBinary = await response.arrayBuffer();
   const header = new Uint8Array(wasmBinary, 0, Math.min(4, wasmBinary.byteLength));
   const isWasm =
