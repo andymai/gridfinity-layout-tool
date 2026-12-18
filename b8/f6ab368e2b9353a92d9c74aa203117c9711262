@@ -1,0 +1,35 @@
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_b065107671e0fb::t_191026fec288a5 26
+  s_b065107671e0fb::t_8c0e25f650bca0 104,430
+src/shared/utils/cutoutCutSize.ts
+  s_b065107671e0fb::t_8c0e25f650bca0 3,40-42,44,46-48
+src/shared/utils/cutoutCutSize.test.ts
+  s_b065107671e0fb::t_191026fec288a5 6-7,44,68,82-89,93-95,101-103
+  s_b065107671e0fb::t_4caed0ed87e13a 34-35,59-60,74-77
+src/features/generation/worker/generators/binGenerator.scenario.cutSize.test.ts
+  s_b065107671e0fb::t_34c18a5d0ed8d3 97,99-100,102,104
+  s_b065107671e0fb::t_4caed0ed87e13a 10,35-40,44,63-64,69,77,83,90,96,98,101,103
+  s_b065107671e0fb::t_713e1c766018f5 105-107
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
+  s_b065107671e0fb::t_8c0e25f650bca0 145-146,148
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.tsx
+  s_b065107671e0fb::t_8c0e25f650bca0 31-32,40,50
+src/features/bin-designer/components/panel/CutoutsSection/CutoutFitControls.test.tsx
+  s_b065107671e0fb::t_4caed0ed87e13a 91-92,102,107,111-114,118-119,128,135-144,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b8f6ab368e2b9353a92d9c74aa203117c9711262",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
