@@ -1,0 +1,32 @@
+src/features/generation/worker/generators/binGenerator.scenario.raisedShapeFloors.test.ts
+  s_044f3da04bc450::t_1033f7a4952c9a 1-5
+src/features/generation/worker/generators/scenarios/raisedShapeFloors.ts
+  s_044f3da04bc450::t_1033f7a4952c9a 1-341
+src/features/generation/worker/generators/scenarios/index.ts
+  s_044f3da04bc450::t_1033f7a4952c9a 55,155
+src/features/generation/worker/generators/raisedShapeBuilder.ts
+  s_044f3da04bc450::t_af1cc6d177e9e4 275-277,279
+src/features/generation/worker/generators/__kernel-tests__/raisedShapeProbes.ts
+  s_044f3da04bc450::t_1033f7a4952c9a 1-44
+src/features/generation/worker/generators/scenarios/raisedShapes.ts
+  s_044f3da04bc450::t_ff6c8cbf24f24b 10,12
+  s_044f3da04bc450::t_1033f7a4952c9a 15
+src/features/generation/worker/generators/binGenerator.export.raisedShapeFloors.test.ts
+  s_044f3da04bc450::t_1033f7a4952c9a 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87c86b9257b5213507e71e8a4a78b484ebddb567",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
