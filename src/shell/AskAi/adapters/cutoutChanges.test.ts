@@ -18,6 +18,8 @@ import {
 import { designOwner } from './designerChanges';
 import { hostBuilds } from '@/features/bin-designer/utils/buildHost';
 import { waitForAppliedBuild } from './appliedBuild';
+import { offFloorIds } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 
 const checks = vi.hoisted(() => ({ fail: false }));
 vi.mock('@/features/bin-designer/utils/binDesignChecks', async (importOriginal) => {
@@ -262,6 +264,51 @@ describe('a fit that moves nothing', () => {
     expect(await applyCutoutCall(packed)).toMatchObject({
       outcome: 'refused',
       reason: expect.stringContaining('changed since the card'),
+    });
+  });
+});
+
+describe('a turned pocket', () => {
+  // A cradle runs its arc across its width, so a long one lies along x only when turned.
+  const turned = (width: number, depth: number) => {
+    useDesignerStore.getState().setParams({ width: 5, depth: 2, cutouts: [] });
+    const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
+    return {
+      shape: 'rectangle' as const,
+      x: innerW / 2 - width / 2,
+      y: innerD / 2 - depth / 2,
+      width,
+      depth,
+      rotation: 90,
+      cradle: true,
+    };
+  };
+
+  it('takes a corner below the floor when the turned pocket lies on the floor', async () => {
+    const pocket = turned(30, 150);
+    expect(pocket.y).toBeLessThan(0);
+    const card = await prepared(call([{ path: 'new.1', value: pocket }]));
+    expect(card.settled).toBeUndefined();
+    expect(await applyCutoutCall(card, true)).toMatchObject({ outcome: 'applied', added: 1 });
+    expect(cutouts()).toEqual([expect.objectContaining({ rotation: 90, y: pocket.y })]);
+    expect(offFloorIds(useDesignerStore.getState().params).size).toBe(0);
+  });
+
+  it('moves a turned pocket to such a corner by a field', async () => {
+    const pocket = turned(30, 150);
+    useDesignerStore.getState().setParams({
+      cutouts: [{ ...pocket, id: 'c1', cutDepth: 5, cornerRadius: 0, label: '', groupId: null }],
+    });
+    const card = await prepared(call([{ path: 'c1.y', value: pocket.y - 1 }]));
+    expect(card.settled).toBeUndefined();
+  });
+
+  it('refuses a corner below the floor when the pocket is not turned', async () => {
+    const pocket = { ...turned(30, 150), rotation: 0 };
+    const card = await prepared(call([{ path: 'new.1', value: pocket }]));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('would start off the floor'),
     });
   });
 });

@@ -21,6 +21,12 @@ export const SIZED_POCKET_SHAPES = ['rectangle', 'circle', 'slot', 'polygon', 't
 
 const mm = (max: number, min = 0) => z.number().min(min).max(max);
 
+// The corner of the box before its turn: a long pocket turned on a narrow floor puts it below 0.
+const place = z
+  .number()
+  .min(-CUTOUT_CHANGE_LIMITS.POSITION_MM)
+  .max(CUTOUT_CHANGE_LIMITS.POSITION_MM);
+
 /** The fields of a pocket that a change can set. */
 export const POCKET_FIELDS = [
   'x',
@@ -262,8 +268,8 @@ export type CutoutChange = z.infer<typeof cutoutChange>;
 export const newPocket = z
   .object({
     shape: z.enum(SIZED_POCKET_SHAPES),
-    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    x: place,
+    y: place,
     width: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM),
     depth: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM),
     rotation: z.number().min(0).lt(360).optional(),
@@ -302,8 +308,8 @@ export const newKnifeSlot = z
   .object({
     shape: z.literal('knifeSlot'),
     preset: z.enum(KNIFE_PRESET_IDS),
-    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    x: place,
+    y: place,
     rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
     handleSide: z.enum(KNIFE_HANDLE_SIDES),
     label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
@@ -311,10 +317,7 @@ export const newKnifeSlot = z
   .strict();
 export type NewKnifeSlot = z.infer<typeof newKnifeSlot>;
 
-const outlinePoint = z.tuple([
-  z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-  z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-]);
+const outlinePoint = z.tuple([place, place]);
 const outlineRing = z.array(outlinePoint).min(3).max(CUTOUT_CHANGE_LIMITS.PATH_POINTS);
 
 /**
@@ -326,8 +329,8 @@ const outlineRing = z.array(outlinePoint).min(3).max(CUTOUT_CHANGE_LIMITS.PATH_P
 export const newPathPocket = z
   .object({
     shape: z.literal('path'),
-    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    x: place,
+    y: place,
     points: outlineRing.optional(),
     holes: z.array(outlineRing).max(CUTOUT_CHANGE_LIMITS.PATH_HOLES).optional(),
     d: z.string().min(1).max(CUTOUT_CHANGE_LIMITS.PATH_DATA).optional(),

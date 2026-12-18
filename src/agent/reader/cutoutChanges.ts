@@ -37,6 +37,7 @@ import type { DesignRules } from '@/agent/changes/designChanges';
 import { catalogProblem, toolSetSpecOf } from '@/agent/changes/toolSetSpec';
 import { issueRefusal } from '@/agent/changes/settingsPatch';
 import { sameJson } from '@/shared/utils/stableJson';
+import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
 
 type Settings = Record<string, unknown>;
 type Field = (typeof POCKET_FIELDS)[number];
@@ -153,9 +154,9 @@ function fieldProblem(field: Field, value: unknown): string | null {
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return `${field} takes a number.`;
   if (field === 'x' || field === 'y') {
-    return value >= 0 && value <= POSITION_MM
+    return Math.abs(value) <= POSITION_MM
       ? null
-      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's lower-left corner.`;
+      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's lower-left corner either way.`;
   }
   if (field === 'rotation') {
     return value >= 0 && value < 360
@@ -178,6 +179,9 @@ function fieldProblem(field: Field, value: unknown): string | null {
 
 type Floor = ReturnType<CutoutRules['floor']>;
 
+// A turn leaves float error on a pocket that sits flush with the wall.
+const FLUSH_MM = 0.01;
+
 /**
  * Each way that a pocket cannot stand, with the fields that decide it: a
  * pocket that starts off the floor, an upright one that cuts below the fill, or
@@ -190,7 +194,10 @@ const PLACE_RULES: readonly {
 }[] = [
   {
     fields: ['x', 'y'],
-    fails: (p, floor) => p.x < 0 || p.y < 0 || p.x >= floor.width || p.y >= floor.depth,
+    fails: (p, floor) => {
+      const { minX, minY } = p.rotation ? cutoutWorldAabb(p, 0, 0) : { minX: p.x, minY: p.y };
+      return Math.min(minX, minY) < -FLUSH_MM || minX >= floor.width || minY >= floor.depth;
+    },
     reason: (floor) =>
       `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
   },
