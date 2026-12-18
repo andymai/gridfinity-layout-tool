@@ -113,6 +113,26 @@ describe('WorkspaceHeader', () => {
     expect(screen.getByText('binDesigner.cutouts.clearAll')).toBeInTheDocument();
   });
 
+  it('names raised shapes when it asks before clearing the raised board', () => {
+    const cutout = {
+      id: 'c1',
+      shape: 'circle' as const,
+      x: 0,
+      y: 0,
+      width: 10,
+      depth: 10,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    render(<WorkspaceHeader {...defaultProps} cutouts={[cutout]} raised />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.clearAll'));
+    expect(screen.getByText('binDesigner.raisedShapes.clearAllTitle')).toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutouts.clearAllConfirmTitle')).not.toBeInTheDocument();
+  });
+
   it('shows duplicate and delete for single selection', () => {
     const cutout = {
       id: 'c1',

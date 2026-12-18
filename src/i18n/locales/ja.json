@@ -1552,6 +1552,8 @@
   "binDesigner.raisedShapes.rootFlareInfo": "床と接する部分で形状を広げます。広がりがあると、高く細い形状が丈夫になります。",
   "binDesigner.raisedShapes.section.root": "根元",
   "binDesigner.raisedShapes.full": "1つのビンに置ける隆起形状は最大{max}個です。追加するには、いくつか削除してください。",
+  "binDesigner.raisedShapes.clearAllTitle": "すべての隆起形状をクリア",
+  "binDesigner.raisedShapes.clearAllMessage_other": "{count}個の隆起形状をすべて削除します。この操作は元に戻せます。",
   "binDesigner.interior.bento.title": "弁当箱",
   "binDesigner.interior.scanLink": "入れたい工具がありますか？スキャンしましょう",
   "binDesigner.interior.slotted.description": "差し込み式仕切り板用のスロット",

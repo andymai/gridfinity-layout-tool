@@ -4856,6 +4856,11 @@ const en: Record<string, string> = {
   'binDesigner.raisedShapes.section.root': 'Root',
   'binDesigner.raisedShapes.full':
     'A bin holds at most {max} raised shapes. Delete some to add more.',
+  'binDesigner.raisedShapes.clearAllTitle': 'Clear all raised shapes',
+  'binDesigner.raisedShapes.clearAllMessage_one':
+    'This will remove {count} raised shape. You can undo this action.',
+  'binDesigner.raisedShapes.clearAllMessage_other':
+    'This will remove all {count} raised shapes. You can undo this action.',
   'binDesigner.openBentoWorkspace': 'Bento workspace',
   'binDesigner.openBentoWorkspaceSubtitle': 'Drag to draw compartments any size you want',
   'binDesigner.bento.summary_one': '{cols}×{rows} grid · {count} compartment',

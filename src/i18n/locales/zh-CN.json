@@ -1552,6 +1552,8 @@
   "binDesigner.raisedShapes.rootFlareInfo": "在形状与底面相接处将其加宽。外扩能让又高又细的形状更结实。",
   "binDesigner.raisedShapes.section.root": "根部",
   "binDesigner.raisedShapes.full": "一个盒体最多容纳 {max} 个凸起形状。请删除一些后再添加。",
+  "binDesigner.raisedShapes.clearAllTitle": "清除所有凸起形状",
+  "binDesigner.raisedShapes.clearAllMessage_other": "这会移除全部 {count} 个凸起形状。你可以撤销此操作。",
   "binDesigner.interior.bento.title": "便当",
   "binDesigner.interior.scanLink": "有要放进去的工具？扫描它",
   "binDesigner.interior.slotted.description": "用于插入隔板的槽",

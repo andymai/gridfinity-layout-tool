@@ -826,9 +826,10 @@ export function CutoutWorkspace() {
         onReorder={reorderCutouts}
         onClearAll={clearCutouts}
         disabled={isInteracting}
-        onShowHelp={handleShowHelp}
+        onShowHelp={isRaised ? undefined : handleShowHelp}
         onScanTool={onBin ? () => openScanDialog('header') : undefined}
         title={isRaised ? t('binDesigner.raisedShapes.title') : undefined}
+        raised={isRaised}
       />
 
       <div className="flex flex-1 overflow-hidden">

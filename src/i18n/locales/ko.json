@@ -1552,6 +1552,8 @@
   "binDesigner.raisedShapes.rootFlareInfo": "바닥과 만나는 부분에서 모양을 넓힙니다. 플레어가 있으면 높고 가는 모양이 더 튼튼해집니다.",
   "binDesigner.raisedShapes.section.root": "뿌리",
   "binDesigner.raisedShapes.full": "빈 하나에는 돌출 모양을 최대 {max}개까지 둘 수 있습니다. 더 추가하려면 일부를 삭제하세요.",
+  "binDesigner.raisedShapes.clearAllTitle": "모든 돌출 모양 지우기",
+  "binDesigner.raisedShapes.clearAllMessage_other": "돌출 모양 {count}개를 모두 제거합니다. 이 작업은 실행 취소할 수 있습니다.",
   "binDesigner.interior.bento.title": "도시락",
   "binDesigner.interior.scanLink": "맞춰 넣을 공구가 있나요? 스캔하세요",
   "binDesigner.interior.slotted.description": "끼울 수 있는 칸막이용 슬롯",

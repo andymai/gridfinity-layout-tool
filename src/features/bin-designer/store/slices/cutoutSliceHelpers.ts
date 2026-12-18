@@ -225,7 +225,6 @@ export function remainingCapacity(state: Draft<DesignerState>): number {
   return remainingCutoutCapacity(state.ui.cutoutTarget, state.params);
 }
 
-/** Whether the target's array can hold every one of these shapes. */
 export function targetTakesShapes(
   target: CutoutTarget,
   cutouts: readonly Pick<Cutout, 'shape'>[]
