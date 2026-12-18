@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_b065107671e0fb::t_119bbb138dfdfa 9,27-33,105-110
+src/features/generation/worker/generators/binGenerator.scenario.split-cutouts.test.ts
+  s_b065107671e0fb::t_baa724071dd767 17,187-188,191,194,197-255
+src/features/generation/worker/generators/splitConnectorBuilder.ts
+  s_b065107671e0fb::t_119bbb138dfdfa 333-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ce497b68db79047723579fc1e46e1a910553fbe",
+  "prompts": {},
+  "sessions": {
+    "s_b065107671e0fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19fb9581-80c3-4402-ac97-1690870f2846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
