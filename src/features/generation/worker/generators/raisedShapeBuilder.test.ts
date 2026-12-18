@@ -151,4 +151,61 @@ describe('floor raises', () => {
     const [low] = raisedBuildList([shape({ x: 50, y: 15, cutDepth: 500 })], frame);
     expect(low.cutDepth).toBeCloseTo(room + RAISED_ROOT_OVERLAP_MM);
   });
+
+  it('caps a shape across a divider by the lower floor it stands on', () => {
+    const frame = { ...FRAME, floorRaises: grid };
+    const room = FRAME.ceilingZ - FRAME.floorZ;
+    const [spine] = raisedBuildList(
+      [shape({ shape: 'rectangle', x: 30, y: 15, width: 20, depth: 2, cutDepth: 500 })],
+      frame
+    );
+    expect(spine.cutDepth).toBeCloseTo(room + RAISED_ROOT_OVERLAP_MM);
+  });
+
+  it('gives every member of a group one cap, across the copies of its repeat', () => {
+    const frame = { ...FRAME, floorRaises: grid };
+    const room = FRAME.ceilingZ - FRAME.floorZ;
+    // The repeat sits on the bore only; its second copy lands on the raised floor.
+    const repeat = {
+      mode: 'grid' as const,
+      cols: 2,
+      rows: 1,
+      pitchX: -40,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const list = raisedBuildList(
+      [
+        shape({
+          id: 'outer',
+          x: 50,
+          y: 15,
+          width: 20,
+          depth: 20,
+          groupId: 'tube',
+          groupOp: 'subtract',
+          cutDepth: 500,
+        }),
+        shape({
+          id: 'bore',
+          x: 55,
+          y: 20,
+          width: 10,
+          depth: 10,
+          groupId: 'tube',
+          groupOp: 'subtract',
+          cutDepth: 500,
+          array: repeat,
+        }),
+      ],
+      frame
+    );
+    expect(list.map((c) => c.cutDepth)).toEqual([
+      room - 10 + RAISED_ROOT_OVERLAP_MM,
+      room - 10 + RAISED_ROOT_OVERLAP_MM,
+    ]);
+  });
 });

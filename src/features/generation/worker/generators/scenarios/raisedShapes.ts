@@ -243,6 +243,38 @@ export const raisedShapes: ScenarioCase[] = [
       expect(topAt(mesh, params, 8, 33)).toBeCloseTo(dim.baseOffsetZ + dim.interiorHeight, 1);
     },
   }),
+  defineScenario('raised shapes', 'grouped pegs each stand on their own compartment floor', {
+    params: {
+      width: 2,
+      depth: 1,
+      height: 6,
+      compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2, floorRaises: [10, null] },
+      raisedShapes: [
+        peg({ id: 'high', x: 15, y: 15, cutDepth: 5, groupId: 'pair' }),
+        peg({ id: 'low', x: 55, y: 15, cutDepth: 5, groupId: 'pair' }),
+      ],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      const floor = floorTop(params);
+      expect(topAt(mesh, params, 20, 20)).toBeCloseTo(floor + 15, 1);
+      expect(topAt(mesh, params, 60, 20)).toBeCloseTo(floor + 5, 1);
+    },
+  }),
+  defineScenario('raised shapes', 'a custom footprint keeps its posts on the floor it builds', {
+    params: {
+      width: 3,
+      depth: 3,
+      height: 6,
+      cellMask: L_MASK,
+      compartments: { cols: 1, rows: 1, cells: [0], thickness: 1.2, floorRaises: [10] },
+      raisedShapes: [peg({ x: 20, y: 60, cutDepth: 5 })],
+    },
+    assert: 'structural',
+    customAssert: (mesh, params) => {
+      expect(topAt(mesh, params, 25, 65)).toBeCloseTo(floorTop(params) + 5, 1);
+    },
+  }),
   defineScenario('raised shapes', 'a hidden shape builds nothing', {
     params: { ...BIN, raisedShapes: [peg({ x: 20, y: 20, hidden: true })] },
     assert: 'structural',

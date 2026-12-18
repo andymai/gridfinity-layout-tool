@@ -9,15 +9,26 @@
  * floor without a second implementation of any of them.
  */
 
-import { clone, cut, fuseAll, getBounds, intersect, mirror, unwrap, withScope } from 'brepjs';
+import {
+  clone,
+  cut,
+  fuseAll,
+  getBounds,
+  getSolids,
+  intersect,
+  mirror,
+  unwrap,
+  withScope,
+} from 'brepjs';
 import type { DisposalScope, Shape3D, ValidSolid } from 'brepjs';
 import type { Cutout } from '@/shared/types/bin';
 import { isRaisedShapeKind } from '@/shared/types/bin';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
-import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveFloorRaises } from './floorRaisePlan';
+import { floorRaiseFeature } from './floorRaiseBuilder';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
 import { FeatureTag } from './featureTags';
@@ -143,18 +154,36 @@ export function raiseUnder(
   return out ?? 0;
 }
 
-/** The highest floor under any copy of a shape, which caps its height. */
-function highestFloorUnder(c: Cutout, grid: FloorRaiseGrid | undefined): number {
-  if (!grid) return 0;
-  let highest = 0;
-  for (const copy of expandCutoutArray(c)) {
-    const box = cutoutWorldAabb(copy, grid.originX, grid.originY);
-    highest = Math.max(
-      highest,
-      raiseUnder(grid, { xMin: box.minX, xMax: box.maxX, yMin: box.minY, yMax: box.maxY }, Math.max)
+/**
+ * The floor that caps each shape's height: the highest of the floors its copies
+ * stand on. A copy stands on the lowest floor under it, and the build can only
+ * stand a solid lower than that, never higher. The members of a group share one
+ * cap over every copy of the group, so a subtract keeps its members level.
+ */
+function capFloors(shapes: readonly Cutout[], grid: FloorRaiseGrid): Map<string, number> {
+  const standsOn = (copies: readonly Cutout[]): number =>
+    Math.max(
+      0,
+      ...copies.map((copy) => {
+        const box = cutoutWorldAabb(copy, grid.originX, grid.originY);
+        return raiseUnder(
+          grid,
+          { xMin: box.minX, xMax: box.maxX, yMin: box.minY, yMax: box.maxY },
+          Math.min
+        );
+      })
     );
+  const out = new Map<string, number>();
+  const groups = new Map<string, Cutout[]>();
+  for (const c of shapes) {
+    if (c.groupId === null) out.set(c.id, standsOn(expandCutoutArray(c)));
+    else groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
   }
-  return highest;
+  for (const members of groups.values()) {
+    const floor = standsOn(expandCutoutGroup(members).flat());
+    for (const m of members) out.set(m.id, floor);
+  }
+  return out;
 }
 
 /**
@@ -170,10 +199,11 @@ export function raisedBuildList(
 ): Cutout[] {
   const room = frame.ceilingZ - frame.floorZ;
   if (!shapes || room <= 0) return [];
+  const standing = shapes.filter((c) => c.hidden !== true && isRaisedShapeKind(c.shape));
+  const caps = frame.floorRaises ? capFloors(standing, frame.floorRaises) : undefined;
   const out: Cutout[] = [];
-  for (const c of shapes) {
-    if (c.hidden === true || !isRaisedShapeKind(c.shape)) continue;
-    const height = Math.min(c.cutDepth, room - highestFloorUnder(c, frame.floorRaises));
+  for (const c of standing) {
+    const height = Math.min(c.cutDepth, room - (caps?.get(c.id) ?? 0));
     if (!(height > 0)) continue;
     const {
       finger: _finger,
@@ -255,15 +285,21 @@ export function buildRaisedShapes(
     for (const t of tools) scope.register(t);
     // The mirror plane sits halfway between the pocket mouth and the root, so
     // the mouth lands on the root and each tool's floor at its post's top.
-    // Each tool stands on the lowest compartment floor under it, so a root that
-    // spans a divider reaches the lower floor and fuses into the higher slab.
-    const posts = tools.map((t) => {
-      const root = frame.floorRaises
-        ? rootZ + raiseUnder(frame.floorRaises, getBounds(t), Math.min)
-        : rootZ;
+    const stand = (t: Shape3D, root: number): Shape3D => {
       const at: [number, number, number] = [0, 0, (surfaceZ + root) / 2];
       return scope.register(mirror(t, { normal: [0, 0, 1], at }));
-    });
+    };
+    const grid = frame.floorRaises;
+    // A group builds one tool, which can hold separate solids. Each solid stands
+    // on the lowest compartment floor under it, so a root that spans a divider
+    // reaches the lower floor and fuses into the higher slab.
+    const posts = grid
+      ? tools.flatMap((t) =>
+          getSolids(t).map((solid) =>
+            stand(solid, rootZ + raiseUnder(grid, getBounds(solid), Math.min))
+          )
+        )
+      : tools.map((t) => stand(t, rootZ));
     const fused =
       posts.length === 1 ? posts[0] : scope.register(unwrap(fuseAll(posts as ValidSolid[])));
     // The clip reaches past the tallest top, which the height clamp already
@@ -316,16 +352,20 @@ function clipToMask(
   }
 }
 
+/** As `featuresStage` decides, so a post never stands on a slab that is not built. */
+function slabsBuild(ctx: PipelineContext): boolean {
+  if (isPartialMask(ctx.params.cellMask) && floorRaiseFeature.supportsCellMask !== true) {
+    return false;
+  }
+  return floorRaiseFeature.shouldBuild(ctx);
+}
+
 function frameOf(ctx: PipelineContext): RaisedFrame {
   const { dimensions: dim, params } = ctx;
   return {
-    floorRaises: floorRaiseGrid(
-      params,
-      dim.innerW,
-      dim.innerD,
-      dim.floorThickness,
-      dim.interiorHeight
-    ),
+    floorRaises: slabsBuild(ctx)
+      ? floorRaiseGrid(params, dim.innerW, dim.innerD, dim.floorThickness, dim.interiorHeight)
+      : undefined,
     innerW: dim.innerW,
     innerD: dim.innerD,
     floorZ: dim.floorThickness,
