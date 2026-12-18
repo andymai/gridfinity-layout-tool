@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Cutout } from '@/shared/types/bin';
+import type { BinParams, Cutout } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams } from '@/shared/types/bin';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import { deriveDimensions } from './pipeline/context';
-import { RAISED_ROOT_OVERLAP_MM, raisedBuildList } from './raisedShapeBuilder';
+import {
+  RAISED_ROOT_OVERLAP_MM,
+  floorRaiseGrid,
+  raiseUnder,
+  raisedBuildList,
+} from './raisedShapeBuilder';
 
 const FRAME = { floorZ: 1.2, ceilingZ: 38 };
 
@@ -101,5 +105,49 @@ describe('raisedShapeMaxHeightMm', () => {
     };
     const dim = deriveDimensions(params, false);
     expect(raisedShapeMaxHeightMm(params)).toBeCloseTo(dim.interiorHeight - dim.floorThickness, 6);
+  });
+});
+
+describe('floor raises', () => {
+  // Two compartments across an 80 x 40 mm cavity, the left one raised 10 mm.
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    compartments: {
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols: 2,
+      rows: 1,
+      cells: [0, 1],
+      thickness: 1.2,
+      floorRaises: [10, null],
+    },
+  };
+  const grid = floorRaiseGrid(params, 80, 40, FRAME.floorZ, FRAME.ceilingZ);
+  // A box in the cavity-centred frame, from the interior's front-left corner.
+  const box = (x0: number, x1: number) => ({ xMin: x0 - 40, xMax: x1 - 40, yMin: -5, yMax: 5 });
+
+  it('reads no grid when no compartment is raised', () => {
+    expect(
+      floorRaiseGrid(DEFAULT_BIN_PARAMS, 80, 40, FRAME.floorZ, FRAME.ceilingZ)
+    ).toBeUndefined();
+    expect(raiseUnder(undefined, box(0, 10), Math.min)).toBe(0);
+  });
+
+  it('gives each box the floor of the cells under it', () => {
+    expect(raiseUnder(grid, box(5, 15), Math.min)).toBe(10);
+    expect(raiseUnder(grid, box(50, 60), Math.min)).toBe(0);
+    expect(raiseUnder(grid, box(30, 50), Math.min)).toBe(0);
+    expect(raiseUnder(grid, box(30, 50), Math.max)).toBe(10);
+  });
+
+  it('keeps a box that reaches only into the divider on its own floor', () => {
+    expect(raiseUnder(grid, box(30, 40.5), Math.min)).toBe(10);
+  });
+
+  it('keeps a box that ends at a far face of the divider on its own floor', () => {
+    // The kernel's bounds carry a tolerance, so the edge can read a hair past the face.
+    expect(raiseUnder(grid, box(30, 40.6), Math.min)).toBe(10);
+    expect(raiseUnder(grid, box(30, 40.6 + 1e-7), Math.min)).toBe(10);
+    expect(raiseUnder(grid, box(39.4, 50), Math.max)).toBe(0);
+    expect(raiseUnder(grid, box(39.4 - 1e-7, 50), Math.max)).toBe(0);
   });
 });

@@ -7,57 +7,19 @@
  */
 import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams, Cutout } from '@/shared/types/bin';
-import type { CellMask } from '@/shared/utils/cellMask';
+import type { BinParams } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
-import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
+import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 import { columnCrossings, meshVolume } from '../__kernel-tests__/meshAssertions';
+import { L_MASK, floorTop, peg, topAt } from '../__kernel-tests__/raisedShapeProbes';
 import { deriveDimensions } from '../pipeline/context';
 
 const BIN: Partial<BinParams> = { width: 2, depth: 2, height: 6 };
 
-function peg(overrides: Partial<Cutout>): Cutout {
-  return makeCutout({
-    id: 'peg',
-    shape: 'circle',
-    width: 10,
-    depth: 10,
-    cutDepth: 20,
-    ...overrides,
-  });
-}
-
-/** Highest surface over a point given in mm from the interior's front-left corner. */
-function topAt(mesh: MeshData, params: BinParams, ix: number, iy: number): number {
-  const dim = deriveDimensions(params, false);
-  const x = dim.innerOffsetX - dim.innerW / 2 + ix;
-  const y = dim.innerOffsetY - dim.innerD / 2 + iy;
-  return Math.max(...columnCrossings(mesh, x, y));
-}
-
-function floorTop(params: BinParams): number {
-  const dim = deriveDimensions(params, false);
-  return dim.baseOffsetZ + dim.floorThickness;
-}
-
 function expectSameVolume(a: MeshData, b: MeshData): void {
   expect(Math.abs(meshVolume(a) - meshVolume(b))).toBeLessThan(1);
 }
-
-/** 3×3 with the front-right grid cell missing, at half-cell resolution. */
-const L_MASK: CellMask = {
-  cols: 6,
-  rows: 6,
-  cells: [
-    [1, 1, 1, 1, 0, 0],
-    [1, 1, 1, 1, 0, 0],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-  ].flat() as (0 | 1)[],
-};
 
 export const raisedShapes: ScenarioCase[] = [
   defineScenario('raised shapes', 'a peg stands at its height and leaves the floor clear', {
