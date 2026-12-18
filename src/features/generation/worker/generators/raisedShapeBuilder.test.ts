@@ -142,4 +142,12 @@ describe('floor raises', () => {
   it('keeps a box that reaches only into the divider on its own floor', () => {
     expect(raiseUnder(grid, box(30, 40.5), Math.min)).toBe(10);
   });
+
+  it('keeps a box that ends at a far face of the divider on its own floor', () => {
+    // The kernel's bounds carry a tolerance, so the edge can read a hair past the face.
+    expect(raiseUnder(grid, box(30, 40.6), Math.min)).toBe(10);
+    expect(raiseUnder(grid, box(30, 40.6 + 1e-7), Math.min)).toBe(10);
+    expect(raiseUnder(grid, box(39.4, 50), Math.max)).toBe(0);
+    expect(raiseUnder(grid, box(39.4 - 1e-7, 50), Math.max)).toBe(0);
+  });
 });

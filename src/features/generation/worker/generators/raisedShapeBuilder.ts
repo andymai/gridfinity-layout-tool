@@ -51,6 +51,8 @@ export const RAISED_ROOT_OVERLAP_MM = 0.2;
 /** The thickness of the slice that measures a post's body. */
 const BODY_SLICE_MM = 0.1;
 
+const EDGE_EPS_MM = 1e-3;
+
 export interface RaisedFrame {
   readonly innerW: number;
   readonly innerD: number;
@@ -113,11 +115,13 @@ export function floorRaiseGrid(
 }
 
 function cellSpan(min: number, max: number, size: number, count: number, slack: number): number[] {
-  const at = (v: number): number => Math.min(count - 1, Math.max(0, Math.floor(v / size)));
-  let first = at(min + slack);
-  let last = at(max - slack);
+  const clamp = (i: number): number => Math.min(count - 1, Math.max(0, i));
+  // A box that ends on a cell's edge does not stand over that cell. The kernel's
+  // bounds carry a tolerance, so the edge test allows a micrometre.
+  let first = clamp(Math.floor((min + slack + EDGE_EPS_MM) / size));
+  let last = clamp(Math.ceil((max - slack - EDGE_EPS_MM) / size) - 1);
   // A box no wider than a divider, on a cell edge.
-  if (last < first) first = last = at((min + max) / 2);
+  if (last < first) first = last = clamp(Math.floor((min + max) / 2 / size));
   const out: number[] = [];
   for (let i = first; i <= last; i++) out.push(i);
   return out;
