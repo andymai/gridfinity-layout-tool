@@ -4,6 +4,7 @@ import { isOk } from '@/core/result';
 import { CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
 import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import { addLayer } from './addLayer';
+import { gridUnits, heightUnits } from '@/core/types';
 import { makeLayout, makeLayer } from './_testHelpers';
 
 describe('v2 layer.add', () => {
@@ -29,6 +30,17 @@ describe('v2 layer.add', () => {
     expect(heightWith({ defaultLayerHeight: 5 })).toBe(5);
     expect(heightWith({})).toBe(DEFAULT_LAYER_HEIGHT);
     expect(DEFAULT_SETTINGS.defaultLayerHeight).toBe(DEFAULT_LAYER_HEIGHT);
+  });
+
+  it('gives a new layer whole units under a drawer of a fractional height', () => {
+    const layout = makeLayout({
+      drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(2.5) },
+    });
+    const result = addLayer.handle({}, { defaultLayerHeight: 3, aggregate: layout });
+
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.event.payload.layer.height).toBe(2);
   });
 
   it('errors when the layer-count limit is reached', () => {

@@ -1,13 +1,12 @@
 /**
- * Update layer fields. height is clamped to the drawer inside handle() so
+ * Update layer fields. height is held to whole units under the drawer inside handle() so
  * the event payload's `changes.height` always equals the value that
  * lands. It is only the default for new bins, so no placed bin moves.
  */
 
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
-import { CONSTRAINTS } from '@/core/constants';
-import { clamp } from '@/shared/utils/math';
+import { wholeLayerHeight } from '@/shared/utils/heightUnits';
 import type { Layer, LayerId } from '@/core/types';
 import { layerId as toLayerId, heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
@@ -49,13 +48,7 @@ export const updateLayer = defineCommand({
     const changes: Partial<Layer> = {};
     if (payload.updates.name !== undefined) changes.name = payload.updates.name;
     if (payload.updates.height !== undefined) {
-      changes.height = heightUnits(
-        clamp(
-          payload.updates.height,
-          CONSTRAINTS.MIN_LAYER_HEIGHT,
-          Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, layout.drawer.height)
-        )
-      );
+      changes.height = heightUnits(wholeLayerHeight(payload.updates.height, layout.drawer.height));
     }
 
     return ok({

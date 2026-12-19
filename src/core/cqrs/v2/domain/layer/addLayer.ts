@@ -11,6 +11,7 @@ import { ok, err, layoutLayerLimit } from '@/core/result';
 import { generateLayerId, CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { heightUnits } from '@/core/types';
+import { wholeLayerHeight } from '@/shared/utils/heightUnits';
 import { defineCommand } from '../../defineCommand';
 import { layerAddSchema } from '@/core/cqrs/validation/schemas';
 
@@ -37,9 +38,7 @@ export const addLayer = defineCommand({
     const layer: Layer = {
       id,
       name: `Layer ${String(layout.layers.length + 1)}`,
-      height: heightUnits(
-        Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.min(layout.drawer.height, defaultLayerHeight))
-      ),
+      height: heightUnits(wholeLayerHeight(defaultLayerHeight, layout.drawer.height)),
     };
 
     return ok({

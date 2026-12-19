@@ -23,6 +23,7 @@ const defaultProps = {
   onEditingEnd: vi.fn(),
   layerStats: {} as Record<string, { coverage: number; binCount: number }>,
   heightUnitMm: 7,
+  drawerHeight: 20,
 };
 
 describe('LayerRows', () => {
@@ -413,6 +414,41 @@ describe('LayerRows', () => {
       fireEvent.click(screen.getByLabelText('Increase Layer 1 height'));
       // Preview updates immediately to 5u
       expect(screen.getByTitle('Height for new bins placed on this layer')).toHaveTextContent('5u');
+
+      vi.useRealTimers();
+    });
+
+    it('stops the increase at the whole units that fit the drawer', () => {
+      // An 80 mm drawer at 7 mm per unit holds 11 whole units.
+      render(
+        <LayerRows
+          layers={makeLayers(11)}
+          activeLayerId={layerId('layer-1')}
+          onLayerClick={vi.fn()}
+          {...defaultProps}
+          drawerHeight={80 / 7}
+        />
+      );
+
+      expect(screen.getByLabelText('Increase Layer 1 height')).toBeDisabled();
+    });
+
+    it('steps a layer stored at a fraction to whole units', () => {
+      vi.useFakeTimers();
+      render(
+        <LayerRows
+          layers={makeLayers(80 / 7)}
+          activeLayerId={layerId('layer-1')}
+          onLayerClick={vi.fn()}
+          {...defaultProps}
+          drawerHeight={80 / 7}
+        />
+      );
+      const shown = () => screen.getByTitle('Height for new bins placed on this layer');
+      expect(shown()).toHaveTextContent('11.43u');
+
+      fireEvent.click(screen.getByLabelText('Decrease Layer 1 height'));
+      expect(shown()).toHaveTextContent(/^10u/);
 
       vi.useRealTimers();
     });

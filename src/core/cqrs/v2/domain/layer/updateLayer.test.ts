@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
-import { heightUnits } from '@/core/types';
+import { gridUnits, heightUnits } from '@/core/types';
 import { updateLayer } from './updateLayer';
 import { makeLayout, makeLayer } from './_testHelpers';
 
@@ -32,6 +32,38 @@ describe('v2 layer.update', () => {
     expect(isOk(result)).toBe(true);
     if (!isOk(result)) return;
     expect(result.value.event.payload.changes.height).toBe(heightUnits(7));
+  });
+
+  it('keeps a layer at whole units under a drawer of a fractional height', () => {
+    // An 80 mm drawer at 7 mm per unit stores 11.43 units.
+    const layout = makeLayout({
+      drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(80 / 7) },
+    });
+    const heightFor = (height: number): number | undefined => {
+      const result = updateLayer.handle(
+        { id: 'layer_1', updates: { height } },
+        { aggregate: layout }
+      );
+      return isOk(result) ? result.value.event.payload.changes.height : undefined;
+    };
+
+    expect(heightFor(12)).toBe(11);
+    expect(heightFor(3.5)).toBe(4);
+  });
+
+  it('brings a layer stored at a fraction back to whole units on its next step', () => {
+    const layout = makeLayout({
+      drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(80 / 7) },
+      layers: [makeLayer('layer_1', 80 / 7)],
+    });
+    const result = updateLayer.handle(
+      { id: 'layer_1', updates: { height: 80 / 7 - 1 } },
+      { aggregate: layout }
+    );
+
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.event.payload.changes.height).toBe(10);
   });
 
   it('errors when the layer does not exist', () => {
