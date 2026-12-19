@@ -42,8 +42,15 @@ export interface PrintBedMm {
  * Radii beyond this are converted to an outline so the generator's cell
  * classification drops/clips the sockets the arc consumes.
  */
-export function plainRoundingLimit(gridUnitMm: number, minPaddingMm: number): number {
-  return gridUnitMm / 2 + minPaddingMm;
+export function plainRoundingLimit(
+  gridUnitMm: number,
+  gridUnitMmY: number,
+  padding: { left: number; right: number; front: number; back: number }
+): number {
+  return Math.min(
+    gridUnitMm / 2 + Math.min(padding.left, padding.right),
+    gridUnitMmY / 2 + Math.min(padding.front, padding.back)
+  );
 }
 
 /** Geometric ceiling for any corner radius on a totalW × totalD plate. */
@@ -122,7 +129,8 @@ export function hasEffectivePerimeter(
   // only the radius conversion needs resolving.
   if (inputs.outlineOn) return true;
   return (
-    resolveRadiusOutline(stored, inputs.widthMm, inputs.depthMm, gridUnitMm).outline !== undefined
+    resolveRadiusOutline(stored, inputs.widthMm, inputs.depthMm, gridUnitMm, gridUnitMmY)
+      .outline !== undefined
   );
 }
 
@@ -185,14 +193,15 @@ function resolveOutline(
       overhang,
     };
   }
-  return resolveRadiusOutline(stored, widthMm, depthMm, gridUnitMm);
+  return resolveRadiusOutline(stored, widthMm, depthMm, gridUnitMm, gridUnitMmY);
 }
 
 function resolveRadiusOutline(
   stored: StoredBaseplateParams,
   widthMm: number,
   depthMm: number,
-  gridUnitMm: number
+  gridUnitMm: number,
+  gridUnitMmY: number
 ): { outline: DrawerOutline | undefined; paddingOn: boolean; outlineIsCornerRounding?: boolean } {
   // No active drawer shape: corner radii beyond the plain rounding limit become
   // a radius-cut outline, so the generator's cell classification handles the
@@ -208,11 +217,13 @@ function resolveRadiusOutline(
     br: stored.cornerRadius ?? 0,
   };
   const maxRadius = Math.max(radii.tl, radii.tr, radii.bl, radii.br);
-  const minPadding = Math.min(
-    Math.min(stored.paddingLeft, stored.paddingRight),
-    Math.min(stored.paddingFront, stored.paddingBack)
-  );
-  if (maxRadius <= plainRoundingLimit(gridUnitMm, minPadding)) {
+  const limit = plainRoundingLimit(gridUnitMm, gridUnitMmY, {
+    left: stored.paddingLeft,
+    right: stored.paddingRight,
+    front: stored.paddingFront,
+    back: stored.paddingBack,
+  });
+  if (maxRadius <= limit) {
     return { outline: undefined, paddingOn: true };
   }
   const totalW = widthMm + stored.paddingLeft + stored.paddingRight;

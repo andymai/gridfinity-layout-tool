@@ -1056,10 +1056,50 @@ describe('large corner radius → outline conversion', () => {
       paddingBack: mm(10),
       cornerRadius: mm(30),
     };
-    expect(plainRoundingLimit(42, 10)).toBe(31);
+    expect(plainRoundingLimit(42, 42, { left: 10, right: 10, front: 10, back: 10 })).toBe(31);
     const result = buildFullParams(stored, 10, 8, 42, 'end', 'end');
     expect(result.outline).toBeUndefined();
     expect(result.cornerRadius).toBe(30);
+  });
+
+  it('limits each axis by its own half pitch on a non-square grid', () => {
+    const padded = {
+      ...storedBase,
+      paddingLeft: mm(13),
+      paddingRight: mm(13),
+      paddingFront: mm(13),
+      paddingBack: mm(13),
+    };
+    // The corner cell's centre sits 13 + 11 mm from the front and back edges.
+    expect(plainRoundingLimit(42, 22, { left: 13, right: 13, front: 13, back: 13 })).toBe(24);
+    const fits = buildFullParams(
+      { ...padded, cornerRadius: mm(24) },
+      6,
+      8,
+      42,
+      'end',
+      'end',
+      undefined,
+      undefined,
+      undefined,
+      22
+    );
+    expect(fits.outline).toBeUndefined();
+    expect(fits.cornerRadius).toBe(24);
+    const past = buildFullParams(
+      { ...padded, cornerRadius: mm(30) },
+      6,
+      8,
+      42,
+      'end',
+      'end',
+      undefined,
+      undefined,
+      undefined,
+      22
+    );
+    expect(past.outlineIsCornerRounding).toBe(true);
+    expect(past.cornerRadius).toBe(0);
   });
 
   it('converts a beyond-limit radius to a radius-cut outline', () => {

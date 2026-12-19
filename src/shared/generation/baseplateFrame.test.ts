@@ -45,6 +45,17 @@ describe('plateCornerRadii', () => {
     );
   });
 
+  it('takes the half pitch of each axis on a non-square grid', () => {
+    expect(
+      plateCornerRadii(
+        plate({ gridUnitMmY: 22, paddingFront: 13, paddingBack: 13, cornerRadius: 33 })
+      )
+    ).toEqual({ tl: 24, tr: 24, bl: 24, br: 24 });
+    expect(plateCornerRadii(plate({ gridUnitMmY: 22, paddingBack: 13, cornerRadius: 33 }))).toEqual(
+      { tl: 24, tr: 24, bl: 33, br: 33 }
+    );
+  });
+
   it('keeps a corner of a small plate under half its short side', () => {
     const radii = plateCornerRadii(
       plate({ width: 1, depth: 1, paddingLeft: 30, paddingRight: 30, cornerRadius: 80 })
