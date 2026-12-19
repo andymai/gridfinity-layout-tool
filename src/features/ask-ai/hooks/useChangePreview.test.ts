@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
-import { useSettingsStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore, useSettingsStore } from '@/core/store';
+import { binId, gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { setAppearancePreview, shownAppearance } from '@/shared/hooks/appearancePreview';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { prepareAppearanceCall } from '../utils/appearanceCalls';
@@ -209,6 +211,40 @@ describe('useChangePreview', () => {
       rerender({ exchanges: [exchange('asking', lighter('toolu_h'))] });
       expect(shownAppearance('theme')).toBe('dark');
       expect(shownAppearance('accentColor')).toBe('rose');
+    });
+
+    it('ends when a bin takes a half-unit size, which refuses the turn-off that it holds', () => {
+      const kept = useLayoutStore.getState().layout;
+      const binsOf = (width: number) =>
+        useLayoutStore.setState({
+          layout: createTestLayout({
+            bins: [createTestBin({ id: binId('b1'), width: gridUnits(width) })],
+          }),
+        });
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      binsOf(1);
+      try {
+        const change = prepareAppearanceCall({
+          id: 'toolu_hg',
+          name: PROPOSE_APPEARANCE_CHANGES,
+          input: {
+            summary: 'Light, whole units',
+            set: [
+              { path: 'theme', value: 'light' },
+              { path: 'halfGridMode', value: false },
+            ],
+          },
+        });
+        renderHook(() => useChangePreview([exchange('asking', change)], adapter(), 'layout'));
+        expect(shownAppearance('theme')).toBe('light');
+        binsOf(1.5);
+        expect(shownAppearance('theme')).toBe('dark');
+        binsOf(1);
+        expect(shownAppearance('theme')).toBe('light');
+      } finally {
+        useHalfGridModeStore.getState().setHalfGridMode(false);
+        useLayoutStore.setState({ layout: kept });
+      }
     });
 
     it('ends at a hand edit of a catalog setting that it does not preview', () => {

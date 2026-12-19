@@ -32,6 +32,7 @@ import {
 import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
 import { switchLiveLocale } from '@/i18n';
+import { markFeatureUsed } from '@/shared/analytics/posthog';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { getFractionalBinIds } from '@/shared/utils/halfGridConstraints';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
@@ -75,6 +76,28 @@ const halfUnitBins = (): number =>
   getFractionalBinIds(useLayoutStore.getState().layout.bins).length;
 
 const facts = (): DeviceFacts => ({ halfUnitBins: halfUnitBins() });
+
+const factsKey = (): string =>
+  `${halfUnitBins()}:${String(useHalfGridModeStore.getState().halfGridMode)}`;
+
+/** Calls `onChange` when a fact outside the settings that can refuse a card changes. */
+export function watchAppearanceFacts(onChange: () => void): () => void {
+  let last = factsKey();
+  const check = (): void => {
+    const now = factsKey();
+    if (now === last) return;
+    last = now;
+    onChange();
+  };
+  const stopBins = useLayoutStore.subscribe((state, before) => {
+    if (state.layout.bins !== before.layout.bins) check();
+  });
+  const stopMode = useHalfGridModeStore.subscribe(check);
+  return () => {
+    stopBins();
+    stopMode();
+  };
+}
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -151,10 +174,12 @@ function write(values: AppearanceSettings): Result<void, StorageError> {
     const feature = labsFeatureOf(path);
     results.push(values[path] ? labs.enableFeature(feature) : labs.disableFeature(feature));
   }
-  // The sidebar's own toggle, which keeps the mode on while a bin has a half-unit size or place.
-  // It reports a storage failure in a toast of its own.
+  // Apply prepared the change again in this tick, so no bin has a half-unit size or place when
+  // the mode turns off. The set, unlike the sidebar's toggle, returns the save result.
   if (current[HALF_GRID_SETTING] !== values[HALF_GRID_SETTING]) {
-    useHalfGridModeStore.getState().toggleHalfGridMode();
+    const on = values[HALF_GRID_SETTING] === true;
+    results.push(useHalfGridModeStore.getState().setHalfGridMode(on));
+    if (on) markFeatureUsed('half_bins');
   }
   return results.find(isErr) ?? ok(undefined);
 }

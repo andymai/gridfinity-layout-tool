@@ -265,6 +265,24 @@ describe('appearance calls', () => {
       expect(halfGrid()).toBe(true);
     });
 
+    it('reports a half-grid change that the browser refuses to keep as unsaved', () => {
+      withBins(1);
+      const card = halfCall('hg5', true);
+      const save = localStorage.setItem.bind(localStorage);
+      const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+        if (key === 'gridfinity-half-bin-mode') {
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        save(key, value);
+      });
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(halfGrid()).toBe(true);
+    });
+
     it('offers no Undo of a turn-on once a bin takes a half-unit size', () => {
       withBins(1);
       const card = halfCall('hg4', true);

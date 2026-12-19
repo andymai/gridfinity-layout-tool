@@ -10,6 +10,7 @@ import {
   endAppearancePreview,
   isAppearanceCall,
   showAppearancePreview,
+  watchAppearanceFacts,
 } from '../utils/appearanceCalls';
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
@@ -103,9 +104,12 @@ export function useChangePreview(
     const stopPicks = onSettingsWrite((keys) => {
       if (keys.some((key) => APPEARANCE_KEYS.has(key))) endAppearancePreview(appearance);
     });
+    // A new half-unit bin can refuse the card, and the card follows it, so the preview does too.
+    const stopFacts = watchAppearanceFacts(() => showAppearancePreview(appearance));
     return () => {
       stopMoves();
       stopPicks();
+      stopFacts();
       setAppearancePreview(null);
     };
   }, [appearance]);
