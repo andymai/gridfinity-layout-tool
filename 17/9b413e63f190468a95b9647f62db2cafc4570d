@@ -1,0 +1,24 @@
+api/_lib/docsAsk/tools.ts
+  s_5d9e51522e6256::t_8605cc5c24b66c 203
+api/_lib/docsAsk/toolDescriptions.test.ts
+  s_5d9e51522e6256::t_fdeaad8f214282 14
+  s_5d9e51522e6256::t_8605cc5c24b66c 97-109
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_5d9e51522e6256::t_b4acb0ff1e0e17 196-224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "179b413e63f190468a95b9647f62db2cafc4570d",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
