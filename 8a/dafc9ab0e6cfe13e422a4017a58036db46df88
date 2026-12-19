@@ -1,0 +1,35 @@
+src/features/baseplate/utils/stackPrint.ts
+  s_5d9e51522e6256::t_583513f5d51300 241-248
+src/shared/generation/baseplateFrame.test.ts
+  s_5d9e51522e6256::t_0026a6b59b3668 48-58
+src/features/baseplate/utils/buildFullParams.ts
+  s_5d9e51522e6256::t_c12e4f87f2b8c7 132-133
+  s_5d9e51522e6256::t_583513f5d51300 45-53,196,203-204,220-226
+src/features/baseplate/utils/buildFullParams.test.ts
+  s_5d9e51522e6256::t_c067cb8878ab4f 1065
+  s_5d9e51522e6256::t_0026a6b59b3668 1059,1066-1102
+  s_5d9e51522e6256::t_121e677bdf2e09 1103-1104
+src/shared/generation/baseplateFrame.ts
+  s_5d9e51522e6256::t_583513f5d51300 56-60,71-72,75-78
+src/features/generation/worker/generators/baseplateGenerator.scenario.splitCornerRadius.test.ts
+  s_5d9e51522e6256::t_8bbe7f8221946a 10-12,23-47,49-63,65-70,73,76,79-86
+  s_5d9e51522e6256::t_5264fb5c0d066b 48,64
+src/features/baseplate/README.md
+  s_5d9e51522e6256::t_6ac7c9dac96627 131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8adafc9ab0e6cfe13e422a4017a58036db46df88",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
