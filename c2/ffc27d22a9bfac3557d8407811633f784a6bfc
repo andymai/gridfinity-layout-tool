@@ -78,6 +78,8 @@ src/features/ask-ai/utils/changePreview.ts
   s_5d9e51522e6256::t_5b66ed8a973bd8 11,132
 src/i18n/locales/ja.json
   s_5d9e51522e6256::t_7d86c4d588bd3f 6309-6311
+api/_lib/docsAsk/tools.ts
+  s_5d9e51522e6256::t_3e90a0794fb468 158
 ---
 {
   "schema_version": "authorship/3.0.0",
