@@ -15,18 +15,6 @@ export const previewToggle = (page: Page, to: 'show' | 'hide' = 'show'): Locator
     )
     .first();
 
-/** Opens the Grid size group off camera. It starts closed on a layout with bins. */
-export async function openDrawerGroup(s: DocsSession): Promise<void> {
-  const head = s.page
-    .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
-    .first();
-  if ((await head.getAttribute('aria-expanded')) === 'true') return;
-  // A pointer click leaves the header hovered and focused, and the next key
-  // press draws its focus ring into close-ups that start below it.
-  await head.evaluate((el) => (el as HTMLElement).click());
-  await s.ui.warm(6);
-}
-
 /** Opens the layout editor on `fixtures`, the last one active. */
 export async function openLayouts(s: DocsSession, ...fixtures: FixtureLayout[]): Promise<void> {
   await s.open('/', grid);

@@ -5,14 +5,7 @@ import { FPS } from '../../feature-tips/encode';
 import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
-import {
-  cellCenter,
-  grid,
-  gridArea,
-  openDrawerGroup,
-  openLayouts,
-  previewToggle,
-} from './layoutEditor';
+import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 /** Below the app header. */
@@ -212,6 +205,17 @@ const DEEP_DRAWER: FixtureLayout = {
     { x: 4, y: 3, w: 1, d: 1, h: 2, label: 'Fuses', cat: 'Electrical', layer: 2 },
   ],
 };
+
+/** Off camera: below the open Grid size group, Categories and its rows end past the window. */
+async function closeGridSize(s: DocsSession): Promise<void> {
+  const head = s.page
+    .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
+    .first();
+  if ((await head.getAttribute('aria-expanded')) !== 'true') return;
+  // A pointer click would leave the header hovered and focused.
+  await head.evaluate((el) => (el as HTMLElement).click());
+  await s.ui.warm(6);
+}
 
 async function panelCrop(s: DocsSession, top: number, bottom: number): Promise<Rect> {
   const panel = await s.box(s.page.locator('aside').first());
@@ -461,7 +465,6 @@ const drawerGridSize: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, MEASURED_DRAWER);
-    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();
@@ -495,6 +498,7 @@ const categoriesPanel: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, KITCHEN_DRAWER);
+    await closeGridSize(s);
     const head = await s.box(
       s.page.getByRole('button', { name: label('common.categories'), exact: true }).first()
     );
@@ -1832,6 +1836,7 @@ const categoriesAdd: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, KITCHEN_DRAWER);
+    await closeGridSize(s);
     const head = await s.box(
       s.page.getByRole('button', { name: label('common.categories'), exact: true }).first()
     );
@@ -2227,7 +2232,6 @@ const drawerMeasured: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, OVERSIZE_DRAWER);
-    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();
@@ -2269,7 +2273,6 @@ const drawerShape: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, WORKBENCH);
-    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first();
     await s.ui.preReveal(toggle);
     const head = await s.box(
@@ -2378,7 +2381,6 @@ const drawerPen: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, PEN_DRAWER);
-    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first();
     const options = s.page
       .getByRole('button', { name: label('drawerShape.actions'), exact: true })
@@ -2461,7 +2463,6 @@ const drawerHeightCheck: Shot = {
   kind: 'still',
   async take(s) {
     await openQuiet(s, DESK_DRAWER);
-    await openDrawerGroup(s);
     const head = s.page
       .getByRole('button', { name: new RegExp(`^${label('sidebar.gridSize')}`) })
       .first();

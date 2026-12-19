@@ -177,11 +177,11 @@ describe('Sidebar', () => {
       expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('shows only its header on a layout with bins', () => {
+    it('opens on a layout with bins', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
       render(<Sidebar />);
 
-      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('stays open when the first bin is drawn', () => {
@@ -195,19 +195,34 @@ describe('Sidebar', () => {
       expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('opens again when an empty layout becomes active', () => {
+    it('stays open when a layout with bins becomes active', () => {
+      useLayoutStore.setState({ activeLayoutId: layoutId('empty'), layout: createTestLayout() });
+      render(<Sidebar />);
+
+      act(() => {
+        useLayoutStore.setState({
+          activeLayoutId: layoutId('with-bins'),
+          layout: createTestLayout({ bins: [createTestBin()] }),
+        });
+      });
+
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('stays closed when the reader closes it, also on another layout', () => {
       useLayoutStore.setState({
         activeLayoutId: layoutId('with-bins'),
         layout: createTestLayout({ bins: [createTestBin()] }),
       });
       render(<Sidebar />);
+      fireEvent.click(drawerHeader());
       expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
 
       act(() => {
         useLayoutStore.setState({ activeLayoutId: layoutId('empty'), layout: createTestLayout() });
       });
 
-      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'true');
+      expect(drawerHeader()).toHaveAttribute('aria-expanded', 'false');
     });
   });
 
