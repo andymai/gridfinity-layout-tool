@@ -56,7 +56,7 @@ A new chat shows questions under <Ui k="askAi.try" />. They fit the tool and the
 While Ask AI works, it shows each step, such as a search of these docs or a read of your layout. Click <Ui k="askAi.stop" /> to stop an answer.
 
 - **Answers with buttons.** Ask AI can ask you a question back, with a button for each usual answer. Click one, or type your own answer.
-- **Controls in an answer.** On a computer or a tablet, the name of a control in an answer can be a link. Click it, and the app opens the section or tab that holds the control and shows it to you. When the control is in another tool, the app opens that tool first.
+- **Controls in an answer.** On a computer or a tablet, the name of a control in an answer can be a link. Click it, and the app opens the section or tab that holds the control and shows it to you. On a computer, a link can also name a control in another tool: the app opens that tool first.
 - **Under an answer.** <Ui k="askAi.copy" /> copies the answer. Under the newest answer, <Ui k="askAi.retry" /> asks the question again. With <Ui k="settings.helpImprove" /> on in Settings, two thumbs rate the answer.
 
 Ask AI answers from these docs. It can also do the math of a drawer. It finds how many grid units fit, and which bin size holds an object. It splits a baseplate for your print bed, and it estimates the print of a bin.
