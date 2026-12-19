@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
@@ -8,6 +8,7 @@ import { isOk } from '@/core/result';
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { ChangeOp } from '@/core/cqrs/changeSet';
 import { STAGING_ID } from '@/core/constants';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { changeGroups } from './changeGroups';
 
 const english = (key: string, vars?: Record<string, unknown>): string =>
@@ -256,47 +257,76 @@ describe('changeGroups', () => {
     ]);
   });
 
-  it('names the margin settings that Apply writes, the defaults of a new taper too', () => {
+  describe('with a drawer margin', () => {
     const padded: Layout = {
       ...layout,
       baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: mm(6) },
       bins: layout.bins.map((b) => (b.id === 'a' ? { ...b, linkedDesignId: designId('d1') } : b)),
     };
-    const ops: ChangeOp[] = [
-      {
-        op: 'updateBin',
-        bin: { id: 'a' },
-        set: { extendToMargin: true, marginTaper: { enabled: true, flare: 2 } },
-      },
-    ];
-    const simulated = simulateChangeSet(padded, {
-      v: 1,
-      layoutId: 'layout-1',
-      baseRev: layoutRevision(padded),
-      summary: 'Taper',
-      ops,
+    beforeEach(() => {
+      registerLinkedSlantResolver((id) =>
+        id === 'd1' ? { width: 2, depth: 2, height: 3 } : undefined
+      );
     });
-    if (!isOk(simulated)) throw new Error(simulated.error.reason);
-    const groups = changeGroups(
-      { summary: 'Taper', ops },
-      padded,
-      simulated.value.layout,
-      english,
-      'en'
-    );
-    expect(groups).toEqual([
-      {
-        kind: 'update',
-        count: 1,
-        items: [
+    afterEach(() => registerLinkedSlantResolver(null));
+    const cardOf = (ops: ChangeOp[]) => {
+      const simulated = simulateChangeSet(padded, {
+        v: 1,
+        layoutId: 'layout-1',
+        baseRev: layoutRevision(padded),
+        summary: 'Taper',
+        ops,
+      });
+      if (!isOk(simulated)) throw new Error(simulated.error.reason);
+      const { layout: after, refs } = simulated.value;
+      return changeGroups({ summary: 'Taper', ops }, padded, after, english, 'en', {}, refs);
+    };
+    const valuesOf = (ops: ChangeOp[]) =>
+      cardOf(ops).flatMap((group) => (group.kind === 'update' ? group.items : []));
+
+    it('names the margin settings that Apply writes, the defaults of a new taper too', () => {
+      expect(
+        valuesOf([
           {
-            name: 'Pliers',
-            values:
-              'Extend into drawer margin: On, Taper walls: On, Flare: 2 mm, Profile: Chamfer, Taper height: 7 mm',
+            op: 'updateBin',
+            bin: { id: 'a' },
+            set: { extendToMargin: true, marginTaper: { enabled: true, flare: 2 } },
           },
-        ],
-      },
-    ]);
+        ])
+      ).toEqual([
+        {
+          name: 'Pliers',
+          values:
+            'Extend into drawer margin: On, Taper walls: On, Profile: Chamfer, Taper height: 7 mm, Flare: 2 mm',
+        },
+      ]);
+    });
+
+    it('names only the value that Apply leaves, after two updates of one bin', () => {
+      const [item] = valuesOf([
+        {
+          op: 'updateBin',
+          bin: { id: 'a' },
+          set: { extendToMargin: true, marginTaper: { enabled: true, flare: 2 } },
+        },
+        { op: 'updateBin', bin: { id: 'a' }, set: { marginTaper: { flare: 4 } } },
+      ]);
+      expect(item.values).toContain('Flare: 4 mm');
+      expect(item.values).not.toContain('Flare: 2 mm');
+    });
+
+    it('names the margin settings of a bin that the same set adds', () => {
+      const [item] = valuesOf([
+        { ...add('Drill bits'), ref: 'drills', x: 4, height: 3, category: undefined },
+        {
+          op: 'updateBin',
+          bin: { ref: 'drills' },
+          set: { design: 'd1', extendToMargin: true, marginTaper: { enabled: true } },
+        },
+      ]);
+      expect(item.values).toContain('Extend into drawer margin: On');
+      expect(item.values).toContain('Profile: Chamfer');
+    });
   });
 
   it('puts a grid resize first, and names the bins that it sends to the stash', () => {

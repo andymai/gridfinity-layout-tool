@@ -1,5 +1,6 @@
 import type { Result } from '@/core/result';
 import { err } from '@/core/result';
+import { designId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
@@ -18,18 +19,41 @@ export function marginEditOf(set: {
   };
 }
 
+/** The fields of the same update that the margin rules read. */
+export interface MarginReshape {
+  readonly width?: number;
+  readonly depth?: number;
+  readonly height?: number;
+  readonly linkedDesignId?: string | null;
+}
+
 /**
- * The fields that the edit writes on the bin as `layout` holds it, by the
- * inspector's rules. A design that the registry does not know counts as a
+ * The fields that the edit writes on the bin after the rest of its update, by
+ * the inspector's rules. A design that the registry does not know counts as a
  * parametric bin, as it does in the inspector.
+ *
+ * The rest of the update is merged here, not run as its own step: a margin can
+ * keep a slanted bin upright, so the place of the bin is checked once, with the
+ * margin that the update turns on.
  */
 export function marginUpdates(
   layout: Layout,
   binId: string,
+  reshape: MarginReshape,
   edit: MarginEdit
 ): Result<Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>>, string> {
-  const bin = layout.bins.find((b) => b.id === binId);
-  if (bin === undefined) return err('The bin is not in the layout.');
+  const found = layout.bins.find((b) => b.id === binId);
+  if (found === undefined) return err('The bin is not in the layout.');
+  const { width, depth, height, linkedDesignId } = reshape;
+  const bin: Bin = {
+    ...found,
+    ...(width !== undefined ? { width: gridUnits(width) } : {}),
+    ...(depth !== undefined ? { depth: gridUnits(depth) } : {}),
+    ...(height !== undefined ? { height: heightUnits(height) } : {}),
+    ...(linkedDesignId !== undefined
+      ? { linkedDesignId: linkedDesignId === null ? undefined : designId(linkedDesignId) }
+      : {}),
+  };
   const link = bin.linkedDesignId;
   const extendable = link !== undefined && designKindExtendsToMargin(linkedDesignFacts(link)?.kind);
   return marginPatch(bin, layout, extendable, edit);

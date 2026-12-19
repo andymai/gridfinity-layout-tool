@@ -683,6 +683,12 @@ describe('a link from a bin to a design', () => {
     tall: { width: 2, depth: 2, height: 6 },
     model: { blocked: true },
     mesh: { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' },
+    leaning: {
+      width: 1,
+      depth: 2,
+      height: 3,
+      config: { angleDeg: 45, side: 'front', endSupport: true },
+    },
     // A 2x2 L: its back-right 1x1 unit is empty.
     lshape: {
       width: 2,
@@ -811,6 +817,18 @@ describe('a link from a bin to a design', () => {
       if (!isOk(result)) return;
       const applied = produce(on, (draft) => applyChangeSetEvents(draft, result.value.events));
       expect(applied.bins.find((b) => b.id === 'a')?.extendToMargin).toBe(true);
+    });
+
+    it('checks the place of a bin once, with the margin that the same update turns on', () => {
+      // Without the margin, the design's end support stands in front of the drawer.
+      expect(reasonOf(run(padded(6), [link('leaning', { width: 1 })]))).not.toBe('');
+      const both = run(padded(6), [link('leaning', { width: 1, extendToMargin: true })]);
+      expect(reasonOf(both)).toBe('');
+      expect(binOf(both)).toMatchObject({
+        width: 1,
+        linkedDesignId: 'leaning',
+        extendToMargin: true,
+      });
     });
 
     it('refuses the margin with no padding, and a taper turns it on there', () => {

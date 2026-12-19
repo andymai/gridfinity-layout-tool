@@ -315,16 +315,10 @@ export function simulateChangeSet(
           ...(names !== undefined ? { items: toItems(names) } : {}),
           ...(design !== undefined ? { linkedDesignId: design } : {}),
         };
-        // The margin rules read the bin after the rest of this update, such as a new link.
         const edit = marginEditOf({ extendToMargin, marginTaper });
         let margin = {};
         if (edit !== null) {
-          const probe =
-            Object.keys(updates).length > 0
-              ? runStep(updateBin, { id: bin.value, updates }, current, env)
-              : ok({ layout: current });
-          if (isErr(probe)) return fail(probe.error);
-          const patch = marginUpdates(probe.value.layout, bin.value, edit);
+          const patch = marginUpdates(current, bin.value, updates, edit);
           if (isErr(patch)) return fail(patch.error);
           margin = patch.value;
         }

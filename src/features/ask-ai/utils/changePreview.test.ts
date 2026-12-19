@@ -296,6 +296,27 @@ describe('placeChanges', () => {
     expect(after([pliers, linked])).toEqual({ bins: [linked], leaving: [] });
   });
 
+  it('gives a bin whose drawer margin or taper changes, and keeps it in its place', () => {
+    const wide = { ...glue, extendToMargin: true };
+    expect(after([pliers, wide])).toEqual({ bins: [wide], leaving: [] });
+    const flare = { profile: 'chamfer' as const, bandHeight: 14, enabled: true, flare: 2 };
+    const tapered = { ...glue, marginTaper: flare };
+    const before = createTestLayout({ bins: [pliers, tapered] });
+    const flared = { ...glue, marginTaper: { ...flare, flare: 4 } };
+    expect(placeChanges(before, createTestLayout({ bins: [pliers, flared] }))).toEqual({
+      bins: [flared],
+      leaving: [],
+    });
+    const reordered = {
+      ...glue,
+      marginTaper: { flare: 2, enabled: true, bandHeight: 14, profile: 'chamfer' as const },
+    };
+    expect(placeChanges(before, createTestLayout({ bins: [pliers, reordered] }))).toEqual({
+      bins: [],
+      leaving: [],
+    });
+  });
+
   it('gives a bin whose shape changes, and marks its place now', () => {
     // A 2x2 L: its back-right 1x1 unit is empty.
     const cellMask = {

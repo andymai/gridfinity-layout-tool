@@ -55,12 +55,13 @@ function marginMmOf(plate: StoredBaseplateParams | undefined): Pick<MyLayoutData
   return Object.keys(marginMm).length > 0 ? { marginMm } : {};
 }
 
+// The export reads a taper only through the margin flag, so a taper without it prints nothing.
 function marginOf(bin: Bin): Pick<MyLayoutData['bins'][number], 'margin'> {
+  if (bin.extendToMargin !== true) return {};
   const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
-  if (bin.extendToMargin !== true && taper === undefined) return {};
   return {
     margin: {
-      ...(bin.extendToMargin === true ? { extend: true as const } : {}),
+      extend: true,
       ...(taper === undefined
         ? {}
         : {

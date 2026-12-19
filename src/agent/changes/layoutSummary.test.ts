@@ -202,7 +202,14 @@ describe('summarizeLayout drawer margin', () => {
           id: binId('d'),
           label: 'Draft',
           x: gridUnits(6),
+          extendToMargin: true,
           marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg: 3 },
+        }),
+        createTestBin({
+          id: binId('z'),
+          label: 'Dormant',
+          x: gridUnits(9),
+          marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 4 },
         }),
         createTestBin({
           id: binId('o'),
@@ -217,7 +224,8 @@ describe('summarizeLayout drawer margin', () => {
     expect(data.bins.map((bin) => bin.margin)).toEqual([
       { extend: true },
       { extend: true, taper: { profile: 'chamfer', bandHeight: 14, flare: 4 } },
-      { taper: { profile: 'draft', angleDeg: 3 } },
+      { extend: true, taper: { profile: 'draft', angleDeg: 3 } },
+      undefined,
       undefined,
     ]);
     const text = formatMyLayout(data);

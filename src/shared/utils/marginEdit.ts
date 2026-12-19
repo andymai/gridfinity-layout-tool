@@ -165,7 +165,7 @@ export function marginPatch(
     patch.extendToMargin = edit.extendToMargin;
   }
   if (edit.taper !== undefined) {
-    if (!canTaper(controls, flag)) {
+    if (edit.taper.enabled !== false && !canTaper(controls, flag)) {
       return err(
         controls.extendable
           ? 'On a padded edge the taper needs extendToMargin true: set it in the same update.'
@@ -176,9 +176,10 @@ export function marginPatch(
     const problem = taperProblem(taper, edit.taper, controls);
     if (problem !== null) return err(problem);
     patch.marginTaper = taper;
-    if (!controls.padded && edit.taper.enabled !== undefined) {
-      patch.extendToMargin = edit.taper.enabled;
-    }
+    // A new taper starts on, but a dormant one stays off until an edit turns it on.
+    const switched =
+      edit.taper.enabled ?? (bin.marginTaper === undefined ? taper.enabled : undefined);
+    if (!controls.padded && switched !== undefined) patch.extendToMargin = switched;
   }
   return ok(patch);
 }

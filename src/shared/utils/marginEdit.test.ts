@@ -84,6 +84,31 @@ describe('marginPatch', () => {
     });
   });
 
+  it('turns the flag on with a new taper there that names no switch, and leaves a dormant one off', () => {
+    expect(
+      patched(edgeBin(), layout(0), { taper: { profile: 'draft', angleDeg: 3 } })
+    ).toMatchObject({ extendToMargin: true, marginTaper: { enabled: true, angleDeg: 3 } });
+    const dormant = edgeBin({
+      marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 2 },
+    });
+    expect(patched(dormant, layout(0), { taper: { flare: 3 } })).not.toHaveProperty(
+      'extendToMargin'
+    );
+  });
+
+  it('turns off the margin and its taper in one edit', () => {
+    const tapered = edgeBin({
+      extendToMargin: true,
+      marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 2 },
+    });
+    expect(
+      patched(tapered, layout(5), { extendToMargin: false, taper: { enabled: false } })
+    ).toEqual({
+      extendToMargin: false,
+      marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: false, flare: 2 },
+    });
+  });
+
   it('needs the flag for a taper on a padded edge, in the same edit or before', () => {
     expect(refusal(edgeBin(), layout(5), { taper: { enabled: true } })).toContain(
       'extendToMargin true'

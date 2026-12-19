@@ -36,6 +36,8 @@ export type ChangePreview =
       readonly stashed: number;
       /** The layout that the set makes. */
       readonly after: Layout;
+      /** The id that the set gives each ref. */
+      readonly refs: Readonly<Record<string, string>>;
     }
   | { readonly kind: 'refused'; readonly lines: readonly string[]; readonly reason: string }
   | { readonly kind: 'unavailable'; readonly lines: readonly string[] };
@@ -245,6 +247,17 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
 
 const shapeOf = (bin: Bin): string | null => placedCellMask(bin)?.cells.join('') ?? null;
 
+const taperOf = ({ marginTaper: taper }: Bin): unknown[] | null =>
+  taper === undefined
+    ? null
+    : [
+        taper.enabled ?? null,
+        taper.profile,
+        taper.bandHeight,
+        taper.flare ?? null,
+        taper.angleDeg ?? null,
+      ];
+
 // What the card outlines: a set that clears or replaces the items, or that
 // links the bin to a design, changes the bin too.
 const placeOf = (bin: Bin): string =>
@@ -260,6 +273,8 @@ const placeOf = (bin: Bin): string =>
     (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
     bin.linkedDesignId ?? null,
     shapeOf(bin),
+    bin.extendToMargin === true,
+    taperOf(bin),
   ]);
 
 const footprintOf = (bin: Bin): string =>
@@ -359,5 +374,6 @@ export function previewChanges(
       })),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
     after,
+    refs: prepared.result.refs,
   };
 }
