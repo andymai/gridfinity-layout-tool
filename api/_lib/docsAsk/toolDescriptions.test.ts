@@ -11,6 +11,7 @@ import {
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
 import { APPEARANCE_SETTINGS, LABS_SETTINGS } from '../../../src/agent/contract/appearanceChanges';
+import { DEFAULT_BIN_PARAMS } from '../../../src/features/bin-designer/constants/defaults';
 import { SUPPORTED_LOCALES } from '../../../src/i18n/types';
 import { BASEPLATE_PARAMS_KEYS } from '../../../src/shared/schema/layoutKeys';
 import { toolText, untypedProperties } from '../../../src/test/toolText';
@@ -91,6 +92,19 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain(`up to ${DESIGN_BINS_MAX - 1} more designs`);
     expect(design).toContain('after Apply, link placed bins');
     expect(design).toContain('later propose_changes call');
+  });
+
+  it('opens one side of a bin with the largest U cutout, and sets each side so no other wall opens', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(design).toContain('No setting removes a wall.');
+    expect(design).toContain('walls.shape u-shape');
+    expect(design).toContain('width 100 and depth 100 (percent)');
+    for (const side of ['front', 'back', 'left', 'right']) {
+      expect(design).toContain(`walls.${side}`);
+    }
+    // The reason that the text names each side: a new design holds cutouts on these two.
+    expect(DEFAULT_BIN_PARAMS.walls.left.enabled).toBe(true);
+    expect(DEFAULT_BIN_PARAMS.walls.right.enabled).toBe(true);
   });
 
   it('names each appearance setting', () => {

@@ -193,6 +193,35 @@ describe('prepareDesignCall', () => {
     expect(to?.right).toBe(to?.taper?.right);
   });
 
+  it('opens one side of a bin with the largest U-shaped wall cutout, and Apply cuts that wall alone', async () => {
+    const card = await prepared(
+      call([
+        { path: 'walls.enabled', value: true },
+        { path: 'walls.shape', value: 'u-shape' },
+        { path: 'walls.front.enabled', value: true },
+        { path: 'walls.front.width', value: 100 },
+        { path: 'walls.front.depth', value: 100 },
+        { path: 'walls.back.enabled', value: false },
+        { path: 'walls.left.enabled', value: false },
+        { path: 'walls.right.enabled', value: false },
+      ])
+    );
+    expect(card.settled).toBeUndefined();
+    const result = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(result).toMatchObject({ outcome: 'applied' });
+    const { walls } = useDesignerStore.getState().params;
+    expect(walls).toMatchObject({
+      enabled: true,
+      shape: 'u-shape',
+      front: { enabled: true, width: 100, depth: 100 },
+    });
+    expect([walls.back.enabled, walls.left.enabled, walls.right.enabled]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('answers at once when the design already has the values', async () => {
     expect((await prepared(call([{ path: 'width', value: 1 }]))).settled).toMatchObject({
       outcome: 'refused',
