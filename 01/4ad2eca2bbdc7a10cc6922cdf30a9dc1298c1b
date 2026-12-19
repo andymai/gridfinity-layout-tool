@@ -1,0 +1,121 @@
+src/agent/reader/raisedShapes.test.ts
+  s_5d9e51522e6256::t_fcc603a767791e 22,140
+  s_5d9e51522e6256::t_ce86c2cd2414f3 1-7,10-21,23-40,49-66,70-82,84-139,141-143,154-165
+  s_5d9e51522e6256::t_4b3a7a663895e7 8-9,41-48
+  s_5d9e51522e6256::t_044cc9520e7e53 67-69,83
+  s_5d9e51522e6256::t_b04fc295664150 144-145,147-153
+  s_5d9e51522e6256::t_4eab69e666faf5 146
+api/_lib/docsAsk/tools.ts
+  s_5d9e51522e6256::t_b04fc295664150 182
+  s_5d9e51522e6256::t_1b06f274aa94b8 209
+src/agent/contract/cutoutReader.ts
+  s_5d9e51522e6256::t_e61abfeeab6c42 3
+  s_5d9e51522e6256::t_ce74199eb80cb8 224-225,361-364,379
+src/agent/contract/raisedShapes.ts
+  s_5d9e51522e6256::t_044cc9520e7e53 38-40,78,80-81
+  s_5d9e51522e6256::t_4b3a7a663895e7 2,6-15,18-23,28,33-37
+  s_5d9e51522e6256::t_f20a574ae97d0e 1,3-5,16-17,24-27,29-32,41-77,79,82-104
+src/agent/reader/raisedShapes.ts
+  s_5d9e51522e6256::t_ce74199eb80cb8 41-42,50,52-58,80
+  s_5d9e51522e6256::t_d86899273d755a 2,5-11,14-23,25-36,40,43-46,49,59-68,78-79,81,87-95
+  s_5d9e51522e6256::t_320e842eba91e6 82-86
+  s_5d9e51522e6256::t_8983985b489b95 3,48
+  s_5d9e51522e6256::t_4b3a7a663895e7 1,4,12-13,24,47,51,69-77
+  s_5d9e51522e6256::t_044cc9520e7e53 37-39
+src/agent/reader/cutouts.ts
+  s_5d9e51522e6256::t_e61abfeeab6c42 34,368-370,397
+  s_5d9e51522e6256::t_b04fc295664150 350-356,371
+src/i18n/locales/fr.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/pt-BR.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/zh-CN.json
+  s_5d9e51522e6256::t_c673daaa30889f 6247-6249
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_5d9e51522e6256::t_00290217aeae7c 7,9,26
+src/i18n/locales/it.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/nb.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/cs.json
+  s_5d9e51522e6256::t_c673daaa30889f 6637-6639
+src/i18n/locales/ja.json
+  s_5d9e51522e6256::t_c673daaa30889f 6247-6249
+src/agent/contract/raisedChanges.ts
+  s_5d9e51522e6256::t_daa316aa0c69bb 1-66
+src/i18n/locales/sv.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/de.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/features/bin-designer/domain.ts
+  s_5d9e51522e6256::t_b34e016362608a 270-271
+src/agent/reader/raisedChanges.ts
+  s_5d9e51522e6256::t_09c18477393371 1-149,154-172,178-185,188-204,209,212-219,223,226-229,234-270,275-285,291,296-345
+  s_5d9e51522e6256::t_e7579868a0e3cc 150-153,186-187,205-208,210-211,220-222,224-225,230-233,271-274,287-290,292-295
+  s_5d9e51522e6256::t_44ef3f0e3c0084 173-177,286
+src/i18n/locales/ko.json
+  s_5d9e51522e6256::t_c673daaa30889f 6247-6249
+src/agent/contract/index.ts
+  s_5d9e51522e6256::t_e313d172e5dd07 233-240
+  s_5d9e51522e6256::t_5a6d00b3f73e6b 232
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_5d9e51522e6256::t_564f8918ebd2e6 241
+  s_5d9e51522e6256::t_e901cd050a8317 45-54,81-82,155-157,184-185,208,237
+src/i18n/locales/nl.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/i18n/locales/ka.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+src/agent/contract/cutoutChanges.ts
+  s_5d9e51522e6256::t_6a56c76b03eff8 9,483
+src/i18n/locales/uk.json
+  s_5d9e51522e6256::t_c673daaa30889f 6829-6831
+src/features/ask-ai/utils/pocketRows.ts
+  s_5d9e51522e6256::t_3ff4d1a62ff25f 70,190-192,194,196
+  s_5d9e51522e6256::t_cc9cda553bf3a8 71-78,438,440,444,451
+  s_5d9e51522e6256::t_08b4627775060b 160-165
+  s_5d9e51522e6256::t_46bdf836f3c1e7 60-69,79,159,169,172-173,188-189,225,437,441,459
+  s_5d9e51522e6256::t_5f62ecee93c643 193,195,197
+  s_5d9e51522e6256::t_ce2c8b02ea032e 166-167
+src/features/bin-designer/utils/cutoutRules.ts
+  s_5d9e51522e6256::t_00290217aeae7c 79-80,155
+  s_5d9e51522e6256::t_9469b684ce043c 32
+src/agent/reader/cutoutChanges.test.ts
+  s_5d9e51522e6256::t_f3cd7d7e064029 221-237
+  s_5d9e51522e6256::t_51f7de3d89f333 182-192
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_5d9e51522e6256::t_3ff4d1a62ff25f 74
+  s_5d9e51522e6256::t_f3cd7d7e064029 52-73,75-78
+src/agent/reader/cutoutChanges.ts
+  s_5d9e51522e6256::t_f8aaa0f2fe3bf8 27,66-67,466
+src/shell/AskAi/adapters/raisedChanges.test.ts
+  s_5d9e51522e6256::t_ea34b4c833743c 1-51,53-61,63-90,101-117,121-129,136-241
+  s_5d9e51522e6256::t_08b4627775060b 52,62,91-100,118-120,130-135
+src/i18n/locales/pl.json
+  s_5d9e51522e6256::t_c673daaa30889f 6829-6831
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_5d9e51522e6256::t_672ae046d32eac 852-903,1335
+src/i18n/locales/en.ts
+  s_5d9e51522e6256::t_c673daaa30889f 7888-7890
+src/features/bin-designer/utils/raisedRules.ts
+  s_5d9e51522e6256::t_12d1fb598b321e 135-137
+  s_5d9e51522e6256::t_00290217aeae7c 88-92,99,108-115
+  s_5d9e51522e6256::t_f9b522ca7e0a93 1-87,93-98,100-107,116-134,138-140
+src/i18n/locales/es.json
+  s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "014ad2eca2bbdc7a10cc6922cdf30a9dc1298c1b",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
