@@ -1,0 +1,55 @@
+src/shared/utils/marginEdit.ts
+  s_5d9e51522e6256::t_6a4233e82e590e 136,163-168,216-229
+  s_5d9e51522e6256::t_d2ac239856f630 230
+src/core/cqrs/changeSet/marginStep.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 8,71,74-76
+src/agent/server.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 221
+src/core/cqrs/changeSet/simulate.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 319,333
+src/shared/utils/marginEdit.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 188-193
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 318-327
+src/features/ask-ai/utils/changeGroups.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 329
+src/agent/contract/index.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 285
+apps/docs/.vitepress/theme/askAi/reads.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 19,66-70,75-77
+apps/docs/.vitepress/theme/askAi/reads.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 103-115
+src/core/cqrs/changeSet/simulate.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 868-873
+  s_5d9e51522e6256::t_f704acabcbba61 866-867
+src/agent/changes/layoutSummary.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 215-234
+  s_5d9e51522e6256::t_f81286a08ad012 251-262
+src/agent/contract/changes.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 2-6,37-44
+  s_5d9e51522e6256::t_683093d21b83a3 45
+api/_lib/docsAsk/tools.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 21,142,255-259
+src/agent/changes/layoutSummary.ts
+  s_5d9e51522e6256::t_166c6f8a16b0d7 5,59-60,235
+api/_lib/docsAsk/toolDescriptions.test.ts
+  s_5d9e51522e6256::t_e29d040f1ed114 204-210
+api/_lib/agent/index.ts
+  s_5d9e51522e6256::t_f3af88b4791caa 151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64c4d2a2e4a6b338273ccf8c5ee44377e87cabd3",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
