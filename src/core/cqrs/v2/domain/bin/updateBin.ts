@@ -102,11 +102,24 @@ function placement(bin: Bin): Parameters<typeof canPlaceBin>[0] {
  * not know the design, or where the design's shape does not fit, so a link is
  * never refused for it.
  */
-export function linkedShape(
+function linkedShape(
   existing: Bin,
   changes: Partial<Bin>,
   setsShape: boolean,
   layout: Layout
+): BinCellMask | null | undefined {
+  const shape = designShape(existing, changes, setsShape);
+  if (shape === undefined) return undefined;
+  const next: Bin = { ...existing, ...changes, cellMask: shape ?? undefined };
+  if (next.layerId === STAGING_ID) return shape;
+  return canPlaceBin(placement(next), next.layerId, layout, existing.id).valid ? shape : undefined;
+}
+
+/** The shape that a link or a resize asks for, before its placement is checked. */
+export function designShape(
+  existing: Bin,
+  changes: Partial<Bin>,
+  setsShape: boolean
 ): BinCellMask | null | undefined {
   if (setsShape) return undefined;
   const changed: Bin = { ...existing, ...changes };
@@ -116,10 +129,7 @@ export function linkedShape(
   const known = linkedCellMask(changed.linkedDesignId);
   if (known === undefined) return undefined;
   const shape = wellFormedCellMask(known) ?? null;
-  if (sameCellMask(shape, existing.cellMask)) return undefined;
-  const next: Bin = { ...changed, cellMask: shape ?? undefined };
-  if (next.layerId === STAGING_ID) return shape;
-  return canPlaceBin(placement(next), next.layerId, layout, existing.id).valid ? shape : undefined;
+  return sameCellMask(shape, existing.cellMask) ? undefined : shape;
 }
 
 function capturePrevious(bin: Bin, changes: Partial<Bin>): Partial<Bin> {

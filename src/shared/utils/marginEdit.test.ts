@@ -172,6 +172,19 @@ describe('marginPatch', () => {
     );
   });
 
+  it('refuses a margin that an expanded footprint would hide, and lets the margin turn off', () => {
+    const fitted = edgeBin({
+      extendToMargin: true,
+      overhang: { left: 3, right: 0, front: 0, back: 0 },
+    });
+    expect(refusal(fitted, layout(5), { taper: { enabled: true } })).toContain(
+      'Expanded footprint'
+    );
+    expect(patched(fitted, layout(5), { extendToMargin: false })).toEqual({
+      extendToMargin: false,
+    });
+  });
+
   it('refuses a band or a flare that the sliders cannot set', () => {
     const on = edgeBin({ extendToMargin: true });
     expect(refusal(on, layout(5), { taper: { bandHeight: 50 } })).toContain('0 to 42 mm');

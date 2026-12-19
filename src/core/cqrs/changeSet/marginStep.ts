@@ -4,9 +4,10 @@ import { designId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
-import { marginPatch } from '@/shared/utils/marginEdit';
+import { isShapedFootprint } from '@/shared/utils/binShape';
+import { SHAPED_BIN_MARGIN, marginPatch } from '@/shared/utils/marginEdit';
 import type { MarginEdit } from '@/shared/utils/marginEdit';
-import { linkedShape } from '../v2/domain/bin/updateBin';
+import { designShape } from '../v2/domain/bin/updateBin';
 
 export function marginEditOf(set: {
   readonly extendToMargin?: boolean;
@@ -52,14 +53,28 @@ export function marginUpdates(
       ? { linkedDesignId: linkedDesignId === null ? undefined : designId(linkedDesignId) }
       : {}),
   };
-  // A link takes its design's shape, and a shaped bin does not extend.
-  const shape = linkedShape(found, changes, false, layout);
+  // A link takes its design's shape, and a resize drops an expanded footprint, as in updateBin.
+  const shape = designShape(found, changes, false);
   const bin: Bin = {
     ...found,
     ...changes,
     ...(shape !== undefined ? { cellMask: shape ?? undefined } : {}),
+    ...(width !== undefined || depth !== undefined ? { overhang: undefined } : {}),
   };
   const link = bin.linkedDesignId;
   const extendable = link !== undefined && designKindExtendsToMargin(linkedDesignFacts(link)?.kind);
   return marginPatch(bin, layout, extendable, edit);
+}
+
+/**
+ * updateBin keeps the bin's old shape where the design's shape does not fit,
+ * and a shaped bin shows no margin, so a margin that the update turns on is
+ * checked again on the bin as the update leaves it.
+ */
+export function marginShapeProblem(
+  updated: Bin,
+  patch: Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>>
+): string | null {
+  const on = patch.extendToMargin === true || patch.marginTaper?.enabled === true;
+  return on && isShapedFootprint(updated) ? SHAPED_BIN_MARGIN : null;
 }

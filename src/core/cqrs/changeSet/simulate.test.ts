@@ -683,6 +683,12 @@ describe('a link from a bin to a design', () => {
     tall: { width: 2, depth: 2, height: 6 },
     model: { blocked: true },
     mesh: { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' },
+    upright: {
+      width: 2,
+      depth: 2,
+      height: 3,
+      config: { angleDeg: 45, side: 'front', endSupport: true },
+    },
     leaning: {
       width: 1,
       depth: 2,
@@ -833,6 +839,48 @@ describe('a link from a bin to a design', () => {
 
     it('reads the shape that a link brings, so a shaped design does not extend', () => {
       expect(reasonOf(run(padded(6), [link('lshape', { extendToMargin: true })]))).not.toBe('');
+    });
+
+    const shaped = (more: Bin[] = []): Layout => ({
+      ...padded(6),
+      bins: [
+        bin('a', 0, 0, {
+          linkedDesignId: designId('lshape'),
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+        }),
+        ...more,
+      ],
+    });
+
+    it('relinks a shaped bin to a rectangle that the margin keeps upright', () => {
+      const result = run(shaped(), [link('upright', { extendToMargin: true })]);
+      expect(reasonOf(result)).toBe('');
+      expect(binOf(result)).toMatchObject({ linkedDesignId: 'upright', extendToMargin: true });
+      expect(binOf(result)?.cellMask).toBeUndefined();
+    });
+
+    it('refuses the margin when the bin keeps its shape after the update', () => {
+      // A bin in the empty corner of the L keeps the rectangle out, so the bin stays an L.
+      const corner = bin('c', 1, 1, { width: gridUnits(1), depth: gridUnits(1) });
+      expect(reasonOf(run(shaped([corner]), [link('square', { extendToMargin: true })]))).toContain(
+        'shaped'
+      );
+    });
+
+    it('drops an expanded footprint on a resize, so the margin in the same update shows', () => {
+      const fitted: Layout = {
+        ...padded(6),
+        bins: [
+          bin('a', 0, 0, {
+            linkedDesignId: designId('square'),
+            overhang: { left: 3, right: 0, front: 0, back: 0 },
+          }),
+        ],
+      };
+      const result = run(fitted, [link('long', { width: 1, extendToMargin: true })]);
+      expect(reasonOf(result)).toBe('');
+      expect(binOf(result)).toMatchObject({ width: 1, extendToMargin: true });
+      expect(binOf(result)?.overhang).toBeUndefined();
     });
 
     it('refuses the margin with no padding, and a taper turns it on there', () => {

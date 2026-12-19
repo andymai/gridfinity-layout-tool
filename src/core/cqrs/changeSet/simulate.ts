@@ -24,7 +24,7 @@ import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
-import { marginEditOf, marginUpdates } from './marginStep';
+import { marginEditOf, marginShapeProblem, marginUpdates } from './marginStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
 type EventOf<D extends { apply: (event: never, draft: never) => void }> = Parameters<D['apply']>[0];
@@ -316,7 +316,7 @@ export function simulateChangeSet(
           ...(design !== undefined ? { linkedDesignId: design } : {}),
         };
         const edit = marginEditOf({ extendToMargin, marginTaper });
-        let margin = {};
+        let margin: Parameters<typeof marginShapeProblem>[1] = {};
         if (edit !== null) {
           const patch = marginUpdates(current, bin.value, updates, edit);
           if (isErr(patch)) return fail(patch.error);
@@ -328,6 +328,11 @@ export function simulateChangeSet(
           current,
           env
         );
+        if (isOk(step) && edit !== null) {
+          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
+          const problem = updated ? marginShapeProblem(updated, margin) : null;
+          if (problem !== null) return fail(problem);
+        }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);

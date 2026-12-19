@@ -3,7 +3,12 @@ import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { isShapedFootprint } from './binShape';
-import { binCanExtendToMargin, binTouchesDrawerEdge, placedTaperWallMm } from './drawerMargin';
+import {
+  binCanExtendToMargin,
+  binTouchesDrawerEdge,
+  explicitBinOverhang,
+  placedTaperWallMm,
+} from './drawerMargin';
 import type { OverhangLayout } from './drawerMargin';
 import { draftAnglesFromFlare, draftFlareSides, maxDraftAngleDeg } from './wallDraft';
 
@@ -125,6 +130,12 @@ function taperProblem(
   return null;
 }
 
+export const SHAPED_BIN_MARGIN =
+  'A shaped bin, such as an L, does not extend into the drawer margin: only a rectangular bin does.';
+
+const turnsTaperOff = (taper: Partial<MarginTaper>): boolean =>
+  taper.enabled === false && Object.keys(taper).every((key) => key === 'enabled');
+
 const designProblem = (bin: Bin): string =>
   bin.linkedDesignId === undefined
     ? 'Extend into drawer margin and its taper need a bin that links to a saved bin design: link one first with set.design.'
@@ -146,9 +157,13 @@ export function marginPatch(
   designExtends: boolean,
   edit: MarginEdit
 ): Result<Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>>, string> {
-  if (isShapedFootprint(bin)) {
+  if (isShapedFootprint(bin)) return err(SHAPED_BIN_MARGIN);
+  const turnsOff =
+    edit.extendToMargin !== true && (edit.taper === undefined || turnsTaperOff(edit.taper));
+  // The export builds an expanded footprint in place of the margin.
+  if (explicitBinOverhang(bin) !== null && !turnsOff) {
     return err(
-      'A shaped bin, such as an L, does not extend into the drawer margin: only a rectangular bin does.'
+      'The bin has an Expanded footprint from Expand to fit, which takes the place of the drawer margin. The reader can clear it with Reset under Expanded footprint in the bin inspector.'
     );
   }
   const controls = marginControls(bin, layout, designExtends);
@@ -174,9 +189,7 @@ export function marginPatch(
     }
   }
   if (edit.taper !== undefined) {
-    const offOnly =
-      edit.taper.enabled === false && Object.keys(edit.taper).every((key) => key === 'enabled');
-    if (!offOnly && !canTaper(controls, flag)) {
+    if (!turnsTaperOff(edit.taper) && !canTaper(controls, flag)) {
       return err(
         controls.extendable
           ? 'On a padded edge the taper needs extendToMargin true: set it in the same update.'
