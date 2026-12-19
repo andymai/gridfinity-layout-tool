@@ -31,6 +31,7 @@ import { knifeExitSide } from '@/shared/utils/lipGapPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
+import { readRaisedShapes } from './raisedShapes';
 
 // The builder sizes the edge of a split pocket by its shallow side, and gives a cradle
 // plain edges and square ends.
@@ -346,12 +347,13 @@ const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringif
 // last pockets go until the read fits, and the total still counts them all.
 function withinBudget(data: ReadMyCutoutsData): ReadMyCutoutsData {
   let fitted = data;
-  while (fitted.cutouts !== null && fitted.cutouts.pockets.length > 0) {
-    if (bytes(fitted) <= DESIGN_READER_LIMITS.BYTES) break;
-    fitted = {
-      ...fitted,
-      cutouts: { ...fitted.cutouts, pockets: fitted.cutouts.pockets.slice(0, -1) },
-    };
+  while (bytes(fitted) > DESIGN_READER_LIMITS.BYTES) {
+    const { raised, cutouts } = fitted;
+    if (raised !== undefined && raised.shapes.length > 0) {
+      fitted = { ...fitted, raised: { ...raised, shapes: raised.shapes.slice(0, -1) } };
+    } else if (cutouts !== null && cutouts.pockets.length > 0) {
+      fitted = { ...fitted, cutouts: { ...cutouts, pockets: cutouts.pockets.slice(0, -1) } };
+    } else break;
   }
   return fitted;
 }
@@ -362,9 +364,11 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   if (open.params === undefined || open.board === undefined) {
     return { cutouts: null, missing: 'notBin' };
   }
-  // The pockets of a bin that is not solid stay stored, but the print has none.
-  if (!open.board.solid) return { cutouts: null, missing: 'notSolid' };
   const params = open.params as BinParams;
+  const raised = readRaisedShapes(params, isCutout);
+  const withRaised = raised === undefined ? {} : { raised };
+  // The pockets of a bin that is not solid stay stored, but the print has none.
+  if (!open.board.solid) return withinBudget({ cutouts: null, missing: 'notSolid', ...withRaised });
   const cutouts = listOf(params.cutouts).filter(isCutout);
   let pockets: PocketSummary[];
   let fillMm: number | null;
@@ -390,5 +394,6 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     },
     missing: null,
     ...(open.pocketScreen === undefined ? {} : { screen: open.pocketScreen }),
+    ...withRaised,
   });
 }

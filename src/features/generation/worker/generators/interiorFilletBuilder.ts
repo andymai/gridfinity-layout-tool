@@ -47,7 +47,7 @@ import { buildScoopedCompartmentFillet, climbedRamps, rampCap } from './interior
 import type { CompartmentRamps } from './interiorFilletScoop';
 import { filletClimbsRamps, fuseScoopRamps } from './scoopRampBuilder';
 import { scoopRampsApply } from './scoopRampPlan';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { buildMaskHoleDrawings, maskHasHoles } from './maskPolygon';
 import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';

@@ -28,7 +28,7 @@ import { interiorDividerSegments } from './compartmentBuilder';
 import type { InteriorDividerSegment } from './compartmentBuilder';
 import { BOTTOM_SOLID_SKIRT, CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from './wallPatterns';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { planScoopRamps, scoopRampsApply } from './scoopRampPlan';
 import { cutoutFrame, planDividerPathCuts, wallCutoutPathsActive } from './wallCutoutPaths';
 import type { BinDimensions } from './pipeline/types';

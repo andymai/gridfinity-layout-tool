@@ -24,7 +24,7 @@ import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { WorldKeepOut } from './dividerPatterns';
 import { pinKeepOuts, standingFeatureKeepOuts } from './floorPatterns';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { BOX_CORNER_RADIUS } from './generatorConstants';
 import { hasOverhang, overhangExpansion, taperInsetAt } from './overhang';
 import {

@@ -30,3 +30,7 @@ export function resolveFloorRaises(
   });
   return out;
 }
+
+export function hasAnyFloorRaise(params: BinParams): boolean {
+  return (params.compartments.floorRaises ?? []).some((r) => typeof r === 'number' && r > 0);
+}

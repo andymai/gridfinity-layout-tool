@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cutoutScreen, formatCutoutScreen } from './cutoutScreen';
+import { formatRaisedShapes, raisedShapesData } from './raisedShapes';
 
 /**
  * The app door's read of the pockets on the open design's floor: what the
@@ -220,6 +221,8 @@ export const readMyCutoutsData = z
     missing: z.enum(['notOpen', 'notBin', 'notSolid']).nullable(),
     // Only while the cutout editor shows the floor. The MCP server has no screen.
     screen: cutoutScreen.optional(),
+    // Absent for a bin that neither stands raised shapes nor stores any.
+    raised: raisedShapesData.optional(),
   })
   .strict();
 export type ReadMyCutoutsData = z.infer<typeof readMyCutoutsData>;
@@ -355,7 +358,10 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   const cut = data.cutouts;
   if (cut === null) {
     if (data.missing === 'notSolid') {
-      return `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets. To add them, call propose_design_changes with style solid in set and the pockets in pockets, so the reader applies both from one card.`;
+      return [
+        `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets. To add them, call propose_design_changes with style solid in set and the pockets in pockets, so the reader applies both from one card.`,
+        ...formatRaisedShapes(data.raised),
+      ].join('\n');
     }
     return data.missing === 'notBin'
       ? `${FRAME}\nThe open design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no pockets to read.`
@@ -370,6 +376,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
     lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(formatPocketLine));
   }
+  lines.push(...formatRaisedShapes(data.raised));
   if (data.screen) lines.push(...formatCutoutScreen(data.screen));
   return lines.join('\n');
 }
