@@ -359,6 +359,28 @@ describe('changeGroups', () => {
       expect(item.values).toBe('Extend into drawer margin: On');
     });
 
+    it('names the saved values of a taper that an edit turns on', () => {
+      const off: Layout = {
+        ...padded,
+        bins: padded.bins.map((b) =>
+          b.id === 'a'
+            ? {
+                ...b,
+                extendToMargin: true,
+                marginTaper: { profile: 'chamfer', bandHeight: 7, enabled: false, flare: 2 },
+              }
+            : b
+        ),
+      };
+      const [item] = valuesOf(
+        [{ op: 'updateBin', bin: { id: 'a' }, set: { marginTaper: { enabled: true } } }],
+        off
+      );
+      expect(item.values).toBe(
+        'Taper walls: On, Profile: Chamfer, Taper height: 7 mm, Flare: 2 mm'
+      );
+    });
+
     it('names a saved field of a taper that is off', () => {
       const off: Layout = {
         ...padded,
