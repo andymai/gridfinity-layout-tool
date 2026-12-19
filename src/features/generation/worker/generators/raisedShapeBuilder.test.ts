@@ -8,7 +8,7 @@ import {
   floorRaiseGrid,
   raiseUnder,
   raisedBuildList,
-} from './raisedShapeBuilder';
+} from '@/shared/utils/raisedBuildPlan';
 
 const FRAME = { floorZ: 1.2, ceilingZ: 38 };
 

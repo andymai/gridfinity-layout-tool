@@ -3,10 +3,23 @@ import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutR
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { readCutouts } from './cutouts';
 import { readRaisedShapes } from './raisedShapes';
 import { RAISED_SHAPES } from '@/agent/contract/raisedShapes';
 import { RAISED_SHAPE_KINDS } from '@/features/bin-designer/types';
+
+const ARRAY = {
+  mode: 'grid',
+  cols: 3,
+  rows: 1,
+  pitchX: 12,
+  pitchY: 12,
+  count: 1,
+  radius: 0,
+  startAngle: 0,
+  rotateToCenter: false,
+};
 
 const guard = (value: unknown): value is Cutout =>
   typeof value === 'object' && value !== null && 'id' in value && 'shape' in value;
@@ -65,11 +78,14 @@ describe('readRaisedShapes', () => {
         depth: 8,
         rotation: 270,
         height: 10,
+        heightMin: null,
+        floor: 0,
         topRound: 2,
         flare: 1,
         hidden: false,
         group: null,
         groupOp: null,
+        front: false,
         repeat: null,
       },
       expect.objectContaining({ id: 'p2', group: 'g1', groupOp: 'subtract', hidden: true }),
@@ -120,6 +136,151 @@ describe('readRaisedShapes', () => {
     );
     expect(data?.shapes.map((s) => [s.id, s.group])).toEqual([['loose', null]]);
   });
+
+  it('names the shape that carves a subtract group, which the worker picks by z-index', () => {
+    const pair = (top: number, base: number) =>
+      readRaisedShapes(
+        hollow([
+          post('top', { groupId: 'g', groupOp: 'subtract', zIndex: top, width: 4, depth: 4 }),
+          post('base', { groupId: 'g', groupOp: 'subtract', zIndex: base, width: 12, depth: 12 }),
+        ]),
+        guard
+      )?.shapes.map((s) => [s.id, s.front]);
+    expect(pair(2, 1)).toEqual([
+      ['top', true],
+      ['base', false],
+    ]);
+    expect(pair(1, 2)).toEqual([
+      ['top', false],
+      ['base', true],
+    ]);
+  });
+
+  it('gives the top round and the flare that build, not the stored sizes', () => {
+    const data = readRaisedShapes(
+      hollow([
+        post('square', {
+          shape: 'rectangle',
+          scoopRadiusW: 3,
+          scoopRadiusD: 3,
+          scoopEdges: { left: false, right: false, front: false, back: false },
+        }),
+        // An 8 mm circle holds a round under half its width.
+        post('wide', { scoopRadiusW: 6 }),
+        // A flare leaves 0.2 mm of straight wall below the top.
+        post('short', { cutDepth: 4, chamferWidth: 9 }),
+        post('carved', { groupId: 'g', groupOp: 'subtract', scoopRadiusW: 2 }),
+        post('carver', { groupId: 'g', groupOp: 'subtract', x: 30, scoopRadiusW: 2 }),
+      ]),
+      guard
+    );
+    const by = new Map(data?.shapes.map((s) => [s.id, s]));
+    expect(by.get('square')?.topRound).toBe(0);
+    expect(by.get('wide')?.topRound).toBeCloseTo(3.99, 5);
+    expect(by.get('short')?.flare).toBeCloseTo(3.8, 5);
+    expect(by.get('carved')?.topRound).toBe(0);
+    expect(by.get('carver')?.topRound).toBe(0);
+  });
+
+  it('repeats a whole group when one member carries the repeat, as the worker does', () => {
+    const data = readRaisedShapes(
+      hollow([post('a', { groupId: 'g', array: ARRAY }), post('b', { groupId: 'g', x: 20 })]),
+      guard
+    );
+    expect(data?.total).toBe(6);
+    expect(data?.shapes.map((s) => [s.id, s.x, s.repeat?.index])).toEqual([
+      ['a', 10, 1],
+      ['b', 20, 1],
+      ['a', 22, 2],
+      ['b', 32, 2],
+      ['a', 34, 3],
+      ['b', 44, 3],
+    ]);
+  });
+
+  it('repeats no group whose members disagree on the repeat', () => {
+    const data = readRaisedShapes(
+      hollow([
+        post('a', { groupId: 'g', array: ARRAY }),
+        post('b', { groupId: 'g', x: 20, array: { ...ARRAY, cols: 2 } }),
+      ]),
+      guard
+    );
+    expect(data?.shapes.map((s) => [s.id, s.repeat])).toEqual([
+      ['a', null],
+      ['b', null],
+    ]);
+  });
+});
+
+describe('raised shapes on raised compartment floors', () => {
+  // Two compartments side by side, the left floor raised 5 mm.
+  const twoCells = (raisedShapes: unknown[]): BinParams =>
+    hollow(raisedShapes, {
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        thickness: 1.2,
+        floorRaises: [5, null],
+      },
+    });
+  const room = raisedShapeMaxHeightMm(twoCells([]));
+  const { innerW } = cutoutInterior(twoCells([]));
+
+  it('stands a post on the raised floor under it, with that much less room above it', () => {
+    const data = readRaisedShapes(
+      twoCells([
+        post('left', { x: 2, cutDepth: 999 }),
+        post('right', { x: innerW - 10, cutDepth: 999 }),
+      ]),
+      guard
+    );
+    const [left, right] = data?.shapes ?? [];
+    expect([left.floor, left.heightMin]).toEqual([5, null]);
+    expect(left.height).toBeCloseTo(room - 5, 5);
+    expect([right.floor, right.heightMin]).toEqual([0, null]);
+    expect(right.height).toBeCloseTo(room, 5);
+  });
+
+  it('gives the most and the least height of a group over floors of different heights', () => {
+    const data = readRaisedShapes(
+      twoCells([
+        post('left', { x: 2, cutDepth: 999, groupId: 'g' }),
+        post('right', { x: innerW - 10, cutDepth: 999, groupId: 'g' }),
+      ]),
+      guard
+    );
+    for (const shape of data?.shapes ?? []) {
+      expect(shape.floor).toBeNull();
+      expect(shape.height).toBeCloseTo(room, 5);
+      expect(shape.heightMin).toBeCloseTo(room - 5, 5);
+    }
+    expect(data?.shapes).toHaveLength(2);
+  });
+
+  it('says the floor that a post stands on, and the heights of a group over two floors', () => {
+    const params = twoCells([
+      post('left', { x: 2, cutDepth: 6 }),
+      post('a', { x: 2, cutDepth: 999, groupId: 'g' }),
+      post('b', { x: innerW - 10, cutDepth: 999, groupId: 'g' }),
+    ]);
+    const board = { width: innerW, depth: 40, shaped: false, solid: false };
+    const text = formatReadMyCutouts(readCutouts({ id: 'd1', name: 'Tray', params, board }));
+    const n = (value: number): string => String(Math.round(value * 100) / 100);
+    expect(text).toContain(
+      '- id "left": circle 8 x 8 mm at x 2, y 12, 6 mm tall, on a compartment floor raised 5 mm.'
+    );
+    expect(text).toContain(
+      `- id "a": circle 8 x 8 mm at x 2, y 12, ${n(room - 5)} to ${n(room)} mm tall, over compartment floors of different heights, in group "g" (union).`
+    );
+  });
+
+  it('keeps a short post at its own height on a raised floor', () => {
+    const data = readRaisedShapes(twoCells([post('left', { x: 2, cutDepth: 6 })]), guard);
+    expect(data?.shapes[0]).toMatchObject({ height: 6, floor: 5, heightMin: null });
+  });
 });
 
 describe('read_my_cutouts with raised shapes', () => {
@@ -149,6 +310,20 @@ describe('read_my_cutouts with raised shapes', () => {
     expect(new TextEncoder().encode(JSON.stringify(data)).length).toBeLessThanOrEqual(30_000);
     expect(data.raised?.total).toBe(64);
     expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+  });
+
+  it('names the shape that carves a subtract group in the read', () => {
+    const params = hollow([
+      post('top', { groupId: 'g', groupOp: 'subtract', zIndex: 2, width: 4, depth: 4 }),
+      post('base', { groupId: 'g', groupOp: 'subtract', width: 12, depth: 12 }),
+    ]);
+    const text = formatReadMyCutouts(readCutouts({ id: 'd1', name: 'Tray', params, board }));
+    expect(text).toContain(
+      '- id "top": circle 4 x 4 mm at x 10, y 12, 10 mm tall, in group "g" (subtract), the shape that carves the others away, so it builds nothing itself.'
+    );
+    expect(text).toContain(
+      '- id "base": circle 12 x 12 mm at x 10, y 12, 10 mm tall, in group "g" (subtract).'
+    );
   });
 
   it('says that a solid bin builds none of its stored raised shapes', () => {

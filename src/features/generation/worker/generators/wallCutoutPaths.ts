@@ -43,7 +43,7 @@ import {
   type CutSizing,
   type RunStretch,
 } from './wallCutoutPathStretches';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { resolvePolygonSideGeometry, type PolygonSideGeometry } from './maskPolygonEdges';
 import { pitchFromParams } from './gridPitch';
 import type { BinDimensions } from './pipeline/types';

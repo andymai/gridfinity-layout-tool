@@ -22,7 +22,7 @@ import type { BinParams, ScoopSide } from '@/shared/types/bin';
 import { sketch } from './meshUtils';
 import { resolveScoopSides } from '@/shared/utils/scoopCalculations';
 import { BOX_CORNER_RADIUS, COPLANAR_MARGIN } from './generatorConstants';
-import { resolveFloorRaises } from './floorRaisePlan';
+import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
 import { planScoopRamps, rampMeetsCutout, scoopRampsApply } from './scoopRampPlan';
 import { buildTaperedInnerEnvelope } from './taperedOuter';
 import type { ResolvedTaper } from './overhang';
