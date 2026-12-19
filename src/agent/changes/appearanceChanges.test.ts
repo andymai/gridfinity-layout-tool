@@ -34,16 +34,60 @@ const saved: AppearanceSettings = {
   'labs.show_generation_perf': false,
   'labs.sliding_tray': false,
   'labs.places': false,
+  halfGridMode: false,
   ...spaceMouseCatalogValues({ enabled: false, settings: SPACE_MOUSE_DEFAULTS }),
 };
 
-const input = (set: readonly { path: string; value: string | number | null }[]) => ({
+const input = (set: readonly { path: string; value: string | number | boolean | null }[]) => ({
   summary: 'Change it',
   set,
 });
 
 // A reader in Germany, whose region reads costs in euros.
-const GERMAN = ['de-DE'];
+const GERMAN = { languages: ['de-DE'] };
+
+describe('prepareAppearanceChanges on half-grid mode', () => {
+  it('turns half-grid mode on and off, as the switch in the layout sidebar does', () => {
+    expect(prepareAppearanceChanges(saved, input([{ path: 'halfGridMode', value: true }]))).toEqual(
+      {
+        kind: 'preview',
+        next: { ...saved, halfGridMode: true },
+        changes: [{ path: 'halfGridMode', from: false, to: true }],
+      }
+    );
+    const on = { ...saved, halfGridMode: true };
+    expect(
+      prepareAppearanceChanges(on, input([{ path: 'halfGridMode', value: false }]), {
+        halfUnitBins: 0,
+      })
+    ).toMatchObject({
+      kind: 'preview',
+      changes: [{ path: 'halfGridMode', from: true, to: false }],
+    });
+  });
+
+  it('keeps half-grid mode on while bins on the grid have a half-unit size or place', () => {
+    const on = { ...saved, halfGridMode: true };
+    const prepared = prepareAppearanceChanges(
+      on,
+      input([
+        { path: 'theme', value: 'light' },
+        { path: 'halfGridMode', value: false },
+      ]),
+      { halfUnitBins: 3 }
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'halfGridMode' } });
+    expect(prepared.kind === 'refused' && prepared.data.outcome === 'refused').toBe(true);
+    if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') return;
+    expect(prepared.data.reason).toContain('3 bins');
+    expect(prepared.data.reason).toContain('propose_changes');
+    expect(
+      prepareAppearanceChanges(on, input([{ path: 'halfGridMode', value: false }]), {
+        halfUnitBins: 1,
+      })
+    ).toMatchObject({ kind: 'refused', data: { reason: expect.stringContaining('1 bin ') } });
+  });
+});
 
 describe('prepareAppearanceChanges on the print settings', () => {
   it('takes a price with its currency, as both rows of the card', () => {

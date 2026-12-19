@@ -56,6 +56,8 @@ export {
   APPEARANCE_CHANGES_DECLINED,
   APPEARANCE_CHANGES_UNAVAILABLE,
   APPEARANCE_SETTINGS,
+  CATALOG_PLACES,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   PROPOSE_APPEARANCE_CHANGES,
   SETTINGS_CATALOG,
@@ -77,7 +79,9 @@ export {
 export type {
   AppearanceChange,
   AppearanceSetting,
+  CatalogPlace,
   CatalogValues,
+  HalfGridSetting,
   LabsSetting,
   PreviewableSetting,
   SettingsCatalogEntry,

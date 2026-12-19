@@ -23,7 +23,13 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useLabsStore, useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
+import {
+  useHalfGridModeStore,
+  useLabsStore,
+  useLayoutStore,
+  useLibraryStore,
+  useSettingsStore,
+} from '@/core/store';
 import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { DrawerOutline, Layout, LayoutLibrary, StoredBaseplateParams } from '@/core/types';
 import {
@@ -516,6 +522,7 @@ function restingValue(entry: SettingsCatalogEntry): CatalogValue {
       return entry.nullable === true ? null : entry.min;
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return false;
     case 'string':
       return entry.nullable ? null : entry.values[0];
@@ -530,6 +537,7 @@ function movedValue(entry: SettingsCatalogEntry): CatalogValue {
       return entry.max;
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return true;
     case 'string':
       if (entry.format === 'hexColor') return '#3d5a80';
@@ -579,8 +587,9 @@ const appearanceSubject: HostileSubject = {
     const stopSettings = useSettingsStore.subscribe((state, before) => {
       const spaceMouse = readSpaceMouseCatalog();
       const labs = useLabsStore.getState().preferences;
-      const now = catalogSettings(state.settings, spaceMouse, labs);
-      const was = catalogSettings(before.settings, spaceMouse, labs);
+      const half = useHalfGridModeStore.getState().halfGridMode;
+      const now = catalogSettings(state.settings, spaceMouse, labs, half);
+      const was = catalogSettings(before.settings, spaceMouse, labs, half);
       if (USER_SETTINGS_PATHS.some((path) => now[path] !== was[path])) appearanceWrites += 1;
     });
     const stopSpaceMouse = useSpaceMouseStore.subscribe((state, before) => {
@@ -593,10 +602,14 @@ const appearanceSubject: HostileSubject = {
         appearanceWrites += 1;
       }
     });
+    const stopHalfGrid = useHalfGridModeStore.subscribe((state, before) => {
+      if (state.halfGridMode !== before.halfGridMode) appearanceWrites += 1;
+    });
     stopAppearanceWatch = () => {
       stopSettings();
       stopSpaceMouse();
       stopLabs();
+      stopHalfGrid();
     };
   },
   run: (calls, beforeApply) =>

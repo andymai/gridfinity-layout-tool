@@ -1,6 +1,6 @@
 import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { sameJson } from '@/shared/utils/stableJson';
-import { SETTINGS_CATALOG, SETTINGS_TABS } from '@/agent/contract';
+import { CATALOG_PLACES, SETTINGS_CATALOG } from '@/agent/contract';
 import type { SettingsCatalogEntry } from '@/agent/contract';
 import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
@@ -184,7 +184,7 @@ export function catalogRows(
     catalog.find((entry) => entry.path === path);
   return groupRows(
     changes,
-    SETTINGS_TABS,
+    CATALOG_PLACES,
     (change) => entryOf(change.path)?.tab ?? 'general',
     (path) => {
       const entry = entryOf(path);
@@ -195,7 +195,7 @@ export function catalogRows(
       const feature = getFeature(entry.feature);
       return feature === undefined ? named(path) : featureText(feature, t).name;
     },
-    (tab) => t(`settings.tabs.${tab}`),
+    (tab) => (tab === 'layout' ? t('toolSwitcher.layout') : t(`settings.tabs.${tab}`)),
     t,
     (path, value) => catalogValueLabel(entryOf(path), value, t)
   );

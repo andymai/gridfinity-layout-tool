@@ -7,9 +7,13 @@ import {
   DEFAULT_SETTINGS,
   LABS_STORAGE_KEY,
   onSettingsWrite,
+  useHalfGridModeStore,
   useLabsStore,
+  useLayoutStore,
   useSettingsStore,
 } from '@/core/store';
+import { binId, gridUnits } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { detectBrowserLocale, registerLiveLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
@@ -203,6 +207,98 @@ describe('appearance calls', () => {
     expect(owner?.canUndo('labs2')).toBe(false);
     owner?.undo('labs2');
     expect(enabled('sliding_tray')).toBe(false);
+  });
+
+  describe('half-grid mode', () => {
+    const halfGrid = (): boolean => useHalfGridModeStore.getState().halfGridMode;
+    const halfCall = (id: string, value: boolean) =>
+      prepareAppearanceCall({
+        id,
+        name: PROPOSE_APPEARANCE_CHANGES,
+        input: { summary: 'Half units', set: [{ path: 'halfGridMode', value }] },
+      });
+    const withBins = (...widths: number[]): void => {
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: widths.map((width, i) =>
+            createTestBin({ id: binId(`b${i}`), x: gridUnits(i * 2), width: gridUnits(width) })
+          ),
+        }),
+      });
+    };
+    const keptLayout = useLayoutStore.getState().layout;
+
+    afterEach(() => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      useLayoutStore.setState({ layout: keptLayout });
+    });
+
+    it('turns half-grid mode on as the sidebar switch does, and the card Undo turns it off', () => {
+      withBins(1);
+      const card = halfCall('hg1', true);
+      expect(card.settled).toBeUndefined();
+      expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied' });
+      expect(halfGrid()).toBe(true);
+      expect(localStorage.getItem('gridfinity-half-bin-mode')).toBe('true');
+
+      const owner = changeOwnerOf('appearance');
+      expect(owner?.canUndo('hg1')).toBe(true);
+      owner?.undo('hg1');
+      expect(halfGrid()).toBe(false);
+      expect(owner?.canUndo('hg1')).toBe(false);
+    });
+
+    it('keeps it on while a bin on the grid has a half-unit size, at the card and at Apply', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      withBins(1.5, 1);
+      expect(halfCall('hg2', false).settled).toMatchObject({
+        outcome: 'refused',
+        path: 'halfGridMode',
+        reason: expect.stringContaining('1 bin '),
+      });
+
+      withBins(1, 1);
+      const card = halfCall('hg3', false);
+      expect(card.settled).toBeUndefined();
+      withBins(1.5, 2.5);
+      expect(applyAppearanceCall(card)).toMatchObject({ outcome: 'refused', path: 'halfGridMode' });
+      expect(halfGrid()).toBe(true);
+    });
+
+    it('reports a half-grid change that the browser refuses to keep as unsaved', () => {
+      withBins(1);
+      const card = halfCall('hg5', true);
+      const save = localStorage.setItem.bind(localStorage);
+      const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+        if (key === 'gridfinity-half-bin-mode') {
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        save(key, value);
+      });
+      try {
+        expect(applyAppearanceCall(card)).toEqual({ outcome: 'applied', unsaved: true });
+      } finally {
+        setItem.mockRestore();
+      }
+      expect(halfGrid()).toBe(true);
+    });
+
+    it('offers no Undo of a turn-on once a bin takes a half-unit size', () => {
+      withBins(1);
+      const card = halfCall('hg4', true);
+      const listener = vi.fn();
+      const owner = changeOwnerOf('appearance');
+      const stop = owner?.subscribe(listener);
+      applyAppearanceCall(card);
+      listener.mockClear();
+      withBins(1.5);
+      stop?.();
+
+      expect(listener).toHaveBeenCalled();
+      expect(owner?.canUndo('hg4')).toBe(false);
+      owner?.undo('hg4');
+      expect(halfGrid()).toBe(true);
+    });
   });
 
   it('sends the 3D engine switch back refused, with no card', () => {
