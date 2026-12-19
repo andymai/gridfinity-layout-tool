@@ -17,6 +17,8 @@ import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import type { DrawerOutline } from '@/core/types';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
+import { plateCornerRadii } from '@/shared/generation/baseplateFrame';
+import { exteriorCorners } from '@/shared/generation/baseplateCorners';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -837,6 +839,30 @@ describe('computeBaseplateTiling', () => {
 // ─── pieceToBaseplateParams ────────────────────────────────────────────────
 
 describe('pieceToBaseplateParams', () => {
+  it('rounds each outer corner of a split plate as the whole plate rounds it', () => {
+    const parent = makeParams({
+      width: 6,
+      depth: 8,
+      paddingLeft: 13,
+      paddingRight: 13,
+      paddingFront: 25.5,
+      paddingBack: 25.5,
+      cornerRadius: 33,
+    });
+    const tiling = computeBaseplateTiling(parent, 256);
+    expect(tiling.pieces).toHaveLength(4);
+    expect(plateCornerRadii(parent).tl).toBe(33);
+    const outer = tiling.pieces.flatMap((piece) => {
+      const params = pieceToBaseplateParams(piece, parent);
+      const radii = plateCornerRadii(params);
+      const exterior = exteriorCorners(params.edges);
+      return (['tl', 'tr', 'bl', 'br'] as const)
+        .filter((corner) => exterior[corner])
+        .map((corner) => radii[corner]);
+    });
+    expect(outer).toEqual([33, 33, 33, 33]);
+  });
+
   it('maps piece dimensions and padding correctly', () => {
     const parent = makeParams({
       width: 10,
