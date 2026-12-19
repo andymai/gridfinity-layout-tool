@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore } from '@/core/store';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
@@ -52,20 +51,7 @@ export function Sidebar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [showInspirationGallery, setShowInspirationGallery] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { activeLayoutId, layoutHasBins } = useLayoutStore(
-    useShallow((state) => ({
-      activeLayoutId: state.activeLayoutId,
-      layoutHasBins: state.layout.bins.length > 0,
-    }))
-  );
-  const [gridSizeExpanded, setGridSizeExpanded] = useState(!layoutHasBins);
-  // Reset per layout, not per bin count, so the first bin drawn does not fold
-  // the group shut under the maker's cursor.
-  const [gridSizeLayoutId, setGridSizeLayoutId] = useState(activeLayoutId);
-  if (gridSizeLayoutId !== activeLayoutId) {
-    setGridSizeLayoutId(activeLayoutId);
-    setGridSizeExpanded(!layoutHasBins);
-  }
+  const [gridSizeExpanded, setGridSizeExpanded] = useState(true);
   const [physicalUnitsExpanded, setPhysicalUnitsExpanded] = useState(true);
 
   const handleScroll = useCallback(() => {

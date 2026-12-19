@@ -7,14 +7,7 @@ import { label } from '../labels';
 import { DESKTOP, frameAround, pad, union } from '../session';
 import type { DocsSession, Rect, Shot } from '../session';
 import { openBaseplate, openDesigner, partBox, saveLibraryDesign, waitBaseplate } from './apps';
-import {
-  cellCenter,
-  grid,
-  gridArea,
-  openDrawerGroup,
-  openLayouts,
-  previewToggle,
-} from './layoutEditor';
+import { cellCenter, grid, gridArea, openLayouts, previewToggle } from './layoutEditor';
 
 const WINDOW: Rect = { x: 0, y: 0, ...DESKTOP };
 
@@ -624,7 +617,6 @@ const unitsUnlinkPitch: Shot = {
   kind: 'clip',
   async take(s) {
     await openLayouts(s, WORKBENCH);
-    await openDrawerGroup(s);
     const chain = s.page.getByRole('button', { name: label('gridUnitInput.unlinkAriaLabel') });
     await s.ui.preReveal(chain);
     const cells = await gridArea(s, WORKBENCH.width, WORKBENCH.depth);
@@ -702,7 +694,6 @@ const unitsHalfGrid: Shot = {
   kind: 'clip',
   async take(s) {
     await openLayouts(s, HALF_DRAWER);
-    await openDrawerGroup(s);
     const toggle = s.page.getByRole('switch', { name: label('sidebar.toggleHalfBinMode') });
     await s.ui.preReveal(toggle);
     // Down from the size fields' labels, so the group header above stays out of the frame.
@@ -884,7 +875,6 @@ const layoutsSmallerDrawer: Shot = {
   viewport: SHORT,
   async take(s) {
     await openLayouts(s, SHRINK);
-    await openDrawerGroup(s);
     await zoomGrid(s, SHRINK, 0.8);
     const narrower = stepper(s, 'decreaseAria', label('sidebar.drawerWidthAria'));
     await s.ui.preReveal(narrower);
