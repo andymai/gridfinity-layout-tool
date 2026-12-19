@@ -49,6 +49,33 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it('words a raised shape with the labels of the raised board: height, top round and root flare', () => {
+    const peg = { ...pocket, shape: 'circle', cutDepth: 8, clearance: 0.4, chamferWidth: 1 };
+    const rows = pocketRows(
+      [
+        { path: 'raisedShapes.n1', from: null, to: { ...peg, scoopRadiusW: 2, scoopRadiusD: 2 } },
+        { path: 'raisedShapes.r2', from: peg, to: null },
+        {
+          path: 'raisedShapes.r1',
+          from: peg,
+          to: { ...peg, cutDepth: 12, scoopRadiusW: 1, scoopRadiusD: 1, chamferWidth: 0.5 },
+        },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.text)).toEqual([
+      'Add a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+      'Remove a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+      'Change a raised shape: Circle, 10 × 8 mm at x 2, y 20',
+    ]);
+    expect(rows[0].details).toEqual(['Height: 8 mm', 'Top round: 2 mm', 'Root flare: 1 mm']);
+    expect(rows[2].details).toEqual([
+      'Height: 8 mm → 12 mm',
+      'Top round: 0 mm → 1 mm',
+      'Root flare: 1 mm → 0.5 mm',
+    ]);
+  });
+
   it('names the preset and the handle side of an added knife slot with the editor labels', () => {
     const santoku = {
       ...pocket,

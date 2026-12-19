@@ -24,6 +24,7 @@ import {
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { sidesUpdate } from './cutoutSides';
+import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type Grow, type NewPocketRules } from './cutoutNew';
 import {
@@ -62,6 +63,8 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
   smooth: PocketSmooth;
   /** The editor's Add finger access: a finger cut beside one pocket, bound to it. */
   fingerAccess: FingerAccess;
+  /** The editor's steps on its raised board, for the raised shapes. */
+  readonly raised: RaisedRules;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -460,6 +463,7 @@ export function prepareCutoutChanges(
     return refused(path, reason);
   }
   if (open === null) return refused(null, 'No bin design is open in the bin designer.');
+  if (parsed.data.board === 'raised') return prepareRaisedChanges(open, parsed.data.set, rules);
   return prepareOn(open, parsed.data.set, rules, true);
 }
 

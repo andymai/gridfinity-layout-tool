@@ -57,6 +57,26 @@ const NAMED = new Set([
   'array',
 ]);
 
+// A raised shape reads its depth as its height, its chamfer as its root flare and its scoop as its
+// top round, as the raised board's inspector labels them. It has no label and no clearance.
+const RAISED_FIELDS: readonly (readonly [string, string, string])[] = [
+  ...FIELDS.filter(([field]) => field !== 'cutDepth' && field !== 'label'),
+  ['cutDepth', 'binDesigner.raisedShapes.height', ' mm'],
+  ['scoopRadiusW', 'binDesigner.raisedShapes.topRound', ' mm'],
+  ['chamferWidth', 'binDesigner.raisedShapes.rootFlare', ' mm'],
+];
+const RAISED_NAMED = new Set([...NAMED, ...RAISED_FIELDS.map(([field]) => field), 'scoopRadiusD']);
+const RAISED_PATH = 'raisedShapes.';
+const ZERO_WHEN_ABSENT: ReadonlySet<string> = new Set(['scoopRadiusW', 'chamferWidth']);
+const WORDS = {
+  pocket: {
+    add: 'askAi.pockets.add',
+    remove: 'askAi.pockets.remove',
+    change: 'askAi.pockets.change',
+  },
+  raised: { add: 'askAi.raised.add', remove: 'askAi.raised.remove', change: 'askAi.raised.change' },
+} as const;
+
 const isPocket = (value: unknown): value is Pocket => value !== null && typeof value === 'object';
 
 const number = (value: unknown): string =>
@@ -136,12 +156,21 @@ function knifeDetails(pocket: Pocket, t: TFunction): string[] {
   ];
 }
 
+function raisedDetails(shape: Pocket, t: TFunction): string[] {
+  return RAISED_FIELDS.filter(
+    ([field]) => field === 'scoopRadiusW' || field === 'chamferWidth'
+  ).flatMap(([field, key, unit]) => {
+    const value = shape[field];
+    return typeof value === 'number' && value > 0 ? [`${t(key)}: ${valueOf(value, unit)}`] : [];
+  });
+}
+
 /** What a new pocket cuts beyond its size and place: its depth, its fit, a turn, the sides of a polygon. */
-function addedDetails(pocket: Pocket, t: TFunction): string[] {
+function addedDetails(pocket: Pocket, t: TFunction, raised: boolean): string[] {
   return [
     ...knifeDetails(pocket, t),
-    `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
-    ...fitDetails(pocket, t),
+    `${t(raised ? 'binDesigner.raisedShapes.height' : 'binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
+    ...(raised ? raisedDetails(pocket, t) : fitDetails(pocket, t)),
     ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0
       ? [`${t('binDesigner.cutouts.rotation')}: ${valueOf(pocket.rotation, '°')}`]
       : []),
@@ -156,10 +185,16 @@ function addedDetails(pocket: Pocket, t: TFunction): string[] {
 }
 
 /** Each field that moves, and a line for what the editor's own write changes beside them. */
-function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
-  const moved = FIELDS.filter(([field]) => before[field] !== after[field]).map(
-    ([field, key, unit]) => line(t, key, valueOf(before[field], unit), valueOf(after[field], unit))
-  );
+function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boolean): string[] {
+  const named = raised ? RAISED_NAMED : NAMED;
+  // A raised shape with no round or flare stored has none: 0 mm.
+  const read = (shape: Pocket, field: string): unknown =>
+    raised && ZERO_WHEN_ABSENT.has(field) ? (shape[field] ?? 0) : shape[field];
+  const moved = (raised ? RAISED_FIELDS : FIELDS)
+    .filter(([field]) => read(before, field) !== read(after, field))
+    .map(([field, key, unit]) =>
+      line(t, key, valueOf(read(before, field), unit), valueOf(read(after, field), unit))
+    );
   const [was, now] = [endsOf(before), endsOf(after)];
   const ends =
     was && now
@@ -187,7 +222,7 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
       : [t(hides ? 'binDesigner.shapeList.hide' : 'binDesigner.shapeList.show')];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   const other = [...keys].some(
-    (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
+    (key) => !named.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
   return [
     ...shown,
@@ -399,19 +434,21 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
         ),
       ];
     }
+    const raised = change.path.startsWith(RAISED_PATH);
+    const words = WORDS[raised ? 'raised' : 'pocket'];
     if (before === null && after !== null) {
-      const text = t('askAi.pockets.add', { pocket: nameOf(after, t), place: placeOf(after, t) });
-      return [{ key: change.path, text, details: addedDetails(after, t) }];
+      const text = t(words.add, { pocket: nameOf(after, t), place: placeOf(after, t) });
+      return [{ key: change.path, text, details: addedDetails(after, t, raised) }];
     }
     if (before !== null && after === null) {
-      const text = t('askAi.pockets.remove', {
+      const text = t(words.remove, {
         pocket: nameOf(before, t),
         place: placeOf(before, t),
       });
       return [{ key: change.path, text, details: repeatOf(before, t) }];
     }
     if (before === null || after === null) return [];
-    const text = t('askAi.pockets.change', {
+    const text = t(words.change, {
       pocket: nameOf(before, t),
       place: placeOf(before, t),
     });
@@ -419,7 +456,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
       {
         key: change.path,
         text,
-        details: [...changedDetails(before, after, t), ...repeatOf(after, t)],
+        details: [...changedDetails(before, after, t, raised), ...repeatOf(after, t)],
       },
     ];
   });

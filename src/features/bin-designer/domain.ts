@@ -267,6 +267,8 @@ export function changePockets(
     maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
     halfGridMode: () => false,
     nozzleMm: () => null,
+    // This tool sends no board, so it never reaches the raised shapes.
+    raisedLock: () => 'This tool changes pockets only.',
   });
   const rules = tracedOutline === undefined ? editor : { ...editor, tracedOutline };
   const prepared = prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules);

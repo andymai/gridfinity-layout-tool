@@ -42,6 +42,16 @@ const refusal = (path: string | null, reason: string): ProposeCutoutChangesData 
 });
 
 const SAME = refusal(null, 'The floor already has these pockets, so nothing would change.');
+const SAME_RAISED = refusal(
+  null,
+  'The floor already has these raised shapes, so nothing would change.'
+);
+
+/** The board that a call changes: the pockets, or the raised shapes of a hollow bin. */
+const isRaised = (input: unknown): boolean =>
+  (input as { board?: unknown } | null)?.board === 'raised';
+
+const sameOf = (input: unknown): ProposeCutoutChangesData => (isRaised(input) ? SAME_RAISED : SAME);
 
 const pocketIds = stablePocketIds();
 
@@ -68,7 +78,8 @@ let held: {
  */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();
-  if (open !== null && !useDesignerStore.getState().params.base.solid) {
+  // Raised shapes stand in a hollow bin, and their rules name the lock of the others.
+  if (open !== null && !isRaised(input) && !useDesignerStore.getState().params.base.solid) {
     return { kind: 'refused', data: NOT_SOLID };
   }
   const reads = [
@@ -141,7 +152,9 @@ export async function prepareCutoutCall(
   const prepared = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') return settled(base, prepared.data);
   // A fit can find a smaller bin for pockets that already sit where it packs them.
-  if (prepared.rows.length === 0 && prepared.room === undefined) return settled(base, SAME);
+  if (prepared.rows.length === 0 && prepared.room === undefined) {
+    return settled(base, sameOf(call.input));
+  }
   const checks = await changeChecksOf(
     prepared.params as unknown as BinParams,
     (open?.params ?? null) as BinParams | null
@@ -168,8 +181,8 @@ export async function prepareCutoutCall(
   return { ...base, data, unavailable: false };
 }
 
-const ghostsOf = (rows: readonly PocketRow[]) => ({
-  target: 'bin' as const,
+const ghostsOf = (rows: readonly PocketRow[], input: unknown) => ({
+  target: isRaised(input) ? ('raised' as const) : ('bin' as const),
   added: rows.filter((r) => r.kind === 'add').flatMap((r) => (r.after ? [r.after] : [])),
   moved: rows.filter((r) => r.kind === 'change').flatMap((r) => (r.after ? [r.after] : [])),
   removed: rows.filter((r) => r.kind === 'remove').map((r) => r.id),
@@ -192,7 +205,7 @@ export function previewCutoutCall(call: PreparedCall): void {
   if (prepared.kind !== 'preview' || !sameDesign(openBin(), data)) return;
   endGhosts();
   startDesignPreview(prepared.params as unknown as BinParams);
-  showGhostPockets(ghostsOf(prepared.rows));
+  showGhostPockets(ghostsOf(prepared.rows, data.input));
   // The ghosts go with the preview: a hand edit, Undo or a switch away ends both.
   stopGhosts = useDesignPreviewStore.subscribe((preview) => {
     if (preview.session?.phase !== 'open') endGhosts();
@@ -221,11 +234,11 @@ export async function applyCutoutCall(
   }
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.rows.length === 0 && prepared.room === undefined) return SAME;
+  if (prepared.rows.length === 0 && prepared.room === undefined) return sameOf(data.input);
   if (!sameRows(data, prepared)) {
     return refusal(
       null,
-      'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+      'The floor changed since the card showed these changes, so nothing changed. Read it again with read_my_cutouts and propose the changes again.'
     );
   }
   if (prepared.rows.length === 0) {

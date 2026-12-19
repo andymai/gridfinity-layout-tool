@@ -849,6 +849,58 @@ const cutoutSubject: HostileSubject = {
   previews: () => counts.previews,
 };
 
+/** A hollow design with two raised shapes on its floor, for raised shape changes. */
+async function openRaised(): Promise<void> {
+  await openDesign();
+  const params = useDesignerStore.getState().params;
+  const shape = { rotation: 0, cornerRadius: 0, label: '', groupId: null, cutDepth: 6 };
+  useDesignerStore.getState().setParams({
+    width: 6,
+    depth: 5,
+    height: 8,
+    style: 'standard',
+    base: { ...params.base, solid: false },
+    cutouts: [],
+    raisedShapes: [
+      { ...shape, id: 'p1', shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10 },
+      { ...shape, id: 'p2', shape: 'circle', x: 40, y: 5, width: 10, depth: 10 },
+    ],
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+  resetCounts();
+}
+
+const raisedSubject: HostileSubject = {
+  ...cutoutSubject,
+  name: `${PROPOSE_CUTOUT_CHANGES} (raised shapes)`,
+  valid: [
+    { path: 'p1.x', value: 12 },
+    { path: 'p1.height', value: 4 },
+    { path: 'p1.flare', value: 0.5 },
+    { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 20, width: 10, depth: 8, height: 5 } },
+    {
+      path: 'new.2',
+      value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
+    },
+    { path: 'p2', value: null },
+  ],
+  numbers: [
+    { path: 'p1.x' },
+    { path: 'p1.y' },
+    { path: 'p1.width' },
+    { path: 'p1.depth' },
+    { path: 'p1.rotation' },
+    { path: 'p1.height' },
+    { path: 'p1.topRound' },
+    { path: 'p1.flare' },
+  ],
+  objects: ['new.1', 'p1.repeat'],
+  scalars: ['p1.x', 'p1.hidden'],
+  texts: [],
+  input: settingsInput({ board: 'raised' }),
+  reset: openRaised,
+};
+
 // Pockets that ride on a design change go through the design call's own write, so they
 // meet the same attack there. Arrange, fit, applyFix and smooth stay in their own call.
 const designPocketsSubject: HostileSubject = {
@@ -1280,4 +1332,5 @@ describeHostileProposals(newDesignSubject);
 describeHostileProposals(moreDesignsSubject);
 describeHostileProposals(copySubject);
 describeHostileProposals(cutoutSubject);
+describeHostileProposals(raisedSubject);
 describeHostileProposals(designPocketsSubject);

@@ -29,6 +29,7 @@ import { checkPockets } from '../components/panel/CutoutsSection/pocketChecks';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { knifeSlotCutout } from './knifeSlotCutout';
+import { raisedRules } from './raisedRules';
 
 type Settings = Record<string, unknown>;
 
@@ -75,6 +76,8 @@ export interface CutoutEnv {
   readonly halfGridMode: () => boolean;
   /** The nozzle in the reader's print settings, or null where no card shows the reader thin plastic. */
   readonly nozzleMm: () => number | null;
+  /** Why the bin stands no raised shapes, in the words of the panel's lock, or null when it does. */
+  readonly raisedLock: (params: BinParams) => string | null;
 }
 
 /**
@@ -149,6 +152,7 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
       return settled(params, withList(params, [...list, cutout]));
     },
     update,
+    raised: raisedRules(env.raisedLock),
     ...arrangeRules(update, env.halfGridMode),
     nozzleMm: env.nozzleMm,
     smooth: smoothRule(update),

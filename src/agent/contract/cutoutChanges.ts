@@ -6,6 +6,7 @@ import { CUTOUT_CHANGE_LIMITS } from './cutoutChangeLimits';
 import { designApplied, formatDesignApplied } from './designScreen';
 import { isBoundedJson } from './designReader';
 import { PHOTO_TRACE_REF } from './photoScanRef';
+import { CUTOUT_BOARDS, RAISED_BOARD_TEXT } from './raisedChanges';
 
 /**
  * A browser act of the app door: the model proposes pockets to add, change or
@@ -479,6 +480,7 @@ export const proposeCutoutChangesInput = z
       .describe(
         'One short sentence that says what the changes do, in the language of the reply. The panel shows it.'
       ),
+    board: z.enum(CUTOUT_BOARDS).optional().describe(RAISED_BOARD_TEXT),
     set: z
       .array(cutoutChange)
       .min(1)

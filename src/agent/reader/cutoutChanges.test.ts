@@ -179,6 +179,17 @@ const rules: CutoutRules = {
       cost,
     };
   },
+  // A bin with no floor for raised shapes, so board raised stops at its lock.
+  raised: {
+    lock: () => 'The bin is solid.',
+    maxHeightMm: () => 0,
+    maxShapes: 0,
+    floor: () => ({ width: 0, depth: 0 }),
+    add: (params) => params,
+    update: (params) => params,
+    option: (params) => ok(params),
+    remove: (params) => params,
+  },
 };
 
 const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
@@ -207,6 +218,23 @@ const run = (set: { path: string; value: unknown }[], params: Settings | null = 
 const pocket = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
 
 describe('prepareCutoutChanges', () => {
+  it('sends board raised to the raised rules, which name their lock', () => {
+    const raised = prepareCutoutChanges(
+      open,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'new.1', value: pocket }] },
+      rules
+    );
+    expect(raised).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: null,
+        reason:
+          'This bin stands no raised shapes: The bin is solid. read_my_design names the lock.',
+      },
+    });
+  });
+
   it('adds, changes and removes pockets in order, and lists each as a row', () => {
     const prepared = run([
       { path: 'new.1', value: pocket },

@@ -230,6 +230,15 @@ export type {
   SmoothOp,
 } from './cutoutChanges';
 export {
+  CUTOUT_BOARDS,
+  NEW_RAISED_HEIGHT_MM,
+  RAISED_FIELDS,
+  RAISED_OPTIONS,
+  isRaisedOption,
+  newRaisedShape,
+} from './raisedChanges';
+export type { CutoutBoard, NewRaisedShape, RaisedField, RaisedOption } from './raisedChanges';
+export {
   RENAME_ITEM,
   RENAME_ITEM_DECLINED,
   RENAME_ITEM_UNAVAILABLE,

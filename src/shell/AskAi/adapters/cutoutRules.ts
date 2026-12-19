@@ -4,8 +4,9 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { photoOutline } from '@/features/ask-ai/utils/photoOutlineStore';
 import { useDesignerStore } from '@/features/bin-designer';
+import { raisedShapesLock } from '@/features/bin-designer/utils/controlLocks';
 import { cutoutRules as editorRules } from '@/features/bin-designer/utils/cutoutRules';
-import { getStaticTranslation } from '@/i18n';
+import { getEnglishText, getStaticTranslation } from '@/i18n';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
 
@@ -22,6 +23,7 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     maxSetWidthMm: () => setLimitOnBed(useLayoutStore.getState().layout.printBedSize),
     halfGridMode: () => useDesignerStore.getState().ui.halfGridMode,
     nozzleMm: () => useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
+    raisedLock: (params) => raisedShapesLock(params, getEnglishText) ?? null,
   });
   return { ...editor, tracedOutline: photoOutline };
 }
