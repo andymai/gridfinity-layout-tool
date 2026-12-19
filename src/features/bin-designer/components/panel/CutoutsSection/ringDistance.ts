@@ -47,6 +47,17 @@ export function pointToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p.x - (a.x + ex * k), p.y - (a.y + ey * k));
 }
 
+/** Distance from a point to the nearest edge of any ring. */
+export function pointToRings(p: Pt, rings: readonly (readonly Pt[])[]): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      least = Math.min(least, pointToSegment(p, ring[i], ring[(i + 1) % ring.length]));
+    }
+  }
+  return least;
+}
+
 function cross(o: Pt, a: Pt, b: Pt): number {
   return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 }

@@ -29,13 +29,10 @@ import { autoArrangeCutouts } from '../autoArrange';
 import { getPathBounds } from '../pathGeometry';
 import { minAreaTurn } from '../minAreaTurn';
 import { applyCutoutPreview } from '../cutoutHelpers';
+import { packGap } from '../packIntoBin';
 import { getCutoutOutline } from '../cutoutOutline';
 import { cutsAsDrawn } from '../handlers/pathRings';
-import { MIN_MATERIAL_MM } from '../pocketChecks';
 import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
-
-/** Space between packed tools, at least: the editor's Arrange default. */
-const PACK_GAP_MM = 2;
 
 const SCAN_FIT: CleanupSettings = { ...NO_CLEANUP, simplify: EDIT_FIT_MM, curves: true };
 
@@ -105,16 +102,6 @@ function straightened(cluster: readonly Cutout[]): Cutout[] {
     out.push({ ...member, ...storedPatch(cleaned, 0), rotation: 0 });
   }
   return out;
-}
-
-/**
- * How far apart packed tools sit: far enough that the pocket checks find the
- * plastic they want between the cuts once each grows by its clearance and its
- * entry edge.
- */
-export function packGap(cutouts: readonly Cutout[]): number {
-  const reach = Math.max(0, ...cutouts.map((c) => (c.clearance ?? 0) + (c.chamferWidth ?? 0)));
-  return Math.max(PACK_GAP_MM, MIN_MATERIAL_MM + 2 * reach);
 }
 
 /**

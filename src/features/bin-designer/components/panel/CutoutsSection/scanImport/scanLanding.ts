@@ -19,7 +19,8 @@ import { centerOffBoardCutouts, getOffBoardCutoutIds, type CutoutBoard } from '.
 import { binBoard, maskNotches } from '../packIntoBin';
 import { DEFAULT_CUT_DEPTH, specToCutout } from '../svgImport/specToCutout';
 import type { ParsedCutoutSpec } from '../svgImport/types';
-import { packGap, prepareScanCutouts } from './scanOutline';
+import { packGap } from '../packIntoBin';
+import { prepareScanCutouts } from './scanOutline';
 
 export interface ScanLanding {
   /** The cutouts where they land, in the frame of the floor after any growth. */
@@ -162,7 +163,7 @@ export function planScanLanding(
   const old = beside.filter((cutout) => cutout.hidden !== true);
   const taken = boundsOf(old);
   // An old pocket's own clearance and entry edge reach toward the scan too.
-  const gap = packGap([...cutouts, ...old]);
+  const gap = packGap([...cutouts, ...old], board);
   const lands = boundsOf(landed);
   if (!taken.some((before) => lands.some((fresh) => crowds(before, fresh, gap)))) {
     return { cutouts: landed, size, board, fits: onFloor };
