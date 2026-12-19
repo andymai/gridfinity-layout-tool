@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { showAvailability } from '@/features/bin-designer/search/controlAvailability';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import en from '@/i18n/locales/en';
 import { LAYOUT_LABEL_TARGETS, findLabelTarget, labelTargetsFor } from './labelTargets';
 import type { LabelTarget } from './labelTargets';
@@ -59,6 +60,17 @@ describe('findLabelTarget', () => {
       const files = fs.readdirSync(LOCALES).filter((file) => file.endsWith('.json'));
       expect(files.length).toBeGreaterThan(10);
       const toolTargets = labelTargetsFor(tool);
+      // Every control mounted, so that each label meets all the others.
+      const hide = showAvailability({
+        style: 'standard',
+        hasText: true,
+        splitOptionsShown: true,
+        slideTrayEnabled: true,
+        lidEnabled: true,
+        scanAvailable: true,
+        toolSetAvailable: true,
+      });
+      onTestFinished(hide);
       for (const file of files) {
         const strings = JSON.parse(fs.readFileSync(path.join(LOCALES, file), 'utf8')) as Record<
           string,
@@ -83,6 +95,19 @@ describe('findLabelTarget', () => {
       controlId: 'bd-interior',
     });
     expect(findLabelTarget('Half-grid mode', designer, english)?.controlId).toBe('bd-dimensions');
+  });
+
+  it('reads a closed designer from its stored design, so no link names a control that it lacks', () => {
+    const designer = labelTargetsFor('designer');
+    const withLid = (enabled: boolean): void =>
+      useDesignerStore.setState((state) => ({
+        params: { ...state.params, lid: { ...state.params.lid, enabled } },
+      }));
+    withLid(false);
+    expect(findLabelTarget('Lid text', designer, english)).toBeNull();
+    withLid(true);
+    expect(findLabelTarget('Lid text', designer, english)?.controlId).toBe('bd-lid-text');
+    withLid(false);
   });
 
   describe('with the designer panel on screen', () => {

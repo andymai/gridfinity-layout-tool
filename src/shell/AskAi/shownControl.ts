@@ -5,7 +5,7 @@ import {
   revealControl,
   type ShowKind,
 } from '@/design-system';
-import type { HelpRoute, HelpTarget } from '@/shared/help/helpEntry';
+import type { HelpRoute } from '@/shared/help/helpEntry';
 import {
   findFocusTarget,
   isAside,
@@ -105,36 +105,72 @@ function targetElsewhere(
   label: string,
   others: OtherTools,
   textOf: (key: string) => readonly (string | undefined)[]
-): { readonly tool: HelpRoute; readonly target: HelpTarget } | null {
-  const found = others.tools.flatMap(({ tool, targets }) => {
-    const target = findLabelTarget(label, targets, textOf);
-    return target ? [{ tool, target }] : [];
-  });
+): OtherTools['tools'][number] | null {
+  const found = others.tools.filter(({ targets }) => findLabelTarget(label, targets, textOf));
   return found.length === 1 ? (found[0] ?? null) : null;
 }
 
-async function jumpInto(tool: HelpRoute, target: HelpTarget, others: OtherTools): Promise<void> {
+/** A jump into another tool that waits for that tool's panel. */
+interface PendingJump {
+  readonly tool: string;
+  landed: boolean;
+}
+
+let pending: PendingJump | null = null;
+
+/**
+ * Ends a jump that waits, once its tool opened and the reader left it again.
+ * The jump's own navigation can pass another tool on its way.
+ */
+export function noteOpenTool(tool: string): void {
+  if (pending === null) return;
+  if (tool === pending.tool) pending.landed = true;
+  else if (pending.landed) pending = null;
+}
+
+async function jumpInto(
+  label: string,
+  { tool, targets }: OtherTools['tools'][number],
+  others: OtherTools,
+  textOf: (key: string) => readonly (string | undefined)[]
+): Promise<void> {
+  const jump: PendingJump = { tool, landed: false };
+  pending = jump;
   await others.open(tool);
-  if (await whenJumpReady(tool)) await jumpToHelpTarget(target);
+  if (pending !== jump || !(await whenJumpReady(tool)) || pending !== jump) return;
+  pending = null;
+  // The tool shows now, so its own panel decides whether the control is there.
+  const shown = findShownControl(label);
+  if (shown) {
+    await pointAtControl(shown);
+    return;
+  }
+  const target = findLabelTarget(label, targets, textOf);
+  if (target) await jumpToHelpTarget(target);
 }
 
 /**
  * How a label shows its control: first a marked label in the open tool, which
  * lands on the row itself, then a help target of the tool by the text of its
  * key, which also knows the English names and the controls of a closed tab.
- * Last, a target that one other tool holds opens that tool first.
+ * Last, a target that one other tool holds opens that tool first. Each click
+ * ends a jump that still waits for its tool.
  */
 export function controlFinder(
   targets: readonly LabelTarget[],
   textOf: (key: string) => readonly (string | undefined)[],
   others?: OtherTools
 ): (label: string) => (() => void) | null {
+  const claim = (go: () => Promise<unknown>) => (): void => {
+    pending = null;
+    void go();
+  };
   return (label) => {
     const shown = findShownControl(label);
-    if (shown) return () => void pointAtControl(shown);
+    if (shown) return claim(() => pointAtControl(shown));
     const target = findLabelTarget(label, targets, textOf);
-    if (target) return () => void jumpToHelpTarget(target);
+    if (target) return claim(() => jumpToHelpTarget(target));
     const away = others ? targetElsewhere(label, others, textOf) : null;
-    return away && others ? () => void jumpInto(away.tool, away.target, others) : null;
+    return away && others ? claim(() => jumpInto(label, away, others, textOf)) : null;
   };
 }

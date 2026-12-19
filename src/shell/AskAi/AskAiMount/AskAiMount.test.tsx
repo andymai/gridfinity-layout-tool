@@ -11,6 +11,7 @@ import {
 import { useViewStore } from '@/core/store/view';
 import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
 import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
@@ -86,6 +87,9 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
         <button type="button" onClick={() => findControl?.('Layers')?.()}>
           Point at it
         </button>
+        <button type="button" onClick={() => findControl?.('Grid dividers')?.()}>
+          Point at the dividers
+        </button>
         <button type="button" onClick={() => onLeave('plan')}>
           Open as preview
         </button>
@@ -145,6 +149,33 @@ describe('AskAiMount', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(useAskAiStore.getState().open).toBe(true);
+  });
+
+  it('shows the settings panel of the designer before it opens it for a link', async () => {
+    opened.settled = [];
+    useDesignerStore.getState().setCutoutEditorOpen(true);
+    localStorage.setItem('gridfinity-designer-panel-collapsed', '1');
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    await waitFor(() => expect(opened.settled).toHaveLength(1));
+    expect(opened.settled[0]).toMatch(/^designer at /);
+    expect(useDesignerStore.getState().ui.cutoutEditorOpen).toBe(false);
+    expect(localStorage.getItem('gridfinity-designer-panel-collapsed')).toBe('0');
+  });
+
+  it('drops a link whose tool the reader leaves before its panel shows', async () => {
+    const { rerender } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    rerender(<AskAiMount variant="desktop" mode="layout" />);
+    const stop = markJumpReady('designer');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumpToHelpTarget).not.toHaveBeenCalled();
+    stop();
   });
 
   it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {

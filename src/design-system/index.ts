@@ -144,7 +144,7 @@ export { NumberField, evaluateNumberExpression } from './NumberField';
 export type { NumberFieldProps } from './NumberField';
 
 // SidePanel (resizable, collapsible docked column: Root, Header, Body)
-export { SidePanel, loadPanelCollapsed, loadPanelWidth } from './SidePanel';
+export { SidePanel, loadPanelCollapsed, loadPanelWidth, savePanelCollapsed } from './SidePanel';
 export type {
   SidePanelRootProps,
   SidePanelHeaderProps,

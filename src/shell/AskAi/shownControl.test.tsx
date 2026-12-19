@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Collapsible, Field, Input, Tabs, showLabelProps } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
@@ -8,7 +8,7 @@ import { FieldLabel, SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import type { HelpRoute } from '@/shared/help/helpEntry';
-import { controlFinder, findShownControl, pointAtControl } from './shownControl';
+import { controlFinder, findShownControl, noteOpenTool, pointAtControl } from './shownControl';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -247,6 +247,81 @@ describe('controlFinder into another tool', () => {
     await waitFor(() => expect(jumps).toEqual(['help-jump:binDesigner:lid']));
     stop();
     window.removeEventListener('help-jump:binDesigner:lid', listen);
+  });
+
+  const heard: (() => void)[] = [];
+  afterEach(() => heard.splice(0).forEach((stop) => stop()));
+  const listenFor = (name: string): string[] => {
+    const jumps: string[] = [];
+    const listen = (event: Event): void => void jumps.push(event.type);
+    window.addEventListener(name, listen);
+    heard.push(() => window.removeEventListener(name, listen));
+    return jumps;
+  };
+  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('lets a newer click end a jump that waits for its tool, also a click in the open tool', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    const find = controlFinder([], textOf, { tools: [designer, baseplate], open });
+    find('Lid')?.();
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    let stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toHaveLength(1));
+    await tick();
+    expect(jumps).toHaveLength(1);
+    stop();
+
+    const here = [{ key: 'layout.Here', target: { surface: 'sidebar:x', controlId: 'here' } }];
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(3));
+    controlFinder(here, textOf, { tools: [designer], open })('Here')?.();
+    stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toHaveLength(1);
+    stop();
+  });
+
+  it('ends a waiting jump when the reader leaves the tool that it opened, not on the way there', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    const find = controlFinder([], textOf, { tools: [designer, baseplate], open });
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledOnce());
+    noteOpenTool('layout');
+    noteOpenTool('designer');
+    noteOpenTool('layout');
+    let stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toEqual([]);
+    stop();
+
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    noteOpenTool('baseplate');
+    noteOpenTool('designer');
+    stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toEqual(['help-jump:binDesigner:lid']));
+    stop();
+  });
+
+  it('checks the control again once its tool shows, and points at none that the tool lacks', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    let lid = true;
+    const [first] = designer.targets;
+    if (first === undefined) throw new Error('no target');
+    const tools = [{ tool: 'designer' as const, targets: [{ ...first, available: () => lid }] }];
+    const jump = controlFinder([], textOf, { tools, open })('Lid');
+    expect(jump).not.toBeNull();
+    jump?.();
+    await waitFor(() => expect(open).toHaveBeenCalledOnce());
+    lid = false;
+    const stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toEqual([]);
+    stop();
   });
 
   it('names nothing for a label that two other tools share', () => {

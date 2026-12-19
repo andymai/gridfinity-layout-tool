@@ -14,7 +14,10 @@ import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
 import { adapterOf, useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { labelTargetsFor } from '../labelTargets';
-import { controlFinder } from '../shownControl';
+import { controlFinder, noteOpenTool } from '../shownControl';
+import { showDesignerSettings } from '@/features/bin-designer/utils/showDesignerSettings';
+import { showBaseplateSettings } from '@/features/baseplate/utils/showBaseplateSettings';
+import type { HelpRoute } from '@/shared/help/helpEntry';
 
 const AskAiChangesLink = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
@@ -155,7 +158,11 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
         tool,
         targets: labelTargetsFor(tool),
       })),
-      open: openTool,
+      open: (tool: HelpRoute) => {
+        if (tool === 'designer') showDesignerSettings();
+        if (tool === 'baseplate') showBaseplateSettings();
+        return openTool(tool);
+      },
     };
     return controlFinder(
       labelTargetsFor(mode),
@@ -163,6 +170,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
       others
     );
   }, [variant, mode, t, openTool]);
+  useEffect(() => noteOpenTool(mode), [mode]);
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.
