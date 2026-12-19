@@ -343,6 +343,22 @@ describe('changeGroups', () => {
       );
     });
 
+    it('names only the margin when the saved taper stays off', () => {
+      const stored: Layout = {
+        ...padded,
+        bins: padded.bins.map((b) =>
+          b.id === 'a'
+            ? { ...b, marginTaper: { profile: 'chamfer', bandHeight: 7, enabled: false, flare: 2 } }
+            : b
+        ),
+      };
+      const [item] = valuesOf(
+        [{ op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true } }],
+        stored
+      );
+      expect(item.values).toBe('Extend into drawer margin: On');
+    });
+
     it('names a saved field of a taper that is off', () => {
       const off: Layout = {
         ...padded,

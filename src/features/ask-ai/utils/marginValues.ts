@@ -75,7 +75,8 @@ export function marginOpValues(
 export function marginChangedValues(before: Bin, after: Bin, t: TFunction): string[] {
   const extend = after.extendToMargin === true;
   // The export reads a taper only through the margin flag, so a saved taper starts to print with it.
-  const was = extend && before.extendToMargin !== true ? undefined : before.marginTaper;
+  const starts = extend && before.extendToMargin !== true && after.marginTaper?.enabled === true;
+  const was = starts ? undefined : before.marginTaper;
   const now = after.marginTaper;
   const fields: (keyof MarginTaper)[] =
     now?.profile === 'draft' ? ['profile', 'angleDeg'] : ['profile', 'bandHeight', 'flare'];
