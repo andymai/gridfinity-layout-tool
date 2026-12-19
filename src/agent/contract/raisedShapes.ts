@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CutoutShape, GroupOp } from '@/shared/types/bin';
+import { limitMm } from './raisedChanges';
 
 export const RAISED_READER_LIMITS = { SHAPES: 64 } as const;
 
@@ -126,7 +127,7 @@ export function formatRaisedShapes(raised: RaisedShapesData | undefined): string
           `The design stores ${count}, but this bin builds none: the raised shapes need a standard bin with a closed floor and no floor pattern. read_my_design gives the style, the base and the floor pattern.`,
         ];
   }
-  const head = `Raised shapes stand on the floor of this bin, up to ${n(raised.maxHeightMm)} mm above the floor top. A shape on a raised compartment floor stands on that floor, so it has that much less room. Each one's x and y are its lower-left corner in mm, as for a pocket, and a taller height builds at that limit.`;
+  const head = `Raised shapes stand on the floor of this bin, up to ${limitMm(raised.maxHeightMm)} mm above the floor top. A shape on a raised compartment floor stands on that floor, so it has that much less room. Each one's x and y are its lower-left corner in mm, as for a pocket, and a taller height builds at that limit.`;
   if (raised.total === 0) return [head, 'The floor has no raised shapes.'];
   const shown = raised.shapes.length < raised.total ? ` (the first ${raised.shapes.length})` : '';
   return [head, `${count}${shown}:`, ...raised.shapes.map(shapeLine)];

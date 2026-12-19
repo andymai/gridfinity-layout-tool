@@ -384,13 +384,17 @@ async function pocketResult(
   }
   const code = await appCode();
   const settings = code.designParams(design);
-  if ((settings as { base?: { solid?: unknown } }).base?.solid !== true) {
+  // Raised shapes stand in a hollow bin, so the raised rules give their own lock.
+  const raised = parsed.data.board === 'raised';
+  if (!raised && (settings as { base?: { solid?: unknown } }).base?.solid !== true) {
     return refused(
       null,
       'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
     );
   }
-  const changed = code.changePockets(settings, parsed.data.set);
+  const changed = raised
+    ? code.changeRaised(settings, parsed.data.set)
+    : code.changePockets(settings, parsed.data.set);
   if (!changed.ok) {
     const { path, reason, room } = changed.error;
     const data = { outcome: 'refused', path, reason, ...(room === undefined ? {} : { room }) };
@@ -398,7 +402,10 @@ async function pocketResult(
   }
   const { params, added, changed: edited, removed, room } = changed.value;
   if (added + edited + removed === 0 && room === undefined) {
-    return refused(null, 'The floor already has these pockets, so nothing would change.');
+    return refused(
+      null,
+      `The floor already has these ${raised ? 'raised shapes' : 'pockets'}, so nothing would change.`
+    );
   }
   if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
   app.design = { ...design, settings: params };

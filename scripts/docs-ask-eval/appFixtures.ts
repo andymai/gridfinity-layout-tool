@@ -76,6 +76,8 @@ interface AppCode {
   readCutouts(design: AppDesign): ReadMyCutoutsData;
   /** Pocket changes on settings, with the cutout editor's rules, as the MCP design_bin tool runs them. */
   changePockets(settings: Settings, set: readonly unknown[]): PocketsResult;
+  /** Raised shape changes on settings, with the raised board's rules and the panel's lock. */
+  changeRaised(settings: Settings, set: readonly unknown[]): PocketsResult;
   /** A fresh device's values: a case does not set its own. */
   appSettings(): AppSettings;
   prepareAppearance(settings: AppSettings, input: unknown): PreparedAppearance;
@@ -139,6 +141,26 @@ interface PocketDomain {
     settings: Settings,
     set: readonly { readonly path: string; readonly value: unknown }[]
   ): PocketsResult;
+}
+
+type Change = { readonly path: string; readonly value: unknown };
+
+interface RaisedCode {
+  prepareRaisedChanges(
+    open: Settings,
+    set: readonly Change[],
+    rules: { raised: unknown; design: DesignRules; newId(): string }
+  ):
+    | { kind: 'preview'; params: Settings; rows: readonly { kind: 'add' | 'change' | 'remove' }[] }
+    | { kind: 'refused'; data: { path: string | null; reason: string } };
+}
+
+interface RaisedRulesCode {
+  raisedRules(lock: (params: unknown) => string | null): unknown;
+}
+
+interface LockCode {
+  raisedShapesLock(params: unknown, t: (key: string) => string): string | null | undefined;
 }
 
 interface BoardCode {
@@ -237,6 +259,11 @@ const SETTINGS = [
   'src/agent/changes/appearanceChanges.ts',
   'src/core/storage/index.ts',
 ];
+const RAISED = [
+  'src/agent/reader/raisedChanges.ts',
+  'src/features/bin-designer/utils/raisedRules.ts',
+  'src/features/bin-designer/utils/controlLocks.ts',
+];
 const FINDING_DIFF = 'src/agent/changes/findingDiff.ts';
 const RENAME = 'src/agent/reader/renameItem.ts';
 const BASEPLATE_DOMAIN = 'src/features/baseplate/domain.ts';
@@ -298,6 +325,9 @@ export function appCode(): Promise<AppCode> {
       findingDiff,
       rename,
       plateDomain,
+      raisedChanges,
+      raisedRules,
+      locks,
     ] = (await Promise.all(
       [
         ...SOURCES,
@@ -310,6 +340,7 @@ export function appCode(): Promise<AppCode> {
         FINDING_DIFF,
         RENAME,
         BASEPLATE_DOMAIN,
+        ...RAISED,
       ].map((file) => import(new URL(file, root).href))
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
@@ -336,6 +367,9 @@ export function appCode(): Promise<AppCode> {
       {
         lowProfileConnectorsFit(layout: unknown, params: unknown, nozzleSizeMm: number): boolean;
       },
+      RaisedCode,
+      RaisedRulesCode,
+      LockCode,
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (
@@ -465,6 +499,28 @@ export function appCode(): Promise<AppCode> {
           settings,
           set as readonly { readonly path: string; readonly value: unknown }[]
         ),
+      changeRaised: (settings, set) => {
+        let made = 0;
+        const prepared = raisedChanges.prepareRaisedChanges(settings, set as readonly Change[], {
+          raised: raisedRules.raisedRules((p) => locks.raisedShapesLock(p, english) ?? null),
+          design: rules,
+          newId: () => `raised-${++made}`,
+        });
+        if (prepared.kind === 'refused') {
+          return { ok: false, error: { path: prepared.data.path, reason: prepared.data.reason } };
+        }
+        const count = (kind: 'add' | 'change' | 'remove'): number =>
+          prepared.rows.filter((row) => row.kind === kind).length;
+        return {
+          ok: true,
+          value: {
+            params: prepared.params,
+            added: count('add'),
+            changed: count('change'),
+            removed: count('remove'),
+          },
+        };
+      },
       appSettings: () => catalog.catalogValues(settings.DEFAULT_SETTINGS),
       prepareAppearance: (current, input) => appearance.prepareAppearanceChanges(current, input),
       readSettings: (current) => readers.summarizeSettings(stored.printerSettingsFrom(current)),

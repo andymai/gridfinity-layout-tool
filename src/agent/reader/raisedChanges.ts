@@ -3,7 +3,9 @@ import {
   NEW_RAISED_HEIGHT_MM,
   RAISED_FIELDS,
   isRaisedOption,
+  limitMm,
   newRaisedShape,
+  withinLimit,
 } from '@/agent/contract';
 import type { NewRaisedShape, RaisedField, RaisedOption } from '@/agent/contract';
 import type { DesignRules } from '@/agent/changes/designChanges';
@@ -26,6 +28,11 @@ export interface RaisedRules {
   readonly maxShapes: number;
   floor(params: Settings): { readonly width: number; readonly depth: number };
   offFloor(params: Settings, shape: Cutout): boolean;
+  /** Why the stored value of a topRound or a flare is past the limit of the shape as it is now. */
+  limitProblem(shape: Cutout, option: RaisedOption): string | null;
+  /** The copies that the shown raised shapes build, each repeat in full. */
+  copies(params: Settings): number;
+  readonly maxCopies: number;
   add(params: Settings, shape: NewRaisedShape, id: string): Settings;
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
   option(
@@ -71,7 +78,17 @@ const listOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.raisedShapes) ? (params.raisedShapes as Cutout[]) : [];
 
 const heightReason = (max: number): string =>
-  `height is in mm above the floor top, from ${DEPTH_MIN_MM} to ${Math.round(max * 100) / 100} on this bin, where dividers stop.`;
+  `height is in mm above the floor top, from ${DEPTH_MIN_MM} to ${limitMm(max)} on this bin, where dividers stop.`;
+// The options whose limit follows the size and the height, which a later change can move.
+const BOUNDED: ReadonlySet<RaisedOption> = new Set(['topRound', 'flare']);
+type Bounded = Map<string, Map<RaisedOption, string>>;
+
+function noteBounded(bounded: Bounded, id: string, option: RaisedOption, path: string): void {
+  if (!BOUNDED.has(option)) return;
+  const options = bounded.get(id) ?? new Map<RaisedOption, string>();
+  options.set(option, path);
+  bounded.set(id, options);
+}
 
 function fieldProblem(field: RaisedField, value: unknown, maxHeight: number): string | null {
   if (field === 'hidden') return typeof value === 'boolean' ? null : 'hidden takes true or false.';
@@ -93,7 +110,9 @@ function fieldProblem(field: RaisedField, value: unknown, maxHeight: number): st
         ? null
         : `taper is a fraction of the width, from ${-TAPER} to ${TAPER}.`;
     case 'height':
-      return value >= DEPTH_MIN_MM && value <= maxHeight ? null : heightReason(maxHeight);
+      return value >= DEPTH_MIN_MM && withinLimit(value, maxHeight)
+        ? null
+        : heightReason(maxHeight);
     case 'width':
     case 'depth':
       return value >= SIZE_MIN_MM && value <= SIZE_MM
@@ -107,7 +126,8 @@ function withOptions(
   id: string,
   head: string,
   shape: NewRaisedShape,
-  rules: RaisedRules
+  rules: RaisedRules,
+  bounded: Bounded
 ): Step {
   let next = params;
   for (const option of OPTION_ORDER) {
@@ -115,6 +135,7 @@ function withOptions(
     if (value === undefined) continue;
     const set = rules.option(next, id, option, value);
     if (!isOk(set)) return { path: head, reason: `${option}: ${set.error}` };
+    noteBounded(bounded, id, option, head);
     next = set.value;
   }
   return { params: next };
@@ -126,7 +147,8 @@ function addShape(
   value: unknown,
   rules: RaisedRules,
   newId: () => string,
-  added: Map<string, string>
+  added: Map<string, string>,
+  bounded: Bounded
 ): Step {
   if (added.has(head)) return { path: head, reason: `${head} adds one raised shape already.` };
   const parsed = newRaisedShape.safeParse(value);
@@ -144,7 +166,7 @@ function addShape(
     ...parsed.data,
     height: parsed.data.height ?? Math.min(NEW_RAISED_HEIGHT_MM, max),
   };
-  if (shape.height > max) return { path: head, reason: heightReason(max) };
+  if (!withinLimit(shape.height, max)) return { path: head, reason: heightReason(max) };
   if (shape.sides !== undefined && shape.shape !== 'polygon') {
     return { path: head, reason: 'Only a polygon takes sides.' };
   }
@@ -153,7 +175,7 @@ function addShape(
   }
   const id = newId();
   added.set(head, id);
-  return withOptions(rules.add(params, shape, id), id, head, shape, rules);
+  return withOptions(rules.add(params, shape, id), id, head, shape, rules, bounded);
 }
 
 function changeShape(
@@ -161,7 +183,8 @@ function changeShape(
   path: string,
   value: unknown,
   rules: RaisedRules,
-  moved: Set<string>
+  moved: Set<string>,
+  bounded: Bounded
 ): Step {
   const parts = path.split('.');
   const id = parts[0];
@@ -185,6 +208,7 @@ function changeShape(
     const set = rules.option(params, id, field, value);
     if (!isOk(set)) return { path, reason: set.error };
     if (PLACE_FIELDS.has(field)) moved.add(id);
+    noteBounded(bounded, id, field, path);
     return { params: set.value };
   }
   if (!FIELDS.has(field)) {
@@ -243,6 +267,7 @@ export function prepareRaisedChanges(
   }
   const added = new Map<string, string>();
   const moved = new Set<string>();
+  const bounded: Bounded = new Map();
   let params = open;
   try {
     for (const change of set) {
@@ -251,7 +276,7 @@ export function prepareRaisedChanges(
       if (NEW_HEAD.test(head)) {
         step =
           change.path === head
-            ? addShape(params, head, change.value, raised, () => rules.newId(), added)
+            ? addShape(params, head, change.value, raised, () => rules.newId(), added, bounded)
             : {
                 path: change.path,
                 reason: `Set the whole new raised shape at ${head}, as one object.`,
@@ -262,13 +287,33 @@ export function prepareRaisedChanges(
           reason: `${head.split('.')[0]} is for pockets only. Leave board out for it.`,
         };
       } else {
-        step = changeShape(params, change.path, change.value, raised, moved);
+        step = changeShape(params, change.path, change.value, raised, moved, bounded);
       }
       if ('reason' in step) return refused(step.path, step.reason);
       params = step.params;
     }
   } catch {
     return refused(null, 'The cutout editor could not make these changes.');
+  }
+  for (const [id, options] of bounded) {
+    const shape = listOf(params).find((c) => c.id === id);
+    if (shape === undefined) continue;
+    for (const [option, path] of options) {
+      const problem = raised.limitProblem(shape, option);
+      if (problem !== null) {
+        return refused(
+          path,
+          `${problem} A later change in the call makes the shape smaller or lower, so set ${option} after it.`
+        );
+      }
+    }
+  }
+  const shown = raised.copies(params);
+  if (shown > raised.maxCopies && shown > raised.copies(open)) {
+    return refused(
+      null,
+      `These changes show ${shown} raised shape copies, each copy of a repeat too, and a design shows ${raised.maxCopies} at most. Show fewer shapes, or give fewer copies.`
+    );
   }
   const heads = new Map([...added].map(([head, id]) => [id, head]));
   for (const shape of listOf(params)) {

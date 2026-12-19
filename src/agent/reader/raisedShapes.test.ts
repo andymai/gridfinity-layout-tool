@@ -223,6 +223,19 @@ describe('readRaisedShapes', () => {
     expect(data?.shapes[0]).toMatchObject({ width: 0, height: 0 });
   });
 
+  it('lists each stored shape by its id before the later copies of a long repeat', () => {
+    const big = { ...ARRAY, cols: 10, rows: 10, pitchX: 9, pitchY: 9 };
+    const data = readRaisedShapes(
+      hollow([post('big', { array: big }), post('late', { x: 40 })]),
+      guard
+    );
+    const ids = data?.shapes.map((s) => s.id) ?? [];
+    expect(data?.total).toBe(101);
+    expect(ids).toHaveLength(64);
+    expect(ids).toContain('late');
+    expect(ids.indexOf('late')).toBe(63);
+  });
+
   it('repeats a whole group when one member carries the repeat, as the worker does', () => {
     const data = readRaisedShapes(
       hollow([post('a', { groupId: 'g', array: ARRAY }), post('b', { groupId: 'g', x: 20 })]),

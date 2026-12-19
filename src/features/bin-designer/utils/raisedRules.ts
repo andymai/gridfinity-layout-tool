@@ -1,8 +1,10 @@
+import { limitMm, withinLimit } from '@/agent/contract';
+import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { RaisedRules } from '@/agent/reader/raisedChanges';
 import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+import { arrayInstanceCount, groupRepeatConfig } from '@/shared/utils/cutoutArray';
 import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import type { Draft } from 'immer';
@@ -14,7 +16,7 @@ import {
   mergeCutoutUpdate,
   nextTopZIndexIn,
 } from '../store/slices/cutoutSliceHelpers';
-import { CHAMFER_SHAPES, maxEntryChamfer } from '../types';
+import { CHAMFER_SHAPES, DEFAULT_GROUP_OP, defaultEntryChamfer, maxEntryChamfer } from '../types';
 import type { BinParams, Cutout } from '../types';
 import type { DesignerState } from '../types/designerState';
 import { MAX_RAISED_SHAPES, asRaisedShape } from '../types/raisedShape';
@@ -33,8 +35,6 @@ const withList = (params: Settings, list: readonly Cutout[]): Settings => ({
   raisedShapes: list.length > 0 ? list.map(asRaisedShape) : undefined,
 });
 
-const round = (value: number): number => Math.round(value * 100) / 100;
-
 const isLength = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
@@ -43,6 +43,24 @@ function topRoundMax(shape: Cutout): number {
   const ends = shape.shape === 'trapezoid' ? trapezoidEnds(shape) : null;
   const across = ends ? Math.min(ends.top, ends.bottom) : shape.width;
   return Math.max(0, Math.min(shape.cutDepth, Math.min(across, shape.depth) / 2));
+}
+
+const topRoundText = (max: number): string =>
+  `topRound is in mm, from 0 to ${limitMm(max)}: the height, or half of the short side.`;
+const flareText = (max: number): string =>
+  `flare is in mm, from 0 to ${limitMm(max)} at this height.`;
+
+// The generator rounds only a union group's top, as the inspector's squareTop rule hides it.
+const squareTop = (shape: Cutout): boolean =>
+  shape.groupId !== null && (shape.groupOp ?? DEFAULT_GROUP_OP) !== 'union';
+
+function copiesOf(shape: Cutout): number {
+  if (!shape.array) return 1;
+  try {
+    return arrayInstanceCount(shape.array);
+  } catch {
+    return 1;
+  }
 }
 
 function optionPatch(
@@ -55,17 +73,22 @@ function optionPatch(
   const flares = CHAMFER_SHAPES.includes(shape.shape);
   switch (option) {
     case 'topRound': {
+      if (squareTop(shape)) {
+        return err(
+          'A raised shape in a subtract, intersect or exclude group builds a square top: only a union group rounds its top.'
+        );
+      }
       const max = topRoundMax(shape);
-      return isLength(value) && value <= max
+      return isLength(value) && withinLimit(value, max)
         ? ok({ scoopRadiusW: value, scoopRadiusD: value })
-        : err(`topRound is in mm, from 0 to ${round(max)}: the height, or half of the short side.`);
+        : err(topRoundText(max));
     }
     case 'flare': {
       const max = flares ? maxEntryChamfer(shape.cutDepth) : 0;
       if (max <= 0) return err(`A ${shape.shape} raised shape of this height takes no flare.`);
-      return isLength(value) && value <= max
+      return isLength(value) && withinLimit(value, max)
         ? ok({ chamferWidth: value })
-        : err(`flare is in mm, from 0 to ${round(max)} at this height.`);
+        : err(flareText(max));
     }
     case 'flareProfile':
       if (!flares) return err(`A ${shape.shape} raised shape takes no flare.`);
@@ -74,13 +97,19 @@ function optionPatch(
     case 'cornerRadius':
       return pocketOptionPatch(shape, 'cornerRadius', value, design);
     case 'repeat':
+      // A member's own write would leave a sibling's repeat to drive the group.
+      if (shape.groupId !== null) {
+        return err(
+          'A raised shape in a group repeats with its whole group, which the reader sets on the raised board.'
+        );
+      }
       return repeatPatch(
         shape,
         value,
         binBoard(design),
         listOf(params).reduce((sum, c) => {
           if (c.id === shape.id || c.hidden === true) return sum;
-          return sum + (c.array ? arrayInstanceCount(c.array) : 1);
+          return sum + copiesOf(c);
         }, 0)
       );
   }
@@ -102,13 +131,33 @@ export function raisedRules(lock: (params: BinParams) => string | null): RaisedR
     },
     offFloor: (params, shape) => {
       const board = binBoard(params as unknown as BinParams);
+      // The worker repeats a whole group by the repeat its shown members agree on.
+      const array =
+        shape.groupId === null
+          ? shape.array
+          : groupRepeatConfig(
+              listOf(params).filter((c) => c.groupId === shape.groupId && c.hidden !== true)
+            );
       try {
-        return isCutoutOffBoard(shape, board);
+        return isCutoutOffBoard({ ...shape, array }, board);
       } catch {
         // A damaged repeat stands as its one stored shape.
         return isCutoutOffBoard({ ...shape, array: undefined }, board);
       }
     },
+    limitProblem: (shape, option) => {
+      if (option === 'topRound') {
+        const max = topRoundMax(shape);
+        const radius = Math.max(shape.scoopRadiusW ?? 0, shape.scoopRadiusD ?? 0);
+        return withinLimit(radius, max) ? null : topRoundText(max);
+      }
+      if (option !== 'flare' || !CHAMFER_SHAPES.includes(shape.shape)) return null;
+      const max = maxEntryChamfer(shape.cutDepth);
+      return withinLimit(shape.chamferWidth ?? 0, max) ? null : flareText(max);
+    },
+    copies: (params) =>
+      listOf(params).reduce((sum, c) => (c.hidden === true ? sum : sum + copiesOf(c)), 0),
+    maxCopies: CHECK_LIMITS.POCKET_COPIES,
     add: (params, shape, id) => {
       const list = listOf(params);
       const placed = createDefaultCutout(
@@ -119,8 +168,15 @@ export function raisedRules(lock: (params: BinParams) => string | null): RaisedR
         shape.width,
         shape.depth
       );
+      const height = shape.height ?? placed.cutDepth;
       const extra: Partial<Cutout> = {
-        cutDepth: shape.height,
+        cutDepth: height,
+        // The click's flare suits its own height, so a new height takes the default of its own.
+        ...(placed.chamferWidth === undefined
+          ? {}
+          : {
+              chamferWidth: defaultEntryChamfer(Math.min(shape.width, shape.depth), height),
+            }),
         ...(shape.rotation === undefined ? {} : { rotation: shape.rotation }),
         ...(shape.sides === undefined || shape.shape !== 'polygon' ? {} : { sides: shape.sides }),
         ...(shape.taper === undefined || shape.shape !== 'trapezoid' ? {} : { taper: shape.taper }),

@@ -7,6 +7,7 @@ import { designApplied, formatDesignApplied } from './designScreen';
 import { isBoundedJson } from './designReader';
 import { PHOTO_TRACE_REF } from './photoScanRef';
 import { CUTOUT_BOARDS, RAISED_BOARD_TEXT } from './raisedChanges';
+import type { CutoutBoard } from './raisedChanges';
 
 /**
  * A browser act of the app door: the model proposes pockets to add, change or
@@ -557,13 +558,14 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
 export type ProposeCutoutChangesData = z.infer<typeof proposeCutoutChangesData>;
 
 export const CUTOUT_CHANGES_DECLINED =
-  'The reader chose not to apply these pocket changes, so the design did not change. Do not propose them again in this answer.';
+  'The reader chose not to apply these changes, so the design did not change. Do not propose them again in this answer.';
 export const CUTOUT_CHANGES_UNAVAILABLE =
-  'The app could not prepare these pocket changes: no solid bin design is open in the bin designer. Ask the reader to open the design in Bins.';
+  'The app could not prepare these changes: no bin design is open in the bin designer. Ask the reader to open the design in Bins.';
 
 export function formatProposeCutoutChanges(
   data: ProposeCutoutChangesData,
-  summary: string
+  summary: string,
+  board: CutoutBoard = 'floor'
 ): string {
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
@@ -572,7 +574,8 @@ export function formatProposeCutoutChanges(
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }
-  const applied = `The reader applied the pocket changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the pockets as they are now.`;
+  const what = board === 'raised' ? 'raised shape' : 'pocket';
+  const applied = `The reader applied the ${what} changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the ${what === 'pocket' ? 'pockets' : 'raised shapes'} as they are now.`;
   const findings = formatDesignApplied(data);
   if (data.room === undefined) return `${applied}${findings}`;
   return `${applied} The pockets now fit a smaller bin. To shrink the bin to it, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}, if the reader wants that.${findings}`;

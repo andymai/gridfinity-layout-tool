@@ -306,6 +306,24 @@ describe('the pocket fixtures', () => {
     expect(after.cutouts?.pockets[0]?.splitDepth).not.toBeNull();
   });
 
+  it('adds a raised shape to a hollow bin, and names the lock of a solid one', async () => {
+    const code = await appCode();
+    const hollow = code.designParams({
+      ...BOWL_BIN,
+      settings: { style: 'standard', base: { solid: false } },
+    });
+    const added = code.changeRaised(hollow, [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    if (!added.ok) throw new Error(added.error.reason);
+    expect(added.value).toMatchObject({ added: 1, changed: 0, removed: 0 });
+    const solid = code.changeRaised(code.designParams(BOWL_BIN), [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    expect(solid.ok).toBe(false);
+    if (!solid.ok) expect(solid.error.reason).toContain('This bin stands no raised shapes');
+  });
+
   it('refuses a change that the cutout editor refuses', async () => {
     const code = await appCode();
     const changed = code.changePockets(code.designParams(BOWL_BIN), [

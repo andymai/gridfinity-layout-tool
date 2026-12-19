@@ -7,7 +7,11 @@ import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
-import { MAX_RAISED_SHAPES, maxEntryChamfer } from '@/features/bin-designer/types';
+import {
+  defaultEntryChamfer,
+  MAX_RAISED_SHAPES,
+  maxEntryChamfer,
+} from '@/features/bin-designer/types';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { raisedShapesLock } from '@/features/bin-designer/utils/controlLocks';
 import { getEnglishText } from '@/i18n';
@@ -25,6 +29,18 @@ const peg = (id: string, extra: Partial<Cutout> = {}): Cutout => ({
   cutDepth: 10,
   label: '',
   ...extra,
+});
+
+const repeat = (cols: number, rows: number, pitch: number) => ({
+  mode: 'grid' as const,
+  cols,
+  rows,
+  pitchX: pitch,
+  pitchY: pitch,
+  count: 1,
+  radius: 0,
+  startAngle: 0,
+  rotateToCenter: false,
 });
 
 const store = () => useDesignerStore.getState();
@@ -49,7 +65,8 @@ beforeEach(async () => {
     req.onsuccess = req.onerror = req.onblocked = () => resolve();
   });
   useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Pegs', itemKind: 'bin' });
-  store().setParams({ ...DEFAULT_BIN_PARAMS, raisedShapes: [peg('r1')] });
+  // setParams merges, and the defaults have no cellMask to clear a custom footprint with.
+  store().setParams({ ...DEFAULT_BIN_PARAMS, cellMask: undefined, raisedShapes: [peg('r1')] });
   useDesignerStore.setState({ history: { past: [], future: [] } });
 });
 
@@ -261,5 +278,97 @@ describe('a raised change on the open design', () => {
       outcome: 'refused',
       reason: 'The floor already has these raised shapes, so nothing would change.',
     });
+  });
+});
+
+describe('raised shape limits over a whole call', () => {
+  it('refuses a repeat on a member of a group, which repeats with its whole group', () => {
+    store().setParams({
+      raisedShapes: [
+        peg('a', { groupId: 'g', array: repeat(2, 1, 12) }),
+        peg('b', { groupId: 'g', x: 30, array: repeat(2, 1, 12) }),
+      ],
+    });
+    for (const value of [null, repeat(3, 1, 12)]) {
+      const refused = refusal([{ path: 'a.repeat', value }]);
+      expect(refused.path).toBe('a.repeat');
+      expect(refused.reason).toContain('whole group');
+    }
+  });
+
+  it('checks a moved member against the repeat of its whole group, as the worker builds it', () => {
+    const { innerW } = cutoutInterior(store().params);
+    store().setParams({
+      raisedShapes: [
+        peg('a', { groupId: 'g', array: repeat(3, 1, 12) }),
+        peg('b', { groupId: 'g', x: 30 }),
+      ],
+    });
+    expect(refusal([{ path: 'b.x', value: innerW - 10 }]).reason).toContain('past the floor');
+    expect(prepare([{ path: 'b.x', value: innerW - 40 }]).kind).toBe('preview');
+  });
+
+  it('refuses to show more repeat copies than a design holds, and shows fewer', () => {
+    const small = (id: string, at: number) =>
+      peg(id, { x: at, y: at, width: 2, depth: 2, hidden: true, array: repeat(14, 15, 5) });
+    store().setParams({ raisedShapes: [small('a', 1), small('b', 3)] });
+    const both = refusal([
+      { path: 'a.hidden', value: false },
+      { path: 'b.hidden', value: false },
+    ]);
+    expect(both.reason).toContain('400');
+    expect(prepare([{ path: 'a.hidden', value: false }]).kind).toBe('preview');
+  });
+
+  it('checks a top round against the height that a later change in the call leaves', () => {
+    const refused = refusal([
+      { path: 'r1.topRound', value: 3 },
+      { path: 'r1.height', value: 2 },
+    ]);
+    expect(refused.path).toBe('r1.topRound');
+    expect(refused.reason).toContain('from 0 to 2');
+    const done = prepare([
+      { path: 'r1.height', value: 2 },
+      { path: 'r1.topRound', value: 2 },
+    ]);
+    expect(done.kind).toBe('preview');
+  });
+
+  it('refuses a top round on a member of a subtract group, which builds a square top', () => {
+    store().setParams({
+      raisedShapes: [
+        peg('a', { groupId: 'g', groupOp: 'subtract' }),
+        peg('b', { groupId: 'g', groupOp: 'subtract', x: 14 }),
+      ],
+    });
+    const refused = refusal([{ path: 'a.topRound', value: 1 }]);
+    expect(refused.path).toBe('a.topRound');
+    expect(refused.reason).toContain('union');
+  });
+
+  it('takes the limit that a refusal names, which reads rounded', () => {
+    const over = refusal([
+      { path: 'r1.height', value: 2.05 },
+      { path: 'r1.flare', value: 1.86 },
+    ]);
+    expect(over.reason).toContain('from 0 to 1.85');
+    const done = prepare([
+      { path: 'r1.height', value: 2.05 },
+      { path: 'r1.flare', value: 1.85 },
+    ]);
+    expect(done.kind).toBe('preview');
+  });
+
+  it('gives a new shape the default flare of its own height, as the control limits it', () => {
+    const done = prepare([
+      {
+        path: 'new.1',
+        value: { shape: 'circle', x: 30, y: 10, width: 6, depth: 6, height: 0.5 },
+      },
+    ]);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done.data));
+    const flare = done.rows[0]?.after?.chamferWidth ?? 0;
+    expect(flare).toBe(defaultEntryChamfer(6, 0.5));
+    expect(flare).toBeLessThanOrEqual(maxEntryChamfer(0.5));
   });
 });

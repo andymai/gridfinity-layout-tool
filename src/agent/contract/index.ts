@@ -235,7 +235,9 @@ export {
   RAISED_FIELDS,
   RAISED_OPTIONS,
   isRaisedOption,
+  limitMm,
   newRaisedShape,
+  withinLimit,
 } from './raisedChanges';
 export type { CutoutBoard, NewRaisedShape, RaisedField, RaisedOption } from './raisedChanges';
 export {
