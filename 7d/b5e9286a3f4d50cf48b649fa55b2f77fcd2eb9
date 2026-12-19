@@ -1,0 +1,21 @@
+src/features/ask-ai/utils/marginValues.ts
+  s_5d9e51522e6256::t_f728bdfcf5a40f 77-81
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_5d9e51522e6256::t_f728bdfcf5a40f 362-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7db5e9286a3f4d50cf48b649fa55b2f77fcd2eb9",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
