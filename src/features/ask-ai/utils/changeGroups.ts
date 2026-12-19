@@ -1,8 +1,9 @@
 import type { ProposeChangesInput } from '@/agent/contract';
 import { STAGING_ID, isFractional } from '@/core/constants';
-import type { Layout } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { opNames } from './changePreview';
+import { marginChangedValues, marginOpValues } from './marginValues';
 import type { DesignNames } from './changePreview';
 
 /** What a change set does, by kind, as the card sums it up: no places, only what changes. */
@@ -103,7 +104,9 @@ export function changeGroups(
   after: Layout | null,
   t: TFunction,
   locale: string,
-  designs?: DesignNames
+  designs?: DesignNames,
+  /** The id that the set gives each ref, from the same simulation as `after`. */
+  refs: Readonly<Record<string, string>> = {}
 ): ChangeGroup[] {
   const on = opNames(input, layout, t, locale, designs);
   const added = new Map<
@@ -207,8 +210,10 @@ export function changeGroups(
         break;
       case 'updateBin': {
         const update = updates.get(keyOf(op.bin)) ?? { name: on.name(op.bin), values: [] };
+        // With a simulation, the layout after the set names the margin, as Apply leaves it.
+        const margin = after === null ? [] : marginOpValues(op.set, t);
         for (const value of on.updateValues(op)) {
-          if (!update.values.includes(value)) update.values.push(value);
+          if (!update.values.includes(value) && !margin.includes(value)) update.values.push(value);
         }
         updates.set(keyOf(op.bin), update);
         break;
@@ -219,6 +224,26 @@ export function changeGroups(
       }
     }
     on.note(op);
+  }
+
+  // A margin update writes what the inspector would: a taper fills in its defaults.
+  if (after !== null) {
+    const was = new Map<string, Bin>(layout.bins.map((bin) => [bin.id, bin]));
+    const ends = new Map<string, Bin>(after.bins.map((bin) => [bin.id, bin]));
+    for (const [key, update] of updates) {
+      const ref = key.slice('ref:'.length);
+      const id = key.startsWith('id:')
+        ? key.slice('id:'.length)
+        : Object.hasOwn(refs, ref)
+          ? refs[ref]
+          : undefined;
+      const end = id === undefined ? undefined : ends.get(id);
+      if (id === undefined || end === undefined) continue;
+      const before = was.get(id) ?? { ...end, extendToMargin: undefined, marginTaper: undefined };
+      for (const value of marginChangedValues(before, end, t)) {
+        if (!update.values.includes(value)) update.values.push(value);
+      }
+    }
   }
 
   // A resize, a shift or a half-unit move stashes the bins that no longer fit with no op of their
@@ -301,7 +326,7 @@ export function changeGroups(
   }
   // A bin that the set deletes shows as deleted only.
   const items = [...updates]
-    .filter(([key]) => fates.get(key)?.kind !== 'delete')
+    .filter(([key, update]) => fates.get(key)?.kind !== 'delete' && update.values.length > 0)
     .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
   if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
   for (const kind of ['stash', 'delete'] as const) {

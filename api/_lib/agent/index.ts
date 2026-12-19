@@ -148,6 +148,7 @@ export {
   proposeBaseplateChangesInput,
   proposeChangesData,
   proposeChangesInput,
+  publicProposeChangesInput,
   proposeCutoutChangesData,
   proposeCutoutChangesInput,
   newPathPocket,

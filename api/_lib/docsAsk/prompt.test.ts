@@ -473,6 +473,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('set.design');
   });
 
+  it('sets the drawer margin of a bin in the app only', () => {
+    const app = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain('extendToMargin true grows the walls');
+    expect(app).toContain('marginTaper tapers that outer wall');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('extendToMargin');
+  });
+
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('Know what goes in a drawer before you plan it.');

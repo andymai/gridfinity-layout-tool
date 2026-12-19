@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { CHANGE_SET_LIMITS, changeOpSchema } from '@/core/cqrs/changeSet/schema';
+import {
+  CHANGE_SET_LIMITS,
+  changeOpSchema,
+  plainChangeOpSchema,
+} from '@/core/cqrs/changeSet/schema';
 import { changeChecks, formatChangeFindings } from './checks';
 
 /**
@@ -29,6 +33,15 @@ export const proposeChangesInput = z
   })
   .strict();
 export type ProposeChangesInput = z.infer<typeof proposeChangesInput>;
+
+/** The docs door hands a set to the app by a link, which carries the plain ops only. */
+export const publicProposeChangesInput = proposeChangesInput.extend({
+  ops: z
+    .array(plainChangeOpSchema)
+    .min(1)
+    .max(CHANGE_SET_LIMITS.OPS_MAX)
+    .describe('The edits, in order. Each op sees the layout as the ops before it left it.'),
+});
 
 const id = z.string().min(1).max(64);
 

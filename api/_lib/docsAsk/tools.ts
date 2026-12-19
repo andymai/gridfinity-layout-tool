@@ -18,6 +18,7 @@ import {
   publicPlanLayoutInput,
   printEstimateInput,
   proposeChangesInput,
+  publicProposeChangesInput,
   readMyBaseplateInput,
   readMyCutoutsInput,
   findBuildCauseInput,
@@ -138,6 +139,7 @@ const PLAN_LAYOUT_SCHEMA = inputSchema(planLayoutInput);
 // The docs door cannot read designs, so its plan bins name none, and its request stays byte for byte.
 const DOCS_PLAN_LAYOUT_SCHEMA = inputSchema(publicPlanLayoutInput);
 const PROPOSE_CHANGES_SCHEMA = inputSchema(proposeChangesInput);
+const DOCS_PROPOSE_CHANGES_SCHEMA = inputSchema(publicProposeChangesInput);
 
 const ASKS_FIRST =
   "It runs in the reader's browser and asks them first, so they may decline. What it returns is their own data.";
@@ -250,7 +252,11 @@ export function toolDefinitions(
   door: Door = 'docs'
 ): Anthropic.Beta.BetaToolUnion[] {
   const tools = listedTools(corpus, door);
-  const listed = changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
+  const change =
+    door === 'app'
+      ? PROPOSE_CHANGES_TOOL
+      : { ...PROPOSE_CHANGES_TOOL, input_schema: DOCS_PROPOSE_CHANGES_SCHEMA };
+  const listed = changes ? [...tools, change] : tools;
   return door === 'app' ? [...listed, ...APP_ONLY_TOOLS] : listed;
 }
 

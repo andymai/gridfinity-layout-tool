@@ -218,6 +218,7 @@ export {
   formatProposeChanges,
   proposeChangesData,
   proposeChangesInput,
+  publicProposeChangesInput,
 } from './contract/changes';
 export type { ProposeChangesData, ProposeChangesInput } from './contract/changes';
 export {

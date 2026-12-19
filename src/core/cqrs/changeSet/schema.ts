@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
+import { WALL_TAPER_PROFILES } from '@/core/types';
 
 export const CHANGE_SET_LIMITS = {
   OPS_MAX: 100,
@@ -74,9 +75,32 @@ const addBinOp = z
   })
   .strict();
 
-const updateFields = { ...size, label, category: categoryRef, items };
 const named = (set: object): boolean => Object.keys(set).length > 0;
 const NAME_ONE = 'Name at least one field to change.';
+
+const margin = {
+  extendToMargin: z
+    .boolean()
+    .describe(
+      "Extend into drawer margin, as the bin inspector's switch: the bin's walls grow over the baseplate padding on each drawer edge that it touches. Needs a bin that links to a saved bin design, against an edge with padding."
+    ),
+  marginTaper: z
+    .object({
+      enabled: z.boolean(),
+      profile: z.enum(WALL_TAPER_PROFILES),
+      bandHeight: z.number().min(0).describe('mm up the wall that a chamfer or a fillet rises.'),
+      flare: z.number().min(0).describe('mm of extra width at the rim, beyond the padding.'),
+      angleDeg: z.number().min(0).describe("A draft's lean from vertical, in degrees."),
+    })
+    .partial()
+    .strict()
+    .refine(named, NAME_ONE)
+    .describe(
+      "The inspector's taper of the outer wall on the edges that the bin touches: only the fields to change. A draft takes angleDeg; a chamfer or a fillet takes bandHeight and flare. On an edge with padding it needs extendToMargin; on an edge with none it turns the margin on with it."
+    ),
+};
+
+const updateFields = { ...size, label, category: categoryRef, items };
 const ONLY_CHANGED = 'Only the fields to change.';
 
 const gridSize = halfUnits.min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX);
@@ -151,7 +175,7 @@ export const changeOpSchema = z.discriminatedUnion('op', [
       op: z.literal('updateBin'),
       bin: binRef,
       set: z
-        .object({ ...updateFields, design })
+        .object({ ...updateFields, design, ...margin })
         .partial()
         .strict()
         .refine(named, NAME_ONE)

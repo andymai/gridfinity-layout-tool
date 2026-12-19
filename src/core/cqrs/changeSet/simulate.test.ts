@@ -682,6 +682,19 @@ describe('a link from a bin to a design', () => {
     long: { width: 1, depth: 2, height: 3 },
     tall: { width: 2, depth: 2, height: 6 },
     model: { blocked: true },
+    mesh: { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' },
+    upright: {
+      width: 2,
+      depth: 2,
+      height: 3,
+      config: { angleDeg: 45, side: 'front', endSupport: true },
+    },
+    leaning: {
+      width: 1,
+      depth: 2,
+      height: 3,
+      config: { angleDeg: 45, side: 'front', endSupport: true },
+    },
     // A 2x2 L: its back-right 1x1 unit is empty.
     lshape: {
       width: 2,
@@ -783,6 +796,132 @@ describe('a link from a bin to a design', () => {
     expect(linkOf(simulateChangeSet(layout, set([link('square'), link(null), taller])))).toBe(
       undefined
     );
+  });
+
+  describe('and the drawer margin', () => {
+    const padded = (front: number): Layout => ({
+      ...layout,
+      baseplateParams: {
+        magnetHoles: false,
+        magnetDiameter: 6,
+        magnetDepth: 2,
+        paddingLeft: 0,
+        paddingRight: 0,
+        paddingFront: front,
+        paddingBack: 0,
+      } as Layout['baseplateParams'],
+    });
+    const run = (on: Layout, ops: ChangeOp[]) =>
+      simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) });
+    const binOf = (result: ReturnType<typeof simulateChangeSet>, id = 'a'): Bin | undefined =>
+      isOk(result) ? result.value.layout.bins.find((b) => b.id === id) : undefined;
+
+    it('links a bin and turns on Extend into drawer margin in one update, and the events replay', () => {
+      const on = padded(6);
+      const result = run(on, [link('square', { extendToMargin: true })]);
+      expect(binOf(result)).toMatchObject({ linkedDesignId: 'square', extendToMargin: true });
+      if (!isOk(result)) return;
+      const applied = produce(on, (draft) => applyChangeSetEvents(draft, result.value.events));
+      expect(applied.bins.find((b) => b.id === 'a')?.extendToMargin).toBe(true);
+    });
+
+    it('checks the place of a bin once, with the margin that the same update turns on', () => {
+      // Without the margin, the design's end support stands in front of the drawer.
+      expect(reasonOf(run(padded(6), [link('leaning', { width: 1 })]))).not.toBe('');
+      const both = run(padded(6), [link('leaning', { width: 1, extendToMargin: true })]);
+      expect(reasonOf(both)).toBe('');
+      expect(binOf(both)).toMatchObject({
+        width: 1,
+        linkedDesignId: 'leaning',
+        extendToMargin: true,
+      });
+    });
+
+    it('reads the shape that a link brings, so a shaped design does not extend', () => {
+      expect(reasonOf(run(padded(6), [link('lshape', { extendToMargin: true })]))).not.toBe('');
+    });
+
+    const shaped = (more: Bin[] = []): Layout => ({
+      ...padded(6),
+      bins: [
+        bin('a', 0, 0, {
+          linkedDesignId: designId('lshape'),
+          cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+        }),
+        ...more,
+      ],
+    });
+
+    it('relinks a shaped bin to a rectangle that the margin keeps upright', () => {
+      const result = run(shaped(), [link('upright', { extendToMargin: true })]);
+      expect(reasonOf(result)).toBe('');
+      expect(binOf(result)).toMatchObject({ linkedDesignId: 'upright', extendToMargin: true });
+      expect(binOf(result)?.cellMask).toBeUndefined();
+    });
+
+    it('refuses the margin when the bin keeps its shape after the update', () => {
+      // A bin in the empty corner of the L keeps the rectangle out, so the bin stays an L.
+      const corner = bin('c', 1, 1, { width: gridUnits(1), depth: gridUnits(1) });
+      expect(reasonOf(run(shaped([corner]), [link('square', { extendToMargin: true })]))).toContain(
+        'shaped'
+      );
+      const on = shaped([corner]);
+      const flagged: Layout = {
+        ...on,
+        bins: on.bins.map((b) => (b.id === 'a' ? { ...b, extendToMargin: true } : b)),
+      };
+      expect(reasonOf(run(flagged, [link('square', { extendToMargin: true })]))).toContain(
+        'shaped'
+      );
+    });
+
+    it('drops an expanded footprint on a resize, so the margin in the same update shows', () => {
+      const fitted: Layout = {
+        ...padded(6),
+        bins: [
+          bin('a', 0, 0, {
+            linkedDesignId: designId('square'),
+            overhang: { left: 3, right: 0, front: 0, back: 0 },
+          }),
+        ],
+      };
+      const result = run(fitted, [link('long', { width: 1, extendToMargin: true })]);
+      expect(reasonOf(result)).toBe('');
+      expect(binOf(result)).toMatchObject({ width: 1, extendToMargin: true });
+      expect(binOf(result)?.overhang).toBeUndefined();
+    });
+
+    it('refuses the margin with no padding, and a taper turns it on there', () => {
+      expect(reasonOf(run(padded(0), [link('square', { extendToMargin: true })]))).toContain(
+        'no padding'
+      );
+      expect(
+        binOf(run(padded(0), [link('square', { marginTaper: { enabled: true } })]))
+      ).toMatchObject({
+        extendToMargin: true,
+        marginTaper: { profile: 'chamfer', enabled: true },
+      });
+    });
+
+    it('refuses a bin with no design, and a design that prints as stored', () => {
+      const unlinked: ChangeOp = {
+        op: 'updateBin',
+        bin: { id: 'b' },
+        set: { extendToMargin: true },
+      };
+      expect(reasonOf(run(padded(6), [unlinked]))).toContain('set.design');
+      expect(reasonOf(run(padded(6), [link('mesh', { extendToMargin: true })]))).toContain(
+        'prints as stored'
+      );
+    });
+
+    it('takes the margin fields in the app ops only, and refuses an empty taper', () => {
+      const op = { op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true } };
+      expect(changeOpSchema.safeParse(op).success).toBe(true);
+      expect(plainChangeOpSchema.safeParse(op).success).toBe(false);
+      const empty = { ...op, set: { marginTaper: {} } };
+      expect(changeOpSchema.safeParse(empty).success).toBe(false);
+    });
   });
 
   describe('to a design that leans', () => {

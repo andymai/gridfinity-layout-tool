@@ -301,7 +301,7 @@ export function AskAiLayoutChanges({
   const groups = useMemo(() => {
     const parsed = proposeChangesInput.safeParse(input);
     if (!parsed.success || preview.kind !== 'preview') return [];
-    return changeGroups(parsed.data, layout, preview.after, t, locale, designs);
+    return changeGroups(parsed.data, layout, preview.after, t, locale, designs, preview.refs);
   }, [input, layout, preview, t, locale, designs]);
   const list = useMemo(() => unitList(locale), [locale]);
   const activeLayerId = useSelectionStore((s) => s.activeLayerId);
