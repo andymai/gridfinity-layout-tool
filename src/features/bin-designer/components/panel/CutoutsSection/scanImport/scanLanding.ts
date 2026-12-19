@@ -163,7 +163,7 @@ export function planScanLanding(
   const old = beside.filter((cutout) => cutout.hidden !== true);
   const taken = boundsOf(old);
   // An old pocket's own clearance and entry edge reach toward the scan too.
-  const gap = packGap([...cutouts, ...old]);
+  const gap = packGap([...cutouts, ...old], board);
   const lands = boundsOf(landed);
   if (!taken.some((before) => lands.some((fresh) => crowds(before, fresh, gap)))) {
     return { cutouts: landed, size, board, fits: onFloor };

@@ -78,6 +78,52 @@ describe('packIntoBin', () => {
     expect(spacing).toEqual([]);
   });
 
+  // A path's cut is offset with mitered corners, so a sharp tip grows past its clearance.
+  const pointed = (id: string, points: readonly (readonly [number, number])[]): Cutout => {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    return {
+      ...rect(id, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
+      shape: 'path',
+      clearance: 0.6,
+      path: points.map(([x, y]) => ({ x, y, handleIn: null, handleOut: null, symmetric: false })),
+    };
+  };
+
+  it.each([
+    [
+      'a triangle before a rectangle',
+      [
+        pointed('tip', [
+          [0, 0],
+          [30, 10],
+          [0, 20],
+        ]),
+        rect('box', 30, 20),
+      ],
+    ],
+    [
+      'two diamonds',
+      [0, 1].map((k) =>
+        pointed(`d${k}`, [
+          [0, 6],
+          [15, 0],
+          [30, 6],
+          [15, 12],
+        ])
+      ),
+    ],
+  ] as const)('packs %s far enough apart for the pocket checks at a sharp tip', (_, tools) => {
+    const params = bin([...tools], 3, 2);
+    const { size, placements } = packIntoBin(params, false, { turn: false });
+    const sized = { ...params, ...(size ?? {}) };
+    const packed = sized.cutouts.map((c) => applyCutoutPreview(c, placements[c.id] ?? {}));
+    const spacing = checkPockets(packed, { ...sized, cutouts: packed }, binBoard(sized)).filter(
+      (issue) => issue.kind === 'thin' || issue.kind === 'merge'
+    );
+    expect(spacing).toEqual([]);
+  });
+
   it('keeps the size when the tools already fit', () => {
     const params = bin([rect('a', 20, 10), rect('b', 15, 15)]);
     expect(packIntoBin(params, false).size).toBeNull();
