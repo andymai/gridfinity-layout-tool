@@ -1,4 +1,8 @@
-import { RAISED_READER_LIMITS, type RAISED_SHAPES } from '@/agent/contract/raisedShapes';
+import {
+  RAISED_READER_LIMITS,
+  raisedShapesData,
+  type RAISED_SHAPES,
+} from '@/agent/contract/raisedShapes';
 import type { RaisedShapeSummary, RaisedShapesData } from '@/agent/contract/raisedShapes';
 import { DEFAULT_GROUP_OP, isRaisedShapeKind } from '@/shared/types/bin';
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
@@ -7,7 +11,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { hasCutSize, subtractFront, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
-import { entryChamferWidth } from '@/shared/utils/cutoutFit';
+import { cutoutEntryProfile, entryChamferWidth, entryEdgeStations } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing, ringBounds } from '@/shared/utils/cutoutOutline';
 import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
 import { hasAnyFloorRaise } from '@/shared/utils/floorRaisePlan';
@@ -80,13 +84,13 @@ function copiesOf(shape: Raisable): Raisable[] {
 }
 
 /** A shape that builds nothing, as stored: a hidden one, or one with no height or no room. */
-function storedShapes(shape: Raisable, room: number): RaisedShapeSummary[] {
+function storedShapes(shape: Raisable): RaisedShapeSummary[] {
   const copies = copiesOf(shape);
   return copies.map((copy, i) =>
     summaryOf(
       { ...copy, id: shape.id },
       {
-        height: Math.min(mm(copy.cutDepth), room),
+        height: mm(copy.cutDepth),
         heightMin: null,
         floor: null,
         topRound: Math.max(mm(copy.scoopRadiusW), mm(copy.scoopRadiusD)),
@@ -133,13 +137,32 @@ function floorsUnder(frame: Frame, copy: readonly Cutout[]): { lo: number; hi: n
   return { lo: raiseUnder(frame.grid, box, Math.min), hi: raiseUnder(frame.grid, box, Math.max) };
 }
 
-// A shared edge of a union group rounds by its members' radii alone, so only a shape alone keeps its edge flags.
-function roundOf(c: Cutout, depth: number, alone: boolean, op: GroupOp | null): number {
+// An edge that one shape owns follows its edge flags; where two shapes of a union join, the larger radius rounds it.
+function roundOf(c: Cutout, depth: number, op: GroupOp | null): number {
   if (op !== null && op !== 'union') return 0;
   const { w, d, edges } = resolveScoop(c, depth);
-  const across = !alone || edges.left || edges.right ? w : 0;
-  const along = !alone || edges.front || edges.back ? d : 0;
+  const across = edges.left || edges.right ? w : 0;
+  const along = edges.front || edges.back ? d : 0;
   return Math.max(across, along);
+}
+
+/** The flare's width where it meets the floor, on the entry profile that the worker lofts. */
+function flareAtFloor(c: Cutout, depth: number): number {
+  const edge = entryChamferWidth({ ...c, cutDepth: depth });
+  if (!(edge > RAISED_ROOT_OVERLAP_MM)) return 0;
+  // The edge runs from its foot on the post to its mouth at the root, the overlap under the floor.
+  const rise = 1 - RAISED_ROOT_OVERLAP_MM / edge;
+  const stations = entryEdgeStations(cutoutEntryProfile(c));
+  let grow = 1;
+  for (let k = 1; k < stations.length; k++) {
+    const a = stations[k - 1];
+    const b = stations[k];
+    if (rise <= b.rise) {
+      grow = a.grow + ((rise - a.rise) / (b.rise - a.rise)) * (b.grow - a.grow);
+      break;
+    }
+  }
+  return Math.round(edge * grow * 1000) / 1000;
 }
 
 /**
@@ -167,25 +190,31 @@ function unitShapes(unit: Cutout[], frame: Frame): RaisedShapeSummary[] {
   }
   const op = cut.kind === 'group' ? cut.op : null;
   const front = cut.kind === 'group' ? subtractFront(cut) : null;
-  const alone = cut.kind === 'single' || unit.filter(hasCutSize).length < 2;
   const floors = copies.map((copy) => floorsUnder(frame, copy));
   const exact = cut.kind === 'single' || floors.every(({ lo, hi }) => lo === hi);
   const highest = Math.max(0, ...floors.map(({ lo }) => lo));
   const worst = exact ? highest : Math.max(0, ...floors.map(({ hi }) => hi));
+  const heightOf = (c: Cutout): number =>
+    Math.min(c.cutDepth - RAISED_ROOT_OVERLAP_MM, frame.room - highest);
+  // A union group rounds at the top of its shortest shapes only.
+  const shortest = Math.min(...unit.filter(hasCutSize).map(heightOf));
   return copies.flatMap((copy, i) =>
     copy.filter(raisable).map((placed, j) => {
-      const stored = placed.cutDepth - RAISED_ROOT_OVERLAP_MM;
-      const height = Math.min(stored, frame.room - highest);
+      const sized = hasCutSize(placed);
+      const height = sized ? heightOf(placed) : 0;
       const depth = height + RAISED_ROOT_OVERLAP_MM;
-      const flare = entryChamferWidth({ ...placed, cutDepth: depth }) - RAISED_ROOT_OVERLAP_MM;
+      const rounds = sized && height <= shortest + 1e-6;
       return summaryOf(
         { ...placed, id: unit[j].id },
         {
           height,
-          heightMin: exact ? null : Math.min(stored, frame.room - worst),
-          floor: exact ? floors[i].lo : null,
-          topRound: roundOf(placed, depth, alone, op),
-          flare: Math.max(0, flare),
+          heightMin:
+            exact || !sized
+              ? null
+              : Math.min(placed.cutDepth - RAISED_ROOT_OVERLAP_MM, frame.room - worst),
+          floor: exact && sized ? floors[i].lo : null,
+          topRound: rounds ? roundOf(placed, depth, op) : 0,
+          flare: sized ? flareAtFloor(placed, depth) : 0,
           groupOp: op,
           front: front !== null && unit[j] === front,
           repeat: repeatOf(i, copies.length),
@@ -228,6 +257,16 @@ export function readRaisedShapes(
     return undefined;
   }
   if (!stand && shapes.length === 0) return undefined;
+  try {
+    const data = raisedRead(shapes, stand, frame);
+    // A damaged record, such as a group operation that the worker cannot build, must not reject the pockets' read.
+    return raisedShapesData.safeParse(data).success ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function raisedRead(shapes: Raisable[], stand: boolean, frame: Frame): RaisedShapesData {
   const builtOf = new Map<Cutout, Cutout>();
   for (const shape of stand ? shapes : []) {
     const built = raisedBuildList([shape], { floorZ: 0, ceilingZ: frame.room }).at(0);
@@ -241,7 +280,7 @@ export function readRaisedShapes(
   const summaries = shapes.flatMap((shape) => {
     const built = builtOf.get(shape);
     const unit = built === undefined ? undefined : unitOf.get(built);
-    if (unit === undefined) return storedShapes(shape, frame.room);
+    if (unit === undefined) return storedShapes(shape);
     if (listed.has(unit)) return [];
     listed.add(unit);
     return unitShapes(unit, frame);

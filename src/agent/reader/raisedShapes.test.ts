@@ -182,6 +182,47 @@ describe('readRaisedShapes', () => {
     expect(by.get('carver')?.topRound).toBe(0);
   });
 
+  it('gives a hidden shape its stored height, which no room holds', () => {
+    const data = readRaisedShapes(hollow([post('stored', { hidden: true, cutDepth: 999 })]), guard);
+    expect(data?.shapes[0]).toMatchObject({ hidden: true, height: 999 });
+  });
+
+  it('gives a round flare its width at the floor, as the entry profile builds it', () => {
+    // A quarter circle of 1.2 mm, cut 0.2 mm above its foot, is about 0.54 mm wide.
+    const data = readRaisedShapes(
+      hollow([post('cove', { chamferWidth: 1, entryProfile: 'round' })]),
+      guard
+    );
+    expect(data?.shapes[0].flare).toBeCloseTo(0.55, 1);
+  });
+
+  it('rounds only the shortest shapes of a union group, and keeps their edge flags', () => {
+    const sharp = { left: false, right: false, front: false, back: false };
+    const data = readRaisedShapes(
+      hollow([
+        post('tall', { groupId: 'g', scoopRadiusW: 2 }),
+        post('short', { groupId: 'g', x: 30, cutDepth: 6, scoopRadiusW: 2 }),
+        post('flat', {
+          groupId: 'g',
+          shape: 'rectangle',
+          x: 50,
+          cutDepth: 6,
+          scoopRadiusW: 2,
+          scoopRadiusD: 2,
+          scoopEdges: sharp,
+        }),
+      ]),
+      guard
+    );
+    const by = new Map(data?.shapes.map((s) => [s.id, s.topRound]));
+    expect([by.get('tall'), by.get('short'), by.get('flat')]).toEqual([0, 2, 0]);
+  });
+
+  it('reads a shape with no width as building nothing', () => {
+    const data = readRaisedShapes(hollow([post('thin', { width: 0 })]), guard);
+    expect(data?.shapes[0]).toMatchObject({ width: 0, height: 0 });
+  });
+
   it('repeats a whole group when one member carries the repeat, as the worker does', () => {
     const data = readRaisedShapes(
       hollow([post('a', { groupId: 'g', array: ARRAY }), post('b', { groupId: 'g', x: 20 })]),
@@ -289,6 +330,18 @@ describe('raised shapes on raised compartment floors', () => {
     expect(left.height).toBeCloseTo(room, 5);
   });
 
+  it('leaves out raised shapes that it cannot read, and still reads the pockets', () => {
+    const torn = post('torn', { shape: 'path', path: [null, { x: 4, y: 4 }, { x: 8, y: 2 }] });
+    expect(
+      readCutouts({
+        id: 'd1',
+        name: 'Tray',
+        params: twoCells([torn]),
+        board: { width: innerW, depth: 40, shaped: false, solid: false },
+      })
+    ).toEqual({ cutouts: null, missing: 'notSolid' });
+  });
+
   it('keeps a short post at its own height on a raised floor', () => {
     const data = readRaisedShapes(twoCells([post('left', { x: 2, cutDepth: 6 })]), guard);
     expect(data?.shapes[0]).toMatchObject({ height: 6, floor: 5, heightMin: null });
@@ -338,6 +391,17 @@ describe('read_my_cutouts with raised shapes', () => {
     );
   });
 
+  it('leaves out raised shapes whose group has an operation the worker cannot build', () => {
+    const params = {
+      ...solid([post('odd', { groupId: 'g', groupOp: 'bad' })]),
+      cutouts: [post('slot', { shape: 'rectangle' }) as Cutout],
+    };
+    const data = readCutouts({ id: 'd1', name: 'Tray', params, board: { ...board, solid: true } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.raised).toBeUndefined();
+    expect(data.cutouts?.total).toBe(1);
+  });
+
   it('says that a solid bin builds none of its stored raised shapes', () => {
     const data = readCutouts({
       id: 'd1',
@@ -347,6 +411,9 @@ describe('read_my_cutouts with raised shapes', () => {
     });
     expect(formatReadMyCutouts(data)).toContain(
       'The design stores 1 raised shape, but this bin builds none'
+    );
+    expect(formatReadMyCutouts(data)).toContain(
+      'read_my_design gives the style, the base and the floor pattern.'
     );
   });
 });

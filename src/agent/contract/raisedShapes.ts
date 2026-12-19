@@ -48,7 +48,9 @@ const raisedShape = z
       .describe(
         'How far the compartment floor under it is raised, in mm; 0 for the bin floor. Null for a hidden shape, and with heightMin.'
       ),
-    topRound: mm.describe('The round that builds on its top edge, in mm; 0 for a sharp edge.'),
+    topRound: mm.describe(
+      'The round that builds on its top edge, in mm; 0 for a sharp edge. In a union group, only the shortest shapes round, and an edge where two shapes join rounds by the larger radius.'
+    ),
     flare: mm.describe(
       'How far its root widens where it meets the floor as built, in mm; 0 for none.'
     ),
@@ -121,7 +123,7 @@ export function formatRaisedShapes(raised: RaisedShapesData | undefined): string
     return raised.total === 0
       ? []
       : [
-          `The design stores ${count}, but this bin builds none: the raised shapes need a standard bin with a closed floor and no floor pattern. read_my_design names the lock.`,
+          `The design stores ${count}, but this bin builds none: the raised shapes need a standard bin with a closed floor and no floor pattern. read_my_design gives the style, the base and the floor pattern.`,
         ];
   }
   const head = `Raised shapes stand on the floor of this bin, up to ${n(raised.maxHeightMm)} mm above the floor top. A shape on a raised compartment floor stands on that floor, so it has that much less room. Each one's x and y are its lower-left corner in mm, as for a pocket, and a taller height builds at that limit.`;
