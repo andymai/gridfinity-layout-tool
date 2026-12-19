@@ -19,7 +19,8 @@ import { centerOffBoardCutouts, getOffBoardCutoutIds, type CutoutBoard } from '.
 import { binBoard, maskNotches } from '../packIntoBin';
 import { DEFAULT_CUT_DEPTH, specToCutout } from '../svgImport/specToCutout';
 import type { ParsedCutoutSpec } from '../svgImport/types';
-import { packGap, prepareScanCutouts } from './scanOutline';
+import { packGap } from '../packIntoBin';
+import { prepareScanCutouts } from './scanOutline';
 
 export interface ScanLanding {
   /** The cutouts where they land, in the frame of the floor after any growth. */

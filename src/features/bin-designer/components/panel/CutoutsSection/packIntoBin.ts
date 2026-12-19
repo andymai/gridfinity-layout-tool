@@ -1,4 +1,4 @@
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 import { autoArrangeCutouts, type ArrangedPlacement } from './autoArrange';
@@ -6,9 +6,21 @@ import { computeGrowToFit } from './growBinToFit';
 import { applyCutoutPreview } from './cutoutHelpers';
 import type { Bounds } from './geometryCore';
 import { getOffBoardCutoutIds, type CutoutBoard } from './offBoardCutouts';
+import { MIN_MATERIAL_MM } from './pocketChecks';
 
-/** The editor's Arrange defaults, so a phone's packing matches what the editor would do. */
+/** The editor's Arrange default gap, the least that packed tools sit apart. */
 export const PACK_GAP_MM = 2;
+
+/**
+ * How far apart packed tools sit: far enough that the pocket checks find the
+ * plastic they want between the cuts once each grows by its clearance and its
+ * entry edge.
+ */
+export function packGap(cutouts: readonly Cutout[]): number {
+  const reach = Math.max(0, ...cutouts.map((c) => (c.clearance ?? 0) + (c.chamferWidth ?? 0)));
+  // An offset cut lands a hair inside the check's limit at an exact gap.
+  return Math.max(PACK_GAP_MM, MIN_MATERIAL_MM + 2 * reach + 0.1);
+}
 const MAX_GROWS = 4;
 
 export interface BinPacking {
@@ -69,7 +81,7 @@ export function packIntoBin(
     const placements = autoArrangeCutouts(params.cutouts, {
       binWidth: innerW,
       binDepth: innerD,
-      gap: PACK_GAP_MM,
+      gap: packGap(params.cutouts),
       turn,
       keepOut: isPartialMask(params.cellMask) ? maskNotches(params.cellMask, innerW, innerD) : [],
     });

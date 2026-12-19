@@ -3,7 +3,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { offFloorIds, packIntoBin } from './packIntoBin';
+import { binBoard, offFloorIds, packIntoBin } from './packIntoBin';
+import { checkPockets } from './pocketChecks';
 import { rectFitsInMask } from './maskFit';
 import { getRotatedBounds } from './geometryCore';
 import { applyCutoutPreview } from './cutoutHelpers';
@@ -41,6 +42,42 @@ function landsInside(params: BinParams, halfGrid = false): boolean {
 }
 
 describe('packIntoBin', () => {
+  // A scanned outline is a path, which grows by the whole clearance on each side.
+  const outline = (id: string): Cutout => ({
+    ...rect(id, 30, 12),
+    shape: 'path',
+    path: [
+      { x: 0, y: 0, handleIn: null, handleOut: null, symmetric: false },
+      { x: 30, y: 0, handleIn: null, handleOut: null, symmetric: false },
+      { x: 30, y: 12, handleIn: null, handleOut: null, symmetric: false },
+      { x: 0, y: 12, handleIn: null, handleOut: null, symmetric: false },
+    ],
+  });
+
+  it.each([
+    [
+      'a rectangle at 0.4 mm clearance with an entry edge',
+      { clearance: 0.4, chamferWidth: 3 },
+      rect,
+    ],
+    [
+      'a rectangle at 0.6 mm clearance with an entry edge',
+      { clearance: 0.6, chamferWidth: 3 },
+      rect,
+    ],
+    ['a scanned outline at 0.6 mm clearance', { clearance: 0.6 }, outline],
+  ] as const)('packs %s far enough apart for the pocket checks', (_, fit, make) => {
+    const tool = (id: string): Cutout => ({ ...make(id, 30, 12), ...fit });
+    const params = bin([tool('a'), tool('b'), tool('c')], 3, 2);
+    const { size, placements } = packIntoBin(params, false);
+    const sized = { ...params, ...(size ?? {}) };
+    const packed = sized.cutouts.map((c) => applyCutoutPreview(c, placements[c.id] ?? {}));
+    const spacing = checkPockets(packed, { ...sized, cutouts: packed }, binBoard(sized)).filter(
+      (issue) => issue.kind === 'thin' || issue.kind === 'merge'
+    );
+    expect(spacing).toEqual([]);
+  });
+
   it('keeps the size when the tools already fit', () => {
     const params = bin([rect('a', 20, 10), rect('b', 15, 15)]);
     expect(packIntoBin(params, false).size).toBeNull();
