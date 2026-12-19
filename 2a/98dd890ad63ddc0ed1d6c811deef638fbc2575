@@ -1,0 +1,28 @@
+src/features/ask-ai/utils/changeRefusals.ts
+  s_5d9e51522e6256::t_481c7ed9e17356 87
+  s_5d9e51522e6256::t_dc6175c35df0bb 86,88
+src/features/ask-ai/utils/browserCalls.ts
+  s_5d9e51522e6256::t_59dae7a0a9aa2f 372-373
+  s_5d9e51522e6256::t_60bece09f61c50 274-299
+  s_5d9e51522e6256::t_812c823d84b5c5 28,44,69
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_5d9e51522e6256::t_b2be97a4ac056c 34-38
+  s_5d9e51522e6256::t_dd957b786cb55a 30-31
+  s_5d9e51522e6256::t_271df911bf144d 440,444,446-472
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a98dd890ad63ddc0ed1d6c811deef638fbc2575",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
