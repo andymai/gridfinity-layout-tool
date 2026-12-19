@@ -374,6 +374,30 @@ describe('changeGroups', () => {
       ).toEqual([{ kind: 'grid', halfUnits: { row: 'front' } }]);
     });
 
+    it('shows no half unit on an axis that a later resize makes whole', () => {
+      const ops: ChangeOp[] = [
+        { op: 'setHalfUnitEdge', column: 'left', row: 'front' },
+        { op: 'setGridSize', width: 6, depth: 4.5 },
+      ];
+      const resized = {
+        kind: 'grid',
+        from: { width: 6.5, depth: 4.5 },
+        to: { width: 6, depth: 4.5 },
+      };
+      expect(groupsOf(ops)).toEqual([{ ...resized, halfUnits: { row: 'front' } }]);
+      const simulated = simulateChangeSet(half, {
+        v: 1,
+        layoutId: 'layout-1',
+        baseRev: layoutRevision(half),
+        summary: 'Half edge',
+        ops,
+      });
+      if (!isOk(simulated)) throw new Error(simulated.error.reason);
+      expect(
+        changeGroups({ summary: 'Half edge', ops }, half, simulated.value.layout, english, 'en')
+      ).toEqual([{ ...resized, halfUnits: { row: 'front' } }]);
+    });
+
     it('shows nothing for a side that stays where it is', () => {
       expect(groupsOf([{ op: 'setHalfUnitEdge', column: 'right', row: 'back' }])).toEqual([]);
     });

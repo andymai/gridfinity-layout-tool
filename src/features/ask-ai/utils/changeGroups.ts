@@ -1,5 +1,5 @@
 import type { ProposeChangesInput } from '@/agent/contract';
-import { STAGING_ID } from '@/core/constants';
+import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { opNames } from './changePreview';
@@ -68,12 +68,26 @@ function counted(names: readonly string[], t: TFunction): string[] {
   );
 }
 
-function movedHalfUnits(half: HalfUnits, layout: Layout): HalfUnits | null {
-  const column = layout.drawer.fractionalEdgeX === 'start' ? 'left' : 'right';
-  const row = layout.drawer.fractionalEdgeY === 'start' ? 'front' : 'back';
+const sidesOf = (drawer: Layout['drawer']): Required<HalfUnits> => ({
+  column: drawer.fractionalEdgeX === 'start' ? 'left' : 'right',
+  row: drawer.fractionalEdgeY === 'start' ? 'front' : 'back',
+});
+
+function movedHalfUnits(
+  half: HalfUnits,
+  layout: Layout,
+  after: Layout | null,
+  size: { readonly width: number; readonly depth: number }
+): HalfUnits | null {
+  const before = sidesOf(layout.drawer);
+  const end = after === null ? { ...before, ...half } : sidesOf(after.drawer);
   const moved: HalfUnits = {
-    ...(half.column !== undefined && half.column !== column ? { column: half.column } : {}),
-    ...(half.row !== undefined && half.row !== row ? { row: half.row } : {}),
+    ...(half.column !== undefined && isFractional(size.width) && end.column !== before.column
+      ? { column: end.column }
+      : {}),
+    ...(half.row !== undefined && isFractional(size.depth) && end.row !== before.row
+      ? { row: end.row }
+      : {}),
   };
   return moved.column === undefined && moved.row === undefined ? null : moved;
 }
@@ -210,7 +224,10 @@ export function changeGroups(
   // A resize, a shift or a half-unit move stashes the bins that no longer fit with no op of their
   // own, so the layout after the set names them, by their last label. An earlier op on the same bin
   // does not hide where it ends, and a later move back does not take a bin out of the stash.
-  const halfUnits = half === null ? null : movedHalfUnits(half, layout);
+  const halfUnits =
+    half === null
+      ? null
+      : movedHalfUnits(half, layout, after, after?.drawer ?? grid ?? layout.drawer);
   if ((grid !== null || shift !== null || half !== null) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
