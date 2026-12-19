@@ -76,7 +76,7 @@ export interface CutoutEnv {
   readonly halfGridMode: () => boolean;
   /** The nozzle in the reader's print settings, or null where no card shows the reader thin plastic. */
   readonly nozzleMm: () => number | null;
-  /** Why the bin stands no raised shapes, in the words of the panel's lock, or null when it does. */
+  // Given, not imported, so the agent server bundle takes no i18n code.
   readonly raisedLock: (params: BinParams) => string | null;
 }
 

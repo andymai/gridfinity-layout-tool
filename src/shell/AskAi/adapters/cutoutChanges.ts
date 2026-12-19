@@ -2,7 +2,8 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import type { ProposeCutoutChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
+import type { CutoutRules } from '@/agent/reader/cutoutChanges';
+import type { PocketRow, PreparedCutouts } from '@/agent/reader/cutoutPrepared';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import { photoOutlinesRevision } from '@/features/ask-ai/utils/photoOutlineStore';
 import { clearGhostPockets, showGhostPockets, useDesignerStore } from '@/features/bin-designer';
@@ -47,7 +48,6 @@ const SAME_RAISED = refusal(
   'The floor already has these raised shapes, so nothing would change.'
 );
 
-/** The board that a call changes: the pockets, or the raised shapes of a hollow bin. */
 const isRaised = (input: unknown): boolean =>
   (input as { board?: unknown } | null)?.board === 'raised';
 
@@ -78,7 +78,7 @@ let held: {
  */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();
-  // Raised shapes stand in a hollow bin, and their rules name the lock of the others.
+  // Raised shapes stand in a hollow bin, so the raised rules give their own lock.
   if (open !== null && !isRaised(input) && !useDesignerStore.getState().params.base.solid) {
     return { kind: 'refused', data: NOT_SOLID };
   }

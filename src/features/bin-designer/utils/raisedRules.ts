@@ -38,7 +38,7 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 const isLength = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
-/** The limit of the top round control: the height, or half of the short side. */
+// The limit of CutoutScoopControls, which the raised inspector shows as its top round.
 function topRoundMax(shape: Cutout): number {
   const ends = shape.shape === 'trapezoid' ? trapezoidEnds(shape) : null;
   const across = ends ? Math.min(ends.top, ends.bottom) : shape.width;
@@ -86,10 +86,6 @@ function optionPatch(
   }
 }
 
-/**
- * The cutout editor's own steps on its raised board, for the raised shape
- * preparer. `lock` words why a bin stands none, as the panel does.
- */
 export function raisedRules(lock: (params: BinParams) => string | null): RaisedRules {
   const update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings =>
     withList(

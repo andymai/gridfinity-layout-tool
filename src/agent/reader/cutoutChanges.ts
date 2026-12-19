@@ -6,10 +6,9 @@ import {
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { BinRoom, PocketOption, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
+import type { BinRoom, PocketOption, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
-import type { SettingDiff } from '../changes/settingsPatch';
 import {
   arrangeProblem,
   fitRoom,
@@ -25,6 +24,7 @@ import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { sidesUpdate } from './cutoutSides';
 import { prepareRaisedChanges, type RaisedRules } from './raisedChanges';
+import { refused, type PocketRow, type PreparedCutouts } from './cutoutPrepared';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type Grow, type NewPocketRules } from './cutoutNew';
 import {
@@ -63,7 +63,6 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
   smooth: PocketSmooth;
   /** The editor's Add finger access: a finger cut beside one pocket, bound to it. */
   fingerAccess: FingerAccess;
-  /** The editor's steps on its raised board, for the raised shapes. */
   readonly raised: RaisedRules;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
@@ -75,44 +74,6 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
 }
 
 /** The pocket changes as the card and Apply take them. */
-export interface PocketRow {
-  readonly kind: 'add' | 'change' | 'remove';
-  /** The stored id; for an added pocket, the id that Apply gives it. */
-  readonly id: string;
-  readonly before: Cutout | null;
-  readonly after: Cutout | null;
-}
-
-export type PreparedCutouts =
-  | {
-      readonly kind: 'preview';
-      readonly params: Settings;
-      /** What Apply writes: each top-level setting that the change moves. */
-      readonly patch: Settings;
-      readonly rows: readonly PocketRow[];
-      readonly changes: readonly SettingDiff[];
-      /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
-      readonly room?: BinRoom;
-      /** The least plastic, in mm, that an arrange gap under the plastic that prints well leaves. */
-      readonly thinMm?: number;
-    }
-  | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
-
-const refused = (
-  path: string | null,
-  reason: string,
-  room?: readonly RoomChange[]
-): PreparedCutouts => ({
-  kind: 'refused',
-  // The server takes a reason of 400 characters at most, and a zod message can list each unknown key.
-  data: {
-    outcome: 'refused',
-    path,
-    reason: reason.slice(0, 400),
-    ...(room ? { room: [...room] } : {}),
-  },
-});
-
 type Step =
   | { readonly params: Settings }
   | { readonly path: string; readonly reason: string; readonly room?: readonly RoomChange[] };

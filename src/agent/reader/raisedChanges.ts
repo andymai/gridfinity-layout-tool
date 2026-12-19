@@ -14,34 +14,26 @@ import type { Cutout } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { sameJson } from '@/shared/utils/stableJson';
-import type { PocketRow, PreparedCutouts } from './cutoutChanges';
+import { refused, type PocketRow, type PreparedCutouts } from './cutoutPrepared';
 import { parseReason } from './cutoutNew';
 import { sidesUpdate } from './cutoutSides';
 
 type Settings = Record<string, unknown>;
 
-/** The cutout editor's own steps on the raised board, given to the preparer. */
 export interface RaisedRules {
-  /** Why the bin stands no raised shapes, as the panel's lock words it, or null when it does. */
   lock(params: Settings): string | null;
-  /** The tallest that a raised shape stands on this bin, in mm. */
   maxHeightMm(params: Settings): number;
-  /** The most raised shapes that a design stores. */
   readonly maxShapes: number;
   floor(params: Settings): { readonly width: number; readonly depth: number };
-  /** Whether a copy of the shape stands past the floor, by the raised board's own test. */
   offFloor(params: Settings, shape: Cutout): boolean;
-  /** The design with the shape that a click on the raised board places, with its fields. */
   add(params: Settings, shape: NewRaisedShape, id: string): Settings;
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
-  /** The update that the inspector's control for the option writes, or why it cannot. */
   option(
     params: Settings,
     id: string,
     option: RaisedOption,
     value: unknown
   ): Result<Settings, string>;
-  /** The design after the editor removes one raised shape, with the groups that it leaves. */
   remove(params: Settings, id: string): Settings;
 }
 
@@ -50,11 +42,12 @@ type Step = { readonly params: Settings } | { readonly path: string; readonly re
 
 const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, TAPER, POLYGON_SIDES } =
   CUTOUT_CHANGE_LIMITS;
-// The settings that the cutout editor writes when raised shapes come and go.
 const RAISED_KEYS = ['raisedShapes', 'cutoutGroupNames', 'cutoutToolSets'] as const;
 const FIELDS: ReadonlySet<string> = new Set(RAISED_FIELDS);
 const SIZED: ReadonlySet<string> = new Set(['rectangle', 'circle', 'slot', 'polygon', 'trapezoid']);
+// A hidden shape builds nothing, so one past the floor shows only when it comes back.
 const PLACE_FIELDS: ReadonlySet<string> = new Set([
+  'hidden',
   'x',
   'y',
   'width',
@@ -235,15 +228,6 @@ function pastFloor(params: Settings, rules: RaisedRules): string {
   return `The raised shape would stand past the floor, which is ${mm(width)} x ${mm(depth)} mm${shaped}. Each copy of a repeat must stand on it too.`;
 }
 
-const refused = (path: string | null, reason: string): PreparedCutouts => ({
-  kind: 'refused',
-  data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
-});
-
-/**
- * Raised shape changes on the floor of the open design, as the cutout editor
- * makes them on its raised board, checked by the designer's own rules.
- */
 export function prepareRaisedChanges(
   open: Settings,
   set: Changes,
@@ -288,7 +272,7 @@ export function prepareRaisedChanges(
   }
   const heads = new Map([...added].map(([head, id]) => [id, head]));
   for (const shape of listOf(params)) {
-    if (!heads.has(shape.id) && !moved.has(shape.id)) continue;
+    if (shape.hidden === true || (!heads.has(shape.id) && !moved.has(shape.id))) continue;
     if (raised.offFloor(params, shape)) {
       return refused(heads.get(shape.id) ?? shape.id, pastFloor(params, raised));
     }

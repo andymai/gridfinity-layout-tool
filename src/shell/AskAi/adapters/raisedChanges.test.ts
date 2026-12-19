@@ -119,7 +119,9 @@ describe('raised shape changes', () => {
       { path: 'new.1', value: { shape: 'rectangle', x: 30, y: 10, width: 6, depth: 6 } },
     ]);
     if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
-    expect(done.rows[0]?.after?.cutDepth).toBe(5);
+    expect(done.rows[0]?.after?.cutDepth).toBe(
+      createDefaultCutout('click', 'circle', 0, 0, 8, 8).cutDepth
+    );
     const tooTall = String(Math.round(most * 100) / 100);
     expect(refusal([{ path: 'r1.height', value: most + 1 }])).toEqual({
       outcome: 'refused',
@@ -171,6 +173,16 @@ describe('raised shape changes', () => {
         },
       ]).path
     ).toBe('r1.repeat');
+  });
+
+  it('checks the floor when a hidden shape shows again, and hides one past the floor', () => {
+    const { innerW } = cutoutInterior(store().params);
+    store().setParams({ raisedShapes: [peg('r1', { x: innerW - 2, hidden: true })] });
+    expect(refusal([{ path: 'r1.hidden', value: false }])).toMatchObject({ path: 'r1' });
+    expect(refusal([{ path: 'r1.hidden', value: false }]).reason).toContain('past the floor');
+
+    store().setParams({ raisedShapes: [peg('r1', { x: innerW - 2 })] });
+    expect(prepare([{ path: 'r1.hidden', value: true }]).kind).toBe('preview');
   });
 
   it('refuses a shape on a cell that a custom footprint cuts away, as the board does', () => {

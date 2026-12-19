@@ -1,7 +1,8 @@
 import { OWN_CALL_HEADS } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
+import type { CutoutRules } from '@/agent/reader/cutoutChanges';
+import type { PocketRow, PreparedCutouts } from '@/agent/reader/cutoutPrepared';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { clearGhostPockets, showGhostPockets } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';

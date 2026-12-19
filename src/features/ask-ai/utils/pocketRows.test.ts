@@ -76,6 +76,27 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it('shows both axes of a top round that differs on them, as the split control does', () => {
+    const post = { ...pocket, shape: 'rectangle', cutDepth: 8 };
+    const rows = pocketRows(
+      [
+        {
+          path: 'raisedShapes.r1',
+          from: { ...post, scoopRadiusW: 1, scoopRadiusD: 3 },
+          to: { ...post, scoopRadiusW: 1, scoopRadiusD: 1 },
+        },
+        {
+          path: 'raisedShapes.n1',
+          from: null,
+          to: { ...post, scoopRadiusW: 2, scoopRadiusD: 0.5 },
+        },
+      ],
+      t
+    );
+    expect(rows[0].details).toEqual(['Top round: 1 × 3 mm → 1 mm']);
+    expect(rows[1].details).toEqual(['Height: 8 mm', 'Top round: 2 × 0.5 mm']);
+  });
+
   it('names the preset and the handle side of an added knife slot with the editor labels', () => {
     const santoku = {
       ...pocket,
