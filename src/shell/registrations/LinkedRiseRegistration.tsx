@@ -77,7 +77,7 @@ registerLinkedSlantResolver((designId) => {
   const ref = refs().get(designId);
   if (!ref) return undefined;
   // Only a parametric bin is rebuilt with a slant; anything else exports as stored.
-  if (ref.kind !== undefined && ref.kind !== 'bin') return { blocked: true };
+  if (ref.kind !== undefined && ref.kind !== 'bin') return { blocked: true, kind: ref.kind };
   return {
     ...ref.slant,
     width: ref.width,

@@ -16,6 +16,7 @@ import { SEVERAL_SETS, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
+import { plainChangeSetSchema } from '@/core/cqrs/changeSet/schema';
 import { isOk } from '@/core/result';
 import { readLayout, readLibraryIndex, readPrinterSettings } from '@/core/storage';
 import { changeLinkUrl } from '@/shared/changes/changeLink';
@@ -65,6 +66,12 @@ export async function prepareChange(call: {
     const prepared = prepareChanges(await savedOpenLayout(), call.input);
     if (prepared.kind === 'unavailable') return base;
     if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
+    // The app reads a link with the plain ops only.
+    if (!plainChangeSetSchema.safeParse(prepared.changeSet).success) {
+      const reason =
+        'A link to the app cannot carry a drawer margin or a link to a design. Give the reader the steps in the bin inspector instead.';
+      return { ...base, unavailable: false, settled: { outcome: 'refused', change: null, reason } };
+    }
     const link = changeLinkUrl(window.location.origin, prepared.changeSet);
     if (!isOk(link)) {
       const reason = 'The changes are too many for one link to the app. Propose fewer at a time.';

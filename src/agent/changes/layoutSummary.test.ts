@@ -185,6 +185,75 @@ describe('summarizeLayout half units', () => {
   });
 });
 
+describe('summarizeLayout drawer margin', () => {
+  it('names the padding on each edge, and the margin and taper of each bin', () => {
+    const layout = createTestLayout({
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(0), paddingFront: mm(6) },
+      bins: [
+        createTestBin({ id: binId('m'), label: 'Wide', extendToMargin: true }),
+        createTestBin({
+          id: binId('t'),
+          label: 'Leaned',
+          x: gridUnits(3),
+          extendToMargin: true,
+          marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 4 },
+        }),
+        createTestBin({
+          id: binId('d'),
+          label: 'Draft',
+          x: gridUnits(6),
+          extendToMargin: true,
+          marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg: 3 },
+        }),
+        createTestBin({
+          id: binId('i'),
+          label: 'Inside',
+          x: gridUnits(4),
+          y: gridUnits(3),
+          extendToMargin: true,
+        }),
+        createTestBin({
+          id: binId('z'),
+          label: 'Dormant',
+          x: gridUnits(9),
+          marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 4 },
+        }),
+        createTestBin({
+          id: binId('o'),
+          label: 'Off',
+          x: gridUnits(8),
+          marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: false },
+        }),
+      ],
+    });
+    const data = myLayoutData.parse(summarizeLayout(layout));
+    expect(data.marginMm).toEqual({ front: 6 });
+    expect(data.bins.map((bin) => bin.margin)).toEqual([
+      { extend: true },
+      { extend: true, taper: { profile: 'chamfer', bandHeight: 14, flare: 4 } },
+      { extend: true, taper: { profile: 'draft', angleDeg: 3 } },
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    const text = formatMyLayout(data);
+    expect(text).toContain('Drawer margin, the baseplate padding past the grid: front 6 mm.');
+    // The MCP read shares this text, and its ops take no margin fields.
+    expect(text).not.toContain('extendToMargin');
+    expect(text).toContain(
+      ', extends into the drawer margin, outer wall taper: chamfer 14 mm high, flare 4 mm.'
+    );
+    expect(text).toContain(', outer wall taper: draft at 3 degrees.');
+  });
+
+  it('says nothing of a margin with no padding and no bin that extends', () => {
+    const data = summarizeLayout(createTestLayout({ bins: [createTestBin()] }));
+    expect(data).not.toHaveProperty('marginMm');
+    expect(data.bins[0]).not.toHaveProperty('margin');
+    expect(formatMyLayout(data)).not.toContain('margin');
+  });
+});
+
 describe('summarizeLayout custom shapes', () => {
   // A 2x2 L, half-turned: the empty 1x1 unit is at its front left.
   const cellMask = {

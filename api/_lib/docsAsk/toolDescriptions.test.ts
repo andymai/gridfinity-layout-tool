@@ -199,6 +199,10 @@ describe('the pocket tool text that the model reads', () => {
 });
 
 describe('the propose_changes text that the model reads', () => {
+  it('leaves the drawer margin to the app rules, as the docs door cannot hand it to the app', () => {
+    expect(appTool('propose_changes').description).not.toContain('extendToMargin');
+  });
+
   it('names setGridShift with its unit, its sign and the shaped drawer that it needs', () => {
     const tool = appTool('propose_changes');
     expect(tool.description).toBeDefined();

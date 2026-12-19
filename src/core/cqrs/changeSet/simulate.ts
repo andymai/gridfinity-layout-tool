@@ -24,6 +24,7 @@ import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
+import { marginEditOf, marginShapeProblem, marginUpdates } from './marginStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
 type EventOf<D extends { apply: (event: never, draft: never) => void }> = Parameters<D['apply']>[0];
@@ -298,23 +299,40 @@ export function simulateChangeSet(
       case 'updateBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        const { category: categoryRef, items: names, design, ...fields } = op.set;
+        const {
+          category: categoryRef,
+          items: names,
+          design,
+          extendToMargin,
+          marginTaper,
+          ...fields
+        } = op.set;
         const category = categoryRef ? resolve(categoryRef, 'category') : ok(undefined);
         if (isErr(category)) return fail(category.error);
+        const updates = {
+          ...fields,
+          ...(category.value !== undefined ? { category: category.value } : {}),
+          ...(names !== undefined ? { items: toItems(names) } : {}),
+          ...(design !== undefined ? { linkedDesignId: design } : {}),
+        };
+        const edit = marginEditOf({ extendToMargin, marginTaper });
+        let margin: Parameters<typeof marginShapeProblem>[1] = {};
+        if (edit !== null) {
+          const patch = marginUpdates(current, bin.value, updates, edit);
+          if (isErr(patch)) return fail(patch.error);
+          margin = patch.value;
+        }
         step = runStep(
           updateBin,
-          {
-            id: bin.value,
-            updates: {
-              ...fields,
-              ...(category.value !== undefined ? { category: category.value } : {}),
-              ...(names !== undefined ? { items: toItems(names) } : {}),
-              ...(design !== undefined ? { linkedDesignId: design } : {}),
-            },
-          },
+          { id: bin.value, updates: { ...updates, ...margin } },
           current,
           env
         );
+        if (isOk(step) && edit !== null) {
+          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
+          const problem = updated ? marginShapeProblem(updated, margin) : null;
+          if (problem !== null) return fail(problem);
+        }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);
