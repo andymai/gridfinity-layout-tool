@@ -5,6 +5,7 @@ import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
 import { isOk } from '@/core/result';
 import { base64ToBytes } from '@/shared/generation/meshAsset';
+import { polygonArea } from '@/shared/utils/polygon';
 import { DEFAULT_CARD_SIZE } from '@/shared/scanReview/cardSize';
 import { cardOptions, toolSize, traceAll } from '@/shared/scanReview/scanFlow';
 import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
@@ -60,7 +61,11 @@ function scaleOf(reference: SceneReference | null, frame: TraceFrame): PhotoScal
   if (reference === null) return null;
   switch (reference.kind) {
     case 'card':
-      return { kind: 'card', box: boxOf(reference.card.corners, frame) };
+      return {
+        kind: 'card',
+        box: boxOf(reference.card.corners, frame),
+        area: percent(polygonArea(reference.card.corners), frame.width * frame.height),
+      };
     case 'paper': {
       const { corners, widthMm, heightMm } = reference.paper;
       return {
@@ -146,13 +151,15 @@ export function outlinesOf(
   return data.success ? data.data : FAILED;
 }
 
-// A read that calls its scale wrong gives px sizes, so a pocket from it needs the real length too.
+// A read that calls its scale wrong gives px sizes, so its outlines are the photo's own pixels:
+// the wrong scale's frame can warp them, and a pocket from them needs the real length too.
 function keptOutlines(
   data: ReadPhotoOutlinesData,
+  scene: SceneTrace,
   outlines: Map<string, TracedOutline>
 ): Map<string, TracedOutline> {
   if (!photoScaleWrong(data.photo)) return outlines;
-  return new Map([...outlines].map(([id, outline]) => [id, { ...outline, units: 'px' as const }]));
+  return outlinesBy(scene, (shape) => shape.imagePoints, 'px');
 }
 
 interface Traced {
@@ -241,7 +248,7 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   // The two tracers number their outlines apart, so each trace of one photo has its own key.
   const named = server === 'used' ? `${photo.data}:server` : photo.data;
   const data = outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(named) : undefined);
-  return { data: { ...data, ...use }, outlines: keptOutlines(data, outlines), scene };
+  return { data: { ...data, ...use }, outlines: keptOutlines(data, scene, outlines), scene };
 }
 
 interface Reading {
@@ -341,7 +348,7 @@ export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFr
   if (data.photo === null) return;
   const traced = Promise.resolve({
     data: { ...data, reviewed: true as const },
-    outlines: keptOutlines(data, outlines),
+    outlines: keptOutlines(data, scene, outlines),
     scene,
   });
   traces.set(photo, { answer: 'reviewed', traced });

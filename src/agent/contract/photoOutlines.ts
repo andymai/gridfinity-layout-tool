@@ -64,6 +64,12 @@ const scale = z
   .object({
     kind: z.enum(PHOTO_SCALES),
     box: box.optional().describe('Where the card or the paper lies in the photo.'),
+    area: z
+      .number()
+      .min(0)
+      .max(100)
+      .optional()
+      .describe('How much of the photo the card covers, in percent.'),
     paperMm: z.tuple([mm, mm]).optional().describe('The long and the short side of the paper.'),
     tool: toolId.optional().describe('The outline whose length the reader gave.'),
     longMm: mm.optional().describe('The length that the reader gave for that outline.'),
@@ -238,11 +244,10 @@ type ScaleProblem = 'overPocket' | 'wideCard' | 'tooSmall';
 function scaleProblem(traced: TracedPhoto | null): ScaleProblem | null {
   if (traced === null || traced.scale === null || traced.scale.kind === 'given') return null;
   if (traced.tools.some(overPocket)) return 'overPocket';
-  const { kind, box: found } = traced.scale;
-  if (kind === 'card' && found !== undefined) {
-    const [width, depth] = spans(found);
-    if ((width * depth) / 100 > MOST_CARD_AREA) return 'wideCard';
-  }
+  const { kind, box: found, area } = traced.scale;
+  // A turned card fills less of the photo than the box around it.
+  const covered = area ?? (found === undefined ? 0 : spans(found).reduce((a, b) => (a * b) / 100));
+  if (kind === 'card' && covered > MOST_CARD_AREA) return 'wideCard';
   const longest = Math.max(...traced.tools.map((one) => one.longMm ?? Number.POSITIVE_INFINITY));
   return longest < LEAST_TOOL_MM ? 'tooSmall' : null;
 }

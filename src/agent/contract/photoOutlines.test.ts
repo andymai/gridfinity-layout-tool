@@ -439,6 +439,9 @@ describe('a wrong scale, in a read', () => {
     expect(
       photoScaleWrong(keyedRead({ kind: 'paper', box: [6, 10, 94, 91] }, [pliers]).photo)
     ).toBe(false);
+    const turned = (area: number): PhotoScale => ({ kind: 'card', box: [6, 10, 94, 91], area });
+    expect(photoScaleWrong(keyedRead(turned(43.2), [shrunk]).photo)).toBe(false);
+    expect(photoScaleWrong(keyedRead(turned(50.1), [shrunk]).photo)).toBe(true);
     const text = formatReadPhotoOutlines(keyedRead(wide, [shrunk]));
     expect(text.split('\n')[1]).toBe(
       'The app took the scale from a bank card that it found in the photo, at left 6%, top 10%, right 94%, bottom 91%. That scale is wrong: that place covers more than half of the photo, which a card next to tools does not, so the sizes here are in pixels of the photo as traced (1280 x 960 px). To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
