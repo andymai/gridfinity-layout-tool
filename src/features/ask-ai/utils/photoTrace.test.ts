@@ -121,6 +121,7 @@ describe('outlinesOf', () => {
     expect(outlinesOf(scene([tool(40, 10)], card), FRAME).photo?.scale).toEqual({
       kind: 'card',
       box: [48, 20, 57, 32],
+      area: 1.1,
     });
     expect(outlinesOf(scene([tool(40, 10)], ruler), FRAME).photo?.scale).toEqual({ kind: 'ruler' });
   });
@@ -332,6 +333,37 @@ describe('readPhotoOutlines', () => {
     expect(readPhotoOutlinesData.safeParse(data).success).toBe(true);
     expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'mm', long: 160 });
     expect(photoOutline(`${data.photo?.key}.t2`)).toBeNull();
+  });
+
+  it('keeps the outlines of a scale that the read calls wrong as needing the real length', async () => {
+    const corners = box(50, 25, 900, 450) as [Point, Point, Point, Point];
+    const wide: SceneReference = { kind: 'card', card: { corners, fitness: 0.9 } };
+    vi.mocked(traceAll).mockResolvedValueOnce(
+      ok({ scene: scene([tool(59.6, 19.6)], wide), canRefine: false })
+    );
+
+    const data = await readPhotoOutlines(photo());
+
+    expect(formatReadPhotoOutlines(data)).toContain('That scale is wrong');
+    expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
+  });
+
+  it('measures a turned card by its own area, not by the box around it', async () => {
+    const corners = [
+      { x: 500, y: 10 },
+      { x: 950, y: 250 },
+      { x: 500, y: 490 },
+      { x: 50, y: 250 },
+    ] as [Point, Point, Point, Point];
+    const turned: SceneReference = { kind: 'card', card: { corners, fitness: 0.9 } };
+    vi.mocked(traceAll).mockResolvedValueOnce(
+      ok({ scene: scene([tool(160.24, 52.06)], turned), canRefine: false })
+    );
+
+    const data = await readPhotoOutlines(photo());
+
+    expect(data.photo?.scale).toMatchObject({ kind: 'card', area: 43.2 });
+    expect(formatReadPhotoOutlines(data)).not.toContain('That scale is wrong');
   });
 
   it('keeps the outlines again at a later read, after newer photos pushed them out', async () => {
@@ -698,6 +730,16 @@ describe('readPhotoOutlines', () => {
       expect(traceAll).not.toHaveBeenCalled();
       expect(sharpened).not.toHaveBeenCalled();
       expect(wakeServer).not.toHaveBeenCalled();
+    });
+
+    it('keeps the outlines of a scan whose largest tool reads under 10 mm as needing the real length', async () => {
+      const sent = photo();
+      keepScanTrace(sent, scene([tool(8, 2)]), FRAME);
+
+      const data = await readPhotoOutlines(sent);
+
+      expect(formatReadPhotoOutlines(data)).toContain('the largest outline measures under 10 mm');
+      expect(photoOutline(`${data.photo?.key}.t1`)).toMatchObject({ units: 'px', long: 400 });
     });
 
     it('names the outlines of the scan under a key of their own', async () => {

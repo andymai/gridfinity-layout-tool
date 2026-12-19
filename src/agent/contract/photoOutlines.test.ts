@@ -173,8 +173,8 @@ describe('formatReadPhotoOutlines', () => {
     const line = (box: PhotoTool['box']): string =>
       formatReadPhotoOutlines(traced({ kind: 'card', box })).split('\n')[1];
 
-    expect(line([0, 15.3, 99.9, 66.6])).toContain(
-      'at left 0%, top 15%, right 100%, bottom 67%. That place spans almost all of the photo, which a card next to tools does not, so it is probably a wrong find. Look at that place.'
+    expect(line([0, 15.3, 99.9, 60.4])).toContain(
+      'at left 0%, top 15%, right 100%, bottom 60%. That place spans almost all of the photo, which a card next to tools does not, so it is probably a wrong find. Look at that place.'
     );
     expect(line([40, 5, 60, 85])).toContain('probably a wrong find');
     expect(line([10, 20, 89.9, 60])).not.toContain('probably a wrong find');
@@ -427,6 +427,42 @@ describe('a wrong scale, in a read', () => {
     ).toBe(false);
     expect(photoScaleWrong(traced(null, [inPixels(pliers)]).photo)).toBe(false);
     expect(photoScaleWrong(null)).toBe(false);
+  });
+
+  it('marks a card that covers over half of the photo wrong, with the reason', () => {
+    const wide: PhotoScale = { kind: 'card', box: [6, 10, 94, 91] };
+    const shrunk: PhotoTool = { ...pliers, longMm: 59.6, shortMm: 19.6 };
+    expect(photoScaleWrong(keyedRead(wide, [shrunk]).photo)).toBe(true);
+    expect(photoScaleWrong(keyedRead({ kind: 'card', box: [0, 0, 70, 70] }, [shrunk]).photo)).toBe(
+      false
+    );
+    expect(
+      photoScaleWrong(keyedRead({ kind: 'paper', box: [6, 10, 94, 91] }, [pliers]).photo)
+    ).toBe(false);
+    const turned = (area: number): PhotoScale => ({ kind: 'card', box: [6, 10, 94, 91], area });
+    expect(photoScaleWrong(keyedRead(turned(43.2), [shrunk]).photo)).toBe(false);
+    expect(photoScaleWrong(keyedRead(turned(50.1), [shrunk]).photo)).toBe(true);
+    const text = formatReadPhotoOutlines(keyedRead(wide, [shrunk]));
+    expect(text.split('\n')[1]).toBe(
+      'The app took the scale from a bank card that it found in the photo, at left 6%, top 10%, right 94%, bottom 91%. That scale is wrong: that place covers more than half of the photo, which a card next to tools does not, so the sizes here are in pixels of the photo as traced (1280 x 960 px). To get mm, ask the reader for the real length of one tool, and read the outlines again with known: that outline id and that length.'
+    );
+    expect(text).not.toContain('59.6');
+    expect(text).toContain('These outlines have no scale, so also give lengthMm');
+  });
+
+  it('marks a scale wrong when even the largest outline is under 10 mm', () => {
+    const tiny = (longMm: number): PhotoTool => ({ ...pliers, longMm, shortMm: longMm / 3 });
+    expect(
+      photoScaleWrong(keyedRead(CARD, [tiny(9.9), { ...washer, longMm: 3, shortMm: 3 }]).photo)
+    ).toBe(true);
+    expect(photoScaleWrong(keyedRead(CARD, [tiny(10)]).photo)).toBe(false);
+    const listed = keyedRead(CARD, [tiny(5)]);
+    const more = listed.photo === null ? null : { ...listed.photo, found: 13 };
+    expect(photoScaleWrong(more)).toBe(false);
+    expect(photoScaleFacts(keyedRead(CARD, [tiny(9.9)]))?.wrong).toBe(true);
+    expect(formatReadPhotoOutlines(keyedRead(CARD, [tiny(9.9)])).split('\n')[1]).toContain(
+      'That scale is wrong: with it, the largest outline measures under 10 mm, which a tool for a pocket in a bin does not, so the sizes here are in pixels'
+    );
   });
 
   it('names the scale and its place, says it is wrong, and gives px sizes only', () => {
