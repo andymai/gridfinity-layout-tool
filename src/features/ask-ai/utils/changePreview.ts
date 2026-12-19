@@ -170,6 +170,19 @@ export function describeOps(
   });
 }
 
+/** The titles of the layout sidebar's Half-unit edge position buttons for the sides that a set names. */
+export function halfUnitTitles(
+  sides: { readonly column?: 'left' | 'right'; readonly row?: 'front' | 'back' },
+  t: TFunction
+): string[] {
+  return [
+    ...(sides.column === 'left' ? [t('sidebar.halfBinLeft')] : []),
+    ...(sides.column === 'right' ? [t('sidebar.halfBinRight')] : []),
+    ...(sides.row === 'front' ? [t('sidebar.halfBinBottom')] : []),
+    ...(sides.row === 'back' ? [t('sidebar.halfBinTop')] : []),
+  ];
+}
+
 function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction): string {
   switch (op.op) {
     case 'addBin': {
@@ -215,6 +228,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       const { x, y } = on.shifted(op);
       return t('askAi.change.setGridShift', { x: n(x), y: n(y) });
     }
+    case 'setHalfUnitEdge':
+      return on.values.format(halfUnitTitles(op, t));
     case 'setLowProfileBase':
       return t('undo.lowProfileBaseChanged');
     case 'setPrintBed':

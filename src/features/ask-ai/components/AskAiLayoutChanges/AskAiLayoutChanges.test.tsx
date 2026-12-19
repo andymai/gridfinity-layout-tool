@@ -183,6 +183,30 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Glue')).toBeInTheDocument();
   });
 
+  it('shows a move of the half column and the half row with the sidebar button titles', () => {
+    const layout = createTestLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+      },
+    });
+    const call = addBin('desk');
+    const half = {
+      ...call,
+      data: {
+        input: {
+          summary: 'Half units on the left and front',
+          ops: [{ op: 'setHalfUnitEdge', column: 'left', row: 'front' }],
+        },
+        layoutId: 'desk',
+      },
+    };
+    render(<AskAiLayoutChanges call={half} previewing />);
+    expect(screen.getByText('Place half-unit column on the left')).toBeInTheDocument();
+    expect(screen.getByText('Place half-unit row at the bottom')).toBeInTheDocument();
+  });
+
   it('shows a set that only sets the print bed, with its size', () => {
     const call = addBin('desk');
     const bed = {

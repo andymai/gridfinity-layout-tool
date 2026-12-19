@@ -388,6 +388,100 @@ describe('a grid shift', () => {
   });
 });
 
+describe('a half-unit edge', () => {
+  const half: Layout = {
+    ...layout,
+    drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+  };
+  const edgeSet = (on: Layout, ops: ChangeOp[]): ChangeSet => ({
+    ...set(ops),
+    baseRev: layoutRevision(on),
+  });
+  const refusal = (on: Layout, ops: ChangeOp[]): string => {
+    const result = simulateChangeSet(on, edgeSet(on, ops));
+    if (!isErr(result)) throw new Error('expected a refusal');
+    expect(result.error).toMatchObject({ opIndex: ops.length - 1, op: 'setHalfUnitEdge' });
+    return result.error.reason;
+  };
+
+  it('moves the half column and the half row through drawer.update, and the events replay', () => {
+    const result = simulateChangeSet(
+      half,
+      edgeSet(half, [{ op: 'setHalfUnitEdge', column: 'left', row: 'front' }])
+    );
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    expect(result.value.events.map((e) => e.type)).toEqual(['drawer.updated']);
+    expect(result.value.layout.drawer).toMatchObject({
+      fractionalEdgeX: 'start',
+      fractionalEdgeY: 'start',
+    });
+    expect(result.value.layout.bins).toEqual(half.bins);
+    const replayed = produce(half, (draft) => {
+      applyChangeSetEvents(draft, result.value.events);
+    });
+    expect(replayed).toEqual(result.value.layout);
+  });
+
+  it('moves one side and keeps the other', () => {
+    const left: Layout = {
+      ...half,
+      drawer: { ...half.drawer, fractionalEdgeX: 'start', fractionalEdgeY: 'start' },
+    };
+    const result = simulateChangeSet(left, edgeSet(left, [{ op: 'setHalfUnitEdge', row: 'back' }]));
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    expect(result.value.layout.drawer).toMatchObject({
+      fractionalEdgeX: 'start',
+      fractionalEdgeY: 'end',
+    });
+  });
+
+  it('changes nothing when the half column and row are already there', () => {
+    const result = simulateChangeSet(
+      half,
+      edgeSet(half, [{ op: 'setHalfUnitEdge', column: 'right', row: 'back' }])
+    );
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    expect(result.value.events).toEqual([]);
+    expect(result.value.layout).toEqual(half);
+  });
+
+  it('refuses a side of the grid that has no half unit, and names the grid size', () => {
+    expect(refusal(layout, [{ op: 'setHalfUnitEdge', column: 'left' }])).toContain(
+      'no half column'
+    );
+    const wide: Layout = { ...layout, drawer: { ...layout.drawer, width: gridUnits(6.5) } };
+    expect(refusal(wide, [{ op: 'setHalfUnitEdge', column: 'left', row: 'front' }])).toContain(
+      'no half row'
+    );
+  });
+
+  it('sees a half unit that an earlier setGridSize in the set makes', () => {
+    const result = simulateChangeSet(
+      layout,
+      edgeSet(layout, [
+        { op: 'setGridSize', width: 6.5, depth: 4 },
+        { op: 'setHalfUnitEdge', column: 'left' },
+      ])
+    );
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    expect(result.value.layout.drawer.fractionalEdgeX).toBe('start');
+  });
+
+  it('takes a column, a row or both by side, in the app ops and the plain ops', () => {
+    for (const schema of [changeOpSchema, plainChangeOpSchema]) {
+      expect(schema.safeParse({ op: 'setHalfUnitEdge', column: 'left' }).success).toBe(true);
+      expect(schema.safeParse({ op: 'setHalfUnitEdge', row: 'back' }).success).toBe(true);
+      expect(
+        schema.safeParse({ op: 'setHalfUnitEdge', column: 'right', row: 'front' }).success
+      ).toBe(true);
+      expect(schema.safeParse({ op: 'setHalfUnitEdge' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setHalfUnitEdge', column: 'start' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setHalfUnitEdge', row: 'left' }).success).toBe(false);
+      expect(schema.safeParse({ op: 'setHalfUnitEdge', column: 'left', x: 1 }).success).toBe(false);
+    }
+  });
+});
+
 describe('a low-profile base', () => {
   const lowSet = (on: Layout, ops: ChangeOp[]): ChangeSet => ({
     ...set(ops),

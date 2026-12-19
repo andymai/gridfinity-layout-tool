@@ -6,6 +6,11 @@ import { opNames } from './changePreview';
 import type { DesignNames } from './changePreview';
 
 /** What a change set does, by kind, as the card sums it up: no places, only what changes. */
+export interface HalfUnits {
+  readonly column?: 'left' | 'right';
+  readonly row?: 'front' | 'back';
+}
+
 export type ChangeGroup =
   | {
       readonly kind: 'add';
@@ -31,6 +36,8 @@ export type ChangeGroup =
       readonly to?: { readonly width: number; readonly depth: number };
       /** The grid shift in mm after the set, when the set shifts the grid. */
       readonly shift?: { readonly x: number; readonly y: number };
+      /** The sides that the half column and the half row move to. */
+      readonly halfUnits?: HalfUnits;
     }
   | { readonly kind: 'lowProfile'; readonly enabled: boolean }
   | { readonly kind: 'printBed'; readonly width: number; readonly depth: number }
@@ -67,6 +74,16 @@ function counted(names: readonly string[], t: TFunction): string[] {
  * layers, categories, moves, updates, the stash, deletes. `after` is the layout that
  * the set makes, for the colors of new categories; null when it does not apply.
  */
+function movedHalfUnits(half: HalfUnits, layout: Layout): HalfUnits | null {
+  const column = layout.drawer.fractionalEdgeX === 'start' ? 'left' : 'right';
+  const row = layout.drawer.fractionalEdgeY === 'start' ? 'front' : 'back';
+  const moved: HalfUnits = {
+    ...(half.column !== undefined && half.column !== column ? { column: half.column } : {}),
+    ...(half.row !== undefined && half.row !== row ? { row: half.row } : {}),
+  };
+  return moved.column === undefined && moved.row === undefined ? null : moved;
+}
+
 export function changeGroups(
   input: ProposeChangesInput,
   layout: Layout,
@@ -96,6 +113,7 @@ export function changeGroups(
   let layers = 0;
   let grid: { width: number; depth: number } | null = null;
   let shift: { x: number; y: number } | null = null;
+  let half: HalfUnits | null = null;
   let lowProfile: boolean | null = null;
   let bed: { width: number; depth: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
@@ -144,6 +162,13 @@ export function changeGroups(
       case 'setGridShift':
         shift = on.shifted(op);
         break;
+      case 'setHalfUnitEdge':
+        half = {
+          ...(half ?? {}),
+          ...(op.column ? { column: op.column } : {}),
+          ...(op.row ? { row: op.row } : {}),
+        };
+        break;
       case 'setLowProfileBase':
         lowProfile = op.enabled;
         break;
@@ -185,7 +210,8 @@ export function changeGroups(
 
   // A resize or a shift stashes the bins that no longer fit with no op of their own, so the layout
   // after the set names them, by their last label. An earlier op on the same bin does not hide where it ends.
-  if ((grid !== null || shift !== null) && after !== null) {
+  const halfUnits = half === null ? null : movedHalfUnits(half, layout);
+  if ((grid !== null || shift !== null || halfUnits !== null) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
       const end = ends.get(bin.id);
@@ -195,13 +221,14 @@ export function changeGroups(
   }
 
   const groups: ChangeGroup[] = [];
-  if (grid !== null || shift !== null) {
+  if (grid !== null || shift !== null || halfUnits !== null) {
     groups.push({
       kind: 'grid',
       ...(grid !== null
         ? { from: { width: layout.drawer.width, depth: layout.drawer.depth }, to: grid }
         : {}),
       ...(shift !== null ? { shift } : {}),
+      ...(halfUnits !== null ? { halfUnits } : {}),
     });
   }
   if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {

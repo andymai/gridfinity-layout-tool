@@ -1,4 +1,4 @@
-import { STAGING_ID } from '@/core/constants';
+import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
 import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import { effectiveGridUnitMmY } from '@/core/types';
@@ -116,6 +116,16 @@ function selectionOf(
   };
 }
 
+function halfUnitsOf(drawer: Layout['drawer']): Pick<MyLayoutData, 'halfUnits'> {
+  const column = isFractional(drawer.width)
+    ? { column: drawer.fractionalEdgeX === 'start' ? ('left' as const) : ('right' as const) }
+    : {};
+  const row = isFractional(drawer.depth)
+    ? { row: drawer.fractionalEdgeY === 'start' ? ('front' as const) : ('back' as const) }
+    : {};
+  return 'column' in column || 'row' in row ? { halfUnits: { ...column, ...row } } : {};
+}
+
 /**
  * `selected` holds the ids that the editor selects, for a read of the layout
  * that it shows; a read of a stored layout has no selection. `reserved` is the
@@ -161,6 +171,7 @@ export function summarizeLayout(
         effectiveGridUnitMmY(layout)
       ) !== undefined,
     ...gridShiftOf(layout, layout.baseplateParams),
+    ...halfUnitsOf(layout.drawer),
     ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     magnets: layout.baseplateParams?.magnetHoles ?? null,

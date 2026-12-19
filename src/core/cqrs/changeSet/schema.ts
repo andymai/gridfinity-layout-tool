@@ -110,6 +110,23 @@ const laterOps = [
     ),
   z
     .object({
+      op: z.literal('setHalfUnitEdge'),
+      column: z
+        .enum(['left', 'right'])
+        .optional()
+        .describe('The side of the half column, on a grid whose width ends in a half unit.'),
+      row: z
+        .enum(['front', 'back'])
+        .optional()
+        .describe('The side of the half row, on a grid whose depth ends in a half unit.'),
+    })
+    .strict()
+    .refine((op) => op.column !== undefined || op.row !== undefined, 'Give column, row or both.')
+    .describe(
+      'Move the half column or the half row of the grid to the other side, as the Half-unit edge position buttons do. Bins keep their x and y.'
+    ),
+  z
+    .object({
       op: z.literal('setLowProfileBase'),
       enabled: z.boolean().describe('true for a low-profile base, false for the standard base.'),
     })

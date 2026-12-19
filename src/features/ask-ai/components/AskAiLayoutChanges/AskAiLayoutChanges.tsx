@@ -12,7 +12,7 @@ import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWh
 import type { TFunction } from '@/i18n';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
-import { gridReach, placeChanges, previewChanges } from '../../utils/changePreview';
+import { gridReach, halfUnitTitles, placeChanges, previewChanges } from '../../utils/changePreview';
 import type { ChangePreview, GridReach } from '../../utils/changePreview';
 import { unitList } from '../../utils/listFormat';
 import { cardLayout, runChangeCheck } from '../../utils/browserCalls';
@@ -131,7 +131,7 @@ function GroupRow({
       );
       break;
     case 'grid': {
-      const { from, to, shift } = group;
+      const { from, to, shift, halfUnits } = group;
       heading = (
         <>
           {from !== undefined && to !== undefined && (
@@ -167,6 +167,12 @@ function GroupRow({
               </div>
             </>
           )}
+          {halfUnits !== undefined &&
+            halfUnitTitles(halfUnits, t).map((title) => (
+              <div key={title}>
+                <strong className="font-semibold text-content">{title}</strong>
+              </div>
+            ))}
         </>
       );
       break;

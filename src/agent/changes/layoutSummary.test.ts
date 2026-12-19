@@ -146,6 +146,45 @@ describe('summarizeLayout low-profile base', () => {
   });
 });
 
+describe('summarizeLayout half units', () => {
+  const grid = (width: number, depth: number, edges: Partial<Layout['drawer']> = {}): Layout =>
+    createTestLayout({
+      drawer: {
+        ...createTestLayout().drawer,
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+        ...edges,
+      },
+    });
+
+  it('names the side and the span of the half column and the half row, from the front-left corner', () => {
+    const right = myLayoutData.parse(summarizeLayout(grid(9.5, 4.5)));
+    expect(right.halfUnits).toEqual({ column: 'right', row: 'back' });
+    const text = formatMyLayout(right);
+    expect(text).toContain('The half column is on the right, from x 9 to 9.5.');
+    expect(text).toContain('The half row is at the back, from y 4 to 4.5.');
+
+    const left = summarizeLayout(
+      grid(9.5, 4.5, { fractionalEdgeX: 'start', fractionalEdgeY: 'start' })
+    );
+    expect(left.halfUnits).toEqual({ column: 'left', row: 'front' });
+    expect(formatMyLayout(left)).toContain(
+      'The half column is on the left, from x 0 to 0.5, so the whole columns start at x 0.5.'
+    );
+    expect(formatMyLayout(left)).toContain(
+      'The half row is at the front, from y 0 to 0.5, so the whole rows start at y 0.5.'
+    );
+    expect(formatMyLayout(left)).toContain('setHalfUnitEdge');
+  });
+
+  it('names only the axis that ends in a half unit, and nothing on a whole grid', () => {
+    expect(summarizeLayout(grid(9.5, 4)).halfUnits).toEqual({ column: 'right' });
+    const whole = summarizeLayout(grid(9, 4));
+    expect(whole).not.toHaveProperty('halfUnits');
+    expect(formatMyLayout(whole)).not.toContain('half column');
+  });
+});
+
 describe('summarizeLayout custom shapes', () => {
   // A 2x2 L, half-turned: the empty 1x1 unit is at its front left.
   const cellMask = {

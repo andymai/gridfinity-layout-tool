@@ -115,6 +115,14 @@ export const myLayoutData = z
     drawerMm: z.object({ width: mm, depth: mm, height: mm.optional() }).strict().optional(),
     shaped: z.boolean(),
     gridShift: gridShiftData.optional(),
+    /** The side of the half column and the half row, on an axis that ends in a half unit. */
+    halfUnits: z
+      .object({
+        column: z.enum(['left', 'right']).optional(),
+        row: z.enum(['front', 'back']).optional(),
+      })
+      .strict()
+      .optional(),
     lowProfileBase: z.literal(true).optional(),
     printBedMm: z.object({ width: mm, depth: mm }).strict(),
     magnets: z.boolean().nullable(),
@@ -238,6 +246,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
       `Measured drawer: ${size(data.drawerMm.width, data.drawerMm.depth)}${data.drawerMm.height === undefined ? '' : ` x ${data.drawerMm.height}`} mm.`
     );
   }
+  if (data.halfUnits) lines.push(...formatHalfUnits(data.halfUnits, data.grid));
   if (data.gridShift) lines.push(formatGridShift(data.gridShift));
   if (data.lowProfileBase) lines.push(formatLowProfileBase());
   lines.push(
@@ -275,6 +284,29 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
   }
   if (data.selected) lines.push(formatSelected(data.selected));
   return lines.join('\n');
+}
+
+function formatHalfUnits(
+  half: NonNullable<MyLayoutData['halfUnits']>,
+  grid: MyLayoutData['grid']
+): string[] {
+  const lines: string[] = [];
+  if (half.column === 'left') {
+    lines.push(
+      'The half column is on the left, from x 0 to 0.5, so the whole columns start at x 0.5.'
+    );
+  } else if (half.column === 'right') {
+    lines.push(`The half column is on the right, from x ${grid.width - 0.5} to ${grid.width}.`);
+  }
+  if (half.row === 'front') {
+    lines.push('The half row is at the front, from y 0 to 0.5, so the whole rows start at y 0.5.');
+  } else if (half.row === 'back') {
+    lines.push(`The half row is at the back, from y ${grid.depth - 0.5} to ${grid.depth}.`);
+  }
+  lines.push(
+    'Half-unit edge position in the layout sidebar moves them, and so does the setHalfUnitEdge op. Bins keep their x and y.'
+  );
+  return lines;
 }
 
 function formatSelected(selected: NonNullable<MyLayoutData['selected']>): string {

@@ -353,6 +353,31 @@ describe('changeGroups', () => {
     });
   });
 
+  describe('a half-unit edge', () => {
+    const half: Layout = {
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+    };
+    const groupsOf = (ops: ChangeOp[]) =>
+      changeGroups({ summary: 'Half edge', ops }, half, null, english, 'en');
+
+    it('shows the sides that move, after the set', () => {
+      expect(groupsOf([{ op: 'setHalfUnitEdge', column: 'left' }])).toEqual([
+        { kind: 'grid', halfUnits: { column: 'left' } },
+      ]);
+      expect(
+        groupsOf([
+          { op: 'setHalfUnitEdge', column: 'left', row: 'front' },
+          { op: 'setHalfUnitEdge', column: 'right' },
+        ])
+      ).toEqual([{ kind: 'grid', halfUnits: { row: 'front' } }]);
+    });
+
+    it('shows nothing for a side that stays where it is', () => {
+      expect(groupsOf([{ op: 'setHalfUnitEdge', column: 'right', row: 'back' }])).toEqual([]);
+    });
+  });
+
   describe('print bed', () => {
     const groupsOf = (on: Layout, ops: ChangeOp[]) =>
       changeGroups({ summary: 'Print bed', ops }, on, null, english, 'en');
