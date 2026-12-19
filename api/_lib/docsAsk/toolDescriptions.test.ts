@@ -99,6 +99,7 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain('No setting removes a wall.');
     expect(design).toContain('walls.shape u-shape');
     expect(design).toContain('width 100 and depth 100 (percent)');
+    expect(design).toContain('widthMm and depthMm null on that side');
     for (const side of ['front', 'back', 'left', 'right']) {
       expect(design).toContain(`walls.${side}`);
     }

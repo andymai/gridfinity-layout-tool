@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveCutoutDrop, resolveCutoutSpan } from '@/shared/utils/wallCutoutPosition';
 import { renderHook } from '@testing-library/react';
 import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
@@ -191,6 +192,31 @@ describe('prepareDesignCall', () => {
     const to = change?.to as { right?: number; taper?: { right?: number } } | undefined;
     expect(to?.taper?.right).toBeGreaterThan(0);
     expect(to?.right).toBe(to?.taper?.right);
+  });
+
+  it('clears the mm sizes that a side keeps, so the open side spans the whole wall', async () => {
+    const { walls } = useDesignerStore.getState().params;
+    useDesignerStore.getState().setParams({
+      walls: { ...walls, front: { ...walls.front, enabled: true, widthMm: 20, depthMm: 10 } },
+    });
+    const card = await prepared(
+      call([
+        { path: 'walls.enabled', value: true },
+        { path: 'walls.shape', value: 'u-shape' },
+        { path: 'walls.front.enabled', value: true },
+        { path: 'walls.front.width', value: 100 },
+        { path: 'walls.front.depth', value: 100 },
+        { path: 'walls.front.widthMm', value: null },
+        { path: 'walls.front.depthMm', value: null },
+      ])
+    );
+    expect(card.settled).toBeUndefined();
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    const { front } = useDesignerStore.getState().params.walls;
+    expect(resolveCutoutSpan(front, 80)).toBe(80);
+    expect(resolveCutoutDrop(front, 30)).toBe(30);
   });
 
   it('opens one side of a bin with the largest U-shaped wall cutout, and Apply cuts that wall alone', async () => {
