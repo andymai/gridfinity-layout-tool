@@ -128,6 +128,34 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('names the side of the half column and the half row with the sidebar button titles', () => {
+    const half = {
+      id: 'layout-1',
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6.5), depth: gridUnits(4.5) },
+      },
+    };
+    const preview = previewChanges(
+      half,
+      {
+        summary: 'Half units',
+        ops: [
+          { op: 'setHalfUnitEdge', column: 'left', row: 'front' },
+          { op: 'setHalfUnitEdge', row: 'back' },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Place half-unit column on the left, Place half-unit row at the bottom',
+      'Place half-unit row at the top',
+    ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.grid).toEqual({ width: 6.5, depth: 4.5, fractionalEdgeX: 'start' });
+  });
+
   it('says the new grid size, and draws the map at that size with the bins that stay', () => {
     const preview = previewChanges(
       open,

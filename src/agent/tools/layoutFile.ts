@@ -134,7 +134,12 @@ export async function runCheckLayout(
     .map((bin) => bin.label);
   const findings = checkLayout(layout);
   const designs = designCounts(input.layout);
-  const grid = { width: layout.drawer.width, depth: layout.drawer.depth };
+  const grid: PlanMapSource['grid'] = {
+    width: layout.drawer.width,
+    depth: layout.drawer.depth,
+    ...(layout.drawer.fractionalEdgeX === 'start' ? { fractionalEdgeX: 'start' } : {}),
+    ...(layout.drawer.fractionalEdgeY === 'start' ? { fractionalEdgeY: 'start' } : {}),
+  };
 
   const lines = [
     `The app takes "${layout.name}": a ${grid.width} x ${grid.depth} unit grid, ${layout.drawer.height} height units high, with ${plural(layout.layers.length, 'layer', 'layers')}.`,
