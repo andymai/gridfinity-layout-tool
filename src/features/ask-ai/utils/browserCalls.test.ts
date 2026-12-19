@@ -27,8 +27,15 @@ import type { FindBuildCauseData } from '@/agent/contract/buildCause';
 import type { OpenDesign } from '@/agent/reader/designs';
 import type { BrowserCall } from '@/agent/client/session';
 import { readPhotoOutlines } from './photoTrace';
+import { PREPARE_FAILED } from './changeRefusals';
+import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 
 vi.mock('./photoTrace', () => ({ readPhotoOutlines: vi.fn() }));
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventsErrors>()),
+  captureException: captured,
+}));
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
@@ -430,13 +437,39 @@ describe('a design change', () => {
   it('asks for the bin designer when the tool on screen cannot prepare it', async () => {
     const [call] = await prepareCalls([design], t);
     expect(call).toMatchObject({ unavailable: true, data: { tool: 'design' } });
-    const [failed] = await prepareCalls(
+    const [elsewhere] = await prepareCalls(
       [design],
       t,
       () => null,
-      () => Promise.reject(new Error('offline'))
+      () => Promise.resolve(null)
     );
-    expect(failed).toMatchObject({ unavailable: true });
+    expect(elsewhere).toMatchObject({ unavailable: true, data: { tool: 'design' } });
+  });
+
+  it('refuses a change that the bin designer fails to prepare, and reports the error', async () => {
+    const error = new Error('offline');
+    for (const name of ['propose_design_changes', 'propose_cutout_changes']) {
+      captured.mockClear();
+      const [failed] = await prepareCalls(
+        [{ ...design, name }],
+        t,
+        () => null,
+        () => Promise.reject(error)
+      );
+      expect(failed).toEqual({
+        id: 'd',
+        kind: 'change',
+        title: 'Taller',
+        preview: null,
+        data: null,
+        unavailable: false,
+        settled: { outcome: 'refused', path: null, reason: PREPARE_FAILED },
+      });
+      expect(captured).toHaveBeenCalledExactlyOnceWith(error, {
+        source: 'ask_ai_prepare_change',
+        tool: name,
+      });
+    }
   });
 
   it('goes back at once with a change for another tool, or a second design change', async () => {
