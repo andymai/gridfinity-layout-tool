@@ -269,20 +269,20 @@ describe('changeGroups', () => {
       );
     });
     afterEach(() => registerLinkedSlantResolver(null));
-    const cardOf = (ops: ChangeOp[]) => {
-      const simulated = simulateChangeSet(padded, {
+    const cardOf = (ops: ChangeOp[], on = padded) => {
+      const simulated = simulateChangeSet(on, {
         v: 1,
         layoutId: 'layout-1',
-        baseRev: layoutRevision(padded),
+        baseRev: layoutRevision(on),
         summary: 'Taper',
         ops,
       });
       if (!isOk(simulated)) throw new Error(simulated.error.reason);
       const { layout: after, refs } = simulated.value;
-      return changeGroups({ summary: 'Taper', ops }, padded, after, english, 'en', {}, refs);
+      return changeGroups({ summary: 'Taper', ops }, on, after, english, 'en', {}, refs);
     };
-    const valuesOf = (ops: ChangeOp[]) =>
-      cardOf(ops).flatMap((group) => (group.kind === 'update' ? group.items : []));
+    const valuesOf = (ops: ChangeOp[], on = padded) =>
+      cardOf(ops, on).flatMap((group) => (group.kind === 'update' ? group.items : []));
 
     it('names the margin settings that Apply writes, the defaults of a new taper too', () => {
       expect(
@@ -313,6 +313,26 @@ describe('changeGroups', () => {
       ]);
       expect(item.values).toContain('Flare: 4 mm');
       expect(item.values).not.toContain('Flare: 2 mm');
+    });
+
+    it('names a saved field of a taper that is off', () => {
+      const off: Layout = {
+        ...padded,
+        bins: padded.bins.map((b) =>
+          b.id === 'a'
+            ? {
+                ...b,
+                extendToMargin: true,
+                marginTaper: { profile: 'chamfer', bandHeight: 7, enabled: false, flare: 2 },
+              }
+            : b
+        ),
+      };
+      const [item] = valuesOf(
+        [{ op: 'updateBin', bin: { id: 'a' }, set: { marginTaper: { flare: 4 } } }],
+        off
+      );
+      expect(item.values).toBe('Flare: 4 mm');
     });
 
     it('names the margin settings of a bin that the same set adds', () => {

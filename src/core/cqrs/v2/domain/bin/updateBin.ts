@@ -102,7 +102,7 @@ function placement(bin: Bin): Parameters<typeof canPlaceBin>[0] {
  * not know the design, or where the design's shape does not fit, so a link is
  * never refused for it.
  */
-function linkedShape(
+export function linkedShape(
   existing: Bin,
   changes: Partial<Bin>,
   setsShape: boolean,

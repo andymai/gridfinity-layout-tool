@@ -831,6 +831,10 @@ describe('a link from a bin to a design', () => {
       });
     });
 
+    it('reads the shape that a link brings, so a shaped design does not extend', () => {
+      expect(reasonOf(run(padded(6), [link('lshape', { extendToMargin: true })]))).not.toBe('');
+    });
+
     it('refuses the margin with no padding, and a taper turns it on there', () => {
       expect(reasonOf(run(padded(0), [link('square', { extendToMargin: true })]))).toContain(
         'no padding'

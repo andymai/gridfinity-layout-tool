@@ -75,13 +75,16 @@ export function marginOpValues(
 export function marginChangedValues(before: Bin, after: Bin, t: TFunction): string[] {
   const extend = after.extendToMargin === true;
   const was = before.marginTaper;
-  const now = after.marginTaper?.enabled === true ? after.marginTaper : undefined;
+  const now = after.marginTaper;
   const fields: (keyof MarginTaper)[] =
     now?.profile === 'draft' ? ['profile', 'angleDeg'] : ['profile', 'bandHeight', 'flare'];
   const taper: Record<string, unknown> = {};
-  if ((now !== undefined) !== (was?.enabled === true)) taper.enabled = now !== undefined;
-  for (const key of now === undefined ? [] : fields) {
-    if (now?.[key] !== undefined && now[key] !== was?.[key]) taper[key] = now[key];
+  const on = now?.enabled === true;
+  if (on !== (was?.enabled === true)) taper.enabled = on;
+  // A taper that is off keeps its saved fields, and Apply writes them too.
+  for (const key of fields) {
+    const value = now?.[key];
+    if (value !== undefined && value !== was?.[key]) taper[key] = value;
   }
   return named(t, extend === (before.extendToMargin === true) ? undefined : extend, taper);
 }

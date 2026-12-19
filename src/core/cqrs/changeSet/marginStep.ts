@@ -6,8 +6,8 @@ import { designKindExtendsToMargin } from '@/shared/utils/drawerMargin';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { marginPatch } from '@/shared/utils/marginEdit';
 import type { MarginEdit } from '@/shared/utils/marginEdit';
+import { linkedShape } from '../v2/domain/bin/updateBin';
 
-/** The margin fields that an update names, or null when it names none. */
 export function marginEditOf(set: {
   readonly extendToMargin?: boolean;
   readonly marginTaper?: MarginEdit['taper'];
@@ -19,7 +19,6 @@ export function marginEditOf(set: {
   };
 }
 
-/** The fields of the same update that the margin rules read. */
 export interface MarginReshape {
   readonly width?: number;
   readonly depth?: number;
@@ -45,14 +44,20 @@ export function marginUpdates(
   const found = layout.bins.find((b) => b.id === binId);
   if (found === undefined) return err('The bin is not in the layout.');
   const { width, depth, height, linkedDesignId } = reshape;
-  const bin: Bin = {
-    ...found,
+  const changes: Partial<Bin> = {
     ...(width !== undefined ? { width: gridUnits(width) } : {}),
     ...(depth !== undefined ? { depth: gridUnits(depth) } : {}),
     ...(height !== undefined ? { height: heightUnits(height) } : {}),
     ...(linkedDesignId !== undefined
       ? { linkedDesignId: linkedDesignId === null ? undefined : designId(linkedDesignId) }
       : {}),
+  };
+  // A link takes its design's shape, and a shaped bin does not extend.
+  const shape = linkedShape(found, changes, false, layout);
+  const bin: Bin = {
+    ...found,
+    ...changes,
+    ...(shape !== undefined ? { cellMask: shape ?? undefined } : {}),
   };
   const link = bin.linkedDesignId;
   const extendable = link !== undefined && designKindExtendsToMargin(linkedDesignFacts(link)?.kind);

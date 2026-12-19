@@ -36,7 +36,6 @@ export type ChangePreview =
       readonly stashed: number;
       /** The layout that the set makes. */
       readonly after: Layout;
-      /** The id that the set gives each ref. */
       readonly refs: Readonly<Record<string, string>>;
     }
   | { readonly kind: 'refused'; readonly lines: readonly string[]; readonly reason: string }
