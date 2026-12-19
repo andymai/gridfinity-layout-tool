@@ -33,6 +33,7 @@ import { BaseSection } from './BaseSection';
 import { PhysicalUnitsSection } from './PhysicalUnitsSection';
 import type { SplitOverride, StackPrintParams } from '@/core/types';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
 import {
   replaceBaseplateParams,
   updateBaseplateParams,
@@ -45,6 +46,7 @@ interface BaseplatePanelProps {
 
 export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
   const t = useTranslation();
+  useHelpJumpReady('baseplate');
 
   const stackPrint = useLayoutStore(
     (state) => (state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS).stackPrint

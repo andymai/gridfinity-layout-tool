@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Collapsible, Field, Input, Tabs, showLabelProps } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { FieldLabel, SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
-import { findShownControl, pointAtControl } from './shownControl';
+import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
+import type { HelpRoute } from '@/shared/help/helpEntry';
+import { controlFinder, findShownControl, pointAtControl } from './shownControl';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -206,5 +208,60 @@ describe('pointAtControl', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('controlFinder into another tool', () => {
+  const textOf = (key: string): readonly string[] => [key.split('.').at(-1) ?? key];
+  const designer = {
+    tool: 'designer' as const,
+    targets: [
+      { key: 'binDesigner.Lid', target: { surface: 'binDesigner:lid', controlId: 'lid' } },
+      { key: 'binDesigner.Grid unit', target: { surface: 'binDesigner:base', controlId: 'gu' } },
+    ],
+  };
+  const baseplate = {
+    tool: 'baseplate' as const,
+    targets: [
+      { key: 'baseplate.Grid unit', target: { surface: 'baseplate:units', controlId: 'bgu' } },
+    ],
+  };
+
+  it('opens the tool that holds the label, waits for its panel, then points at the control', async () => {
+    const opened: HelpRoute[] = [];
+    const open = (tool: HelpRoute): Promise<void> => {
+      opened.push(tool);
+      return Promise.resolve();
+    };
+    const jumps: string[] = [];
+    const listen = (event: Event): void => void jumps.push(event.type);
+    window.addEventListener('help-jump:binDesigner:lid', listen);
+    const jump = controlFinder([], textOf, { tools: [designer, baseplate], open })('Lid');
+    expect(jump).not.toBeNull();
+    jump?.();
+    await waitFor(() => expect(opened).toEqual(['designer']));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumps).toEqual([]);
+
+    const stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toEqual(['help-jump:binDesigner:lid']));
+    stop();
+    window.removeEventListener('help-jump:binDesigner:lid', listen);
+  });
+
+  it('names nothing for a label that two other tools share', () => {
+    const open = vi.fn(() => Promise.resolve());
+    expect(
+      controlFinder([], textOf, { tools: [designer, baseplate], open })('Grid unit')
+    ).toBeNull();
+  });
+
+  it('points in the open tool first, and opens no tool', () => {
+    const open = vi.fn(() => Promise.resolve());
+    const here = [{ key: 'layout.Lid', target: { surface: 'sidebar:x', controlId: 'here' } }];
+    const jump = controlFinder(here, textOf, { tools: [designer], open })('Lid');
+    jump?.();
+    expect(jump).not.toBeNull();
+    expect(open).not.toHaveBeenCalled();
   });
 });

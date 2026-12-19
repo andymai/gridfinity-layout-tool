@@ -59,6 +59,7 @@ import { AttributionFooter } from '@/shared/components/AttributionFooter';
 import { ToolRackParameterPanel } from '../panel/ToolRackSection/ToolRackParameterPanel';
 import { ImportedMeshPanel } from '../panel/ImportedMeshSection/ImportedMeshPanel';
 import { WorkshopPanel } from '../Workshop/WorkshopPanel/WorkshopPanel';
+import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
 
 export interface ParameterPanelProps {
   readonly frame?: DesignerPanelFrameKind;
@@ -66,6 +67,7 @@ export interface ParameterPanelProps {
 
 export function ParameterPanel({ frame = 'plain' }: ParameterPanelProps) {
   const itemKind = useDesignerStore((s) => s.itemKind);
+  useHelpJumpReady('designer');
   if (itemKind === 'toolRack')
     return (
       <DesignerPanelFrame frame={frame}>

@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useViewStore } from '@/core/store/view';
 import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
@@ -120,12 +128,21 @@ describe('AskAiMount', () => {
     expect(useViewStore.getState().leftPanelPeek).toBe(false);
   });
 
-  it('shows the controls of the tool on screen, and stays open after Show me', async () => {
+  it('links a control of another tool, opens that tool before it points, and stays open after Show me', async () => {
+    opened.settled = [];
     render(<AskAiMount variant="desktop" mode="designer" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-mode', 'designer');
-    expect(panel).toHaveTextContent('plain');
+    expect(panel).toHaveTextContent('jumps');
+
+    const stop = markJumpReady('layout');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
+    await waitFor(() => expect(jumpToHelpTarget).toHaveBeenCalledOnce());
+    expect(opened.settled).toHaveLength(1);
+    expect(opened.settled[0]).toMatch(/^layout at /);
+    stop();
+
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(useAskAiStore.getState().open).toBe(true);
   });

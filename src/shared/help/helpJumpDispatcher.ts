@@ -8,7 +8,7 @@
  * it does not import feature stores, keeping coupling unidirectional.
  */
 
-import type { HelpTarget } from './helpEntry';
+import type { HelpRoute, HelpTarget } from './helpEntry';
 
 const PULSE_CLASS = 'help-target-pulse';
 const PULSE_DURATION_MS = 1500;
@@ -106,6 +106,43 @@ function waitForElement(
     const timer = window.setTimeout(() => {
       observer.disconnect();
       resolve(null);
+    }, timeoutMs);
+  });
+}
+
+const readyTools = new Map<HelpRoute, number>();
+const readyWaiters = new Map<HelpRoute, Set<() => void>>();
+
+/**
+ * Marks a tool's panel as mounted until the returned stop. Call it from the
+ * panel's root: React runs a parent's effects after its children's, so the
+ * jump listeners inside the panel are in place when it runs.
+ */
+export function markJumpReady(tool: HelpRoute): () => void {
+  readyTools.set(tool, (readyTools.get(tool) ?? 0) + 1);
+  const waiters = readyWaiters.get(tool);
+  readyWaiters.delete(tool);
+  for (const wake of waiters ?? []) wake();
+  return () => readyTools.set(tool, Math.max(0, (readyTools.get(tool) ?? 0) - 1));
+}
+
+/**
+ * Resolves true once the panel of a tool listens for jumps, or false after
+ * the timeout. A jump event sent before then reaches no listener.
+ */
+export function whenJumpReady(tool: HelpRoute, timeoutMs = 8000): Promise<boolean> {
+  if ((readyTools.get(tool) ?? 0) > 0) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const waiters = readyWaiters.get(tool) ?? new Set<() => void>();
+    readyWaiters.set(tool, waiters);
+    const wake = (): void => {
+      window.clearTimeout(timer);
+      resolve(true);
+    };
+    waiters.add(wake);
+    const timer = window.setTimeout(() => {
+      waiters.delete(wake);
+      resolve(false);
     }, timeoutMs);
   });
 }

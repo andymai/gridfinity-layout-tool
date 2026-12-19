@@ -30,6 +30,8 @@ const DesignProposalReview = lazyWithRetry(() =>
   import('../DesignProposalReview').then(namedExport('DesignProposalReview'))
 );
 
+const TOOLS: readonly AskAiMode[] = ['layout', 'designer', 'baseplate'];
+
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -133,11 +135,6 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     return () => document.removeEventListener('keydown', wrap, true);
   }, [overlay, reviewing]);
 
-  const findControl = useMemo(() => {
-    if (variant === 'phone') return undefined;
-    return controlFinder(labelTargetsFor(mode), (key) => [t(key), getEnglishTranslation(key)]);
-  }, [variant, mode, t]);
-
   const { navigateToPlanner: leaveDesigner, navigateToDesigner } = useDesignerRouting();
   const { navigateToPlanner: leaveBaseplate, navigateToBaseplate } = useBaseplateRouting();
   const openTool = useCallback(
@@ -151,6 +148,21 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     },
     [navigateToDesigner, navigateToBaseplate, leaveDesigner]
   );
+  const findControl = useMemo(() => {
+    if (variant === 'phone') return undefined;
+    const others = {
+      tools: TOOLS.filter((tool) => tool !== mode).map((tool) => ({
+        tool,
+        targets: labelTargetsFor(tool),
+      })),
+      open: openTool,
+    };
+    return controlFinder(
+      labelTargetsFor(mode),
+      (key) => [t(key), getEnglishTranslation(key)],
+      others
+    );
+  }, [variant, mode, t, openTool]);
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.

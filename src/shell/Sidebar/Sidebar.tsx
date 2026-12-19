@@ -35,6 +35,7 @@ import { useOnboarding } from '@/features/onboarding';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { DOCS_URL } from '@/shared/constants/links';
 import { helpJumpEventName } from '@/shared/help/helpJumpDispatcher';
+import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 
@@ -158,6 +159,8 @@ export function Sidebar() {
       }
     };
   }, []);
+  // After the effect above, which adds the jump listeners.
+  useHelpJumpReady('layout');
 
   return (
     <aside

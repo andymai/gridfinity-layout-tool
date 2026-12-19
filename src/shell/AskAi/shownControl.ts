@@ -5,6 +5,7 @@ import {
   revealControl,
   type ShowKind,
 } from '@/design-system';
+import type { HelpRoute, HelpTarget } from '@/shared/help/helpEntry';
 import {
   findFocusTarget,
   isAside,
@@ -12,6 +13,7 @@ import {
   jumpToHelpTarget,
   pointAt,
   waitUntilShown,
+  whenJumpReady,
 } from '@/shared/help/helpJumpDispatcher';
 import { findLabelTarget, normalLabel, type LabelTarget } from './labelTargets';
 
@@ -93,19 +95,46 @@ export async function pointAtControl(element: HTMLElement): Promise<boolean> {
   return true;
 }
 
+/** The help targets of the tools that are not open, and the way to open one. */
+export interface OtherTools {
+  readonly tools: readonly { readonly tool: HelpRoute; readonly targets: readonly LabelTarget[] }[];
+  readonly open: (tool: HelpRoute) => Promise<unknown>;
+}
+
+function targetElsewhere(
+  label: string,
+  others: OtherTools,
+  textOf: (key: string) => readonly (string | undefined)[]
+): { readonly tool: HelpRoute; readonly target: HelpTarget } | null {
+  const found = others.tools.flatMap(({ tool, targets }) => {
+    const target = findLabelTarget(label, targets, textOf);
+    return target ? [{ tool, target }] : [];
+  });
+  return found.length === 1 ? (found[0] ?? null) : null;
+}
+
+async function jumpInto(tool: HelpRoute, target: HelpTarget, others: OtherTools): Promise<void> {
+  await others.open(tool);
+  if (await whenJumpReady(tool)) await jumpToHelpTarget(target);
+}
+
 /**
  * How a label shows its control: first a marked label in the open tool, which
  * lands on the row itself, then a help target of the tool by the text of its
  * key, which also knows the English names and the controls of a closed tab.
+ * Last, a target that one other tool holds opens that tool first.
  */
 export function controlFinder(
   targets: readonly LabelTarget[],
-  textOf: (key: string) => readonly (string | undefined)[]
+  textOf: (key: string) => readonly (string | undefined)[],
+  others?: OtherTools
 ): (label: string) => (() => void) | null {
   return (label) => {
     const shown = findShownControl(label);
     if (shown) return () => void pointAtControl(shown);
     const target = findLabelTarget(label, targets, textOf);
-    return target ? () => void jumpToHelpTarget(target) : null;
+    if (target) return () => void jumpToHelpTarget(target);
+    const away = others ? targetElsewhere(label, others, textOf) : null;
+    return away && others ? () => void jumpInto(away.tool, away.target, others) : null;
   };
 }
