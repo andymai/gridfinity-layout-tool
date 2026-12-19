@@ -865,6 +865,14 @@ describe('a link from a bin to a design', () => {
       expect(reasonOf(run(shaped([corner]), [link('square', { extendToMargin: true })]))).toContain(
         'shaped'
       );
+      const on = shaped([corner]);
+      const flagged: Layout = {
+        ...on,
+        bins: on.bins.map((b) => (b.id === 'a' ? { ...b, extendToMargin: true } : b)),
+      };
+      expect(reasonOf(run(flagged, [link('square', { extendToMargin: true })]))).toContain(
+        'shaped'
+      );
     });
 
     it('drops an expanded footprint on a resize, so the margin in the same update shows', () => {

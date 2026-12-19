@@ -100,6 +100,19 @@ describe('a read in the docs', () => {
     });
   });
 
+  it('gives the inspector advice for a margin before the app rules would name a design', async () => {
+    const extend = {
+      summary: 'Extend the bin',
+      ops: [{ op: 'updateBin', bin: { id: 'b1' }, set: { extendToMargin: true } }],
+    };
+    const call = await prepareRead({ id: 'c', name: 'propose_changes', input: extend });
+    expect(call.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('bin inspector'),
+    });
+    expect((call.settled as { reason: string }).reason).not.toContain('set.design');
+  });
+
   it('sends back each set of a request with more than one, as one link opens one set', async () => {
     const add = (x: number) => ({
       summary: 'Add a bin',

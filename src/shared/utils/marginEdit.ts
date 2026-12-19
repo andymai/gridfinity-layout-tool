@@ -133,7 +133,7 @@ function taperProblem(
 export const SHAPED_BIN_MARGIN =
   'A shaped bin, such as an L, does not extend into the drawer margin: only a rectangular bin does.';
 
-const turnsTaperOff = (taper: Partial<MarginTaper>): boolean =>
+export const turnsTaperOff = (taper: Partial<MarginTaper>): boolean =>
   taper.enabled === false && Object.keys(taper).every((key) => key === 'enabled');
 
 const designProblem = (bin: Bin): string =>
@@ -160,6 +160,12 @@ export function marginPatch(
   if (isShapedFootprint(bin)) return err(SHAPED_BIN_MARGIN);
   const turnsOff =
     edit.extendToMargin !== true && (edit.taper === undefined || turnsTaperOff(edit.taper));
+  // The export builds a rest from its knife block, never from the rest's own fields.
+  if (bin.pairRole === 'rest' && !turnsOff) {
+    return err(
+      'A handle rest prints with its knife block, so it takes no drawer margin of its own. Set the margin on the knife block.'
+    );
+  }
   // The export builds an expanded footprint in place of the margin.
   if (explicitBinOverhang(bin) !== null && !turnsOff) {
     return err(
@@ -206,4 +212,19 @@ export function marginPatch(
     if (!controls.padded && switched !== undefined) patch.extendToMargin = switched;
   }
   return ok(patch);
+}
+
+/**
+ * Whether the export builds a margin for the bin, as far as the layout tells:
+ * the kind of its design is the one thing that it cannot check.
+ */
+export function marginShows(bin: Bin, layout: OverhangLayout): boolean {
+  if (bin.extendToMargin !== true || bin.pairRole === 'rest') return false;
+  if (isShapedFootprint(bin) || explicitBinOverhang(bin) !== null) return false;
+  if (binCanExtendToMargin(bin, layout.drawer, layout.baseplateParams)) return true;
+  const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
+  const leans =
+    taper !== undefined &&
+    (taper.profile === 'draft' ? (taper.angleDeg ?? 0) > 0 : (taper.flare ?? 0) > 0);
+  return leans && binTouchesDrawerEdge(bin, layout.drawer);
 }

@@ -316,7 +316,7 @@ export function simulateChangeSet(
           ...(design !== undefined ? { linkedDesignId: design } : {}),
         };
         const edit = marginEditOf({ extendToMargin, marginTaper });
-        let margin: Parameters<typeof marginShapeProblem>[1] = {};
+        let margin = {};
         if (edit !== null) {
           const patch = marginUpdates(current, bin.value, updates, edit);
           if (isErr(patch)) return fail(patch.error);
@@ -330,7 +330,7 @@ export function simulateChangeSet(
         );
         if (isOk(step) && edit !== null) {
           const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? marginShapeProblem(updated, margin) : null;
+          const problem = updated ? marginShapeProblem(updated, edit) : null;
           if (problem !== null) return fail(problem);
         }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;

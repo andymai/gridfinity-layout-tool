@@ -315,6 +315,16 @@ describe('changeGroups', () => {
       expect(item.values).not.toContain('Flare: 2 mm');
     });
 
+    it('shows no row for a margin update that changes nothing', () => {
+      const on: Layout = {
+        ...padded,
+        bins: padded.bins.map((b) => (b.id === 'a' ? { ...b, extendToMargin: true } : b)),
+      };
+      expect(
+        valuesOf([{ op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true } }], on)
+      ).toEqual([]);
+    });
+
     it('names a saved field of a taper that is off', () => {
       const off: Layout = {
         ...padded,

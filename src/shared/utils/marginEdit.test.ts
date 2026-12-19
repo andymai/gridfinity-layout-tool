@@ -185,6 +185,12 @@ describe('marginPatch', () => {
     });
   });
 
+  it('refuses a handle rest, which prints with its knife block', () => {
+    expect(refusal(edgeBin({ pairRole: 'rest' }), layout(5), { extendToMargin: true })).toContain(
+      'handle rest'
+    );
+  });
+
   it('refuses a band or a flare that the sliders cannot set', () => {
     const on = edgeBin({ extendToMargin: true });
     expect(refusal(on, layout(5), { taper: { bandHeight: 50 } })).toContain('0 to 42 mm');

@@ -282,6 +282,7 @@ export {
   formatProposeChanges,
   proposeChangesData,
   proposeChangesInput,
+  publicProposeChangesInput,
 } from './changes';
 export type { ProposeChangesData, ProposeChangesInput } from './changes';
 export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './calculators';

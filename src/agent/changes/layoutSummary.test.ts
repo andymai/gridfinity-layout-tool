@@ -213,6 +213,26 @@ describe('summarizeLayout drawer margin', () => {
           extendToMargin: true,
         }),
         createTestBin({
+          id: binId('f'),
+          label: 'Fitted',
+          x: gridUnits(2),
+          extendToMargin: true,
+          overhang: { left: 0, right: 3, front: 0, back: 0 },
+        }),
+        createTestBin({
+          id: binId('u'),
+          label: 'Unpadded',
+          y: gridUnits(3),
+          extendToMargin: true,
+        }),
+        createTestBin({
+          id: binId('l'),
+          label: 'Leans',
+          y: gridUnits(5),
+          extendToMargin: true,
+          marginTaper: { profile: 'chamfer', bandHeight: 14, enabled: true, flare: 4 },
+        }),
+        createTestBin({
           id: binId('z'),
           label: 'Dormant',
           x: gridUnits(9),
@@ -228,14 +248,18 @@ describe('summarizeLayout drawer margin', () => {
     });
     const data = myLayoutData.parse(summarizeLayout(layout));
     expect(data.marginMm).toEqual({ front: 6 });
-    expect(data.bins.map((bin) => bin.margin)).toEqual([
-      { extend: true },
-      { extend: true, taper: { profile: 'chamfer', bandHeight: 14, flare: 4 } },
-      { extend: true, taper: { profile: 'draft', angleDeg: 3 } },
-      undefined,
-      undefined,
-      undefined,
-    ]);
+    const flared = { extend: true, taper: { profile: 'chamfer', bandHeight: 14, flare: 4 } };
+    expect(Object.fromEntries(data.bins.map((bin) => [bin.label, bin.margin]))).toEqual({
+      Wide: { extend: true },
+      Leaned: flared,
+      Draft: { extend: true, taper: { profile: 'draft', angleDeg: 3 } },
+      Off: undefined,
+      Inside: undefined,
+      Fitted: undefined,
+      Unpadded: undefined,
+      Leans: flared,
+      Dormant: undefined,
+    });
     const text = formatMyLayout(data);
     expect(text).toContain('Drawer margin, the baseplate padding past the grid: front 6 mm.');
     // The MCP read shares this text, and its ops take no margin fields.

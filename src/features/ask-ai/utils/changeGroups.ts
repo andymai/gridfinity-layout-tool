@@ -326,7 +326,7 @@ export function changeGroups(
   }
   // A bin that the set deletes shows as deleted only.
   const items = [...updates]
-    .filter(([key]) => fates.get(key)?.kind !== 'delete')
+    .filter(([key, update]) => fates.get(key)?.kind !== 'delete' && update.values.length > 0)
     .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
   if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
   for (const kind of ['stash', 'delete'] as const) {

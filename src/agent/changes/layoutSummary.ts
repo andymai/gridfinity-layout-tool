@@ -2,7 +2,7 @@ import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
 import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import { effectiveGridUnitMmY } from '@/core/types';
-import { binTouchesDrawerEdge } from '@/shared/utils/drawerMargin';
+import { marginShows } from '@/shared/utils/marginEdit';
 import { createFootprintCellSet } from '@/shared/utils/fill';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
@@ -56,15 +56,8 @@ function marginMmOf(plate: StoredBaseplateParams | undefined): Pick<MyLayoutData
   return Object.keys(marginMm).length > 0 ? { marginMm } : {};
 }
 
-// The export builds a margin only on a rectangular bin against a drawer edge, and
-// reads a taper only through the margin flag.
-function marginOf(
-  bin: Bin,
-  drawer: Layout['drawer']
-): Pick<MyLayoutData['bins'][number], 'margin'> {
-  if (bin.extendToMargin !== true || isShapedFootprint(bin) || !binTouchesDrawerEdge(bin, drawer)) {
-    return {};
-  }
+function marginOf(bin: Bin, layout: Layout): Pick<MyLayoutData['bins'][number], 'margin'> {
+  if (!marginShows(bin, layout)) return {};
   const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
   return {
     margin: {
@@ -239,7 +232,7 @@ export function summarizeLayout(
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
         ...shapeOf(bin),
-        ...marginOf(bin, layout.drawer),
+        ...marginOf(bin, layout),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),
