@@ -11,8 +11,8 @@ import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { Cutout } from '@/shared/types/bin';
-import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { cutoutWorldAabb } from '@/shared/utils/cutoutLabel';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import type { CellMask } from '@/shared/utils/cellMask';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { PocketRow, PreparedCutouts } from './cutoutChanges';
 import { parseReason } from './cutoutNew';
@@ -29,6 +29,8 @@ export interface RaisedRules {
   /** The most raised shapes that a design stores. */
   readonly maxShapes: number;
   floor(params: Settings): { readonly width: number; readonly depth: number };
+  /** Whether a copy of the shape stands past the floor, by the raised board's own test. */
+  offFloor(params: Settings, shape: Cutout): boolean;
   /** The design with the shape that a click on the raised board places, with its fields. */
   add(params: Settings, shape: NewRaisedShape, id: string): Settings;
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
@@ -64,8 +66,6 @@ const PLACE_FIELDS: ReadonlySet<string> = new Set([
 ]);
 const NEW_HEAD = /^new\.[1-9][0-9]?$/;
 const POCKET_HEAD = /^[A-Za-z]+\.[1-9][0-9]?$/;
-// A turn leaves float error on a shape that sits flush with the wall.
-const FLUSH_MM = 0.01;
 const OPTION_ORDER: readonly RaisedOption[] = [
   'flareProfile',
   'flare',
@@ -226,29 +226,13 @@ function changeShape(
   return { params: rules.update(params, id, patch) };
 }
 
-/** Why a copy of the shape stands past the floor, or null when each one stands on it. */
-function offFloor(
-  shape: Cutout,
-  floor: { readonly width: number; readonly depth: number }
-): string | null {
-  let copies: readonly Cutout[];
-  try {
-    copies = expandCutoutArray(shape);
-  } catch {
-    copies = [shape];
-  }
-  for (const copy of copies) {
-    const box = cutoutWorldAabb(copy, 0, 0);
-    if (
-      box.minX < -FLUSH_MM ||
-      box.minY < -FLUSH_MM ||
-      box.maxX > floor.width + FLUSH_MM ||
-      box.maxY > floor.depth + FLUSH_MM
-    ) {
-      return `The raised shape would stand past the floor, which is ${floor.width} x ${floor.depth} mm. Its box must stay inside it, each copy of a repeat too.`;
-    }
-  }
-  return null;
+function pastFloor(params: Settings, rules: RaisedRules): string {
+  const { width, depth } = rules.floor(params);
+  const mm = (value: number): number => Math.round(value * 100) / 100;
+  const shaped = isPartialMask((params as { cellMask?: CellMask }).cellMask)
+    ? ', less the cells that its custom footprint cuts away'
+    : '';
+  return `The raised shape would stand past the floor, which is ${mm(width)} x ${mm(depth)} mm${shaped}. Each copy of a repeat must stand on it too.`;
 }
 
 const refused = (path: string | null, reason: string): PreparedCutouts => ({
@@ -270,7 +254,7 @@ export function prepareRaisedChanges(
   if (lock !== null) {
     return refused(
       null,
-      `This bin stands no raised shapes: ${lock} read_my_design names the lock.`
+      `This bin stands no raised shapes: ${lock} read_my_design gives the style, the base and the floor pattern.`
     );
   }
   const added = new Map<string, string>();
@@ -302,12 +286,12 @@ export function prepareRaisedChanges(
   } catch {
     return refused(null, 'The cutout editor could not make these changes.');
   }
-  const floor = raised.floor(params);
   const heads = new Map([...added].map(([head, id]) => [id, head]));
   for (const shape of listOf(params)) {
     if (!heads.has(shape.id) && !moved.has(shape.id)) continue;
-    const problem = offFloor(shape, floor);
-    if (problem !== null) return refused(heads.get(shape.id) ?? shape.id, problem);
+    if (raised.offFloor(params, shape)) {
+      return refused(heads.get(shape.id) ?? shape.id, pastFloor(params, raised));
+    }
   }
   const patch = Object.fromEntries(
     RAISED_KEYS.filter((key) => !sameJson(open[key], params[key])).map((key) => [key, params[key]])

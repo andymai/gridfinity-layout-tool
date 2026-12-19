@@ -144,7 +144,10 @@ describe('raised shape changes', () => {
     } as Settings;
     const lock = raisedShapesLock(solid as unknown as BinParams, getEnglishText);
     expect(lock).toBeTruthy();
-    expect(refusal([{ path: 'r1', value: null }], solid).reason).toContain(String(lock));
+    const reason = refusal([{ path: 'r1', value: null }], solid).reason;
+    expect(reason).toContain(String(lock));
+    // read_my_design names the raised-shapes lock on a standard bin only.
+    expect(reason).toContain('read_my_design gives the style, the base and the floor pattern.');
   });
 
   it('keeps the pocket heads and the pocket options to the pockets', () => {
@@ -168,6 +171,15 @@ describe('raised shape changes', () => {
         },
       ]).path
     ).toBe('r1.repeat');
+  });
+
+  it('refuses a shape on a cell that a custom footprint cuts away, as the board does', () => {
+    // The default 2 x 2 bin in half cells, with its right column cut away.
+    const cells = Array.from({ length: 16 }, (_, i): 0 | 1 => (i % 4 === 3 ? 0 : 1));
+    store().setParams({ cellMask: { cols: 4, rows: 4, cells } });
+    const { innerW } = cutoutInterior(store().params);
+    expect(refusal([{ path: 'r1.x', value: innerW - 12 }]).reason).toContain('past the floor');
+    expect(prepare([{ path: 'r1.x', value: innerW / 2 - 12 }]).kind).toBe('preview');
   });
 
   it('holds the flare and the top round to the limits of their controls', () => {

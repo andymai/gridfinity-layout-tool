@@ -7,6 +7,7 @@ import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import type { Draft } from 'immer';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
+import { isCutoutOffBoard } from '../components/panel/CutoutsSection/offBoardCutouts';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import {
   gcCutoutGroupMetadata,
@@ -102,6 +103,15 @@ export function raisedRules(lock: (params: BinParams) => string | null): RaisedR
     floor: (params) => {
       const { innerW, innerD } = cutoutInterior(params as unknown as BinParams);
       return { width: innerW, depth: innerD };
+    },
+    offFloor: (params, shape) => {
+      const board = binBoard(params as unknown as BinParams);
+      try {
+        return isCutoutOffBoard(shape, board);
+      } catch {
+        // A damaged repeat stands as its one stored shape.
+        return isCutoutOffBoard({ ...shape, array: undefined }, board);
+      }
     },
     add: (params, shape, id) => {
       const list = listOf(params);

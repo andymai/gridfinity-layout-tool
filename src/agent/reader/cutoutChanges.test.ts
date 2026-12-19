@@ -185,6 +185,7 @@ const rules: CutoutRules = {
     maxHeightMm: () => 0,
     maxShapes: 0,
     floor: () => ({ width: 0, depth: 0 }),
+    offFloor: () => false,
     add: (params) => params,
     update: (params) => params,
     option: (params) => ok(params),
@@ -230,7 +231,7 @@ describe('prepareCutoutChanges', () => {
         outcome: 'refused',
         path: null,
         reason:
-          'This bin stands no raised shapes: The bin is solid. read_my_design names the lock.',
+          'This bin stands no raised shapes: The bin is solid. read_my_design gives the style, the base and the floor pattern.',
       },
     });
   });
