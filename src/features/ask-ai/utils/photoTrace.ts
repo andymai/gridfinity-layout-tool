@@ -1,5 +1,5 @@
 import type { AskPhoto } from '@/agent/client/session';
-import { PHOTO_OUTLINE_LIMITS, readPhotoOutlinesData } from '@/agent/contract';
+import { PHOTO_OUTLINE_LIMITS, photoScaleWrong, readPhotoOutlinesData } from '@/agent/contract';
 import type { KnownLength, PhotoScale, PhotoTool, ReadPhotoOutlinesData } from '@/agent/contract';
 import type { TracedOutline } from '@/agent/reader/cutoutNew';
 import { alignedOutline } from '@/agent/changes/pocketOutline';
@@ -146,6 +146,15 @@ export function outlinesOf(
   return data.success ? data.data : FAILED;
 }
 
+// A read that calls its scale wrong gives px sizes, so a pocket from it needs the real length too.
+function keptOutlines(
+  data: ReadPhotoOutlinesData,
+  outlines: Map<string, TracedOutline>
+): Map<string, TracedOutline> {
+  if (!photoScaleWrong(data.photo)) return outlines;
+  return new Map([...outlines].map(([id, outline]) => [id, { ...outline, units: 'px' as const }]));
+}
+
 interface Traced {
   readonly data: ReadPhotoOutlinesData;
   readonly outlines: ReadonlyMap<string, TracedOutline>;
@@ -231,11 +240,8 @@ async function trace(photo: AskPhoto, gone?: AbortSignal): Promise<Traced> {
   const outlines = pocketOutlines(scene);
   // The two tracers number their outlines apart, so each trace of one photo has its own key.
   const named = server === 'used' ? `${photo.data}:server` : photo.data;
-  return {
-    data: { ...outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(named) : undefined), ...use },
-    outlines,
-    scene,
-  };
+  const data = outlinesOf(scene, canvas, outlines.size > 0 ? photoKey(named) : undefined);
+  return { data: { ...data, ...use }, outlines: keptOutlines(data, outlines), scene };
 }
 
 interface Reading {
@@ -333,6 +339,10 @@ export function keepScanTrace(photo: AskPhoto, scene: SceneTrace, frame: TraceFr
   const key = outlines.size > 0 ? photoKey(`${photo.data}:scan:${kept}`) : undefined;
   const data = outlinesOf(scene, frame, key);
   if (data.photo === null) return;
-  const traced = Promise.resolve({ data: { ...data, reviewed: true as const }, outlines, scene });
+  const traced = Promise.resolve({
+    data: { ...data, reviewed: true as const },
+    outlines: keptOutlines(data, outlines),
+    scene,
+  });
   traces.set(photo, { answer: 'reviewed', traced });
 }

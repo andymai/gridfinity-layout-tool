@@ -228,15 +228,44 @@ type TracedPhoto = NonNullable<ReadPhotoOutlinesData['photo']>;
 
 const overPocket = (one: PhotoTool): boolean => (one.longMm ?? 0) > CUTOUT_CHANGE_LIMITS.SIZE_MM;
 
+// A tool for a pocket in a bin is longer than this, so a scale that makes every outline shorter is wrong.
+const LEAST_TOOL_MM = 10;
+// A bank card next to tools covers less of the photo than this, in percent.
+const MOST_CARD_AREA = 50;
+
+type ScaleProblem = 'overPocket' | 'wideCard' | 'tooSmall';
+
+function scaleProblem(traced: TracedPhoto | null): ScaleProblem | null {
+  if (traced === null || traced.scale === null || traced.scale.kind === 'given') return null;
+  if (traced.tools.some(overPocket)) return 'overPocket';
+  const { kind, box: found } = traced.scale;
+  if (kind === 'card' && found !== undefined) {
+    const [width, depth] = spans(found);
+    if ((width * depth) / 100 > MOST_CARD_AREA) return 'wideCard';
+  }
+  const longest = Math.max(...traced.tools.map((one) => one.longMm ?? Number.POSITIVE_INFINITY));
+  return longest < LEAST_TOOL_MM ? 'tooSmall' : null;
+}
+
 export function photoScaleWrong(traced: TracedPhoto | null): boolean {
-  if (traced === null || traced.scale?.kind === 'given') return false;
-  return traced.tools.some(overPocket);
+  return scaleProblem(traced) !== null;
 }
 
 const OVER_POCKET = ` With the length that the reader gave, it measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does, so it is no tool: size no pocket from it.`;
 
-function wrongScaleLine(found: PhotoScale, widthPx: number, heightPx: number): string {
-  return `The app took the scale from ${SCALE_NAMES[found.kind]}${at(found)}. That scale is wrong: with it, an outline measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does, so the sizes here are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}.`;
+const WRONG_BECAUSE: Record<ScaleProblem, string> = {
+  overPocket: `with it, an outline measures more than ${CUTOUT_CHANGE_LIMITS.SIZE_MM} mm, which no tool in a bin does`,
+  wideCard: 'that place covers more than half of the photo, which a card next to tools does not',
+  tooSmall: `with it, the largest outline measures under ${LEAST_TOOL_MM} mm, which a tool for a pocket in a bin does not`,
+};
+
+function wrongScaleLine(
+  found: PhotoScale,
+  problem: ScaleProblem,
+  widthPx: number,
+  heightPx: number
+): string {
+  return `The app took the scale from ${SCALE_NAMES[found.kind]}${at(found)}. That scale is wrong: ${WRONG_BECAUSE[problem]}, so the sizes here are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}.`;
 }
 
 export interface PhotoScaleFacts {
@@ -305,14 +334,15 @@ export function formatReadPhotoOutlines(data: ReadPhotoOutlinesData): string {
   }
   const { scale: found, tools, found: count, widthPx, heightPx, key } = data.photo;
   const shown = tools.length < count ? ` (the ${tools.length} largest)` : '';
-  const wrong = photoScaleWrong(data.photo);
+  const problem = scaleProblem(data.photo);
+  const wrong = problem !== null;
   return [
     frame,
     ...serverLine(data),
     found === null
       ? `The photo shows nothing that gives a scale, so the sizes are in pixels of the photo as traced (${widthPx} x ${heightPx} px). To get mm, ${NO_SCALE_WAY}. That holds for a photo from straight above. A sheet of paper under the tools gives the scale in a new photo. ${RULER_WAY}`
-      : wrong
-        ? wrongScaleLine(found, widthPx, heightPx)
+      : problem !== null
+        ? wrongScaleLine(found, problem, widthPx, heightPx)
         : scaleLine(found),
     `${count} ${count === 1 ? 'outline' : 'outlines'}${shown}, each with the long and the short side of the tool as it lies:`,
     ...tools.map((one) => toolLine(one, wrong)),
