@@ -96,7 +96,7 @@ Prefer the keyboard? The command palette finds and runs any command in the layou
 
 Click <Ui k="header.help" /> in the header, or press <kbd>?</kbd> or <kbd>/</kbd>. The help window has two tabs: <Ui k="help.shortcuts" /> and <Ui k="help.tipsInfo" />. <Ui k="help.readDocs" />, at the right of the search field, opens these docs in a new tab.
 
-Many group headings in the side panels also have a question mark button. It opens the docs page for that group in a new tab.
+Many group headings in the side panels also have a question mark button. It opens the docs page for that group in a new tab. With a mouse, the button shows when the pointer is on the heading.
 
 Can't find a control? Type in the search field at the top of the window. The search finds shortcuts and features for the tool that you have open. A result for a control has a <Ui k="help.goTo" /> button, which takes you straight to it. In the layout editor, if no result matches, click <Ui k="help.openCommandPaletteWithQuery" />.
 
