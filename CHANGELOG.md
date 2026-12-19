@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.590.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.589.0...gridfinity-layout-tool-v4.590.0) (2026-12-19)
+
+
+### Features
+
+* **bin-designer:** draw raised shapes on a third board of the cutout editor ([#6283](https://github.com/andymai/gridfinity-layout-tool/issues/6283)) ([511518c](https://github.com/andymai/gridfinity-layout-tool/commit/511518ca5b1bd9a2226878109124a9986cc74538))
+* **bin-designer:** keep raised shapes and drainage holes apart, and document them ([#6285](https://github.com/andymai/gridfinity-layout-tool/issues/6285)) ([3ec765f](https://github.com/andymai/gridfinity-layout-tool/commit/3ec765fe65e8544119759075692cfa06efdc4e3b))
+* **bin-designer:** show the size a pocket cuts under Fit & insertion ([#6281](https://github.com/andymai/gridfinity-layout-tool/issues/6281)) ([41de143](https://github.com/andymai/gridfinity-layout-tool/commit/41de1434ace79b2b253fdd1fe1472de1ef3e8f62))
+* **generation:** stand raised shapes on the floor of a hollow bin ([#6282](https://github.com/andymai/gridfinity-layout-tool/issues/6282)) ([5f8b6d4](https://github.com/andymai/gridfinity-layout-tool/commit/5f8b6d46f4dd78d55e06b936622a7cefb9c43f6b))
+
+
+### Bug Fixes
+
+* **analytics:** capture a lost GL context and a failed label-font fetch once a page load ([#6287](https://github.com/andymai/gridfinity-layout-tool/issues/6287)) ([4607d21](https://github.com/andymai/gridfinity-layout-tool/commit/4607d21a599d49f7ba520ca7b9b98e2836ab879c))
+* **analytics:** stop loading the conversations widget and send cached contacts again ([#6289](https://github.com/andymai/gridfinity-layout-tool/issues/6289)) ([11a5d50](https://github.com/andymai/gridfinity-layout-tool/commit/11a5d5024204ebff0adcc9d9523ec8ab6d1c9e7e))
+* **ask-ai:** keep an answer whose streamed events arrive in one burst ([#6288](https://github.com/andymai/gridfinity-layout-tool/issues/6288)) ([de13a89](https://github.com/andymai/gridfinity-layout-tool/commit/de13a8961baa15320b9931b3eeeefeef4b26d460))
+* **generation:** build a square pocket's edge when its rounded rim cannot loft ([#6279](https://github.com/andymai/gridfinity-layout-tool/issues/6279)) ([8ce9dd5](https://github.com/andymai/gridfinity-layout-tool/commit/8ce9dd5ecd9957da215835452079ae6d6063a4ef))
+* **generation:** keep a split bin's floor scarf out of pockets on the seam ([#6280](https://github.com/andymai/gridfinity-layout-tool/issues/6280)) ([3775558](https://github.com/andymai/gridfinity-layout-tool/commit/3775558b53be7c69487ce5ae34f3122fcb49b53f))
+* **generation:** stand a raised shape on its compartment's raised floor ([#6284](https://github.com/andymai/gridfinity-layout-tool/issues/6284)) ([f1bffd4](https://github.com/andymai/gridfinity-layout-tool/commit/f1bffd44205c75587503b1e70bd635c5b6b81813))
+
 ## [4.589.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.588.0...gridfinity-layout-tool-v4.589.0) (2026-12-18)
 
 
