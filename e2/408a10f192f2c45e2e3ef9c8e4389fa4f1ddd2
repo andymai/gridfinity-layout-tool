@@ -1,0 +1,26 @@
+src/shared/components/StickyGroupHeader/StickyGroupHeader.tsx
+  s_5d9e51522e6256::t_b4b793ea757a01 228-230
+  s_5d9e51522e6256::t_29c3683f18dd42 163,227,231-243,245-264
+src/shared/components/StickyGroupHeader/StickyGroupHeader.test.tsx
+  s_5d9e51522e6256::t_b4b793ea757a01 204-205
+  s_5d9e51522e6256::t_0c8d99a4ee3c19 4,184-203,206-209
+  s_5d9e51522e6256::t_a3798b1aab5fef 210-211
+apps/docs/getting-started/workspace-tour.md
+  s_5d9e51522e6256::t_c9e641157b54ae 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2408a10f192f2c45e2e3ef9c8e4389fa4f1ddd2",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
