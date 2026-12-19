@@ -93,7 +93,7 @@ const META_STORE = 'binMeshMeta';
  * without regenerating, so without this bump a linked design in the layout
  * planner would render its pre-fix bin until the entry was evicted.
  */
-const MESH_CACHE_VERSION = 'v31';
+const MESH_CACHE_VERSION = 'v32';
 
 /**
  * Bumped when only BIN output moves for unchanged params, so the persisted

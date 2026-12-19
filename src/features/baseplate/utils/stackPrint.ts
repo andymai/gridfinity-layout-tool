@@ -238,13 +238,14 @@ export function planPlateFlip(params: PlateFlipInput): PlateFlip {
   // outline gets the same allowance on top of the padding the turn already
   // shifts; a larger radius strips cells and turns the bottom plate.
   if (params.outlineIsCornerRounding) {
-    const minPadding = Math.min(
-      params.paddingLeft,
-      params.paddingRight,
-      params.paddingFront,
-      params.paddingBack
-    );
-    const corner = (Math.SQRT2 - 1) * plainRoundingLimit(params.gridUnitMm, minPadding);
+    const corner =
+      (Math.SQRT2 - 1) *
+      plainRoundingLimit(params.gridUnitMm, params.gridUnitMmY ?? params.gridUnitMm, {
+        left: params.paddingLeft,
+        right: params.paddingRight,
+        front: params.paddingFront,
+        back: params.paddingBack,
+      });
     for (const f of [first, second]) {
       const allowance =
         SHAPED_SEAM_OVERHANG_TOLERANCE_MM +

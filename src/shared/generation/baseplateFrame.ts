@@ -53,9 +53,11 @@ export function plateCenterMm(
 }
 
 /**
- * Corner radii the rounding cut applies. Half a grid unit plus padding lets the
- * arc enter the corner cell but never pass its centre; half the slab keeps it
- * from going degenerate.
+ * Corner radii the rounding cut applies. The corner cell's centre sits half a
+ * pitch plus the padding in from each of the corner's own two sides, so the arc
+ * may enter that cell but never pass its centre; half the slab keeps it from
+ * going degenerate. A split piece has no padding on its seam sides, so a limit
+ * from all four sides would cut its outer corner smaller than the whole plate's.
  */
 export function plateCornerRadii(params: FrameParams): {
   tl: number;
@@ -64,13 +66,17 @@ export function plateCornerRadii(params: FrameParams): {
   br: number;
 } {
   const { widthMm, depthMm } = plateFootprintMm(params);
-  const minPadding = Math.min(
-    Math.min(params.paddingLeft, params.paddingRight),
-    Math.min(params.paddingFront, params.paddingBack)
-  );
-  const cellLimit = params.gridUnitMm / 2 + minPadding;
   const geomLimit = Math.min(widthMm, depthMm) / 2 - 0.1;
-  return resolveCornerRadii(params, Math.min(cellLimit, geomLimit));
+  const radii = resolveCornerRadii(params, geomLimit);
+  const hx = params.gridUnitMm / 2;
+  const hy = (params.gridUnitMmY ?? params.gridUnitMm) / 2;
+  const { paddingLeft: left, paddingRight: right, paddingFront: front, paddingBack: back } = params;
+  return {
+    tl: Math.min(radii.tl, hx + left, hy + back),
+    tr: Math.min(radii.tr, hx + right, hy + back),
+    bl: Math.min(radii.bl, hx + left, hy + front),
+    br: Math.min(radii.br, hx + right, hy + front),
+  };
 }
 
 /**
