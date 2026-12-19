@@ -25,6 +25,7 @@ api/_lib/docsAsk/prompt.ts
 apps/docs/getting-started/ask-ai.md
   s_5d9e51522e6256::t_ca12d8cb0a4baf 73
   s_5d9e51522e6256::t_ac3615b00a9a8d 68-69,71-72
+  s_5d9e51522e6256::t_127df44501c585 70
 api/_lib/docsAsk/tools.ts
   s_5d9e51522e6256::t_8f17dc0693e1b9 215
 src/features/ask-ai/utils/settingRows.test.ts
