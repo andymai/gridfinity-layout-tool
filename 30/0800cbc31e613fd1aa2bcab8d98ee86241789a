@@ -80,6 +80,8 @@ src/core/cqrs/changeSet/simulate.ts
   s_5d9e51522e6256::t_898290dff6d7f9 27,302-309,312-330,333
 src/shared/utils/marginEdit.test.ts
   s_5d9e51522e6256::t_976765bf35817a 1-124
+apps/docs/getting-started/ask-ai.md
+  s_5d9e51522e6256::t_0e6cee6359d98b 70
 ---
 {
   "schema_version": "authorship/3.0.0",
