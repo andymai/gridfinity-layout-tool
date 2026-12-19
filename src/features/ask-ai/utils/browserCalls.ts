@@ -25,6 +25,7 @@ import type {
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
+  ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
   ReadMyDesignData,
@@ -40,7 +41,7 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
-import { CHANGE_REFUSALS, CHANGE_TOOLS } from './changeRefusals';
+import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
 import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoRead } from './photoRead';
 import { FIND_BUILD_CAUSE } from '@/agent/contract/buildCause';
@@ -65,6 +66,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
 import { loadPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
@@ -269,6 +271,32 @@ function designElsewhere(call: BrowserCall): PreparedCall {
   };
 }
 
+/**
+ * A design change that the bin designer threw on. Only the designer's adapter
+ * prepares design calls, so "open Bins" would send the reader to the screen they
+ * are on; and the catch is the only place that sees the error.
+ */
+function designFailed(call: BrowserCall, error: unknown): PreparedCall {
+  captureException(error instanceof Error ? error : new Error(String(error)), {
+    source: 'ask_ai_prepare_change',
+    tool: call.name,
+  });
+  const settled: ProposeDesignChangesData = {
+    outcome: 'refused',
+    path: null,
+    reason: PREPARE_FAILED,
+  };
+  return {
+    id: call.id,
+    kind: 'change',
+    title: summaryOf(call.input),
+    preview: null,
+    data: null,
+    unavailable: false,
+    settled,
+  };
+}
+
 /** The tool of a change that needs nothing open there: a layout or a baseplate change, and a new design. */
 function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === PROPOSE_CHANGES) return 'layout';
@@ -341,8 +369,8 @@ async function prepareCall(
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
-    } catch {
-      return designElsewhere(call);
+    } catch (error) {
+      return designFailed(call, error);
     }
   }
   if (call.name === PROPOSE_CHANGES) {

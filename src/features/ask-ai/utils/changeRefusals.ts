@@ -82,6 +82,9 @@ const SEVERAL_EXPORTS: OpenExportData = {
     'The app opens one export window at a time. Propose one export now, and the next in a later answer.',
 };
 
+export const PREPARE_FAILED =
+  'The app had an error while it prepared this change, so it shows no card and nothing changed. The bin designer is on screen, so do not ask the reader to open a design. Tell the reader that the app could not prepare the change, and give the steps to make it in the panel.';
+
 /** The tools whose calls are changes. One card applies one set of one of them, in one tool. */
 export const CHANGE_TOOLS = [
   PROPOSE_CHANGES,
