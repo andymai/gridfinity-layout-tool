@@ -102,6 +102,8 @@ src/features/bin-designer/utils/raisedRules.ts
   s_5d9e51522e6256::t_f9b522ca7e0a93 1-87,93-98,100-107,116-134,138-140
 src/i18n/locales/es.json
   s_5d9e51522e6256::t_c673daaa30889f 6441-6443
+apps/docs/getting-started/ask-ai.md
+  s_5d9e51522e6256::t_a93b6f879dfd97 71
 ---
 {
   "schema_version": "authorship/3.0.0",
