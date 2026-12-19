@@ -455,6 +455,19 @@ describe('a half-unit edge', () => {
     );
   });
 
+  it('gives an example size that setGridSize takes, also at the largest grid', () => {
+    const largest: Layout = {
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(50), depth: gridUnits(50) },
+    };
+    expect(refusal(largest, [{ op: 'setHalfUnitEdge', column: 'left' }])).toContain('such as 49.5');
+    const tall: Layout = { ...largest, drawer: { ...largest.drawer, width: gridUnits(6.5) } };
+    expect(refusal(tall, [{ op: 'setHalfUnitEdge', row: 'front' }])).toContain('such as 49.5');
+    expect(refusal(layout, [{ op: 'setHalfUnitEdge', column: 'left' }])).toContain(
+      `such as ${layout.drawer.width + 0.5}`
+    );
+  });
+
   it('sees a half unit that an earlier setGridSize in the set makes', () => {
     const result = simulateChangeSet(
       layout,

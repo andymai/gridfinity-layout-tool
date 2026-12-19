@@ -34,6 +34,24 @@ describe('the plan map view', () => {
     expect(planMapView(plan(3, 2)).columns).toEqual([CELL, 2 * CELL]);
   });
 
+  it('puts the half column on the left and the half row at the front, as the layout editor does', () => {
+    const half = {
+      ...plan(2.5, 2.5).grid,
+      fractionalEdgeX: 'start',
+      fractionalEdgeY: 'start',
+    } as const;
+    const map = planMapView({ ...plan(2.5, 2.5), grid: half });
+    expect(map.columns).toEqual([0.5 * CELL, 1.5 * CELL]);
+    expect(map.rows).toEqual([2 * CELL, CELL]);
+    const whole = {
+      width: 3,
+      depth: 2,
+      fractionalEdgeX: 'start',
+      fractionalEdgeY: 'start',
+    } as const;
+    expect(planMapView({ ...plan(3, 2), grid: whole }).columns).toEqual([CELL, 2 * CELL]);
+  });
+
   it('puts a bin at the front on the bottom row, and upper layers last', () => {
     const map = planMapView(plan(2, 2));
     expect(map.bins.map((bin) => [bin.key, bin.upper, bin.y])).toEqual([

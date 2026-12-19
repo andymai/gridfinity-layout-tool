@@ -36,7 +36,6 @@ export type ChangeGroup =
       readonly to?: { readonly width: number; readonly depth: number };
       /** The grid shift in mm after the set, when the set shifts the grid. */
       readonly shift?: { readonly x: number; readonly y: number };
-      /** The sides that the half column and the half row move to. */
       readonly halfUnits?: HalfUnits;
     }
   | { readonly kind: 'lowProfile'; readonly enabled: boolean }
@@ -69,11 +68,6 @@ function counted(names: readonly string[], t: TFunction): string[] {
   );
 }
 
-/**
- * The set's ops grouped by kind, in this order: the grid, added bins by size,
- * layers, categories, moves, updates, the stash, deletes. `after` is the layout that
- * the set makes, for the colors of new categories; null when it does not apply.
- */
 function movedHalfUnits(half: HalfUnits, layout: Layout): HalfUnits | null {
   const column = layout.drawer.fractionalEdgeX === 'start' ? 'left' : 'right';
   const row = layout.drawer.fractionalEdgeY === 'start' ? 'front' : 'back';
@@ -84,6 +78,11 @@ function movedHalfUnits(half: HalfUnits, layout: Layout): HalfUnits | null {
   return moved.column === undefined && moved.row === undefined ? null : moved;
 }
 
+/**
+ * The set's ops grouped by kind, in this order: the grid, added bins by size,
+ * layers, categories, moves, updates, the stash, deletes. `after` is the layout that
+ * the set makes, for the colors of new categories; null when it does not apply.
+ */
 export function changeGroups(
   input: ProposeChangesInput,
   layout: Layout,
@@ -208,10 +207,11 @@ export function changeGroups(
     on.note(op);
   }
 
-  // A resize or a shift stashes the bins that no longer fit with no op of their own, so the layout
-  // after the set names them, by their last label. An earlier op on the same bin does not hide where it ends.
+  // A resize, a shift or a half-unit move stashes the bins that no longer fit with no op of their
+  // own, so the layout after the set names them, by their last label. An earlier op on the same bin
+  // does not hide where it ends, and a later move back does not take a bin out of the stash.
   const halfUnits = half === null ? null : movedHalfUnits(half, layout);
-  if ((grid !== null || shift !== null || halfUnits !== null) && after !== null) {
+  if ((grid !== null || shift !== null || half !== null) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
       const end = ends.get(bin.id);

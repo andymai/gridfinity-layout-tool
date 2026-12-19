@@ -6,6 +6,7 @@ import { createShapedTestLayout, createTestLayout } from '@/test/testUtils';
 import { isOk } from '@/core/result';
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { ChangeOp } from '@/core/cqrs/changeSet';
+import { STAGING_ID } from '@/core/constants';
 import { changeGroups } from './changeGroups';
 
 const english = (key: string, vars?: Record<string, unknown>): string =>
@@ -375,6 +376,51 @@ describe('changeGroups', () => {
 
     it('shows nothing for a side that stays where it is', () => {
       expect(groupsOf([{ op: 'setHalfUnitEdge', column: 'right', row: 'back' }])).toEqual([]);
+    });
+
+    it('names a bin that a move sends to the stash, when a later move puts the column back', () => {
+      const U = 42;
+      const notched = createTestLayout({
+        drawer: {
+          ...layout.drawer,
+          width: gridUnits(6.5),
+          depth: gridUnits(4),
+          fractionalEdgeX: 'start',
+          outline: {
+            vertices: [
+              { x: 0, y: 0 },
+              { x: 7 * U, y: 0 },
+              { x: 7 * U, y: 2 * U },
+              { x: 4 * U, y: 2 * U },
+              { x: 4 * U, y: 4 * U },
+              { x: 0, y: 4 * U },
+            ],
+          },
+        },
+        bins: [{ ...bin('n', 3, 'Notch'), y: gridUnits(2) }],
+      });
+      const ops: ChangeOp[] = [
+        { op: 'setHalfUnitEdge', column: 'right' },
+        { op: 'setHalfUnitEdge', column: 'left' },
+      ];
+      const simulated = simulateChangeSet(notched, {
+        v: 1,
+        layoutId: 'layout-1',
+        baseRev: layoutRevision(notched),
+        summary: 'There and back',
+        ops,
+      });
+      if (!isOk(simulated)) throw new Error(JSON.stringify(simulated.error));
+      expect(simulated.value.layout.bins[0]?.layerId).toBe(STAGING_ID);
+      expect(
+        changeGroups(
+          { summary: 'There and back', ops },
+          notched,
+          simulated.value.layout,
+          english,
+          'en'
+        )
+      ).toEqual([{ kind: 'stash', count: 1, names: ['Notch'] }]);
     });
   });
 

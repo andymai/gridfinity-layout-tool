@@ -1,10 +1,11 @@
 import { FONT, planMapView } from '@/shared/plan/planMapView';
+import type { PlanMapSource } from '@/shared/plan/planMapView';
 import type { PlanView } from '@/agent/contract';
 import type { BinCellMask } from '@/core/types';
 import { cn } from '@/design-system';
 
 export interface AskAiDrawerMapProps {
-  readonly grid: PlanView['grid'];
+  readonly grid: PlanMapSource['grid'];
   readonly bins: readonly (PlanView['bins'][number] & {
     readonly changed?: boolean;
     readonly cellMask?: BinCellMask;

@@ -61,6 +61,21 @@ describe('runCheckLayout', () => {
     expect(JSON.parse(carried)).toEqual(file());
   });
 
+  it('draws the half column and the half row on the side that the file names', async () => {
+    const half = {
+      ...file(),
+      drawer: {
+        width: 3.5,
+        depth: 2.5,
+        height: 6,
+        fractionalEdgeX: 'start',
+        fractionalEdgeY: 'end',
+      },
+    };
+    const result = await run(half);
+    expect(result.map?.grid).toEqual({ width: 3.5, depth: 2.5, fractionalEdgeX: 'start' });
+  });
+
   it('says so when the placement checks find nothing, and draws no map without a bin', async () => {
     const result = await run({ ...file(), bins: [] });
     expect(result.content).toContain('The placement checks of the app found nothing.');

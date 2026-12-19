@@ -152,6 +152,8 @@ describe('previewChanges', () => {
       'Place half-unit column on the left, Place half-unit row at the bottom',
       'Place half-unit row at the top',
     ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.grid).toEqual({ width: 6.5, depth: 4.5, fractionalEdgeX: 'start' });
   });
 
   it('says the new grid size, and draws the map at that size with the bins that stay', () => {

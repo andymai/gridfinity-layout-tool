@@ -1,8 +1,13 @@
-import type { BinCellMask } from '@/core/types';
+import type { BinCellMask, FractionalEdge } from '@/core/types';
 import { binShapeOutline } from '@/shared/utils/binShapeOutline';
 
 export interface PlanMapSource {
-  readonly grid: { readonly width: number; readonly depth: number };
+  readonly grid: {
+    readonly width: number;
+    readonly depth: number;
+    readonly fractionalEdgeX?: FractionalEdge;
+    readonly fractionalEdgeY?: FractionalEdge;
+  };
   readonly bins: readonly {
     readonly label: string;
     readonly x: number;
@@ -108,15 +113,17 @@ const inMap = (path: string, x: number, y: number): string =>
   );
 
 // The grid's origin is the front-left corner, so the front of the drawer is at
-// the bottom of the map, as in the layout editor. Lines sit on whole units from
-// that corner, so a half unit shows at the back and the right.
+// the bottom of the map, as in the layout editor. A half unit sits at the end of
+// its axis, the back or the right, unless its edge is the start.
 export function planMapView(
   plan: PlanMapSource,
   canDraw: (line: string) => boolean = () => true
 ): PlanMapView {
   const { width, depth } = plan.grid;
-  const inside = (size: number): number[] =>
-    Array.from({ length: Math.ceil(size) - 1 }, (_, i) => i + 1);
+  const inside = (size: number, edge: FractionalEdge = 'end'): number[] => {
+    const first = edge === 'start' ? size - Math.floor(size) || 1 : 1;
+    return Array.from({ length: Math.ceil(size) - 1 }, (_, i) => first + i);
+  };
   const labeled = plan.bins
     .map((bin, key) => ({ bin, key }))
     .sort((a, b) => a.bin.layer - b.bin.layer || a.key - b.key)
@@ -138,8 +145,8 @@ export function planMapView(
   return {
     width: width * CELL,
     height: depth * CELL,
-    columns: inside(width).map((x) => x * CELL),
-    rows: inside(depth).map((y) => (depth - y) * CELL),
+    columns: inside(width, plan.grid.fractionalEdgeX).map((x) => x * CELL),
+    rows: inside(depth, plan.grid.fractionalEdgeY).map((y) => (depth - y) * CELL),
     bins: labeled.map(({ bin, key, outline, area, chars, texts, name }) => {
       const shown = texts.join(' ');
       // A first word alone can be the whole name of another bin, so the two would read as one thing.

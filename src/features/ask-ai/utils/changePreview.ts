@@ -4,6 +4,7 @@ import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
+import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
@@ -29,7 +30,7 @@ export type ChangePreview =
   | {
       readonly kind: 'preview';
       readonly lines: readonly string[];
-      readonly grid: { readonly width: number; readonly depth: number };
+      readonly grid: PlanMapSource['grid'];
       readonly bins: readonly PreviewBin[];
       readonly stashed: number;
       /** The layout that the set makes. */
@@ -170,7 +171,6 @@ export function describeOps(
   });
 }
 
-/** The titles of the layout sidebar's Half-unit edge position buttons for the sides that a set names. */
 export function halfUnitTitles(
   sides: { readonly column?: 'left' | 'right'; readonly row?: 'front' | 'back' },
   t: TFunction
@@ -335,7 +335,12 @@ export function previewChanges(
   return {
     kind: 'preview',
     lines,
-    grid: { width: after.drawer.width, depth: after.drawer.depth },
+    grid: {
+      width: after.drawer.width,
+      depth: after.drawer.depth,
+      ...(after.drawer.fractionalEdgeX === 'start' ? { fractionalEdgeX: 'start' } : {}),
+      ...(after.drawer.fractionalEdgeY === 'start' ? { fractionalEdgeY: 'start' } : {}),
+    },
     bins: after.bins
       .filter((bin) => bin.layerId !== STAGING_ID)
       .map((bin) => ({

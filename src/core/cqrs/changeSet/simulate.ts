@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 import type { Draft } from 'immer';
 import * as z from 'zod';
-import { CATEGORY_COLOR_PALETTE, STAGING_ID, isFractional } from '@/core/constants';
+import { CATEGORY_COLOR_PALETTE, CONSTRAINTS, STAGING_ID, isFractional } from '@/core/constants';
 import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { designId, effectiveGridUnitMmY } from '@/core/types';
@@ -176,6 +176,11 @@ export function applyChangeSetEvents(
       }
     }
   }
+}
+
+// An example in the range that setGridSize takes.
+function halfSizeExample(size: number): number {
+  return size + 0.5 <= CONSTRAINTS.GRID_MAX ? size + 0.5 : size - 0.5;
 }
 
 /**
@@ -443,12 +448,12 @@ export function simulateChangeSet(
         const { drawer } = current;
         if (op.column !== undefined && !isFractional(drawer.width)) {
           return fail(
-            `The grid is ${drawer.width} units wide, a whole number, so it has no half column. A width that ends in a half unit, such as ${drawer.width + 0.5}, has one: put setGridSize first.`
+            `The grid is ${drawer.width} units wide, a whole number, so it has no half column. A width that ends in a half unit, such as ${halfSizeExample(drawer.width)}, has one: put setGridSize first.`
           );
         }
         if (op.row !== undefined && !isFractional(drawer.depth)) {
           return fail(
-            `The grid is ${drawer.depth} units deep, a whole number, so it has no half row. A depth that ends in a half unit, such as ${drawer.depth + 0.5}, has one: put setGridSize first.`
+            `The grid is ${drawer.depth} units deep, a whole number, so it has no half row. A depth that ends in a half unit, such as ${halfSizeExample(drawer.depth)}, has one: put setGridSize first.`
           );
         }
         const edgeX = op.column === undefined ? undefined : op.column === 'left' ? 'start' : 'end';
