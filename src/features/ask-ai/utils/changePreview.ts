@@ -8,6 +8,7 @@ import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
+import { marginOpValues } from './marginValues';
 
 /** The name of each design that a set links a bin to, by its id. */
 export type DesignNames = Readonly<Record<string, string>>;
@@ -128,6 +129,7 @@ export function opNames(
         const name = Object.hasOwn(designs, set.design) ? designs[set.design] : set.design;
         changes.push(t('askAi.change.design', { name }));
       }
+      changes.push(...marginOpValues(set, t));
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */

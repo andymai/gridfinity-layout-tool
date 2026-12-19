@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createShapedTestLayout, createTestLayout } from '@/test/testUtils';
@@ -252,6 +253,49 @@ describe('changeGroups', () => {
       },
       { kind: 'stash', count: 2, names: ['Glue sticks'] },
       { kind: 'delete', count: 1, names: ['Pliers'] },
+    ]);
+  });
+
+  it('names the margin settings that Apply writes, the defaults of a new taper too', () => {
+    const padded: Layout = {
+      ...layout,
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingFront: mm(6) },
+      bins: layout.bins.map((b) => (b.id === 'a' ? { ...b, linkedDesignId: designId('d1') } : b)),
+    };
+    const ops: ChangeOp[] = [
+      {
+        op: 'updateBin',
+        bin: { id: 'a' },
+        set: { extendToMargin: true, marginTaper: { enabled: true, flare: 2 } },
+      },
+    ];
+    const simulated = simulateChangeSet(padded, {
+      v: 1,
+      layoutId: 'layout-1',
+      baseRev: layoutRevision(padded),
+      summary: 'Taper',
+      ops,
+    });
+    if (!isOk(simulated)) throw new Error(simulated.error.reason);
+    const groups = changeGroups(
+      { summary: 'Taper', ops },
+      padded,
+      simulated.value.layout,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      {
+        kind: 'update',
+        count: 1,
+        items: [
+          {
+            name: 'Pliers',
+            values:
+              'Extend into drawer margin: On, Taper walls: On, Flare: 2 mm, Profile: Chamfer, Taper height: 7 mm',
+          },
+        ],
+      },
     ]);
   });
 

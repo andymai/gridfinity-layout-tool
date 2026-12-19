@@ -24,6 +24,7 @@ import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
+import { marginEditOf, marginUpdates } from './marginStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
 type EventOf<D extends { apply: (event: never, draft: never) => void }> = Parameters<D['apply']>[0];
@@ -298,20 +299,38 @@ export function simulateChangeSet(
       case 'updateBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        const { category: categoryRef, items: names, design, ...fields } = op.set;
+        const {
+          category: categoryRef,
+          items: names,
+          design,
+          extendToMargin,
+          marginTaper,
+          ...fields
+        } = op.set;
         const category = categoryRef ? resolve(categoryRef, 'category') : ok(undefined);
         if (isErr(category)) return fail(category.error);
+        const updates = {
+          ...fields,
+          ...(category.value !== undefined ? { category: category.value } : {}),
+          ...(names !== undefined ? { items: toItems(names) } : {}),
+          ...(design !== undefined ? { linkedDesignId: design } : {}),
+        };
+        // The margin rules read the bin after the rest of this update, such as a new link.
+        const edit = marginEditOf({ extendToMargin, marginTaper });
+        let margin = {};
+        if (edit !== null) {
+          const probe =
+            Object.keys(updates).length > 0
+              ? runStep(updateBin, { id: bin.value, updates }, current, env)
+              : ok({ layout: current });
+          if (isErr(probe)) return fail(probe.error);
+          const patch = marginUpdates(probe.value.layout, bin.value, edit);
+          if (isErr(patch)) return fail(patch.error);
+          margin = patch.value;
+        }
         step = runStep(
           updateBin,
-          {
-            id: bin.value,
-            updates: {
-              ...fields,
-              ...(category.value !== undefined ? { category: category.value } : {}),
-              ...(names !== undefined ? { items: toItems(names) } : {}),
-              ...(design !== undefined ? { linkedDesignId: design } : {}),
-            },
-          },
+          { id: bin.value, updates: { ...updates, ...margin } },
           current,
           env
         );

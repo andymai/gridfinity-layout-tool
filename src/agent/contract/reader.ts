@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WALL_TAPER_PROFILES } from '@/core/types';
 import { folderRef, formatFolderPath } from './folders';
 import { formatGridShift, gridShiftData } from './gridShift';
 import { formatLayoutScreen, layoutScreen } from './layoutScreen';
@@ -103,6 +104,21 @@ const layoutBin = z
       .max(READER_LIMITS.SHAPE_PARTS)
       .optional(),
     moreShape: count.optional(),
+    margin: z
+      .object({
+        extend: z.literal(true).optional(),
+        taper: z
+          .object({
+            profile: z.enum(WALL_TAPER_PROFILES),
+            bandHeight: mm.optional(),
+            flare: mm.optional(),
+            angleDeg: z.number().min(0).max(90).optional(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -123,6 +139,15 @@ export const myLayoutData = z
       .strict()
       .optional(),
     lowProfileBase: z.literal(true).optional(),
+    marginMm: z
+      .object({
+        left: mm.optional(),
+        right: mm.optional(),
+        front: mm.optional(),
+        back: mm.optional(),
+      })
+      .strict()
+      .optional(),
     printBedMm: z.object({ width: mm, depth: mm }).strict(),
     magnets: z.boolean().nullable(),
     layers: z
@@ -207,6 +232,20 @@ const quote = (text: string): string => JSON.stringify(text);
 const withId = (id: string | undefined): string => (id === undefined ? '' : ` (id ${quote(id)})`);
 const size = (w: number, d: number): string => `${w} x ${d}`;
 
+function marginText(margin: MyLayoutData['bins'][number]['margin']): string {
+  if (margin === undefined) return '';
+  const parts = margin.extend ? [', extends into the drawer margin'] : [];
+  const taper = margin.taper;
+  if (taper !== undefined) {
+    parts.push(
+      taper.profile === 'draft'
+        ? `, outer wall taper: draft at ${taper.angleDeg ?? 0} degrees`
+        : `, outer wall taper: ${taper.profile} ${taper.bandHeight ?? 0} mm high, flare ${taper.flare ?? 0} mm`
+    );
+  }
+  return parts.join('');
+}
+
 function shapeText(
   parts: readonly { x: number; y: number; width: number; depth: number }[] | undefined,
   more: number | undefined
@@ -248,6 +287,12 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
   if (data.halfUnits) lines.push(...formatHalfUnits(data.halfUnits, data.grid));
   if (data.gridShift) lines.push(formatGridShift(data.gridShift));
   if (data.lowProfileBase) lines.push(formatLowProfileBase());
+  if (data.marginMm) {
+    const sides = Object.entries(data.marginMm).map(([side, width]) => `${side} ${width} mm`);
+    lines.push(
+      `Drawer margin, the baseplate padding past the grid: ${sides.join(', ')}. A linked bin against one of these edges can extend over it (extendToMargin in updateBin).`
+    );
+  }
   lines.push(
     `Print bed: ${size(data.printBedMm.width, data.printBedMm.depth)} mm.${data.magnets === null ? '' : ` Baseplate magnets: ${data.magnets ? 'on' : 'off'}.`}`,
     `Layers, bottom first: ${data.layers.map((layer, i) => `${i + 1}. ${quote(layer.name)}${withId(layer.id)}, ${layer.height}u, ${layer.bins} bins`).join('; ')}.`,
@@ -271,7 +316,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
             ? ` Holds ${bin.moreItems} items, not listed here.`
             : '';
       lines.push(
-        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}.${shapeText(bin.shape, bin.moreShape)}${items}`
+        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}${marginText(bin.margin)}.${shapeText(bin.shape, bin.moreShape)}${items}`
       );
     }
     if (data.moreBins > 0) lines.push(`- and ${data.moreBins} more bins.`);

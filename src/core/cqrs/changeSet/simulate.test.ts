@@ -682,6 +682,7 @@ describe('a link from a bin to a design', () => {
     long: { width: 1, depth: 2, height: 3 },
     tall: { width: 2, depth: 2, height: 6 },
     model: { blocked: true },
+    mesh: { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' },
     // A 2x2 L: its back-right 1x1 unit is empty.
     lshape: {
       width: 2,
@@ -783,6 +784,66 @@ describe('a link from a bin to a design', () => {
     expect(linkOf(simulateChangeSet(layout, set([link('square'), link(null), taller])))).toBe(
       undefined
     );
+  });
+
+  describe('and the drawer margin', () => {
+    const padded = (front: number): Layout => ({
+      ...layout,
+      baseplateParams: {
+        magnetHoles: false,
+        magnetDiameter: 6,
+        magnetDepth: 2,
+        paddingLeft: 0,
+        paddingRight: 0,
+        paddingFront: front,
+        paddingBack: 0,
+      } as Layout['baseplateParams'],
+    });
+    const run = (on: Layout, ops: ChangeOp[]) =>
+      simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) });
+    const binOf = (result: ReturnType<typeof simulateChangeSet>, id = 'a'): Bin | undefined =>
+      isOk(result) ? result.value.layout.bins.find((b) => b.id === id) : undefined;
+
+    it('links a bin and turns on Extend into drawer margin in one update, and the events replay', () => {
+      const on = padded(6);
+      const result = run(on, [link('square', { extendToMargin: true })]);
+      expect(binOf(result)).toMatchObject({ linkedDesignId: 'square', extendToMargin: true });
+      if (!isOk(result)) return;
+      const applied = produce(on, (draft) => applyChangeSetEvents(draft, result.value.events));
+      expect(applied.bins.find((b) => b.id === 'a')?.extendToMargin).toBe(true);
+    });
+
+    it('refuses the margin with no padding, and a taper turns it on there', () => {
+      expect(reasonOf(run(padded(0), [link('square', { extendToMargin: true })]))).toContain(
+        'no padding'
+      );
+      expect(
+        binOf(run(padded(0), [link('square', { marginTaper: { enabled: true } })]))
+      ).toMatchObject({
+        extendToMargin: true,
+        marginTaper: { profile: 'chamfer', enabled: true },
+      });
+    });
+
+    it('refuses a bin with no design, and a design that prints as stored', () => {
+      const unlinked: ChangeOp = {
+        op: 'updateBin',
+        bin: { id: 'b' },
+        set: { extendToMargin: true },
+      };
+      expect(reasonOf(run(padded(6), [unlinked]))).toContain('set.design');
+      expect(reasonOf(run(padded(6), [link('mesh', { extendToMargin: true })]))).toContain(
+        'prints as stored'
+      );
+    });
+
+    it('takes the margin fields in the app ops only, and refuses an empty taper', () => {
+      const op = { op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true } };
+      expect(changeOpSchema.safeParse(op).success).toBe(true);
+      expect(plainChangeOpSchema.safeParse(op).success).toBe(false);
+      const empty = { ...op, set: { marginTaper: {} } };
+      expect(changeOpSchema.safeParse(empty).success).toBe(false);
+    });
   });
 
   describe('to a design that leans', () => {

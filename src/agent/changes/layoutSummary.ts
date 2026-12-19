@@ -44,6 +44,35 @@ const layoutBytes = (data: MyLayoutData): number =>
 // Character limits cannot bound bytes: a CJK character takes three. Over the
 // budget, items go first, from the last bin back, then whole bins, then the
 // stash, and the counts of what was left out stay true.
+function marginMmOf(plate: StoredBaseplateParams | undefined): Pick<MyLayoutData, 'marginMm'> {
+  const sides = {
+    left: plate?.paddingLeft ?? 0,
+    right: plate?.paddingRight ?? 0,
+    front: plate?.paddingFront ?? 0,
+    back: plate?.paddingBack ?? 0,
+  };
+  const marginMm = Object.fromEntries(Object.entries(sides).filter(([, width]) => width > 0));
+  return Object.keys(marginMm).length > 0 ? { marginMm } : {};
+}
+
+function marginOf(bin: Bin): Pick<MyLayoutData['bins'][number], 'margin'> {
+  const taper = bin.marginTaper?.enabled === true ? bin.marginTaper : undefined;
+  if (bin.extendToMargin !== true && taper === undefined) return {};
+  return {
+    margin: {
+      ...(bin.extendToMargin === true ? { extend: true as const } : {}),
+      ...(taper === undefined
+        ? {}
+        : {
+            taper:
+              taper.profile === 'draft'
+                ? { profile: taper.profile, angleDeg: taper.angleDeg ?? 0 }
+                : { profile: taper.profile, bandHeight: taper.bandHeight, flare: taper.flare ?? 0 },
+          }),
+    },
+  };
+}
+
 function withinBudget(data: MyLayoutData, reserved: number): MyLayoutData {
   const bins = [...data.bins];
   let fitted = data;
@@ -173,6 +202,7 @@ export function summarizeLayout(
     ...gridShiftOf(layout, layout.baseplateParams),
     ...halfUnitsOf(layout.drawer),
     ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),
+    ...marginMmOf(layout.baseplateParams),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
     magnets: layout.baseplateParams?.magnetHoles ?? null,
     layers: layout.layers.map((layer) => ({
@@ -201,6 +231,7 @@ export function summarizeLayout(
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
         ...shapeOf(bin),
+        ...marginOf(bin),
       };
     }),
     moreBins: Math.max(0, placed.length - READER_LIMITS.BINS),

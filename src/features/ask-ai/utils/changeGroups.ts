@@ -3,6 +3,7 @@ import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { opNames } from './changePreview';
+import { marginChangedValues } from './marginValues';
 import type { DesignNames } from './changePreview';
 
 /** What a change set does, by kind, as the card sums it up: no places, only what changes. */
@@ -219,6 +220,19 @@ export function changeGroups(
       }
     }
     on.note(op);
+  }
+
+  // A margin update writes what the inspector would: a taper fills in its defaults.
+  if (after !== null) {
+    const ends = new Map(after.bins.map((bin) => [`id:${bin.id}`, bin]));
+    for (const bin of layout.bins) {
+      const update = updates.get(`id:${bin.id}`);
+      const end = ends.get(`id:${bin.id}`);
+      if (update === undefined || end === undefined) continue;
+      for (const value of marginChangedValues(bin, end, t)) {
+        if (!update.values.includes(value)) update.values.push(value);
+      }
+    }
   }
 
   // A resize, a shift or a half-unit move stashes the bins that no longer fit with no op of their
