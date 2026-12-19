@@ -153,24 +153,31 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   );
   const findControl = useMemo(() => {
     if (variant === 'phone') return undefined;
-    const others = {
-      tools: TOOLS.filter((tool) => tool !== mode).map((tool) => ({
-        tool,
-        targets: labelTargetsFor(tool),
-      })),
-      open: (tool: HelpRoute) => {
-        if (tool === 'designer') showDesignerSettings();
-        if (tool === 'baseplate') showBaseplateSettings();
-        return openTool(tool);
-      },
-    };
+    // Off a desktop, a tool's settings can sit in an overlay that a jump does not open.
+    const others =
+      variant !== 'desktop'
+        ? undefined
+        : {
+            tools: TOOLS.filter((tool) => tool !== mode).map((tool) => ({
+              tool,
+              targets: labelTargetsFor(tool),
+            })),
+            open: (tool: HelpRoute) => {
+              if (tool === 'designer') showDesignerSettings();
+              if (tool === 'baseplate') showBaseplateSettings();
+              return openTool(tool);
+            },
+          };
     return controlFinder(
       labelTargetsFor(mode),
       (key) => [t(key), getEnglishTranslation(key)],
       others
     );
   }, [variant, mode, t, openTool]);
-  useEffect(() => noteOpenTool(mode), [mode]);
+  useEffect(() => {
+    noteOpenTool(mode);
+    return () => noteOpenTool(null);
+  }, [mode]);
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
       // A plan opens as a preview in the layout editor, so the reader goes there to see it.

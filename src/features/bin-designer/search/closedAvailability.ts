@@ -8,12 +8,14 @@ import type { ControlAvailabilityContext } from './controlAvailability';
 
 /**
  * The search bar's context for the design that the designer opens to, while no
- * panel shows. The split controls follow the print fit that the panel works
- * out, and the tool set entry follows the screen, so this context mounts neither.
+ * panel shows; null when the designer holds an item that has no bin settings.
+ * The split controls follow the print fit that the panel works out, and the
+ * tool set entry follows the screen, so this context mounts neither.
  */
-export function closedAvailability(): ControlAvailabilityContext {
+export function closedAvailability(): ControlAvailabilityContext | null {
   const state = useDesignerStore.getState();
   const { params, currentDesignId } = state;
+  if (state.itemKind !== 'bin') return null;
   const labels =
     currentDesignId === null
       ? []

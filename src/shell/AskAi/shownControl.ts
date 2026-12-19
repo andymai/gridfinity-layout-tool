@@ -119,10 +119,11 @@ interface PendingJump {
 let pending: PendingJump | null = null;
 
 /**
- * Ends a jump that waits, once its tool opened and the reader left it again.
- * The jump's own navigation can pass another tool on its way.
+ * Ends a jump that waits, once its tool opened and the reader left it again,
+ * for another tool or for a page with no tool (null). The jump's own
+ * navigation can pass another tool on its way.
  */
-export function noteOpenTool(tool: string): void {
+export function noteOpenTool(tool: string | null): void {
   if (pending === null) return;
   if (tool === pending.tool) pending.landed = true;
   else if (pending.landed) pending = null;

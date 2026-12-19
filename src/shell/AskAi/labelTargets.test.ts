@@ -110,6 +110,14 @@ describe('findLabelTarget', () => {
     withLid(false);
   });
 
+  it('names no setting of a bin while a closed designer holds another kind of item', () => {
+    const designer = labelTargetsFor('designer');
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect(findLabelTarget('Grid dividers', designer, english)).toBeNull();
+    useDesignerStore.setState({ itemKind: 'bin' });
+    expect(findLabelTarget('Grid dividers', designer, english)?.controlId).toBe('bd-interior');
+  });
+
   describe('with the designer panel on screen', () => {
     let hide = (): void => undefined;
     afterEach(() => hide());

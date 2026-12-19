@@ -78,7 +78,13 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   }) => {
     opened.tool = openTool;
     return (
-      <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
+      <div
+        id="ask-ai-panel"
+        data-testid="panel"
+        data-variant={variant}
+        data-mode={mode}
+        data-dividers={findControl?.('Grid dividers') ? 'jumps' : 'plain'}
+      >
         <textarea aria-label="Your question" ref={(field) => field?.focus()} />
         {findControl?.('Layers') ? 'jumps' : 'plain'}
         <button type="button" onClick={() => onLeave('control')}>
@@ -176,6 +182,29 @@ describe('AskAiMount', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(jumpToHelpTarget).not.toHaveBeenCalled();
     stop();
+  });
+
+  it('drops a link whose tool the reader leaves for a page without Ask AI', async () => {
+    const { rerender, unmount } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    unmount();
+    const stop = markJumpReady('designer');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumpToHelpTarget).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('links a control of another tool only on a desktop, where its panel shows', async () => {
+    const { unmount } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByTestId('panel')).toHaveAttribute('data-dividers', 'jumps');
+    unmount();
+    Object.assign(screenSize, { isTablet: true, viewportWidth: 1024 });
+    render(<AskAiMount variant="tablet" mode="layout" />);
+    expect(await screen.findByTestId('panel')).toHaveAttribute('data-dividers', 'plain');
   });
 
   it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {

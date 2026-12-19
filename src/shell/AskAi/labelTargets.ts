@@ -41,6 +41,7 @@ export interface LabelTarget {
 function designerAvailable(controlId: string, option?: DesignerOptionRecord): () => boolean {
   return () => {
     const ctx = shownAvailability() ?? closedAvailability();
+    if (ctx === null) return false;
     if (option === undefined) return isDesignerControlAvailable(controlId, ctx);
     return (
       isDesignerOptionAvailable(option, ctx) &&
