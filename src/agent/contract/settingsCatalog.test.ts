@@ -21,6 +21,8 @@ import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import { SPLIT_MODES } from '@/shared/utils/splitPositions';
 import {
   APPEARANCE_SETTINGS,
+  CATALOG_PLACES,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   SETTINGS_CATALOG,
   SETTINGS_TABS,
@@ -219,10 +221,19 @@ describe('the settings catalog', () => {
     expect(new Set(APPEARANCE_SETTINGS).size).toBe(SETTINGS_CATALOG.length);
   });
 
-  it('names a tab of the Settings dialog for each setting', () => {
+  it('names a tab of the Settings dialog for each setting but half-grid mode, which the layout sidebar holds', () => {
     expect(TAB_IDS_MATCH).toBe(true);
     const tabs = new Set<string>(TAB_DEFINITIONS.map((tab) => tab.id));
-    for (const entry of SETTINGS_CATALOG) expect(tabs.has(entry.tab)).toBe(true);
+    for (const entry of SETTINGS_CATALOG) {
+      expect(tabs.has(entry.tab)).toBe(entry.path !== HALF_GRID_SETTING);
+    }
+    expect(catalogEntry(HALF_GRID_SETTING)).toMatchObject({
+      kind: 'halfGridMode',
+      tab: 'layout',
+      label: 'sidebar.halfBinMode',
+      previewable: false,
+    });
+    expect(CATALOG_PLACES).toEqual([...SETTINGS_TABS, 'layout']);
   });
 
   it('lists the tabs in the order of the Settings dialog', () => {
@@ -248,7 +259,8 @@ describe('the settings catalog', () => {
         entry.tab !== 'appearance' &&
         entry.tab !== 'defaults' &&
         entry.tab !== 'print' &&
-        entry.tab !== 'labs'
+        entry.tab !== 'labs' &&
+        entry.tab !== 'layout'
     );
     expect(outside.map((entry) => [entry.tab, entry.path])).toEqual([
       ['general', 'startIn'],
@@ -369,9 +381,10 @@ describe('the SpaceMouse settings in the catalog', () => {
       expect(entry).toMatchObject({ tab: 'general', previewable: false });
       expect(entry.within?.[0]).toBe('settings.spacemouse');
     }
-    expect(SPACE_MOUSE_SETTINGS.length + USER_SETTINGS_PATHS.length + LABS_SETTINGS.length).toBe(
-      SETTINGS_CATALOG.length
-    );
+    expect(
+      SPACE_MOUSE_SETTINGS.length + USER_SETTINGS_PATHS.length + LABS_SETTINGS.length + 1
+    ).toBe(SETTINGS_CATALOG.length);
+    expect(USER_SETTINGS_PATHS).not.toContain(HALF_GRID_SETTING);
   });
 
   it('takes the bounds of the sliders', () => {

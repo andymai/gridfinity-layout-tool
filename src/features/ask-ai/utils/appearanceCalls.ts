@@ -1,6 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
   APPEARANCE_SETTINGS,
+  HALF_GRID_SETTING,
   LABS_SETTINGS,
   SPACE_MOUSE_SETTINGS,
   USER_SETTINGS_PATHS,
@@ -12,16 +13,27 @@ import type {
   SpaceMouseCatalogValues,
 } from '@/agent/contract';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
-import type { AppearanceSettings, PreparedAppearance } from '@/agent/changes/appearanceChanges';
+import type {
+  AppearanceSettings,
+  DeviceFacts,
+  PreparedAppearance,
+} from '@/agent/changes/appearanceChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import type { LabsPreferences } from '@/core/labs';
 import { isErr, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
-import { adoptSavedSyncedSettings, useLabsStore, useSettingsStore } from '@/core/store';
+import {
+  adoptSavedSyncedSettings,
+  useHalfGridModeStore,
+  useLabsStore,
+  useLayoutStore,
+  useSettingsStore,
+} from '@/core/store';
 import { resolveFeatureEnabled } from '@/core/store/labs';
 import type { UserSettings } from '@/core/store/settings.types';
 import { switchLiveLocale } from '@/i18n';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { getFractionalBinIds } from '@/shared/utils/halfGridConstraints';
 import { catalogPatch, catalogValues } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog, writeSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
@@ -41,20 +53,28 @@ export const isAppearanceCall = (call: PreparedCall): boolean =>
 export const catalogSettings = (
   settings: UserSettings,
   spaceMouse: SpaceMouseCatalogValues,
-  labs: LabsPreferences
+  labs: LabsPreferences,
+  halfGridMode: boolean
 ): AppearanceSettings => ({
   ...catalogValues(settings, spaceMouse),
   ...(Object.fromEntries(
     LABS_SETTINGS.map((path) => [path, resolveFeatureEnabled(labs, labsFeatureOf(path))])
   ) as Record<LabsSetting, boolean>),
+  [HALF_GRID_SETTING]: halfGridMode,
 });
 
 const saved = (): AppearanceSettings =>
   catalogSettings(
     useSettingsStore.getState().settings,
     readSpaceMouseCatalog(),
-    useLabsStore.getState().preferences
+    useLabsStore.getState().preferences,
+    useHalfGridModeStore.getState().halfGridMode
   );
+
+const halfUnitBins = (): number =>
+  getFractionalBinIds(useLayoutStore.getState().layout.bins).length;
+
+const facts = (): DeviceFacts => ({ halfUnitBins: halfUnitBins() });
 
 const summaryOf = (input: unknown): string => {
   const summary = (input as { summary?: unknown } | null)?.summary;
@@ -72,7 +92,7 @@ export function prepareAppearanceCall(call: BrowserCall): PreparedCall {
     data,
     unavailable: false,
   };
-  const prepared = prepareAppearanceChanges(saved(), call.input);
+  const prepared = prepareAppearanceChanges(saved(), call.input, facts());
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
   return { ...base, data: { ...data, changes: prepared.changes } };
@@ -81,7 +101,7 @@ export function prepareAppearanceCall(call: BrowserCall): PreparedCall {
 /** The changes run again on the saved settings as they are now, so a hand edit since is in them. */
 export function currentAppearanceChange(call: PreparedCall): PreparedAppearance | null {
   const data = call.data as AppearanceCallData | null;
-  return data === null ? null : prepareAppearanceChanges(saved(), data.input);
+  return data === null ? null : prepareAppearanceChanges(saved(), data.input, facts());
 }
 
 // Cards whose preview a hand edit ended, by call id: a new copy of the call must not show it again.
@@ -131,6 +151,11 @@ function write(values: AppearanceSettings): Result<void, StorageError> {
     const feature = labsFeatureOf(path);
     results.push(values[path] ? labs.enableFeature(feature) : labs.disableFeature(feature));
   }
+  // The sidebar's own toggle, which keeps the mode on while a bin has a half-unit size or place.
+  // It reports a storage failure in a toast of its own.
+  if (current[HALF_GRID_SETTING] !== values[HALF_GRID_SETTING]) {
+    useHalfGridModeStore.getState().toggleHalfGridMode();
+  }
   return results.find(isErr) ?? ok(undefined);
 }
 
@@ -142,6 +167,17 @@ const steps = new Map<
 
 const same = (a: AppearanceSettings, b: AppearanceSettings): boolean =>
   APPEARANCE_SETTINGS.every((key) => a[key] === b[key]);
+
+const undoable = (step: {
+  readonly from: AppearanceSettings;
+  readonly to: AppearanceSettings;
+}): boolean =>
+  same(saved(), step.to) &&
+  !(
+    step.from[HALF_GRID_SETTING] === false &&
+    step.to[HALF_GRID_SETTING] === true &&
+    halfUnitBins() > 0
+  );
 
 /**
  * Applies appearance changes that the reader approved. The changes run again
@@ -169,10 +205,14 @@ registerChangeOwner('appearance', {
     const stopSettings = useSettingsStore.subscribe(listener);
     const stopSpaceMouse = useSpaceMouseStore.subscribe(listener);
     const stopLabs = useLabsStore.subscribe(listener);
+    const stopHalfGrid = useHalfGridModeStore.subscribe(listener);
+    const stopLayout = useLayoutStore.subscribe(listener);
     return () => {
       stopSettings();
       stopSpaceMouse();
       stopLabs();
+      stopHalfGrid();
+      stopLayout();
     };
   },
   build: () => null,
@@ -180,12 +220,12 @@ registerChangeOwner('appearance', {
   // Only while the settings still hold what the card wrote: a later edit owns them then.
   canUndo: (callId) => {
     const step = steps.get(callId);
-    return step !== undefined && same(saved(), step.to);
+    return step !== undefined && undoable(step);
   },
   undo: (callId) => {
     adoptSavedSyncedSettings();
     const step = steps.get(callId);
-    if (step === undefined || !same(saved(), step.to)) return;
+    if (step === undefined || !undoable(step)) return;
     write(step.from);
     steps.delete(callId);
   },

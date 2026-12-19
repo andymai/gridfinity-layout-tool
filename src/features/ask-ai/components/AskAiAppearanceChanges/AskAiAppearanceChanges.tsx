@@ -3,9 +3,10 @@ import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall } from '@/agent/client/session';
 import { prepareAppearanceChanges } from '@/agent/changes/appearanceChanges';
 import { isLayoutDefault, isPreviewable } from '@/agent/contract';
-import { useLabsStore, useSettingsStore } from '@/core/store';
+import { useHalfGridModeStore, useLabsStore, useLayoutStore, useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useAppearancePreviewShown } from '@/shared/hooks/appearancePreview';
+import { getFractionalBinIds } from '@/shared/utils/halfGridConstraints';
 import { spaceMouseCatalogValues } from '@/shared/spacemouse/catalogSettings';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
 import { catalogSettings } from '../../utils/appearanceCalls';
@@ -31,12 +32,17 @@ export function AskAiAppearanceChanges({
   const settings = useSettingsStore((s) => s.settings);
   const spaceMouse = useSpaceMouseStore(useShallow(spaceMouseCatalogValues));
   const labs = useLabsStore((s) => s.preferences);
+  const halfGridMode = useHalfGridModeStore((s) => s.halfGridMode);
+  const halfUnitBins = useLayoutStore((s) => getFractionalBinIds(s.layout.bins).length);
   const live = useMemo(
-    () => catalogSettings(settings, spaceMouse, labs),
-    [settings, spaceMouse, labs]
+    () => catalogSettings(settings, spaceMouse, labs, halfGridMode),
+    [settings, spaceMouse, labs, halfGridMode]
   );
   const data = call.data as AppearanceCallData | null;
-  const now = useMemo(() => prepareAppearanceChanges(live, data?.input), [live, data]);
+  const now = useMemo(
+    () => prepareAppearanceChanges(live, data?.input, { halfUnitBins }),
+    [live, data, halfUnitBins]
+  );
   const changes = now.kind === 'preview' ? now.changes : (data?.changes ?? []);
   const moves = (path: string): boolean => changes.some((change) => change.path === path);
   const densityMoves = moves('uiDensity');

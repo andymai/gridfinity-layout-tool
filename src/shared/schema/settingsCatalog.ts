@@ -54,6 +54,10 @@ export const SETTINGS_TABS = [
 ] as const;
 export type SettingsCatalogTab = (typeof SETTINGS_TABS)[number];
 
+/** Where the card groups a setting: the Settings tabs in their order, then the layout editor's sidebar. */
+export const CATALOG_PLACES = [...SETTINGS_TABS, 'layout'] as const;
+export type CatalogPlace = (typeof CATALOG_PLACES)[number];
+
 interface CatalogEntryBase {
   readonly path: string;
   readonly tab: SettingsCatalogTab;
@@ -106,7 +110,9 @@ export type SettingsCatalogEntry =
       readonly takes: string;
     })
   /** Kept in the Labs store, not `UserSettings`, and labelled with its feature card's name. */
-  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId });
+  | (CatalogEntryBase & { readonly kind: 'labsFeature'; readonly feature: FeatureId })
+  /** Kept in the half-grid store, and switched in the layout editor's sidebar, not in Settings. */
+  | (Omit<UserSettingEntry, 'tab'> & { readonly kind: 'halfGridMode'; readonly tab: 'layout' });
 
 export const SETTINGS_CATALOG = [
   {
@@ -463,12 +469,23 @@ export const SETTINGS_CATALOG = [
     previewable: false,
     about: 'what each bin holds, found in any layout from the command palette',
   },
+  {
+    path: 'halfGridMode',
+    kind: 'halfGridMode',
+    tab: 'layout',
+    label: 'sidebar.halfBinMode',
+    previewable: false,
+    about:
+      'half-unit steps for the size and place of each bin in the layout editor; it stays on while a bin on the grid has a half-unit size or place',
+  },
 ] as const satisfies readonly SettingsCatalogEntry[];
 
 type CatalogEntries = (typeof SETTINGS_CATALOG)[number];
 export type AppearanceSetting = CatalogEntries['path'];
 export type PreviewableSetting = Extract<CatalogEntries, { readonly previewable: true }>['path'];
 export type LabsSetting = Extract<CatalogEntries, { readonly kind: 'labsFeature' }>['path'];
+export type HalfGridSetting = Extract<CatalogEntries, { readonly kind: 'halfGridMode' }>['path'];
+export const HALF_GRID_SETTING: HalfGridSetting = 'halfGridMode';
 
 export const APPEARANCE_SETTINGS = SETTINGS_CATALOG.map((entry) => entry.path) as [
   AppearanceSetting,
@@ -496,7 +513,10 @@ export const labsFeatureOf = (path: LabsSetting): FeatureId => {
 export const SPACE_MOUSE_PREFIX = 'spaceMouse.';
 type SpaceMouseEntries = Extract<CatalogEntries, { readonly path: `spaceMouse.${string}` }>;
 export type SpaceMouseSetting = SpaceMouseEntries['path'];
-export type UserSettingsPath = Exclude<AppearanceSetting, SpaceMouseSetting | LabsSetting>;
+export type UserSettingsPath = Exclude<
+  AppearanceSetting,
+  SpaceMouseSetting | LabsSetting | HalfGridSetting
+>;
 export type SpaceMouseCatalogValues = {
   readonly [E in SpaceMouseEntries as E['path']]: E extends { readonly kind: 'number' }
     ? number
@@ -507,7 +527,8 @@ export const isSpaceMouseSetting = (path: string): path is SpaceMouseSetting =>
   path.startsWith(SPACE_MOUSE_PREFIX);
 
 export const USER_SETTINGS_PATHS = APPEARANCE_SETTINGS.filter(
-  (path): path is UserSettingsPath => !isSpaceMouseSetting(path) && !isLabsSetting(path)
+  (path): path is UserSettingsPath =>
+    !isSpaceMouseSetting(path) && !isLabsSetting(path) && path !== HALF_GRID_SETTING
 );
 export const SPACE_MOUSE_SETTINGS = APPEARANCE_SETTINGS.filter(isSpaceMouseSetting);
 
@@ -598,6 +619,7 @@ export function catalogTakes(entry: SettingsCatalogEntry): string {
     }
     case 'boolean':
     case 'labsFeature':
+    case 'halfGridMode':
       return 'true or false';
     case 'string':
       return entry.nullable ? `${entry.takes}, or null` : entry.takes;

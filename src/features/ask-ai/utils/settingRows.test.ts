@@ -248,6 +248,22 @@ describe('catalogRows', () => {
     ]);
   });
 
+  it('shows half-grid mode under the layout editor, after the Settings tabs, with its switch label', () => {
+    const groups = catalogRows(
+      [
+        { path: 'halfGridMode', from: false, to: true },
+        { path: 'theme', from: 'dark', to: 'light' },
+      ],
+      t
+    );
+    expect(groups.map((group) => group.group)).toEqual(['appearance', 'layout']);
+    expect(groups[1]).toEqual({
+      group: 'layout',
+      label: 'Layout',
+      rows: [{ path: 'halfGridMode', label: 'Half-grid mode', from: 'Off', to: 'On' }],
+    });
+  });
+
   it("shows each Labs switch under Labs, with its feature card's name", () => {
     const groups = catalogRows(
       [
