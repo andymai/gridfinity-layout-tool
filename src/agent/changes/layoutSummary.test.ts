@@ -206,6 +206,13 @@ describe('summarizeLayout drawer margin', () => {
           marginTaper: { profile: 'draft', bandHeight: 0, enabled: true, angleDeg: 3 },
         }),
         createTestBin({
+          id: binId('i'),
+          label: 'Inside',
+          x: gridUnits(4),
+          y: gridUnits(3),
+          extendToMargin: true,
+        }),
+        createTestBin({
           id: binId('z'),
           label: 'Dormant',
           x: gridUnits(9),
@@ -227,9 +234,12 @@ describe('summarizeLayout drawer margin', () => {
       { extend: true, taper: { profile: 'draft', angleDeg: 3 } },
       undefined,
       undefined,
+      undefined,
     ]);
     const text = formatMyLayout(data);
     expect(text).toContain('Drawer margin, the baseplate padding past the grid: front 6 mm.');
+    // The MCP read shares this text, and its ops take no margin fields.
+    expect(text).not.toContain('extendToMargin');
     expect(text).toContain(
       ', extends into the drawer margin, outer wall taper: chamfer 14 mm high, flare 4 mm.'
     );

@@ -290,7 +290,7 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
   if (data.marginMm) {
     const sides = Object.entries(data.marginMm).map(([side, width]) => `${side} ${width} mm`);
     lines.push(
-      `Drawer margin, the baseplate padding past the grid: ${sides.join(', ')}. A linked bin against one of these edges can extend over it (extendToMargin in updateBin).`
+      `Drawer margin, the baseplate padding past the grid: ${sides.join(', ')}. A linked bin against one of these edges can extend over it.`
     );
   }
   lines.push(

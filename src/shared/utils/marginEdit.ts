@@ -2,6 +2,7 @@ import type { Bin } from '@/core/types';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import { isShapedFootprint } from './binShape';
 import { binCanExtendToMargin, binTouchesDrawerEdge, placedTaperWallMm } from './drawerMargin';
 import type { OverhangLayout } from './drawerMargin';
 import { draftAnglesFromFlare, draftFlareSides, maxDraftAngleDeg } from './wallDraft';
@@ -124,6 +125,11 @@ function taperProblem(
   return null;
 }
 
+const designProblem = (bin: Bin): string =>
+  bin.linkedDesignId === undefined
+    ? 'Extend into drawer margin and its taper need a bin that links to a saved bin design: link one first with set.design.'
+    : 'The bin links to an imported model or an assembly, which prints as stored, so it cannot extend.';
+
 export interface MarginEdit {
   readonly extendToMargin?: boolean;
   readonly taper?: Partial<MarginTaper>;
@@ -140,36 +146,41 @@ export function marginPatch(
   designExtends: boolean,
   edit: MarginEdit
 ): Result<Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>>, string> {
+  if (isShapedFootprint(bin)) {
+    return err(
+      'A shaped bin, such as an L, does not extend into the drawer margin: only a rectangular bin does.'
+    );
+  }
   const controls = marginControls(bin, layout, designExtends);
   if (controls === null) {
     return err(
-      'This bin is not against a drawer edge with a margin that it can grow into. A bin extends only on the edges of the drawer that it touches.'
+      binTouchesDrawerEdge(bin, layout.drawer)
+        ? designProblem(bin)
+        : 'This bin is not against a drawer edge with a margin that it can grow into. A bin extends only on the edges of the drawer that it touches.'
     );
   }
   const patch: Partial<Pick<Bin, 'extendToMargin' | 'marginTaper'>> = {};
   let flag = bin.extendToMargin;
-  if (edit.extendToMargin !== undefined && edit.extendToMargin !== (bin.extendToMargin === true)) {
-    if (edit.extendToMargin && !controls.extendable) {
-      return err(
-        bin.linkedDesignId === undefined
-          ? 'Extend into drawer margin needs a bin that links to a saved bin design: link one first with set.design.'
-          : 'The bin links to an imported model or an assembly, which prints as stored, so it cannot extend.'
-      );
-    }
+  if (edit.extendToMargin !== undefined) {
+    if (edit.extendToMargin && !controls.extendable) return err(designProblem(bin));
     if (edit.extendToMargin && !controls.padded) {
       return err(
         'The baseplate has no padding on the drawer edges that this bin touches, so there is no margin to fill. A taper (marginTaper with enabled true) can still lean the wall out over the edge.'
       );
     }
     flag = edit.extendToMargin;
-    patch.extendToMargin = edit.extendToMargin;
+    if (edit.extendToMargin !== (bin.extendToMargin === true)) {
+      patch.extendToMargin = edit.extendToMargin;
+    }
   }
   if (edit.taper !== undefined) {
-    if (edit.taper.enabled !== false && !canTaper(controls, flag)) {
+    const offOnly =
+      edit.taper.enabled === false && Object.keys(edit.taper).every((key) => key === 'enabled');
+    if (!offOnly && !canTaper(controls, flag)) {
       return err(
         controls.extendable
           ? 'On a padded edge the taper needs extendToMargin true: set it in the same update.'
-          : 'A taper needs a bin that links to a saved bin design.'
+          : designProblem(bin)
       );
     }
     const taper = mergeTaper(bin.marginTaper, edit.taper, controls);

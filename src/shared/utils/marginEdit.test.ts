@@ -138,6 +138,40 @@ describe('marginPatch', () => {
     );
   });
 
+  it('turns off a taper with no design, and refuses its other fields there', () => {
+    const unlinked = edgeBin({ linkedDesignId: undefined });
+    expect(refusal(unlinked, layout(5), { taper: { enabled: false, flare: 12 } })).toContain(
+      'set.design'
+    );
+    expect(patched(unlinked, layout(5), { taper: { enabled: false } })).toMatchObject({
+      marginTaper: { enabled: false },
+    });
+  });
+
+  it('checks a margin that stays on against the bin after the update', () => {
+    const unlinked = edgeBin({ linkedDesignId: undefined, extendToMargin: true });
+    expect(refusal(unlinked, layout(5), { extendToMargin: true })).toContain('set.design');
+  });
+
+  it('refuses a shaped bin, which does not extend', () => {
+    const shaped = edgeBin({
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      cellMask: { cols: 4, rows: 4, cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0] },
+    });
+    expect(refusal(shaped, layout(0), { taper: { enabled: true } })).toContain('shaped');
+    expect(refusal(shaped, layout(5), { extendToMargin: true })).toContain('shaped');
+  });
+
+  it('names the design as the reason when a bin at the edge cannot extend', () => {
+    const unlinked = edgeBin({ linkedDesignId: undefined });
+    expect(refusal(unlinked, layout(0), { taper: { enabled: true } })).toContain('set.design');
+    const stored = edgeBin({ extendToMargin: true });
+    expect(refusal(stored, layout(5), { taper: { enabled: true } }, false)).toContain(
+      'prints as stored'
+    );
+  });
+
   it('refuses a band or a flare that the sliders cannot set', () => {
     const on = edgeBin({ extendToMargin: true });
     expect(refusal(on, layout(5), { taper: { bandHeight: 50 } })).toContain('0 to 42 mm');
