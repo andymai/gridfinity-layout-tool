@@ -277,6 +277,18 @@ describe('raised shapes on raised compartment floors', () => {
     );
   });
 
+  it('stands posts on the bin floor of a custom footprint, where no raised floor builds', () => {
+    // The default 2 x 2 bin in half cells, with its back right corner cut away.
+    const cells = Array.from({ length: 16 }, (_, i): 0 | 1 => (i === 15 ? 0 : 1));
+    const params: BinParams = {
+      ...twoCells([post('left', { x: 2, cutDepth: 999 })]),
+      cellMask: { cols: 4, rows: 4, cells },
+    };
+    const [left] = readRaisedShapes(params, guard)?.shapes ?? [];
+    expect(left.floor).toBe(0);
+    expect(left.height).toBeCloseTo(room, 5);
+  });
+
   it('keeps a short post at its own height on a raised floor', () => {
     const data = readRaisedShapes(twoCells([post('left', { x: 2, cutDepth: 6 })]), guard);
     expect(data?.shapes[0]).toMatchObject({ height: 6, floor: 5, heightMin: null });

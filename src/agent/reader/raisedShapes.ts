@@ -3,6 +3,7 @@ import type { RaisedShapeSummary, RaisedShapesData } from '@/agent/contract/rais
 import { DEFAULT_GROUP_OP, isRaisedShapeKind } from '@/shared/types/bin';
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { hasCutSize, subtractFront, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
@@ -214,7 +215,12 @@ export function readRaisedShapes(
     stand = raisedShapesFloor(params) && !floorPatternShutsRaisedShapes(params);
     const room = raisedShapeMaxHeightMm(params);
     const { innerW, innerD } = cutoutInterior(params);
-    const slabs = stand && !isSlottedBody(params) && hasAnyFloorRaise(params);
+    // The floor-raise feature does not support a cell mask, so a custom footprint builds no raised floor.
+    const slabs =
+      stand &&
+      !isPartialMask(params.cellMask) &&
+      !isSlottedBody(params) &&
+      hasAnyFloorRaise(params);
     const grid = slabs ? floorRaiseGrid(params, innerW, innerD, 0, room) : undefined;
     frame = { room: mm(room), grid, innerW, innerD };
   } catch {
