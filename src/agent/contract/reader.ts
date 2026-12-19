@@ -115,7 +115,6 @@ export const myLayoutData = z
     drawerMm: z.object({ width: mm, depth: mm, height: mm.optional() }).strict().optional(),
     shaped: z.boolean(),
     gridShift: gridShiftData.optional(),
-    /** The side of the half column and the half row, on an axis that ends in a half unit. */
     halfUnits: z
       .object({
         column: z.enum(['left', 'right']).optional(),
