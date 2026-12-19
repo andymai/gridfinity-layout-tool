@@ -1,0 +1,46 @@
+src/shared/plan/planMapView.ts
+  s_5d9e51522e6256::t_bf88b20d5aabec 5-10,116-117,123-126,148-149
+  s_5d9e51522e6256::t_5fc62738d0498e 1
+src/core/cqrs/changeSet/simulate.ts
+  s_5d9e51522e6256::t_5e11e234274424 4,181-185,451,456
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_5d9e51522e6256::t_068440ea555624 9,380-387,389-391,394-403,405-407,409-423
+  s_5d9e51522e6256::t_e5c52fd84a3d5a 388,392-393,404
+  s_5d9e51522e6256::t_e8342224dca74a 408
+  s_5d9e51522e6256::t_9402eb96959921 424
+src/core/cqrs/changeSet/simulate.test.ts
+  s_5d9e51522e6256::t_44882890033005 463
+  s_5d9e51522e6256::t_4694e6ac08aec6 458-462,464-470
+src/shared/plan/planMapView.test.ts
+  s_5d9e51522e6256::t_5476beb6d5330c 37,43-45,52-54
+  s_5d9e51522e6256::t_44882890033005 38-42,46-51
+src/features/ask-ai/utils/changeGroups.ts
+  s_5d9e51522e6256::t_5e11e234274424 81-85,210-212,214
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.tsx
+  s_5d9e51522e6256::t_5fc62738d0498e 2,8
+src/features/ask-ai/utils/changePreview.ts
+  s_5d9e51522e6256::t_5fc62738d0498e 33,338-343
+  s_5d9e51522e6256::t_d627bc60ea76d5 7
+src/agent/tools/layoutFile.ts
+  s_5d9e51522e6256::t_1796938d7989d0 137-142
+src/agent/tools/layoutFile.test.ts
+  s_5d9e51522e6256::t_44882890033005 64-78
+src/features/ask-ai/utils/changePreview.test.ts
+  s_5d9e51522e6256::t_9a6fcde4c1a38a 155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1cceb96bfce8d66305c6f36aed7b720f028ae7ae",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
