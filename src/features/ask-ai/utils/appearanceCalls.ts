@@ -77,26 +77,16 @@ const halfUnitBins = (): number =>
 
 const facts = (): DeviceFacts => ({ halfUnitBins: halfUnitBins() });
 
-const factsKey = (): string =>
-  `${halfUnitBins()}:${String(useHalfGridModeStore.getState().halfGridMode)}`;
-
-/** Calls `onChange` when a fact outside the settings that can refuse a card changes. */
-export function watchAppearanceFacts(onChange: () => void): () => void {
-  let last = factsKey();
-  const check = (): void => {
-    const now = factsKey();
+/** Calls `onChange` when the count of half-unit bins changes: a new one can refuse a card. */
+export function watchHalfUnitBins(onChange: () => void): () => void {
+  let last = halfUnitBins();
+  return useLayoutStore.subscribe((state, before) => {
+    if (state.layout.bins === before.layout.bins) return;
+    const now = halfUnitBins();
     if (now === last) return;
     last = now;
     onChange();
-  };
-  const stopBins = useLayoutStore.subscribe((state, before) => {
-    if (state.layout.bins !== before.layout.bins) check();
   });
-  const stopMode = useHalfGridModeStore.subscribe(check);
-  return () => {
-    stopBins();
-    stopMode();
-  };
 }
 
 const summaryOf = (input: unknown): string => {

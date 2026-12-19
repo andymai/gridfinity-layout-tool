@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { onSettingsWrite, useSettingsStore } from '@/core/store';
+import { onSettingsWrite, useHalfGridModeStore, useSettingsStore } from '@/core/store';
 import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { CATALOG_KEYS, USER_SETTINGS_PATHS, catalogValues } from '@/shared/schema/settingsCatalog';
 import { readSpaceMouseCatalog } from '@/shared/spacemouse/catalogSettings';
@@ -10,7 +10,7 @@ import {
   endAppearancePreview,
   isAppearanceCall,
   showAppearancePreview,
-  watchAppearanceFacts,
+  watchHalfUnitBins,
 } from '../utils/appearanceCalls';
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
@@ -105,11 +105,16 @@ export function useChangePreview(
       if (keys.some((key) => APPEARANCE_KEYS.has(key))) endAppearancePreview(appearance);
     });
     // A new half-unit bin can refuse the card, and the card follows it, so the preview does too.
-    const stopFacts = watchAppearanceFacts(() => showAppearancePreview(appearance));
+    const stopBins = watchHalfUnitBins(() => showAppearancePreview(appearance));
+    // Half-grid mode is a setting of the card, so a hand switch of it ends the preview as above.
+    const stopMode = useHalfGridModeStore.subscribe((state, before) => {
+      if (state.halfGridMode !== before.halfGridMode) endAppearancePreview(appearance);
+    });
     return () => {
       stopMoves();
       stopPicks();
-      stopFacts();
+      stopBins();
+      stopMode();
       setAppearancePreview(null);
     };
   }, [appearance]);

@@ -247,6 +247,35 @@ describe('useChangePreview', () => {
       }
     });
 
+    it('ends for good when the reader switches half-grid mode by hand', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      try {
+        const change = () =>
+          prepareAppearanceCall({
+            id: 'toolu_hm',
+            name: PROPOSE_APPEARANCE_CHANGES,
+            input: {
+              summary: 'Light, half units',
+              set: [
+                { path: 'theme', value: 'light' },
+                { path: 'halfGridMode', value: true },
+              ],
+            },
+          });
+        const { rerender } = renderHook(
+          ({ exchanges }) => useChangePreview(exchanges, adapter(), 'layout'),
+          { initialProps: { exchanges: [exchange('asking', change())] } }
+        );
+        expect(shownAppearance('theme')).toBe('light');
+        useHalfGridModeStore.getState().setHalfGridMode(true);
+        expect(shownAppearance('theme')).toBe('dark');
+        rerender({ exchanges: [exchange('asking', change())] });
+        expect(shownAppearance('theme')).toBe('dark');
+      } finally {
+        useHalfGridModeStore.getState().setHalfGridMode(false);
+      }
+    });
+
     it('ends at a hand edit of a catalog setting that it does not preview', () => {
       renderHook(() =>
         useChangePreview([exchange('asking', lighter('toolu_d'))], adapter(), 'layout')
