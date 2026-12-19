@@ -9,6 +9,7 @@ import {
   DESIGNER_OPTION_RECORDS,
   type DesignerOptionRecord,
 } from '@/features/bin-designer/search/designerControlRegistry';
+import { closedAvailability } from '@/features/bin-designer/search/closedAvailability';
 import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 
 /**
@@ -39,8 +40,8 @@ export interface LabelTarget {
 /** The checks of the designer's own search, on the panel as it shows now. */
 function designerAvailable(controlId: string, option?: DesignerOptionRecord): () => boolean {
   return () => {
-    const ctx = shownAvailability();
-    if (ctx === null) return true;
+    const ctx = shownAvailability() ?? closedAvailability();
+    if (ctx === null) return false;
     if (option === undefined) return isDesignerControlAvailable(controlId, ctx);
     return (
       isDesignerOptionAvailable(option, ctx) &&

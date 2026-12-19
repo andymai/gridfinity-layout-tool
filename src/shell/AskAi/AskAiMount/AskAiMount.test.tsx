@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useViewStore } from '@/core/store/view';
 import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
@@ -69,7 +78,13 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   }) => {
     opened.tool = openTool;
     return (
-      <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
+      <div
+        id="ask-ai-panel"
+        data-testid="panel"
+        data-variant={variant}
+        data-mode={mode}
+        data-dividers={findControl?.('Grid dividers') ? 'jumps' : 'plain'}
+      >
         <textarea aria-label="Your question" ref={(field) => field?.focus()} />
         {findControl?.('Layers') ? 'jumps' : 'plain'}
         <button type="button" onClick={() => onLeave('control')}>
@@ -77,6 +92,9 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
         </button>
         <button type="button" onClick={() => findControl?.('Layers')?.()}>
           Point at it
+        </button>
+        <button type="button" onClick={() => findControl?.('Grid dividers')?.()}>
+          Point at the dividers
         </button>
         <button type="button" onClick={() => onLeave('plan')}>
           Open as preview
@@ -120,14 +138,73 @@ describe('AskAiMount', () => {
     expect(useViewStore.getState().leftPanelPeek).toBe(false);
   });
 
-  it('shows the controls of the tool on screen, and stays open after Show me', async () => {
+  it('links a control of another tool, opens that tool before it points, and stays open after Show me', async () => {
+    opened.settled = [];
     render(<AskAiMount variant="desktop" mode="designer" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-mode', 'designer');
-    expect(panel).toHaveTextContent('plain');
+    expect(panel).toHaveTextContent('jumps');
+
+    const stop = markJumpReady('layout');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
+    await waitFor(() => expect(jumpToHelpTarget).toHaveBeenCalledOnce());
+    expect(opened.settled).toHaveLength(1);
+    expect(opened.settled[0]).toMatch(/^layout at /);
+    stop();
+
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(useAskAiStore.getState().open).toBe(true);
+  });
+
+  it('shows the settings panel of the designer before it opens it for a link', async () => {
+    opened.settled = [];
+    useDesignerStore.getState().setCutoutEditorOpen(true);
+    localStorage.setItem('gridfinity-designer-panel-collapsed', '1');
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    await waitFor(() => expect(opened.settled).toHaveLength(1));
+    expect(opened.settled[0]).toMatch(/^designer at /);
+    expect(useDesignerStore.getState().ui.cutoutEditorOpen).toBe(false);
+    expect(localStorage.getItem('gridfinity-designer-panel-collapsed')).toBe('0');
+  });
+
+  it('drops a link whose tool the reader leaves before its panel shows', async () => {
+    const { rerender } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    rerender(<AskAiMount variant="desktop" mode="layout" />);
+    const stop = markJumpReady('designer');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumpToHelpTarget).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('drops a link whose tool the reader leaves for a page without Ask AI', async () => {
+    const { rerender, unmount } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByTestId('panel');
+    fireEvent.click(screen.getByRole('button', { name: 'Point at the dividers' }));
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    unmount();
+    const stop = markJumpReady('designer');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumpToHelpTarget).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('links a control of another tool only on a desktop, where its panel shows', async () => {
+    const { unmount } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByTestId('panel')).toHaveAttribute('data-dividers', 'jumps');
+    unmount();
+    Object.assign(screenSize, { isTablet: true, viewportWidth: 1024 });
+    render(<AskAiMount variant="tablet" mode="layout" />);
+    expect(await screen.findByTestId('panel')).toHaveAttribute('data-dividers', 'plain');
   });
 
   it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {

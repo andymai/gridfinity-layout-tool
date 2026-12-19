@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   jumpToHelpTarget,
+  markJumpReady,
+  whenJumpReady,
   helpJumpEventName,
   HELP_FOCUS_ATTR,
   HELP_JUMP_ANY_EVENT,
@@ -144,6 +146,26 @@ describe('helpJumpDispatcher', () => {
     const promise = jumpToHelpTarget({ surface: 'panel', controlId: 'stays-hidden' });
     await vi.advanceTimersByTimeAsync(2500);
     expect(await promise).toBe(false);
+  });
+
+  it('waits until a tool marks its jump listeners ready, and gives up after the timeout', async () => {
+    vi.useFakeTimers();
+    let ready = null as boolean | null;
+    void whenJumpReady('designer', 1000).then((value) => {
+      ready = value;
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ready).toBeNull();
+
+    const stop = markJumpReady('designer');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready).toBe(true);
+    await expect(whenJumpReady('designer', 1000)).resolves.toBe(true);
+
+    stop();
+    const late = whenJumpReady('designer', 1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(late).resolves.toBe(false);
   });
 
   it('returns false when the target never appears within timeout', async () => {

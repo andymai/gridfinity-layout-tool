@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Collapsible, Field, Input, Tabs, showLabelProps } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
 import { FieldLabel, SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
-import { findShownControl, pointAtControl } from './shownControl';
+import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
+import type { HelpRoute } from '@/shared/help/helpEntry';
+import { controlFinder, findShownControl, noteOpenTool, pointAtControl } from './shownControl';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -206,5 +208,135 @@ describe('pointAtControl', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('controlFinder into another tool', () => {
+  const textOf = (key: string): readonly string[] => [key.split('.').at(-1) ?? key];
+  const designer = {
+    tool: 'designer' as const,
+    targets: [
+      { key: 'binDesigner.Lid', target: { surface: 'binDesigner:lid', controlId: 'lid' } },
+      { key: 'binDesigner.Grid unit', target: { surface: 'binDesigner:base', controlId: 'gu' } },
+    ],
+  };
+  const baseplate = {
+    tool: 'baseplate' as const,
+    targets: [
+      { key: 'baseplate.Grid unit', target: { surface: 'baseplate:units', controlId: 'bgu' } },
+    ],
+  };
+
+  it('opens the tool that holds the label, waits for its panel, then points at the control', async () => {
+    const opened: HelpRoute[] = [];
+    const open = (tool: HelpRoute): Promise<void> => {
+      opened.push(tool);
+      return Promise.resolve();
+    };
+    const jumps: string[] = [];
+    const listen = (event: Event): void => void jumps.push(event.type);
+    window.addEventListener('help-jump:binDesigner:lid', listen);
+    const jump = controlFinder([], textOf, { tools: [designer, baseplate], open })('Lid');
+    expect(jump).not.toBeNull();
+    jump?.();
+    await waitFor(() => expect(opened).toEqual(['designer']));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(jumps).toEqual([]);
+
+    const stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toEqual(['help-jump:binDesigner:lid']));
+    stop();
+    window.removeEventListener('help-jump:binDesigner:lid', listen);
+  });
+
+  const heard: (() => void)[] = [];
+  afterEach(() => heard.splice(0).forEach((stop) => stop()));
+  const listenFor = (name: string): string[] => {
+    const jumps: string[] = [];
+    const listen = (event: Event): void => void jumps.push(event.type);
+    window.addEventListener(name, listen);
+    heard.push(() => window.removeEventListener(name, listen));
+    return jumps;
+  };
+  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('lets a newer click end a jump that waits for its tool, also a click in the open tool', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    const find = controlFinder([], textOf, { tools: [designer, baseplate], open });
+    find('Lid')?.();
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    let stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toHaveLength(1));
+    await tick();
+    expect(jumps).toHaveLength(1);
+    stop();
+
+    const here = [{ key: 'layout.Here', target: { surface: 'sidebar:x', controlId: 'here' } }];
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(3));
+    controlFinder(here, textOf, { tools: [designer], open })('Here')?.();
+    stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toHaveLength(1);
+    stop();
+  });
+
+  it('ends a waiting jump when the reader leaves the tool that it opened, not on the way there', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    const find = controlFinder([], textOf, { tools: [designer, baseplate], open });
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledOnce());
+    noteOpenTool('layout');
+    noteOpenTool('designer');
+    noteOpenTool('layout');
+    let stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toEqual([]);
+    stop();
+
+    find('Lid')?.();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    noteOpenTool('baseplate');
+    noteOpenTool('designer');
+    stop = markJumpReady('designer');
+    await waitFor(() => expect(jumps).toEqual(['help-jump:binDesigner:lid']));
+    stop();
+  });
+
+  it('checks the control again once its tool shows, and points at none that the tool lacks', async () => {
+    const open = vi.fn((_tool: HelpRoute) => Promise.resolve());
+    const jumps = listenFor('help-jump:binDesigner:lid');
+    let lid = true;
+    const [first] = designer.targets;
+    if (first === undefined) throw new Error('no target');
+    const tools = [{ tool: 'designer' as const, targets: [{ ...first, available: () => lid }] }];
+    const jump = controlFinder([], textOf, { tools, open })('Lid');
+    expect(jump).not.toBeNull();
+    jump?.();
+    await waitFor(() => expect(open).toHaveBeenCalledOnce());
+    lid = false;
+    const stop = markJumpReady('designer');
+    await tick();
+    expect(jumps).toEqual([]);
+    stop();
+  });
+
+  it('names nothing for a label that two other tools share', () => {
+    const open = vi.fn(() => Promise.resolve());
+    expect(
+      controlFinder([], textOf, { tools: [designer, baseplate], open })('Grid unit')
+    ).toBeNull();
+  });
+
+  it('points in the open tool first, and opens no tool', () => {
+    const open = vi.fn(() => Promise.resolve());
+    const here = [{ key: 'layout.Lid', target: { surface: 'sidebar:x', controlId: 'here' } }];
+    const jump = controlFinder(here, textOf, { tools: [designer], open })('Lid');
+    jump?.();
+    expect(jump).not.toBeNull();
+    expect(open).not.toHaveBeenCalled();
   });
 });

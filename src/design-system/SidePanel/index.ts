@@ -6,4 +6,4 @@ export type {
   SidePanelLabels,
   SidePanelYield,
 } from './SidePanel';
-export { loadPanelCollapsed, loadPanelWidth } from './sidePanelStorage';
+export { loadPanelCollapsed, loadPanelWidth, savePanelCollapsed } from './sidePanelStorage';
