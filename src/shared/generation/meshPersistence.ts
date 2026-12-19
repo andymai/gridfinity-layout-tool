@@ -48,8 +48,6 @@ const META_STORE = 'binMeshMeta';
  * instead, so the other kernel's users keep their warm cache; for one that
  * only moves bins, bump {@link BIN_MESH_REVISION}.
  *
- * `v32`: each outer corner of a split plate's piece rounds with the plate's
- * radius, where a seam's zero padding cut it down to half a grid unit.
  * `v31`: a detached margin rail rounds its owned corner up to its whole band,
  * where it stopped at half, so the rail matches the integral plate's corner.
  * `v30`: a baseplate with a solid floor gets the magnet-hole chamfer that it
