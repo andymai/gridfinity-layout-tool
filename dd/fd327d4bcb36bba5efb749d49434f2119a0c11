@@ -1,0 +1,64 @@
+src/agent/changes/appearanceChanges.ts
+  s_5d9e51522e6256::t_752e90c63e3d0a 193-197
+  s_5d9e51522e6256::t_6c0e3907826caf 3,105,130-140,144,181,192,198
+  s_5d9e51522e6256::t_366ce8a7f8b3e9 199
+src/features/ask-ai/utils/appearanceCalls.test.ts
+  s_5d9e51522e6256::t_aeba7543dbf568 10,12,16,212-223,225-283
+  s_5d9e51522e6256::t_d6db1f04a14c9c 15,224
+  s_5d9e51522e6256::t_2a649db990fe1a 284-285
+src/agent/contract/appearanceChanges.ts
+  s_5d9e51522e6256::t_752e90c63e3d0a 116
+  s_5d9e51522e6256::t_1a0e685a57996c 19-20,37,39
+src/features/ask-ai/components/AskAiAppearanceChanges/AskAiAppearanceChanges.tsx
+  s_5d9e51522e6256::t_ab9f7077749aa6 9
+  s_5d9e51522e6256::t_752e90c63e3d0a 6
+  s_5d9e51522e6256::t_f1deb532fa3c12 35-36,38-39,42-45
+src/shared/schema/settingsCatalog.ts
+  s_5d9e51522e6256::t_1a0e685a57996c 57-60,113-115,472-480,487-488,516-519,530-531,622
+src/agent/contract/settingsCatalog.test.ts
+  s_5d9e51522e6256::t_1a675763c05fa6 224,227-236,262-263,384-387
+  s_5d9e51522e6256::t_8f17dc0693e1b9 24-25
+src/agent/contract/index.ts
+  s_5d9e51522e6256::t_6c0e3907826caf 59-60,82,84
+api/_lib/docsAsk/prompt.ts
+  s_5d9e51522e6256::t_8f17dc0693e1b9 121
+apps/docs/getting-started/ask-ai.md
+  s_5d9e51522e6256::t_ca12d8cb0a4baf 73
+  s_5d9e51522e6256::t_ac3615b00a9a8d 68-69,71-72
+api/_lib/docsAsk/tools.ts
+  s_5d9e51522e6256::t_8f17dc0693e1b9 215
+src/features/ask-ai/utils/settingRows.test.ts
+  s_5d9e51522e6256::t_029abf62c340ce 251-266
+src/features/ask-ai/utils/appearanceCalls.ts
+  s_5d9e51522e6256::t_f1deb532fa3c12 4,16-20,25-31,36,56-57,63,70-71,74-78,95,104,154-158,175,208-209,214-215,223,228
+  s_5d9e51522e6256::t_613a949b72b1b3 171-174
+  s_5d9e51522e6256::t_752e90c63e3d0a 176-180
+  s_5d9e51522e6256::t_92c5594b7b1f73 181
+src/agent/changes/catalogValue.test.ts
+  s_5d9e51522e6256::t_ca12d8cb0a4baf 103
+src/features/ask-ai/utils/settingRows.ts
+  s_5d9e51522e6256::t_ab9f7077749aa6 187,198
+  s_5d9e51522e6256::t_752e90c63e3d0a 3
+src/agent/changes/appearanceChanges.test.ts
+  s_5d9e51522e6256::t_e7f9fa87cc1fa6 37,41,47-50,58-62,67-90
+  s_5d9e51522e6256::t_752e90c63e3d0a 51-57,63-66
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_5d9e51522e6256::t_04b9656dd5f58e 26-32
+  s_5d9e51522e6256::t_4466e6f3da7a34 525,540,590-592,605-607,612
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ddfd327d4bcb36bba5efb749d49434f2119a0c11",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
