@@ -456,6 +456,9 @@ describe('a wrong scale, in a read', () => {
       photoScaleWrong(keyedRead(CARD, [tiny(9.9), { ...washer, longMm: 3, shortMm: 3 }]).photo)
     ).toBe(true);
     expect(photoScaleWrong(keyedRead(CARD, [tiny(10)]).photo)).toBe(false);
+    const listed = keyedRead(CARD, [tiny(5)]);
+    const more = listed.photo === null ? null : { ...listed.photo, found: 13 };
+    expect(photoScaleWrong(more)).toBe(false);
     expect(photoScaleFacts(keyedRead(CARD, [tiny(9.9)]))?.wrong).toBe(true);
     expect(formatReadPhotoOutlines(keyedRead(CARD, [tiny(9.9)])).split('\n')[1]).toContain(
       'That scale is wrong: with it, the largest outline measures under 10 mm, which a tool for a pocket in a bin does not, so the sizes here are in pixels'

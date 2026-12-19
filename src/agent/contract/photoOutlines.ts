@@ -248,6 +248,8 @@ function scaleProblem(traced: TracedPhoto | null): ScaleProblem | null {
   // A turned card fills less of the photo than the box around it.
   const covered = area ?? (found === undefined ? 0 : spans(found).reduce((a, b) => (a * b) / 100));
   if (kind === 'card' && covered > MOST_CARD_AREA) return 'wideCard';
+  // The read lists the largest outlines by area, so a long thin tool past them can be the longest.
+  if (traced.found > traced.tools.length) return null;
   const longest = Math.max(...traced.tools.map((one) => one.longMm ?? Number.POSITIVE_INFINITY));
   return longest < LEAST_TOOL_MM ? 'tooSmall' : null;
 }
