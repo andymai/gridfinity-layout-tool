@@ -222,6 +222,31 @@ const run = (set: { path: string; value: unknown }[], params: Settings | null = 
 const pocket = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
 
 describe('prepareCutoutChanges', () => {
+  it('refuses a raised change whose final checks throw, and lets nothing escape', () => {
+    const throwing: CutoutRules = {
+      ...rules,
+      raised: {
+        ...rules.raised,
+        lock: () => null,
+        maxHeightMm: () => 50,
+        offFloor: () => {
+          throw new Error('damaged');
+        },
+      },
+    };
+    const shaped: Settings = {
+      raisedShapes: [
+        { id: 'r1', shape: 'circle', x: 1, y: 1, width: 8, depth: 8, rotation: 0, cutDepth: 5 },
+      ],
+    };
+    const done = prepareCutoutChanges(
+      shaped,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'r1.x', value: 2 }] },
+      throwing
+    );
+    expect(done).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path: null } });
+  });
+
   it('sends board raised to the raised rules, which name their lock', () => {
     const raised = prepareCutoutChanges(
       open,

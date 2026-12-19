@@ -372,3 +372,50 @@ describe('raised shape limits over a whole call', () => {
     expect(flare).toBeLessThanOrEqual(maxEntryChamfer(0.5));
   });
 });
+
+describe('raised shape checks on the third review', () => {
+  it('counts each shown member of a repeated group with the repeat that the group builds', () => {
+    const member = (id: string, extra: Partial<Cutout>) =>
+      peg(id, { width: 2, depth: 2, x: 1, y: 1, groupId: 'g', ...extra });
+    store().setParams({
+      raisedShapes: [
+        member('a', { array: repeat(14, 15, 5) }),
+        member('b', { x: 3, hidden: true }),
+      ],
+    });
+    expect(refusal([{ path: 'b.hidden', value: false }]).reason).toContain('400');
+  });
+
+  it('takes a new shape as tall as the bin stands, past the old fixed cap', () => {
+    store().setParams({ height: 50, heightUnitMm: 12 });
+    const max = raisedShapeMaxHeightMm(store().params);
+    expect(max).toBeGreaterThan(500);
+    const done = prepare([
+      { path: 'new.1', value: { shape: 'circle', x: 30, y: 10, width: 8, depth: 8, height: 520 } },
+    ]);
+    expect(done.kind).toBe('preview');
+  });
+
+  it('refuses a top round on a rectangle whose top edges are all off, which builds no round', () => {
+    store().setParams({
+      raisedShapes: [
+        peg('r1', {
+          shape: 'rectangle',
+          scoopEdges: { left: false, right: false, front: false, back: false },
+        }),
+      ],
+    });
+    const refused = refusal([{ path: 'r1.topRound', value: 1 }]);
+    expect(refused.path).toBe('r1.topRound');
+    expect(refused.reason).toContain('edge');
+    expect(prepare([{ path: 'r1.topRound', value: 0 }]).kind).toBe('preview');
+  });
+
+  it('words a repeat refusal for raised shapes, not pockets', () => {
+    const reason = refusal([
+      { path: 'r1.repeat', value: { mode: 'grid', cols: 30, rows: 30, pitchX: 1, pitchY: 1 } },
+    ]).reason;
+    expect(reason).toContain('raised shape');
+    expect(reason).not.toMatch(/pocket/i);
+  });
+});

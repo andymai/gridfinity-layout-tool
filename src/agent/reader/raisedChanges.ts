@@ -252,6 +252,46 @@ function pastFloor(params: Settings, rules: RaisedRules): string {
   return `The raised shape would stand past the floor, which is ${mm(width)} x ${mm(depth)} mm${shaped}. Each copy of a repeat must stand on it too.`;
 }
 
+/** What the call leaves wrong once every change has run: a limit, the copies or the floor. */
+function finalProblem(at: {
+  readonly open: Settings;
+  readonly params: Settings;
+  readonly raised: RaisedRules;
+  readonly bounded: Bounded;
+  readonly added: ReadonlyMap<string, string>;
+  readonly moved: ReadonlySet<string>;
+}): PreparedCutouts | null {
+  const { open, params, raised, bounded, added, moved } = at;
+  for (const [id, options] of bounded) {
+    const shape = listOf(params).find((c) => c.id === id);
+    if (shape === undefined) continue;
+    for (const [option, path] of options) {
+      const problem = raised.limitProblem(shape, option);
+      if (problem !== null) {
+        return refused(
+          path,
+          `${problem} A later change in the call makes the shape smaller or lower, so set ${option} after it.`
+        );
+      }
+    }
+  }
+  const shown = raised.copies(params);
+  if (shown > raised.maxCopies && shown > raised.copies(open)) {
+    return refused(
+      null,
+      `These changes show ${shown} raised shape copies, each copy of a repeat too, and a design shows ${raised.maxCopies} at most. Show fewer shapes, or give fewer copies.`
+    );
+  }
+  const heads = new Map([...added].map(([head, id]) => [id, head]));
+  for (const shape of listOf(params)) {
+    if (shape.hidden === true || (!heads.has(shape.id) && !moved.has(shape.id))) continue;
+    if (raised.offFloor(params, shape)) {
+      return refused(heads.get(shape.id) ?? shape.id, pastFloor(params, raised));
+    }
+  }
+  return null;
+}
+
 export function prepareRaisedChanges(
   open: Settings,
   set: Changes,
@@ -295,33 +335,13 @@ export function prepareRaisedChanges(
   } catch {
     return refused(null, 'The cutout editor could not make these changes.');
   }
-  for (const [id, options] of bounded) {
-    const shape = listOf(params).find((c) => c.id === id);
-    if (shape === undefined) continue;
-    for (const [option, path] of options) {
-      const problem = raised.limitProblem(shape, option);
-      if (problem !== null) {
-        return refused(
-          path,
-          `${problem} A later change in the call makes the shape smaller or lower, so set ${option} after it.`
-        );
-      }
-    }
+  let late: PreparedCutouts | null;
+  try {
+    late = finalProblem({ open, params, raised, bounded, added, moved });
+  } catch {
+    late = refused(null, 'The cutout editor could not check these changes.');
   }
-  const shown = raised.copies(params);
-  if (shown > raised.maxCopies && shown > raised.copies(open)) {
-    return refused(
-      null,
-      `These changes show ${shown} raised shape copies, each copy of a repeat too, and a design shows ${raised.maxCopies} at most. Show fewer shapes, or give fewer copies.`
-    );
-  }
-  const heads = new Map([...added].map(([head, id]) => [id, head]));
-  for (const shape of listOf(params)) {
-    if (shape.hidden === true || (!heads.has(shape.id) && !moved.has(shape.id))) continue;
-    if (raised.offFloor(params, shape)) {
-      return refused(heads.get(shape.id) ?? shape.id, pastFloor(params, raised));
-    }
-  }
+  if (late !== null) return late;
   const patch = Object.fromEntries(
     RAISED_KEYS.filter((key) => !sameJson(open[key], params[key])).map((key) => [key, params[key]])
   );

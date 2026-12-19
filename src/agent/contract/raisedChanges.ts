@@ -34,6 +34,7 @@ export const NEW_RAISED_SHAPES = ['rectangle', 'circle', 'slot', 'polygon', 'tra
 const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, TAPER, POLYGON_SIDES } =
   CUTOUT_CHANGE_LIMITS;
 const mm = (max: number, min = 0) => z.number().min(min).max(max);
+const RAISED_HEIGHT_MM = 10_000;
 
 // The schema takes each option on each shape. The raised rules refuse one that the shape does not take.
 export const newRaisedShape = z
@@ -44,7 +45,8 @@ export const newRaisedShape = z
     width: mm(SIZE_MM, SIZE_MIN_MM),
     depth: mm(SIZE_MM, SIZE_MIN_MM),
     rotation: z.number().min(0).lt(360).optional(),
-    height: mm(DEPTH_MM, DEPTH_MIN_MM).optional(),
+    // The bin's own limit holds the height, and a tall bin stands more than a pocket's depth.
+    height: mm(RAISED_HEIGHT_MM, DEPTH_MIN_MM).optional(),
     sides: z.number().int().min(POLYGON_SIDES.min).max(POLYGON_SIDES.max).optional(),
     taper: z.number().min(-TAPER).max(TAPER).optional(),
     topRound: mm(DEPTH_MM).optional(),

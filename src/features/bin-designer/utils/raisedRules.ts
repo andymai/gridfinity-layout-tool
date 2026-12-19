@@ -1,7 +1,7 @@
 import { limitMm, withinLimit } from '@/agent/contract';
 import { CHECK_LIMITS } from '@/agent/contract/checks';
 import type { RaisedRules } from '@/agent/reader/raisedChanges';
-import { err, isErr, ok } from '@/core/result';
+import { err, isErr, mapErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { arrayInstanceCount, groupRepeatConfig } from '@/shared/utils/cutoutArray';
@@ -54,14 +54,25 @@ const flareText = (max: number): string =>
 const squareTop = (shape: Cutout): boolean =>
   shape.groupId !== null && (shape.groupOp ?? DEFAULT_GROUP_OP) !== 'union';
 
-function copiesOf(shape: Cutout): number {
-  if (!shape.array) return 1;
+// The worker repeats a whole group by the repeat its shown members agree on.
+function builtArray(params: Settings, shape: Cutout): Cutout['array'] {
+  if (shape.groupId === null) return shape.array;
+  return groupRepeatConfig(
+    listOf(params).filter((c) => c.groupId === shape.groupId && c.hidden !== true)
+  );
+}
+
+function copiesOf(array: Cutout['array']): number {
+  if (!array) return 1;
   try {
-    return arrayInstanceCount(shape.array);
+    return arrayInstanceCount(array);
   } catch {
     return 1;
   }
 }
+
+const NO_EDGES =
+  'Each top edge of this raised rectangle is off, so a top round builds nothing. The reader turns its edges on under Top round in the bin designer.';
 
 function optionPatch(
   shape: Cutout,
@@ -77,6 +88,18 @@ function optionPatch(
         return err(
           'A raised shape in a subtract, intersect or exclude group builds a square top: only a union group rounds its top.'
         );
+      }
+      const edges = shape.scoopEdges;
+      // The inspector offers edges only on a rectangle outside a group, where they apply.
+      if (
+        isLength(value) &&
+        value > 0 &&
+        shape.shape === 'rectangle' &&
+        shape.groupId === null &&
+        edges !== undefined &&
+        !(edges.left || edges.right || edges.front || edges.back)
+      ) {
+        return err(NO_EDGES);
       }
       const max = topRoundMax(shape);
       return isLength(value) && withinLimit(value, max)
@@ -103,14 +126,24 @@ function optionPatch(
           'A raised shape in a group repeats with its whole group, which the reader sets on the raised board.'
         );
       }
-      return repeatPatch(
-        shape,
-        value,
-        binBoard(design),
-        listOf(params).reduce((sum, c) => {
-          if (c.id === shape.id || c.hidden === true) return sum;
-          return sum + copiesOf(c);
-        }, 0)
+      if (shape.shape === 'path') {
+        return err(
+          'A raised path shape takes no repeat. The reader copies it in the bin designer.'
+        );
+      }
+      return mapErr(
+        repeatPatch(
+          shape,
+          value,
+          binBoard(design),
+          listOf(params).reduce((sum, c) => {
+            if (c.id === shape.id || c.hidden === true) return sum;
+            return sum + copiesOf(builtArray(params, c));
+          }, 0)
+        ),
+        // repeatPatch words its refusals for pockets.
+        (reason) =>
+          reason.replace(/\bpockets\b/g, 'raised shapes').replace(/\bpocket\b/g, 'raised shape')
       );
   }
 }
@@ -131,13 +164,7 @@ export function raisedRules(lock: (params: BinParams) => string | null): RaisedR
     },
     offFloor: (params, shape) => {
       const board = binBoard(params as unknown as BinParams);
-      // The worker repeats a whole group by the repeat its shown members agree on.
-      const array =
-        shape.groupId === null
-          ? shape.array
-          : groupRepeatConfig(
-              listOf(params).filter((c) => c.groupId === shape.groupId && c.hidden !== true)
-            );
+      const array = builtArray(params, shape);
       try {
         return isCutoutOffBoard({ ...shape, array }, board);
       } catch {
@@ -156,7 +183,10 @@ export function raisedRules(lock: (params: BinParams) => string | null): RaisedR
       return withinLimit(shape.chamferWidth ?? 0, max) ? null : flareText(max);
     },
     copies: (params) =>
-      listOf(params).reduce((sum, c) => (c.hidden === true ? sum : sum + copiesOf(c)), 0),
+      listOf(params).reduce(
+        (sum, c) => (c.hidden === true ? sum : sum + copiesOf(builtArray(params, c))),
+        0
+      ),
     maxCopies: CHECK_LIMITS.POCKET_COPIES,
     add: (params, shape, id) => {
       const list = listOf(params);

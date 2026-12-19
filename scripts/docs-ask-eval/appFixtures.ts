@@ -500,11 +500,18 @@ export function appCode(): Promise<AppCode> {
           set as readonly { readonly path: string; readonly value: unknown }[]
         ),
       changeRaised: (settings, set) => {
+        const taken = new Set(
+          ((settings.raisedShapes as readonly { id: string }[] | undefined) ?? []).map((c) => c.id)
+        );
         let made = 0;
         const prepared = raisedChanges.prepareRaisedChanges(settings, set as readonly Change[], {
           raised: raisedRules.raisedRules((p) => locks.raisedShapesLock(p, english) ?? null),
           design: rules,
-          newId: () => `raised-${++made}`,
+          newId: () => {
+            do made += 1;
+            while (taken.has(`raised-${made}`));
+            return `raised-${made}`;
+          },
         });
         if (prepared.kind === 'refused') {
           return { ok: false, error: { path: prepared.data.path, reason: prepared.data.reason } };

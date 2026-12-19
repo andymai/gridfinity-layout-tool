@@ -65,7 +65,12 @@ const RAISED_FIELDS: readonly (readonly [string, string, string])[] = [
   ['scoopRadiusW', 'binDesigner.raisedShapes.topRound', ' mm'],
   ['chamferWidth', 'binDesigner.raisedShapes.rootFlare', ' mm'],
 ];
-const RAISED_NAMED = new Set([...NAMED, ...RAISED_FIELDS.map(([field]) => field), 'scoopRadiusD']);
+const RAISED_NAMED = new Set([
+  ...NAMED,
+  ...RAISED_FIELDS.map(([field]) => field),
+  'scoopRadiusD',
+  'entryProfile',
+]);
 const RAISED_PATH = 'raisedShapes.';
 const ZERO_WHEN_ABSENT: ReadonlySet<string> = new Set(['chamferWidth']);
 const WORDS = {
@@ -167,6 +172,10 @@ function topRoundOf(shape: Pocket): string {
 const hasTopRound = (shape: Pocket): boolean =>
   radius(shape.scoopRadiusW) > 0 || radius(shape.scoopRadiusD) > 0;
 
+// The raised inspector shows the flare profile with the pockets' Entry edge toggle.
+const profileOf = (shape: Pocket, t: TFunction): string =>
+  t(`binDesigner.cutouts.entryProfile.${shape.entryProfile === 'round' ? 'round' : 'chamfer'}`);
+
 function raisedDetails(shape: Pocket, t: TFunction): string[] {
   const flare = shape.chamferWidth;
   return [
@@ -174,7 +183,10 @@ function raisedDetails(shape: Pocket, t: TFunction): string[] {
       ? [`${t('binDesigner.raisedShapes.topRound')}: ${topRoundOf(shape)}`]
       : []),
     ...(typeof flare === 'number' && flare > 0
-      ? [`${t('binDesigner.raisedShapes.rootFlare')}: ${valueOf(flare, ' mm')}`]
+      ? [
+          `${t('binDesigner.raisedShapes.rootFlare')}: ${valueOf(flare, ' mm')}`,
+          `${t('binDesigner.cutouts.entryProfile')}: ${profileOf(shape, t)}`,
+        ]
       : []),
   ];
 }
@@ -195,6 +207,7 @@ function addedDetails(pocket: Pocket, t: TFunction, raised: boolean): string[] {
       const ends = endsOf(pocket);
       return ends ? [`${t(key)}: ${valueOf(ends[end], ' mm')}`] : [];
     }),
+    ...repeatOf(pocket, t),
   ];
 }
 
@@ -215,6 +228,10 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
     .map(([field, key, unit]) =>
       line(t, key, textOf(before, field, unit), textOf(after, field, unit))
     );
+  const profile =
+    raised && profileOf(before, t) !== profileOf(after, t)
+      ? [line(t, 'binDesigner.cutouts.entryProfile', profileOf(before, t), profileOf(after, t))]
+      : [];
   const [was, now] = [endsOf(before), endsOf(after)];
   const ends =
     was && now
@@ -247,6 +264,7 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
   return [
     ...shown,
     ...moved,
+    ...profile,
     ...ends,
     ...mode,
     ...kept,
@@ -255,12 +273,25 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
   ];
 }
 
+function copiesOf(pocket: Pocket): number {
+  const config = pocket.array;
+  return config === null || typeof config !== 'object'
+    ? 1
+    : arrayInstanceCount(config as CutoutArrayConfig);
+}
+
 // A removal or a change of a repeated pocket goes for each of its copies.
 function repeatOf(pocket: Pocket, t: TFunction): string[] {
-  const config = pocket.array;
-  if (config === null || typeof config !== 'object') return [];
-  const count = arrayInstanceCount(config as CutoutArrayConfig);
+  const count = copiesOf(pocket);
   return count > 1 ? [t('askAi.pockets.repeat', { count })] : [];
+}
+
+/** A change of the copy count, or else the copies that the change goes for. */
+function copiesChange(before: Pocket, after: Pocket, t: TFunction): string[] {
+  const [was, now] = [copiesOf(before), copiesOf(after)];
+  return was === now
+    ? repeatOf(after, t)
+    : [line(t, 'binDesigner.cutouts.section.repeat', String(was), String(now))];
 }
 
 const SET_PATH = 'cutoutToolSets.';
@@ -476,7 +507,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
       {
         key: change.path,
         text,
-        details: [...changedDetails(before, after, t, raised), ...repeatOf(after, t)],
+        details: [...changedDetails(before, after, t, raised), ...copiesChange(before, after, t)],
       },
     ];
   });

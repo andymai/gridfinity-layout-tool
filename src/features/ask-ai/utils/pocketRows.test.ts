@@ -68,7 +68,12 @@ describe('pocketRows', () => {
       'Remove a raised shape: Circle, 10 × 8 mm at x 2, y 20',
       'Change a raised shape: Circle, 10 × 8 mm at x 2, y 20',
     ]);
-    expect(rows[0].details).toEqual(['Height: 8 mm', 'Top round: 2 mm', 'Root flare: 1 mm']);
+    expect(rows[0].details).toEqual([
+      'Height: 8 mm',
+      'Top round: 2 mm',
+      'Root flare: 1 mm',
+      'Entry edge: Chamfer',
+    ]);
     expect(rows[2].details).toEqual([
       'Height: 8 mm → 12 mm',
       'Top round: 0 mm → 1 mm',
@@ -95,6 +100,33 @@ describe('pocketRows', () => {
     );
     expect(rows[0].details).toEqual(['Top round: 1 × 3 mm → 1 mm']);
     expect(rows[1].details).toEqual(['Height: 8 mm', 'Top round: 2 × 0.5 mm']);
+  });
+
+  it('shows the flare profile and the copies of a raised shape that a change adds or moves', () => {
+    const grid = { mode: 'grid', cols: 3, rows: 2, pitchX: 12, pitchY: 12 };
+    const peg = { ...pocket, shape: 'circle', cutDepth: 8, chamferWidth: 1 };
+    const rows = pocketRows(
+      [
+        {
+          path: 'raisedShapes.n1',
+          from: null,
+          to: { ...peg, entryProfile: 'round', array: grid },
+        },
+        {
+          path: 'raisedShapes.r1',
+          from: { ...peg, array: grid },
+          to: { ...peg, entryProfile: 'round' },
+        },
+      ],
+      t
+    );
+    expect(rows[0].details).toEqual([
+      'Height: 8 mm',
+      'Root flare: 1 mm',
+      'Entry edge: Round',
+      'This goes for all 6 copies of its repeat',
+    ]);
+    expect(rows[1].details).toEqual(['Entry edge: Chamfer → Round', 'Repeat: 6 → 1']);
   });
 
   it('names the preset and the handle side of an added knife slot with the editor labels', () => {
