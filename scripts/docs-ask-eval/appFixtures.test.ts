@@ -306,6 +306,40 @@ describe('the pocket fixtures', () => {
     expect(after.cutouts?.pockets[0]?.splitDepth).not.toBeNull();
   });
 
+  it('adds a raised shape to a hollow bin, and names the lock of a solid one', async () => {
+    const code = await appCode();
+    const hollow = code.designParams({
+      ...BOWL_BIN,
+      settings: { style: 'standard', base: { solid: false } },
+    });
+    const added = code.changeRaised(hollow, [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    if (!added.ok) throw new Error(added.error.reason);
+    expect(added.value).toMatchObject({ added: 1, changed: 0, removed: 0 });
+    const solid = code.changeRaised(code.designParams(BOWL_BIN), [
+      { path: 'new.1', value: { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 } },
+    ]);
+    expect(solid.ok).toBe(false);
+    if (!solid.ok) expect(solid.error.reason).toContain('This bin stands no raised shapes');
+  });
+
+  it('gives a second raised shape an id of its own, as the app does', async () => {
+    const code = await appCode();
+    const hollow = code.designParams({
+      ...BOWL_BIN,
+      settings: { style: 'standard', base: { solid: false } },
+    });
+    const peg = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
+    const first = code.changeRaised(hollow, [{ path: 'new.1', value: peg }]);
+    if (!first.ok) throw new Error(first.error.reason);
+    const second = code.changeRaised(first.value.params, [
+      { path: 'new.1', value: { ...peg, x: 30 } },
+    ]);
+    if (!second.ok) throw new Error(second.error.reason);
+    expect(second.value).toMatchObject({ added: 1, changed: 0 });
+  });
+
   it('refuses a change that the cutout editor refuses', async () => {
     const code = await appCode();
     const changed = code.changePockets(code.designParams(BOWL_BIN), [

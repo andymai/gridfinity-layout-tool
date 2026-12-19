@@ -179,6 +179,21 @@ const rules: CutoutRules = {
       cost,
     };
   },
+  // A bin with no floor for raised shapes, so board raised stops at its lock.
+  raised: {
+    lock: () => 'The bin is solid.',
+    maxHeightMm: () => 0,
+    maxShapes: 0,
+    floor: () => ({ width: 0, depth: 0 }),
+    offFloor: () => false,
+    limitProblem: () => null,
+    copies: () => 0,
+    maxCopies: 400,
+    add: (params) => params,
+    update: (params) => params,
+    option: (params) => ok(params),
+    remove: (params) => params,
+  },
 };
 
 const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
@@ -207,6 +222,48 @@ const run = (set: { path: string; value: unknown }[], params: Settings | null = 
 const pocket = { shape: 'circle', x: 10, y: 10, width: 8, depth: 8 };
 
 describe('prepareCutoutChanges', () => {
+  it('refuses a raised change whose final checks throw, and lets nothing escape', () => {
+    const throwing: CutoutRules = {
+      ...rules,
+      raised: {
+        ...rules.raised,
+        lock: () => null,
+        maxHeightMm: () => 50,
+        offFloor: () => {
+          throw new Error('damaged');
+        },
+      },
+    };
+    const shaped: Settings = {
+      raisedShapes: [
+        { id: 'r1', shape: 'circle', x: 1, y: 1, width: 8, depth: 8, rotation: 0, cutDepth: 5 },
+      ],
+    };
+    const done = prepareCutoutChanges(
+      shaped,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'r1.x', value: 2 }] },
+      throwing
+    );
+    expect(done).toMatchObject({ kind: 'refused', data: { outcome: 'refused', path: null } });
+  });
+
+  it('sends board raised to the raised rules, which name their lock', () => {
+    const raised = prepareCutoutChanges(
+      open,
+      { summary: 'Pegs', board: 'raised', set: [{ path: 'new.1', value: pocket }] },
+      rules
+    );
+    expect(raised).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: null,
+        reason:
+          'This bin stands no raised shapes: The bin is solid. read_my_design gives the style, the base and the floor pattern.',
+      },
+    });
+  });
+
   it('adds, changes and removes pockets in order, and lists each as a row', () => {
     const prepared = run([
       { path: 'new.1', value: pocket },

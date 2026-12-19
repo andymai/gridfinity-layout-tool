@@ -222,6 +222,19 @@ function unitShapes(unit: Cutout[], frame: Frame): RaisedShapeSummary[] {
   );
 }
 
+// A change names a shape by its id, so each stored shape keeps its first copy in the read
+// before the later copies of a long repeat take the room.
+function listedFirst(summaries: readonly RaisedShapeSummary[]): RaisedShapeSummary[] {
+  const first = (s: RaisedShapeSummary): boolean => s.repeat === null || s.repeat.index === 1;
+  const kept = new Set<number>();
+  for (const firsts of [true, false]) {
+    summaries.forEach((s, i) => {
+      if (kept.size < RAISED_READER_LIMITS.SHAPES && first(s) === firsts) kept.add(i);
+    });
+  }
+  return summaries.filter((_, i) => kept.has(i));
+}
+
 /**
  * The raised shapes of a bin for read_my_cutouts, as the worker builds them,
  * with each copy of a repeat. Undefined for a bin that neither stands them
@@ -287,6 +300,6 @@ function raisedRead(shapes: Raisable[], stand: boolean, frame: Frame): RaisedSha
     stand,
     maxHeightMm: frame.room,
     total: Math.min(summaries.length, 100_000),
-    shapes: summaries.slice(0, RAISED_READER_LIMITS.SHAPES),
+    shapes: listedFirst(summaries),
   };
 }

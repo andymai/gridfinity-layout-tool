@@ -349,7 +349,11 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
       step: { key: 'proposeCutoutChanges' },
       output: proposeCutoutChangesData,
       format: (data, input) =>
-        formatProposeCutoutChanges(data as ProposeCutoutChangesData, summaryOf(input)),
+        formatProposeCutoutChanges(
+          data as ProposeCutoutChangesData,
+          summaryOf(input),
+          (input as { board?: unknown } | null)?.board === 'raised' ? 'raised' : 'floor'
+        ),
       declined: CUTOUT_CHANGES_DECLINED,
       unavailable: CUTOUT_CHANGES_UNAVAILABLE,
     },

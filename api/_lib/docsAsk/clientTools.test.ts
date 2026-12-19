@@ -554,6 +554,20 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('tells the model of raised shapes for a call on the raised board, with no word of a solid bin', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const raised = { ...input, board: 'raised' };
+    const applied = clientRun(pockets, raised, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'applied', added: 1, changed: 0, removed: 0 },
+    })?.content;
+    expect(applied).toContain('applied the raised shape changes ("Add a pocket"): 1 added');
+    expect(applied).toContain('to see the raised shapes as they are now');
+    expect(CUTOUT_CHANGES_UNAVAILABLE).not.toContain('solid');
+    expect(CUTOUT_CHANGES_DECLINED).not.toContain('pocket');
+  });
+
   it('names the smaller bin that a fit leaves, as a design change the reader can ask for', () => {
     if (!pockets) throw new Error('no propose_cutout_changes');
     const room = [
