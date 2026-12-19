@@ -83,7 +83,6 @@ function copiesOf(shape: Raisable): Raisable[] {
   }
 }
 
-/** A shape that builds nothing, as stored: a hidden one, or one with no height or no room. */
 function storedShapes(shape: Raisable): RaisedShapeSummary[] {
   const copies = copiesOf(shape);
   return copies.map((copy, i) =>
@@ -110,7 +109,6 @@ interface Frame {
   readonly innerD: number;
 }
 
-/** The lowest and the highest compartment floor under one copy of a unit. */
 function floorsUnder(frame: Frame, copy: readonly Cutout[]): { lo: number; hi: number } {
   if (!frame.grid) return { lo: 0, hi: 0 };
   let xMin = Infinity;
