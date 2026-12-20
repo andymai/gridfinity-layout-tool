@@ -16,12 +16,12 @@ import { cn } from '@/design-system/cn';
 import { TEXT_ANCHORS } from '@/features/bin-designer/types';
 import type { TextAnchor } from '@/features/bin-designer/types';
 
-/** Row-major 3x3: left and right step one point, up and down step one row. */
-const ARROW_STEP: Readonly<Partial<Record<string, number>>> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -3,
-  ArrowDown: 3,
+/** Row-major 3x3: each key wraps within its own row or column. */
+const ARROW_MOVE: Readonly<Partial<Record<string, readonly [row: number, column: number]>>> = {
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
 };
 
 interface AnchorPickerProps {
@@ -45,12 +45,13 @@ export function AnchorPicker({
   const groupRef = useRef<HTMLDivElement>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    const step = ARROW_STEP[event.key];
-    if (step === undefined) return;
+    const move = ARROW_MOVE[event.key];
+    if (move === undefined) return;
     event.preventDefault();
-    const count = TEXT_ANCHORS.length;
     const from = Math.max(0, TEXT_ANCHORS.indexOf(value));
-    const next = TEXT_ANCHORS[(from + step + count) % count];
+    const row = (Math.floor(from / 3) + move[0] + 3) % 3;
+    const column = ((from % 3) + move[1] + 3) % 3;
+    const next = TEXT_ANCHORS[row * 3 + column];
     onChange(next);
     groupRef.current?.querySelector<HTMLButtonElement>(`[data-anchor="${next}"]`)?.focus();
   };

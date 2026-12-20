@@ -144,13 +144,12 @@ describe('Slider', () => {
 });
 
 describe('Slider keyboard focus', () => {
-  it('puts the range input, as the peer, before the knob that shows its focus', () => {
+  it('puts the range input, as the peer, directly before the knob that shows its focus', () => {
     render(<Slider value={50} onChange={() => {}} min={0} max={100} aria-label="Volume" />);
     const input = screen.getByRole('slider', { name: 'Volume' });
     const thumb = screen.getByTestId('slider-thumb');
 
     expect(input).toHaveClass('peer');
-    expect(input.compareDocumentPosition(thumb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(thumb.parentElement).toBe(input.parentElement);
+    expect(thumb.previousElementSibling).toBe(input);
   });
 });

@@ -94,6 +94,22 @@ describe('AnchorPicker', () => {
     );
   });
 
+  it('keeps left and right in the row, and up and down in the column, at each edge', async () => {
+    render(<Controlled start="top-right" />);
+    screen.getByRole('radio', { name: 'Top right' }).focus();
+    const checked = (name: string) =>
+      expect(screen.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true');
+
+    await userEvent.keyboard('{ArrowRight}');
+    checked('Top left');
+    await userEvent.keyboard('{ArrowLeft}');
+    checked('Top right');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    checked('Top right');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+    checked('Bottom right');
+  });
+
   it('ignores the arrow keys while disabled', async () => {
     const onChange = vi.fn();
     render(<AnchorPicker value="center" onChange={onChange} disabled />);
