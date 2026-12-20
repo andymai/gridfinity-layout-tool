@@ -199,7 +199,7 @@ The stash, below the grid, holds bins that are not in the drawer. It's a safe pl
 
 To put a bin in the stash, drag it onto the stash, or click <Ui k="inspector.toStash" /> in the inspector. In the size brush, hold <kbd>Shift</kbd> and click a size to add a new bin of that size to the stash.
 
-To move every bin on the active layer to the stash, click the clear button under the size brush in the left panel. Its label shows how many bins it moves. Then click <Ui k="layers.clearLayer.confirm" />.
+To move every bin on the active layer to the stash, click the trash button beside the fill button in the left panel. Its tooltip shows how many bins it moves. Then click <Ui k="layers.clearLayer.confirm" />.
 
 The Layout Tool also moves bins to the stash for you in these cases:
 
