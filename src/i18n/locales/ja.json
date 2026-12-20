@@ -677,7 +677,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "{count}個のセルを結合するには離す",
   "binDesigner.compartmentEditor.releaseToSplit": "離して分割",
   "binDesigner.compartmentEditor.setBySize": "サイズで指定",
-  "binDesigner.compartmentEditor.sizeReadout": "区画 ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "区画 ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "最小の開口部 (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "ビンを均等に分割するため切り上げられます · 端の区画は広くなります",
   "binDesigner.compartmentNumberLabel": "区画{n}",

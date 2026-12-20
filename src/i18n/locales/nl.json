@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Laat los om {count} cellen samen te voegen",
   "binDesigner.compartmentEditor.releaseToSplit": "Laat los om te splitsen",
   "binDesigner.compartmentEditor.setBySize": "Op grootte",
-  "binDesigner.compartmentEditor.sizeReadout": "Vak ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Vak ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Kleinste opening (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Wordt naar boven afgerond om de bak gelijkmatig te vullen · randvakken zijn breder",
   "binDesigner.compartmentNumberLabel": "Vak {n}",

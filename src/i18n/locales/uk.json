@@ -731,7 +731,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Відпустіть, щоб об’єднати {count} клітинок",
   "binDesigner.compartmentEditor.releaseToSplit": "Відпустіть, щоб розділити",
   "binDesigner.compartmentEditor.setBySize": "За розміром",
-  "binDesigner.compartmentEditor.sizeReadout": "Відсік ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Відсік ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Найменший отвір (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Округлюється вгору, щоб рівномірно заповнити контейнер · крайні відсіки ширші",
   "binDesigner.compartmentNumberLabel": "Відсік {n}",

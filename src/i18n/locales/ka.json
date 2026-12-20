@@ -5697,7 +5697,7 @@
   "binDesigner.compartmentEditor.labelsNeedTabs": "წარწერები მხოლოდ წარწერის ჩანართებზე იბეჭდება.",
   "binDesigner.compartmentEditor.labelsEditInPanel": "დააწკაპუნეთ განყოფილებაზე, შემდეგ მისი ტექსტი „წარწერის ჩანართებში“ აკრიფეთ.",
   "binDesigner.compartmentEditor.enableLabelTabs": "წარწერის ჩანართების ჩართვა",
-  "binDesigner.compartmentEditor.sizeReadout": "განყოფილება ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "განყოფილება ≈ {size}",
   "binDesigner.compartmentEditor.setBySize": "ზომით დაყენება",
   "binDesigner.compartmentEditor.smallestOpening": "უმცირესი ღიობი (mm)",
   "binDesigner.compartmentEditor.openingWidth": "სიგანე (mm)",

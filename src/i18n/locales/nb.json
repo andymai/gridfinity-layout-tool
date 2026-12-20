@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Slipp for å slå sammen {count} celler",
   "binDesigner.compartmentEditor.releaseToSplit": "Slipp for å dele",
   "binDesigner.compartmentEditor.setBySize": "Etter størrelse",
-  "binDesigner.compartmentEditor.sizeReadout": "Rom ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Rom ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Minste åpning (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Rundes opp for å fylle beholderen jevnt · ytterrom er bredere",
   "binDesigner.compartmentNumberLabel": "Rom {n}",

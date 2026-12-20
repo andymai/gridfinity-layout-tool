@@ -677,7 +677,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "松开以合并 {count} 个单元",
   "binDesigner.compartmentEditor.releaseToSplit": "松开以拆分",
   "binDesigner.compartmentEditor.setBySize": "按尺寸设置",
-  "binDesigner.compartmentEditor.sizeReadout": "隔间 ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "隔间 ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "最小开口（mm）",
   "binDesigner.compartmentEditor.tileEvenlyNote": "向上取整以均匀铺满收纳盒 · 边缘隔间更宽",
   "binDesigner.compartmentNumberLabel": "隔间 {n}",

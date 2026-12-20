@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Relâcher pour fusionner {count} cellules",
   "binDesigner.compartmentEditor.releaseToSplit": "Relâcher pour diviser",
   "binDesigner.compartmentEditor.setBySize": "Par taille",
-  "binDesigner.compartmentEditor.sizeReadout": "Compartiment ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Compartiment ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Plus petite ouverture (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Arrondi à la hausse pour remplir le bac uniformément · les compartiments de bord sont plus larges",
   "binDesigner.compartmentNumberLabel": "Compart. {n}",

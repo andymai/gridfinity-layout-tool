@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Släpp för att slå ihop {count} celler",
   "binDesigner.compartmentEditor.releaseToSplit": "Släpp för att dela",
   "binDesigner.compartmentEditor.setBySize": "Efter storlek",
-  "binDesigner.compartmentEditor.sizeReadout": "Fack ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Fack ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Minsta öppning (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Avrundas uppåt för att fylla lådan jämnt · kantfack är bredare",
   "binDesigner.compartmentNumberLabel": "Fack {n}",
