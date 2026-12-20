@@ -1,0 +1,27 @@
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.test.tsx
+  s_4f1597b9e0dd54::t_bd1caf7dbb16cc 100-111,114-116,366,369,372,389,408
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.tsx
+  s_4f1597b9e0dd54::t_cbfafcb36e5000 166,213
+  s_4f1597b9e0dd54::t_fb1a7cecdff7f2 210
+  s_4f1597b9e0dd54::t_fd635bcdf61ee3 11,167,179-209,211-212,214-240
+apps/docs/layouts/placing-bins.md
+  s_4f1597b9e0dd54::t_48c1589391c568 202
+apps/docs/layouts/layers.md
+  s_4f1597b9e0dd54::t_48c1589391c568 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ab3d7189220f4e04467f07dfc035c6347ce32ab",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
