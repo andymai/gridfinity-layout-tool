@@ -102,6 +102,8 @@ export function shiftCutPlanesOffCellBoundaries(
  * onto its base after.
  */
 function wallOpenings(params: BinParams, dim: BinDimensions): WallCutoutReach[] {
+  // A solid body runs only the solid feature builders, so its walls stay whole.
+  if (dim.solid) return [];
   return wallCutoutReaches(
     params,
     dim.innerW,
@@ -382,6 +384,7 @@ function splitSolidIntoPieces(
           // Moving each connector with its face keeps the assembled fit unchanged.
           const cutFaces = planeFaces.map((face) => ({
             ...face,
+            plane: face.position,
             position: face.position + (face.isMale ? interiorMargin : -interiorMargin),
           }));
           const geometryContext: BinGeometryContext = {

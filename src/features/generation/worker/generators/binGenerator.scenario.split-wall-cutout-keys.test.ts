@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
-import type { BinParams, SplitConnectorConfig } from '@/shared/types/bin';
-import type { WallCutoutShape } from '@/features/bin-designer/types/walls';
+import { DEFAULT_BIN_PARAMS, DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/shared/constants/bin';
+import type { BinParams, SplitConnectorConfig, WallCutoutShape } from '@/shared/types/bin';
 import { initBrepjs, getGenerateSplitPreview } from './__kernel-tests__/wasmInit';
 import { boundingBox } from './__kernel-tests__/meshAssertions';
 
@@ -110,6 +108,14 @@ describe('split bin: wall keys and wall cutouts', () => {
     }
   );
 
+  it('a solid bin keeps its full key, because it takes no wall cutouts', () => {
+    const cutout = cutoutOver('front', 'u-shape');
+    const params = { ...cutout, base: { ...cutout.base, solid: true } };
+    const plain = split('front', params, NO_CONNECTORS);
+    const keyed = split('front', params, WALL_KEYS);
+    expect(atSeam(keyed, 'front', ...OPENING)).toBeGreaterThan(atSeam(plain, 'front', ...OPENING));
+  });
+
   it.each([
     ['front', 'u-shape'],
     ['front', 'funnel'],
@@ -121,7 +127,6 @@ describe('split bin: wall keys and wall cutouts', () => {
     const keyed = split(seam, params, WALL_KEYS);
     expect(atSeam(plain, seam, ...OPENING)).toBe(0);
     expect(atSeam(keyed, seam, ...OPENING)).toBe(0);
-    // The key still joins the wall below the opening.
     expect(atSeam(keyed, seam, ...BELOW_OPENING)).toBeGreaterThan(
       atSeam(plain, seam, ...BELOW_OPENING)
     );

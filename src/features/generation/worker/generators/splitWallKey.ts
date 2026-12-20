@@ -384,15 +384,16 @@ function addKeyConnectors(
  * the lowest wall cutout that opens the wall within `along` of the seam and
  * `depth` of its outer face.
  */
-function connectorTop(
+export function connectorTop(
   face: CutFace,
   wall: PerimeterWall,
   context: BinGeometryContext,
   along: number,
   depth: number
 ): number {
-  const seamMin = face.position - along;
-  const seamMax = face.position + along;
+  const plane = face.plane ?? face.position;
+  const seamMin = plane - along;
+  const seamMax = plane + along;
   const inner = wall.perimeter + wall.inward * depth;
   const wallMin = Math.min(wall.perimeter, inner);
   const wallMax = Math.max(wall.perimeter, inner);

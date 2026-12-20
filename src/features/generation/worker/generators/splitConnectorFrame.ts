@@ -35,6 +35,12 @@ export interface CutFace {
   readonly pieceEdgeLength: number;
   readonly pieceCenterOffset: number;
   readonly perpendicularCuts: readonly number[];
+  /**
+   * The cut plane that both mates share. A piece's `position` stands back from
+   * it by half the seam gap, so a choice that both mates must make alike reads
+   * this. Absent where `position` is the plane.
+   */
+  readonly plane?: number;
 }
 
 export interface BinGeometryContext {
