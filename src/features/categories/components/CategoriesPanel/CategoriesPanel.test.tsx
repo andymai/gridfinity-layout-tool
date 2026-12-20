@@ -6,6 +6,7 @@ import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { CONSTRAINTS, DEFAULT_CATEGORIES } from '@/core/constants';
 import { useSelectionStore } from '@/core/store/selection';
 import { resetAllStores } from '@/test/testUtils';
+import { findClassesWithoutCss } from '@/test/tailwindClasses';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -154,6 +155,25 @@ describe('CategoriesPanel', () => {
 
       // Bin category should be updated
       expect(useLayoutStore.getState().layout.bins[0].category).toBe('sky');
+    });
+  });
+
+  describe('row buttons on touch screens', () => {
+    it('hides Edit and Delete until hover only where the device can hover', async () => {
+      render(<CategoriesPanel />);
+
+      for (const button of [
+        screen.getByRole('button', { name: 'Edit Coral' }),
+        screen.getByRole('button', { name: 'Delete Coral' }),
+      ]) {
+        expect(button).toHaveClass(
+          '[@media(hover:hover)]:opacity-0',
+          'group-hover:opacity-100',
+          'focus-visible:opacity-100'
+        );
+        expect(button).not.toHaveClass('opacity-0');
+        expect(await findClassesWithoutCss(button.classList)).toEqual([]);
+      }
     });
   });
 
