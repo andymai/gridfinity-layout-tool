@@ -1,0 +1,23 @@
+src/features/categories/components/CategoriesPanel/CategoriesPanel.test.tsx
+  s_4f1597b9e0dd54::t_65ee3ab18168c3 205-225,248-249
+  s_4f1597b9e0dd54::t_c4be936d7f11c5 6,226-247
+  s_4f1597b9e0dd54::t_6837c93af5de56 3
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_4f1597b9e0dd54::t_d130b8495d5db8 83-98,179,207,222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b7a3759b703de061f798cf4db31efa286ae8b59",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
