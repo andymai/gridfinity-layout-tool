@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Combobox } from '@/design-system';
 import type { ComboboxOption } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -25,6 +25,42 @@ export interface PrinterPresetSelectProps {
   surface: PrinterPresetSurface;
 }
 
+const PICKED_PRINTER_KEY = 'gridfinity-printer-v1';
+
+function readPickedPrinter(): string | null {
+  try {
+    return localStorage.getItem(PICKED_PRINTER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+const pickListeners = new Set<() => void>();
+
+/** False when the browser refuses the write, as in private mode or with a full quota. */
+function storePickedPrinter(presetId: string): boolean {
+  try {
+    localStorage.setItem(PICKED_PRINTER_KEY, presetId);
+  } catch {
+    return false;
+  }
+  pickListeners.forEach((listener) => listener());
+  return true;
+}
+
+// A `storage` event reaches only the other tabs, so a pick in this tab notifies the listeners itself.
+function subscribePickedPrinter(listener: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === PICKED_PRINTER_KEY || event.key === null) listener();
+  };
+  pickListeners.add(listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    pickListeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
 function presetName(preset: PrinterBedPreset): string {
   return `${preset.brand} ${preset.model}`;
 }
@@ -38,7 +74,9 @@ export function PrinterPresetSelect({
   surface,
 }: PrinterPresetSelectProps) {
   const t = useTranslation();
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const storedId = useSyncExternalStore(subscribePickedPrinter, readPickedPrinter, () => null);
+  const [unstoredId, setUnstoredId] = useState<string | null>(null);
+  const pickedId = unstoredId ?? storedId;
   const [query, setQuery] = useState<string | null>(null);
 
   // Several printers share a bed size (256 × 256 is most of Bambu Lab's line),
@@ -65,7 +103,7 @@ export function PrinterPresetSelect({
     setQuery(null);
     const preset = findPrinterBedPreset(presetId);
     if (!preset) return;
-    setPickedId(preset.id);
+    setUnstoredId(storePickedPrinter(preset.id) ? null : preset.id);
     onChange(preset.widthMm, preset.depthMm === preset.widthMm ? undefined : preset.depthMm);
     trackEvent('printer_preset_selected', { printer: preset.id, surface });
   };

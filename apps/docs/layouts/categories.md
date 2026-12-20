@@ -58,7 +58,7 @@ If a bin still uses the category, a message tells you how many bins use it. A la
 
 ## Use the same categories in every layout
 
-Set up categories you like? Click <Ui k="categories.saveAsDefaults" /> in the group title, and new layouts start with your current categories. You can also see and change the defaults in Settings, on the <Ui k="settings.tabs.categories" /> tab, under <Ui k="settings.defaultCategories" />.
+Set up categories you like? Click <Ui k="categories.saveAsDefaults" /> in the group title, and new layouts start with your current categories. The button shows only while your categories differ from the ones that new layouts get. You can also see and change the defaults in Settings, on the <Ui k="settings.tabs.categories" /> tab, under <Ui k="settings.defaultCategories" />.
 
 ## What a category changes
 
