@@ -169,18 +169,16 @@ describe('PlacementLayer', () => {
   });
 
   it('reports a drop that the store refuses after the ghost showed it as free', () => {
-    useInteractionStore
-      .getState()
-      .startPlacement(
-        {
-          source: 'tray',
-          layoutId: null,
-          name: 'Flat',
-          height: heightUnits(1),
-          designId: designId('d1'),
-        },
-        ghost(1, 0)
-      );
+    useInteractionStore.getState().startPlacement(
+      {
+        source: 'tray',
+        layoutId: null,
+        name: 'Flat',
+        height: heightUnits(1),
+        designId: designId('d1'),
+      },
+      ghost(1, 0)
+    );
     const { container } = render(<Harness />);
     expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
     press(layer(container), { x: 2, y: 1 });
