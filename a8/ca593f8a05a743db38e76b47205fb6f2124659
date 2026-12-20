@@ -1,0 +1,21 @@
+src/agent/changes/designSummary.ts
+  s_27143ce680660e::t_52ba0d57ec2cf5 119-132,137
+src/agent/reader/designs.test.ts
+  s_27143ce680660e::t_52ba0d57ec2cf5 388-402
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a8ca593f8a05a743db38e76b47205fb6f2124659",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
