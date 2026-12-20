@@ -500,6 +500,24 @@ describe('Sidebar', () => {
       expect(reset()).not.toBeInTheDocument();
     });
 
+    it('offers Reset to Gridfinity standard for a Y pitch that differs from X, and the reset squares the grid', () => {
+      render(<Sidebar />);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        layoutCommands.setGridUnitMmY(40);
+      });
+      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(42);
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Gridfinity standard' }));
+
+      expect(useLayoutStore.getState().layout.gridUnitMmY ?? 42).toBe(42);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+    });
+
     it('keeps keyboard focus in Physical units after the reset takes the button away', () => {
       render(<Sidebar />);
       act(() => {
