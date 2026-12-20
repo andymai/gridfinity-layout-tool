@@ -224,44 +224,45 @@ export function StickyGroupHeader({
         </h2>
         {(actions || docsSection || tip) && (
           <div className="flex shrink-0 items-center gap-0.5 pr-[calc(var(--space-panel)-0.25rem)]">
-            {/* Each group carries these, so on a hover pointer they wait for the header's
-                hover or focus, or an open tip, whose card takes focus out of the header.
-                They keep their width, so the summary does not move. */}
-            <div className="flex items-center gap-0.5 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-              {tip}
-              {docsSection && (
-                <a
-                  href={docsSectionHref(docsSection)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t('common.openSectionDocs', { section: title })}
-                  aria-label={t('common.openSectionDocs', { section: title })}
-                  className={cn(
-                    'inline-flex h-6 w-6 items-center justify-center rounded text-content-tertiary hover:bg-surface-hover hover:text-content',
-                    interactiveTransition,
-                    ...focusRing
-                  )}
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
+            {/* Opacity, not removal, so the summary does not move. An open tip's card
+                takes focus out of the header, so the expanded state also shows them. */}
+            {(tip || docsSection) && (
+              <div className="flex items-center gap-0.5 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+                {tip}
+                {docsSection && (
+                  <a
+                    href={docsSectionHref(docsSection)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t('common.openSectionDocs', { section: title })}
+                    aria-label={t('common.openSectionDocs', { section: title })}
+                    className={cn(
+                      'inline-flex h-6 w-6 items-center justify-center rounded text-content-tertiary hover:bg-surface-hover hover:text-content',
+                      interactiveTransition,
+                      ...focusRing
+                    )}
                   >
-                    {ICON_PATHS.questionCircle.map((d) => (
-                      <path
-                        key={d}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={d}
-                      />
-                    ))}
-                  </svg>
-                </a>
-              )}
-            </div>
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      {ICON_PATHS.questionCircle.map((d) => (
+                        <path
+                          key={d}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d={d}
+                        />
+                      ))}
+                    </svg>
+                  </a>
+                )}
+              </div>
+            )}
             {actions}
           </div>
         )}

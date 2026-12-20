@@ -209,6 +209,19 @@ describe('StickyGroupHeader', () => {
     expect(await findClassesWithoutCss(help.classList)).toEqual([]);
   });
 
+  it('adds no help group to a header with only actions', () => {
+    const { container } = render(
+      <StickyGroupHeader title="Layers" actions={<button type="button">Add layer</button>}>
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    expect(screen.getByRole('button', { name: 'Add layer' }).parentElement?.children).toHaveLength(
+      1
+    );
+    expect(container.querySelector('[class*="group-hover/header"]')).toBeNull();
+  });
+
   it('shows no docs link without a section', () => {
     render(
       <StickyGroupHeader title="Layers">
