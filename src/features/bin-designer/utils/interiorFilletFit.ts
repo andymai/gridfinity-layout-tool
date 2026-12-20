@@ -27,7 +27,10 @@ export function interiorFilletFitMm(params: BinParams): number {
   const { cells, dividerHeight } = params.compartments;
   const top =
     new Set(cells).size > 1
-      ? resolveCompartmentDividerHeight(dividerHeight, interior, params.base.stackingLip)
+      ? Math.min(
+          interior,
+          resolveCompartmentDividerHeight(dividerHeight, interior, params.base.stackingLip)
+        )
       : interior;
   const floor = resolveBinFloorMm(params);
   let fit = Infinity;

@@ -60,4 +60,16 @@ describe('interiorFilletFitMm', () => {
     );
     expect(short).toBeLessThan(full);
   });
+
+  it('stops at the inside wall top under dividers that rise into the lip', () => {
+    const compartments = { cols: 2, rows: 1, cells: [0, 1], thickness: 1.2 };
+    const base = { ...DEFAULT_BIN_PARAMS.base, stackingLip: true };
+    const auto = interiorFilletFitMm(
+      bin({ height: 3, base, compartments: { ...compartments, dividerHeight: 'auto' } })
+    );
+    const tall = interiorFilletFitMm(
+      bin({ height: 3, base, compartments: { ...compartments, dividerHeight: 100 } })
+    );
+    expect(tall).toBeCloseTo(auto, 6);
+  });
 });
