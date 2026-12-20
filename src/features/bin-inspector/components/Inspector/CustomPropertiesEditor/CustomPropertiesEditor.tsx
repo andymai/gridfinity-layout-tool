@@ -252,7 +252,7 @@ export function CustomPropertiesEditor({
       )}
 
       {!hasProperties && !isAdding && (
-        <div className="text-sm text-content-disabled italic">
+        <div className="text-sm text-content-tertiary italic">
           {t('inspector.noCustomProperties')}
         </div>
       )}
@@ -277,7 +277,7 @@ export function CustomPropertiesEditor({
               </Button>
             ))}
             {availableSuggestions.length > 6 && (
-              <span className="text-xs text-content-disabled px-1 py-1">
+              <span className="text-xs text-content-tertiary px-1 py-1">
                 {t('inspector.moreCount', { count: availableSuggestions.length - 6 })}
               </span>
             )}

@@ -439,7 +439,7 @@ export function RightPanel() {
                                             );
                                           })}
                                           {row.categoryIds.length > 3 && (
-                                            <span className="text-micro text-content-disabled">
+                                            <span className="text-micro text-content-tertiary">
                                               {t('rightPanel.moreCategories', {
                                                 count: row.categoryIds.length - 3,
                                               })}
@@ -480,7 +480,7 @@ export function RightPanel() {
                                           {row.notes && (
                                             <span title={row.notes}>
                                               <svg
-                                                className="w-3 h-3 flex-shrink-0 text-content-disabled"
+                                                className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                                                 fill="none"
                                                 viewBox="0 0 24 24"
                                                 stroke="currentColor"
@@ -503,7 +503,7 @@ export function RightPanel() {
                                                 })}
                                               >
                                                 <svg
-                                                  className="w-3 h-3 flex-shrink-0 text-content-disabled"
+                                                  className="w-3 h-3 flex-shrink-0 text-content-tertiary"
                                                   fill="none"
                                                   viewBox="0 0 24 24"
                                                   stroke="currentColor"
@@ -524,7 +524,7 @@ export function RightPanel() {
                                       )}
                                       {(row.labelPlateCount ?? 0) > 0 && (
                                         <span
-                                          className="inline-flex items-center gap-1 text-micro text-content-disabled"
+                                          className="inline-flex items-center gap-1 text-micro text-content-tertiary"
                                           title={t('print.row.labelPlates', {
                                             count: row.labelPlateCount ?? 0,
                                           })}

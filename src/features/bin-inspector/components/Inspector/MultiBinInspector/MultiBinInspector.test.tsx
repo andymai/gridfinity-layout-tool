@@ -10,6 +10,7 @@ import { _resetUndoCaptureState } from '@/core/cqrs';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 describe('MultiBinInspector', () => {
   const mockBins = [
@@ -117,6 +118,17 @@ describe('MultiBinInspector', () => {
 
       expect(screen.getByText(/Drag to move together/)).toBeInTheDocument();
     });
+
+    it.each(['desktop', 'mobile'] as const)(
+      'keeps the %s hints off the disabled tone',
+      (variant) => {
+        const inspector = createMockInspector();
+        const { container } = render(<MultiBinInspector inspector={inspector} variant={variant} />);
+
+        expect(screen.getByText('Set the same property on all selected bins')).toBeInTheDocument();
+        expect(liveTextInDisabledTone(container)).toEqual([]);
+      }
+    );
 
     it('returns null when no bins selected', () => {
       const inspector = createMockInspector({ selectedBins: [] });

@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PrintListEmpty } from '@/features/print-export';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 describe('PrintListEmpty', () => {
+  it.each([false, true])('keeps the message off the disabled tone (compact: %s)', (compact) => {
+    const { container } = render(<PrintListEmpty compact={compact} />);
+
+    expect(liveTextInDisabledTone(container)).toEqual([]);
+  });
+
   describe('default layout', () => {
     it('renders empty state message', () => {
       render(<PrintListEmpty />);

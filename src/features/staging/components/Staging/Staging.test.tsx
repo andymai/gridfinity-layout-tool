@@ -13,6 +13,7 @@ import { STAGING_ID } from '@/core/constants';
 import { binId, categoryId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 vi.mock('@/shared/hooks/useResponsive', () => ({
   useResponsive: () => ({ isTouchDevice: false, isTablet: false, isMobile: false }),
@@ -121,6 +122,15 @@ describe('Staging', () => {
       render(<Staging />);
 
       expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
+    });
+
+    it('keeps the empty hint off the disabled tone, with or without tabs', () => {
+      const { container, rerender } = render(<Staging />);
+      expect(liveTextInDisabledTone(container)).toEqual([]);
+
+      rerender(<Staging tabs={<div role="tablist" aria-label="Strip" />} />);
+      expect(screen.getByText('Drag a bin here to stash it')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
     });
 
     it('puts tabs in the empty row and in the header, with the collapse toggle beside them', () => {

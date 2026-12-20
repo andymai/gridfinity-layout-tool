@@ -7,6 +7,7 @@ import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
+import { liveTextInDisabledTone } from '@/test/textTone';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import type { UsePrintListReturn } from '@/features/print-export/hooks/usePrintList';
 
@@ -439,6 +440,25 @@ describe('RightPanel', () => {
 
       const badge = within(screen.getByRole('button', { name: /^Bin list/ })).getByText('2');
       expect(badge).toBeInTheDocument();
+    });
+
+    it('keeps the extra category count and the label plate count off the disabled tone', () => {
+      mockPrintListReturn = createMockPrintList({
+        rows: [
+          {
+            ...printRow,
+            categoryIds: ['a', 'b', 'c', 'd'].map((id) => categoryId(id)),
+            labelPlateCount: 2,
+          },
+        ],
+        totalBins: 2,
+        totalPieces: 2,
+        totalFilament: 1.5,
+      });
+      const { container } = render(<RightPanel />);
+
+      expect(screen.getByText('+1')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
     });
 
     it('displays print list table', () => {

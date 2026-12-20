@@ -43,7 +43,7 @@ export function BinSlantSection({ bin, layout, variant }: BinSlantSectionProps) 
           >
             {t('binDesigner.slant.title')}
           </div>
-          <p className={`${hint} text-content-disabled`}>
+          <p className={`${hint} text-content-tertiary`}>
             {t('inspector.slant.fromDesign', {
               angle: designSlant.angleDeg,
               side: sideLabel(designSlant.side),
@@ -61,7 +61,7 @@ export function BinSlantSection({ bin, layout, variant }: BinSlantSectionProps) 
       )}
 
       {state.heldBy !== null && (
-        <p className={`${hint} text-content-disabled`}>
+        <p className={`${hint} text-content-tertiary`}>
           {t(`inspector.slant.heldBy.${state.heldBy}`)}
         </p>
       )}

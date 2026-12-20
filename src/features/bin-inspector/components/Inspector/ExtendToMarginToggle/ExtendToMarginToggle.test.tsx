@@ -3,6 +3,7 @@ import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExtendToMarginToggle } from './ExtendToMarginToggle';
 import { createTestBin } from '@/test/testUtils';
+import { liveTextInDisabledTone } from '@/test/textTone';
 import { designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { Bin, Drawer, StoredBaseplateParams } from '@/core/types';
 import type { OverhangLayout } from '@/shared/utils/drawerMargin';
@@ -93,7 +94,7 @@ describe('ExtendToMarginToggle', () => {
   });
 
   it('disables the toggle and hints to link a design when unlinked', () => {
-    render(
+    const { container } = render(
       <ExtendToMarginToggle
         bin={edgeBin({ linkedDesignId: undefined })}
         layout={inLayout(baseplate({ paddingLeft: mm(3) }))}
@@ -101,6 +102,7 @@ describe('ExtendToMarginToggle', () => {
     );
     expect(screen.getByRole('switch', { name: /extend into drawer margin/i })).toBeDisabled();
     expect(screen.getByText(/link a design/i)).toBeDefined();
+    expect(liveTextInDisabledTone(container)).toEqual([]);
   });
 
   it.each(['importedMesh', 'assembly'] as const)(
