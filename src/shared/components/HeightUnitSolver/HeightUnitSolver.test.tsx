@@ -1,14 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { HeightUnitSolver } from './HeightUnitSolver';
 import { stackedTotalMm } from '@/shared/utils/heightUnits';
+
+const echo = (key: string, vars?: Record<string, unknown>): string =>
+  vars ? `${key}:${JSON.stringify(vars)}` : key;
+const i18n = vi.hoisted(() => ({ translate: null as null | typeof echo }));
 
 vi.mock('@/i18n', () => ({
   useTranslation:
     () =>
     (key: string, vars?: Record<string, unknown>): string =>
-      vars ? `${key}:${JSON.stringify(vars)}` : key,
+      (i18n.translate ?? echo)(key, vars),
 }));
+
+afterEach(() => {
+  i18n.translate = null;
+});
 
 describe('HeightUnitSolver', () => {
   it('prompts for a measurement rather than guessing a ceiling', () => {
@@ -23,6 +31,25 @@ describe('HeightUnitSolver', () => {
     expect(screen.getByText(/stackSolver\.rowFit.*"units":7/)).toBeInTheDocument();
     expect(screen.getByText(/stackSolver\.rowFit.*"units":3/)).toBeInTheDocument();
     expect(screen.getByText(/stackSolver\.rowFit.*"units":2/)).toBeInTheDocument();
+  });
+
+  it('moves a long value under its label and breaks it only between its parts', () => {
+    i18n.translate = (key, vars) =>
+      key === 'stackSolver.rowFit' ? '10u · 144.05mm · 5.95mm spare' : echo(key, vars);
+    render(<HeightUnitSolver heightUnitMm={7} ceilingMm={150} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toHaveClass('flex-wrap');
+      const [label, value] = Array.from(row.children);
+      expect(label).toHaveClass('whitespace-nowrap');
+      expect(value).toHaveClass('ml-auto', 'text-right');
+      expect(value).not.toHaveClass('whitespace-nowrap');
+      expect(value.textContent).toBe('10u · 144.05mm · 5.95mm spare');
+      const parts = Array.from(value.children);
+      expect(parts.map((part) => part.textContent)).toEqual(['10u', '144.05mm', '5.95mm spare']);
+      for (const part of parts) expect(part).toHaveClass('whitespace-nowrap');
+    }
   });
 
   it('never proposes a stack that overflows the ceiling', () => {
@@ -51,6 +78,9 @@ describe('HeightUnitSolver', () => {
   it('says so when nothing fits', () => {
     render(<HeightUnitSolver heightUnitMm={7} ceilingMm={8} />);
     expect(screen.getAllByText('stackSolver.rowNoFit').length).toBeGreaterThan(0);
+    for (const note of screen.getAllByText('stackSolver.rowNoFit')) {
+      expect(note).toHaveClass('text-content-tertiary');
+    }
   });
 
   it('explains a low-profile stack as adding more than the body height', () => {

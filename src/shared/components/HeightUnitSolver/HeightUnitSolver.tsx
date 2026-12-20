@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import {
   solveUnitsUnderCeiling,
@@ -6,6 +7,18 @@ import {
   LIP_PROTRUSION_MM,
   stackJunctionMm,
 } from '@/shared/utils/heightUnits';
+
+const PART_SEPARATOR = ' · ';
+
+// A value wider than the row (large text) breaks only between its parts.
+function keepPartsWhole(text: string): ReactNode[] {
+  return text.split(PART_SEPARATOR).map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && PART_SEPARATOR}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
+}
 
 interface HeightUnitSolverProps {
   /** The layout's height unit in mm. Held fixed — this solver never rewrites it. */
@@ -90,20 +103,29 @@ export function HeightUnitSolver({
       </p>
       <ul className="space-y-1">
         {rows.map((row) => (
-          <li key={row.count} className="flex items-baseline justify-between gap-2">
-            <span className="text-content-secondary">
+          <li
+            key={row.count}
+            className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5"
+          >
+            <span className="whitespace-nowrap text-content-secondary">
               {row.count === 1
                 ? t('stackSolver.rowSingle')
                 : t('stackSolver.rowStacked', { count: row.count })}
             </span>
-            <span className={row.units === null ? 'text-content-disabled' : 'text-content'}>
+            <span
+              className={`ml-auto text-right ${
+                row.units === null ? 'text-content-tertiary' : 'text-content'
+              }`}
+            >
               {row.units === null
                 ? t('stackSolver.rowNoFit')
-                : t('stackSolver.rowFit', {
-                    units: row.units,
-                    total: round2(row.totalMm),
-                    slack: round2(row.slackMm),
-                  })}
+                : keepPartsWhole(
+                    t('stackSolver.rowFit', {
+                      units: row.units,
+                      total: round2(row.totalMm),
+                      slack: round2(row.slackMm),
+                    })
+                  )}
             </span>
           </li>
         ))}
