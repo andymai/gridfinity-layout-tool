@@ -1,0 +1,72 @@
+src/i18n/locales/cs.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4498
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_4f1597b9e0dd54::t_076a50157d6607 1,21,24,26-31,64,278-282,311
+src/i18n/locales/it.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+apps/docs/layouts/layers.md
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 108
+src/i18n/locales/en.ts
+  s_4f1597b9e0dd54::t_4549b77f81615f 843
+src/i18n/locales/ka.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 657
+src/i18n/locales/fr.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+src/i18n/locales/ko.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4298
+src/i18n/locales/nl.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.tsx
+  s_4f1597b9e0dd54::t_4549b77f81615f 92-98,108-114,132
+src/i18n/locales/pt-BR.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+src/i18n/locales/sv.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+src/i18n/locales/ja.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4298
+src/shell/Sidebar/Sidebar.tsx
+  s_4f1597b9e0dd54::t_0d9b5492e75739 1,50,234,250,255,271,275-280,293
+src/i18n/locales/es.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+e2e/drawer-settings.spec.ts
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 59
+src/features/layers/components/ActiveLayerPanel/SizeSelectorPopover.tsx
+  s_4f1597b9e0dd54::t_4549b77f81615f 158
+  s_4f1597b9e0dd54::t_979f8332996fd6 1,43,78-94,106,111-118
+  s_4f1597b9e0dd54::t_c03f86339914fd 119-126,128-132,134-139,141-145,147-148,151-157,159-199,201-207
+src/features/categories/components/CategoriesPanel/CategoriesPanel.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 90-102
+apps/docs/getting-started/first-drawer.md
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 65
+src/i18n/locales/de.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+src/shell/Sidebar/Sidebar.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 250-263
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 39-52,123-156
+  s_4f1597b9e0dd54::t_5beafd6486592e 157
+src/i18n/locales/pl.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4598
+src/i18n/locales/uk.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4598
+src/i18n/locales/zh-CN.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4298
+src/i18n/locales/nb.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6313152a9ffd83cd3a3172dcd69b274966df8fc5",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
