@@ -6,6 +6,7 @@ import { useLayoutStore, useSelectionStore } from '@/core/store';
 import { ok, err } from '@/core/result';
 import { binId, layerId, gridUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
+import { binLabelFor } from '@/shared/utils/binLabel';
 import type { Bin } from '@/core/types';
 import type * as BinDesignerModule from '@/features/bin-designer';
 import type * as CoreStoreModule from '@/core/store';
@@ -146,8 +147,11 @@ describe('useBento', () => {
 
       await commit({ name: '   ', replaceBins: true });
 
+      expect(saveDesign).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'designLinking.bento.designName' })
+      );
       expect(addBin).toHaveBeenCalledWith(
-        expect.objectContaining({ label: 'designLinking.bento.designName' })
+        expect.objectContaining({ label: binLabelFor('designLinking.bento.designName') })
       );
     });
 
@@ -188,6 +192,19 @@ describe('useBento', () => {
           linkedDesignId: 'design_bento',
           layerId: layerId('layer1'),
         })
+      );
+    });
+
+    it('cuts a long name to fit the bin label, and keeps it whole on the design', async () => {
+      seed([bin('a', 0), bin('b', 1)]);
+
+      await commit({ name: 'Kitchen Utensil Drawer bento', replaceBins: true });
+
+      expect(saveDesign).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Kitchen Utensil Drawer bento' })
+      );
+      expect(addBin).toHaveBeenCalledWith(
+        expect.objectContaining({ label: 'Kitchen Utensil Drawer…' })
       );
     });
 

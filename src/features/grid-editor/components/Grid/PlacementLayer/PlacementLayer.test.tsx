@@ -27,6 +27,9 @@ vi.mock('@/features/grid-editor/hooks/useGridCoords', () => ({
   useGridCoords: () => ({ getGridCoords: mockGetGridCoords }),
 }));
 
+const captureException = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException }));
+
 const LAYER = layerId('layer-1');
 const SENT = binId('sent');
 
@@ -144,6 +147,46 @@ describe('PlacementLayer', () => {
     expect(copy).toMatchObject({ layerId: LAYER, x: 4, y: 0, label: 'Tray', linkedDesignId: 'd1' });
     expect(placement()?.placedIds).toEqual([SENT, copy?.id]);
     expect(useSelectionStore.getState().selectedBinIds).toEqual([copy?.id]);
+  });
+
+  it('places a design whose name is longer than a bin label, with the label cut to fit', () => {
+    const name = '1X6 for 2x large scissors';
+    useInteractionStore.getState().startPlacement(
+      {
+        source: 'tray',
+        layoutId: null,
+        name,
+        height: heightUnits(3),
+        designId: designId('d1'),
+      },
+      ghost(1, 0)
+    );
+    const { container } = render(<Harness />);
+    press(layer(container), { x: 2, y: 1 });
+    const placed = bins().find((b) => b.id !== SENT && b.id !== 'blocker');
+    expect(placed).toMatchObject({ layerId: LAYER, x: 2, y: 1, label: '1X6 for 2x large scisso…' });
+    expect(placement()?.placedIds).toEqual([placed?.id]);
+  });
+
+  it('reports a drop that the store refuses after the ghost showed it as free', () => {
+    useInteractionStore.getState().startPlacement(
+      {
+        source: 'tray',
+        layoutId: null,
+        name: 'Flat',
+        height: heightUnits(1),
+        designId: designId('d1'),
+      },
+      ghost(1, 0)
+    );
+    const { container } = render(<Harness />);
+    expect(ghostEl(container)?.getAttribute('data-tone')).toBe('ready');
+    press(layer(container), { x: 2, y: 1 });
+    expect(bins().map((b) => b.id)).toEqual(['blocker', SENT]);
+    expect(captureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ source: 'placement_drop_refused' })
+    );
   });
 
   it('hides the ghost on the bin a click just placed, until the pointer moves on', () => {

@@ -22,6 +22,7 @@ import { isOk } from '@/core/result';
 import { gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
+import { binLabelFor } from '@/shared/utils/binLabel';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { dispatchSyntheticPopstate, isDesignerPath } from '@/shared/hooks/useDesignerRouting';
@@ -95,7 +96,7 @@ function placeBinFromUrl(t: TFunction): void {
   const staged = createCqrsMutations(commandBus).addBin({
     height,
     category: selection.activeCategoryId,
-    label: name,
+    label: binLabelFor(name),
     notes: '',
     ...(ref === undefined ? {} : { linkedDesignId: ref.id }),
     layerId: STAGING_ID,

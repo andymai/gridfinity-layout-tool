@@ -23,6 +23,7 @@ import { useMutations } from '@/shared/contexts';
 import { batch } from '@/core/cqrs';
 import { getLayerBins } from '@/shared/utils/bins';
 import { mergeBinItems } from '@/shared/utils/binItems';
+import { binLabelFor } from '@/shared/utils/binLabel';
 import { useTranslation } from '@/i18n';
 import { saveDesign } from '@/features/bin-designer';
 import { dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
@@ -117,7 +118,7 @@ export function useBento(): UseBento {
           depth: gridUnits(plan.params.depth),
           height: heightUnits(plan.params.height),
           category: sources[0].category,
-          label: resolvedName,
+          label: binLabelFor(resolvedName),
           notes: '',
           linkedDesignId: saved.value.id,
           ...(items ? { items } : {}),
