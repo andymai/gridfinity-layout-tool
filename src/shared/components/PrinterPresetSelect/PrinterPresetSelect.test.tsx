@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { PRINTER_BED_PRESETS } from '@/shared/printSettings';
 import type { PrinterBedPreset } from '@/shared/printSettings';
 import { PrinterPresetSelect } from './PrinterPresetSelect';
@@ -135,6 +135,54 @@ describe('PrinterPresetSelect', () => {
     first.unmount();
 
     render(sharedField);
+    expect(field()).toHaveValue(nameOf(shared));
+  });
+
+  it('shows a pick in every field on the page, as in Settings while the sidebar is open', () => {
+    render(
+      <>
+        <PrinterPresetSelect
+          id="sidebar"
+          width={shared.widthMm}
+          depth={shared.depthMm}
+          onChange={vi.fn()}
+          surface="sidebar"
+        />
+        <PrinterPresetSelect
+          id="defaults"
+          width={shared.widthMm}
+          depth={shared.depthMm}
+          onChange={vi.fn()}
+          surface="defaults"
+        />
+      </>
+    );
+    const [sidebar, defaults] = screen.getAllByRole<HTMLInputElement>('combobox');
+    if (!sidebar || !defaults) throw new Error('two fields expected');
+
+    fireEvent.focus(defaults);
+    fireEvent.click(screen.getByRole('option', { name: `${nameOf(shared)}${hintOf(shared)}` }));
+    fireEvent.blur(defaults);
+
+    expect(sidebar).toHaveValue(nameOf(shared));
+    expect(defaults).toHaveValue(nameOf(shared));
+  });
+
+  it('shows a pick from another tab', () => {
+    render(
+      <PrinterPresetSelect
+        width={shared.widthMm}
+        depth={shared.depthMm}
+        onChange={vi.fn()}
+        surface="sidebar"
+      />
+    );
+    expect(field()).toHaveValue('');
+
+    act(() => {
+      localStorage.setItem('gridfinity-printer-v1', shared.id);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'gridfinity-printer-v1' }));
+    });
     expect(field()).toHaveValue(nameOf(shared));
   });
 
