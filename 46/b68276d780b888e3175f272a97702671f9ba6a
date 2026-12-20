@@ -1,0 +1,34 @@
+src/features/generation/worker/generators/splitConnectorFrame.ts
+  s_27143ce680660e::t_4fdc93d9e025fe 8,62-67
+src/features/generation/worker/generators/binGenerator.scenario.split-wall-cutout-keys.test.ts
+  s_27143ce680660e::t_0a79f2c961ec0a 1-24,37-38,41,48-55,57-73,104,110-111,129
+  s_27143ce680660e::t_498aeaf20b132d 43-47,56,79,93
+  s_27143ce680660e::t_d9c4942ed22827 98-99
+  s_27143ce680660e::t_8592a4d365030c 29-36
+  s_27143ce680660e::t_2be7f75d299643 25-28,39-40,42,74-78,80-92,94-97,100-103,105-109,112-128
+src/features/generation/worker/generators/splitWallKey.ts
+  s_27143ce680660e::t_4fdc93d9e025fe 337-343,361
+  s_27143ce680660e::t_9cdffb16d2907f 376,382-407
+  s_27143ce680660e::t_dc3503d94d636a 344-348,358
+  s_27143ce680660e::t_8c3a5fcf661751 408-409
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_27143ce680660e::t_9cdffb16d2907f 217,394
+  s_27143ce680660e::t_6008d148860f61 27-29,99-121
+  s_27143ce680660e::t_afa9dfb9106566 122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46b68276d780b888e3175f272a97702671f9ba6a",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
