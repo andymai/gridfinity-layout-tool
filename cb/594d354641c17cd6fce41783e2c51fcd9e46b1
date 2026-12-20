@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/splitWallKey.test.ts
+  s_27143ce680660e::t_2b7e094df69dd6 103-113,116-119,125-128
+  s_27143ce680660e::t_ae6ad82b5815d4 2-8,11-14,17-24,40-41,43,47,52-57,59-60,62,69,75-102,114-115,120-124,129-136
+  s_27143ce680660e::t_37c66f599035f8 137
+src/features/generation/worker/generators/splitWallKey.ts
+  s_27143ce680660e::t_fc9d9fb788d241 337-341,345,388,391-392,394
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb594d354641c17cd6fce41783e2c51fcd9e46b1",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
