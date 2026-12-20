@@ -369,3 +369,17 @@ export function handleHalfBinToggle(e: KeyboardEvent, ctx: KeyboardContext): boo
   ctx.requestHalfGridToggle();
   return true;
 }
+
+export function handlePaintModeToggle(e: KeyboardEvent, ctx: KeyboardContext): boolean {
+  const ctrlOrMeta = e.ctrlKey || e.metaKey;
+  if (e.key.toLowerCase() !== SHORTCUTS.TOGGLE_PAINT_MODE || ctrlOrMeta || e.altKey) return false;
+  e.preventDefault();
+  if (e.repeat) return true;
+  if (ctx.paintSize) {
+    ctx.setPaintSize(null);
+  } else {
+    ctx.setPaintSize({ width: 1, depth: 1 });
+    ctx.addToast(ctx.t('toast.paintModeEnabled'), 'info');
+  }
+  return true;
+}
