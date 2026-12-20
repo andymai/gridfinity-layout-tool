@@ -7,6 +7,7 @@ import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
+import { STAGING_ID } from '@/core/constants';
 import { liveTextInDisabledTone } from '@/test/textTone';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import type { UsePrintListReturn } from '@/features/print-export/hooks/usePrintList';
@@ -24,7 +25,11 @@ vi.mock('@/features/bin-inspector', () => ({
       <button onClick={onClose}>Close Multi</button>
     </div>
   ),
-  EmptyState: () => <div data-testid="empty-state">No selection</div>,
+  EmptyState: ({ compact }: { compact?: boolean }) => (
+    <div data-testid="empty-state" data-compact={String(Boolean(compact))}>
+      No selection
+    </div>
+  ),
 }));
 
 vi.mock('@/shell/Print/SplitPreview', () => ({
@@ -317,6 +322,24 @@ describe('RightPanel', () => {
 
       expect(screen.getByTestId('empty-state')).toBeInTheDocument();
       expect(screen.getByRole('region', { name: 'Selection' })).toBeInTheDocument();
+    });
+
+    it('keeps the full empty state until the grid holds a bin, and a stashed bin does not count', () => {
+      const layout = createTestLayout();
+      const withBins = (bins: ReturnType<typeof createTestBin>[]): UseBinInspectorReturn =>
+        createMockInspector({ bin: null, isMultiSelect: false, layout: { ...layout, bins } });
+
+      mockUseBinInspector.mockReturnValue(
+        withBins([createTestBin({ id: binId('stashed'), layerId: STAGING_ID })])
+      );
+      const { rerender } = render(<RightPanel />);
+      expect(screen.getByTestId('empty-state')).toHaveAttribute('data-compact', 'false');
+
+      mockUseBinInspector.mockReturnValue(
+        withBins([createTestBin({ id: binId('placed'), layerId: layout.layers[0].id })])
+      );
+      rerender(<RightPanel />);
+      expect(screen.getByTestId('empty-state')).toHaveAttribute('data-compact', 'true');
     });
 
     it('shows SingleBinInspector when one bin selected', () => {
