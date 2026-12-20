@@ -1,0 +1,22 @@
+src/shell/Sidebar/Sidebar.tsx
+  s_4f1597b9e0dd54::t_9b75c51f62b689 472-524
+  s_4f1597b9e0dd54::t_3f6db34abca910 525-526
+apps/docs/getting-started/workspace-tour.md
+  s_4f1597b9e0dd54::t_ec77215249340e 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0df9af7e9b017598493802a5d7a3f5872ca7796",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
