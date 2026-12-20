@@ -1552,6 +1552,42 @@ describe('useKeyboard', () => {
     });
   });
 
+  describe('paint mode shortcut', () => {
+    it('loads a 1×1 brush on P, as the help and the command palette say', () => {
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('p');
+      });
+
+      expect(useInteractionStore.getState().paintSize).toEqual({ width: 1, depth: 1 });
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        'Paint mode enabled. Click to place bins.'
+      );
+    });
+
+    it('clears a loaded brush on P', () => {
+      useInteractionStore.getState().setPaintSize({ width: 2, depth: 3 });
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('P', { shiftKey: true });
+      });
+
+      expect(useInteractionStore.getState().paintSize).toBeNull();
+    });
+
+    it('leaves Ctrl+P to the browser', () => {
+      renderHook(() => useKeyboard());
+
+      act(() => {
+        pressKey('p', { ctrlKey: true });
+      });
+
+      expect(useInteractionStore.getState().paintSize).toBeNull();
+    });
+  });
+
   describe('layout manager shortcut', () => {
     it('opens layout manager on Ctrl+O', () => {
       useViewStore.setState({ showLayoutManager: false });

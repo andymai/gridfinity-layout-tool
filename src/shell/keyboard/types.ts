@@ -9,6 +9,7 @@
 import type { Layout, Bin, BinId, LayerId, CategoryId } from '@/core/types';
 import type { Result, LayoutError, ValidationError } from '@/core/result';
 import type { TFunction } from '@/i18n';
+import type { PaintSize } from '@/core/store/interaction';
 
 /**
  * All state and actions needed by keyboard handlers.
@@ -35,7 +36,8 @@ export interface KeyboardContext {
   showQuickLabel: (binId: BinId) => void;
 
   setInteraction: (interaction: null) => void;
-  setPaintSize: (size: null) => void;
+  paintSize: PaintSize | null;
+  setPaintSize: (size: PaintSize | null) => void;
   cancelNewDesignDraw: () => void;
 
   // View
