@@ -431,6 +431,20 @@ describe('buildTriagePrompt', () => {
     expect(buildTriagePrompt(detail, context, config)).not.toContain('- noise:');
   });
 
+  it('gives each answer the length that the publish step takes', () => {
+    const prompt = buildTriagePrompt(detail, context, config);
+    expect(prompt).toContain('For a spec, the body, at most 6000 characters.');
+    expect(prompt).toContain('the question to the reporter, at most 600 characters.');
+    expect(prompt).toContain(
+      'one or two sentences, at most 600 characters, written to the maintainer'
+    );
+    const long = 'x'.repeat(601);
+    expect(parseTriage(`STATUS: decision\nTITLE:\n---\n${long}`, false, REPO)).toEqual({
+      status: 'invalid',
+      reason: 'The answer was too long.',
+    });
+  });
+
   it('cuts a long report', () => {
     const prompt = buildTriagePrompt({ ...detail, body: 'x'.repeat(9000) }, context, config);
     expect(prompt).toContain(`${'x'.repeat(8000)} [cut]`);

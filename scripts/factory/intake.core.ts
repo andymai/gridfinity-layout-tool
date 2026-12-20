@@ -292,10 +292,14 @@ export function buildTriagePrompt(
           '  - decision: the request needs a product decision from the maintainer, is too large for one pull request, is not a code change (a support question or a duplicate), or is not a real request.',
         ];
   const statuses = kind === 'error' ? 'spec, noise, or decision' : 'spec, question, or decision';
+  // The publish step refuses a longer body, and a retry with the same prompt fails the same way.
+  const short = `at most ${MAX_NOTE_CHARS} characters`;
+  const spec = `For a spec, the body, at most ${MAX_SPEC_CHARS} characters.`;
+  const decision = `For a decision, the reason in one or two sentences, ${short}, written to the maintainer as "you". Name the choice to make, and leave the plan for the spec.`;
   const bodies =
     kind === 'error'
-      ? 'For a spec, the body. For noise, the reason in one or two sentences. For a decision, the reason in one or two sentences, written to the maintainer as "you".'
-      : 'For a spec, the body. For a question, the question to the reporter. For a decision, the reason in one or two sentences, written to the maintainer as "you".';
+      ? `${spec} For noise, the reason in one or two sentences, ${short}. ${decision}`
+      : `${spec} For a question, the question to the reporter, ${short}. ${decision}`;
 
   return [
     `You triage one issue for the software factory of this repository, a web app that plans 3D-printed Gridfinity drawer organizers. ${intro} You have no tools: everything you know is in this message.`,
