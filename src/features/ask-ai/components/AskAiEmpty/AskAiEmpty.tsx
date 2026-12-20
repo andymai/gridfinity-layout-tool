@@ -117,7 +117,7 @@ export function AskAiEmpty({ mode, situation = 'default', onStart, disabled }: A
   const starters = STARTERS[mode][situation] ?? STARTERS[mode].default;
   const readsAlways = useAskAiPrefs((s) => s.readsAlways);
   return (
-    <div className="flex flex-col px-1 pt-6">
+    <div className="flex flex-col pt-6">
       <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-muted text-accent">
         <svg viewBox="0 0 16 16" className="h-5 w-5" fill="currentColor" aria-hidden="true">
           <path d="M8 1.2l1.55 4.25L13.8 7 9.55 8.55 8 12.8 6.45 8.55 2.2 7l4.25-1.55z" />

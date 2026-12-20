@@ -300,6 +300,8 @@ describe('AskAiAnswer', () => {
     rerender(rated(-1));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+    // The card took the focus with it, so it goes back to the button that opened the card.
+    expect(screen.getByRole('button', { name: 'Bad answer' })).toHaveFocus();
   });
 
   it('asks nothing about an answer that has no thumbs down, such as one asked again', () => {

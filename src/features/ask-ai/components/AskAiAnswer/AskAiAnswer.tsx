@@ -58,7 +58,7 @@ const ANSWER_HTML = cn(
   '[&_:is(h1,h2)]:mt-4 [&_:is(h1,h2)]:mb-1 [&_:is(h1,h2)]:text-[15px] [&_:is(h1,h2)]:leading-6 [&_:is(h1,h2)]:font-semibold',
   '[&_:is(h3,h4,h5,h6)]:mt-3.5 [&_:is(h3,h4,h5,h6)]:mb-1 [&_:is(h3,h4,h5,h6)]:font-semibold',
   '[&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2',
-  '[&_code]:rounded [&_code]:bg-surface-elevated [&_code]:px-1 [&_code]:text-[0.9em]',
+  '[&_code]:rounded [&_code]:bg-surface-elevated [&_code]:px-1 [&_code]:text-[0.9em] [&_code]:box-decoration-clone',
   '[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-stroke-subtle [&_pre]:bg-surface [&_pre]:py-2.5 [&_pre]:pr-16 [&_pre]:pl-3 [&_pre]:text-xs [&_pre]:leading-5',
   '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[1em]',
   // Cells wrap so that a table fits the dock with no sideways scroll.
@@ -66,7 +66,7 @@ const ANSWER_HTML = cn(
   '[&_th]:bg-surface [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-content-secondary [&_th]:[overflow-wrap:anywhere]',
   '[&_td]:border-t [&_td]:border-stroke-subtle [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_td]:[overflow-wrap:anywhere]',
   '[&_kbd]:rounded [&_kbd]:border [&_kbd]:border-stroke [&_kbd]:px-1 [&_kbd]:font-mono [&_kbd]:text-[0.85em]',
-  '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-elevated [&_.ui-label]:px-1 [&_.ui-label]:font-medium',
+  '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-elevated [&_.ui-label]:px-1 [&_.ui-label]:font-medium [&_.ui-label]:box-decoration-clone',
   // A label that Show me can jump to is a chip, with the host's arrow after it.
   '[&_.ui-label-show]:inline-flex [&_.ui-label-show]:cursor-pointer [&_.ui-label-show]:items-center [&_.ui-label-show]:gap-1 [&_.ui-label-show]:rounded-md [&_.ui-label-show]:border [&_.ui-label-show]:border-stroke [&_.ui-label-show]:bg-surface-elevated [&_.ui-label-show]:py-px [&_.ui-label-show]:pr-1.5 [&_.ui-label-show]:pl-[7px] [&_.ui-label-show]:align-[1px] [&_.ui-label-show]:text-xs [&_.ui-label-show]:leading-[18px] [&_.ui-label-show]:transition-colors [&_.ui-label-show:hover]:border-stroke-strong [&_.ui-label-show_svg]:text-accent',
   '[&_.code-block]:relative [&_.code-block]:my-2.5',
@@ -105,6 +105,7 @@ export function AskAiAnswer({
   const [showSteps, setShowSteps] = useState(false);
   const [copied, setCopied] = useState(false);
   const [asksWhy, setAsksWhy] = useState(false);
+  const badButton = useRef<HTMLButtonElement>(null);
   const live = isLive(exchange);
   const { request } = exchange;
   // Apply records its row before its result waits for the build, so the row and its Undo take the card's place then.
@@ -444,6 +445,7 @@ export function AskAiAnswer({
                 </svg>
               </IconButton>
               <IconButton
+                ref={badButton}
                 size="sm"
                 touchTarget={touch}
                 aria-label={t('askAi.bad')}
@@ -474,7 +476,10 @@ export function AskAiAnswer({
         <AskAiFeedback
           touch={touch}
           onSend={(detail) => onFeedback(-1, detail)}
-          onClose={() => setAsksWhy(false)}
+          onClose={() => {
+            setAsksWhy(false);
+            badButton.current?.focus();
+          }}
         />
       )}
     </article>

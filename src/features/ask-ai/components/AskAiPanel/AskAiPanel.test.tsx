@@ -346,8 +346,10 @@ describe('AskAiPanel', () => {
     expect(field).toHaveValue('');
     // In a new chat the card takes the place of the start text, which says the same.
     expect(screen.queryByRole('heading', { name: 'Ask about this layout' })).toBeNull();
+    within(card).getByRole('button', { name: 'Close' }).focus();
     fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('heading', { name: 'Ask about this layout' })).toBeInTheDocument();
+    expect(field).toHaveFocus();
     fireEvent.change(field, { target: { value: '/wipe' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(screen.getByRole('alert')).toHaveTextContent('There is no /wipe command here.');
