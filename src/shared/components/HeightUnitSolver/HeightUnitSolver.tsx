@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from '@/i18n';
 import {
   solveUnitsUnderCeiling,
@@ -6,6 +7,18 @@ import {
   LIP_PROTRUSION_MM,
   stackJunctionMm,
 } from '@/shared/utils/heightUnits';
+
+const PART_SEPARATOR = ' · ';
+
+// A value wider than the row (large text) breaks only between its parts.
+function keepPartsWhole(text: string): ReactNode[] {
+  return text.split(PART_SEPARATOR).map((part, index) => (
+    <Fragment key={part}>
+      {index > 0 && PART_SEPARATOR}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ));
+}
 
 interface HeightUnitSolverProps {
   /** The layout's height unit in mm. Held fixed — this solver never rewrites it. */
@@ -100,17 +113,19 @@ export function HeightUnitSolver({
                 : t('stackSolver.rowStacked', { count: row.count })}
             </span>
             <span
-              className={`ml-auto whitespace-nowrap ${
+              className={`ml-auto text-right ${
                 row.units === null ? 'text-content-tertiary' : 'text-content'
               }`}
             >
               {row.units === null
                 ? t('stackSolver.rowNoFit')
-                : t('stackSolver.rowFit', {
-                    units: row.units,
-                    total: round2(row.totalMm),
-                    slack: round2(row.slackMm),
-                  })}
+                : keepPartsWhole(
+                    t('stackSolver.rowFit', {
+                      units: row.units,
+                      total: round2(row.totalMm),
+                      slack: round2(row.slackMm),
+                    })
+                  )}
             </span>
           </li>
         ))}
