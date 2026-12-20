@@ -116,6 +116,8 @@ describe('PaddingAnchor', () => {
     );
     expect(screen.queryByLabelText('baseplate.paddingAnchor.clampedWarning')).toBeNull();
     rerender(<PaddingAnchor value="tl" onChange={vi.fn()} showClampWarning={true} />);
-    expect(screen.getByLabelText('baseplate.paddingAnchor.clampedWarning')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'baseplate.paddingAnchor.clampedWarning' })
+    ).toBeInTheDocument();
   });
 });

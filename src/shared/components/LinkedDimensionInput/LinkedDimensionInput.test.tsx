@@ -81,4 +81,9 @@ describe('LinkedDimensionInput', () => {
     renderInput({ id: 'someId' });
     expect(screen.getByLabelText('Width').id).toBe('someId');
   });
+
+  it('describes the link button in a tooltip, with the action it takes now', () => {
+    renderInput();
+    expect(screen.getByRole('button', { name: 'Unlink' })).toHaveAccessibleDescription('Unlink');
+  });
 });

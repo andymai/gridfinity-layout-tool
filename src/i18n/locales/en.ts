@@ -5436,6 +5436,8 @@ const en: Record<string, string> = {
   'baseplate.syncWithLayout': 'Sync with layout',
   'baseplate.editShapeNeedsSync': 'Turn on Sync with layout to edit the shape.',
   'baseplate.padding': 'Padding',
+  'baseplate.halfGridModeTip':
+    'Lets the width and depth step by 0.5 units. The layout uses the same setting, so bins can then take half-unit sizes too.',
   'baseplate.gridPosition': 'Grid position',
   'baseplate.gridPositionDetail':
     "Move the grid inside the drawer shape — for example to sit it against the front-left corner. The plate keeps the shape's outer size; only where the cells land changes.",
@@ -5709,8 +5711,6 @@ const en: Record<string, string> = {
   'baseplate.cornerRadiusBL': 'Bottom-left',
   'baseplate.cornerRadiusBR': 'Bottom-right',
   'baseplate.cornerRadiusUnlink': 'Per-corner',
-  'baseplate.gridWidth': 'Width',
-  'baseplate.gridDepth': 'Depth',
   'baseplate.filamentColor': 'Filament color',
   'baseplate.loadingEngine': 'Loading engine...',
   'baseplate.computingGeometry': 'Refining...',

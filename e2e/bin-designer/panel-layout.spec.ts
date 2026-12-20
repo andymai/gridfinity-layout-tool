@@ -310,7 +310,7 @@ async function openBaseplate(page: Page, width: number): Promise<void> {
   await page.goto('/baseplate');
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 60_000 });
   await expect(
-    baseplatePanel(page).getByRole('spinbutton', { name: 'Width', exact: true })
+    baseplatePanel(page).getByRole('spinbutton', { name: 'Width (u)', exact: true })
   ).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
   await settle(page);
@@ -403,11 +403,11 @@ test.describe('Baseplate panel layout', () => {
         await expect(sync).toHaveAttribute('aria-checked', 'false', {
           timeout: ACTION_TIMEOUT_MS,
         });
-        await expect(root.getByRole('spinbutton', { name: 'Width', exact: true })).toBeEnabled({
+        await expect(root.getByRole('spinbutton', { name: 'Width (u)', exact: true })).toBeEnabled({
           timeout: ACTION_TIMEOUT_MS,
         });
-        await setGridSize(root, 'Width', 7);
-        await setGridSize(root, 'Depth', 4);
+        await setGridSize(root, 'Width (u)', 7);
+        await setGridSize(root, 'Depth (u)', 4);
       });
       await test.step('draw a custom split', async () => {
         const seam = root

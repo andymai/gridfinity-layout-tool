@@ -34,7 +34,7 @@ The settings panel is on the left, and the 3D preview of the plate is on the rig
 
 You don't have to type the size again. The baseplate generator works on your active layout, and <Ui k="baseplate.syncWithLayout" /> in the <Ui k="baseplate.sectionDimensions" /> group is on by default. The plate then has the same size as the drawer grid in the layout editor.
 
-While sync is on, you can't change the <Ui k="baseplate.gridWidth" /> and <Ui k="baseplate.gridDepth" /> steppers. Change the drawer in the layout editor, and the plate changes with it.
+While sync is on, you can't change the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers. Change the drawer in the layout editor, and the plate changes with it.
 
 Look at the size line under the steppers. It shows the plate size. The plate must be smaller than the inside of your drawer.
 
