@@ -16,8 +16,16 @@ describe('liveTextInDisabledTone', () => {
       <p class="text-xs text-content-disabled">own class</p>
       <p style="color: var(--text-disabled)">inline colour</p>
       <div class="text-content-disabled"><span>inherited</span></div>
+      <p class="text-[11px] text-content-disabled">arbitrary size first</p>
+      <p class="text-[var(--text-disabled)]">arbitrary colour</p>
     `);
-    expect(texts(root)).toEqual(['own class', 'inline colour', 'inherited']);
+    expect(texts(root)).toEqual([
+      'own class',
+      'inline colour',
+      'inherited',
+      'arbitrary size first',
+      'arbitrary colour',
+    ]);
   });
 
   it('skips a nearer colour, a disabled control, and decorative text', () => {
