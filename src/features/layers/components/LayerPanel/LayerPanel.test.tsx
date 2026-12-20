@@ -51,6 +51,25 @@ vi.mock('@/shared/components/ConfirmDialog', () => ({
     ) : null,
 }));
 
+function placeBin(onLayer?: Layer['id'], width = 1, depth = 1): void {
+  const layout = useLayoutStore.getState().layout;
+  useLayoutStore.setState({
+    layout: {
+      ...layout,
+      bins: [
+        ...layout.bins,
+        createTestBin({
+          id: binId(`placed-${String(layout.bins.length)}`),
+          layerId: onLayer ?? layout.layers[0].id,
+          category: layout.categories[0].id,
+          width: gridUnits(width),
+          depth: gridUnits(depth),
+        }),
+      ],
+    },
+  });
+}
+
 describe('LayerPanel', () => {
   beforeEach(() => {
     resetAllStores();
@@ -91,6 +110,7 @@ describe('LayerPanel', () => {
     });
 
     it('shows coverage stats and the tallest stack in a readable tone', () => {
+      placeBin();
       const { container } = render(<LayerPanel />);
 
       expect(screen.getByText(/% filled/)).toBeInTheDocument();
@@ -99,10 +119,20 @@ describe('LayerPanel', () => {
       expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
     });
 
-    it('shows bin count in aggregate stats', () => {
+    it('shows no stack meter and no fill line until a bin is placed', () => {
       render(<LayerPanel />);
 
-      expect(screen.getByText(/0 bins/)).toBeInTheDocument();
+      expect(screen.queryByText('Tallest stack')).not.toBeInTheDocument();
+      expect(screen.queryByText(/% filled/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('gives the fill of the one layer without its bin count, which the row shows', () => {
+      placeBin();
+      render(<LayerPanel />);
+
+      expect(screen.getByText(/^\d+% filled$/)).toBeInTheDocument();
+      expect(screen.getAllByRole('progressbar')).toHaveLength(1);
     });
 
     it('shows the tallest stack against the drawer, not the sum of layer heights', () => {
@@ -378,20 +408,24 @@ describe('LayerPanel', () => {
       useSelectionStore.setState({ activeLayerId: toLayerId('layer-1') });
     });
 
-    it('shows total stats for multiple layers', () => {
+    it('names the active layer in the fill line, which the Fill button acts on', () => {
+      // 5×4 of the 10×8 cells: a share of both layers would read 13%.
+      placeBin(toLayerId('layer-1'), 5, 4);
       render(<LayerPanel />);
 
-      expect(screen.getByText(/bins total/)).toBeInTheDocument();
+      expect(screen.getByText('Layer 1: 25% filled')).toBeInTheDocument();
+    });
+
+    it('gives an empty active layer 0%, not a share of all the layers', () => {
+      placeBin(toLayerId('layer-1'));
+      useSelectionStore.setState({ activeLayerId: toLayerId('layer-2') });
+      render(<LayerPanel />);
+
+      expect(screen.getByText('Layer 2: 0% filled')).toBeInTheDocument();
     });
   });
 
   describe('coverage calculations', () => {
-    it('shows 0% coverage with no bins', () => {
-      render(<LayerPanel />);
-
-      expect(screen.getByText(/0% filled/)).toBeInTheDocument();
-    });
-
     it('calculates coverage based on bin area', () => {
       const layout = useLayoutStore.getState().layout;
       const layerId = layout.layers[0].id;
