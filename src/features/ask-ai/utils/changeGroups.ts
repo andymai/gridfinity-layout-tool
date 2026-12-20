@@ -108,7 +108,14 @@ export function changeGroups(
   /** The id that the set gives each ref, from the same simulation as `after`. */
   refs: Readonly<Record<string, string>> = {}
 ): ChangeGroup[] {
-  const on = opNames(input, layout, t, locale, designs);
+  const on = opNames(
+    input,
+    layout,
+    t,
+    locale,
+    designs,
+    after === null ? undefined : { layout: after, refs }
+  );
   const added = new Map<
     string,
     {

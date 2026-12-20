@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { STAGING_ID } from '@/core/constants';
 import { gridReach, placeChanges, previewChanges } from './changePreview';
 import type { GridReach } from './changePreview';
@@ -222,6 +223,126 @@ describe('previewChanges', () => {
     // A design that the card has no name for shows its id, never a key of every object.
     expect(lines()[0]).toBe('Change “Pliers”: height 4u, linked design “design_1”');
     expect(lines({})[0]).toContain('linked design “design_1”');
+  });
+
+  it("shows the design's slant where null leaves a linked bin leaning by its design", () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'leaning'
+        ? { width: 1, depth: 1, height: 3, config: { angleDeg: 20, side: 'left' } }
+        : undefined
+    );
+    try {
+      const linked = createTestLayout({
+        bins: [
+          { ...bin('a', 0, 'Pliers'), linkedDesignId: designId('leaning') },
+          bin('b', 1, 'Glue'),
+        ],
+      });
+      const lines = previewChanges(
+        { id: 'layout-1', layout: linked },
+        {
+          summary: 'Clear the slants',
+          ops: [
+            { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+            { op: 'updateBin', bin: { id: 'b' }, set: { design: 'leaning', slant: null } },
+            { op: 'updateBin', bin: { id: 'a' }, set: { design: null, slant: null } },
+            {
+              op: 'addBin',
+              ref: 'new',
+              layer: { id: 'layer1' },
+              x: 2,
+              y: 0,
+              width: 1,
+              depth: 1,
+              height: 3,
+              label: 'Tape',
+            },
+            { op: 'updateBin', bin: { ref: 'new' }, set: { design: 'leaning', slant: null } },
+          ],
+        },
+        english,
+        'en'
+      ).lines;
+      expect(lines).toEqual([
+        'Change “Pliers”: Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Glue”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Pliers”: no linked design, Slant: Off',
+        'Add “Tape”: 1 × 1 at 2, 0, height 3u',
+        'Change “Tape”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+      ]);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
+  it('shows Off where null leaves a linked bin upright in the drawer margin', () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'leaning'
+        ? { width: 1, depth: 1, height: 3, config: { angleDeg: 20, side: 'left' } }
+        : undefined
+    );
+    try {
+      const linked = createTestLayout({
+        bins: [
+          { ...bin('a', 0, 'Pliers'), linkedDesignId: designId('leaning') },
+          bin('b', 1, 'Glue'),
+        ],
+      });
+      const padded: Layout = {
+        ...linked,
+        baseplateParams: {
+          magnetHoles: false,
+          magnetDiameter: 6,
+          magnetDepth: 2,
+          paddingLeft: 0,
+          paddingRight: 0,
+          paddingFront: 6,
+          paddingBack: 0,
+        } as Layout['baseplateParams'],
+      };
+      const preview = previewChanges(
+        { id: 'layout-1', layout: padded },
+        {
+          summary: 'Reach the margin',
+          ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true, slant: null } }],
+        },
+        english,
+        'en'
+      );
+      expect(preview.kind).toBe('preview');
+      expect(preview.lines[0]).toContain('Slant: Off');
+      expect(preview.lines[0]).not.toContain('Angle');
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
+  it("names the slant that an update writes in the inspector's words, and outlines the bin", () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Lean the glue bin',
+        ops: [
+          {
+            op: 'updateBin',
+            bin: { id: 'b' },
+            set: { slant: { angleDeg: 30, side: 'right', endSupport: true } },
+          },
+          { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Change “Glue”: Slant: On, Angle: 30°, Leans toward: Right, End support: On',
+      'Change “Pliers”: Slant: Off',
+    ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.bins.map((b) => [b.label, b.changed])).toEqual([
+      ['Pliers', false],
+      ['Glue', true],
+    ]);
   });
 
   it('outlines a bin whose items alone change', () => {

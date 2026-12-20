@@ -994,3 +994,166 @@ describe('a link from a bin to a design', () => {
     ).toBe(true);
   });
 });
+
+describe('a slant', () => {
+  const run = (on: Layout, ops: ChangeOp[]) =>
+    simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) });
+  const lean = (slant: unknown, id = 'a'): ChangeOp =>
+    ({ op: 'updateBin', bin: { id }, set: { slant } }) as ChangeOp;
+  const binOf = (result: ReturnType<typeof simulateChangeSet>, id = 'a'): Bin | undefined =>
+    isOk(result) ? result.value.layout.bins.find((b) => b.id === id) : undefined;
+  const reasonOf = (result: ReturnType<typeof simulateChangeSet>): string =>
+    isErr(result) ? result.error.reason : '';
+
+  it('leans a bin as the inspector does, and the events replay', () => {
+    const slant = { angleDeg: 30, side: 'right', endSupport: true } as const;
+    const result = run(layout, [lean(slant, 'b')]);
+    expect(binOf(result, 'b')?.slant).toEqual(slant);
+    if (!isOk(result)) return;
+    const after = result.value.layout;
+    const b = after.bins.find((each) => each.id === 'b');
+    expect(b && placedSlant(b, after)?.support).not.toBeNull();
+    const applied = produce(layout, (draft) => applyChangeSetEvents(draft, result.value.events));
+    expect(applied.bins.find((each) => each.id === 'b')?.slant).toEqual(slant);
+  });
+
+  it("removes the bin's own slant with null", () => {
+    const slanted = createTestLayout({
+      bins: [bin('a', 0, 0, { slant: { angleDeg: 20, side: 'right' } }), bin('b', 2, 0)],
+    });
+    const result = run(slanted, [lean(null)]);
+    expect(isOk(result)).toBe(true);
+    expect(binOf(result)?.slant).toBeUndefined();
+  });
+
+  it('refuses an end support past the drawer, and the slant without it fits', () => {
+    const slant = { angleDeg: 30, side: 'left', endSupport: true } as const;
+    const reason = reasonOf(run(layout, [lean(slant)]));
+    expect(reason).toContain('past the left edge of the drawer');
+    expect(reason).toContain('Without endSupport it fits');
+    expect(binOf(run(layout, [lean({ angleDeg: 30, side: 'left' })]))?.slant).toEqual({
+      angleDeg: 30,
+      side: 'left',
+    });
+  });
+
+  it('names a bin on the cells of the end support', () => {
+    const reason = reasonOf(run(layout, [lean({ angleDeg: 30, side: 'right', endSupport: true })]));
+    expect(reason).toContain('"b" stand on the cells of an end support');
+    expect(reason).toContain('Without endSupport it fits');
+  });
+
+  it('names a bin on another layer over it, and the stash that clears it', () => {
+    const stacked = createTestLayout({
+      layers: [
+        { id: layerId('layer1'), name: 'Layer 1', height: heightUnits(3) },
+        { id: layerId('layer2'), name: 'Layer 2', height: heightUnits(3) },
+      ],
+      bins: [bin('a', 0, 0), bin('top', 0, 0, { layerId: layerId('layer2') })],
+    });
+    const slant = { angleDeg: 30, side: 'right' } as const;
+    const reason = reasonOf(run(stacked, [lean(slant)]));
+    expect(reason).toContain('"top" on another layer stand over or under the bin');
+    expect(reason).toContain('With "top" in the stash it fits');
+    const cleared = run(stacked, [{ op: 'stashBin', bin: { id: 'top' } }, lean(slant)]);
+    expect(binOf(cleared)?.slant).toEqual(slant);
+  });
+
+  it('names no next call that a later check of the same update refuses', () => {
+    // The design does not exist, so a run without endSupport fails its link check too.
+    const op: ChangeOp = {
+      op: 'updateBin',
+      bin: { id: 'a' },
+      set: { design: 'gone', slant: { angleDeg: 30, side: 'left', endSupport: true } },
+    };
+    const reason = reasonOf(run(layout, [op]));
+    expect(reason).toContain('past the left edge of the drawer');
+    expect(reason).not.toContain('Without endSupport');
+  });
+
+  it("sizes the end support from a linked bin's new height, as the placement check does", () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'square' ? { width: 2, depth: 2, height: 3 } : undefined
+    );
+    try {
+      const wide = createTestLayout({
+        drawer: { ...layout.drawer, width: gridUnits(10) },
+        layers: [{ id: layerId('layer1'), name: 'Layer 1', height: heightUnits(20) }],
+        bins: [bin('a', 0, 0, { linkedDesignId: designId('square') }), bin('far', 3, 0)],
+      });
+      const tall: ChangeOp = {
+        op: 'updateBin',
+        bin: { id: 'a' },
+        set: { height: 12, slant: { angleDeg: 45, side: 'right', endSupport: true } },
+      };
+      const reason = reasonOf(run(wide, [tall]));
+      expect(reason).toContain('"far" stand on the cells of an end support');
+      expect(isOk(run(wide, [{ ...tall, set: { ...tall.set, height: 3 } }]))).toBe(true);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
+  describe('on a bin that stays upright', () => {
+    beforeEach(() => {
+      registerLinkedSlantResolver((id) =>
+        id === 'mesh'
+          ? { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' }
+          : id === 'square'
+            ? { width: 2, depth: 2, height: 3 }
+            : undefined
+      );
+    });
+    afterEach(() => registerLinkedSlantResolver(null));
+    const slant = { angleDeg: 30, side: 'right' } as const;
+
+    it('refuses a slant that the design keeps off, as the inspector does', () => {
+      const linked = createTestLayout({
+        bins: [bin('a', 0, 0, { linkedDesignId: designId('mesh') }), bin('b', 2, 0)],
+      });
+      expect(reasonOf(run(linked, [lean(slant)]))).toBe(
+        'The bin cannot lean: its design keeps every slant off.'
+      );
+    });
+
+    it('refuses a slant on a bin that extends into the drawer margin, also in the same update', () => {
+      const padded: Layout = {
+        ...layout,
+        baseplateParams: {
+          magnetHoles: false,
+          magnetDiameter: 6,
+          magnetDepth: 2,
+          paddingLeft: 0,
+          paddingRight: 0,
+          paddingFront: 6,
+          paddingBack: 0,
+        } as Layout['baseplateParams'],
+      };
+      const both: ChangeOp = {
+        op: 'updateBin',
+        bin: { id: 'a' },
+        set: { design: 'square', extendToMargin: true, slant },
+      };
+      expect(reasonOf(run(padded, [both]))).toContain('it extends past the grid');
+      const upright = run(padded, [{ ...both, set: { design: 'square', slant } }]);
+      expect(binOf(upright)?.slant).toEqual(slant);
+    });
+  });
+
+  it('takes a whole slant in whole degrees, and not at all in the plain ops', () => {
+    const op = (slant: unknown) => ({ op: 'updateBin', bin: { id: 'a' }, set: { slant } });
+    expect(changeOpSchema.safeParse(op({ angleDeg: 60, side: 'front' })).success).toBe(true);
+    expect(changeOpSchema.safeParse(op(null)).success).toBe(true);
+    for (const bad of [
+      { angleDeg: 0, side: 'left' },
+      { angleDeg: 61, side: 'left' },
+      { angleDeg: 12.5, side: 'left' },
+      { angleDeg: 30, side: 'up' },
+      { angleDeg: 30 },
+      { angleDeg: 30, side: 'left', extra: true },
+    ]) {
+      expect(changeOpSchema.safeParse(op(bad)).success).toBe(false);
+    }
+    expect(plainChangeOpSchema.safeParse(op({ angleDeg: 30, side: 'left' })).success).toBe(false);
+  });
+});

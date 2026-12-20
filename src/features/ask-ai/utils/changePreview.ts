@@ -3,9 +3,12 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
+import type { SimulatedChangeSet } from '@/core/cqrs/changeSet';
+import { designId, gridUnits } from '@/core/types';
+import type { Bin, BinCellMask, BinId, Layout, SlantConfig } from '@/core/types';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
+import { linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 import { marginOpValues } from './marginValues';
@@ -51,6 +54,29 @@ const keyOf = (target: Target): string =>
 
 type ChangeOp = ProposeChangesInput['ops'][number];
 
+export function slantOpValues(
+  slant: SlantConfig | null | undefined,
+  t: TFunction,
+  designSlant?: SlantConfig
+): string[] {
+  if (slant === undefined) return [];
+  const setting = (key: string, value: string): string =>
+    t('askAi.change.setting', { setting: t(key), value });
+  const onOff = (on: boolean): string => t(on ? 'askAi.setting.on' : 'askAi.setting.off');
+  // null removes only the bin's own slant: a linked design that leans still leans the bin.
+  const shown = slant ?? designSlant;
+  if (shown === undefined) return [setting('binDesigner.slant.title', onOff(false))];
+  return [
+    setting('binDesigner.slant.title', onOff(true)),
+    t('askAi.change.settingDegrees', {
+      setting: t('binDesigner.slant.angle'),
+      value: String(shown.angleDeg),
+    }),
+    setting('binDesigner.slant.side', t(`binDesigner.overhang.side.${shown.side}`)),
+    setting('binDesigner.slant.endSupport', onOff(shown.endSupport === true)),
+  ];
+}
+
 /**
  * What the ops of one set name, as the reader knows it: the labels, sizes,
  * categories and layers of the layout, and those that earlier ops add or
@@ -62,11 +88,16 @@ export function opNames(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs: DesignNames = {}
+  designs: DesignNames = {},
+  result?: Pick<SimulatedChangeSet, 'layout' | 'refs'>
 ) {
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
     layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
+  );
+  const turned = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.halfTurned === true]));
+  const links = new Map<string, string | undefined>(
+    layout.bins.map((bin) => [`id:${bin.id}`, bin.linkedDesignId])
   );
   const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
   const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
@@ -131,6 +162,25 @@ export function opNames(
         changes.push(t('askAi.change.design', { name }));
       }
       changes.push(...marginOpValues(set, t));
+      const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
+      const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+      const id = 'id' in op.bin ? op.bin.id : result?.refs[op.bin.ref];
+      const applied = result?.layout.bins.find((bin) => bin.id === id);
+      // The overhang that holds a bin upright reads the drawer, so ask the layout that Apply leaves.
+      const upright =
+        result !== undefined &&
+        applied !== undefined &&
+        slantHeldUprightBy(applied, result.layout) === 'overhang';
+      const designSlant =
+        set.slant === null && link !== undefined && !upright
+          ? linkedDesignSlant({
+              linkedDesignId: designId(link),
+              width: gridUnits(set.width ?? width),
+              depth: gridUnits(set.depth ?? depth),
+              halfTurned: turned.get(key) === true,
+            })
+          : undefined;
+      changes.push(...slantOpValues(set.slant, t, designSlant));
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */
@@ -143,6 +193,7 @@ export function opNames(
         const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
         sizes.set(key, [op.set.width ?? width, op.set.depth ?? depth]);
         if (op.set.label !== undefined) labels.set(key, op.set.label);
+        if (op.set.design !== undefined) links.set(key, op.set.design ?? undefined);
       } else if (op.op === 'addCategory') {
         categories.set(`ref:${op.ref}`, op.name);
       } else if (op.op === 'addLayer') {
@@ -164,9 +215,10 @@ export function describeOps(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs?: DesignNames
+  designs?: DesignNames,
+  result?: SimulatedChangeSet
 ): string[] {
-  const on = opNames(input, layout, t, locale, designs);
+  const on = opNames(input, layout, t, locale, designs, result);
   return input.ops.map((op) => {
     const line = describeOp(op, on, t);
     on.note(op);
@@ -246,6 +298,9 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
 
 const shapeOf = (bin: Bin): string | null => placedCellMask(bin)?.cells.join('') ?? null;
 
+const slantOf = ({ slant }: Bin): unknown[] | null =>
+  slant === undefined ? null : [slant.angleDeg, slant.side, slant.endSupport === true];
+
 const taperOf = ({ marginTaper: taper }: Bin): unknown[] | null =>
   taper === undefined
     ? null
@@ -274,6 +329,7 @@ const placeOf = (bin: Bin): string =>
     shapeOf(bin),
     bin.extendToMargin === true,
     taperOf(bin),
+    slantOf(bin),
   ]);
 
 const footprintOf = (bin: Bin): string =>
@@ -334,9 +390,10 @@ export function previewChanges(
   designs?: DesignNames
 ): ChangePreview {
   const parsed = proposeChangesInput.safeParse(input);
-  const lines =
-    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs) : [];
   const prepared = prepareChanges(open, input);
+  const result = prepared.kind === 'preview' ? prepared.result : undefined;
+  const lines =
+    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs, result) : [];
   if (prepared.kind === 'unavailable') return { kind: 'unavailable', lines };
   if (prepared.kind === 'refused') {
     const reason = prepared.data.outcome === 'refused' ? prepared.data.reason : '';

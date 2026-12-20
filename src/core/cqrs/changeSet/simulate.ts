@@ -4,12 +4,9 @@ import * as z from 'zod';
 import { CATEGORY_COLOR_PALETTE, CONSTRAINTS, STAGING_ID, isFractional } from '@/core/constants';
 import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { designId, effectiveGridUnitMmY } from '@/core/types';
-import type { Bin, Layout } from '@/core/types';
+import { effectiveGridUnitMmY } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
-import { linkedDesignFacts } from '@/shared/utils/placedSlant';
-import { hasDesignSize } from '@/shared/utils/placementTurn';
-import { canPlaceBin } from '@/shared/utils/validation';
 import { getCommandSchema } from '../validation/schemas';
 import type { CommandType } from '../commands';
 import type { CommandDefShape, HandleCtx } from '../v2/types';
@@ -24,7 +21,9 @@ import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
+import { linkProblem } from './linkStep';
 import { marginEditOf, marginShapeProblem, marginUpdates } from './marginStep';
+import { heldUpright, slantRefusal, type SlantRun } from './slantStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
 type EventOf<D extends { apply: (event: never, draft: never) => void }> = Parameters<D['apply']>[0];
@@ -69,33 +68,6 @@ function describeError(error: unknown): string {
     if (typeof message === 'string') return message;
   }
   return String(error);
-}
-
-/**
- * Why the bin cannot be the design, or null when it can. The command links a
- * bin to any id, because the editor asks about a size that differs after it
- * links. A change set has no later question, so it links only what prints
- * right as it is.
- *
- * `before` is the layout without this update. `canPlaceBin` passes each
- * problem that the bin has already in the layout that it reads, so the layout
- * with the link in it would pass every problem of the link.
- */
-function linkProblem(design: string, bin: Bin, before: Layout): string | null {
-  const facts = linkedDesignFacts(designId(design));
-  if (facts === undefined) {
-    return `No saved design has the id "${design}". list_my_designs gives the ids.`;
-  }
-  const { width, depth, height } = facts;
-  if (width === undefined || depth === undefined || height === undefined) {
-    return `"${design}" is not a bin design with a size, so no bin links to it here.`;
-  }
-  if (!hasDesignSize(bin, facts)) {
-    return `The design is ${width} x ${depth} x ${height}, and the bin is ${bin.width} x ${bin.depth} x ${bin.height}. Set width, depth and height in this updateBin to the size of the design, or name a design of the size of the bin.`;
-  }
-  if (bin.layerId === STAGING_ID) return null;
-  const placed = canPlaceBin(bin, bin.layerId, before, bin.id);
-  return placed.valid ? null : `The bin has no room for this design where it is: ${placed.reason}.`;
 }
 
 /**
@@ -328,20 +300,38 @@ export function simulateChangeSet(
           current,
           env
         );
-        if (isOk(step) && edit !== null) {
-          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? marginShapeProblem(updated, edit) : null;
+        const link = design === null ? undefined : (design ?? linked.get(bin.value));
+        const after = (next: Layout, before: Layout): string | null => {
+          const updated = next.bins.find((b) => b.id === bin.value);
+          if (updated === undefined) return null;
+          return (
+            (fields.slant ? heldUpright(next, bin.value) : null) ??
+            (edit === null ? null : marginShapeProblem(updated, edit)) ??
+            (link === undefined ? null : linkProblem(link, updated, before))
+          );
+        };
+        if (isErr(step) && fields.slant) {
+          const rest = { ...updates, ...margin };
+          const run: SlantRun = (slant, on) => {
+            const next = runStep(
+              updateBin,
+              { id: bin.value, updates: { ...rest, slant } },
+              on,
+              env
+            );
+            return isOk(next) ? next.value.layout : null;
+          };
+          const checks = (next: Layout, on: Layout): boolean => after(next, on) === null;
+          const problem = slantRefusal(current, bin.value, fields.slant, run, checks);
+          if (problem !== null) return fail(problem);
+        }
+        if (isOk(step)) {
+          const problem = after(step.value.layout, current);
           if (problem !== null) return fail(problem);
         }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);
-        const link = linked.get(bin.value);
-        if (isOk(step) && link !== undefined) {
-          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? linkProblem(link, updated, current) : null;
-          if (problem !== null) return fail(problem);
-        }
         break;
       }
       case 'moveBin': {

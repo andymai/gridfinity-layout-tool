@@ -210,6 +210,16 @@ describe('the propose_changes text that the model reads', () => {
     expect(JSON.stringify(schema)).not.toContain('extendToMargin');
   });
 
+  it('takes a slant in the app door only', () => {
+    expect(JSON.stringify(appTool('propose_changes').input_schema)).toContain('endSupport');
+    const docs = toolDefinitions(corpus, true, 'docs').find(
+      (tool) => 'name' in tool && tool.name === 'propose_changes'
+    );
+    const schema = docs !== undefined && 'input_schema' in docs ? docs.input_schema : null;
+    expect(schema).not.toBeNull();
+    expect(JSON.stringify(schema)).not.toContain('endSupport');
+  });
+
   it('names setGridShift with its unit, its sign and the shaped drawer that it needs', () => {
     const tool = appTool('propose_changes');
     expect(tool.description).toBeDefined();

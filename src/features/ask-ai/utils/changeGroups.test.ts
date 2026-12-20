@@ -284,6 +284,21 @@ describe('changeGroups', () => {
     const valuesOf = (ops: ChangeOp[], on = padded) =>
       cardOf(ops, on).flatMap((group) => (group.kind === 'update' ? group.items : []));
 
+    it("says Off where null clears a slant and the margin holds the bin upright, else the design's slant", () => {
+      registerLinkedSlantResolver((id) =>
+        id === 'd1'
+          ? { width: 2, depth: 2, height: 3, config: { angleDeg: 20, side: 'left' } }
+          : undefined
+      );
+      const [held] = valuesOf([
+        { op: 'updateBin', bin: { id: 'a' }, set: { extendToMargin: true, slant: null } },
+      ]);
+      expect(held?.values).toContain('Slant: Off');
+      expect(held?.values).not.toContain('Angle');
+      const [leaning] = valuesOf([{ op: 'updateBin', bin: { id: 'a' }, set: { slant: null } }]);
+      expect(leaning?.values).toContain('Slant: On, Angle: 20°');
+    });
+
     it('names the margin settings that Apply writes, the defaults of a new taper too', () => {
       expect(
         valuesOf([
