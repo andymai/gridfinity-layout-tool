@@ -1,0 +1,33 @@
+src/shell/Modals/HelpModal/helpModalShortcutData.tsx
+  s_4f1597b9e0dd54::t_7437969cbba36e 133-136
+src/features/command-palette/commands.ts
+  s_4f1597b9e0dd54::t_7437969cbba36e 422
+src/shell/keyboard/types.ts
+  s_4f1597b9e0dd54::t_22e44b2b3ea574 12,39-40
+src/shell/keyboard/useKeyboard.ts
+  s_4f1597b9e0dd54::t_7437969cbba36e 81,108,144,147,202,240
+src/shell/keyboard/useKeyboard.test.ts
+  s_4f1597b9e0dd54::t_d0fdee45546a11 1555-1590
+apps/docs/reference/shortcuts.md
+  s_4f1597b9e0dd54::t_76c523b20023be 59
+src/core/constants.ts
+  s_4f1597b9e0dd54::t_22e44b2b3ea574 562
+src/shell/keyboard/handlers.ts
+  s_4f1597b9e0dd54::t_22e44b2b3ea574 372-384
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f538edcfb50638662bdcb64012ce43b5b981b1ca",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
