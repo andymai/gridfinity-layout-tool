@@ -25,7 +25,12 @@ import {
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_PARAMS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/features/bin-designer/types';
-import { extractStyleDefaults, migrateParams } from '@/features/bin-designer/constants';
+import {
+  DEFAULT_BIN_PARAMS,
+  extractStyleDefaults,
+  migrateParams,
+} from '@/features/bin-designer/constants';
+import { isValidThickness } from '@/features/bin-designer/utils/validation';
 
 /**
  * Persist the user's current params as the default for new bins, after
@@ -48,7 +53,10 @@ export function loadDefaultParams(): BinParams | null {
   if (isErr(result) || result.value === null) return null;
 
   // A stored default can hold what an older version still saved in it.
-  return migrateParams(extractStyleDefaults(result.value));
+  const params = migrateParams(extractStyleDefaults(result.value));
+  return isValidThickness(params.wallThickness)
+    ? params
+    : { ...params, wallThickness: DEFAULT_BIN_PARAMS.wallThickness };
 }
 
 /** Remove the user's custom default, reverting new bins to factory defaults. */

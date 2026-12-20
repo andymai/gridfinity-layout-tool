@@ -7,6 +7,7 @@ import {
   saveDefaultParams,
   clearDefaultParams,
 } from '@/features/bin-designer/storage/defaultParamsStorage';
+import { DEFAULT_PARAMS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { DesignId } from '@/core/types';
@@ -284,6 +285,37 @@ describe('newDesign / resetToDefaults — custom "default for new bins"', () => 
     expect(state.params.width).toBe(1.5);
     expect(state.ui.halfGridMode).toBe(true);
     expect(state.ui.shapeEditorOpen).toBe(false);
+  });
+
+  it('applies saved wall thickness to a new bin', () => {
+    saveDefaultParams({ ...DEFAULT_BIN_PARAMS, wallThickness: 2.0 });
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.wallThickness).toBe(2.0);
+  });
+
+  it('falls back to 1.2 mm when defaults have no wall thickness', () => {
+    const { wallThickness: _wallThickness, ...oldDefaults } = DEFAULT_BIN_PARAMS;
+    localStorage.setItem(DEFAULT_PARAMS_STORAGE_KEY, JSON.stringify(oldDefaults));
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.wallThickness).toBe(1.2);
+  });
+
+  it.each([[0.05], [1.3], [99], ['2.0'], [null]])(
+    'falls back to 1.2 mm when the saved wall thickness is %j',
+    (wallThickness) => {
+      localStorage.setItem(
+        DEFAULT_PARAMS_STORAGE_KEY,
+        JSON.stringify({ ...DEFAULT_BIN_PARAMS, wallThickness })
+      );
+      useDesignerStore.getState().newDesign();
+      expect(useDesignerStore.getState().params.wallThickness).toBe(1.2);
+    }
+  );
+
+  it('applies the saved grid size to a new bin', () => {
+    saveDefaultParams({ ...DEFAULT_BIN_PARAMS, gridUnitMm: 21 });
+    useDesignerStore.getState().newDesign();
+    expect(useDesignerStore.getState().params.gridUnitMm).toBe(21);
   });
 
   it('falls back to factory defaults once the custom default is cleared', () => {
