@@ -215,17 +215,6 @@ export function LidExplodeSlider({
           </div>
         )}
 
-        {/* Thumb — `bottom: percent%` so 0% sits at the closed end, 100% at open. */}
-        <SliderThumb
-          active={thumbActive}
-          dragging={isDragging}
-          className={cn(
-            'left-1/2 -translate-x-1/2',
-            invert ? '-translate-y-1/2' : 'translate-y-1/2'
-          )}
-          style={invert ? { top: `${percent}%` } : { bottom: `${percent}%` }}
-        />
-
         {/* Hidden native input for keyboard navigation + ARIA. */}
         <input
           ref={inputRef}
@@ -240,13 +229,24 @@ export function LidExplodeSlider({
           min={min}
           max={max}
           step={1}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
           aria-label={labels?.aria ?? t('binDesigner.preview.lidExplodeSlider')}
           aria-orientation="vertical"
           aria-valuenow={value}
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuetext={`${value}${unit}`}
+        />
+
+        {/* Thumb — `bottom: percent%` so 0% sits at the closed end, 100% at open. */}
+        <SliderThumb
+          active={thumbActive}
+          dragging={isDragging}
+          className={cn(
+            'left-1/2 -translate-x-1/2',
+            invert ? '-translate-y-1/2' : 'translate-y-1/2'
+          )}
+          style={invert ? { top: `${percent}%` } : { bottom: `${percent}%` }}
         />
       </div>
 

@@ -322,7 +322,7 @@ export function SnappingSlider({
             max={max}
             step={0.01}
             disabled={disabled}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
             aria-label={label}
             aria-valuetext={`${displayValue} ${unit}`}
             aria-describedby={descriptionId}

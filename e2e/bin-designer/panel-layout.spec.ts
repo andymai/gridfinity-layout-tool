@@ -41,7 +41,7 @@ const SWITCHES = [
 const TEXT_BY_NAME: readonly (readonly [string, string])[] = [
   ['Front wall text', 'M3 SOCKET SCREWS'],
   ['Back wall text', 'Spares'],
-  ['Floor text', 'Drill bits'],
+  ['Floor text to print', 'Drill bits'],
 ];
 
 const TEXT_BY_PLACEHOLDER: readonly (readonly [string, string])[] = [

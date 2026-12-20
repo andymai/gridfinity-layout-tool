@@ -4695,6 +4695,7 @@ const en: Record<string, string> = {
     'Sits on the largest clear part of the floor, away from dividers, scoops and raised floors.',
   'binDesigner.floor.text.disabled': 'Needs a standard bin with a closed floor.',
   'binDesigner.floor.text.anchor': 'Floor text position',
+  'binDesigner.floor.text.fieldAria': 'Floor text to print',
   'binDesigner.walls.text.heading': 'Wall text',
   'binDesigner.walls.text.placeholder': 'e.g. Cables',
   'binDesigner.walls.text.sideAria': '{side} wall text',

@@ -5852,6 +5852,7 @@
   "binDesigner.floor.text.hint": "Komt op het grootste vrije deel van de bodem, weg van scheidingswanden, scoops en verhoogde bodems.",
   "binDesigner.floor.text.disabled": "Vereist een standaard bin met een gesloten bodem.",
   "binDesigner.floor.text.anchor": "Positie van de bodemtekst",
+  "binDesigner.floor.text.fieldAria": "Bodemtekst om te printen",
   "settings.tabs.exports": "Exporteren",
   "settings.search.keywords.exportDestination": "map, uploaden, URL, NAS, bibliotheek, webhook, downloaden, opslaan",
   "settings.exportDestination": "Exportbestemming",

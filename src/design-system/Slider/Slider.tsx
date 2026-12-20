@@ -210,14 +210,6 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             </div>
           )}
 
-          <SliderThumb
-            active={thumbActive}
-            dragging={isDragging}
-            disabled={disabled}
-            className="top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${percent}%` }}
-          />
-
           {/* Hidden native input for keyboard navigation + ARIA */}
           <input
             ref={inputRef}
@@ -238,7 +230,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             max={max}
             step={step}
             disabled={disabled}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
             aria-label={ariaLabel}
             aria-valuenow={value}
             aria-valuemin={min}
@@ -246,6 +238,14 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             aria-valuetext={ariaValueText}
             aria-describedby={ariaDescribedBy}
             tabIndex={disabled ? -1 : 0}
+          />
+
+          <SliderThumb
+            active={thumbActive}
+            dragging={isDragging}
+            disabled={disabled}
+            className="top-1/2 -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${percent}%` }}
           />
         </div>
       </div>

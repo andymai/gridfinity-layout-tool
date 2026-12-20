@@ -242,7 +242,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
           onKeyDown={handleKeyDown(thumb)}
           // Pointer belongs to the track: a full-size input on top would
           // otherwise run its own native drag against ours.
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+          className="peer pointer-events-none absolute inset-0 h-full w-full opacity-0"
           aria-label={isLower ? lowerLabel : upperLabel}
           aria-valuenow={valueAt(index)}
           aria-valuemin={valueAt(isLower ? windowMin : lowerIndex)}
@@ -327,6 +327,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             </div>
           )}
 
+          {thumbInput('lower')}
           <SliderThumb
             active={isHovering || draggingThumb === 'lower'}
             dragging={draggingThumb === 'lower'}
@@ -334,6 +335,7 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             className="top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${percent(lowerIndex)}%` }}
           />
+          {thumbInput('upper')}
           <SliderThumb
             active={isHovering || draggingThumb === 'upper'}
             dragging={draggingThumb === 'upper'}
@@ -341,9 +343,6 @@ export const RangeSlider = forwardRef<HTMLDivElement, RangeSliderProps>(
             className="top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${percent(upperIndex)}%` }}
           />
-
-          {thumbInput('lower')}
-          {thumbInput('upper')}
         </div>
       </div>
     );

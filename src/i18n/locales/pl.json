@@ -6192,6 +6192,7 @@
   "binDesigner.floor.text.hint": "Umieszczany na największej wolnej części dna, z dala od przegródek, wybrań i podniesionych den.",
   "binDesigner.floor.text.disabled": "Wymaga standardowego bin z zamkniętym dnem.",
   "binDesigner.floor.text.anchor": "Położenie tekstu na dnie",
+  "binDesigner.floor.text.fieldAria": "Tekst na dnie do wydruku",
   "settings.tabs.exports": "Eksport",
   "settings.search.keywords.exportDestination": "folder, przesyłanie, URL, NAS, biblioteka, webhook, pobieranie, zapis",
   "settings.exportDestination": "Miejsce eksportu",

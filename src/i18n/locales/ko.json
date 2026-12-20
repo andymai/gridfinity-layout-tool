@@ -5682,6 +5682,7 @@
   "binDesigner.floor.text.hint": "칸막이, 스쿱, 높인 바닥을 피해 바닥의 가장 넓은 빈 영역에 배치됩니다.",
   "binDesigner.floor.text.disabled": "바닥이 막힌 표준 bin이 필요합니다.",
   "binDesigner.floor.text.anchor": "바닥 텍스트 위치",
+  "binDesigner.floor.text.fieldAria": "인쇄할 바닥 텍스트",
   "settings.tabs.exports": "내보내기",
   "settings.search.keywords.exportDestination": "폴더, 업로드, URL, NAS, 라이브러리, 웹훅, 내려받기, 저장",
   "settings.exportDestination": "내보내기 대상",

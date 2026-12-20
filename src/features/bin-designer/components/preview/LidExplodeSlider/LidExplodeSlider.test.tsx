@@ -24,4 +24,11 @@ describe('LidExplodeSlider', () => {
     expect(LID_OFFSET_DEFAULT).toBeGreaterThan(LID_OFFSET_MIN);
     expect(LID_OFFSET_DEFAULT).toBeLessThan(LID_OFFSET_MAX);
   });
+
+  it('puts the range input, as the peer, directly before the knob that shows its focus', () => {
+    render(<LidExplodeSlider value={LID_OFFSET_DEFAULT} onChange={vi.fn()} />);
+    const input = screen.getByRole('slider');
+    expect(input).toHaveClass('peer');
+    expect(screen.getByTestId('slider-thumb').previousElementSibling).toBe(input);
+  });
 });

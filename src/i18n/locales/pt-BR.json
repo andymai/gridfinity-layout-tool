@@ -5852,6 +5852,7 @@
   "binDesigner.floor.text.hint": "Fica na maior área livre do fundo, longe de divisórias, rampas e fundos elevados.",
   "binDesigner.floor.text.disabled": "Requer um bin padrão com fundo fechado.",
   "binDesigner.floor.text.anchor": "Posição do texto no fundo",
+  "binDesigner.floor.text.fieldAria": "Texto do fundo para imprimir",
   "settings.tabs.exports": "Exportações",
   "settings.search.keywords.exportDestination": "pasta, envio, URL, NAS, biblioteca, webhook, baixar, salvar",
   "settings.exportDestination": "Destino da exportação",

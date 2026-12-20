@@ -31,4 +31,11 @@ describe('StackSeparationSlider', () => {
     slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     expect(onChange.mock.calls.length).toBe(before);
   });
+
+  it('puts the range input, as the peer, directly before the knob that shows its focus', () => {
+    render(<StackSeparationSlider value={5} onChange={vi.fn()} />);
+    const input = screen.getByRole('slider');
+    expect(input).toHaveClass('peer');
+    expect(screen.getByTestId('slider-thumb').previousElementSibling).toBe(input);
+  });
 });

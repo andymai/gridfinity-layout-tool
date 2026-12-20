@@ -133,12 +133,6 @@ export function StackSeparationSlider({ value, onChange }: StackSeparationSlider
             {value}
           </div>
         )}
-        <SliderThumb
-          active={thumbActive}
-          dragging={isDragging}
-          className="left-1/2 -translate-x-1/2 translate-y-1/2"
-          style={{ bottom: `${percent}%` }}
-        />
         <input
           ref={inputRef}
           id={id}
@@ -152,13 +146,19 @@ export function StackSeparationSlider({ value, onChange }: StackSeparationSlider
           min={STACK_SEPARATION_MIN}
           max={STACK_SEPARATION_MAX}
           step={1}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
           aria-label={t('baseplate.stackPrint.separationSlider')}
           aria-orientation="vertical"
           aria-valuenow={value}
           aria-valuemin={STACK_SEPARATION_MIN}
           aria-valuemax={STACK_SEPARATION_MAX}
           aria-valuetext={`${value}mm`}
+        />
+        <SliderThumb
+          active={thumbActive}
+          dragging={isDragging}
+          className="left-1/2 -translate-x-1/2 translate-y-1/2"
+          style={{ bottom: `${percent}%` }}
         />
       </div>
 

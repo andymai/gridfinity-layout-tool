@@ -15,6 +15,16 @@ describe('FloorTextSection', () => {
     });
   });
 
+  it('gives the switch and the text field different names', () => {
+    render(<FloorTextSection />);
+    expect(
+      screen.getByRole('switch', { name: en['binDesigner.floor.text.heading'] })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: en['binDesigner.floor.text.fieldAria'] })
+    ).toHaveValue('Screws');
+  });
+
   it('opens with saved floor text and offers no through-cut', () => {
     render(<FloorTextSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Finish and position' }));

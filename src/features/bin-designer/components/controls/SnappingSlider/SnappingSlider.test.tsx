@@ -343,3 +343,24 @@ describe('SnappingSlider', () => {
     });
   });
 });
+
+describe('SnappingSlider keyboard focus', () => {
+  it('puts the range input, as the peer, directly before the knob that shows its focus', () => {
+    render(
+      <SnappingSlider
+        label="Wall thickness"
+        value={1.2}
+        onChange={() => {}}
+        options={[
+          { value: 0.8, description: 'Balanced' },
+          { value: 1.2, description: 'Standard' },
+        ]}
+      />
+    );
+    const input = screen.getByRole('slider');
+    const thumb = screen.getByTestId('slider-thumb');
+
+    expect(input).toHaveClass('peer');
+    expect(thumb.previousElementSibling).toBe(input);
+  });
+});

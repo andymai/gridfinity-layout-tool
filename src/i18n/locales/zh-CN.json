@@ -5682,6 +5682,7 @@
   "binDesigner.floor.text.hint": "放在底面最大的空闲区域，避开隔板、取物斜坡和抬高的底面。",
   "binDesigner.floor.text.disabled": "需要底面封闭的标准 bin。",
   "binDesigner.floor.text.anchor": "底面文字位置",
+  "binDesigner.floor.text.fieldAria": "要打印的底面文字",
   "settings.tabs.exports": "导出",
   "settings.search.keywords.exportDestination": "文件夹, 上传, URL, NAS, 库, Webhook, 下载, 保存",
   "settings.exportDestination": "导出位置",

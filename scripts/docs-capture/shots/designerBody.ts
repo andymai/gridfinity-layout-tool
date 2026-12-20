@@ -1564,7 +1564,7 @@ const floorText: Shot = {
     const floorToggle = toggle(s, 'binDesigner.floor.text.heading');
     const box = (): Locator =>
       s.page
-        .getByRole('textbox', { name: label('binDesigner.floor.text.heading'), exact: true })
+        .getByRole('textbox', { name: label('binDesigner.floor.text.fieldAria'), exact: true })
         .first();
     let boxY = 0;
     const area = await dryRun(

@@ -117,4 +117,13 @@ describe('RangeSlider', () => {
     fireEvent.keyDown(lower, { key: 'ArrowRight' });
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('puts each range input, as the peer, directly before its own knob', () => {
+    const { lower, upper } = setup();
+    const [lowerThumb, upperThumb] = screen.getAllByTestId('slider-thumb');
+    expect(lower).toHaveClass('peer');
+    expect(upper).toHaveClass('peer');
+    expect(lowerThumb.previousElementSibling).toBe(lower);
+    expect(upperThumb.previousElementSibling).toBe(upper);
+  });
 });
