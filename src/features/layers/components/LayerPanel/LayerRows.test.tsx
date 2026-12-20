@@ -75,6 +75,30 @@ describe('LayerRows', () => {
     expect(screen.queryByText('0 bins')).not.toBeInTheDocument();
   });
 
+  it('spaces the active row controls only by their shared gap, so a short name keeps its room', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 12 },
+          'layer-2': { coverage: 0, binCount: 0 },
+          'layer-3': { coverage: 0, binCount: 0 },
+        }}
+      />
+    );
+
+    const controls = screen.getByText('12 bins').parentElement;
+    if (!controls) throw new Error('control group not found');
+    expect(controls).toContainElement(screen.getByRole('button', { name: 'Delete Layer 1 layer' }));
+    const margins = [...controls.children].flatMap((child) =>
+      [...child.classList].filter((name) => /^-?m[lrx]-/.test(name))
+    );
+    expect(margins).toEqual([]);
+  });
+
   it('steps the count and height up to the secondary tone on the active and hovered rows', () => {
     render(
       <LayerRows

@@ -309,7 +309,7 @@ export function LayerRows({
                       onDoubleClick={(e) => e.stopPropagation()}
                     >
                       {stat && stat.binCount > 0 && (
-                        <span className={`mr-1 text-micro tabular-nums ${metaTone}`}>
+                        <span className={`text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
@@ -382,7 +382,7 @@ export function LayerRows({
                             e.stopPropagation();
                             onDeleteLayer(layer.id);
                           }}
-                          className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary transition-colors ml-1"
+                          className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary transition-colors"
                           title={t('layers.deleteTooltip')}
                           aria-label={t('layers.deleteLayerAria', { name: layer.name })}
                         >
@@ -402,7 +402,7 @@ export function LayerRows({
                         </IconButton>
                       )}
 
-                      {showGrip && !isEditing && <GripIcon className="ml-0.5" />}
+                      {showGrip && !isEditing && <GripIcon />}
                     </div>
                   </>
                 ) : (
