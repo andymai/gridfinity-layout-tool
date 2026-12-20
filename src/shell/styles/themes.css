@@ -32,12 +32,13 @@ html[data-theme='light'] {
   --border-strong: #b8b4ab; /* Emphasized borders, dividers */
 
   /* ---- Text Colors ----
-     Warm near-blacks. Contrast ratios on #f5f4f1 background:
-     primary  ~15.5:1, secondary ~7.2:1, tertiary ~4.6:1, disabled ~3.1:1 */
+     Warm near-blacks. Contrast ratios on the #f5f4f1 canvas (panels and cards differ):
+     primary ~15.7:1, secondary ~6.3:1, tertiary ~4.8:1. Tertiary stays at 4.5:1 or
+     more on the panel and card surfaces too. Disabled is ~2.0:1, which WCAG exempts. */
   --text-primary: #1c1b18; /* Body text, headings */
   --text-secondary: #5c5a54; /* Labels, secondary info */
-  --text-tertiary: #84817a; /* Hints, placeholders — WCAG AA (4.6:1) */
-  --text-disabled: #b0ada6; /* Disabled controls — WCAG AA large text (3.1:1) */
+  --text-tertiary: #6e6b64; /* Hints, placeholders */
+  --text-disabled: #b0ada6; /* Disabled controls */
 
   /* ---- Semantic Colors ----
      Slightly deeper than dark-mode variants to maintain vibrancy on light bg. */
