@@ -363,7 +363,7 @@ export function CategoriesPanel() {
                           setColorPickerId(null);
                           setEditingId(category.id);
                         }}
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 -my-1 flex-shrink-0"
+                        className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 -my-1 flex-shrink-0"
                         title={t('categories.editCategory')}
                         aria-label={t('categories.editCategoryAria', { name: category.name })}
                       >
@@ -391,7 +391,7 @@ export function CategoriesPanel() {
                             e.stopPropagation();
                             requestDelete(category.id, category.name);
                           }}
-                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 -my-1 text-content-tertiary flex-shrink-0"
+                          className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 -my-1 text-content-tertiary flex-shrink-0"
                           title={t('categories.deleteCategory')}
                           aria-label={t('categories.deleteCategoryAria', { name: category.name })}
                         >
