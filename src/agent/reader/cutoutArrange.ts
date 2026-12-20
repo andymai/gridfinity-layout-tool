@@ -474,14 +474,17 @@ export function opChanges(
 /**
  * The last fit, measured again on the pockets as the whole call leaves them,
  * needs the bin's own size: a later change in the call can shrink a pocket.
+ * The packing gives the bin's own size also when no size holds the pockets,
+ * so a pocket past the floor says nothing.
  */
 export function fitAtSmallest(
   after: Settings,
   fitOps: ReadonlyMap<string, Extract<ArrangeOp, { kind: 'fit' }>>,
-  rules: Pick<ArrangeRules, 'smallestBin'>
+  rules: Pick<ArrangeRules, 'smallestBin' | 'offFloor'>
 ): boolean {
   const op = [...fitOps.values()].at(-1);
-  const smallest = op === undefined ? null : rules.smallestBin(after, op);
+  if (op === undefined || rules.offFloor(after).ids.length > 0) return false;
+  const smallest = rules.smallestBin(after, op);
   return (
     smallest !== null &&
     smallest.width === Number(after.width) &&

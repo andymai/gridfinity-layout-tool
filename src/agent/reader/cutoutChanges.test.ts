@@ -1419,6 +1419,23 @@ describe('a fit op', () => {
     expect(narrowed).toMatchObject({ kind: 'preview' });
     expect(narrowed).not.toHaveProperty('smallest');
     expect(fit(byWidth, { ...open, width: 3, depth: 1 })).toMatchObject({ smallest: true });
+    // The packing falls back to the bin's own size when a pocket stays past the floor.
+    const pastFloor: CutoutRules = {
+      ...rules,
+      // As a lock does, the packing leaves "off" where it stands.
+      arrange: (params, op) => {
+        const moved = rules.arrange(params, op);
+        const stays = list(params).find((p) => p.id === 'off');
+        return {
+          ...moved,
+          cutouts: list(moved).map((p) => (p.id === 'off' && stays ? stays : p)),
+        };
+      },
+      offFloor: (params) => ({ ...rules.offFloor(params), ids: ['off'] }),
+    };
+    const stuck = fit(pastFloor, { ...open, width: 3, depth: 1 });
+    expect(stuck).toMatchObject({ kind: 'preview' });
+    expect(stuck).not.toHaveProperty('smallest');
     const applied = proposeCutoutChangesData.parse({
       outcome: 'applied',
       added: 0,
