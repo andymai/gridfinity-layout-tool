@@ -20,20 +20,20 @@ describe('AskAiFeedback', () => {
         'The reason and the note go to PostHog with this chat. Keep personal data out of the note.'
       )
     ).toBeInTheDocument();
-    expect(chip('Send feedback')).toBeDisabled();
+    expect(chip('Send feedback')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('takes one reason at a time, and a second click takes it back', () => {
     render(<AskAiFeedback onSend={arrives} onClose={vi.fn()} />);
     fireEvent.click(chip('Wrong'));
     expect(chip('Wrong')).toHaveAttribute('aria-pressed', 'true');
-    expect(chip('Send feedback')).toBeEnabled();
+    expect(chip('Send feedback')).not.toHaveAttribute('aria-disabled');
     fireEvent.click(chip('Too long'));
     expect(chip('Wrong')).toHaveAttribute('aria-pressed', 'false');
     expect(chip('Too long')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(chip('Too long'));
     expect(chip('Too long')).toHaveAttribute('aria-pressed', 'false');
-    expect(chip('Send feedback')).toBeDisabled();
+    expect(chip('Send feedback')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('sends the reason with the note, and thanks the reader only when they arrived', async () => {
@@ -49,7 +49,7 @@ describe('AskAiFeedback', () => {
     });
     // Until the server answers, the card says nothing, and a second Send sends nothing.
     expect(screen.queryByRole('status')).toBeNull();
-    expect(chip('Send feedback')).toBeDisabled();
+    expect(chip('Send feedback')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.submit(note());
     expect(onSend).toHaveBeenCalledOnce();
     // The card holds what it sent: an edit now would go with the thanks, unsent.
@@ -116,11 +116,36 @@ describe('AskAiFeedback', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Thanks.');
   });
 
+  it('keeps the keyboard focus on Send while the feedback goes, and after it fails', async () => {
+    let settle: (arrived: boolean) => void = () => undefined;
+    const onSend = vi.fn(() => new Promise<boolean>((resolve) => (settle = resolve)));
+    render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
+    fireEvent.click(chip('Wrong'));
+    chip('Send feedback').focus();
+    fireEvent.click(chip('Send feedback'));
+    // jsdom keeps focus on a disabled button; a browser drops it, so the button must stay enabled.
+    expect(chip('Send feedback')).not.toBeDisabled();
+    expect(chip('Send feedback')).toHaveFocus();
+    await act(() => {
+      settle(false);
+      return Promise.resolve();
+    });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(chip('Send feedback')).toHaveFocus();
+  });
+
+  it('sends nothing from Send before a reason or a note', () => {
+    const onSend = vi.fn(arrives);
+    render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
+    fireEvent.click(chip('Send feedback'));
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
   it('sends a note with no reason from the Enter key, and nothing for spaces alone', () => {
     const onSend = vi.fn(arrives);
     render(<AskAiFeedback onSend={onSend} onClose={vi.fn()} />);
     fireEvent.change(note(), { target: { value: '   ' } });
-    expect(chip('Send feedback')).toBeDisabled();
+    expect(chip('Send feedback')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.submit(note());
     expect(onSend).not.toHaveBeenCalled();
     fireEvent.change(note(), { target: { value: 'The bin is 3 wide.' } });

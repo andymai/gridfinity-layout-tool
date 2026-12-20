@@ -55,7 +55,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
   return (
     <section
       ref={card}
-      className="animate-fade-in-up rounded-xl border border-stroke-subtle bg-surface/50 p-3"
+      className="animate-fade-in-up rounded-xl border border-stroke-subtle bg-surface/50 p-3.5"
     >
       {state === 'sent' ? (
         <p
@@ -69,7 +69,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <h3 id={titleId} className="flex-1 text-xs leading-5 font-semibold text-content">
+            <h3 id={titleId} className="flex-1 text-sm leading-5 font-semibold text-content">
               {t('askAi.feedback.title')}
             </h3>
             <IconButton
@@ -92,7 +92,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               </svg>
             </IconButton>
           </div>
-          <div role="group" aria-labelledby={titleId} className="mt-1.5 flex flex-wrap gap-1.5">
+          <div role="group" aria-labelledby={titleId} className="mt-2 grid grid-cols-2 gap-1.5">
             {REASONS.map(({ code, key }) => (
               <Button
                 key={code}
@@ -135,7 +135,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               type="submit"
               size="sm"
               variant="primary"
-              disabled={!ready || held}
+              aria-disabled={!ready || held || undefined}
               // The question field has a Send button too, so this one says what it sends.
               aria-label={t('askAi.feedback.send')}
               className={cn('h-7 flex-none px-2.5', COARSE_TARGET)}

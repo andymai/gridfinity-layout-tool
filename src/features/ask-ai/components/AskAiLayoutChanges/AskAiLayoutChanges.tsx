@@ -77,7 +77,7 @@ function GroupRow({
           <strong className="font-semibold text-content">
             {t('askAi.plan.bins', { count: group.count })}
           </strong>{' '}
-          <span className="font-mono text-xs text-content-secondary">{group.size}</span>
+          <span className="text-content-secondary tabular-nums">{group.size}</span>
           {group.details.length > 0 && (
             <span className="text-content-secondary"> · {list.format(group.details)}</span>
           )}

@@ -487,7 +487,10 @@ export function AskAiPanel({
             <AskAiHelpCard
               mode={mode}
               touch={variant === 'sheet'}
-              onClose={() => setHelpOpen(false)}
+              onClose={() => {
+                setHelpOpen(false);
+                if (variant !== 'sheet') input.current?.focus();
+              }}
             />
           )}
         </div>
