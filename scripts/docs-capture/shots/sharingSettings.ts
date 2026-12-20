@@ -1213,7 +1213,9 @@ const signOut: Shot = {
 const accountTab: Shot = {
   id: 'sharing-accounts-account-tab',
   kind: 'still',
-  viewport: SETTINGS_VIEWPORT,
+  // Taller than the other settings shots: the Settings window caps its height
+  // by the viewport, and below that cap it hides Delete account under a scroll.
+  viewport: { width: SETTINGS_VIEWPORT.width, height: 1200 },
   storage: SIGNED_IN_STORAGE,
   async take(s) {
     await routeApi(s, signedIn);

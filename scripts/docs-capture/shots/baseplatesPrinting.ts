@@ -1101,6 +1101,8 @@ const splitRow: Shot = {
     await s.ui.preClick(list.getByRole('row').filter({ hasText: 'Screwdrivers' }).first());
     // Deselects the bin, so the inspector gives the list its room back.
     await s.page.keyboard.press('Escape');
+    // The key press would draw the clicked row's focus ring.
+    await s.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await s.ui.warm(20);
     await s.dismissToasts();
     // Off the row, which would keep its hover shade.

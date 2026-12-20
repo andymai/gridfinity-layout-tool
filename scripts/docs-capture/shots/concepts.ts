@@ -568,15 +568,15 @@ const unitsPhysicalUnits: Shot = {
     await s.ui.preReveal(head);
     const top = await s.box(head);
     const panel = await s.box(s.page.locator('aside').first());
-    const reset = await s.box(
-      s.page.getByRole('button', { name: label('settings.resetGridfinityStandard') }).first()
+    const group = await s.box(
+      s.page.getByRole('region', { name: label('common.physicalUnits') }).first()
     );
     await s.still(
       {
         x: panel.x,
         y: top.y,
         width: panel.width,
-        height: reset.y + reset.height + 14 - top.y,
+        height: group.y + group.height - 1 - top.y,
       },
       1.5
     );
@@ -663,6 +663,8 @@ const unitsUnlinkPitch: Shot = {
     await s.ui.preReveal(summary);
     const line = await s.box(summary);
     const summaryCloseUp = frameAround({ ...line, x: 16, width: 255 }, 14, 5 / 4, WINDOW);
+    // The scroll leaves the pointer over the Layers tip's play button, whose hover opens the tip.
+    await s.ui.park(line.x + line.width + 24, line.y + line.height / 2);
     await s.ui.hideCursor();
     await s.take(summaryCloseUp, async () => {
       await s.ui.hold(0.6);
