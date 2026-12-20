@@ -8,10 +8,14 @@
 
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutLayerLimit } from '@/core/result';
-import { generateLayerId, CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
+import {
+  generateLayerId,
+  CONSTRAINTS,
+  DEFAULT_LAYER_HEIGHT,
+  wholeLayerHeight,
+} from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { heightUnits } from '@/core/types';
-import { wholeLayerHeight } from '@/shared/utils/heightUnits';
 import { defineCommand } from '../../defineCommand';
 import { layerAddSchema } from '@/core/cqrs/validation/schemas';
 

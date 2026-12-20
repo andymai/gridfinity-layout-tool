@@ -143,18 +143,3 @@ export function isStandardStackHeight(heightUnits: number, heightUnitMm: number)
   const distance = Math.min(remainder, CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT - remainder);
   return distance < 0.01;
 }
-
-// Float division can land a whole number of units a hair under itself.
-const WHOLE_UNIT_TOLERANCE = 1e-6;
-
-/**
- * A layer's height in whole units: rounded, at least the smallest layer, and at
- * most the whole units that fit the drawer, whose measured height can be a fraction.
- */
-export function wholeLayerHeight(requested: number, drawerHeight: number): number {
-  const cap = Math.max(
-    CONSTRAINTS.MIN_LAYER_HEIGHT,
-    Math.floor(drawerHeight + WHOLE_UNIT_TOLERANCE)
-  );
-  return Math.min(cap, Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.round(requested)));
-}

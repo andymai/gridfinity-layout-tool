@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom';
 import { useLayoutStore } from '@/core/store/layout';
 import { useInteractionStore } from '@/core/store';
 import type { LayerId } from '@/core/types';
-import { CONSTRAINTS } from '@/core/constants';
-import { formatHeightUnits, wholeLayerHeight } from '@/shared/utils/heightUnits';
+import { CONSTRAINTS, maxLayerHeight } from '@/core/constants';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 import { getGridBins, getLayerBins } from '@/shared/utils';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useTranslation } from '@/i18n';
@@ -65,7 +65,7 @@ export function LayersTab() {
       setTimeout(() => setReorderError(null), 3000);
     },
   });
-  const maxLayerHeight = wholeLayerHeight(Number.POSITIVE_INFINITY, drawerHeight);
+  const tallest = maxLayerHeight(drawerHeight);
 
   const handleRenameRequest = (id: LayerId) => {
     const layer = layers.find((l) => l.id === id);
@@ -202,7 +202,7 @@ export function LayersTab() {
                 <IconButton
                   size="lg"
                   onClick={() => changeLayerHeight(layer.id, 1)}
-                  disabled={layer.height >= maxLayerHeight}
+                  disabled={layer.height >= tallest}
                   className="w-10 h-10 text-content-tertiary active:bg-surface-hover"
                   aria-label={t('layers.increaseHeight', { name: layer.name })}
                 >

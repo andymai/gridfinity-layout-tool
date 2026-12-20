@@ -3,6 +3,7 @@ import {
   CONSTRAINTS,
   DEFAULT_CATEGORIES,
   STAGING_ID,
+  wholeLayerHeight,
 } from '@/core/constants';
 import { err, isOk, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
@@ -165,7 +166,7 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
     ...built.value,
     layers: layers.map((layer) => ({
       ...layer,
-      height: heightUnits(Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.min(layer.height, cap))),
+      height: heightUnits(wholeLayerHeight(layer.height, cap)),
     })),
   });
 }

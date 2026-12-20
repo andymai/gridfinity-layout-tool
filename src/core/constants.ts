@@ -61,6 +61,22 @@ export const CONSTRAINTS = {
   CUSTOM_PROPERTY_VALUE_MAX_LENGTH: 256, // Max length of property value
 } as const;
 
+// A drawer's measured height can be a fraction of a unit, and float division can
+// land a whole number a hair under itself.
+const WHOLE_UNIT_TOLERANCE = 1e-6;
+
+/** The tallest layer in whole units that fits a drawer. */
+export function maxLayerHeight(drawerHeight: number): number {
+  return Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.floor(drawerHeight + WHOLE_UNIT_TOLERANCE));
+}
+
+export function wholeLayerHeight(requested: number, drawerHeight: number): number {
+  return Math.min(
+    maxLayerHeight(drawerHeight),
+    Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.round(requested))
+  );
+}
+
 /** Reserved keys that cannot be used as custom property names */
 export const RESERVED_PROPERTY_KEYS = [
   'id',
@@ -453,7 +469,9 @@ export const createLayoutWithSettings = (settings: LayoutSettings): Layout => {
       {
         id: generateLayerId(),
         name: 'Layer 1',
-        height: heightUnits(Math.min(settings.defaultDrawerHeight, settings.defaultLayerHeight)),
+        height: heightUnits(
+          wholeLayerHeight(settings.defaultLayerHeight, settings.defaultDrawerHeight)
+        ),
       },
     ],
     bins: [],

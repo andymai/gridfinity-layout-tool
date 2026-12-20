@@ -6,7 +6,7 @@
 
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutInvalidOperation } from '@/core/result';
-import { wholeLayerHeight } from '@/shared/utils/heightUnits';
+import { wholeLayerHeight } from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { layerId as toLayerId, heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';

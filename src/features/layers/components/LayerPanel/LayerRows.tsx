@@ -1,11 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Layer, LayerId } from '@/core/types';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, maxLayerHeight, wholeLayerHeight } from '@/core/constants';
 import { IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { formatMm } from '@/shared/utils/format';
-import { formatHeightUnits, wholeLayerHeight } from '@/shared/utils/heightUnits';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const ACCENT_STRIPE_WIDTH = 2.5;
 const TRANSITION = '0.2s ease-out';
@@ -33,7 +33,6 @@ interface LayerRowsProps {
   onEditingEnd: () => void;
   layerStats: Partial<Record<string, LayerStat>>;
   heightUnitMm: number;
-  /** The drawer's height in units, which can be a fraction. */
   drawerHeight: number;
 }
 
@@ -85,7 +84,7 @@ export function LayerRows({
       height: formatHeightUnits(height),
       mm: formatMm(height * heightUnitMm),
     });
-  const maxLayerHeight = wholeLayerHeight(Number.POSITIVE_INFINITY, drawerHeight);
+  const tallest = maxLayerHeight(drawerHeight);
   const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -353,7 +352,7 @@ export function LayerRows({
                           e.stopPropagation();
                           handleDebouncedHeightChange(layer.id, 1);
                         }}
-                        disabled={previewHeight >= maxLayerHeight}
+                        disabled={previewHeight >= tallest}
                         className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.increaseHeight', { name: layer.name })}
                       >

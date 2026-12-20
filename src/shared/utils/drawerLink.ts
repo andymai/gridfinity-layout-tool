@@ -1,4 +1,4 @@
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, wholeLayerHeight } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS, migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { err, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
@@ -252,7 +252,6 @@ export function buildDrawerLinkLayout(
     spec.heightMm !== undefined
       ? measuredHeightUnits(spec.heightMm, base.heightUnitMm)
       : base.drawer.height;
-  const layerCap = Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.floor(drawerHeight));
 
   const padX = halfOf(width.slackMm);
   const padY = halfOf(depth.slackMm);
@@ -271,7 +270,9 @@ export function buildDrawerLinkLayout(
       },
     },
     layers: base.layers.map((layer, index) =>
-      index === 0 ? { ...layer, height: heightUnits(Math.min(layer.height, layerCap)) } : layer
+      index === 0
+        ? { ...layer, height: heightUnits(wholeLayerHeight(layer.height, drawerHeight)) }
+        : layer
     ),
     baseplateParams: {
       ...(base.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
