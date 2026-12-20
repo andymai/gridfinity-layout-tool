@@ -512,7 +512,7 @@ export function Grid({
                                   : t('grid.emptyHint.clickToDraw')}
                               </p>
                               {!isFirstLayer && (
-                                <p className="text-xs text-content-disabled">
+                                <p className="text-xs text-content-tertiary">
                                   {t('grid.emptyHint.stripedBlocked')}
                                 </p>
                               )}

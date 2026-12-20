@@ -29,7 +29,7 @@ export function PrintListEmpty({ compact = false }: PrintListEmptyProps) {
           </svg>
         </div>
         <p className="text-content-secondary">{t('print.empty.title')}</p>
-        <p className="text-sm mt-1 text-content-disabled">{t('print.empty.message')}</p>
+        <p className="text-sm mt-1 text-content-tertiary">{t('print.empty.message')}</p>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export function PrintListEmpty({ compact = false }: PrintListEmptyProps) {
         </svg>
       </div>
       <p className="text-sm text-content-secondary mb-1">{t('print.empty.title')}</p>
-      <p className="text-xs text-content-disabled">{t('print.empty.message')}</p>
+      <p className="text-xs text-content-tertiary">{t('print.empty.message')}</p>
     </div>
   );
 }

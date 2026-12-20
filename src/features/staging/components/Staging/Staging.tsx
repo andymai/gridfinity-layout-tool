@@ -397,7 +397,7 @@ export function Staging({ tabs }: StagingProps = {}) {
     return (
       <div
         data-stash
-        className="flex-shrink-0 border-t border-stroke px-4 flex items-center gap-3 text-xs text-content-disabled"
+        className="flex-shrink-0 border-t border-stroke px-4 flex items-center gap-3 text-xs text-content-tertiary"
       >
         {tabs}
         <span>{t('staging.emptyHint')}</span>
@@ -412,7 +412,7 @@ export function Staging({ tabs }: StagingProps = {}) {
         data-stash
         role="status"
         aria-label={t('staging.stash')}
-        className="flex-shrink-0 border-t border-stroke px-4 py-2 flex items-center gap-2 text-xs text-content-disabled"
+        className="flex-shrink-0 border-t border-stroke px-4 py-2 flex items-center gap-2 text-xs text-content-tertiary"
       >
         <svg
           className="w-3.5 h-3.5 flex-shrink-0"
@@ -428,7 +428,9 @@ export function Staging({ tabs }: StagingProps = {}) {
           />
         </svg>
         <span className="font-medium text-content-tertiary">{t('staging.stash')}</span>
-        <span className="text-content-disabled">—</span>
+        <span className="text-content-disabled" aria-hidden="true">
+          —
+        </span>
         <span>{t('staging.emptyHint')}</span>
       </div>
     );

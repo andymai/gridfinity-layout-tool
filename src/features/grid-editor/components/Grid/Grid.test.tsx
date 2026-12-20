@@ -10,6 +10,7 @@ import {
   useHalfGridModeStore,
 } from '@/core/store';
 import { resetAllStores, createTestLayout } from '@/test/testUtils';
+import { liveTextInDisabledTone } from '@/test/textTone';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
 // Mock all lazy-loaded components
@@ -342,6 +343,8 @@ describe('Grid', () => {
       // Empty overlay should exist on empty layers
       const emptyOverlay = container.querySelector('.absolute.inset-0.flex.flex-col');
       expect(emptyOverlay).toBeInTheDocument();
+      expect(screen.getByText('Striped areas are blocked by bins below')).toBeInTheDocument();
+      expect(liveTextInDisabledTone(container)).toEqual([]);
     });
   });
 

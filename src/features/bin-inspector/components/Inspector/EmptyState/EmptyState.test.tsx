@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { EmptyState } from '@/features/bin-inspector';
+import { liveTextInDisabledTone } from '@/test/textTone';
 
 describe('EmptyState', () => {
+  it.each(['desktop', 'mobile'] as const)('keeps the %s hint off the disabled tone', (variant) => {
+    const { container } = render(<EmptyState variant={variant} />);
+
+    expect(liveTextInDisabledTone(container)).toEqual([]);
+  });
+
   describe('desktop variant', () => {
     it('renders desktop empty state', () => {
       render(<EmptyState variant="desktop" />);

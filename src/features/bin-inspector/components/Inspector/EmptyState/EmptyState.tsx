@@ -32,7 +32,7 @@ export function EmptyState({ variant }: EmptyStateProps) {
           </svg>
         </div>
         <p className="font-medium mb-1 text-content-secondary">{t('inspector.empty.title')}</p>
-        <p className="text-sm mb-4 text-content-disabled">{t('inspector.empty.mobileHint')}</p>
+        <p className="text-sm mb-4 text-content-tertiary">{t('inspector.empty.mobileHint')}</p>
 
         {/* Creation hint */}
         <div className="mx-4 p-3 rounded-lg text-left bg-surface-elevated border border-stroke-subtle">
@@ -72,7 +72,7 @@ export function EmptyState({ variant }: EmptyStateProps) {
         </svg>
       </div>
       <p className="text-sm text-content-secondary mb-1">{t('inspector.empty.title')}</p>
-      <p className="text-xs text-content-disabled mb-3">{t('inspector.empty.drawHint')}</p>
+      <p className="text-xs text-content-tertiary mb-3">{t('inspector.empty.drawHint')}</p>
       <dl className="grid w-full grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 text-left text-xs text-content-tertiary">
         <dt className="justify-self-end">
           <Kbd>Drag</Kbd>

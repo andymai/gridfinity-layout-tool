@@ -339,7 +339,7 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
               </div>
             </div>
           ) : (
-            <p className={`text-xs text-content-disabled ${isMobile ? '' : 'mt-1'}`}>
+            <p className={`text-xs text-content-tertiary ${isMobile ? '' : 'mt-1'}`}>
               {t('inspector.setTheSamePropertyOnAllSelectedBins')}
             </p>
           )}
@@ -355,7 +355,7 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
           >
             {allLocked ? t('inspector.unlockAllSizes') : t('inspector.lockAllSizes')}
           </Button>
-          <p className={`text-xs text-content-disabled ${isMobile ? 'mt-2' : 'mt-1'}`}>
+          <p className={`text-xs text-content-tertiary ${isMobile ? 'mt-2' : 'mt-1'}`}>
             {lockedCount > 0 && !allLocked
               ? t('inspector.someSizesLocked', {
                   count: lockedCount,

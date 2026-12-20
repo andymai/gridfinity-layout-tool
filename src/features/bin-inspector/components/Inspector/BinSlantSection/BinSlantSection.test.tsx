@@ -7,6 +7,7 @@ import { binId, designId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, BinUpdates, SlantConfig } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { liveTextInDisabledTone } from '@/test/textTone';
 import { BinSlantSection } from './BinSlantSection';
 
 const updateBin = vi.fn((_id: string, _updates: BinUpdates): Result<void, LayoutError> =>
@@ -54,9 +55,10 @@ afterEach(() => {
 describe('BinSlantSection', () => {
   it('shows no Experimental label for a slant from the linked design or a placed slant', () => {
     registerLinkedSlantResolver(() => ({ config: { angleDeg: 30, side: 'left' } }));
-    const { unmount } = renderFor(bin('a', 0, { linkedDesignId: designId('d1') }));
+    const { container, unmount } = renderFor(bin('a', 0, { linkedDesignId: designId('d1') }));
     expect(screen.getByText(/inspector\.slant\.fromDesign 30/)).toBeInTheDocument();
     expect(screen.queryByText('settings.experimental')).toBeNull();
+    expect(liveTextInDisabledTone(container)).toEqual([]);
     unmount();
     registerLinkedSlantResolver(null);
     renderFor(bin('a', 0, { slant: BACK }));
@@ -98,9 +100,10 @@ describe('BinSlantSection', () => {
 
   it('explains what keeps a bin upright and offers no controls', () => {
     registerLinkedSlantResolver(() => ({ blocked: true }));
-    renderFor(bin('a', 0, { linkedDesignId: designId('d1') }));
+    const { container } = renderFor(bin('a', 0, { linkedDesignId: designId('d1') }));
     expect(toggle()).toBeDisabled();
     expect(screen.getByText('inspector.slant.heldBy.design')).toBeInTheDocument();
+    expect(liveTextInDisabledTone(container)).toEqual([]);
   });
 
   it('says so when there is no room for the change', () => {

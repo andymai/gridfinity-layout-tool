@@ -101,7 +101,7 @@ export function ExtendToMarginToggle({
             disabled={!extendable}
             onChange={() => updateBin(bin.id, { extendToMargin: bin.extendToMargin !== true })}
           />
-          <p className="mt-1 px-2 text-micro leading-snug text-content-disabled">
+          <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
             {!linked
               ? t('inspector.extendToMargin.needsLink')
               : extendable
@@ -120,7 +120,7 @@ export function ExtendToMarginToggle({
             onChange={toggleTaper}
           />
           {!padded && (
-            <p className="mt-1 px-2 text-micro leading-snug text-content-disabled">
+            <p className="mt-1 px-2 text-micro leading-snug text-content-tertiary">
               {t('inspector.taper.noPadding')}
             </p>
           )}
