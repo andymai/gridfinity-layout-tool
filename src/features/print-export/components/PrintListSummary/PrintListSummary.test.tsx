@@ -216,5 +216,23 @@ describe('PrintListSummary', () => {
 
       expect(screen.getByText('1.8 spools')).toBeInTheDocument();
     });
+
+    it('rounds a count just over one spool up, so it never reads as one', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={104} />);
+
+      expect(screen.getByText('1.1 spools')).toBeInTheDocument();
+    });
+
+    it('drops the Spool label once the value names spools itself', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={250} />);
+
+      expect(screen.queryByText(/^Spool:?$/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the Spool label beside a percentage', () => {
+      render(<PrintListSummary {...defaultProps} spoolPercentage={45} />);
+
+      expect(screen.getAllByText(/^Spool:?$/).length).toBeGreaterThan(0);
+    });
   });
 });

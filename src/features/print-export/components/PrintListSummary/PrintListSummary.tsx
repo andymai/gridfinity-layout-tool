@@ -28,7 +28,8 @@ function formatSpoolUsage(
   if (percentage < 100) {
     return `${percentage}%`;
   }
-  const spools = Math.round(percentage / 10) / 10;
+  // Up, not to nearest: 104% must never read as one spool.
+  const spools = Math.ceil(percentage / 10) / 10;
   return t('print.summary.spoolCount', { count: spools });
 }
 
@@ -108,7 +109,9 @@ export function PrintListSummary({
             {t('print.summary.filament', { meters: totalFilament })}
           </span>
           <div className="flex items-center gap-2" title={t('print.summary.spoolTooltip')}>
-            <span className="text-content-tertiary">{t('print.summary.spoolLabel')}:</span>
+            {spoolPercentage < 100 && (
+              <span className="text-content-tertiary">{t('print.summary.spoolLabel')}:</span>
+            )}
             <span className="text-content tabular-nums">
               {formatSpoolUsage(spoolPercentage, t)}
             </span>
@@ -180,7 +183,9 @@ export function PrintListSummary({
           {t('print.summary.filament', { meters: totalFilament })}
         </span>
         <div className="flex items-center gap-2" title={t('print.summary.spoolTooltip')}>
-          <span className="text-content-tertiary">{t('print.summary.spoolLabel')}</span>
+          {spoolPercentage < 100 && (
+            <span className="text-content-tertiary">{t('print.summary.spoolLabel')}</span>
+          )}
           <span className="text-content tabular-nums">{formatSpoolUsage(spoolPercentage, t)}</span>
           {spoolPercentage < 100 && (
             <div

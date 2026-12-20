@@ -201,11 +201,18 @@ describe('SingleBinInspector', () => {
   });
 
   describe('rendering', () => {
-    it('renders bin dimensions in header', () => {
+    it('names the bin by its label in the header', () => {
       const inspector = createMockInspector();
       render(<SingleBinInspector inspector={inspector} variant="desktop" />);
 
-      expect(screen.getByText('2×3 Bin')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Test Label' })).toBeInTheDocument();
+    });
+
+    it('names an unlabelled bin by its size in the header', () => {
+      const inspector = createMockInspector({ bin: { ...mockBin, label: ' ' } });
+      render(<SingleBinInspector inspector={inspector} variant="desktop" />);
+
+      expect(screen.getByRole('heading', { name: '2×3 Bin' })).toBeInTheDocument();
     });
 
     it('renders category color swatch', () => {
@@ -539,7 +546,7 @@ describe('SingleBinInspector', () => {
     it('shows fractional dimensions when half-bin mode enabled', () => {
       useHalfGridModeStore.setState({ halfGridMode: true });
       const inspector = createMockInspector({
-        bin: { ...mockBin, width: gridUnits(2.5), depth: gridUnits(1.5) },
+        bin: { ...mockBin, label: '', width: gridUnits(2.5), depth: gridUnits(1.5) },
       });
       render(<SingleBinInspector inspector={inspector} variant="desktop" />);
 

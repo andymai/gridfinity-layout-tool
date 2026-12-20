@@ -73,20 +73,20 @@ export function EmptyState({ variant }: EmptyStateProps) {
       </div>
       <p className="text-sm text-content-secondary mb-1">{t('inspector.empty.title')}</p>
       <p className="text-xs text-content-disabled mb-3">{t('inspector.empty.drawHint')}</p>
-      <div className="text-left text-xs space-y-1.5 text-content-tertiary w-full">
-        <div className="flex items-center gap-2">
+      <dl className="grid w-full grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 text-left text-xs text-content-tertiary">
+        <dt className="justify-self-end">
           <Kbd>Drag</Kbd>
-          <span>{t('inspector.empty.hintDraw')}</span>
-        </div>
-        <div className="flex items-center gap-2">
+        </dt>
+        <dd>{t('inspector.empty.hintDraw')}</dd>
+        <dt className="justify-self-end">
           <Kbd>{formatShortcut(['Mod', 'D'])}</Kbd>
-          <span>{t('inspector.empty.hintDuplicate')}</span>
-        </div>
-        <div className="flex items-center gap-2">
+        </dt>
+        <dd>{t('inspector.empty.hintDuplicate')}</dd>
+        <dt className="justify-self-end">
           <Kbd>L</Kbd>
-          <span>{t('inspector.empty.hintLabel')}</span>
-        </div>
-      </div>
+        </dt>
+        <dd>{t('inspector.empty.hintLabel')}</dd>
+      </dl>
     </div>
   );
 }

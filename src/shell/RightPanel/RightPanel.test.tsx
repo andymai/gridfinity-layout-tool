@@ -530,6 +530,24 @@ describe('RightPanel', () => {
 
       expect(mockSelectBinsByRow).toHaveBeenCalledWith(printRow);
     });
+
+    it('selects bins from the keyboard, with Enter and with Space', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('2×2').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockSelectBinsByRow).toHaveBeenCalledTimes(2);
+    });
+
+    it('names the unit of the filament column in its header', () => {
+      render(<RightPanel />);
+
+      expect(screen.getByRole('columnheader', { name: 'Fil. (m)' })).toBeInTheDocument();
+    });
   });
 
   describe('print list - copy functionality', () => {
@@ -756,6 +774,17 @@ describe('RightPanel', () => {
 
       fireEvent.click(screen.getByText('8×8'));
       expect(screen.queryByTestId('split-preview')).not.toBeInTheDocument();
+    });
+
+    it('tells a screen reader whether the split preview is open', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('8×8').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      expect(row).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('split-preview')).toBeInTheDocument();
     });
   });
 

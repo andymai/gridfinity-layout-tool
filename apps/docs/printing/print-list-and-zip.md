@@ -30,13 +30,13 @@ The <Ui k="rightPanel.binList" /> in the right panel of the layout editor is you
 
 Bins share a row when they have the same size, height, label, category and linked design. A bin that extends into the drawer margin gets its own row.
 
-Click a row to select those bins on the grid. A row that needs a split shows an arrow. Click it to see how the bin divides into pieces. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> counts as one piece, and its row shows <Ui k="grid.exceedsPrintSizeWhole" />. The row of a slanted bin that is too large for the bed shows the same text.
+Click a row to select those bins on the grid. To use the keyboard, press Tab to go to a row, then press Enter. A row that needs a split shows an arrow. Click it to see how the bin divides into pieces. A bin whose design turns off <Ui k="binDesigner.splitToFitBed" /> counts as one piece, and its row shows <Ui k="grid.exceedsPrintSizeWhole" />. The row of a slanted bin that is too large for the bed shows the same text.
 
 <Screenshot id="printing-print-list-split-row" alt="The bin list with the Pcs column. The 6 by 1 Screwdrivers row is open below its arrow and shows its two 3 by 1 pieces." spec="Layout editor with a 6 by 4 drawer on a 180 mm print bed and ten bins, one of them 6 by 1. Click the 6 by 1 row in the Bin list, then press Escape to clear the selection. Crop to the bin list." />
 
 A row can also show the number of label plates for the bins, or the warning <Ui k="print.row.blankLabelTabs" />. That warning means the label tabs will print with no text.
 
-Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. See [Filament and time estimates](./estimates).
+Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. When you need more than one spool, it shows the number of spools, rounded up to the next tenth. See [Filament and time estimates](./estimates).
 
 Want the list in a spreadsheet? Click the copy button in the list header. It copies the list as TSV.
 
