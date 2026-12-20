@@ -25,7 +25,7 @@ export function TallestStackMeter({ tallest, drawerHeight }: TallestStackMeterPr
   return (
     <div data-testid="tallest-stack-meter">
       <div className="flex items-center justify-between mb-1 text-micro tabular-nums">
-        <span className="text-content-disabled">{t('layers.tallestStack')}</span>
+        <span className="text-content-tertiary">{t('layers.tallestStack')}</span>
         <span className={over ? 'text-warning' : 'text-content-tertiary'}>{summary}</span>
       </div>
       <div

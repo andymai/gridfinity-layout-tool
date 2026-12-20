@@ -147,7 +147,7 @@ export function LayerPanel() {
               }}
             />
           </div>
-          <div className="text-micro text-content-disabled tabular-nums">
+          <div className="text-micro text-content-tertiary tabular-nums">
             {hasMultipleLayers
               ? t('layers.statsTotal', { coverage: totalCoverage, count: totalBinCount })
               : t('layers.stats', { coverage: effectiveCoverage, count: effectiveBinCount })}

@@ -90,10 +90,13 @@ describe('LayerPanel', () => {
       expect(capturedProps.editingLayerId).toBeNull();
     });
 
-    it('shows coverage stats in aggregate row', () => {
-      render(<LayerPanel />);
+    it('shows coverage stats and the tallest stack in a readable tone', () => {
+      const { container } = render(<LayerPanel />);
 
       expect(screen.getByText(/% filled/)).toBeInTheDocument();
+      expect(screen.getByText('Tallest stack')).toBeInTheDocument();
+      const faint = Array.from(container.querySelectorAll('.text-content-disabled'));
+      expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
     });
 
     it('shows bin count in aggregate stats', () => {

@@ -304,7 +304,7 @@ export function LayerRows({
                       onDoubleClick={(e) => e.stopPropagation()}
                     >
                       {stat && (
-                        <span className="mr-1 text-micro tabular-nums text-content-disabled">
+                        <span className="mr-1 text-micro tabular-nums text-content-tertiary">
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
@@ -317,7 +317,7 @@ export function LayerRows({
                           handleDebouncedHeightChange(layer.id, -1);
                         }}
                         disabled={previewHeight <= CONSTRAINTS.MIN_LAYER_HEIGHT}
-                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.decreaseHeight', { name: layer.name })}
                       >
                         <svg
@@ -354,7 +354,7 @@ export function LayerRows({
                           handleDebouncedHeightChange(layer.id, 1);
                         }}
                         disabled={previewHeight >= maxHeight}
-                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.increaseHeight', { name: layer.name })}
                       >
                         <svg
@@ -381,7 +381,7 @@ export function LayerRows({
                             e.stopPropagation();
                             onDeleteLayer(layer.id);
                           }}
-                          className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled transition-colors ml-1"
+                          className="w-5 h-5 !px-0 !py-0 rounded text-content-tertiary transition-colors ml-1"
                           title={t('layers.deleteTooltip')}
                           aria-label={t('layers.deleteLayerAria', { name: layer.name })}
                         >
@@ -414,7 +414,7 @@ export function LayerRows({
                     </span>
                     <div className="flex items-center gap-2 flex-shrink-0 [&>*]:pointer-events-auto">
                       {stat && (
-                        <span className="text-micro tabular-nums text-content-disabled">
+                        <span className="text-micro tabular-nums text-content-tertiary">
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
