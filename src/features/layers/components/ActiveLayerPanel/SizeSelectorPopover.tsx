@@ -65,6 +65,9 @@ function SizeButton({
   );
 }
 
+const showsTall = (size: { width: number; depth: number } | null): boolean | null =>
+  size === null || size.width === size.depth ? null : size.width > size.depth;
+
 export function SizeSelectorPopover({
   anchorRef,
   isOpen,
@@ -74,8 +77,16 @@ export function SizeSelectorPopover({
   onShiftClickSize,
 }: SizeSelectorPopoverProps) {
   const t = useTranslation();
-  const [rotated, setRotated] = useState(false);
+  const [rotated, setRotated] = useState(() => showsTall(paintSize) ?? false);
+  const [wasOpen, setWasOpen] = useState(isOpen);
   const content = useRef<HTMLDivElement>(null);
+
+  // Open on the orientation that shows a loaded rectangle, so focus can start on it.
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    const tall = showsTall(paintSize);
+    if (isOpen && tall !== null) setRotated(tall);
+  }
 
   // The popover renders at the end of the page, so Tab from the anchor never reaches it.
   useEffect(() => {
