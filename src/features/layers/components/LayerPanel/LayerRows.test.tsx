@@ -56,6 +56,21 @@ describe('LayerRows', () => {
     expect(screen.getAllByText('Layer 2').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('draws the active row height in the secondary tone, which stays readable on its tint', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2)}
+        activeLayerId={layerId('layer-2')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+      />
+    );
+
+    const labels = screen.getAllByTitle('Height for new bins placed on this layer');
+    const active = labels.find((label) => label.textContent === '2u (14mm)');
+    expect(active?.style.color).toBe('var(--text-secondary)');
+  });
+
   it('calls onLayerClick when segment is clicked', () => {
     const onLayerClick = vi.fn();
     const layers = makeLayers(3, 2);

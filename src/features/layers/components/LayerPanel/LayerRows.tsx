@@ -338,7 +338,8 @@ export function LayerRows({
                         className="text-micro tabular-nums min-w-[20px] text-center"
                         style={{
                           fontFamily: 'ui-monospace, monospace',
-                          color: 'var(--text-tertiary)',
+                          // Tertiary falls under 4.5:1 on the dark accent tint of the active row.
+                          color: 'var(--text-secondary)',
                         }}
                         title={t('layers.heightTooltip')}
                       >

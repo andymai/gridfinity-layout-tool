@@ -58,6 +58,10 @@ function ColorPaletteGrid({ selectedColor, onColorSelect, t, id }: ColorPaletteG
   );
 }
 
+// Tertiary text falls under 4.5:1 on the selected row's --bg-active fill.
+const countTone = (isActive: boolean): string =>
+  isActive ? 'text-content-secondary' : 'text-content-tertiary';
+
 export function CategoriesPanel() {
   const t = useTranslation();
   const [colorPickerId, setColorPickerId] = useState<string | null>(null);
@@ -398,7 +402,7 @@ export function CategoriesPanel() {
                       {binCount > 0 && (
                         <span
                           className={`text-micro min-w-[20px] text-center px-1.5 py-0.5 rounded-full flex-shrink-0 transition-colors ${
-                            isHovered ? 'bg-accent/20 text-accent' : 'text-content-tertiary'
+                            isHovered ? 'bg-accent/20 text-accent' : countTone(isActive)
                           }`}
                           title={t('categories.binsUseCategory', { count: binCount })}
                         >
