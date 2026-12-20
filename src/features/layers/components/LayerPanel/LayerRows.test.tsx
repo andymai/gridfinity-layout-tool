@@ -56,6 +56,25 @@ describe('LayerRows', () => {
     expect(screen.getAllByText('Layer 2').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('leaves out the bin count of an empty layer, on the active row and on the others', () => {
+    render(
+      <LayerRows
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 0, binCount: 0 },
+          'layer-2': { coverage: 10, binCount: 2 },
+          'layer-3': { coverage: 0, binCount: 0 },
+        }}
+      />
+    );
+
+    expect(screen.getByText('2 bins')).toBeInTheDocument();
+    expect(screen.queryByText('0 bins')).not.toBeInTheDocument();
+  });
+
   it('steps the count and height up to the secondary tone on the active and hovered rows', () => {
     render(
       <LayerRows

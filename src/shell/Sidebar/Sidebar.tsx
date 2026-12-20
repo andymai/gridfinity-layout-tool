@@ -54,6 +54,7 @@ export function Sidebar() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [gridSizeExpanded, setGridSizeExpanded] = useState(true);
   const [physicalUnitsExpanded, setPhysicalUnitsExpanded] = useState(true);
+  const gridUnitFieldRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = useCallback(() => {
     if (scrollRef.current) {
@@ -110,6 +111,10 @@ export function Sidebar() {
     resetGridfinityStandard,
   } = useDrawerSettings();
   const drawerCeiling = useDrawerCeiling();
+  const atGridfinityStandard =
+    gridUnitMm === CONSTRAINTS.GRID_UNIT_MM_DEFAULT &&
+    gridUnitMmY === gridUnitMm &&
+    heightUnitMm === CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT;
 
   // Onboarding — sidebar gallery pulse for low-engagement users
   const { shouldPulseGallery, dismissGalleryPulse } = useOnboarding();
@@ -394,7 +399,7 @@ export function Sidebar() {
                 onExpandedChange={setPhysicalUnitsExpanded}
               >
                 <PanelSection className="text-xs text-content-secondary space-y-2">
-                  <div data-help-target="grid-unit">
+                  <div data-help-target="grid-unit" ref={gridUnitFieldRef}>
                     <SettingsRow
                       label={t('sidebar.gridUnit')}
                       htmlFor="gridUnit"
@@ -457,20 +462,21 @@ export function Sidebar() {
                       />
                     </SettingsRow>
                   </div>
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    type="button"
-                    onClick={resetGridfinityStandard}
-                    disabled={
-                      gridUnitMm === CONSTRAINTS.GRID_UNIT_MM_DEFAULT &&
-                      gridUnitMmY === gridUnitMm &&
-                      heightUnitMm === CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT
-                    }
-                    className="text-xs py-1.5 px-2 mt-1 text-content-tertiary hover:text-content"
-                  >
-                    {t('settings.resetGridfinityStandard')}
-                  </Button>
+                  {!atGridfinityStandard && (
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      type="button"
+                      onClick={() => {
+                        resetGridfinityStandard();
+                        // The button leaves with the reset, which would drop focus to the page.
+                        gridUnitFieldRef.current?.querySelector('input')?.focus();
+                      }}
+                      className="text-xs py-1.5 px-2 mt-1 text-content-tertiary hover:text-content"
+                    >
+                      {t('settings.resetGridfinityStandard')}
+                    </Button>
+                  )}
                 </PanelSection>
               </StickyGroupHeader>
             </div>
