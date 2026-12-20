@@ -51,7 +51,7 @@ vi.mock('@/shared/components/ConfirmDialog', () => ({
     ) : null,
 }));
 
-function placeBin(onLayer?: Layer['id']): void {
+function placeBin(onLayer?: Layer['id'], width = 1, depth = 1): void {
   const layout = useLayoutStore.getState().layout;
   useLayoutStore.setState({
     layout: {
@@ -62,6 +62,8 @@ function placeBin(onLayer?: Layer['id']): void {
           id: binId(`placed-${String(layout.bins.length)}`),
           layerId: onLayer ?? layout.layers[0].id,
           category: layout.categories[0].id,
+          width: gridUnits(width),
+          depth: gridUnits(depth),
         }),
       ],
     },
@@ -407,10 +409,11 @@ describe('LayerPanel', () => {
     });
 
     it('names the active layer in the fill line, which the Fill button acts on', () => {
-      placeBin(toLayerId('layer-1'));
+      // 5×4 of the 10×8 cells: a share of both layers would read 13%.
+      placeBin(toLayerId('layer-1'), 5, 4);
       render(<LayerPanel />);
 
-      expect(screen.getByText(/^Layer 1: \d+% filled$/)).toBeInTheDocument();
+      expect(screen.getByText('Layer 1: 25% filled')).toBeInTheDocument();
     });
 
     it('gives an empty active layer 0%, not a share of all the layers', () => {
