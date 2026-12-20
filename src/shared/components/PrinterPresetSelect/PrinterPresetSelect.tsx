@@ -25,6 +25,24 @@ export interface PrinterPresetSelectProps {
   surface: PrinterPresetSurface;
 }
 
+const PICKED_PRINTER_KEY = 'gridfinity-printer-v1';
+
+function readPickedPrinter(): string | null {
+  try {
+    return localStorage.getItem(PICKED_PRINTER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storePickedPrinter(presetId: string): void {
+  try {
+    localStorage.setItem(PICKED_PRINTER_KEY, presetId);
+  } catch {
+    // Private mode or a full quota: the pick then lasts until the field unmounts.
+  }
+}
+
 function presetName(preset: PrinterBedPreset): string {
   return `${preset.brand} ${preset.model}`;
 }
@@ -38,7 +56,7 @@ export function PrinterPresetSelect({
   surface,
 }: PrinterPresetSelectProps) {
   const t = useTranslation();
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(readPickedPrinter);
   const [query, setQuery] = useState<string | null>(null);
 
   // Several printers share a bed size (256 × 256 is most of Bambu Lab's line),
@@ -66,6 +84,7 @@ export function PrinterPresetSelect({
     const preset = findPrinterBedPreset(presetId);
     if (!preset) return;
     setPickedId(preset.id);
+    storePickedPrinter(preset.id);
     onChange(preset.widthMm, preset.depthMm === preset.widthMm ? undefined : preset.depthMm);
     trackEvent('printer_preset_selected', { printer: preset.id, surface });
   };

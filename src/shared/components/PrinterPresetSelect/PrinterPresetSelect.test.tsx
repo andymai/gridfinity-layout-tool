@@ -49,6 +49,7 @@ function choose(preset: PrinterBedPreset): void {
 describe('PrinterPresetSelect', () => {
   beforeEach(() => {
     trackEvent.mockClear();
+    localStorage.clear();
   });
 
   it('sends only the width for a square printer', () => {
@@ -118,6 +119,43 @@ describe('PrinterPresetSelect', () => {
       />
     );
     expect(field()).toHaveValue(nameOf(shared));
+  });
+
+  it('keeps the picked printer for a shared bed size when the field mounts again', () => {
+    const sharedField = (
+      <PrinterPresetSelect
+        width={shared.widthMm}
+        depth={shared.depthMm}
+        onChange={vi.fn()}
+        surface="sidebar"
+      />
+    );
+    const first = render(sharedField);
+    choose(shared);
+    first.unmount();
+
+    render(sharedField);
+    expect(field()).toHaveValue(nameOf(shared));
+  });
+
+  it('keeps the pick in the open field when the browser refuses to store it', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    try {
+      render(
+        <PrinterPresetSelect
+          width={shared.widthMm}
+          depth={shared.depthMm}
+          onChange={vi.fn()}
+          surface="sidebar"
+        />
+      );
+      choose(shared);
+      expect(field()).toHaveValue(nameOf(shared));
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it('drops the picked printer once the bed size no longer matches it', () => {
