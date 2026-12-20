@@ -1,0 +1,24 @@
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.test.tsx
+  s_4f1597b9e0dd54::t_fb8992d8e49c80 65-67
+e2e/bin-designer/panel-layout.spec.ts
+  s_4f1597b9e0dd54::t_47ae37840e1648 471
+  s_4f1597b9e0dd54::t_5eb2ea0a110cc4 500
+scripts/docs-capture/shots/recipes.ts
+  s_4f1597b9e0dd54::t_289564b64fb3d2 1163,1204-1206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0031b422bca315c18ee39aafc0474b86be3315e2",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
