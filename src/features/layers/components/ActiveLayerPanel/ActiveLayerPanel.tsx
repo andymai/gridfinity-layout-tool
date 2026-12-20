@@ -8,7 +8,7 @@ import { STAGING_ID } from '@/core/constants';
 import { gridUnits } from '@/core/types';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { Button } from '@/design-system';
+import { Button, IconButton, Tooltip } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SizeSelectorPopover } from './SizeSelectorPopover';
 import { useLayerFillActions } from '../../hooks/useLayerFillActions';
@@ -81,9 +81,7 @@ export function ActiveLayerPanel() {
 
   return (
     <div>
-      {/* Compact toolbar — 3 full-width rows */}
       <div className="flex flex-col gap-1.5">
-        {/* Row 1: Size selector */}
         <Button
           ref={sizeButtonRef}
           variant={paintSize ? 'ghost' : 'secondary'}
@@ -165,9 +163,8 @@ export function ActiveLayerPanel() {
           </div>
         )}
 
-        {/* Row 2: Fill — shows "Fill with NxN" when size selected, "Fill gaps" otherwise */}
-        {paintSize ? (
-          <div>
+        <div className="flex items-center gap-1.5">
+          {paintSize ? (
             <Button
               variant="primary"
               fullWidth
@@ -179,65 +176,69 @@ export function ActiveLayerPanel() {
               {t('layers.fillWith')}
               {paintSize.width}×{paintSize.depth}
             </Button>
-            {/* Visible text, not a title: a disabled Button takes no pointer events. */}
-            {slantedRowOn && (
-              <p className="mt-1 px-1 text-micro leading-snug text-content-tertiary">
-                {t('layers.fillWithSlantedRow')}
-              </p>
-            )}
-          </div>
-        ) : (
-          <Button
-            variant="secondary"
-            fullWidth
-            onClick={fillGaps}
-            disabled={emptyCells === 0}
-            className="text-sm h-8 gap-1.5"
-            title={
-              emptyCells > 0
-                ? t('layers.fillGapsTitle', { count: emptyCells })
-                : t('layers.noGapsToFill')
-            }
-          >
-            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
-              />
-            </svg>
-            {emptyCells > 0 ? t('layers.fillGaps', { count: emptyCells }) : t('layers.noGaps')}
-          </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={fillGaps}
+              disabled={emptyCells === 0}
+              className="text-sm h-8 gap-1.5"
+              title={
+                emptyCells > 0
+                  ? t('layers.fillGapsTitle', { count: emptyCells })
+                  : t('layers.noGapsToFill')
+              }
+            >
+              <svg
+                className="w-4 h-4 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
+                />
+              </svg>
+              {emptyCells > 0 ? t('layers.fillGaps', { count: emptyCells }) : t('layers.noGaps')}
+            </Button>
+          )}
+          {hasBins && (
+            <Tooltip content={t('layers.clearBinsTitle', { count: layerBins.length })}>
+              <IconButton
+                variant="dangerGhost"
+                touchTarget={false}
+                onClick={() => setClearConfirmOpen(true)}
+                className="h-8 w-8 flex-none"
+                aria-label={t('layers.clearBins', { count: layerBins.length })}
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
+                </svg>
+              </IconButton>
+            </Tooltip>
+          )}
+        </div>
+        {/* Visible text, not a title: a disabled Button takes no pointer events. */}
+        {paintSize && slantedRowOn && (
+          <p className="px-1 text-micro leading-snug text-content-tertiary">
+            {t('layers.fillWithSlantedRow')}
+          </p>
         )}
-
-        {/* Row 3: Clear layer */}
-        <Button
-          variant="ghost"
-          fullWidth
-          onClick={() => setClearConfirmOpen(true)}
-          disabled={!hasBins}
-          className={`text-sm h-8 gap-1.5 ${
-            hasBins ? 'text-error hover:bg-error/10 hover:text-error' : ''
-          }`}
-          title={
-            hasBins
-              ? t('layers.clearBinsTitle', { count: layerBins.length })
-              : t('layers.noBinsToClear')
-          }
-        >
-          <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-            />
-          </svg>
-          {hasBins
-            ? t('layers.clearBins', { count: layerBins.length })
-            : t('layers.clearLayerLabel')}
-        </Button>
       </div>
 
       <SizeSelectorPopover

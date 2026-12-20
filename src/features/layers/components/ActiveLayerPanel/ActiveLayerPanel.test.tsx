@@ -97,10 +97,23 @@ describe('ActiveLayerPanel', () => {
       expect(screen.getByText('Fill 80 gaps')).toBeInTheDocument();
     });
 
-    it('renders clear button', () => {
+    it('puts Fill and Clear in one row, after Size brush', () => {
+      layoutCommands.addBin({
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('coral'),
+        label: '',
+        notes: '',
+      });
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear layer')).toBeInTheDocument();
+      const fill = screen.getByRole('button', { name: /^Fill \d+ gaps$/ });
+      const clear = screen.getByRole('button', { name: 'Clear 1 bin' });
+      expect(fill.parentElement).toBe(clear.parentElement?.parentElement);
     });
 
     it('returns null when no active layer', () => {
@@ -350,14 +363,13 @@ describe('ActiveLayerPanel', () => {
 
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear 2 bins')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Clear 2 bins' })).toBeInTheDocument();
     });
 
-    it('shows disabled when no bins', () => {
+    it('shows no Clear button on a layer with no bins', () => {
       render(<ActiveLayerPanel />);
 
-      expect(screen.getByText('Clear layer')).toBeInTheDocument();
-      expect(screen.getByText('Clear layer').closest('button')).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
     });
 
     it('shows confirmation dialog on clear click', () => {
@@ -374,7 +386,7 @@ describe('ActiveLayerPanel', () => {
       });
 
       render(<ActiveLayerPanel />);
-      fireEvent.click(screen.getByText('Clear 1 bin'));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear 1 bin' }));
 
       expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument();
     });
@@ -393,7 +405,7 @@ describe('ActiveLayerPanel', () => {
       });
 
       render(<ActiveLayerPanel />);
-      fireEvent.click(screen.getByText('Clear 1 bin'));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear 1 bin' }));
       fireEvent.click(screen.getByText('Confirm'));
 
       const { bins } = useLayoutStore.getState().layout;

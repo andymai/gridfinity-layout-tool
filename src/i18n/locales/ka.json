@@ -645,8 +645,6 @@
   "layers.maxLayersReached": "მიღწეულია ფენების მაქსიმუმი: {max}",
   "layers.reorderBlocked.exceedsHeight": "გადალაგება ყუთებს უჯრის ზედა კიდეზე მაღლა დააწყობდა",
   "layers.reorderBlocked.clearance": "გადალაგება ყუთს სხვა ყუთის თავისუფალ სივრცეში დადებდა",
-  "layers.clearLayerLabel": "ფენის გასუფთავება",
-  "layers.noBinsToClear": "გასასუფთავებელი ყუთები არ არის",
   "layers.noGaps": "სიცარიელეები არ არის",
   "layers.noGapsToFill": "შესავსები სიცარიელეები არ არის",
   "layers.paintSizeAriaLabel": "{action} ფუნჯის ზომა: {width}×{depth}",
