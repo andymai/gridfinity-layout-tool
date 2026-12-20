@@ -1039,12 +1039,16 @@ const BRUSH_DRAWER: FixtureLayout = {
   ],
 };
 
+// A loaded size joins the brush's name ("Size brush, 2×3"), so match the prefix.
+const sizeBrush = (s: DocsSession): Locator =>
+  s.page.getByRole('button', { name: new RegExp(`^${label('layers.sizeSelector')}(,|$)`) });
+
 const placingBrush: Shot = {
   id: 'layouts-placing-bins-size-brush',
   kind: 'clip',
   async take(s) {
     await openQuiet(s, BRUSH_DRAWER);
-    const brush = s.page.getByRole('button', { name: label('layers.sizeSelector'), exact: true });
+    const brush = sizeBrush(s);
     const size = s.page.getByRole('button', {
       name: label('layers.paintSizeAriaLabel', {
         action: label('layers.select'),
@@ -1135,7 +1139,7 @@ const placingFillGaps: Shot = {
       name: label('layers.fillGaps_other', { count: 12 }),
       exact: true,
     });
-    const brush = s.page.getByRole('button', { name: label('layers.sizeSelector'), exact: true });
+    const brush = sizeBrush(s);
     const panel = await s.box(s.page.locator('aside').first());
     const cells = await gridArea(s, FILL_DRAWER.width, FILL_DRAWER.depth);
     const top = (await s.box(brush.first())).y - 16;
@@ -1183,9 +1187,7 @@ const placingSlantedRow: Shot = {
   kind: 'clip',
   async take(s) {
     await openQuiet(s, SLANT_DRAWER);
-    const brush = s.page
-      .getByRole('button', { name: label('layers.sizeSelector'), exact: true })
-      .first();
+    const brush = sizeBrush(s).first();
     const slanted = s.page.getByRole('switch', { name: label('layers.slantedRow.title') });
     const size = s.page.getByRole('button', {
       name: label('layers.paintSizeAriaLabel', {
