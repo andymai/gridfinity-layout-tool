@@ -1,0 +1,19 @@
+src/shared/components/StickyGroupHeader/StickyGroupHeader.test.tsx
+  s_5d9e51522e6256::t_2c0ede37f8a868 219-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "86eceba4e0dfb0386375729402e6c9da42f278a1",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
