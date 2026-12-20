@@ -1,5 +1,37 @@
 # Changelog
 
+## [4.591.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.590.0...gridfinity-layout-tool-v4.591.0) (2026-12-20)
+
+
+### Features
+
+* **ask-ai:** add, change and remove the raised shapes of the open design ([#6302](https://github.com/andymai/gridfinity-layout-tool/issues/6302)) ([4f20d5b](https://github.com/andymai/gridfinity-layout-tool/commit/4f20d5b1fea42d5e5ea810ac924e56f03da3c58d))
+* **ask-ai:** link a control of another tool, and open that tool before it points ([#6295](https://github.com/andymai/gridfinity-layout-tool/issues/6295)) ([07e7860](https://github.com/andymai/gridfinity-layout-tool/commit/07e7860f5d1d8110b9c425df9c7583947f90c05a))
+* **ask-ai:** offer an open side as the largest U-shaped wall cutout, with a card ([#6296](https://github.com/andymai/gridfinity-layout-tool/issues/6296)) ([a6e9182](https://github.com/andymai/gridfinity-layout-tool/commit/a6e9182259776c344d98ee0bf3d408af583610ac))
+* **ask-ai:** read and move the half column and the half row of a grid ([#6293](https://github.com/andymai/gridfinity-layout-tool/issues/6293)) ([58494cc](https://github.com/andymai/gridfinity-layout-tool/commit/58494cca06a777dc97206da3f1e091f8617193de))
+* **ask-ai:** read the raised shapes of the open design ([#6301](https://github.com/andymai/gridfinity-layout-tool/issues/6301)) ([dad29b4](https://github.com/andymai/gridfinity-layout-tool/commit/dad29b4de35ae545c2b53113786316239f48a84e))
+* **ask-ai:** set a bin's drawer margin and wall taper from a layout change ([#6297](https://github.com/andymai/gridfinity-layout-tool/issues/6297)) ([41dbc9d](https://github.com/andymai/gridfinity-layout-tool/commit/41dbc9dda0685b94f54592703568f5aa924db754))
+* **ask-ai:** turn half-grid mode on or off from the settings card ([#6294](https://github.com/andymai/gridfinity-layout-tool/issues/6294)) ([0b1c735](https://github.com/andymai/gridfinity-layout-tool/commit/0b1c735a412b4f9d419b7ada1978486449aea4aa))
+* **sidebar:** move the Inspiration gallery card down beside Learn ([#6309](https://github.com/andymai/gridfinity-layout-tool/issues/6309)) ([30829c8](https://github.com/andymai/gridfinity-layout-tool/commit/30829c8df79f403bcbff7f2afdca65cb82062a0e))
+* **sidebar:** show a group's tip and docs buttons when the pointer is on its header ([#6308](https://github.com/andymai/gridfinity-layout-tool/issues/6308)) ([94c0fce](https://github.com/andymai/gridfinity-layout-tool/commit/94c0fce9d0dbe483433fb413a36d5d7a679c0eb3))
+
+
+### Bug Fixes
+
+* **a11y:** show keyboard focus on sliders, add arrow keys to the anchor picker and name the floor text field ([#6311](https://github.com/andymai/gridfinity-layout-tool/issues/6311)) ([5689bb0](https://github.com/andymai/gridfinity-layout-tool/commit/5689bb02a8c18d5455ba188b319ee95f33f8424e))
+* **ask-ai:** call a photo scale wrong for a card over half the photo or tools under 10 mm ([#6300](https://github.com/andymai/gridfinity-layout-tool/issues/6300)) ([4df8c68](https://github.com/andymai/gridfinity-layout-tool/commit/4df8c68250b94cf539da1e3fff4a2fdf8665eca0))
+* **ask-ai:** refuse a design change that fails to prepare, and report the error ([#6292](https://github.com/andymai/gridfinity-layout-tool/issues/6292)) ([d25b9db](https://github.com/andymai/gridfinity-layout-tool/commit/d25b9db947c7aeb38904fe17569e95f866da0da5))
+* **ask-ai:** return focus when a card closes, keep Send focusable, and tidy the feedback card, change rows and inline code ([#6314](https://github.com/andymai/gridfinity-layout-tool/issues/6314)) ([ab0a178](https://github.com/andymai/gridfinity-layout-tool/commit/ab0a178f578c4264e02a294c72e7e517b1d7527e))
+* **baseplate:** name the grid units and the padding unit, explain half-grid mode, and give the size readout its value ([#6313](https://github.com/andymai/gridfinity-layout-tool/issues/6313)) ([cf6fc8b](https://github.com/andymai/gridfinity-layout-tool/commit/cf6fc8bfba0aa8354bca4edc74ac1d5e8343360a))
+* **baseplate:** round each outer corner of a split plate with the plate's radius ([#6291](https://github.com/andymai/gridfinity-layout-tool/issues/6291)) ([f3a3bc1](https://github.com/andymai/gridfinity-layout-tool/commit/f3a3bc172ec2f8d68bd80f798ed90ded4b25f318))
+* **cutouts:** pack tools far enough apart for the pocket checks ([#6299](https://github.com/andymai/gridfinity-layout-tool/issues/6299)) ([85b49ad](https://github.com/andymai/gridfinity-layout-tool/commit/85b49add806d14afabb0f63ab426f56c5358e475))
+* **design-system:** size a combobox list to its rows, so printer names show in full ([#6306](https://github.com/andymai/gridfinity-layout-tool/issues/6306)) ([1ba1cde](https://github.com/andymai/gridfinity-layout-tool/commit/1ba1cde86764901d59c2f1ba132a361a53e07477))
+* **designer:** show the compartment size in the chosen unit, and line up the panel's rows, links and cards ([#6312](https://github.com/andymai/gridfinity-layout-tool/issues/6312)) ([ce0491c](https://github.com/andymai/gridfinity-layout-tool/commit/ce0491c44f555db3ce09996415cd94c501f33f46))
+* **layers:** hold layer heights to whole units under a drawer of any height ([#6307](https://github.com/andymai/gridfinity-layout-tool/issues/6307)) ([40863c0](https://github.com/andymai/gridfinity-layout-tool/commit/40863c0bb1a2542d6ad6d206d74bf1a95c2d4b22))
+* **right-panel:** open bin list rows from the keyboard and show full labels, units and spool count ([#6310](https://github.com/andymai/gridfinity-layout-tool/issues/6310)) ([ac8fd9c](https://github.com/andymai/gridfinity-layout-tool/commit/ac8fd9cfb3bc3f93db33ffc17e6de1c09cb134b1))
+* **sidebar:** keep the Grid size group open on a layout with bins ([#6305](https://github.com/andymai/gridfinity-layout-tool/issues/6305)) ([f3eb936](https://github.com/andymai/gridfinity-layout-tool/commit/f3eb93619cf0fd911fe59a4166b551bf389e5f43))
+* **sidebar:** let the keyboard reach the Size brush sizes, tie the grid size labels to their fields, and show the height unit ([#6315](https://github.com/andymai/gridfinity-layout-tool/issues/6315)) ([872703b](https://github.com/andymai/gridfinity-layout-tool/commit/872703b042763c18e3d3a051fce2d6605de9a183))
+
 ## [4.590.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.589.0...gridfinity-layout-tool-v4.590.0) (2026-12-19)
 
 
