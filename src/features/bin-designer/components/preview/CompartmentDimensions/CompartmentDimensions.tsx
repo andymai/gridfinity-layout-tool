@@ -76,7 +76,11 @@ function dimensionGeometry(frame: DimensionFrame, id: number) {
   // Height annotation tracks the resolved divider height (the wall that
   // actually separates this compartment), matching the readout's "H".
   const autoHeight = calculateDividerHeight({ height: 'auto' }, wallHeight, stackingLip);
-  const dividerH = resolveCompartmentDividerHeight(compartments.dividerHeight, autoHeight);
+  const dividerH = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    autoHeight,
+    stackingLip
+  );
   const topZ = floorZ + dividerH;
   // Seen from above, the height line is a point at the corner. The label
   // takes the row behind the width label, right of the depth label's

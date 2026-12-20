@@ -15,6 +15,13 @@ import {
 } from './bentoDraw';
 import { mergeCells, splitCompartment } from './compartments';
 import { paramsWithStyle } from './paramWrite';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
+import { isOk } from '@/core/result';
+import {
+  commitDividerHeight,
+  dividerHeightRange,
+} from '@/features/bin-designer/utils/dividerHeightRange';
+import { validateBinParams } from '@/features/bin-designer/utils/validation';
 
 const FULL: CompartmentConfig = {
   cols: 3,
@@ -82,6 +89,28 @@ describe('the server takes the compartments after every change of the grid', () 
 
   it('leaves a design that the server takes as it is saved', () => {
     expect(migrateParams(PARAMS).compartments).toStrictEqual(FULL);
+  });
+});
+
+describe('a divider height', () => {
+  it.each<[string, Partial<BinParams>]>([
+    ['a 3u lipped bin', { width: 1, depth: 1, height: 3 }],
+    ['the tallest lipped bin', { height: DESIGNER_CONSTRAINTS.MAX_HEIGHT }],
+    [
+      'a bin without a lip',
+      { height: 3, base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } },
+    ],
+  ])('the control commits on %s is accepted by the client and the server', (_label, over) => {
+    const params: BinParams = { ...PARAMS, ...over };
+    const range = dividerHeightRange(params);
+    const committed = [range.min, range.auto, 15.7, range.max, 10_000, -5].map((v) =>
+      commitDividerHeight(v, range)
+    );
+    for (const dividerHeight of ['auto' as const, ...committed]) {
+      const next = { ...params, compartments: { ...params.compartments, dividerHeight } };
+      expect(isOk(validateBinParams(next)), `client ${dividerHeight}`).toBe(true);
+      expect(validateCompartments(next.compartments), `server ${dividerHeight}`).toBeNull();
+    }
   });
 });
 

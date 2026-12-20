@@ -201,7 +201,8 @@ function spanClipsThatBite(ctx: {
   const { params, dimensions: dim } = ctx;
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    dim.interiorHeight
+    dim.interiorHeight,
+    params.base.stackingLip
   );
   return planSpanningDividerClips(
     params,
@@ -234,7 +235,11 @@ export const compartmentWallsFeature: FeatureBuilder = {
         params.compartments.cells.join(','),
         stableSerialize(params.compartments.dividerOverrides ?? []),
         quantize(
-          resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight)
+          resolveCompartmentDividerHeight(
+            params.compartments.dividerHeight,
+            dim.interiorHeight,
+            params.base.stackingLip
+          )
         ),
         spanningDividerClipsKey(spanClipsThatBite(ctx))
       )
@@ -246,7 +251,11 @@ export const compartmentWallsFeature: FeatureBuilder = {
       params,
       dim.innerW,
       dim.innerD,
-      resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight),
+      resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        dim.interiorHeight,
+        params.base.stackingLip
+      ),
       spanClipsThatBite(ctx)
     );
     return result ? [result] : null;

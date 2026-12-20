@@ -19,7 +19,10 @@ import { dividerFootprints } from './dividerRuns';
 import { clamp } from './math';
 import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
-import { resolveCompartmentDividerHeight } from './slotMath';
+import {
+  compartmentDividerCeiling,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 
 const { BOX_CORNER_RADIUS, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
 
@@ -150,7 +153,9 @@ function cutCavities(
   // below the interior's top nor one that stops below a collar.
   const { dividerHeight } = params.compartments;
   const dividersReachTop =
-    collarHeight === 0 && (typeof dividerHeight !== 'number' || dividerHeight >= interiorHeight);
+    collarHeight === 0 &&
+    (typeof dividerHeight !== 'number' ||
+      dividerHeight >= compartmentDividerCeiling(interiorHeight, params.base.stackingLip));
   if (
     !dividersReachTop ||
     isSlottedBody(params) ||
@@ -227,7 +232,11 @@ export function dividerBounds(
   if (dividerConstruction(params, interior) === 'none') return [];
   const { innerW, innerD, interiorHeight } = interior;
   const { compartments } = params;
-  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const height = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    interiorHeight,
+    params.base.stackingLip
+  );
   const at = (z: number): readonly ConvexRegion[] =>
     dividerFootprints(compartments, innerW, innerD, height - clamp(z, 0, height));
   const upper = at(span.z1);

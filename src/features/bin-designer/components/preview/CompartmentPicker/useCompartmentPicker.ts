@@ -71,7 +71,8 @@ export function useCompartmentPicker() {
             floorZ +
             resolveCompartmentDividerHeight(
               compartments.dividerHeight,
-              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip)
+              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
+              base.stackingLip
             ),
         }
       : null;

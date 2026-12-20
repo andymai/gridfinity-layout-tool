@@ -217,7 +217,8 @@ export function designSizes(params: BinParams): DesignSizes {
         : floorZ +
           resolveCompartmentDividerHeight(
             params.compartments.dividerHeight,
-            interior.interiorHeight
+            interior.interiorHeight,
+            params.base.stackingLip
           )
       : null;
   const layout =

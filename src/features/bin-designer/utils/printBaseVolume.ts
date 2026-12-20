@@ -236,7 +236,11 @@ function openingsBetweenWalls(
   const inset = hasPullTabInset(params);
   if (construction === 'none' && !inset) return null;
   const inside = placed(interiorOutline(interior));
-  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const height = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    interiorHeight,
+    params.base.stackingLip
+  );
   const feet =
     construction === 'walls'
       ? [

@@ -84,7 +84,8 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   // `extraWallHeightMm` collar lifts the band clear without moving the divider.
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    params.base.stackingLip
   );
   const railBandLo = clickRailZBandAboveFloor(interiorHeight, collarHeight).lo;
   if (dividerTopZ <= railBandLo) return [];

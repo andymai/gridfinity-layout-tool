@@ -108,7 +108,11 @@ export function planBinInteriorFillets(build: InteriorFilletBuild): CompartmentF
     interiorHeight: dim.interiorHeight,
     dividerHeight: dim.compartmentsBakedIntoShell
       ? dim.wallHeight
-      : resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight),
+      : resolveCompartmentDividerHeight(
+          params.compartments.dividerHeight,
+          dim.interiorHeight,
+          params.base.stackingLip
+        ),
     bakedCavities: dim.compartmentsBakedIntoShell,
     floorRaise: (id) => raises.get(id) ?? 0,
     radius: input.radius,

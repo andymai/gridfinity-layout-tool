@@ -38,7 +38,8 @@ export function dividerFootings(
   const footprints = (above: number) => {
     const height = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
-      dim.interiorHeight
+      dim.interiorHeight,
+      params.base.stackingLip
     );
     return dividerFootprints(params.compartments, innerW, innerD, Math.max(0, height - above));
   };

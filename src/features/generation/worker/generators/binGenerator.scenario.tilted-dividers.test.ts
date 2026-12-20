@@ -216,7 +216,8 @@ describe('raked divider over drainage holes', () => {
     const dim = deriveDimensions(params, false);
     const h = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
-      dim.interiorHeight
+      dim.interiorHeight,
+      params.base.stackingLip
     );
     const wall = buildCompartmentWalls(params, dim.innerW, dim.innerD, h);
     if (!wall) throw new Error('expected a divider');

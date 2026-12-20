@@ -163,7 +163,8 @@ function dividerCrossings(
 
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    dims.interiorHeight
+    dims.interiorHeight,
+    params.base.stackingLip
   );
   // A filleted junction flares the divider's foot out along the wall.
   const flare = interiorFilletBuilt(params) ? interiorFilletCornerMm(params) : 0;

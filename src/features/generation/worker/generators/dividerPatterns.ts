@@ -320,7 +320,8 @@ export function planDividerPatterns(
   const thickness = params.compartments.thickness;
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    params.base.stackingLip
   );
 
   // Same band rule as the outer walls: one wallThickness clears the floor slab

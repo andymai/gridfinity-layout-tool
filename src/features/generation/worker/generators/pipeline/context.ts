@@ -298,7 +298,11 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
     ...(construction === 'walls' && hasDividerLean(params.compartments)
       ? [
           quantize(
-            resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight)
+            resolveCompartmentDividerHeight(
+              params.compartments.dividerHeight,
+              interiorHeight,
+              hasLip
+            )
           ),
         ]
       : []),

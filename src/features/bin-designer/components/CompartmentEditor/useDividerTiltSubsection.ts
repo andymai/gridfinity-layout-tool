@@ -125,7 +125,11 @@ export function useDividerTiltSubsection() {
   const dividerHeightMm = useMemo(() => {
     const interior = labelTabInteriorDims(params);
     if (!interior) return 0;
-    return resolveCompartmentDividerHeight(compartments.dividerHeight, interior.interiorHeight);
+    return resolveCompartmentDividerHeight(
+      compartments.dividerHeight,
+      interior.interiorHeight,
+      params.base.stackingLip
+    );
   }, [params, compartments.dividerHeight]);
 
   const dims = useMemo<DividerEnvelopeParams>(

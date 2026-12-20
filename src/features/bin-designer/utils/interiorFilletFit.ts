@@ -26,7 +26,9 @@ export function interiorFilletFitMm(params: BinParams): number {
   );
   const { cells, dividerHeight } = params.compartments;
   const top =
-    new Set(cells).size > 1 ? resolveCompartmentDividerHeight(dividerHeight, interior) : interior;
+    new Set(cells).size > 1
+      ? resolveCompartmentDividerHeight(dividerHeight, interior, params.base.stackingLip)
+      : interior;
   const floor = resolveBinFloorMm(params);
   let fit = Infinity;
   for (const [id, span] of narrowestCavitySpansMm(params)) {

@@ -107,29 +107,39 @@ describe('calculateDividerHeight', () => {
 
 describe('resolveCompartmentDividerHeight', () => {
   it('returns full interior height when undefined (default)', () => {
-    expect(resolveCompartmentDividerHeight(undefined, 30)).toBe(30);
+    expect(resolveCompartmentDividerHeight(undefined, 30, false)).toBe(30);
   });
 
   it("returns full interior height when 'auto'", () => {
-    expect(resolveCompartmentDividerHeight('auto', 30)).toBe(30);
+    expect(resolveCompartmentDividerHeight('auto', 30, false)).toBe(30);
   });
 
   it('passes through an in-range numeric height', () => {
-    expect(resolveCompartmentDividerHeight(12, 30)).toBe(12);
+    expect(resolveCompartmentDividerHeight(12, 30, false)).toBe(12);
   });
 
   it('clamps below the minimum up to MIN_COMPARTMENT_DIVIDER_HEIGHT', () => {
-    expect(resolveCompartmentDividerHeight(0.5, 30)).toBe(MIN_COMPARTMENT_DIVIDER_HEIGHT);
-    expect(resolveCompartmentDividerHeight(-5, 30)).toBe(MIN_COMPARTMENT_DIVIDER_HEIGHT);
+    expect(resolveCompartmentDividerHeight(0.5, 30, false)).toBe(MIN_COMPARTMENT_DIVIDER_HEIGHT);
+    expect(resolveCompartmentDividerHeight(-5, 30, false)).toBe(MIN_COMPARTMENT_DIVIDER_HEIGHT);
   });
 
   it('clamps above the interior height down to the interior height', () => {
-    expect(resolveCompartmentDividerHeight(100, 30)).toBe(30);
+    expect(resolveCompartmentDividerHeight(100, 30, false)).toBe(30);
   });
 
   it('never exceeds interior height even when min would push past it', () => {
     // Degenerate tiny bin: interior height below the printable minimum.
-    expect(resolveCompartmentDividerHeight(5, 1)).toBe(1);
+    expect(resolveCompartmentDividerHeight(5, 1, false)).toBe(1);
+  });
+
+  it('keeps auto at the interior height with a stacking lip', () => {
+    expect(resolveCompartmentDividerHeight(undefined, 15.55, true)).toBe(15.55);
+    expect(resolveCompartmentDividerHeight('auto', 15.55, true)).toBe(15.55);
+  });
+
+  it('lets a typed height reach the wall top with a stacking lip, and no further', () => {
+    expect(resolveCompartmentDividerHeight(15.7, 15.55, true)).toBe(15.7);
+    expect(resolveCompartmentDividerHeight(100, 15.55, true)).toBeCloseTo(16.25, 9);
   });
 });
 

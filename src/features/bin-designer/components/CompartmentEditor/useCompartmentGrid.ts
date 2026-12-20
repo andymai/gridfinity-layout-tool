@@ -107,7 +107,11 @@ export function useCompartmentGrid() {
   // travel the overlay draws. Resolved through the pair the worker uses.
   const heights = labelTabInteriorDims(params);
   const dividerHeightMm = heights
-    ? resolveCompartmentDividerHeight(compartments.dividerHeight, heights.interiorHeight)
+    ? resolveCompartmentDividerHeight(
+        compartments.dividerHeight,
+        heights.interiorHeight,
+        params.base.stackingLip
+      )
     : 0;
 
   const { cols, rows, thickness, cells } = compartments;

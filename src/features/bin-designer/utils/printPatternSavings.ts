@@ -316,7 +316,11 @@ export function effectiveDividerHeight(params: BinParams): number {
     params.base.stackingLip,
     GRIDFINITY.LIP_SMALL_TAPER
   );
-  return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
+  return resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    interiorHeight,
+    params.base.stackingLip
+  );
 }
 
 /** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */

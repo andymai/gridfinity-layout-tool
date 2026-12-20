@@ -24,7 +24,8 @@ export function hiddenAnchorMm(
   } else if (!outer) {
     const dividerTop = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
-      wallHeight
+      wallHeight,
+      params.base.stackingLip
     );
     if (dividerTop >= shelfTopZ - 1e-6) covered = params.compartments.thickness / 2;
   }

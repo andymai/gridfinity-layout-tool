@@ -27,12 +27,17 @@ describe('compartmentsBakeIntoShell', () => {
 
   it('cuts upright full-height dividers between rectangles', () => {
     expect(compartmentsBakeIntoShell(bin(halves), ROOMY)).toBe(true);
-    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }), ROOMY)).toBe(true);
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20.7 }), ROOMY)).toBe(true);
+    const lipless = { base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } };
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }, lipless), ROOMY)).toBe(
+      true
+    );
     expect(compartmentsBakeIntoShell(bin({ cols: 2, cells: [0, 0] }), ROOMY)).toBe(false);
   });
 
   it('leaves to the divider walls what a pocket cut to the rim cannot express', () => {
     expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 19 }), ROOMY)).toBe(false);
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }), ROOMY)).toBe(false);
     expect(compartmentsBakeIntoShell(bin(halves), { ...ROOMY, collarHeight: 3 })).toBe(false);
     const leaning = [
       { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0, rakeDeg: 10 },

@@ -48,7 +48,7 @@ Know the size you need instead? Open <Ui k="binDesigner.compartmentEditor.setByS
 With two or more compartments, two more controls appear:
 
 - <Ui k="binDesigner.dividerThickness" />: the same values as the wall thickness, from 0.4 to 2.6 mm.
-- <Ui k="binDesigner.dividerHeight" />: <Ui k="binDesigner.dividerAutoHeight" /> or a height in millimeters. With the stacking lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops just below the feet of a bin stacked on top.
+- <Ui k="binDesigner.dividerHeight" />: <Ui k="binDesigner.dividerAutoHeight" /> or a height in millimeters, up to the wall top. With the stacking lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops just below the feet of a bin stacked on top. Turn off <Ui k="binDesigner.dividerAutoHeight" /> to type a height.
 
 A compartment cannot be smaller than 5 mm. When you change the grid, the bin designer moves compartment labels by position, and tells you if it clears some.
 
@@ -189,7 +189,7 @@ With interlocking pieces, <Ui k="binDesigner.slotPartialStyle" /> gives shorter 
 
 Turn off <Ui k="assembledHeight.stackingLip" /> in the <Ui k="binDesigner.group.base" /> group. Dividers at <Ui k="binDesigner.dividerAutoHeight" /> then reach the rim, but other bins can't stack on this one.
 
-With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> is the tallest a divider can be. A bin stacked on top puts its feet just above the dividers. See [Stacking](./stacking#turn-the-stacking-lip-on-or-off).
+With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops a little below the wall top, because a bin stacked on top puts its feet just above the dividers. To go higher, turn off <Ui k="binDesigner.dividerAutoHeight" /> and type a height. The field takes values up to the wall top. A taller divider can touch the feet of a stacked bin. See [Stacking](./stacking#turn-the-stacking-lip-on-or-off).
 
 ### The bin has no slots for the removable dividers
 

@@ -145,7 +145,8 @@ function resolveIntegratedBand(
   );
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    interiorHeight
+    interiorHeight,
+    params.base.stackingLip
   );
   // Mirrors `planDividerPatterns`: the fillet lifts the band and widens each junction.
   return {

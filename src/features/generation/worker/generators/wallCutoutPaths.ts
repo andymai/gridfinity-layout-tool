@@ -104,7 +104,11 @@ export function interiorDividerTopZ(
 ): number {
   return dim.compartmentsBakedIntoShell
     ? dim.wallHeight
-    : resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight);
+    : resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        dim.interiorHeight,
+        params.base.stackingLip
+      );
 }
 
 export function cutoutFrame(params: BinParams, dim: BinDimensions, depthPadding = 0): CutoutFrame {
