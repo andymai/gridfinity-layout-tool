@@ -100,19 +100,18 @@ function placeList(field: DOMRect, viewport: Viewport): ListPlacement {
   const roomRight = viewport.width - VIEWPORT_MARGIN_PX - field.left;
   const roomLeft = field.right - VIEWPORT_MARGIN_PX;
   const leftward = roomRight < LIST_MAX_WIDTH_PX && roomLeft > roomRight;
-  const room = leftward ? roomLeft : roomRight;
-  const base = {
-    width: 'max-content' as const,
+  const horizontal = leftward ? { right: viewport.width - field.right } : { left: field.left };
+  const vertical = up
+    ? { bottom: viewport.height - field.top + LIST_GAP_PX }
+    : { top: field.bottom + LIST_GAP_PX };
+  return {
+    width: 'max-content',
     minWidth: field.width,
-    maxWidth: Math.max(field.width, Math.min(LIST_MAX_WIDTH_PX, room)),
+    maxWidth: Math.max(field.width, Math.min(LIST_MAX_WIDTH_PX, leftward ? roomLeft : roomRight)),
     maxHeight: Math.max(0, Math.min(LIST_MAX_HEIGHT_PX, up ? above : below)),
+    ...horizontal,
+    ...vertical,
   };
-  const across = leftward
-    ? { ...base, right: viewport.width - field.right }
-    : { ...base, left: field.left };
-  return up
-    ? { ...across, bottom: viewport.height - field.top + LIST_GAP_PX }
-    : { ...across, top: field.bottom + LIST_GAP_PX };
 }
 
 /**
