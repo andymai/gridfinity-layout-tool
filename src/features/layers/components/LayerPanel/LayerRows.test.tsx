@@ -56,19 +56,28 @@ describe('LayerRows', () => {
     expect(screen.getAllByText('Layer 2').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('draws the active row height in the secondary tone, which stays readable on its tint', () => {
+  it('steps the count and height up to the secondary tone on the active and hovered rows', () => {
     render(
       <LayerRows
-        layers={makeLayers(3, 2)}
-        activeLayerId={layerId('layer-2')}
+        layers={makeLayers(3, 2, 1)}
+        activeLayerId={layerId('layer-1')}
         onLayerClick={vi.fn()}
         {...defaultProps}
+        hoveredLayerId={layerId('layer-2')}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 7 },
+          'layer-2': { coverage: 10, binCount: 2 },
+          'layer-3': { coverage: 5, binCount: 1 },
+        }}
       />
     );
 
-    const labels = screen.getAllByTitle('Height for new bins placed on this layer');
-    const active = labels.find((label) => label.textContent === '2u (14mm)');
-    expect(active?.style.color).toBe('var(--text-secondary)');
+    for (const text of ['7 bins', '3u (21mm)', '2 bins', '2u (14mm)']) {
+      expect(screen.getByText(text), text).toHaveClass('text-content-secondary');
+    }
+    for (const text of ['1 bin', '1u (7mm)']) {
+      expect(screen.getByText(text), text).toHaveClass('text-content-tertiary');
+    }
   });
 
   it('calls onLayerClick when segment is clicked', () => {
@@ -178,6 +187,33 @@ describe('LayerRows', () => {
       'title',
       'Height for new bins placed on this layer'
     );
+  });
+
+  it('keeps the counts and the enabled row buttons off the disabled tone', () => {
+    const { container } = render(
+      <LayerRows
+        layers={makeLayers(3, 4)}
+        activeLayerId={layerId('layer-1')}
+        onLayerClick={vi.fn()}
+        {...defaultProps}
+        layerStats={{
+          'layer-1': { coverage: 50, binCount: 7 },
+          'layer-2': { coverage: 10, binCount: 2 },
+        }}
+      />
+    );
+    const live = [
+      screen.getByText('7 bins'),
+      screen.getByText('2 bins'),
+      screen.getByRole('button', { name: 'Increase Layer 1 height' }),
+      screen.getByRole('button', { name: 'Decrease Layer 1 height' }),
+      screen.getByRole('button', { name: 'Delete Layer 1 layer' }),
+    ];
+    for (const element of live) {
+      expect(element).toBeEnabled();
+    }
+    const faint = Array.from(container.querySelectorAll('.text-content-disabled'));
+    expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
   });
 
   it('gives each layer height in millimetres at the layout height unit', () => {

@@ -35,6 +35,14 @@ describe('SizeSelectorPopover', () => {
       expect(screen.getByText('Rectangles')).toBeInTheDocument();
     });
 
+    it('keeps the help text off the disabled tone', () => {
+      const { container } = render(<SizeSelectorPopover {...defaultProps} />);
+
+      expect(screen.getByText(/Shift\+click to add to stash/)).toBeInTheDocument();
+      const faint = Array.from(container.querySelectorAll('.text-content-disabled'));
+      expect(faint.filter((element) => element.closest(':disabled') === null)).toEqual([]);
+    });
+
     it('renders all square sizes', () => {
       render(<SizeSelectorPopover {...defaultProps} />);
 
