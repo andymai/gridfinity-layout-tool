@@ -1,0 +1,56 @@
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_27143ce680660e::t_7c0811a596bf4f 105,112-113,121-126,129-155
+  s_27143ce680660e::t_a87d2ad68beff8 9-11,106-111,114-120,127-128
+src/agent/contract/designReader.ts
+  s_27143ce680660e::t_ed356a3c1afb99 326,343,345
+  s_27143ce680660e::t_999328c7a51972 113-133,198-199,309-325,327-342,344,346-350,375,384
+  s_27143ce680660e::t_fb6181bc4391ea 184-197,200-202,366,381
+  s_27143ce680660e::t_17646011f669a4 203
+src/core/storage/designStorePort.ts
+  s_27143ce680660e::t_f67e8c558e6486 69-72
+src/features/bin-designer/storage/designStoreAdapter.test.ts
+  s_27143ce680660e::t_a1c33da9924171 8-9,263-287
+  s_27143ce680660e::t_93e262b445512b 288-289
+src/agent/server.ts
+  s_27143ce680660e::t_6a229d3d831f12 81-82,96-97
+api/_lib/agent/index.ts
+  s_27143ce680660e::t_6a229d3d831f12 130-131,234-235
+api/_lib/docsAsk/clientTools.ts
+  s_27143ce680660e::t_e643cf803a222f 82
+  s_27143ce680660e::t_6a229d3d831f12 210-211,220-221
+  s_27143ce680660e::t_0c5994afbebe57 53,65,70
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_27143ce680660e::t_f67e8c558e6486 141-143
+apps/docs/introduction/your-data.md
+  s_27143ce680660e::t_fb8feffc33dfcd 180
+src/agent/reader/designs.test.ts
+  s_27143ce680660e::t_13cc13d13e6f53 14-16,92-93,289-407
+  s_27143ce680660e::t_8775baea11e532 408-409
+src/agent/contract/index.ts
+  s_27143ce680660e::t_6a229d3d831f12 31-32,46-47
+src/agent/changes/designSummary.ts
+  s_27143ce680660e::t_892392ab485bc9 119-121,126,130-132
+  s_27143ce680660e::t_bed210c6d78454 1-2,94-118,122-125,127-129,133-136
+  s_27143ce680660e::t_fbefa3664d0626 137
+src/agent/reader/designs.ts
+  s_27143ce680660e::t_465b7b60f89484 30-31,46-49,73-75,153,159-182,187-188,205-209,213,217,232
+  s_27143ce680660e::t_348715907585ac 19-26
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_27143ce680660e::t_f67e8c558e6486 164-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2db8ca66fe1570aa6294cf1813005a4ed1daafaf",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
