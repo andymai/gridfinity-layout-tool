@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Anzeige: Hoch",
   "layers.showingWide": "Anzeige: Breit",
   "layers.sizeSelector": "Größenpinsel",
+  "layers.sizeBrushLoaded": "Größenpinsel, {width}×{depth}",
   "layers.squares": "Quadrate",
   "layers.stats_one": "{coverage}% gefüllt · {count} Bin",
   "layers.stats_other": "{coverage}% gefüllt · {count} Bins",

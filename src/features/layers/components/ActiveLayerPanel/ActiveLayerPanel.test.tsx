@@ -36,8 +36,20 @@ vi.mock('@/design-system', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    Popover: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
-      isOpen ? <div data-testid="size-popover">{children}</div> : null,
+    Popover: ({
+      isOpen,
+      children,
+      'aria-label': label,
+    }: {
+      isOpen: boolean;
+      children: React.ReactNode;
+      'aria-label'?: string;
+    }) =>
+      isOpen ? (
+        <div data-testid="size-popover" role="dialog" aria-label={label}>
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -106,6 +118,41 @@ describe('ActiveLayerPanel', () => {
       fireEvent.click(screen.getByText('Size brush'));
 
       expect(screen.getByTestId('size-popover')).toBeInTheDocument();
+    });
+
+    it('says that Size brush opens a named dialog, and whether it is open', () => {
+      render(<ActiveLayerPanel />);
+      const brush = screen.getByRole('button', { name: 'Size brush' });
+      expect(brush).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(brush).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(brush);
+
+      expect(brush).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('dialog', { name: 'Size brush' })).toBeInTheDocument();
+    });
+
+    it('moves focus into the sizes when it opens, and back to Size brush after a pick', () => {
+      render(<ActiveLayerPanel />);
+      const brush = screen.getByRole('button', { name: 'Size brush' });
+      brush.focus();
+
+      fireEvent.click(brush);
+      const first = screen.getByRole('button', { name: 'Select paint size: 1×1' });
+      expect(first).toHaveFocus();
+
+      fireEvent.click(first);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Size brush, 1×1' })).toHaveFocus();
+    });
+
+    it('opens on the loaded size, and names the brush with that size', () => {
+      useInteractionStore.setState({ paintSize: { width: 2, depth: 3 } });
+      render(<ActiveLayerPanel />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Size brush, 2×3' }));
+
+      expect(screen.getByRole('button', { name: 'Deselect paint size: 2×3' })).toHaveFocus();
     });
 
     it('displays sizes in popover', () => {

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { useId, useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { leftPanelHidden, useViewStore } from '@/core/store/view';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
@@ -47,6 +47,7 @@ export function Sidebar() {
   const t = useTranslation();
   const { unit: measureUnit, withUnit } = useMeasureUnit();
   const drawerHeightLabel = withUnit(t('sidebar.drawerHeight'));
+  const sizeFieldId = useId();
   const { locale } = useLocale();
   const [isScrolled, setIsScrolled] = useState(false);
   const [showInspirationGallery, setShowInspirationGallery] = useState(false);
@@ -230,6 +231,7 @@ export function Sidebar() {
                   <div data-help-target="drawer-size" className="grid grid-cols-3 gap-1.5">
                     <div>
                       <label
+                        htmlFor={`${sizeFieldId}-width`}
                         className="block text-content-tertiary mb-1"
                         title={t('sidebar.widthStepTitle', { step: widthStep })}
                       >
@@ -245,10 +247,12 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={t('sidebar.drawerWidthAria')}
+                        id={`${sizeFieldId}-width`}
                       />
                     </div>
                     <div>
                       <label
+                        htmlFor={`${sizeFieldId}-depth`}
                         className="block text-content-tertiary mb-1"
                         title={t('sidebar.depthStepTitle', { step: depthStep })}
                       >
@@ -264,11 +268,16 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={t('sidebar.drawerDepthAria')}
+                        id={`${sizeFieldId}-depth`}
                       />
                     </div>
                     <div>
-                      <label className="block text-content-tertiary mb-1" title={drawerHeightLabel}>
-                        {t('sidebar.drawerHeight')}
+                      <label
+                        htmlFor={`${sizeFieldId}-height`}
+                        className="block text-content-tertiary mb-1"
+                        title={drawerHeightLabel}
+                      >
+                        {withUnit(t('common.height'))}
                       </label>
                       <Stepper
                         value={fromMm(drawerHeightDisplayMm, measureUnit)}
@@ -281,6 +290,7 @@ export function Sidebar() {
                         size="sm"
                         fullWidth
                         aria-label={drawerHeightLabel}
+                        id={`${sizeFieldId}-height`}
                       />
                     </div>
                   </div>

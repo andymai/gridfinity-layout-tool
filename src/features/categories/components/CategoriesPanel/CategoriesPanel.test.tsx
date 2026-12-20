@@ -87,6 +87,19 @@ describe('CategoriesPanel', () => {
       expect(screen.getByText('Categories')).toBeInTheDocument();
     });
 
+    it('opens the colors of a category as a named group that the swatch controls', () => {
+      render(<CategoriesPanel />);
+      const swatch = screen.getAllByRole('button', { name: 'Change color' })[0];
+      expect(swatch).not.toHaveAttribute('aria-haspopup');
+      expect(swatch).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(swatch);
+
+      expect(swatch).toHaveAttribute('aria-expanded', 'true');
+      const colors = screen.getByRole('group', { name: 'Change color' });
+      expect(swatch).toHaveAttribute('aria-controls', colors.id);
+    });
+
     it('displays all categories', () => {
       render(<CategoriesPanel />);
 

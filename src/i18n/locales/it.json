@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Visualizzazione: Alto",
   "layers.showingWide": "Visualizzazione: Largo",
   "layers.sizeSelector": "Pennello dimensione",
+  "layers.sizeBrushLoaded": "Pennello dimensione, {width}×{depth}",
   "layers.squares": "Quadrati",
   "layers.stats_one": "{coverage}% riempito · {count} bin",
   "layers.stats_other": "{coverage}% riempito · {count} bin",

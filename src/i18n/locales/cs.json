@@ -4494,6 +4494,7 @@
   "layers.showingTall": "Zobrazuji: vysoké",
   "layers.showingWide": "Zobrazuji: široké",
   "layers.sizeSelector": "Štětec velikosti",
+  "layers.sizeBrushLoaded": "Štětec velikosti, {width}×{depth}",
   "layers.squares": "Čtverce",
   "layers.stats_one": "{coverage} % zaplněno · {count} bin",
   "layers.stats_few": "{coverage} % zaplněno · {count} biny",

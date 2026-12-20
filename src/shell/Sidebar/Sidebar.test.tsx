@@ -247,6 +247,20 @@ describe('Sidebar', () => {
       expect(screen.getByLabelText('Increase Drawer depth in grid units')).toBeInTheDocument();
     });
 
+    it('ties each size label to its field, and shows the height unit', () => {
+      render(<Sidebar />);
+
+      expect(screen.getByLabelText('Width (u)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer width in grid units' })
+      );
+      expect(screen.getByLabelText('Depth (u)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer depth in grid units' })
+      );
+      expect(screen.getByLabelText('Height (mm)')).toBe(
+        screen.getByRole('spinbutton', { name: 'Drawer height (mm)' })
+      );
+    });
+
     it('renders height controls', () => {
       render(<Sidebar />);
 

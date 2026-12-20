@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Weergave: Hoog",
   "layers.showingWide": "Weergave: Breed",
   "layers.sizeSelector": "Maatpenseel",
+  "layers.sizeBrushLoaded": "Maatpenseel, {width}×{depth}",
   "layers.squares": "Vierkanten",
   "layers.stats_one": "{coverage}% gevuld · {count} bin",
   "layers.stats_other": "{coverage}% gevuld · {count} bins",

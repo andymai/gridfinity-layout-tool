@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Visar: höga",
   "layers.showingWide": "Visar: breda",
   "layers.sizeSelector": "Storlekspensel",
+  "layers.sizeBrushLoaded": "Storlekspensel, {width}×{depth}",
   "layers.squares": "Kvadrater",
   "layers.stats_one": "{coverage}% fyllt · {count} fack",
   "layers.stats_other": "{coverage}% fyllt · {count} fack",

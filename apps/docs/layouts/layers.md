@@ -105,7 +105,7 @@ To look between the layers, turn on <Ui k="grid.explodedView.label" /> or press 
 
 ### A layer won't move up or down
 
-Make room in the drawer first, then drag the row again. Lower the tallest bins, or raise <Ui k="sidebar.drawerHeight" /> if your real drawer has the room.
+Make room in the drawer first, then drag the row again. Lower the tallest bins, or raise <Ui k="common.heightMm" /> in the <Ui k="sidebar.gridSize" /> group if your real drawer has the room.
 
 The Layout Tool stops a new order that would push a stack past the drawer top. It also stops an order that would rest a bin in space that another bin reserves. The row goes back to its place, and an error message shows.
 

@@ -4594,6 +4594,7 @@
   "layers.showingTall": "Pokazuję: wysokie",
   "layers.showingWide": "Pokazuję: szerokie",
   "layers.sizeSelector": "Pędzel rozmiaru",
+  "layers.sizeBrushLoaded": "Pędzel rozmiaru, {width}×{depth}",
   "layers.squares": "Kwadraty",
   "layers.stats_one": "{coverage}% zapełnienia · {count} bin",
   "layers.stats_few": "{coverage}% zapełnienia · {count} biny",

@@ -89,6 +89,13 @@ export function ActiveLayerPanel() {
           variant={paintSize ? 'ghost' : 'secondary'}
           fullWidth
           onClick={handleSizeButtonClick}
+          aria-haspopup="dialog"
+          aria-expanded={popoverOpen}
+          aria-label={
+            paintSize
+              ? t('layers.sizeBrushLoaded', { width: paintSize.width, depth: paintSize.depth })
+              : undefined
+          }
           className={`text-sm h-8 gap-1.5 ${
             paintSize ? 'bg-accent/15 border border-accent/60 text-accent hover:bg-accent/25' : ''
           }`}
@@ -98,7 +105,13 @@ export function ActiveLayerPanel() {
               : t('layers.sizeSelector')
           }
         >
-          <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg
+            className="w-4 h-4 shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
             {ICON_PATHS.brush.map((d) => (
               <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
             ))}
@@ -116,6 +129,7 @@ export function ActiveLayerPanel() {
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
+            aria-hidden="true"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
