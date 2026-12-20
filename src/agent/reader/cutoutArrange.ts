@@ -110,6 +110,7 @@ export interface ArrangeRun {
   readonly moved: Map<string, string>;
   /** The smallest bin of each fit op, by its path. */
   readonly fits: Map<string, Size>;
+  readonly fitOps: Map<string, Extract<ArrangeOp, { kind: 'fit' }>>;
   /** Moved pockets whose place a later single change set, which its own rules check too. */
   readonly placed: Set<string>;
   /**
@@ -183,6 +184,7 @@ export function runArrangeOp(
       };
     }
     run.fits.set(head, smallest);
+    run.fitOps.set(head, op);
   }
   const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
@@ -469,11 +471,19 @@ export function opChanges(
     });
 }
 
-/** The last fit found the bin's own size: no smaller bin holds the pockets. */
-export function fitAtSmallest(after: Settings, fits: ReadonlyMap<string, Size>): boolean {
-  const smallest = [...fits.values()].at(-1);
+/**
+ * The last fit, measured again on the pockets as the whole call leaves them,
+ * needs the bin's own size: a later change in the call can shrink a pocket.
+ */
+export function fitAtSmallest(
+  after: Settings,
+  fitOps: ReadonlyMap<string, Extract<ArrangeOp, { kind: 'fit' }>>,
+  rules: Pick<ArrangeRules, 'smallestBin'>
+): boolean {
+  const op = [...fitOps.values()].at(-1);
+  const smallest = op === undefined ? null : rules.smallestBin(after, op);
   return (
-    smallest !== undefined &&
+    smallest !== null &&
     smallest.width === Number(after.width) &&
     smallest.depth === Number(after.depth)
   );

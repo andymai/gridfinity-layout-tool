@@ -377,6 +377,7 @@ function runChanges(
     heads: new Set(),
     moved: new Map(),
     fits: new Map(),
+    fitOps: new Map(),
     placed: new Set(),
     narrow: new Map(),
     fixes: new Map(),
@@ -506,6 +507,12 @@ function prepareOn(
   } catch {
     room = undefined;
   }
+  let smallest: boolean;
+  try {
+    smallest = room === undefined && fitAtSmallest(after, run.fitOps, rules);
+  } catch {
+    smallest = false;
+  }
   const changes = [
     // The card names the smallest bin only where Apply names it too: on the last fit.
     ...opChanges(set, room ? lastFit(run.fits) : new Map()),
@@ -527,7 +534,7 @@ function prepareOn(
     rows,
     changes,
     ...(room ? { room } : {}),
-    ...(room === undefined && fitAtSmallest(after, run.fits) ? { smallest: true as const } : {}),
+    ...(smallest ? { smallest: true as const } : {}),
     ...(thinMm === null ? {} : { thinMm }),
   };
 }

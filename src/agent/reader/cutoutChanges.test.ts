@@ -1397,6 +1397,28 @@ describe('a fit op', () => {
     expect(fit()).not.toHaveProperty('smallest');
     const deeper: CutoutRules = { ...rules, smallestBin: () => ({ width: 3, depth: 3 }) };
     expect(fit(deeper)).not.toHaveProperty('smallest');
+    // A wide "p1" needs 3 units. A later change in the same call narrows it, and 2 units then hold it.
+    const byWidth: CutoutRules = {
+      ...rules,
+      smallestBin: (params) =>
+        (list(params).find((c) => c.id === 'p1')?.width ?? 50) > 20
+          ? { width: 3, depth: 1 }
+          : { width: 2, depth: 1 },
+    };
+    const narrowed = prepareCutoutChanges(
+      { ...open, width: 3, depth: 1 },
+      {
+        summary: 'Pack',
+        set: [
+          { path: 'fit.1', value: {} },
+          { path: 'p1.width', value: 10 },
+        ],
+      },
+      byWidth
+    );
+    expect(narrowed).toMatchObject({ kind: 'preview' });
+    expect(narrowed).not.toHaveProperty('smallest');
+    expect(fit(byWidth, { ...open, width: 3, depth: 1 })).toMatchObject({ smallest: true });
     const applied = proposeCutoutChangesData.parse({
       outcome: 'applied',
       added: 0,
