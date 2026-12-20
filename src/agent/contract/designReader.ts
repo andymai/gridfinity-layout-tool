@@ -110,6 +110,27 @@ const cutList = z
 
 const footprint = z.object({ width: units, depth: units, height: units }).strict();
 
+/** A design that is not a parametric bin, as far as its stored record tells. */
+export const otherItem = z
+  .object({
+    kind: z.enum(['toolRack', 'importedMesh', 'assembly']),
+    /** The footprint that the item claims on the grid, in grid units. */
+    width: units,
+    depth: units,
+    /** The height that an imported bin claims, in height units. */
+    height: units.optional(),
+    /** An imported bin's own mesh size, in mm. */
+    mesh: z.object({ x: mm, y: mm, z: mm }).strict().optional(),
+    /** The solid volume measured at import, in cm³. */
+    volume: z.number().min(0).max(1_000_000).optional(),
+    /** The STL file that an imported bin came from. */
+    file: z.string().max(64).optional(),
+  })
+  .strict();
+export type OtherItem = z.infer<typeof otherItem>;
+
+const listedItem = otherItem.pick({ kind: true, width: true, depth: true, height: true });
+
 export const myDesignsData = z
   .object({
     total: count,
@@ -159,6 +180,26 @@ export const readMyDesignData = z
   })
   .strict();
 export type ReadMyDesignData = z.infer<typeof readMyDesignData>;
+
+// The app door's reads also say what a design that is not a parametric bin is.
+// The MCP tools keep the plain schemas: a client checks results against the
+// output schema it loaded at connect, so a new field fails there until it reconnects.
+export const appDesignsData = myDesignsData
+  .extend({
+    designs: z
+      .array(myDesignsData.shape.designs.element.extend({ item: listedItem.optional() }).strict())
+      .max(DESIGN_READER_LIMITS.DESIGNS),
+  })
+  .strict();
+export type AppDesignsData = z.infer<typeof appDesignsData>;
+
+export const appReadMyDesignData = readMyDesignData
+  .extend({
+    /** With `notBin`: what the design is, where its record tells. */
+    item: otherItem.optional(),
+  })
+  .strict();
+export type AppReadMyDesignData = z.infer<typeof appReadMyDesignData>;
 
 /** The pieces that the baseplate page prints for the bed: its own split, or the custom one in splitOverride. */
 export const plateSplit = z
@@ -265,6 +306,48 @@ const FRAME =
 
 const quote = (text: string): string => JSON.stringify(text);
 const size = (w: number, d: number): string => `${w} x ${d}`;
+
+const KIND_NAMES: Record<OtherItem['kind'], string> = {
+  toolRack: 'a tool rack',
+  importedMesh: 'an imported bin (a mesh from an STL file)',
+  assembly: 'a Workshop assembly',
+};
+
+const claimed = (item: Pick<OtherItem, 'width' | 'depth' | 'height'>): string =>
+  `${size(item.width, item.depth)} units${item.height === undefined ? '' : `, ${item.height}u tall`}`;
+
+/** One design list row's description of a design that is not a parametric bin. */
+export function describeOtherItem(item: z.infer<typeof listedItem> | undefined): string {
+  return item === undefined
+    ? 'not a parametric bin'
+    : `${KIND_NAMES[item.kind]}, ${claimed(item)}, not a parametric bin`;
+}
+
+const tenths = (value: number): string => value.toFixed(1);
+
+/** The read of a design that is not a parametric bin. */
+export function formatNotBin(item: OtherItem | undefined): string {
+  if (item === undefined) {
+    return 'That design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no bin settings to read.';
+  }
+  const lines = [
+    `That design is ${KIND_NAMES[item.kind]}, not a parametric bin, so it has no bin settings to read or change. On the grid it claims ${claimed(item)}.`,
+  ];
+  if (item.kind === 'importedMesh') {
+    lines.push(
+      "The layout plans with that claim, and the claim never scales the mesh. The reader can change it in the bin designer's Imported bin section: Width (units), Depth (units) and Height (units)."
+    );
+  }
+  const facts = [
+    item.mesh
+      ? `The mesh measures ${tenths(item.mesh.x)} x ${tenths(item.mesh.y)} x ${tenths(item.mesh.z)} mm (width x depth x height)`
+      : '',
+    item.volume === undefined ? '' : `a solid volume of ${tenths(item.volume)} cm³`,
+    item.file === undefined ? '' : `from the file ${quote(item.file)}`,
+  ].filter((part) => part !== '');
+  if (facts.length > 0) lines.push(`${facts.join(', ')}.`);
+  return lines.join('\n');
+}
 const cutShort = (cut: MyDesignData['cut']): string =>
   `Lists cut short: ${cut.map((entry) => `${entry.path} (${entry.total} items, the first ${DESIGN_READER_LIMITS.LIST_ITEMS} shown)`).join('; ')}.`;
 
@@ -280,7 +363,7 @@ const linked = (n: number): string =>
     ? 'no bins in the open layout link to it'
     : `${n} ${n === 1 ? 'bin' : 'bins'} in the open layout link to it`;
 
-export function formatMyDesigns(data: MyDesignsData): string {
+export function formatMyDesigns(data: AppDesignsData): string {
   if (data.designs.length === 0) return `${FRAME}\nThe reader has no saved bin designs.`;
   const more = data.total > data.designs.length ? ` (the ${data.designs.length} most recent)` : '';
   return [
@@ -289,18 +372,16 @@ export function formatMyDesigns(data: MyDesignsData): string {
     ...data.designs.map((design) => {
       const what = design.size
         ? `${size(design.size.width, design.size.depth)} units, ${design.size.height}u tall`
-        : 'not a parametric bin';
+        : describeOtherItem(design.item);
       return `- ${quote(design.name)} (id ${quote(design.id)})${design.open ? ', open in the bin designer' : ''}: ${what}; ${linked(design.linkedBins)}${design.modified ? `; changed ${design.modified}` : ''}.`;
     }),
   ].join('\n');
 }
 
-export function formatReadMyDesign(data: ReadMyDesignData): string {
+export function formatReadMyDesign(data: AppReadMyDesignData): string {
   const design = data.design;
   if (design === null) {
-    if (data.missing === 'notBin') {
-      return `${FRAME}\nThat design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no bin settings to read.`;
-    }
+    if (data.missing === 'notBin') return `${FRAME}\n${formatNotBin(data.item)}`;
     if (data.missing === 'notOpen') {
       return `${FRAME}\nNo design is open in the bin designer. Use list_my_designs, then pass a designId.`;
     }

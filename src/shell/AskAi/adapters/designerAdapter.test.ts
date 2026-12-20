@@ -6,6 +6,9 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
+import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
@@ -97,6 +100,57 @@ describe('designerAdapter', () => {
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
     expect(designerAdapter.openDesign()).not.toHaveProperty('board');
+  });
+
+  it('gives an imported bin its stored kind, envelope and structure for the read', async () => {
+    const envelope: ItemEnvelope = {
+      ...createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors),
+      width: 2,
+      depth: 3,
+    };
+    const structure: ImportedMeshStructure = {
+      kind: 'importedMesh',
+      heightUnits: 6,
+      asset: {
+        name: 'kobo-tray',
+        hash: 'h1',
+        triangleCount: 900,
+        sizeMm: { x: 83.2, y: 125.1, z: 41.9 },
+        bytes: 45_000,
+      },
+      sourceFileName: 'kobo-tray.stl',
+    };
+    useDesignerStore.setState({
+      currentDesignId: 'kobo',
+      designName: 'E-reader tray',
+      itemKind: 'importedMesh',
+      envelope,
+      structure,
+    });
+    const open = designerAdapter.openDesign();
+    expect(open).toEqual({
+      id: 'kobo',
+      name: 'E-reader tray',
+      kind: 'importedMesh',
+      envelope,
+      structure,
+    });
+    const { runDesignReaderTool } = await import('@/agent/reader/designs');
+    const { ok } = await import('@/core/result');
+    const read = await runDesignReaderTool(
+      {
+        designs: () => Promise.resolve(ok([])),
+        design: () => Promise.resolve(ok(null)),
+        openDesign: () => open,
+        openLayout: () => null,
+        openPlan: () => false,
+      },
+      'read_my_design',
+      {}
+    );
+    expect(read).toMatchObject({
+      value: { missing: 'notBin', item: { kind: 'importedMesh', width: 2, depth: 3, height: 6 } },
+    });
   });
 
   it('hints what the designer shows for a bin only', () => {

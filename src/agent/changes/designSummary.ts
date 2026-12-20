@@ -1,5 +1,5 @@
-import { DESIGN_READER_LIMITS } from '../contract/designReader';
-import type { MyDesignData, MyDesignsData } from '../contract/designReader';
+import { DESIGN_READER_LIMITS, otherItem } from '../contract/designReader';
+import type { MyDesignData, MyDesignsData, OtherItem } from '../contract/designReader';
 
 const LEFT_OUT = new Set(['meshAssets']);
 // JSON.parse makes `__proto__` an own key, and an assignment of it sets a prototype.
@@ -90,4 +90,48 @@ export function footprint(params: unknown): MyDesignsData['designs'][number]['si
   if (params === null || typeof params !== 'object') return null;
   const { width, depth, height } = params as Record<string, unknown>;
   return isSize(width) && isSize(depth) && isSize(height) ? { width, depth, height } : null;
+}
+
+const ITEM_KINDS: readonly unknown[] = otherItem.shape.kind.options;
+
+const fields = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const isLength = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+/**
+ * What a stored design that is not a parametric bin is, from its kind,
+ * envelope and structure, or undefined where the record does not tell.
+ */
+export function otherItemOf(
+  kind: unknown,
+  envelope: unknown,
+  structure: unknown
+): OtherItem | undefined {
+  const env = fields(envelope);
+  const body = fields(structure);
+  const itemKind = body?.kind ?? kind;
+  if (!ITEM_KINDS.includes(itemKind) || env === null) return undefined;
+  if (!isSize(env.width) || !isSize(env.depth)) return undefined;
+  const imported = itemKind === 'importedMesh' ? (body ?? {}) : {};
+  const { heightUnits, volumeMm3, sourceFileName } = imported;
+  const size = fields(fields(imported.asset)?.sizeMm);
+  const item = {
+    kind: itemKind,
+    width: env.width,
+    depth: env.depth,
+    ...(isSize(heightUnits) ? { height: heightUnits } : {}),
+    ...(size && isLength(size.x) && isLength(size.y) && isLength(size.z)
+      ? { mesh: { x: size.x, y: size.y, z: size.z } }
+      : {}),
+    ...(isLength(volumeMm3) ? { volume: volumeMm3 / 1000 } : {}),
+    ...(typeof sourceFileName === 'string' && sourceFileName !== ''
+      ? { file: clip(sourceFileName, 64) }
+      : {}),
+  };
+  const checked = otherItem.safeParse(item);
+  return checked.success ? checked.data : undefined;
 }

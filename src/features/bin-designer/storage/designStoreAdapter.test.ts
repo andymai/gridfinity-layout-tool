@@ -5,6 +5,8 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 import { isErr, unwrap } from '@/core/result';
 import { designId } from '@/core/types';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
+import type { ImportedMeshStructure } from '@/shared/types/item';
 import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { Cutout, SavedDesign } from '../types';
@@ -256,6 +258,33 @@ describe('designStoreAdapter.listDesignSummaries', () => {
     await save('Untitled Bin');
     const [summary] = unwrap(await designStoreAdapter.listDesignSummaries());
     expect(summary?.untouched).toBe(true);
+  });
+
+  it('gives a design that is not a bin its kind, envelope and structure', async () => {
+    const envelope = { ...createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors), width: 2 };
+    const structure: ImportedMeshStructure = {
+      kind: 'importedMesh',
+      heightUnits: 6,
+      asset,
+      sourceFileName: 'kobo-tray.stl',
+    };
+    unwrap(
+      await saveDesign({
+        name: 'E-reader tray',
+        kind: 'importedMesh',
+        envelope,
+        structure,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    const [summary] = unwrap(await designStoreAdapter.listDesignSummaries());
+    expect(summary).not.toHaveProperty('params');
+    expect(summary).toMatchObject({
+      kind: 'importedMesh',
+      envelope: { width: 2, depth: envelope.depth },
+      structure: { kind: 'importedMesh', heightUnits: 6, sourceFileName: 'kobo-tray.stl' },
+    });
   });
 
   it('drops thumbnails on request', async () => {

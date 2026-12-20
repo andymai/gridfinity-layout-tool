@@ -16,17 +16,24 @@ import type { PreviewShot, PreviewView } from '@/agent/contract/previewPicture';
 import type { DesignScreen } from '@/agent/contract/designScreen';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { summarizeBaseplate } from '../changes/baseplateSummary';
-import { clip, day, footprint, settingsOf, withinBudget } from '../changes/designSummary';
+import {
+  clip,
+  day,
+  footprint,
+  otherItemOf,
+  settingsOf,
+  withinBudget,
+} from '../changes/designSummary';
 import { readCutouts } from './cutouts';
 import { measuredSizesOf } from './sizes';
 import type {
+  AppDesignsData,
+  AppReadMyDesignData,
   DesignReaderToolName,
   MyBaseplateData,
   MyDesignData,
-  MyDesignsData,
   PlateSplit,
   ReadMyBaseplateData,
-  ReadMyDesignData,
 } from '@/agent/contract';
 
 /** The design that the bin designer shows, with edits that autosave has not stored yet. */
@@ -36,6 +43,10 @@ export interface OpenDesign {
   readonly name: string;
   /** Absent for a design that is not a parametric bin, such as a tool rack. */
   readonly params?: unknown;
+  /** For a design that is not a parametric bin: its kind, envelope and structure, as stored. */
+  readonly kind?: unknown;
+  readonly envelope?: unknown;
+  readonly structure?: unknown;
   /** The floor inside the walls that the pockets sit on, in mm, for a parametric bin. */
   readonly board?: {
     readonly width: number;
@@ -59,6 +70,9 @@ export interface SavedDesignRead {
   readonly name: string;
   /** After migration; absent for a design that is not a parametric bin. */
   readonly params?: unknown;
+  readonly kind?: unknown;
+  readonly envelope?: unknown;
+  readonly structure?: unknown;
   readonly updatedAt?: string;
   /** The id of the design that sets this one's settings. */
   readonly variantOf?: string;
@@ -136,26 +150,42 @@ export function summarizeDesigns(
   designs: readonly DesignSummary[],
   open: OpenDesign | null,
   layout: Layout | null
-): MyDesignsData {
+): AppDesignsData {
   const recent = [...designs]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, DESIGN_READER_LIMITS.DESIGNS);
   return {
     total: designs.length,
-    designs: recent.map((design) => ({
-      id: clip(design.id, 64),
-      name: clip(design.name, 64),
-      open: open !== null && open.id === design.id,
-      size: design.params === undefined ? null : footprint(design.params),
-      linkedBins: linkedTo(layout, design.id),
-      modified: day(design.updatedAt),
-    })),
+    designs: recent.map((design) => {
+      const item =
+        design.params === undefined
+          ? otherItemOf(design.kind, design.envelope, design.structure)
+          : undefined;
+      return {
+        id: clip(design.id, 64),
+        name: clip(design.name, 64),
+        open: open !== null && open.id === design.id,
+        size: design.params === undefined ? null : footprint(design.params),
+        ...(item
+          ? {
+              item: {
+                kind: item.kind,
+                width: item.width,
+                depth: item.depth,
+                ...(item.height === undefined ? {} : { height: item.height }),
+              },
+            }
+          : {}),
+        linkedBins: linkedTo(layout, design.id),
+        modified: day(design.updatedAt),
+      };
+    }),
   };
 }
 
 export type DesignReaderData =
-  | MyDesignsData
-  | ReadMyDesignData
+  | AppDesignsData
+  | AppReadMyDesignData
   | ReadMyBaseplateData
   | ReadMyCutoutsData;
 
@@ -172,14 +202,19 @@ async function variantParent(
   return isOk(parent) && parent.value?.params !== undefined ? parent.value.name : undefined;
 }
 
+function notBin(design: Pick<OpenDesign, 'kind' | 'envelope' | 'structure'>): AppReadMyDesignData {
+  const item = otherItemOf(design.kind, design.envelope, design.structure);
+  return { design: null, missing: 'notBin', ...(item ? { item } : {}) };
+}
+
 async function readDesign(
   source: DesignReaderSource,
   designId: string | undefined
-): Promise<Result<ReadMyDesignData, StorageError>> {
+): Promise<Result<AppReadMyDesignData, StorageError>> {
   const open = source.openDesign();
   const layout = source.openLayout();
   if (open !== null && (designId === undefined || designId === open.id)) {
-    if (open.params === undefined) return ok({ design: null, missing: 'notBin' });
+    if (open.params === undefined) return ok(notBin(open));
     // Only the saved date comes from storage; the open design's edits are newer.
     const stored = open.id === null ? null : await source.design(open.id);
     const saved = stored !== null && isOk(stored) ? stored.value : null;
@@ -194,7 +229,7 @@ async function readDesign(
   if (!isOk(loaded)) return loaded;
   const saved = loaded.value;
   if (saved === null) return ok({ design: null, missing: 'notFound' });
-  if (saved.params === undefined) return ok({ design: null, missing: 'notBin' });
+  if (saved.params === undefined) return ok(notBin(saved));
   return ok({
     design: summarizeDesign(
       { id: saved.id, name: saved.name, params: saved.params },

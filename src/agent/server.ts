@@ -78,6 +78,8 @@ export type {
 export {
   DESIGN_READER_LIMITS,
   DESIGN_READER_TOOL_NAMES,
+  appDesignsData,
+  appReadMyDesignData,
   formatMyDesigns,
   formatReadMyBaseplate,
   formatReadMyDesign,
@@ -91,6 +93,8 @@ export {
   readSavedDesignInput,
 } from './contract/designReader';
 export type {
+  AppDesignsData,
+  AppReadMyDesignData,
   DesignReaderToolName,
   MyBaseplateData,
   MyDesignData,
