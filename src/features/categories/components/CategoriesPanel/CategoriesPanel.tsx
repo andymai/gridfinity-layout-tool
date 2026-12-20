@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { useViewStore } from '@/core/store/view';
-import { CONSTRAINTS, CATEGORY_COLOR_PALETTE } from '@/core/constants';
+import { CONSTRAINTS, CATEGORY_COLOR_PALETTE, DEFAULT_CATEGORIES } from '@/core/constants';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useToastStore } from '@/core/store/toast';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
@@ -79,6 +79,30 @@ export function CategoriesPanel() {
   const selectedBinIds = useSelectionStore((state) => state.selectedBinIds);
   const setHighlightedCategoryId = useViewStore((state) => state.setHighlightedCategoryId);
   const saveCategoriesAsDefaults = useSettingsStore((state) => state.saveCategoriesAsDefaults);
+  const savedDefaults = useSettingsStore((state) => state.settings.defaultCategories);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterSaveRef = useRef(false);
+
+  // The dialog gives focus back to its opener as it closes, but the save takes
+  // the pin away, so focus would drop to the page. This runs after that cleanup.
+  useEffect(() => {
+    if (showSaveCategoriesConfirm || !focusAfterSaveRef.current) return;
+    focusAfterSaveRef.current = false;
+    const add = addButtonRef.current;
+    const target =
+      add && !add.disabled
+        ? add
+        : panelRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    target?.focus();
+  }, [showSaveCategoriesConfirm]);
+  const defaults = savedDefaults ?? DEFAULT_CATEGORIES;
+  const matchesDefaults =
+    categories.length === defaults.length &&
+    categories.every(
+      (c, i) =>
+        c.name === defaults[i]?.name && c.color.toLowerCase() === defaults[i]?.color.toLowerCase()
+    );
   const addToast = useToastStore((state) => state.addToast);
 
   const {
@@ -152,31 +176,35 @@ export function CategoriesPanel() {
 
   const handleSaveCategoriesAsDefaults = () => {
     saveCategoriesAsDefaults(categories);
+    focusAfterSaveRef.current = true;
     setShowSaveCategoriesConfirm(false);
     addToast(t('toast.categoriesSavedAsDefaults'), 'success');
   };
 
   const actionButtons = (
     <div className="flex items-center gap-1">
-      <IconButton
-        size="sm"
-        touchTarget={false}
-        onClick={() => setShowSaveCategoriesConfirm(true)}
-        className="w-7 h-7"
-        title={t('categories.saveAsDefaultsTitle')}
-        aria-label={t('categories.saveAsDefaults')}
-      >
-        <svg
-          className="w-4 h-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
+      {!matchesDefaults && (
+        <IconButton
+          size="sm"
+          touchTarget={false}
+          onClick={() => setShowSaveCategoriesConfirm(true)}
+          className="w-7 h-7"
+          title={t('categories.saveAsDefaultsTitle')}
+          aria-label={t('categories.saveAsDefaults')}
         >
-          <path d="M12 17v5M9 3h6v2l-1 1v4l3 3v2H7v-2l3-3V6L9 5V3z" />
-        </svg>
-      </IconButton>
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path d="M12 17v5M9 3h6v2l-1 1v4l3 3v2H7v-2l3-3V6L9 5V3z" />
+          </svg>
+        </IconButton>
+      )}
       <IconButton
+        ref={addButtonRef}
         size="sm"
         touchTarget={false}
         onClick={addCategory}
@@ -191,7 +219,7 @@ export function CategoriesPanel() {
   );
 
   return (
-    <div>
+    <div ref={panelRef}>
       <StickyGroupHeader
         variant="band"
         title={t('common.categories')}
