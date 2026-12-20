@@ -61,6 +61,10 @@ function GripIcon({ className }: { className?: string }) {
  * default for bins drawn on it, not a slice of the drawer, so rows are not
  * sized by it.
  */
+// Tertiary falls under 4.5:1 on the active row's accent tint and the hovered row's fill.
+const rowMetaTone = (onFill: boolean): string =>
+  onFill ? 'text-content-secondary' : 'text-content-tertiary';
+
 export function LayerRows({
   layers,
   activeLayerId,
@@ -190,6 +194,7 @@ export function LayerRows({
           const isDropTarget = dropTargetIndex === displayIndex;
           const isEditing = editingLayerId === layer.id;
           const isLastRow = displayIndex === layers.length - 1;
+          const metaTone = rowMetaTone(isActive || isHovered);
           const pendingDelta = pendingDeltas[layer.id] ?? 0;
           const previewHeight =
             pendingDelta === 0
@@ -304,7 +309,7 @@ export function LayerRows({
                       onDoubleClick={(e) => e.stopPropagation()}
                     >
                       {stat && (
-                        <span className="mr-1 text-micro tabular-nums text-content-tertiary">
+                        <span className={`mr-1 text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
@@ -335,12 +340,8 @@ export function LayerRows({
                         </svg>
                       </IconButton>
                       <span
-                        className="text-micro tabular-nums min-w-[20px] text-center"
-                        style={{
-                          fontFamily: 'ui-monospace, monospace',
-                          // Tertiary falls under 4.5:1 on the dark accent tint of the active row.
-                          color: 'var(--text-secondary)',
-                        }}
+                        className={`text-micro tabular-nums min-w-[20px] text-center ${metaTone}`}
+                        style={{ fontFamily: 'ui-monospace, monospace' }}
                         title={t('layers.heightTooltip')}
                       >
                         {heightLabel(previewHeight)}
@@ -414,16 +415,13 @@ export function LayerRows({
                     </span>
                     <div className="flex items-center gap-2 flex-shrink-0 [&>*]:pointer-events-auto">
                       {stat && (
-                        <span className="text-micro tabular-nums text-content-tertiary">
+                        <span className={`text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
                       )}
                       <span
-                        className="text-label"
-                        style={{
-                          fontFamily: 'ui-monospace, monospace',
-                          color: 'var(--text-disabled)',
-                        }}
+                        className={`text-label ${metaTone}`}
+                        style={{ fontFamily: 'ui-monospace, monospace' }}
                         title={t('layers.heightTooltip')}
                       >
                         {heightLabel(layer.height)}
