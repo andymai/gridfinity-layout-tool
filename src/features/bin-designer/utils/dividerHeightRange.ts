@@ -1,5 +1,6 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import {
   calculateDividerHeight,
   compartmentDividerCeiling,
@@ -16,9 +17,12 @@ export interface DividerHeightRange {
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
 export function dividerHeightRange(params: BinParams): DividerHeightRange {
-  const hasLip = params.base.stackingLip;
-  const auto = calculateDividerHeight({ height: 'auto' }, binDimensions(params).wallHeight, hasLip);
-  const ceiling = compartmentDividerCeiling(auto, hasLip);
+  const auto = calculateDividerHeight(
+    { height: 'auto' },
+    binDimensions(params).wallHeight,
+    params.base.stackingLip
+  );
+  const ceiling = compartmentDividerCeiling(auto, dividersRiseIntoLip(params));
   const aboveAuto = ceiling > auto;
   return {
     min: MIN_COMPARTMENT_DIVIDER_HEIGHT,

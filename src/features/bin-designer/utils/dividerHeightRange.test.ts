@@ -21,6 +21,22 @@ describe('dividerHeightRange', () => {
     expect(range.max).toBeLessThanOrEqual(binDimensions(lipped).wallHeight);
   });
 
+  it('stops at auto where the grid cells are too narrow for divider walls', () => {
+    const merged: BinParams = {
+      ...lipped,
+      compartments: {
+        ...lipped.compartments,
+        cols: 12,
+        rows: 1,
+        cells: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+        thickness: 1.2,
+      },
+    };
+    const range = dividerHeightRange(merged);
+    expect(range.aboveAuto).toBe(false);
+    expect(commitDividerHeight(15.7, range)).toBe('auto');
+  });
+
   it('stops at auto without a lip', () => {
     const range = dividerHeightRange(lipless);
     expect(range.aboveAuto).toBe(false);

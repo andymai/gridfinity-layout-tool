@@ -13,6 +13,7 @@ import { dividerRuns, runSlope } from '@/shared/utils/dividerRuns';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
@@ -319,7 +320,7 @@ export function effectiveDividerHeight(params: BinParams): number {
   return resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params)
   );
 }
 

@@ -6,6 +6,7 @@ import {
   compartmentsBakeIntoShell,
   compartmentsCanBeBuilt,
   dividedInterior,
+  dividersRiseIntoLip,
   hasMultipleCompartments,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
@@ -135,7 +136,7 @@ export function resolveTrayRoom(
     ? resolveCompartmentDividerHeight(
         params.compartments.dividerHeight,
         interior.interiorHeight,
-        params.base.stackingLip
+        dividersRiseIntoLip(params, interior)
       )
     : Infinity;
   const open = {

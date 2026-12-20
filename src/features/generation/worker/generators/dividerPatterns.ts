@@ -19,6 +19,7 @@
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { computeCutoutCenter } from '@/shared/utils/wallCutoutPosition';
 import { labelLipReservationMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
@@ -321,7 +322,7 @@ export function planDividerPatterns(
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, dim)
   );
 
   // Same band rule as the outer walls: one wallThickness clears the floor slab

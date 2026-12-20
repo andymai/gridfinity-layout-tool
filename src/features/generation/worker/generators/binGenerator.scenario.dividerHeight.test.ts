@@ -11,19 +11,26 @@ import {
 import { buildParams } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
 import type { MeshData } from '@/features/generation/bridge/types';
 
-function genDivided(dividerHeight?: number): MeshData {
+const HALVES = { cols: 2, cells: [0, 1] };
+const MERGED_NARROW = { cols: 12, cells: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] };
+
+function genDivided(
+  dividerHeight?: number,
+  grid: { cols: number; cells: number[] } = HALVES
+): MeshData {
   const defaults = buildParams({});
   return getGenerateBin()(
     buildParams({
       width: 1,
       depth: 1,
       height: 3,
+      wallThickness: 1.2,
       base: { ...defaults.base, stackingLip: true },
       compartments: {
         ...defaults.compartments,
-        cols: 2,
+        ...grid,
         rows: 1,
-        cells: [0, 1],
+        thickness: 1.2,
         ...(dividerHeight === undefined ? {} : { dividerHeight }),
       },
     }),
@@ -61,5 +68,13 @@ describe('a typed divider height on a lipped bin', () => {
   it('never builds a divider above the wall top', () => {
     const auto = genDivided();
     expect(dividerTop(tooTall)).toBeLessThanOrEqual(dividerTop(auto) + 1e-3);
+  });
+
+  it('keeps the divider between merged narrow cells', () => {
+    const auto = genDivided(undefined, MERGED_NARROW);
+    const merged = genDivided(15.7, MERGED_NARROW);
+    assertStructurallyValid(merged, 'merged narrow cells');
+    expect(dividerTop(merged)).toBeCloseTo(dividerTop(auto), 3);
+    expect(dividerTop(merged)).toBeGreaterThan(dividerTop(reference));
   });
 });

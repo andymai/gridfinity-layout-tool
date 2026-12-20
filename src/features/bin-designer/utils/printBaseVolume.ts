@@ -27,6 +27,7 @@ import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
 import {
   dividerConstruction,
+  dividersRiseIntoLip,
   interiorOutline,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
@@ -239,7 +240,7 @@ function openingsBetweenWalls(
   const height = resolveCompartmentDividerHeight(
     compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, interior)
   );
   const feet =
     construction === 'walls'

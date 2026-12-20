@@ -45,7 +45,7 @@ export function DividerHeightControl() {
   const autoRounded = Math.round(range.auto * 10) / 10;
 
   const isAuto = dividerHeight === undefined || dividerHeight === 'auto';
-  const currentValue = resolveCompartmentDividerHeight(dividerHeight, range.auto, stackingLip);
+  const currentValue = resolveCompartmentDividerHeight(dividerHeight, range.auto, range.aboveAuto);
 
   return (
     <div>

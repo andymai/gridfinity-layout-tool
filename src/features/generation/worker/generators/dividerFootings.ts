@@ -5,7 +5,11 @@
 
 import { cut, draw, fuseAll, intersect, unwrap } from 'brepjs';
 import type { DisposalScope, Drawing, Shape3D, ValidSolid } from 'brepjs';
-import { dividerConstruction, interiorOutline } from '@/shared/utils/compartmentCavities';
+import {
+  dividerConstruction,
+  dividersRiseIntoLip,
+  interiorOutline,
+} from '@/shared/utils/compartmentCavities';
 import type { ConvexRegion } from '@/shared/utils/convexRegion';
 import { dividerFootprints } from '@/shared/utils/dividerRuns';
 import { centerTabFoot, hasPullTabInset } from '@/shared/utils/pullTabPlan';
@@ -39,7 +43,7 @@ export function dividerFootings(
     const height = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
       dim.interiorHeight,
-      params.base.stackingLip
+      dividersRiseIntoLip(params, dim)
     );
     return dividerFootprints(params.compartments, innerW, innerD, Math.max(0, height - above));
   };

@@ -26,7 +26,7 @@ import {
   previewMergeCells,
   previewSplitCells,
 } from '@/features/bin-designer/utils/compartments';
-import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { useTranslation } from '@/i18n';
@@ -110,7 +110,7 @@ export function useCompartmentGrid() {
     ? resolveCompartmentDividerHeight(
         compartments.dividerHeight,
         heights.interiorHeight,
-        params.base.stackingLip
+        dividersRiseIntoLip(params, heights)
       )
     : 0;
 

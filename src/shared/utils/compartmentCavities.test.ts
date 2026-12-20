@@ -88,6 +88,12 @@ describe('dividerConstruction', () => {
     expect(dividerConstruction(params, ROOMY)).toBe(expected);
   });
 
+  it('keeps cutting merged narrow cells under a typed height above the interior', () => {
+    const tight = { ...ROOMY, innerW: 12 };
+    const merged = bin({ cols: 4, cells: [0, 0, 1, 1], dividerHeight: 20.5 });
+    expect(dividerConstruction(merged, tight)).toBe('cut');
+  });
+
   it('builds nothing in a custom shape', () => {
     const cellMask: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
     expect(dividerConstruction(bin(corner, { width: 2, depth: 2, cellMask }), ROOMY)).toBe('none');

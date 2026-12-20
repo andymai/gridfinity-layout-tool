@@ -145,6 +145,13 @@ export function compartmentsBakeIntoShell(
   return cutCavities(params, interior) !== null;
 }
 
+export function dividersRiseIntoLip(
+  params: BinParams,
+  { innerW, innerD }: InteriorSize = cutoutInterior(params)
+): boolean {
+  return params.base.stackingLip && dividersFit(params.compartments, innerW, innerD);
+}
+
 function cutCavities(
   params: BinParams,
   { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
@@ -152,10 +159,12 @@ function cutCavities(
   // A cut pocket reaches the rim: it can express neither a divider that stops
   // below the interior's top nor one that stops below a collar.
   const { dividerHeight } = params.compartments;
+  const ceiling = compartmentDividerCeiling(
+    interiorHeight,
+    dividersRiseIntoLip(params, { innerW, innerD })
+  );
   const dividersReachTop =
-    collarHeight === 0 &&
-    (typeof dividerHeight !== 'number' ||
-      dividerHeight >= compartmentDividerCeiling(interiorHeight, params.base.stackingLip));
+    collarHeight === 0 && (typeof dividerHeight !== 'number' || dividerHeight >= ceiling);
   if (
     !dividersReachTop ||
     isSlottedBody(params) ||
@@ -235,7 +244,7 @@ export function dividerBounds(
   const height = resolveCompartmentDividerHeight(
     compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, interior)
   );
   const at = (z: number): readonly ConvexRegion[] =>
     dividerFootprints(compartments, innerW, innerD, height - clamp(z, 0, height));

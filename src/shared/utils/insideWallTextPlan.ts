@@ -34,6 +34,7 @@ import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 import { CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from '@/shared/constants/wallBands';
 import { LID_KEEPOUT_CLEARANCE } from '@/shared/constants/lidKeepout';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { interiorFilletCornerMm } from '@/shared/utils/interiorFillet';
 import { interiorReliefActive } from '@/shared/utils/lidInteriorRelief';
@@ -164,7 +165,7 @@ function dividerCrossings(
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
     dims.interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, dims)
   );
   // A filleted junction flares the divider's foot out along the wall.
   const flare = interiorFilletBuilt(params) ? interiorFilletCornerMm(params) : 0;

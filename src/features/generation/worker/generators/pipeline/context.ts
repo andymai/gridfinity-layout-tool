@@ -48,7 +48,11 @@ import {
   MIN_BODY_WALL_MM,
   lipSupportDepthMm,
 } from '../generatorConstants';
-import { compartmentsBakeIntoShell, dividerConstruction } from '@/shared/utils/compartmentCavities';
+import {
+  compartmentsBakeIntoShell,
+  dividerConstruction,
+  dividersRiseIntoLip,
+} from '@/shared/utils/compartmentCavities';
 import { buildCompartmentsCacheKey } from '../compartmentBuilder';
 import { planSpanningDividerClips, spanningDividerClipsKey } from '../labelTabBuilder';
 import { labelTabKeepoutsKey, planLabelTabKeepouts } from '../labelSocketKeepouts';
@@ -301,7 +305,7 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
             resolveCompartmentDividerHeight(
               params.compartments.dividerHeight,
               interiorHeight,
-              hasLip
+              dividersRiseIntoLip(params, { innerW, innerD })
             )
           ),
         ]

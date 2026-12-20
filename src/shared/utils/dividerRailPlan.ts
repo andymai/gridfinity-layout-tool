@@ -23,7 +23,7 @@ import {
 } from '@/shared/types/bin';
 import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { compartmentsCanBeBuilt } from '@/shared/utils/compartmentCavities';
+import { compartmentsCanBeBuilt, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { crossingHalfSpan } from '@/shared/utils/compartmentGrid';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { clickRailZBandAboveFloor, labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
@@ -85,7 +85,7 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   const dividerTopZ = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, dims)
   );
   const railBandLo = clickRailZBandAboveFloor(interiorHeight, collarHeight).lo;
   if (dividerTopZ <= railBandLo) return [];

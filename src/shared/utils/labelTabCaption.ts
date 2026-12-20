@@ -1,4 +1,5 @@
 import type { BinParams, TabAnchorSide } from '@/shared/types/bin';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -25,7 +26,7 @@ export function hiddenAnchorMm(
     const dividerTop = resolveCompartmentDividerHeight(
       params.compartments.dividerHeight,
       wallHeight,
-      params.base.stackingLip
+      dividersRiseIntoLip(params)
     );
     if (dividerTop >= shelfTopZ - 1e-6) covered = params.compartments.thickness / 2;
   }

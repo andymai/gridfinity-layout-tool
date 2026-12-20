@@ -39,6 +39,7 @@ import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { interiorFilletCornerMm, interiorFilletRiseMm } from '@/shared/utils/interiorFillet';
 import { wallPatternElementMetrics } from '@/shared/generation/wallPatternMetrics';
@@ -146,7 +147,7 @@ function resolveIntegratedBand(
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
     interiorHeight,
-    params.base.stackingLip
+    dividersRiseIntoLip(params, { innerW, innerD })
   );
   // Mirrors `planDividerPatterns`: the fillet lifts the band and widens each junction.
   return {
