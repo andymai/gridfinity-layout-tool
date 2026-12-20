@@ -15,6 +15,18 @@ describe('StickyGroupHeader', () => {
     expect(screen.getByText('child content')).toBeInTheDocument();
   });
 
+  it('draws the badge in the strong info tone, which stays readable on its tint', () => {
+    render(
+      <StickyGroupHeader title="Bin list" badge="12">
+        <div>content</div>
+      </StickyGroupHeader>
+    );
+
+    const badge = screen.getByText('12');
+    expect(badge).toHaveClass('bg-info-muted', 'text-info-strong');
+    expect(badge).not.toHaveClass('text-info');
+  });
+
   it('collapses and expands on click', () => {
     render(
       <StickyGroupHeader title="Shape" defaultExpanded>

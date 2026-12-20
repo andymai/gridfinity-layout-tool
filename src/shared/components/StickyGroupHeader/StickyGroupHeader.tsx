@@ -12,6 +12,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   Button,
   focusRing,
+  intentBackgrounds,
+  intentText,
   interactiveTransition,
   showFoldProps,
   showLabelProps,
@@ -207,7 +209,9 @@ export function StickyGroupHeader({
               </>
             )}
             {badge && (
-              <span className="inline-flex items-center rounded bg-info-muted px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide text-info">
+              <span
+                className={`inline-flex items-center rounded px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wide ${intentBackgrounds.info} ${intentText.info}`}
+              >
                 {badge}
               </span>
             )}
