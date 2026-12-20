@@ -202,9 +202,16 @@ async function variantParent(
   return isOk(parent) && parent.value?.params !== undefined ? parent.value.name : undefined;
 }
 
-function notBin(design: Pick<OpenDesign, 'kind' | 'envelope' | 'structure'>): AppReadMyDesignData {
+function notBin(
+  design: Pick<OpenDesign, 'name' | 'kind' | 'envelope' | 'structure'>
+): AppReadMyDesignData {
   const item = otherItemOf(design.kind, design.envelope, design.structure);
-  return { design: null, missing: 'notBin', ...(item ? { item } : {}) };
+  return {
+    design: null,
+    missing: 'notBin',
+    name: clip(design.name, 64),
+    ...(item ? { item } : {}),
+  };
 }
 
 async function readDesign(

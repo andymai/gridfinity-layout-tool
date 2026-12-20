@@ -195,7 +195,8 @@ export type AppDesignsData = z.infer<typeof appDesignsData>;
 
 export const appReadMyDesignData = readMyDesignData
   .extend({
-    /** With `notBin`: what the design is, where its record tells. */
+    /** With `notBin`: the design's name, and what it is where its record tells. */
+    name: z.string().max(64).optional(),
     item: otherItem.optional(),
   })
   .strict();

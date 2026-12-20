@@ -325,7 +325,7 @@ describe('the design reads', () => {
 
     it('reads what an open imported bin claims and measures', async () => {
       const data = await read(kobo);
-      expect(data).toEqual({ design: null, missing: 'notBin', item });
+      expect(data).toEqual({ design: null, missing: 'notBin', name: 'E-reader tray', item });
       const text = formatReadMyDesign(data);
       expect(text).toContain('That design is an imported bin (a mesh from an STL file)');
       expect(text).toContain('On the grid it claims 2 x 3 units, 6u tall.');
@@ -339,7 +339,7 @@ describe('the design reads', () => {
       const reads = withSaved(null, [koboSaved]);
       const byId = await runDesignReaderTool(reads, 'read_my_design', { designId: 'kobo' });
       if (!isOk(byId)) throw new Error('read failed');
-      expect(byId.value).toEqual({ design: null, missing: 'notBin', item });
+      expect(byId.value).toEqual({ design: null, missing: 'notBin', name: 'E-reader tray', item });
       const listed = await runDesignReaderTool(reads, 'list_my_designs', {});
       if (!isOk(listed)) throw new Error('list failed');
       const data = appDesignsData.parse(listed.value);
@@ -400,8 +400,8 @@ describe('the design reads', () => {
         height: 6,
         file: 'kobo-tray.stl',
       });
-      const bare = await read({ id: 'x', name: 'X', kind: 'importedMesh' });
-      expect(bare).toEqual({ design: null, missing: 'notBin' });
+      const bare = await read({ id: 'x', name: 'n'.repeat(80), kind: 'importedMesh' });
+      expect(bare).toEqual({ design: null, missing: 'notBin', name: 'n'.repeat(64) });
       expect(formatReadMyDesign(bare)).toContain(
         'That design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no bin settings to read.'
       );
