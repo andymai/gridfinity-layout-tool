@@ -1,0 +1,49 @@
+api/_lib/docsAsk/clientTools.test.ts
+  s_27143ce680660e::t_ec1992aa8b8463 279
+  s_27143ce680660e::t_28a629d29f46ed 265-278,280-287
+api/_lib/agent/index.ts
+  s_27143ce680660e::t_8992e910ad4e85 116
+api/_lib/docsAsk/clientTools.ts
+  s_27143ce680660e::t_8992e910ad4e85 41
+  s_27143ce680660e::t_272f170191e5f1 356-357
+src/agent/reader/cutoutChanges.ts
+  s_27143ce680660e::t_2739e8f2e5a709 14,530
+src/agent/reader/cutoutChanges.test.ts
+  s_27143ce680660e::t_28c1cb0fbba59b 4-8,753,874-891,1393-1409
+  s_27143ce680660e::t_93e545206ab84b 1410-1411
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_27143ce680660e::t_272f170191e5f1 51-55,59-60,162,243-245,290
+src/agent/reader/cutoutArrange.ts
+  s_27143ce680660e::t_2739e8f2e5a709 472-481
+src/agent/reader/cutoutPrepared.ts
+  s_27143ce680660e::t_2739e8f2e5a709 25-26
+src/agent/contract/cutoutChanges.ts
+  s_27143ce680660e::t_a2cd8961dccbb3 544-545,567-580,584-585,589-591,593,600-602
+src/agent/contract/index.ts
+  s_27143ce680660e::t_8992e910ad4e85 208
+src/agent/server.ts
+  s_27143ce680660e::t_8992e910ad4e85 180
+api/_lib/docsAsk/prompt.ts
+  s_27143ce680660e::t_97881978db5752 208
+src/shell/AskAi/adapters/cutoutChanges.test.ts
+  s_27143ce680660e::t_6c8836ebd34e23 250-252,255-265
+  s_27143ce680660e::t_b44088847d627c 253-254
+api/_lib/docsAsk/prompt.test.ts
+  s_27143ce680660e::t_97881978db5752 364-365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ca71e2453be2d4f005994f12eafb9131ceca09c",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
