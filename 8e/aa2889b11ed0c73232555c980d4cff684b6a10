@@ -1,0 +1,24 @@
+src/features/ask-ai/utils/changePreview.ts
+  s_27143ce680660e::t_0bd0f471cb36a3 169-173,175
+  s_27143ce680660e::t_6f3b6ff384e83d 6,11,91-92,167-168,218-219,221,394-395
+  s_27143ce680660e::t_c653e21dffdf33 396
+src/features/ask-ai/utils/changePreview.test.ts
+  s_27143ce680660e::t_c653e21dffdf33 3,278-314
+  s_27143ce680660e::t_c2f16d9a9bfa8d 315-319
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8eaa2889b11ed0c73232555c980d4cff684b6a10",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
