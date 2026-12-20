@@ -319,18 +319,10 @@ function addKeyConnectors(
   fuseTargets: Shape3D[],
   cutTargets: Shape3D[]
 ): void {
-  const wallHeight = context.wallTopZ - context.floorZ;
   const heightFraction = config.ridgeHeightFraction ?? DEFAULT_WALL_KEY_HEIGHT_FRACTION;
-  const keyHeight = wallHeight * heightFraction;
-
   const nozzle = context.nozzleSizeMm ?? NOZZLE_BASELINE;
   const effClearance = scaleClearance(config.clearance, nozzle);
   const geom = wallKeyGeometry(context.wallThickness, effClearance, nozzle);
-
-  // Skip wall keys on bins too short to host a non-degenerate key; otherwise clamp the
-  // protrusion so the self-supporting tip ramp finishes below the lead-in notch.
-  const fit = fitWallKeyToHeight(keyHeight, geom.protrusion, nozzle);
-  if (!fit.fits) return;
 
   // The pilaster only adds material where it reaches past the existing wall. Once the
   // wall is thick enough to enclose the groove (+margin) it hosts the key on its own,
@@ -342,7 +334,18 @@ function addKeyConnectors(
   // when one is actually added.
   if (needsPilaster && geom.pilasterPerpDepth > face.pieceEdgeLength * 0.45) return;
 
-  for (const { perimeter, inward, bodySign, face: wall } of perimeterWalls(face, context)) {
+  // Both mates measure the same span around the seam, so the tongue and its
+  // groove stop at the same height.
+  const along = geom.pilasterProtDepth + geom.protrusion + effClearance;
+  const depth = Math.max(geom.pilasterPerpDepth, context.wallThickness);
+  for (const wall of perimeterWalls(face, context)) {
+    const { perimeter, inward, bodySign } = wall;
+    const top = connectorTop(face, wall, context, along, depth);
+    const keyHeight = (top - context.floorZ) * heightFraction;
+    // Skip a wall too short to host a non-degenerate key; otherwise clamp the
+    // protrusion so the self-supporting tip ramp finishes below the lead-in notch.
+    const fit = fitWallKeyToHeight(keyHeight, geom.protrusion, nozzle);
+    if (!fit.fits) continue;
     if (needsPilaster) {
       fuseTargets.push(
         buildPilaster(
@@ -352,10 +355,10 @@ function addKeyConnectors(
           inward,
           bodySign,
           context.floorZ,
-          context.wallTopZ,
+          top,
           context.floorZ + keyHeight,
           geom,
-          wall
+          wall.face
         )
       );
     }
@@ -370,10 +373,38 @@ function addKeyConnectors(
       face.isMale ? 0 : effClearance,
       fit.protrusion,
       geom,
-      wall
+      wall.face
     );
     (face.isMale ? fuseTargets : cutTargets).push(key);
   }
+}
+
+/**
+ * The highest a connector may stand on `wall`: the wall top, or the floor of
+ * the lowest wall cutout that opens the wall within `along` of the seam and
+ * `depth` of its outer face.
+ */
+function connectorTop(
+  face: CutFace,
+  wall: PerimeterWall,
+  context: BinGeometryContext,
+  along: number,
+  depth: number
+): number {
+  const seamMin = face.position - along;
+  const seamMax = face.position + along;
+  const inner = wall.perimeter + wall.inward * depth;
+  const wallMin = Math.min(wall.perimeter, inner);
+  const wallMax = Math.max(wall.perimeter, inner);
+  let top = context.wallTopZ;
+  for (const o of context.openings ?? []) {
+    const [aMin, aMax, pMin, pMax] =
+      face.axis === 'x' ? [o.xMin, o.xMax, o.yMin, o.yMax] : [o.yMin, o.yMax, o.xMin, o.xMax];
+    if (aMin < seamMax && aMax > seamMin && pMin < wallMax && pMax > wallMin) {
+      top = Math.min(top, o.zMin);
+    }
+  }
+  return top;
 }
 
 /** Re-center a freshly extruded prism on `target` along the given world axis (extrude sign is plane-dependent). */

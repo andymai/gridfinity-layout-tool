@@ -24,6 +24,9 @@ import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
 import type { SplitExportResult, SplitPreviewResult, SplitPieceInfo } from './splitPieceExport';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { interiorDividerTopZ, wallCutoutReaches } from './wallCutoutBuilder';
+import type { WallCutoutReach } from './wallCutoutBuilder';
+import type { BinDimensions } from './pipeline/types';
 import {
   cutoutDepthFrame,
   cutoutDepthMode,
@@ -91,6 +94,31 @@ export function shiftCutPlanesOffCellBoundaries(
     }
     return plane;
   });
+}
+
+/**
+ * Each wall cutout's reach in the body's frame: the feature stage builds the
+ * cutters around the cavity, then shifts them to it, and the body is lifted
+ * onto its base after.
+ */
+function wallOpenings(params: BinParams, dim: BinDimensions): WallCutoutReach[] {
+  return wallCutoutReaches(
+    params,
+    dim.innerW,
+    dim.innerD,
+    dim.wallHeight,
+    dim.collarHeight,
+    dim.hasLip,
+    interiorDividerTopZ(params, dim),
+    0,
+    dim.compartmentsBakedIntoShell
+  ).map((r) => ({
+    xMin: r.xMin + dim.innerOffsetX,
+    xMax: r.xMax + dim.innerOffsetX,
+    yMin: r.yMin + dim.innerOffsetY,
+    yMax: r.yMax + dim.innerOffsetY,
+    zMin: r.zMin + dim.baseOffsetZ,
+  }));
 }
 
 /** Slack for the fill's bottom, which the depth frame and the worker each derive. */
@@ -186,6 +214,7 @@ function splitSolidIntoPieces(
     ? Math.max(0, wallHeight - params.wallThickness) + splitDims.collarHeight
     : 0;
   const lossFloorZ = Math.max(0, expectedBodyZ - maxWallCutoutDropMm);
+  const openings = wallOpenings(params, splitDims);
 
   // An overhang grows the outer body past the nominal grid footprint, and the
   // outermost cutting boxes must track it. Suppressed for partial masks,
@@ -362,6 +391,7 @@ function splitSolidIntoPieces(
             floorThickness: params.wallThickness,
             nozzleSizeMm: connectorConfig.nozzleSizeMm,
             taper: overhang.taper,
+            openings,
             ...(scarfNeedsClip ? { body: bodySolid } : {}),
           };
           piece = applySplitConnectors(piece, cutFaces, geometryContext, connectorConfig);
