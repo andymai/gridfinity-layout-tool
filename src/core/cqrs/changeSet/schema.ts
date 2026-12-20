@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
-import { WALL_TAPER_PROFILES } from '@/core/types';
+import { SLANT_MAX_DEG, SLANT_SIDES, WALL_TAPER_PROFILES } from '@/core/types';
 
 export const CHANGE_SET_LIMITS = {
   OPS_MAX: 100,
@@ -100,6 +100,30 @@ const margin = {
     ),
 };
 
+const slant = z
+  .object({
+    angleDeg: z
+      .number()
+      .int()
+      .min(1)
+      .max(SLANT_MAX_DEG)
+      .describe('The lean from vertical, in whole degrees.'),
+    side: z
+      .enum(SLANT_SIDES)
+      .describe('The side of the drawer that the top leans toward. front is y 0, left is x 0.'),
+    endSupport: z
+      .boolean()
+      .optional()
+      .describe(
+        'A wedge past the lean side that holds the top of a row. Give it to the bin at the lean end of the row. It stands on the cells past that side, which must be free and in the drawer.'
+      ),
+  })
+  .strict()
+  .nullable()
+  .describe(
+    "The bin inspector's Slant: the walls lean toward one side, and the base stays flat on the grid. Name each field: the set replaces the bin's slant. null removes the bin's own slant, and a bin whose linked design leans then leans as its design. A slanted bin stands on the plate: no bin on another layer can stand over or under it."
+  );
+
 const updateFields = { ...size, label, category: categoryRef, items };
 const ONLY_CHANGED = 'Only the fields to change.';
 
@@ -175,7 +199,7 @@ export const changeOpSchema = z.discriminatedUnion('op', [
       op: z.literal('updateBin'),
       bin: binRef,
       set: z
-        .object({ ...updateFields, design, ...margin })
+        .object({ ...updateFields, design, ...margin, slant })
         .partial()
         .strict()
         .refine(named, NAME_ONE)

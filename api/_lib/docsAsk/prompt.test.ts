@@ -480,6 +480,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('extendToMargin');
   });
 
+  it('sets the slant of a bin in the app only', () => {
+    const app = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain('An updateBin also sets slant');
+    expect(app).toContain('endSupport on the bin at the lean end of a row');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('endSupport');
+  });
+
   it('asks what a drawer holds before a plan, and plans the designs of the chat', () => {
     const app = contextMessage(corpus, 'app/layout', 'en', 'app');
     expect(app).toContain('Know what goes in a drawer before you plan it.');

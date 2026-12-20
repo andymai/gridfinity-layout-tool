@@ -224,6 +224,34 @@ describe('previewChanges', () => {
     expect(lines({})[0]).toContain('linked design “design_1”');
   });
 
+  it("names the slant that an update writes in the inspector's words, and outlines the bin", () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Lean the glue bin',
+        ops: [
+          {
+            op: 'updateBin',
+            bin: { id: 'b' },
+            set: { slant: { angleDeg: 30, side: 'right', endSupport: true } },
+          },
+          { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Change “Glue”: Slant: On, Angle: 30°, Leans toward: Right, End support: On',
+      'Change “Pliers”: Slant: Off',
+    ]);
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.bins.map((b) => [b.label, b.changed])).toEqual([
+      ['Pliers', false],
+      ['Glue', true],
+    ]);
+  });
+
   it('outlines a bin whose items alone change', () => {
     const preview = previewChanges(
       open,

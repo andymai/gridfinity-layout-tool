@@ -3,7 +3,7 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, BinCellMask, BinId, Layout } from '@/core/types';
+import type { Bin, BinCellMask, BinId, Layout, SlantConfig } from '@/core/types';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
 import type { TFunction } from '@/i18n';
@@ -50,6 +50,24 @@ const keyOf = (target: Target): string =>
   'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
 
 type ChangeOp = ProposeChangesInput['ops'][number];
+
+/** The slant that an update writes, in the inspector's words. */
+export function slantOpValues(slant: SlantConfig | null | undefined, t: TFunction): string[] {
+  if (slant === undefined) return [];
+  const setting = (key: string, value: string): string =>
+    t('askAi.change.setting', { setting: t(key), value });
+  const onOff = (on: boolean): string => t(on ? 'askAi.setting.on' : 'askAi.setting.off');
+  if (slant === null) return [setting('binDesigner.slant.title', onOff(false))];
+  return [
+    setting('binDesigner.slant.title', onOff(true)),
+    t('askAi.change.settingDegrees', {
+      setting: t('binDesigner.slant.angle'),
+      value: String(slant.angleDeg),
+    }),
+    setting('binDesigner.slant.side', t(`binDesigner.overhang.side.${slant.side}`)),
+    setting('binDesigner.slant.endSupport', onOff(slant.endSupport === true)),
+  ];
+}
 
 /**
  * What the ops of one set name, as the reader knows it: the labels, sizes,
@@ -131,6 +149,7 @@ export function opNames(
         changes.push(t('askAi.change.design', { name }));
       }
       changes.push(...marginOpValues(set, t));
+      changes.push(...slantOpValues(set.slant, t));
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */
@@ -246,6 +265,9 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
 
 const shapeOf = (bin: Bin): string | null => placedCellMask(bin)?.cells.join('') ?? null;
 
+const slantOf = ({ slant }: Bin): unknown[] | null =>
+  slant === undefined ? null : [slant.angleDeg, slant.side, slant.endSupport === true];
+
 const taperOf = ({ marginTaper: taper }: Bin): unknown[] | null =>
   taper === undefined
     ? null
@@ -274,6 +296,7 @@ const placeOf = (bin: Bin): string =>
     shapeOf(bin),
     bin.extendToMargin === true,
     taperOf(bin),
+    slantOf(bin),
   ]);
 
 const footprintOf = (bin: Bin): string =>
