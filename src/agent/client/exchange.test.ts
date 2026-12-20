@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from 'vitest';
+import { isNetworkFailure, markBroken } from '@/agent/client/exchange';
+import type { Exchange } from '@/agent/client/sessionTypes';
+
+const NETWORK_MESSAGES = [
+  'Load failed',
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource.',
+];
+
+function exchange(): Exchange {
+  return {
+    id: 1,
+    question: 'How many bins fit?',
+    page: '/',
+    text: '',
+    thinking: '',
+    steps: [],
+    plans: {},
+    status: 'waiting',
+    request: null,
+    personal: false,
+    notice: null,
+    applied: false,
+    traceId: null,
+    feedback: null,
+    stored: false,
+  };
+}
+
+describe('isNetworkFailure', () => {
+  it.each(NETWORK_MESSAGES)('treats a TypeError "%s" as a network failure', (message) => {
+    expect(isNetworkFailure(new TypeError(message))).toBe(true);
+  });
+
+  it('rejects a TypeError with another message', () => {
+    expect(
+      isNetworkFailure(new TypeError("Cannot read properties of undefined (reading 'x')"))
+    ).toBe(false);
+  });
+
+  it('rejects other error types that carry a network message', () => {
+    expect(isNetworkFailure(new Error('Failed to fetch'))).toBe(false);
+    expect(isNetworkFailure(new SyntaxError('Load failed'))).toBe(false);
+  });
+
+  it('rejects values that are not errors', () => {
+    expect(isNetworkFailure('Load failed')).toBe(false);
+    expect(isNetworkFailure(null)).toBe(false);
+    expect(isNetworkFailure(undefined)).toBe(false);
+  });
+});
+
+describe('markBroken', () => {
+  it.each(NETWORK_MESSAGES)(
+    'markBroken skips captureException for network load failures (%s)',
+    (message) => {
+      const target = exchange();
+      const lost = vi.fn<(error: Error) => void>();
+
+      markBroken(target, new TypeError(message), lost);
+
+      expect(lost).not.toHaveBeenCalled();
+      expect(target.status).toBe('error');
+      expect(target.notice).toBe('failed');
+    }
+  );
+
+  it.each([
+    new TypeError('undefined is not a function'),
+    new SyntaxError('Unexpected token < in JSON at position 0'),
+    new Error('HTTP 500'),
+  ])('markBroken still reports non-network errors (%s)', (caught) => {
+    const target = exchange();
+    const lost = vi.fn<(error: Error) => void>();
+
+    markBroken(target, caught, lost);
+
+    expect(lost).toHaveBeenCalledWith(caught);
+    expect(target.status).toBe('error');
+    expect(target.notice).toBe('failed');
+  });
+
+  it('markBroken still reports a thrown value that is not an error', () => {
+    const target = exchange();
+    const lost = vi.fn<(error: Error) => void>();
+
+    markBroken(target, 'broken stream', lost);
+
+    expect(lost).toHaveBeenCalledWith(new Error('broken stream'));
+    expect(target.status).toBe('error');
+  });
+});
