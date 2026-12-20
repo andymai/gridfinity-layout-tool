@@ -758,7 +758,7 @@ const unitsStackSolver: Shot = {
       .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
     const panel = await s.box(s.page.locator('aside').first());
     await s.still(
-      { x: panel.x, y: top.y - 10, width: panel.width, height: rows + 16 - (top.y - 10) },
+      { x: panel.x, y: top.y - 4, width: panel.width, height: rows + 16 - (top.y - 4) },
       1.5
     );
   },

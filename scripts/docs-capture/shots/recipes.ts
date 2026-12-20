@@ -859,9 +859,9 @@ const deepFitBins: Shot = {
     await s.still(
       {
         x: panel.x,
-        y: top.y - 10,
+        y: top.y - 4,
         width: panel.width,
-        height: last.y + last.height + 14 - (top.y - 10),
+        height: last.y + last.height + 14 - (top.y - 4),
       },
       1.5
     );
