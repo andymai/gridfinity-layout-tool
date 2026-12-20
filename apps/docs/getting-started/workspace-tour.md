@@ -57,9 +57,9 @@ The left sidebar has the title <Ui k="sidebar.tools" />. From top to bottom, it 
 
 - **<Ui k="sidebar.gridSize" />.** The drawer size in grid units, the measured size, and <Ui k="sidebar.halfBinMode" />. To close the group, click its title. A closed group shows only its title and the size.
 - **Layers and categories.** The active layer, the list of <Ui k="common.layers" />, and the list of <Ui k="common.categories" />.
-- **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
 - **<Ui k="common.physicalUnits" />.** The grid unit, the height unit and the print bed size.
 - **<Ui k="baseplate.title" />.** The baseplate for this layout.
+- **<Ui k="sidebar.inspirationGallery" />.** Ideas for your drawer.
 - **<Ui k="sidebar.learn" />.** Links to the guides on the website.
 - **Account.** At the bottom, <Ui k="dock.workingLocally" /> tells you that you work without an account. Click it to sign in.
 
