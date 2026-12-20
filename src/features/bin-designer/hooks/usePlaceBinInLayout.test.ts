@@ -205,6 +205,14 @@ describe('usePlaceBinFromURL', () => {
     expect(placement()?.request.name).toBe('Custom Bin');
   });
 
+  it('stashes a design whose name is longer than a bin label, with the label cut to fit', () => {
+    const name = '3.5x1.5 Tape Dispenser Tray';
+    window.history.replaceState(null, '', `/?placeBin=2x2x3&binName=${encodeURIComponent(name)}`);
+    renderHook(() => usePlaceBinFromURL());
+    expect(lastBin()).toMatchObject({ layerId: '__staging__', label: '3.5x1.5 Tape Dispenser…' });
+    expect(placement()?.request.name).toBe(name);
+  });
+
   it('cleans URL after placement', () => {
     window.history.replaceState(null, '', '/?placeBin=2x2x3&binName=Test&placeDesignId=design-1');
     renderHook(() => usePlaceBinFromURL());

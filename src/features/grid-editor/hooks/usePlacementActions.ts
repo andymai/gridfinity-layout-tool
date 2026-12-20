@@ -3,6 +3,7 @@ import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
+import type { DomainError } from '@/core/result';
 import {
   useHalfGridModeStore,
   useInteractionStore,
@@ -13,15 +14,26 @@ import {
 import type { PlacementGhost } from '@/core/store/interaction';
 import type { BinId } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { useMutations } from '@/shared/contexts';
 import { getCollabMode } from '@/shared/hooks/useCollabMode';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import { binLabelFor } from '@/shared/utils/binLabel';
 import { checkGhost, nextFreeGhost, nudgeGhost, turnGhost } from '../utils/placement';
 
 const NAME_IN_ACTION = 24;
 
 function shortName(name: string): string {
   return name.length > NAME_IN_ACTION ? `${name.slice(0, NAME_IN_ACTION - 1)}…` : name;
+}
+
+/** The ghost passed `checkGhost`, so a refusal here is one that the ghost could not show. */
+function reportRefusedDrop(error: DomainError): null {
+  captureException(new Error(`Placement drop refused: ${error.code}`), {
+    source: 'placement_drop_refused',
+    ...('reason' in error && typeof error.reason === 'string' ? { reason: error.reason } : {}),
+  });
+  return null;
 }
 
 export interface PlacementActions {
@@ -103,18 +115,18 @@ export function usePlacementActions(): PlacementActions {
             ...footprint,
             halfTurned: ghost.halfTurned === true,
           });
-          return isOk(moved) ? waiting.id : null;
+          return isOk(moved) ? waiting.id : reportRefusedDrop(moved.error);
         }
         const added = addBin({
           ...footprint,
           ...(ghost.halfTurned === true ? { halfTurned: true } : {}),
           height: request.height,
           category: activeCategoryId,
-          label: request.name,
+          label: binLabelFor(request.name),
           notes: '',
           ...(request.designId === undefined ? {} : { linkedDesignId: request.designId }),
         });
-        return isOk(added) ? added.value : null;
+        return isOk(added) ? added.value : reportRefusedDrop(added.error);
       });
       if (placedId === null) return false;
 
