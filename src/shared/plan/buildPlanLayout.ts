@@ -161,12 +161,12 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
     { allowHalf: half }
   );
   if (!isOk(built)) return built;
-  const cap = built.value.drawer.height;
+  const drawerHeight = built.value.drawer.height;
   return ok({
     ...built.value,
     layers: layers.map((layer) => ({
       ...layer,
-      height: heightUnits(wholeLayerHeight(layer.height, cap)),
+      height: heightUnits(wholeLayerHeight(layer.height, drawerHeight)),
     })),
   });
 }

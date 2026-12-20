@@ -35,7 +35,6 @@ describe('v2 layer.update', () => {
   });
 
   it('keeps a layer at whole units under a drawer of a fractional height', () => {
-    // An 80 mm drawer at 7 mm per unit stores 11.43 units.
     const layout = makeLayout({
       drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(80 / 7) },
     });

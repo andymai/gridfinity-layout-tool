@@ -1,7 +1,7 @@
 /**
- * Update layer fields. height is held to whole units under the drawer inside handle() so
- * the event payload's `changes.height` always equals the value that
- * lands. It is only the default for new bins, so no placed bin moves.
+ * Update layer fields. height is held to whole units under the drawer inside
+ * handle() so the event payload's `changes.height` always equals the value
+ * that lands. It is only the default for new bins, so no placed bin moves.
  */
 
 import type { Result, LayoutError } from '@/core/result';

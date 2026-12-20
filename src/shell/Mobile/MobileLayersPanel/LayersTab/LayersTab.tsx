@@ -65,7 +65,7 @@ export function LayersTab() {
       setTimeout(() => setReorderError(null), 3000);
     },
   });
-  const tallest = maxLayerHeight(drawerHeight);
+  const maxHeight = maxLayerHeight(drawerHeight);
 
   const handleRenameRequest = (id: LayerId) => {
     const layer = layers.find((l) => l.id === id);
@@ -202,7 +202,7 @@ export function LayersTab() {
                 <IconButton
                   size="lg"
                   onClick={() => changeLayerHeight(layer.id, 1)}
-                  disabled={layer.height >= tallest}
+                  disabled={layer.height >= maxHeight}
                   className="w-10 h-10 text-content-tertiary active:bg-surface-hover"
                   aria-label={t('layers.increaseHeight', { name: layer.name })}
                 >

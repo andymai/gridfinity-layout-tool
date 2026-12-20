@@ -419,7 +419,6 @@ describe('LayerRows', () => {
     });
 
     it('stops the increase at the whole units that fit the drawer', () => {
-      // An 80 mm drawer at 7 mm per unit holds 11 whole units.
       render(
         <LayerRows
           layers={makeLayers(11)}

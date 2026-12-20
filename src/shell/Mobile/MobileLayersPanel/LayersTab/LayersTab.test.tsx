@@ -45,7 +45,6 @@ describe('LayersTab', () => {
   });
 
   it('shows a layer stored at a fraction to two places, and stops the increase at the drawer', () => {
-    // An 80 mm drawer at 7 mm per unit holds 11 whole units.
     const { layout } = useLayoutStore.getState();
     useLayoutStore.setState({
       layout: {

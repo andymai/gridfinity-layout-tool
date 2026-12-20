@@ -65,7 +65,6 @@ export const CONSTRAINTS = {
 // land a whole number a hair under itself.
 const WHOLE_UNIT_TOLERANCE = 1e-6;
 
-/** The tallest layer in whole units that fits a drawer. */
 export function maxLayerHeight(drawerHeight: number): number {
   return Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.floor(drawerHeight + WHOLE_UNIT_TOLERANCE));
 }

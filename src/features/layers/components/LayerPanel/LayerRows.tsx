@@ -84,7 +84,7 @@ export function LayerRows({
       height: formatHeightUnits(height),
       mm: formatMm(height * heightUnitMm),
     });
-  const tallest = maxLayerHeight(drawerHeight);
+  const maxHeight = maxLayerHeight(drawerHeight);
   const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -352,7 +352,7 @@ export function LayerRows({
                           e.stopPropagation();
                           handleDebouncedHeightChange(layer.id, 1);
                         }}
-                        disabled={previewHeight >= tallest}
+                        disabled={previewHeight >= maxHeight}
                         className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.increaseHeight', { name: layer.name })}
                       >
