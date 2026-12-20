@@ -1,0 +1,90 @@
+src/i18n/locales/cs.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4495
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_4f1597b9e0dd54::t_076a50157d6607 1,21,24,26-31,64,278-282,311
+src/i18n/locales/it.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+apps/docs/layouts/layers.md
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 108
+  s_4f1597b9e0dd54::t_48c1589391c568 48
+src/i18n/locales/en.ts
+  s_4f1597b9e0dd54::t_4549b77f81615f 841
+src/i18n/locales/ka.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 655
+src/i18n/locales/fr.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+src/i18n/locales/ko.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4295
+src/i18n/locales/nl.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.tsx
+  s_4f1597b9e0dd54::t_4549b77f81615f 90-96,106-112,130
+  s_4f1597b9e0dd54::t_cbfafcb36e5000 166,213
+  s_4f1597b9e0dd54::t_fd635bcdf61ee3 11,167,179-209,211-212,214-240
+src/i18n/locales/pt-BR.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+src/i18n/locales/sv.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+src/i18n/locales/ja.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4295
+src/shell/Sidebar/Sidebar.tsx
+  s_4f1597b9e0dd54::t_0d9b5492e75739 1,50,234,250,255,271,275-280,293
+  s_4f1597b9e0dd54::t_8979a1d2fc2097 365-372
+src/i18n/locales/es.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+e2e/drawer-settings.spec.ts
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 59
+src/features/layers/components/ActiveLayerPanel/SizeSelectorPopover.tsx
+  s_4f1597b9e0dd54::t_4549b77f81615f 169
+  s_4f1597b9e0dd54::t_979f8332996fd6 1,43,82-83,91-105,117,122-129
+  s_4f1597b9e0dd54::t_c03f86339914fd 130-137,139-143,145-150,152-156,158-159,162-168,170-210,212-218
+src/features/categories/components/CategoriesPanel/CategoriesPanel.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 90-102
+apps/docs/getting-started/first-drawer.md
+  s_4f1597b9e0dd54::t_43360d7a4a6d23 65
+src/i18n/locales/de.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+src/shell/Sidebar/Sidebar.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 250-263
+  s_4f1597b9e0dd54::t_ebd7607c6268e1 464-471
+src/features/layers/components/ActiveLayerPanel/ActiveLayerPanel.test.tsx
+  s_4f1597b9e0dd54::t_b0b7b877b77110 39-52,156-189
+  s_4f1597b9e0dd54::t_5beafd6486592e 190
+  s_4f1597b9e0dd54::t_bd1caf7dbb16cc 100-111,114-116,386,389,392,409,428
+src/i18n/locales/pl.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4595
+src/i18n/locales/uk.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4595
+src/i18n/locales/zh-CN.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4295
+src/i18n/locales/nb.json
+  s_4f1597b9e0dd54::t_c66b199ac20f2b 4395
+apps/docs/layouts/placing-bins.md
+  s_4f1597b9e0dd54::t_48c1589391c568 202
+apps/docs/concepts/units.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 144,147
+scripts/docs-capture/shots/concepts.ts
+  s_4f1597b9e0dd54::t_eb75268aca1f60 571-572,579,753,760-763
+apps/docs/recipes/screw-drawer.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 54
+apps/docs/recipes/deep-tool-drawer.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 54,62
+apps/docs/layouts/drawer-setup.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f3c0857ea48d1678bc679694b21423b233b3009",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
