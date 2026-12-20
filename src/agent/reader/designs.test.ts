@@ -385,6 +385,21 @@ describe('the design reads', () => {
         depth: 3,
         file: 'n'.repeat(64),
       });
+      const huge: OpenDesign = {
+        ...kobo,
+        structure: {
+          ...imported,
+          volumeMm3: 2_000_000_000,
+          asset: { sizeMm: { x: 2e5, y: 1, z: 1 } },
+        },
+      };
+      expect((await read(huge)).item).toEqual({
+        kind: 'importedMesh',
+        width: 2,
+        depth: 3,
+        height: 6,
+        file: 'kobo-tray.stl',
+      });
       const bare = await read({ id: 'x', name: 'X', kind: 'importedMesh' });
       expect(bare).toEqual({ design: null, missing: 'notBin' });
       expect(formatReadMyDesign(bare)).toContain(

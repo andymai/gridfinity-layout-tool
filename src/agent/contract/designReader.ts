@@ -316,7 +316,6 @@ const KIND_NAMES: Record<OtherItem['kind'], string> = {
 const claimed = (item: Pick<OtherItem, 'width' | 'depth' | 'height'>): string =>
   `${size(item.width, item.depth)} units${item.height === undefined ? '' : `, ${item.height}u tall`}`;
 
-/** One design list row's description of a design that is not a parametric bin. */
 export function describeOtherItem(item: z.infer<typeof listedItem> | undefined): string {
   return item === undefined
     ? 'not a parametric bin'
@@ -325,7 +324,6 @@ export function describeOtherItem(item: z.infer<typeof listedItem> | undefined):
 
 const tenths = (value: number): string => value.toFixed(1);
 
-/** The read of a design that is not a parametric bin. */
 export function formatNotBin(item: OtherItem | undefined): string {
   if (item === undefined) {
     return 'That design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no bin settings to read.';

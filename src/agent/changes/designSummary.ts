@@ -99,9 +99,6 @@ const fields = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null;
 
-const isLength = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0;
-
 /**
  * What a stored design that is not a parametric bin is, from its kind,
  * envelope and structure, or undefined where the record does not tell.
@@ -119,18 +116,25 @@ export function otherItemOf(
   const imported = itemKind === 'importedMesh' ? (body ?? {}) : {};
   const { heightUnits, volumeMm3, sourceFileName } = imported;
   const size = fields(fields(imported.asset)?.sizeMm);
+  // Each measurement is checked on its own, so one bad value leaves the rest.
+  const optional = {
+    height: heightUnits,
+    mesh: size && { x: size.x, y: size.y, z: size.z },
+    volume: typeof volumeMm3 === 'number' ? volumeMm3 / 1000 : undefined,
+    file:
+      typeof sourceFileName === 'string' && sourceFileName !== ''
+        ? clip(sourceFileName, 64)
+        : undefined,
+  };
+  const kept = Object.entries(optional).filter(
+    ([key, value]) =>
+      value !== undefined && otherItem.shape[key as keyof typeof optional].safeParse(value).success
+  );
   const item = {
     kind: itemKind,
     width: env.width,
     depth: env.depth,
-    ...(isSize(heightUnits) ? { height: heightUnits } : {}),
-    ...(size && isLength(size.x) && isLength(size.y) && isLength(size.z)
-      ? { mesh: { x: size.x, y: size.y, z: size.z } }
-      : {}),
-    ...(isLength(volumeMm3) ? { volume: volumeMm3 / 1000 } : {}),
-    ...(typeof sourceFileName === 'string' && sourceFileName !== ''
-      ? { file: clip(sourceFileName, 64) }
-      : {}),
+    ...Object.fromEntries(kept),
   };
   const checked = otherItem.safeParse(item);
   return checked.success ? checked.data : undefined;
