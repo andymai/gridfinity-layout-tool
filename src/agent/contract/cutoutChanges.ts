@@ -541,6 +541,8 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       removed: count,
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
       room: binRoom.optional(),
+      /** A fit found the bin's own size, so no smaller bin holds the pockets. */
+      smallest: z.literal(true).optional(),
       ...designApplied,
     })
     .strict(),
@@ -562,21 +564,42 @@ export const CUTOUT_CHANGES_DECLINED =
 export const CUTOUT_CHANGES_UNAVAILABLE =
   'The app could not prepare these changes: no bin design is open in the bin designer. Ask the reader to open the design in Bins.';
 
+const OWN_CALL_PATH = new RegExp(`^(${OWN_CALL_HEADS.join('|')})\\.`);
+
+/** Whether a propose_cutout_changes call holds an op that propose_design_changes refuses in pockets. */
+export function holdsOwnCallOps(input: unknown): boolean {
+  const set = (input as { set?: unknown } | null)?.set;
+  return (
+    Array.isArray(set) &&
+    set.some((change: unknown) => {
+      const path = (change as { path?: unknown } | null)?.path;
+      return typeof path === 'string' && OWN_CALL_PATH.test(path);
+    })
+  );
+}
+
 export function formatProposeCutoutChanges(
   data: ProposeCutoutChangesData,
   summary: string,
-  board: CutoutBoard = 'floor'
+  board: CutoutBoard = 'floor',
+  ownCallOps = false
 ): string {
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
+    if (data.room !== undefined && ownCallOps) {
+      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. These changes hold an arrange, align, distribute, center, fit, applyFix or smooth op, which cannot go in the pockets of propose_design_changes. So the room takes two cards: call propose_design_changes with target "open" and set ${JSON.stringify(data.room)} alone, and when the reader applies it, call propose_cutout_changes again with the same changes. Tell the reader that a second card follows.`;
+    }
     if (data.room !== undefined) {
-      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. To make room, call propose_design_changes with target "open", set ${JSON.stringify(data.room)} and these changes in pockets, so the reader applies both from one card. Arrange, align, distribute, center, fit, applyFix and smooth ops cannot go in pockets: for those, call propose_design_changes with that set alone, and when the reader applies it, call propose_cutout_changes again with the same changes.`;
+      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. To make room, call propose_design_changes with target "open", set ${JSON.stringify(data.room)} and these changes in pockets, so the reader applies both from one card.`;
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }
   const what = board === 'raised' ? 'raised shape' : 'pocket';
   const applied = `The reader applied the ${what} changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the ${what === 'pocket' ? 'pockets' : 'raised shapes'} as they are now.`;
   const findings = formatDesignApplied(data);
+  if (data.smallest === true) {
+    return `${applied} The fit found no smaller bin: at these pocket sizes, and the pitch of each repeat, the bin is already the smallest that holds them.${findings}`;
+  }
   if (data.room === undefined) return `${applied}${findings}`;
   return `${applied} The pockets now fit a smaller bin. To shrink the bin to it, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}, if the reader wants that.${findings}`;
 }

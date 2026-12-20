@@ -48,10 +48,16 @@ const SAME_RAISED = refusal(
   'The floor already has these raised shapes, so nothing would change.'
 );
 
+const SAME_SMALLEST = refusal(
+  null,
+  'The floor already has these pockets where a fit packs them, and the bin is already the smallest that holds them, so nothing would change.'
+);
+
 const isRaised = (input: unknown): boolean =>
   (input as { board?: unknown } | null)?.board === 'raised';
 
-const sameOf = (input: unknown): ProposeCutoutChangesData => (isRaised(input) ? SAME_RAISED : SAME);
+const sameOf = (input: unknown, smallest?: true): ProposeCutoutChangesData =>
+  isRaised(input) ? SAME_RAISED : smallest ? SAME_SMALLEST : SAME;
 
 const pocketIds = stablePocketIds();
 
@@ -153,7 +159,7 @@ export async function prepareCutoutCall(
   if (prepared.kind === 'refused') return settled(base, prepared.data);
   // A fit can find a smaller bin for pockets that already sit where it packs them.
   if (prepared.rows.length === 0 && prepared.room === undefined) {
-    return settled(base, sameOf(call.input));
+    return settled(base, sameOf(call.input, prepared.smallest));
   }
   const checks = await changeChecksOf(
     prepared.params as unknown as BinParams,
@@ -234,7 +240,9 @@ export async function applyCutoutCall(
   }
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.rows.length === 0 && prepared.room === undefined) return sameOf(data.input);
+  if (prepared.rows.length === 0 && prepared.room === undefined) {
+    return sameOf(data.input, prepared.smallest);
+  }
   if (!sameRows(data, prepared)) {
     return refusal(
       null,
@@ -279,6 +287,7 @@ export async function applyCutoutCall(
     changed: count('change'),
     removed: count('remove'),
     ...(prepared.room ? { room: prepared.room } : {}),
+    ...(prepared.smallest ? { smallest: true } : {}),
     ...checks,
   };
 }

@@ -11,6 +11,7 @@ import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import {
   arrangeProblem,
+  fitAtSmallest,
   fitRoom,
   isArrangeHead,
   opChanges,
@@ -526,6 +527,7 @@ function prepareOn(
     rows,
     changes,
     ...(room ? { room } : {}),
+    ...(room === undefined && fitAtSmallest(after, run.fits) ? { smallest: true as const } : {}),
     ...(thinMm === null ? {} : { thinMm }),
   };
 }

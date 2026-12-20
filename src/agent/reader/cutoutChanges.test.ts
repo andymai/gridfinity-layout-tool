@@ -1,7 +1,11 @@
 import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { err, ok } from '@/core/result';
-import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
+import {
+  formatProposeCutoutChanges,
+  holdsOwnCallOps,
+  proposeCutoutChangesData,
+} from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
@@ -746,7 +750,7 @@ describe('a tool set', () => {
     if (prepared.kind !== 'refused') return;
     expect(proposeCutoutChangesData.safeParse(prepared.data).success).toBe(true);
     expect(formatProposeCutoutChanges(prepared.data, 'Add wrenches')).toBe(
-      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open", set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}] and these changes in pockets, so the reader applies both from one card. Arrange, align, distribute, center, fit, applyFix and smooth ops cannot go in pockets: for those, call propose_design_changes with that set alone, and when the reader applies it, call propose_cutout_changes again with the same changes.'
+      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open", set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}] and these changes in pockets, so the reader applies both from one card.'
     );
     expect(
       runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false, topOffset: 0 }))
@@ -867,6 +871,24 @@ describe('an arrange op', () => {
         ],
       },
     });
+    // An arrange op cannot ride in the pockets of a design change, so the room takes two cards.
+    const call = { summary: 'Pack', set: [{ path: 'arrange.1', value: {} }] };
+    expect(holdsOwnCallOps(call)).toBe(true);
+    if (prepared.kind !== 'refused') throw new Error(prepared.kind);
+    const words = formatProposeCutoutChanges(prepared.data, 'Pack', 'floor', holdsOwnCallOps(call));
+    expect(words).toContain('So the room takes two cards');
+    expect(words).toContain('Tell the reader that a second card follows.');
+    expect(words).not.toContain('one card');
+    expect(
+      holdsOwnCallOps({
+        set: [
+          { path: 'toolSet.1', value: {} },
+          { path: 'p1.x', value: 3 },
+        ],
+      })
+    ).toBe(false);
+    expect(holdsOwnCallOps({ set: [{ path: 'p1.x' }, { path: 'smooth.2' }] })).toBe(true);
+    expect(holdsOwnCallOps(null)).toBe(false);
     // "off" sat past the floor before, and the op leaves it there: a fault that it had.
     expect(runOps([{ path: 'arrange.1', value: { ids: ['p1', 'm1'] } }])).toMatchObject({
       kind: 'preview',
@@ -1366,6 +1388,25 @@ describe('a fit op', () => {
       from: null,
       to: { kind: 'fit', smallest: { width: 3, depth: 1 } },
     });
+  });
+
+  it('says that the bin is the smallest when the fit finds its own size', () => {
+    const done = fit(rules, { ...open, width: 3, depth: 1 });
+    expect(done).toMatchObject({ kind: 'preview', smallest: true });
+    expect(done).not.toHaveProperty('room');
+    expect(fit()).not.toHaveProperty('smallest');
+    const deeper: CutoutRules = { ...rules, smallestBin: () => ({ width: 3, depth: 3 }) };
+    expect(fit(deeper)).not.toHaveProperty('smallest');
+    const applied = proposeCutoutChangesData.parse({
+      outcome: 'applied',
+      added: 0,
+      changed: 1,
+      removed: 0,
+      smallest: true,
+    });
+    expect(formatProposeCutoutChanges(applied, 'Pack')).toContain(
+      'The fit found no smaller bin: at these pocket sizes, and the pitch of each repeat, the bin is already the smallest that holds them.'
+    );
   });
 
   it('names no smaller bin when the bin is the smallest, or when the call would not go through there', () => {

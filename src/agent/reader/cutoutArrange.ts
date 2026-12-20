@@ -469,6 +469,16 @@ export function opChanges(
     });
 }
 
+/** The last fit found the bin's own size: no smaller bin holds the pockets. */
+export function fitAtSmallest(after: Settings, fits: ReadonlyMap<string, Size>): boolean {
+  const smallest = [...fits.values()].at(-1);
+  return (
+    smallest !== undefined &&
+    smallest.width === Number(after.width) &&
+    smallest.depth === Number(after.depth)
+  );
+}
+
 /**
  * The smaller bin that a fit leaves the pockets in, as propose_design_changes
  * takes it, when the design that Apply writes stands in it: the designer

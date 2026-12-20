@@ -209,6 +209,7 @@ export {
   arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
+  holdsOwnCallOps,
   KNIFE_HANDLE_SIDES,
   KNIFE_SLOT_TEXT,
   KNIFE_PRESET_IDS,

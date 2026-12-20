@@ -361,6 +361,8 @@ describe('contextMessage on the app door', () => {
     expect(arranged).toContain('read_my_cutouts');
     expect(arranged).toContain('fit.1');
     expect(arranged).toContain('propose_design_changes');
+    expect(arranged).toContain('say that the bin is already the smallest');
+    expect(arranged).toContain('A fit keeps the pitch of each repeat');
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });
 
