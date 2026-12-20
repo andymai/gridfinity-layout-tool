@@ -308,7 +308,7 @@ export function LayerRows({
                       className="flex items-center gap-1 ml-1 flex-shrink-0 [&>*]:pointer-events-auto"
                       onDoubleClick={(e) => e.stopPropagation()}
                     >
-                      {stat && (
+                      {stat && stat.binCount > 0 && (
                         <span className={`mr-1 text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
@@ -414,7 +414,7 @@ export function LayerRows({
                       {layer.name}
                     </span>
                     <div className="flex items-center gap-2 flex-shrink-0 [&>*]:pointer-events-auto">
-                      {stat && (
+                      {stat && stat.binCount > 0 && (
                         <span className={`text-micro tabular-nums ${metaTone}`}>
                           {t('layers.binCount', { count: stat.binCount })}
                         </span>
