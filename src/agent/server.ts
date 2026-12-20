@@ -181,6 +181,7 @@ export {
   POCKET_OPTIONS,
   PROPOSE_CUTOUT_CHANGES,
   formatProposeCutoutChanges,
+  holdsOwnCallOps,
   newPathPocket,
   newPocket,
   proposeCutoutChangesData,

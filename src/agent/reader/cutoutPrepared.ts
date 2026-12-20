@@ -22,6 +22,8 @@ export type PreparedCutouts =
       readonly changes: readonly SettingDiff[];
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
       readonly room?: BinRoom;
+      /** A fit found the bin's own size, so no smaller bin holds the pockets. */
+      readonly smallest?: true;
       /** The least plastic, in mm, that an arrange gap under the plastic that prints well leaves. */
       readonly thinMm?: number;
     }

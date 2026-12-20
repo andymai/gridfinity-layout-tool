@@ -262,6 +262,29 @@ describe('the design and baseplate reads, for the app door only', () => {
     expect(clientToolsFor('app').has('read_my_design')).toBe(true);
   });
 
+  it('gives a refused arrangement the two-card way to make room, and a refused pocket one card', () => {
+    const refused = {
+      outcome: 'refused',
+      path: 'fit.1',
+      reason: 'The bin needs 3 x 3 grid units, and this tool does not resize the bin.',
+      room: [
+        { path: 'width', value: 3 },
+        { path: 'depth', value: 3 },
+      ],
+    };
+    const words = (set: { path: string; value: unknown }[]): string | undefined =>
+      clientRun(
+        appTool('propose_cutout_changes'),
+        { summary: 'Pack', set },
+        { callId: 'c', status: 'shared', data: refused }
+      )?.content;
+    expect(words([{ path: 'fit.1', value: {} }])).toContain('So the room takes two cards');
+    expect(words([{ path: 'fit.1', value: {} }])).not.toContain('one card');
+    expect(words([{ path: 'new.1', value: {} }])).toContain(
+      'so the reader applies both from one card'
+    );
+  });
+
   it('writes a design as framed JSON, with what was cut and left out', () => {
     const run = clientRun(
       appTool('read_my_design'),

@@ -247,6 +247,22 @@ describe('a fit that moves nothing', () => {
     expect(useDesignerStore.getState().history.past).toHaveLength(steps);
   });
 
+  it('says that the bin is already the smallest when the fit finds its own size', async () => {
+    useDesignerStore.getState().setParams({ width: 4, depth: 4 });
+    const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
+    const room = ((await applyCutoutCall(packed)) as { room?: { path: string; value: number }[] })
+      .room;
+    const size = (path: string): number | undefined =>
+      room?.find((change) => change.path === path)?.value;
+    expect(size('width')).toBeDefined();
+    useDesignerStore.getState().setParams({ width: size('width'), depth: size('depth') });
+    const again = await prepared(call([{ path: 'fit.1', value: {} }]));
+    expect(again.settled).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('the bin is already the smallest that holds them'),
+    });
+  });
+
   it('ends its preview at Apply, as a write would', async () => {
     useDesignerStore.getState().setParams({ width: 4, depth: 4 });
     const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
