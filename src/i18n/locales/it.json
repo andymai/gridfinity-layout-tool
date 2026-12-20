@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Rilascia per unire {count} celle",
   "binDesigner.compartmentEditor.releaseToSplit": "Rilascia per dividere",
   "binDesigner.compartmentEditor.setBySize": "Imposta per dimensione",
-  "binDesigner.compartmentEditor.sizeReadout": "Scomparto ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Scomparto ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Apertura più piccola (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Arrotonda per eccesso per suddividere il bin uniformemente · gli scomparti ai bordi sono più larghi",
   "binDesigner.compartmentNumberLabel": "Scomp. {n}",

@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Solte para mesclar {count} células",
   "binDesigner.compartmentEditor.releaseToSplit": "Solte para dividir",
   "binDesigner.compartmentEditor.setBySize": "Por tamanho",
-  "binDesigner.compartmentEditor.sizeReadout": "Compartimento ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Compartimento ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Menor abertura (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Arredondado para cima para preencher a caixa uniformemente · os compartimentos das bordas são mais largos",
   "binDesigner.compartmentNumberLabel": "Compart. {n}",

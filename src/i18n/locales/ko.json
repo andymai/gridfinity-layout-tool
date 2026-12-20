@@ -677,7 +677,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "놓으면 셀 {count}개가 병합됩니다",
   "binDesigner.compartmentEditor.releaseToSplit": "놓으면 분할됩니다",
   "binDesigner.compartmentEditor.setBySize": "크기로 설정",
-  "binDesigner.compartmentEditor.sizeReadout": "칸 ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "칸 ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "가장 작은 개구부 (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "수납통을 고르게 나누도록 올림합니다 · 가장자리 칸이 더 넓어집니다",
   "binDesigner.compartmentNumberLabel": "{n}번 칸",

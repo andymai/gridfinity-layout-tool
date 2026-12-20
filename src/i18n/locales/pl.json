@@ -731,7 +731,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Puść, aby scalić {count} komórek",
   "binDesigner.compartmentEditor.releaseToSplit": "Puść, aby podzielić",
   "binDesigner.compartmentEditor.setBySize": "Ustaw według rozmiaru",
-  "binDesigner.compartmentEditor.sizeReadout": "Przegroda ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Przegroda ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Najmniejszy otwór (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Zaokrągla w górę, aby równomiernie wykafelkować bin · przegrody krawędziowe są szersze",
   "binDesigner.compartmentNumberLabel": "Przegr. {n}",

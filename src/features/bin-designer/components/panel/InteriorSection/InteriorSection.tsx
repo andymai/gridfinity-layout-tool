@@ -24,6 +24,7 @@ import { INTERIOR_CARDS } from '../../../types';
 import type { InteriorCard } from '../../../types';
 import { selectCanStartScan, startScan, startToolSet } from '../../../utils/startScan';
 import { SCAN_TOOL_TARGET, TOOL_SET_TARGET } from '../../../search/controlAvailability';
+import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
 
 export function InteriorSection() {
   const { state, handlers } = useInteriorSection();
@@ -92,6 +93,7 @@ export function InteriorSection() {
                 data-help-target={TOOL_SET_TARGET}
               >
                 {t('binDesigner.toolSets.addTitle')}
+                <ExperimentalBadge />
               </Button>
             )}
           </>

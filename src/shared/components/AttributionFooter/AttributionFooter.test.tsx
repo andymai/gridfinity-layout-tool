@@ -45,6 +45,18 @@ describe('AttributionFooter', () => {
     expect(screen.getByRole('link', { name: /Terms/ })).toBeInTheDocument();
   });
 
+  it('keeps Privacy and Terms on one line, and starts no line with a separator', () => {
+    render(<AttributionFooter />);
+    const privacy = screen.getByRole('link', { name: 'Privacy' });
+    const terms = screen.getByRole('link', { name: 'Terms' });
+    const group = privacy.parentElement;
+    expect(group).toHaveClass('whitespace-nowrap');
+    expect(group).toContainElement(terms);
+    const text = privacy.closest('div')?.textContent ?? '';
+    expect(text).not.toMatch(/ ·/);
+    expect(text.match(/\u00a0· /g)).toHaveLength(4);
+  });
+
   it('opens all external links in a new tab', () => {
     render(<AttributionFooter />);
     // The Supporters link navigates within the SPA, so it is not an external new-tab link.

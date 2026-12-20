@@ -26,7 +26,7 @@ interface ModeTilesProps<T extends string> {
   readonly columns?: 2 | 3;
   /** The chosen mode's own controls. */
   readonly children?: ReactNode;
-  /** Shown under the caption and never gated, for an action that leaves the chosen mode. */
+  /** Shown after the chosen mode's controls and never gated, for an action that leaves the mode. */
   readonly ungated?: ReactNode;
 }
 
@@ -155,7 +155,6 @@ export function ModeTiles<T extends string>({
           {blockedReason === undefined && chosen.tip}
         </div>
       )}
-      {ungated}
       {blockedReason === undefined ? (
         children
       ) : (
@@ -163,6 +162,7 @@ export function ModeTiles<T extends string>({
           {children}
         </FeatureGate>
       )}
+      {ungated}
     </div>
   );
 }

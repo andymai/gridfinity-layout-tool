@@ -7227,7 +7227,7 @@ const en: Record<string, string> = {
   'binDesigner.compartmentEditor.labelsEditInPanel':
     'Click a compartment, then type its text in Label tabs.',
   'binDesigner.compartmentEditor.enableLabelTabs': 'Enable label tabs',
-  'binDesigner.compartmentEditor.sizeReadout': 'Compartment ≈ {width} × {depth} mm',
+  'binDesigner.compartmentEditor.sizeReadout': 'Compartment ≈ {size}',
   'binDesigner.compartmentEditor.setBySize': 'Set by size',
   'binDesigner.compartmentEditor.smallestOpening': 'Smallest opening (mm)',
   'binDesigner.compartmentEditor.openingWidth': 'Width (mm)',

@@ -30,6 +30,15 @@ describe('CompartmentEditor', () => {
     });
   });
 
+  it('reads the compartment size out in the chosen unit, with mm on hover', () => {
+    useSettingsStore.getState().updateSettings({ measureUnit: 'in' });
+    useDesignerStore.setState({ params: TWO_BY_TWO });
+    render(<CompartmentEditor />);
+    const readout = screen.getByText(/^Compartment ≈/);
+    expect(readout).toHaveTextContent(/^Compartment ≈ [\d.]+ × [\d.]+ in$/);
+    expect(readout.getAttribute('title')).toMatch(/^[\d.]+ × [\d.]+ mm$/);
+  });
+
   it('renders the grid steppers as the primary control', () => {
     render(<CompartmentEditor />);
     expect(screen.getByText(/columns/i)).toBeInTheDocument();

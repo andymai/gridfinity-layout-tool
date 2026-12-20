@@ -62,7 +62,7 @@ export function PrintFitSection() {
               variant="ghost"
               type="button"
               onClick={openPrintSettings}
-              className="h-auto whitespace-nowrap rounded-none bg-transparent px-0 py-0 text-xs font-normal text-info underline underline-offset-2 hover:bg-transparent hover:text-info/80"
+              className="h-auto whitespace-nowrap rounded-none bg-transparent px-0 py-0 text-xs font-normal text-accent hover:bg-transparent hover:text-accent-hover"
             >
               {t('binDesigner.printFit.changeNozzle')}
             </Button>

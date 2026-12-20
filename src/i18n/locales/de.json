@@ -695,7 +695,7 @@
   "binDesigner.compartmentEditor.releaseToMerge": "Loslassen, um {count} Zellen zusammenzuführen",
   "binDesigner.compartmentEditor.releaseToSplit": "Loslassen zum Teilen",
   "binDesigner.compartmentEditor.setBySize": "Nach Größe",
-  "binDesigner.compartmentEditor.sizeReadout": "Fach ≈ {width} × {depth} mm",
+  "binDesigner.compartmentEditor.sizeReadout": "Fach ≈ {size}",
   "binDesigner.compartmentEditor.smallestOpening": "Kleinste Öffnung (mm)",
   "binDesigner.compartmentEditor.tileEvenlyNote": "Wird aufgerundet, um die Box gleichmäßig zu füllen · Randfächer sind breiter",
   "binDesigner.compartmentNumberLabel": "Fach {n}",
