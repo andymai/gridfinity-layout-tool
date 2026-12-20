@@ -389,17 +389,68 @@ describe('Combobox', () => {
 
   describe('list placement', () => {
     const originalHeight = window.innerHeight;
+    const originalWidth = window.innerWidth;
 
-    function placeField(top: number, viewportHeight: number): void {
+    function placeField(
+      top: number,
+      viewportHeight: number,
+      field: { x?: number; width?: number; viewportWidth?: number } = {}
+    ): void {
+      const { x = 20, width = 200, viewportWidth = 1024 } = field;
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: viewportHeight });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: viewportWidth });
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ x: 20, y: top, width: 200, height: 30 })
+        DOMRect.fromRect({ x, y: top, width, height: 30 })
       );
     }
 
     afterEach(() => {
       vi.restoreAllMocks();
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    });
+
+    it('lets the list grow past a narrow field to fit its rows', () => {
+      placeField(100, 800);
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.left).toBe('20px');
+      expect(list.style.width).toBe('max-content');
+      expect(list.style.minWidth).toBe('200px');
+      expect(list.style.maxWidth).toBe('360px');
+    });
+
+    it('grows the list to the left from a field near the right edge of the window', () => {
+      placeField(100, 800, { x: 1000, viewportWidth: 1280 });
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.left).toBe('');
+      expect(list.style.right).toBe('80px');
+      expect(list.style.maxWidth).toBe('360px');
+    });
+
+    it('keeps the list inside a window too narrow for the cap', () => {
+      placeField(100, 800, { viewportWidth: 320 });
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.left).toBe('20px');
+      expect(list.style.maxWidth).toBe('292px');
+    });
+
+    it('keeps the list as wide as a field wider than the cap', () => {
+      placeField(100, 800, { width: 480 });
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.minWidth).toBe('480px');
+      expect(list.style.maxWidth).toBe('480px');
     });
 
     it('opens under a field with room below', () => {

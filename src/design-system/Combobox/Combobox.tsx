@@ -72,29 +72,46 @@ const fieldSize: Record<ComboboxSize, string> = {
 };
 
 const LIST_MAX_HEIGHT_PX = 288;
+// Room for the longest printer name with its bed size.
+const LIST_MAX_WIDTH_PX = 360;
 const LIST_GAP_PX = 4;
 const VIEWPORT_MARGIN_PX = 8;
 
 type ListPlacement = {
-  left: number;
-  width: number;
+  width: 'max-content';
+  minWidth: number;
+  maxWidth: number;
   maxHeight: number;
+  left?: number;
+  right?: number;
   top?: number;
   bottom?: number;
 };
 
-function placeList(field: DOMRect, viewportHeight: number): ListPlacement {
-  const below = viewportHeight - field.bottom - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
+interface Viewport {
+  readonly width: number;
+  readonly height: number;
+}
+
+function placeList(field: DOMRect, viewport: Viewport): ListPlacement {
+  const below = viewport.height - field.bottom - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
   const above = field.top - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
   const up = below < LIST_MAX_HEIGHT_PX && above > below;
-  const base = {
-    left: field.left,
-    width: field.width,
+  const roomRight = viewport.width - VIEWPORT_MARGIN_PX - field.left;
+  const roomLeft = field.right - VIEWPORT_MARGIN_PX;
+  const leftward = roomRight < LIST_MAX_WIDTH_PX && roomLeft > roomRight;
+  const horizontal = leftward ? { right: viewport.width - field.right } : { left: field.left };
+  const vertical = up
+    ? { bottom: viewport.height - field.top + LIST_GAP_PX }
+    : { top: field.bottom + LIST_GAP_PX };
+  return {
+    width: 'max-content',
+    minWidth: field.width,
+    maxWidth: Math.max(field.width, Math.min(LIST_MAX_WIDTH_PX, leftward ? roomLeft : roomRight)),
     maxHeight: Math.max(0, Math.min(LIST_MAX_HEIGHT_PX, up ? above : below)),
+    ...horizontal,
+    ...vertical,
   };
-  return up
-    ? { ...base, bottom: viewportHeight - field.top + LIST_GAP_PX }
-    : { ...base, top: field.bottom + LIST_GAP_PX };
 }
 
 /**
@@ -155,7 +172,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     setLayer(layerAboveDialog(wrapperRef.current));
     const update = () => {
       const r = wrapperRef.current?.getBoundingClientRect();
-      if (r) setRect(placeList(r, window.innerHeight));
+      if (r) setRect(placeList(r, { width: window.innerWidth, height: window.innerHeight }));
     };
     update();
     window.addEventListener('scroll', update, true);
