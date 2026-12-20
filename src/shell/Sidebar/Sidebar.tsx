@@ -367,62 +367,6 @@ export function Sidebar() {
               <CategoriesPanel />
             </div>
 
-            {/* Inspiration Gallery - Prominent placement */}
-            <div className="border-y border-stroke-subtle p-(--space-panel)">
-              <Button
-                variant="ghost"
-                fullWidth
-                onClick={() => {
-                  setShowInspirationGallery(true);
-                  if (shouldPulseGallery) dismissGalleryPulse();
-                }}
-                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
-              >
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <svg
-                    className="w-5 h-5 text-accent"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    {ICON_PATHS.dashboard.map((d) => (
-                      <path
-                        key={d}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={d}
-                      />
-                    ))}
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-content">
-                    {t('sidebar.inspirationGallery')}
-                  </div>
-                  <div className="text-xs text-content-tertiary">
-                    {t('sidebar.inspirationHint')}
-                  </div>
-                </div>
-                <svg
-                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  {ICON_PATHS.chevronRight.map((d) => (
-                    <path
-                      key={d}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={d}
-                    />
-                  ))}
-                </svg>
-              </Button>
-            </div>
-
             <div data-units-panel>
               <StickyGroupHeader
                 variant="band"
@@ -523,6 +467,61 @@ export function Sidebar() {
 
             <div data-active-baseplate-panel>
               <ActiveBaseplatePanel />
+            </div>
+
+            <div className="border-y border-stroke-subtle p-(--space-panel)">
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  setShowInspirationGallery(true);
+                  if (shouldPulseGallery) dismissGalleryPulse();
+                }}
+                className={`justify-start gap-3 text-left p-3 rounded-lg bg-gradient-to-r from-accent/10 to-info/10 hover:from-accent/20 hover:to-info/20 border border-accent/20 group ${shouldPulseGallery ? 'animate-gallery-pulse' : ''}`}
+              >
+                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <svg
+                    className="w-5 h-5 text-accent"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    {ICON_PATHS.dashboard.map((d) => (
+                      <path
+                        key={d}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d={d}
+                      />
+                    ))}
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-content">
+                    {t('sidebar.inspirationGallery')}
+                  </div>
+                  <div className="text-xs text-content-tertiary">
+                    {t('sidebar.inspirationHint')}
+                  </div>
+                </div>
+                <svg
+                  className="w-4 h-4 text-content-tertiary group-hover:translate-x-0.5 transition-transform"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  {ICON_PATHS.chevronRight.map((d) => (
+                    <path
+                      key={d}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d={d}
+                    />
+                  ))}
+                </svg>
+              </Button>
             </div>
 
             {/* Learn links are real <a href> so Google passes link equity from the SPA to
