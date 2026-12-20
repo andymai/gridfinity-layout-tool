@@ -20,6 +20,7 @@ import type { BinId, CategoryId, LayerId } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const MakeBentoDialog = lazyWithRetry(() =>
   import('@/features/design-linking/components/Dialogs/MakeBentoDialog').then(
@@ -267,7 +268,9 @@ export function MultiBinContextMenu({
                   >
                     <div className="text-sm text-content">{layer.name}</div>
                     <div className="text-xs text-content-tertiary">
-                      {t('mobile.contextMenu.minHeight', { height: layer.height })}
+                      {t('mobile.contextMenu.minHeight', {
+                        height: formatHeightUnits(layer.height),
+                      })}
                     </div>
                   </Button>
                 ))}

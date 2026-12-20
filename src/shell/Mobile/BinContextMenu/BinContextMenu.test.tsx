@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { BinContextMenu } from './BinContextMenu';
 import { resetAllStores, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
-import { gridUnits } from '@/core/types';
+import { gridUnits, heightUnits, layerId } from '@/core/types';
+import { useLayoutStore } from '@/core/store/layout';
 
 // Mock dependencies
 vi.mock('@/shared/contexts', () => ({
@@ -35,6 +36,7 @@ vi.mock('@/shared/hooks', () => ({
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) => {
     if (key === 'inspector.bin') return `${params?.width}×${params?.depth} Bin`;
+    if (key === 'mobile.contextMenu.minHeight') return `min ${String(params?.height)}u`;
     return key;
   },
 }));
@@ -52,6 +54,24 @@ describe('BinContextMenu', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+  });
+
+  it('shows a layer stored at a fraction to two places in the layer picker', () => {
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        layers: [
+          ...layout.layers,
+          { id: layerId('tall'), name: 'Tall', height: heightUnits(80 / 7) },
+        ],
+      },
+    });
+    const bin = createTestBin({ layerId: STAGING_ID });
+    render(<BinContextMenu bin={bin} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByText('mobile.binMenu.moveToGrid'));
+    expect(screen.getByText('min 11.43u')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

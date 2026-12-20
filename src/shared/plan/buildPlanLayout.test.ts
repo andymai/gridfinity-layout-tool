@@ -147,6 +147,23 @@ describe('buildPlanLayout', () => {
     expect(result.layout.baseplateParams).toMatchObject({ paddingLeft: 8, paddingFront: 10 });
   });
 
+  it('caps a layer at the whole units under a measured drawer', () => {
+    const result = plan({
+      drawer: { width: 40, depth: 30, height: 8, unit: 'cm' },
+      bins: [{ label: 'Tall', width: 1, depth: 1, height: 12 }],
+    });
+    expect(result.layout.drawer.height).toBe(11.42);
+    expect(result.layout.layers[0].height).toBe(11);
+  });
+
+  it('caps a layer at the grid height of a plan with no measured drawer', () => {
+    const result = plan({
+      grid: { width: 4, depth: 4, height: 6 },
+      bins: [{ label: 'Tall', width: 1, depth: 1, height: 12 }],
+    });
+    expect(result.layout.layers[0].height).toBe(6);
+  });
+
   it('fits a half grid for halfGrid where it fits tighter, and whole units where not', () => {
     const tighter = plan({
       drawer: { width: 330, depth: 400, unit: 'mm' },

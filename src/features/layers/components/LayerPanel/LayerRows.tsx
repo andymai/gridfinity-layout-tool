@@ -1,10 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Layer, LayerId } from '@/core/types';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, maxLayerHeight, wholeLayerHeight } from '@/core/constants';
 import { IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { formatMm } from '@/shared/utils/format';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const ACCENT_STRIPE_WIDTH = 2.5;
 const TRANSITION = '0.2s ease-out';
@@ -32,6 +33,7 @@ interface LayerRowsProps {
   onEditingEnd: () => void;
   layerStats: Partial<Record<string, LayerStat>>;
   heightUnitMm: number;
+  drawerHeight: number;
 }
 
 function GripIcon({ className }: { className?: string }) {
@@ -74,10 +76,15 @@ export function LayerRows({
   onEditingEnd,
   layerStats,
   heightUnitMm,
+  drawerHeight,
 }: LayerRowsProps) {
   const t = useTranslation();
   const heightLabel = (height: number): string =>
-    t('print.heightValue', { height, mm: formatMm(height * heightUnitMm) });
+    t('print.heightValue', {
+      height: formatHeightUnits(height),
+      mm: formatMm(height * heightUnitMm),
+    });
+  const maxHeight = maxLayerHeight(drawerHeight);
   const [dragSourceIndex, setDragSourceIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -184,7 +191,10 @@ export function LayerRows({
           const isEditing = editingLayerId === layer.id;
           const isLastRow = displayIndex === layers.length - 1;
           const pendingDelta = pendingDeltas[layer.id] ?? 0;
-          const previewHeight = Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, layer.height + pendingDelta);
+          const previewHeight =
+            pendingDelta === 0
+              ? layer.height
+              : wholeLayerHeight(layer.height + pendingDelta, drawerHeight);
           const stat = layerStats[layer.id];
           const tooltipText = stat
             ? t('layers.segmentTooltip', {
@@ -342,7 +352,8 @@ export function LayerRows({
                           e.stopPropagation();
                           handleDebouncedHeightChange(layer.id, 1);
                         }}
-                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover transition-colors"
+                        disabled={previewHeight >= maxHeight}
+                        className="w-5 h-5 !px-0 !py-0 rounded text-content-disabled hover:text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         aria-label={t('layers.increaseHeight', { name: layer.name })}
                       >
                         <svg

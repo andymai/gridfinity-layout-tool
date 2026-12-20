@@ -40,6 +40,7 @@ vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, number | string>) => {
     if (key === 'mobile.multiBinMenu.selectedBins')
       return `${String(params?.count ?? 0)} Bins Selected`;
+    if (key === 'mobile.contextMenu.minHeight') return `min ${String(params?.height)}u`;
     return key;
   },
 }));
@@ -79,6 +80,24 @@ describe('MultiBinContextMenu', () => {
   function activeLayerId(): LayerId {
     return useLayoutStore.getState().layout.layers[0]?.id ?? layerId('layer1');
   }
+
+  it('shows a layer stored at a fraction to two places in the layer picker', () => {
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        layers: [
+          ...layout.layers,
+          { id: layerId('tall'), name: 'Tall', height: heightUnits(80 / 7) },
+        ],
+      },
+    });
+    const stashed = addTestBin(STAGING_ID);
+    render(<MultiBinContextMenu binIds={[stashed]} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByText('inspector.multi.layer'));
+    expect(screen.getByText('min 11.43u')).toBeInTheDocument();
+  });
 
   it('renders without crashing', () => {
     const firstBinId = addTestBin(activeLayerId());

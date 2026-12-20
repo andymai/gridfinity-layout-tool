@@ -15,6 +15,8 @@ import {
   BREAKPOINTS,
   getDefaultDrawerSize,
   CONSTRAINTS,
+  maxLayerHeight,
+  wholeLayerHeight,
 } from '@/core/constants';
 import {
   CORNER_RADIUS_MAX_MM,
@@ -212,6 +214,22 @@ describe('generateId', () => {
   });
 });
 
+describe('wholeLayerHeight', () => {
+  it.each([
+    ['rounds a fraction', 3.5, 12, 4],
+    ['caps at the whole units under a fractional drawer', 12, 80 / 7, 11],
+    ['keeps the unit that a drawer reaches by float division', 12, 84 / 7 - 1e-9, 12],
+    ['keeps the smallest layer', 0, 12, CONSTRAINTS.MIN_LAYER_HEIGHT],
+    ['keeps the smallest layer under a drawer lower than it', 5, 0.5, CONSTRAINTS.MIN_LAYER_HEIGHT],
+  ])('%s', (_case, requested, drawerHeight, expected) => {
+    expect(wholeLayerHeight(requested, drawerHeight)).toBe(expected);
+  });
+
+  it('agrees with the tallest layer that fits', () => {
+    expect(maxLayerHeight(80 / 7)).toBe(11);
+  });
+});
+
 describe('createDefaultLayout', () => {
   it('creates a valid default layout', () => {
     const layout = createDefaultLayout();
@@ -242,6 +260,24 @@ describe('createDefaultLayout', () => {
 });
 
 describe('createLayoutWithSettings', () => {
+  it.each([
+    ['a default layer above a drawer of a fractional height', 80 / 7, 12, 11],
+    ['a fractional default layer', 12, 3.5, 4],
+  ])('gives the first layer whole units for %s', (_case, drawerHeight, layerHeight, expected) => {
+    const layout = createLayoutWithSettings({
+      defaultDrawerWidth: 10,
+      defaultDrawerDepth: 8,
+      defaultDrawerHeight: drawerHeight,
+      defaultLayerHeight: layerHeight,
+      defaultPrintBedSize: 256,
+      defaultGridUnitMm: 42,
+      defaultHeightUnitMm: 7,
+      defaultCategories: null,
+    });
+
+    expect(layout.layers[0].height).toBe(expected);
+  });
+
   it('creates a layout using provided settings', () => {
     const settings = {
       defaultDrawerWidth: 20,
