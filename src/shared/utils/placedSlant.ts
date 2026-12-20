@@ -61,8 +61,10 @@ export function rectPastSide(rect: Rect, side: SlantSide, length: number): Rect 
 const otherEdge = (edge: FractionalEdge | undefined): FractionalEdge | undefined =>
   edge === undefined ? undefined : edge === 'end' ? 'start' : 'end';
 
+type Standing = Pick<Bin, 'linkedDesignId' | 'width' | 'depth' | 'halfTurned'>;
+
 /** The linked design's facts, facing the drawer the way the bin stands. */
-function placementFacts(bin: Bin): LinkedSlantFacts | undefined {
+function placementFacts(bin: Standing): LinkedSlantFacts | undefined {
   const stored =
     bin.linkedDesignId !== undefined ? linkedDesignFacts(bin.linkedDesignId) : undefined;
   if (!stored) return undefined;
@@ -84,7 +86,7 @@ function placementFacts(bin: Bin): LinkedSlantFacts | undefined {
   };
 }
 
-function quarterTurnedFacts(bin: Bin, facts: LinkedSlantFacts): LinkedSlantFacts {
+function quarterTurnedFacts(bin: Standing, facts: LinkedSlantFacts): LinkedSlantFacts {
   if (facts.width === undefined || facts.depth === undefined) return facts;
   if (!isTurnedPlacement(bin, { width: facts.width, depth: facts.depth })) return facts;
   return {
@@ -154,7 +156,7 @@ export function placedSlant(
 }
 
 /** The linked design's own slant, facing the drawer, which a placed slant replaces. */
-export function linkedDesignSlant(bin: Bin): SlantConfig | undefined {
+export function linkedDesignSlant(bin: Standing): SlantConfig | undefined {
   const facts = placementFacts(bin);
   return facts?.blocked ? undefined : facts?.config;
 }

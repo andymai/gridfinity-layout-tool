@@ -246,6 +246,18 @@ describe('previewChanges', () => {
             { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
             { op: 'updateBin', bin: { id: 'b' }, set: { design: 'leaning', slant: null } },
             { op: 'updateBin', bin: { id: 'a' }, set: { design: null, slant: null } },
+            {
+              op: 'addBin',
+              ref: 'new',
+              layer: { id: 'layer1' },
+              x: 2,
+              y: 0,
+              width: 1,
+              depth: 1,
+              height: 3,
+              label: 'Tape',
+            },
+            { op: 'updateBin', bin: { ref: 'new' }, set: { design: 'leaning', slant: null } },
           ],
         },
         english,
@@ -255,6 +267,8 @@ describe('previewChanges', () => {
         'Change “Pliers”: Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
         'Change “Glue”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
         'Change “Pliers”: no linked design, Slant: Off',
+        'Add “Tape”: 1 × 1 at 2, 0, height 3u',
+        'Change “Tape”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
       ]);
     } finally {
       registerLinkedSlantResolver(null);

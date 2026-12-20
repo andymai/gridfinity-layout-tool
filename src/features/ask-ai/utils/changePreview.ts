@@ -93,7 +93,7 @@ export function opNames(
   const sizes = new Map<string, readonly [number, number]>(
     layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
   );
-  const placed = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin]));
+  const turned = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.halfTurned === true]));
   const links = new Map<string, string | undefined>(
     layout.bins.map((bin) => [`id:${bin.id}`, bin.linkedDesignId])
   );
@@ -160,16 +160,15 @@ export function opNames(
         changes.push(t('askAi.change.design', { name }));
       }
       changes.push(...marginOpValues(set, t));
-      const bin = placed.get(key);
       const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
       const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
       const designSlant =
-        set.slant === null && bin !== undefined && link !== undefined
+        set.slant === null && link !== undefined
           ? linkedDesignSlant({
-              ...bin,
               linkedDesignId: designId(link),
               width: gridUnits(set.width ?? width),
               depth: gridUnits(set.depth ?? depth),
+              halfTurned: turned.get(key) === true,
             })
           : undefined;
       changes.push(...slantOpValues(set.slant, t, designSlant));
