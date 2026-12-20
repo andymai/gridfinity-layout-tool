@@ -1,0 +1,35 @@
+src/features/print-export/components/PrintListSummary/PrintListSummary.tsx
+  s_4f1597b9e0dd54::t_d770aa5e78e4a9 31-32,112-114,186-188
+src/features/print-export/components/PrintListSummary/PrintListSummary.test.tsx
+  s_4f1597b9e0dd54::t_16f7f9ac05f6b4 219-236
+src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.test.tsx
+  s_4f1597b9e0dd54::t_55f87bbb008d88 204,208-215,549
+src/features/bin-inspector/components/Inspector/EmptyState/EmptyState.tsx
+  s_4f1597b9e0dd54::t_55f87bbb008d88 76-77,79-81,83-85,87-89
+src/shell/RightPanel/RightPanel.tsx
+  s_4f1597b9e0dd54::t_5019cbe2c6461d 345,349,355,362,369
+  s_4f1597b9e0dd54::t_43ab6dd6231294 372-375,383-388,395-403,407-409,474
+src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.tsx
+  s_4f1597b9e0dd54::t_df93a5d6e1523d 135-136,241,271,305,316,460
+  s_4f1597b9e0dd54::t_e911e6379663e2 112-114
+src/shell/RightPanel/RightPanel.test.tsx
+  s_4f1597b9e0dd54::t_e389b4e007e260 533-550,778-788
+apps/docs/printing/print-list-and-zip.md
+  s_4f1597b9e0dd54::t_9db11c35fdc52f 33,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "867218d7bc1fc06b1ee1fadf46a191d238b951bc",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
