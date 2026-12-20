@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.592.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.591.0...gridfinity-layout-tool-v4.592.0) (2026-12-20)
+
+
+### Features
+
+* **bin-designer:** save wall thickness in the new-bin defaults ([#6318](https://github.com/andymai/gridfinity-layout-tool/issues/6318)) ([89a9b31](https://github.com/andymai/gridfinity-layout-tool/commit/89a9b31198ba2e6f4d48b891b34d9e5efda960eb))
+* **sidebar:** move Fit bins to your drawer into the Grid size group ([#6319](https://github.com/andymai/gridfinity-layout-tool/issues/6319)) ([14e9721](https://github.com/andymai/gridfinity-layout-tool/commit/14e97217bfaac4903e79237e22430856d8c47bce))
+* **sidebar:** put Fill and a quiet Clear button in one row under Size brush ([#6316](https://github.com/andymai/gridfinity-layout-tool/issues/6316)) ([7c0d659](https://github.com/andymai/gridfinity-layout-tool/commit/7c0d659770a78b66f537b8996d056ed030b684c4))
+
+
+### Bug Fixes
+
+* **categories:** show Save as defaults only while the categories differ from the defaults ([#6329](https://github.com/andymai/gridfinity-layout-tool/issues/6329)) ([5ce9e5d](https://github.com/andymai/gridfinity-layout-tool/commit/5ce9e5d48c2935337ac5ae36dde2033d7dc3ebf2))
+* **categories:** show the Edit and Delete buttons of a category row on touch screens ([#6330](https://github.com/andymai/gridfinity-layout-tool/issues/6330)) ([cc8da5b](https://github.com/andymai/gridfinity-layout-tool/commit/cc8da5b6bf8e46cfb2be0d935883c57e47106243))
+* **inspector:** drop the empty selection icon once the grid holds bins, so the Bin list sits higher ([#6332](https://github.com/andymai/gridfinity-layout-tool/issues/6332)) ([68bf074](https://github.com/andymai/gridfinity-layout-tool/commit/68bf074592a8de4995bf8457ba6d66257175fcbb))
+* **keyboard:** make P start and stop paint mode in the layout editor, as the help and the command palette say ([#6328](https://github.com/andymai/gridfinity-layout-tool/issues/6328)) ([ae44a5e](https://github.com/andymai/gridfinity-layout-tool/commit/ae44a5edcc678c8a8300bf9a7e53f4080c650dca))
+* **layers:** draw the bin counts, row heights, stack meter, fill summary, slanted-row note and row buttons in a readable tone ([#6321](https://github.com/andymai/gridfinity-layout-tool/issues/6321)) ([1484557](https://github.com/andymai/gridfinity-layout-tool/commit/1484557be2efb77b06681c86ebcd60039353bd2b))
+* **layers:** give the active layer row's name the room to show in full ([#6331](https://github.com/andymai/gridfinity-layout-tool/issues/6331)) ([b435f11](https://github.com/andymai/gridfinity-layout-tool/commit/b435f117b438fe9a3c271c0f5af0ca27ca0996ba))
+* **layers:** show each fact in the Layers group once, and hide its counts and meters at zero ([#6325](https://github.com/andymai/gridfinity-layout-tool/issues/6325)) ([7a3c120](https://github.com/andymai/gridfinity-layout-tool/commit/7a3c12041f3135ad4d263f252168af6670caee5a))
+* **print-bed:** keep the picked printer after a reload, when several printers share its bed size ([#6326](https://github.com/andymai/gridfinity-layout-tool/issues/6326)) ([b93ca9e](https://github.com/andymai/gridfinity-layout-tool/commit/b93ca9e6b7924ff42b83b0bb1e72c1122b134b30))
+* **sidebar:** draw the group header badge with the design system's info pair ([#6324](https://github.com/andymai/gridfinity-layout-tool/issues/6324)) ([21ae5bf](https://github.com/andymai/gridfinity-layout-tool/commit/21ae5bfa6d02627e3708d8bcaa7712d8299b7da5))
+* **sidebar:** draw the inspector, print list, stash and grid hints in a readable tone ([#6323](https://github.com/andymai/gridfinity-layout-tool/issues/6323)) ([e0890bc](https://github.com/andymai/gridfinity-layout-tool/commit/e0890bca4d49a4943e38ee8c4f35e6ef318e29a2))
+* **sidebar:** keep each Fit bins row label and value whole, and draw Nothing fits in a readable tone ([#6322](https://github.com/andymai/gridfinity-layout-tool/issues/6322)) ([72c66e4](https://github.com/andymai/gridfinity-layout-tool/commit/72c66e4f2a5922a4b5650e7dc986ea7077233702))
+* **sidebar:** show Reset to Gridfinity standard only while a unit differs from the standard ([#6327](https://github.com/andymai/gridfinity-layout-tool/issues/6327)) ([676a809](https://github.com/andymai/gridfinity-layout-tool/commit/676a80906ed339cb927ebfc410cd4b0c88707e60))
+* **theme:** keep muted sidebar text at WCAG AA on every surface in both themes ([#6320](https://github.com/andymai/gridfinity-layout-tool/issues/6320)) ([734c992](https://github.com/andymai/gridfinity-layout-tool/commit/734c9926dee956e24dc0b42deb1fd68f054a4964))
+
 ## [4.591.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.590.0...gridfinity-layout-tool-v4.591.0) (2026-12-20)
 
 
