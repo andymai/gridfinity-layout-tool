@@ -1,8 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
-import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { assertStructurallyValid, columnCrossings } from './__kernel-tests__/meshAssertions';
-import { buildParams } from './__kernel-tests__/scenarioTypes';
+import {
+  initBrepjs,
+  getGenerateBin,
+} from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import {
+  assertStructurallyValid,
+  columnCrossings,
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { buildParams } from '@/features/generation/worker/generators/__kernel-tests__/scenarioTypes';
 import type { MeshData } from '@/features/generation/bridge/types';
 
 function genDivided(dividerHeight?: number): MeshData {
