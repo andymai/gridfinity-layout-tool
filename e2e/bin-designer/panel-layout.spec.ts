@@ -468,7 +468,7 @@ test.describe('Size editor layout', () => {
       await root.evaluate((aside, px) => {
         aside.style.paddingRight = `${px}px`;
       }, inset);
-      await root.getByRole('button', { name: 'Edit baseplate dimensions', exact: true }).click();
+      await root.getByRole('button', { name: /^Edit baseplate dimensions / }).click();
       await expectSizeEditorFits(
         page,
         root.getByRole('group', { name: 'Edit baseplate dimensions', exact: true }),
@@ -497,9 +497,7 @@ test.describe('Size editor layout', () => {
       await measuredWidth.fill('430');
       await measuredWidth.press('Enter');
       await expect(sidebar.getByRole('button', { name: 'Clear measurement' })).toBeVisible();
-      await sidebar
-        .getByRole('button', { name: 'Edit measured drawer dimensions', exact: true })
-        .click();
+      await sidebar.getByRole('button', { name: /^Edit measured drawer dimensions / }).click();
       await expectSizeEditorFits(
         page,
         sidebar.getByRole('group', { name: 'Edit measured drawer dimensions', exact: true }),

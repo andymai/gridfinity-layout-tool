@@ -62,7 +62,9 @@ describe('ParameterPanel', () => {
 
     it('sums up each group in its rail tooltip', () => {
       render(<ParameterPanel />);
-      const tips = screen.getAllByRole('tooltip', { hidden: true }).map((el) => el.textContent);
+      const tips = screen
+        .getAllByRole('tab')
+        .map((tab) => tab.querySelector('[role="tooltip"]')?.textContent);
 
       expect(tips).toContain('Top · Stacking lip');
       expect(tips).toContain('Appearance');
