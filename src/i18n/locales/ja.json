@@ -5682,6 +5682,7 @@
   "binDesigner.floor.text.hint": "仕切り、スクープ、かさ上げ底を避け、底面の最も広い空き領域に配置されます。",
   "binDesigner.floor.text.disabled": "底が閉じた標準の bin が必要です。",
   "binDesigner.floor.text.anchor": "底面テキストの位置",
+  "binDesigner.floor.text.fieldAria": "印刷する底面テキスト",
   "settings.tabs.exports": "エクスポート",
   "settings.search.keywords.exportDestination": "フォルダー, アップロード, URL, NAS, ライブラリ, Webhook, ダウンロード, 保存",
   "settings.exportDestination": "エクスポート先",

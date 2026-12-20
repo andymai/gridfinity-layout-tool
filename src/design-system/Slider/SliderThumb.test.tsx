@@ -25,4 +25,14 @@ describe('SliderThumb', () => {
     rerender(<SliderThumb active disabled />);
     expect(getByTestId('slider-thumb')).not.toHaveClass('scale-105');
   });
+
+  it('rings the knob when the range input before it has keyboard focus', () => {
+    const { getByTestId, rerender } = render(<SliderThumb />);
+    const ring = (el: HTMLElement) =>
+      [...el.classList].some((c) => c.startsWith('peer-focus-visible:'));
+    expect(ring(getByTestId('slider-thumb'))).toBe(true);
+
+    rerender(<SliderThumb disabled />);
+    expect(ring(getByTestId('slider-thumb'))).toBe(false);
+  });
 });

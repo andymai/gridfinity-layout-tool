@@ -5852,6 +5852,7 @@
   "binDesigner.floor.text.hint": "Si posiziona sulla parte libera più ampia del fondo, lontano da divisori, scivoli e fondi rialzati.",
   "binDesigner.floor.text.disabled": "Richiede un bin standard con fondo chiuso.",
   "binDesigner.floor.text.anchor": "Posizione del testo sul fondo",
+  "binDesigner.floor.text.fieldAria": "Testo del fondo da stampare",
   "settings.tabs.exports": "Esportazioni",
   "settings.search.keywords.exportDestination": "cartella, caricamento, URL, NAS, libreria, webhook, scarica, salva",
   "settings.exportDestination": "Destinazione esportazione",

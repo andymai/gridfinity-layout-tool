@@ -5852,6 +5852,7 @@
   "binDesigner.floor.text.hint": "Placeras på den största fria delen av botten, bort från avdelare, skopor och upphöjda bottnar.",
   "binDesigner.floor.text.disabled": "Kräver en standard-bin med sluten botten.",
   "binDesigner.floor.text.anchor": "Placering av bottentext",
+  "binDesigner.floor.text.fieldAria": "Bottentext att skriva ut",
   "settings.tabs.exports": "Exporter",
   "settings.search.keywords.exportDestination": "mapp, uppladdning, URL, NAS, bibliotek, webhook, nedladdning, spara",
   "settings.exportDestination": "Exportmål",

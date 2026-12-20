@@ -5852,6 +5852,7 @@
   "binDesigner.floor.text.hint": "Plasseres på den største ledige delen av bunnen, unna skillevegger, skuffer og hevede bunner.",
   "binDesigner.floor.text.disabled": "Krever en standard bin med lukket bunn.",
   "binDesigner.floor.text.anchor": "Plassering av bunntekst",
+  "binDesigner.floor.text.fieldAria": "Bunntekst som skal skrives ut",
   "settings.tabs.exports": "Eksporter",
   "settings.search.keywords.exportDestination": "mappe, opplasting, URL, NAS, bibliotek, webhook, nedlasting, lagre",
   "settings.exportDestination": "Eksportmål",

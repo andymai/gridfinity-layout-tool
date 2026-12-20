@@ -6192,6 +6192,7 @@
   "binDesigner.floor.text.hint": "Розміщується на найбільшій вільній частині дна, подалі від перегородок, виїмок і піднятих дн.",
   "binDesigner.floor.text.disabled": "Потрібен стандартний bin із закритим дном.",
   "binDesigner.floor.text.anchor": "Положення тексту на дні",
+  "binDesigner.floor.text.fieldAria": "Текст на дні для друку",
   "settings.tabs.exports": "Експорт",
   "settings.search.keywords.exportDestination": "папка, вивантаження, URL, NAS, бібліотека, вебхук, завантаження, зберегти",
   "settings.exportDestination": "Місце експорту",
