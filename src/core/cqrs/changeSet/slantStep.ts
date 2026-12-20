@@ -3,13 +3,12 @@ import type { Bin, Layout, SlantConfig } from '@/core/types';
 import { placedSlant, slantConflicts, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import { insideDrawer } from '@/shared/utils/validationPlacement';
 
-/** Runs the bin's update with this slant in place of the one it asks for, or with none. */
 export type SlantRun = (slant: SlantConfig | undefined, layout: Layout) => Layout | null;
+export type SlantChecks = (after: Layout, before: Layout) => boolean;
 
 const quoted = (bins: readonly Bin[]): string =>
   bins.map((bin) => `"${bin.label.trim() || bin.id}"`).join(', ');
 
-/** Why a bin, as its update leaves it, cannot lean, as the inspector's Slant switch is off for it. */
 export function heldUpright(layout: Layout, id: string): string | null {
   const bin = layout.bins.find((other) => other.id === id);
   const held = bin === undefined ? null : slantHeldUprightBy(bin, layout);
@@ -22,22 +21,36 @@ export function heldUpright(layout: Layout, id: string): string | null {
 /**
  * Why the layout refused the slant that a bin's update asks for, or null when
  * the rest of the update is what it refused. A next call is named only when a
- * run of it passes.
+ * run of it passes, the checks after the step included.
  */
 export function slantRefusal(
   layout: Layout,
   id: string,
   slant: SlantConfig,
-  run: SlantRun
+  run: SlantRun,
+  checks: SlantChecks
 ): string | null {
   const upright = run(undefined, layout);
   const found = upright?.bins.find((bin) => bin.id === id);
   if (upright === null || found === undefined || found.layerId === STAGING_ID) return null;
+  const fits = (next: SlantConfig, on: Layout): boolean => {
+    const after = run(next, on);
+    return after !== null && checks(after, on);
+  };
 
   // As the placement check does, a conflict that the bin had already is not the refusal.
-  const had = slantConflicts(found, placedSlant(found, upright), upright);
+  const before = layout.bins.find((other) => other.id === id);
+  const had =
+    before === undefined || before.layerId === STAGING_ID
+      ? []
+      : slantConflicts(before, placedSlant(before, layout), layout);
   const bin: Bin = { ...found, slant };
-  const own = placedSlant(bin, upright);
+  // As in the placement check, a linked bin's new height resizes its design, and so its support.
+  const resizes =
+    before?.linkedDesignId !== undefined &&
+    found.linkedDesignId === before.linkedDesignId &&
+    found.height !== before.height;
+  const own = placedSlant(bin, upright, resizes ? found.height : undefined);
   const conflicts = slantConflicts(bin, own, upright).filter(
     (one) => !had.some((old) => old.with.id === one.with.id && old.kind === one.kind)
   );
@@ -58,7 +71,7 @@ export function slantRefusal(
   }
   if (slant.endSupport === true) {
     const { endSupport: _, ...bare } = slant;
-    if (run(bare, layout) !== null) {
+    if (fits(bare, layout)) {
       parts.push(
         'Without endSupport it fits: leave endSupport out, and the checks then name the open end of the row.'
       );
@@ -74,7 +87,7 @@ export function slantRefusal(
         ids.has(other.id) ? { ...other, layerId: STAGING_ID } : other
       ),
     };
-    if (run(slant, cleared) !== null) {
+    if (fits(slant, cleared)) {
       parts.push(
         `With ${quoted(blockers)} in the stash it fits: stash or move them in an earlier op.`
       );

@@ -300,7 +300,17 @@ export function simulateChangeSet(
           current,
           env
         );
-        if (fields.slant) {
+        const link = design === null ? undefined : (design ?? linked.get(bin.value));
+        const after = (next: Layout, before: Layout): string | null => {
+          const updated = next.bins.find((b) => b.id === bin.value);
+          if (updated === undefined) return null;
+          return (
+            (fields.slant ? heldUpright(next, bin.value) : null) ??
+            (edit === null ? null : marginShapeProblem(updated, edit)) ??
+            (link === undefined ? null : linkProblem(link, updated, before))
+          );
+        };
+        if (isErr(step) && fields.slant) {
           const rest = { ...updates, ...margin };
           const run: SlantRun = (slant, on) => {
             const next = runStep(
@@ -311,25 +321,17 @@ export function simulateChangeSet(
             );
             return isOk(next) ? next.value.layout : null;
           };
-          const problem = isOk(step)
-            ? heldUpright(step.value.layout, bin.value)
-            : slantRefusal(current, bin.value, fields.slant, run);
+          const checks = (next: Layout, on: Layout): boolean => after(next, on) === null;
+          const problem = slantRefusal(current, bin.value, fields.slant, run, checks);
           if (problem !== null) return fail(problem);
         }
-        if (isOk(step) && edit !== null) {
-          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? marginShapeProblem(updated, edit) : null;
+        if (isOk(step)) {
+          const problem = after(step.value.layout, current);
           if (problem !== null) return fail(problem);
         }
         if (fields.width !== undefined || fields.depth !== undefined) moved = bin.value;
         if (design === null) linked.delete(bin.value);
         else if (design !== undefined) linked.set(bin.value, design);
-        const link = linked.get(bin.value);
-        if (isOk(step) && link !== undefined) {
-          const updated = step.value.layout.bins.find((b) => b.id === bin.value);
-          const problem = updated ? linkProblem(link, updated, current) : null;
-          if (problem !== null) return fail(problem);
-        }
         break;
       }
       case 'moveBin': {

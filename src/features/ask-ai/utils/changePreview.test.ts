@@ -3,6 +3,7 @@ import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { STAGING_ID } from '@/core/constants';
 import { gridReach, placeChanges, previewChanges } from './changePreview';
 import type { GridReach } from './changePreview';
@@ -222,6 +223,42 @@ describe('previewChanges', () => {
     // A design that the card has no name for shows its id, never a key of every object.
     expect(lines()[0]).toBe('Change “Pliers”: height 4u, linked design “design_1”');
     expect(lines({})[0]).toContain('linked design “design_1”');
+  });
+
+  it("shows the design's slant where null leaves a linked bin leaning by its design", () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'leaning'
+        ? { width: 1, depth: 1, height: 3, config: { angleDeg: 20, side: 'left' } }
+        : undefined
+    );
+    try {
+      const linked = createTestLayout({
+        bins: [
+          { ...bin('a', 0, 'Pliers'), linkedDesignId: designId('leaning') },
+          bin('b', 1, 'Glue'),
+        ],
+      });
+      const lines = previewChanges(
+        { id: 'layout-1', layout: linked },
+        {
+          summary: 'Clear the slants',
+          ops: [
+            { op: 'updateBin', bin: { id: 'a' }, set: { slant: null } },
+            { op: 'updateBin', bin: { id: 'b' }, set: { design: 'leaning', slant: null } },
+            { op: 'updateBin', bin: { id: 'a' }, set: { design: null, slant: null } },
+          ],
+        },
+        english,
+        'en'
+      ).lines;
+      expect(lines).toEqual([
+        'Change “Pliers”: Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Glue”: linked design “leaning”, Slant: On, Angle: 20°, Leans toward: Left, End support: Off',
+        'Change “Pliers”: no linked design, Slant: Off',
+      ]);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
   });
 
   it("names the slant that an update writes in the inspector's words, and outlines the bin", () => {

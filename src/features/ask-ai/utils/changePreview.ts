@@ -3,9 +3,11 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
+import { designId, gridUnits } from '@/core/types';
 import type { Bin, BinCellMask, BinId, Layout, SlantConfig } from '@/core/types';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
+import { linkedDesignSlant } from '@/shared/utils/placedSlant';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 import { marginOpValues } from './marginValues';
@@ -51,21 +53,26 @@ const keyOf = (target: Target): string =>
 
 type ChangeOp = ProposeChangesInput['ops'][number];
 
-/** The slant that an update writes, in the inspector's words. */
-export function slantOpValues(slant: SlantConfig | null | undefined, t: TFunction): string[] {
+export function slantOpValues(
+  slant: SlantConfig | null | undefined,
+  t: TFunction,
+  designSlant?: SlantConfig
+): string[] {
   if (slant === undefined) return [];
   const setting = (key: string, value: string): string =>
     t('askAi.change.setting', { setting: t(key), value });
   const onOff = (on: boolean): string => t(on ? 'askAi.setting.on' : 'askAi.setting.off');
-  if (slant === null) return [setting('binDesigner.slant.title', onOff(false))];
+  // null removes only the bin's own slant: a linked design that leans still leans the bin.
+  const shown = slant ?? designSlant;
+  if (shown === undefined) return [setting('binDesigner.slant.title', onOff(false))];
   return [
     setting('binDesigner.slant.title', onOff(true)),
     t('askAi.change.settingDegrees', {
       setting: t('binDesigner.slant.angle'),
-      value: String(slant.angleDeg),
+      value: String(shown.angleDeg),
     }),
-    setting('binDesigner.slant.side', t(`binDesigner.overhang.side.${slant.side}`)),
-    setting('binDesigner.slant.endSupport', onOff(slant.endSupport === true)),
+    setting('binDesigner.slant.side', t(`binDesigner.overhang.side.${shown.side}`)),
+    setting('binDesigner.slant.endSupport', onOff(shown.endSupport === true)),
   ];
 }
 
@@ -85,6 +92,10 @@ export function opNames(
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
     layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
+  );
+  const placed = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin]));
+  const links = new Map<string, string | undefined>(
+    layout.bins.map((bin) => [`id:${bin.id}`, bin.linkedDesignId])
   );
   const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
   const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
@@ -149,7 +160,19 @@ export function opNames(
         changes.push(t('askAi.change.design', { name }));
       }
       changes.push(...marginOpValues(set, t));
-      changes.push(...slantOpValues(set.slant, t));
+      const bin = placed.get(key);
+      const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
+      const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+      const designSlant =
+        set.slant === null && bin !== undefined && link !== undefined
+          ? linkedDesignSlant({
+              ...bin,
+              linkedDesignId: designId(link),
+              width: gridUnits(set.width ?? width),
+              depth: gridUnits(set.depth ?? depth),
+            })
+          : undefined;
+      changes.push(...slantOpValues(set.slant, t, designSlant));
       return changes;
     },
     /** Records what the op adds or renames, for the ops after it. */
@@ -162,6 +185,7 @@ export function opNames(
         const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
         sizes.set(key, [op.set.width ?? width, op.set.depth ?? depth]);
         if (op.set.label !== undefined) labels.set(key, op.set.label);
+        if (op.set.design !== undefined) links.set(key, op.set.design ?? undefined);
       } else if (op.op === 'addCategory') {
         categories.set(`ref:${op.ref}`, op.name);
       } else if (op.op === 'addLayer') {

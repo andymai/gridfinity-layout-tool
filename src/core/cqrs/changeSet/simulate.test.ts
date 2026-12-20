@@ -1059,6 +1059,41 @@ describe('a slant', () => {
     expect(binOf(cleared)?.slant).toEqual(slant);
   });
 
+  it('names no next call that a later check of the same update refuses', () => {
+    // The design does not exist, so a run without endSupport fails its link check too.
+    const op: ChangeOp = {
+      op: 'updateBin',
+      bin: { id: 'a' },
+      set: { design: 'gone', slant: { angleDeg: 30, side: 'left', endSupport: true } },
+    };
+    const reason = reasonOf(run(layout, [op]));
+    expect(reason).toContain('past the left edge of the drawer');
+    expect(reason).not.toContain('Without endSupport');
+  });
+
+  it("sizes the end support from a linked bin's new height, as the placement check does", () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'square' ? { width: 2, depth: 2, height: 3 } : undefined
+    );
+    try {
+      const wide = createTestLayout({
+        drawer: { ...layout.drawer, width: gridUnits(10) },
+        layers: [{ id: layerId('layer1'), name: 'Layer 1', height: heightUnits(20) }],
+        bins: [bin('a', 0, 0, { linkedDesignId: designId('square') }), bin('far', 3, 0)],
+      });
+      const tall: ChangeOp = {
+        op: 'updateBin',
+        bin: { id: 'a' },
+        set: { height: 12, slant: { angleDeg: 45, side: 'right', endSupport: true } },
+      };
+      const reason = reasonOf(run(wide, [tall]));
+      expect(reason).toContain('"far" stand on the cells of an end support');
+      expect(isOk(run(wide, [{ ...tall, set: { ...tall.set, height: 3 } }]))).toBe(true);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
   describe('on a bin that stays upright', () => {
     beforeEach(() => {
       registerLinkedSlantResolver((id) =>
