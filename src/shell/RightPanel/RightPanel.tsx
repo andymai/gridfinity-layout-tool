@@ -20,6 +20,7 @@ import { PrintListSummary, PrintListEmpty } from '@/features/print-export/compon
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { getLinkedBins } from '@/features/design-linking/domain';
+import { getGridBins } from '@/shared/utils';
 import {
   useBinInspector,
   SingleBinInspector,
@@ -80,6 +81,7 @@ export function RightPanel() {
   // Only bins linked to a saved design have printable geometry, so the layout
   // 3D export is offered only when at least one exists.
   const linkedBinCount = useMemo(() => getLinkedBins(layout.bins).length, [layout.bins]);
+  const hasPlacedBins = getGridBins(layout.bins).length > 0;
 
   // Shared nozzle size — drives both the print-time estimate and connector scaling.
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -228,7 +230,7 @@ export function RightPanel() {
                     onClose={clearSelection}
                   />
                 ) : (
-                  <EmptyState variant="desktop" />
+                  <EmptyState variant="desktop" compact={hasPlacedBins} />
                 )}
               </PanelSection>
             </StickyGroupHeader>
