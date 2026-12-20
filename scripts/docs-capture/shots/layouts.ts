@@ -473,7 +473,7 @@ const drawerGridSize: Shot = {
     const shape = await s.box(
       s.page.getByRole('switch', { name: label('drawerShape.toggle') }).first()
     );
-    await s.still(await panelCrop(s, top.y, shape.y + shape.height + 12), 1.5);
+    await s.still(await panelCrop(s, top.y, shape.y + shape.height + 4), 1.5);
   },
 };
 
@@ -1635,7 +1635,11 @@ const multiSelectBinMenu: Shot = {
     await s.ui.warm(20);
     await s.dismissToasts();
     const grid = await gridArea(s, FASTENER_DRAWER.width, FASTENER_DRAWER.depth);
-    await s.still(pad(union(grid, await s.box(menu)), 16, DESKTOP));
+    // The menu reaches over the Stash bar, so the crop takes the whole bar, not half its text.
+    const strip = s.page
+      .getByRole('tablist', { name: label('designLinking.tray.stripLabel') })
+      .first();
+    await s.still(pad(union(grid, await s.box(menu), await s.box(strip)), 16, DESKTOP));
   },
 };
 

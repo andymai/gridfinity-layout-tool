@@ -1203,8 +1203,12 @@ const kitchenPlateSplit: Shot = {
         .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
         .first()
     );
-    await s.page.getByLabel(label('baseplate.editDimensionsWidth'), { exact: true }).fill('405');
-    await s.page.getByLabel(label('baseplate.editDimensionsDepth'), { exact: true }).fill('480');
+    await s.page
+      .getByLabel(label('baseplate.editDimensionsWidth', { unit: 'mm' }), { exact: true })
+      .fill('405');
+    await s.page
+      .getByLabel(label('baseplate.editDimensionsDepth', { unit: 'mm' }), { exact: true })
+      .fill('480');
     await s.page.keyboard.press('Enter');
     await s.ui.warm(10);
     await waitBaseplate(s);
@@ -1761,6 +1765,8 @@ const CUT_EDITOR_STORAGE = {
 
 const TOOL_BIN: Params = { width: 4, depth: 3, height: 3 };
 
+const FIT_TEST_VIEWPORT = { width: DESKTOP.width, height: 1200 };
+
 const thicknessPrompt = (s: DocsSession): Locator =>
   s.page
     .getByRole('region', {
@@ -1849,6 +1855,12 @@ async function scanTools(s: DocsSession): Promise<void> {
     dialog.getByRole('button', {
       name: new RegExp(`^${label('binDesigner.cutouts.scanImport.routePhone')}`),
     })
+  );
+  // A phone scan waits in a preview until the maker adds it.
+  await s.ui.preClick(
+    dialog
+      .getByRole('button', { name: label('binDesigner.cutouts.scanImport.add'), exact: true })
+      .first()
   );
   await s.until(thicknessPrompt(s), 60000);
   await s.ui.preClick(
@@ -2024,6 +2036,8 @@ const toolsFingerAccess: Shot = {
 const toolsFitTest: Shot = {
   id: 'recipes-hand-tool-pockets-fit-test',
   kind: 'still',
+  // The fit test window is taller than the desktop viewport, which would cut its footer.
+  viewport: FIT_TEST_VIEWPORT,
   storage: CUT_EDITOR_STORAGE,
   async take(s) {
     await scanTools(s);
@@ -2045,9 +2059,9 @@ const toolsFitTest: Shot = {
     );
     await s.page.waitForTimeout(1500);
     await s.ui.warm(30);
-    await s.page.mouse.move(DESKTOP.width - 20, DESKTOP.height - 20);
+    await s.page.mouse.move(FIT_TEST_VIEWPORT.width - 20, FIT_TEST_VIEWPORT.height - 20);
     await s.ui.warm(10);
-    await s.still(pad(await s.box(dialog), 12, DESKTOP));
+    await s.still(pad(await s.box(dialog), 12, FIT_TEST_VIEWPORT));
   },
 };
 

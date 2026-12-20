@@ -105,7 +105,7 @@ Settings > <Ui k="settings.tabs.account" /> has the same <Ui k="account.signOut.
 2. Under <Ui k="account.dangerZone.heading" />, click <Ui k="account.deleteAccount.button" />.
 3. In the dialog, click <Ui k="syncDialog.deleteAccount.confirm" />.
 
-<Screenshot id="sharing-accounts-account-tab" alt="The Account tab in Settings. It shows the name and email of the account, the Cloud sync status with the time of the last sync, the Sign out button, and the Delete account button under Danger zone." spec="Settings, Account tab, desktop, signed in through routed made-up account data with all changes synced. Crop to the tab content from the Account heading to the Delete account button." />
+<Screenshot id="sharing-accounts-account-tab" alt="The Account tab in Settings. It shows the name and email of the account, the switch for tips and product news by email, the Cloud sync status with the time of the last sync, the Sign out button, and the Delete account button under Danger zone." spec="Settings, Account tab, desktop, signed in through routed made-up account data with all changes synced. Crop to the tab content from the Account heading to the Delete account button." />
 
 ::: warning
 Make sure that you don't need the copies in your account. You can't undo the deletion.

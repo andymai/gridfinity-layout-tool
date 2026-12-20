@@ -68,7 +68,7 @@ The units belong to the layout, and all three tools share them. The bin designer
 
 To pick the grid unit for each new layout, open <Ui k="sidebar.settings" />, then <Ui k="settings.tabs.defaults" />. Change <Ui k="settings.defaultGridUnit" /> there.
 
-<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit, printer and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group and its reset button." />
+<Screenshot id="concepts-units-physical-units" alt="The Physical units group in the layout editor with the grid unit, height unit, printer and print bed fields." spec="Layout editor, desktop, left panel scrolled so the Physical units group is open. Standard values: grid unit 42, height unit 7, print bed 256. Crop to the group." />
 
 ## Type sizes in centimeters or inches
 
