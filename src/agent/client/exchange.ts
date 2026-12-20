@@ -353,9 +353,23 @@ export function answeredSteps(
   });
 }
 
+const NETWORK_FAILURE_MESSAGES = [
+  'Load failed',
+  'Failed to fetch',
+  'NetworkError when attempting to fetch resource',
+];
+
+export function isNetworkFailure(caught: unknown): boolean {
+  return (
+    caught instanceof TypeError &&
+    NETWORK_FAILURE_MESSAGES.some((message) => caught.message.startsWith(message))
+  );
+}
+
 /** Ends a turn that failed for no cause that the reader gave, such as a broken stream. */
 export function markBroken(target: Exchange, caught: unknown, lost?: (error: Error) => void): void {
   target.status = 'error';
   target.notice = errorNotice(0, null);
+  if (isNetworkFailure(caught)) return;
   lost?.(caught instanceof Error ? caught : new Error(String(caught)));
 }
