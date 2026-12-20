@@ -1,0 +1,43 @@
+src/features/baseplate/components/BaseplatePreview/StackSeparationSlider.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 34-40
+src/features/bin-designer/components/controls/AnchorPicker/AnchorPicker.tsx
+  s_4f1597b9e0dd54::t_d819360b7ac46d 19-24,48-49,52-54
+src/features/bin-designer/components/preview/LidExplodeSlider/LidExplodeSlider.tsx
+  s_4f1597b9e0dd54::t_a4630fc30f491f 232,240-249
+  s_4f1597b9e0dd54::t_bbd3d527a8f297 250
+src/design-system/Slider/SliderThumb.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 32,42
+src/features/baseplate/components/BaseplatePreview/StackSeparationSlider.tsx
+  s_4f1597b9e0dd54::t_a4630fc30f491f 149,157-161
+  s_4f1597b9e0dd54::t_78a98b8337d08d 162
+src/features/bin-designer/components/controls/SnappingSlider/SnappingSlider.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 348,364
+src/design-system/RangeSlider/RangeSlider.tsx
+  s_4f1597b9e0dd54::t_a4630fc30f491f 245,330,338
+src/features/bin-designer/components/preview/LidExplodeSlider/LidExplodeSlider.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 27-33
+src/design-system/RangeSlider/RangeSlider.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 120-128
+src/design-system/Slider/SliderThumb.tsx
+  s_4f1597b9e0dd54::t_a4630fc30f491f 25-26,29-31
+src/design-system/Slider/Slider.test.tsx
+  s_4f1597b9e0dd54::t_419337f1402916 147,153
+src/features/bin-designer/components/controls/AnchorPicker/AnchorPicker.test.tsx
+  s_4f1597b9e0dd54::t_d819360b7ac46d 97-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f647f91cf2ff1d733aa81f75848a3000b6c6269",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
