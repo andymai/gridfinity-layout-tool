@@ -90,13 +90,20 @@ export function HeightUnitSolver({
       </p>
       <ul className="space-y-1">
         {rows.map((row) => (
-          <li key={row.count} className="flex items-baseline justify-between gap-2">
-            <span className="text-content-secondary">
+          <li
+            key={row.count}
+            className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5"
+          >
+            <span className="whitespace-nowrap text-content-secondary">
               {row.count === 1
                 ? t('stackSolver.rowSingle')
                 : t('stackSolver.rowStacked', { count: row.count })}
             </span>
-            <span className={row.units === null ? 'text-content-disabled' : 'text-content'}>
+            <span
+              className={`ml-auto whitespace-nowrap ${
+                row.units === null ? 'text-content-tertiary' : 'text-content'
+              }`}
+            >
               {row.units === null
                 ? t('stackSolver.rowNoFit')
                 : t('stackSolver.rowFit', {

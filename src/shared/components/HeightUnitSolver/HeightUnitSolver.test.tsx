@@ -25,6 +25,18 @@ describe('HeightUnitSolver', () => {
     expect(screen.getByText(/stackSolver\.rowFit.*"units":2/)).toBeInTheDocument();
   });
 
+  it('keeps each label and value whole, so a long value moves under its label', () => {
+    render(<HeightUnitSolver heightUnitMm={7} ceilingMm={150} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toHaveClass('flex-wrap');
+      const [label, value] = Array.from(row.children);
+      expect(label).toHaveClass('whitespace-nowrap');
+      expect(value).toHaveClass('whitespace-nowrap', 'ml-auto');
+    }
+  });
+
   it('never proposes a stack that overflows the ceiling', () => {
     render(<HeightUnitSolver heightUnitMm={7} ceilingMm={55} />);
     for (const node of screen.getAllByText(/stackSolver\.rowFit/)) {
@@ -51,6 +63,9 @@ describe('HeightUnitSolver', () => {
   it('says so when nothing fits', () => {
     render(<HeightUnitSolver heightUnitMm={7} ceilingMm={8} />);
     expect(screen.getAllByText('stackSolver.rowNoFit').length).toBeGreaterThan(0);
+    for (const note of screen.getAllByText('stackSolver.rowNoFit')) {
+      expect(note).not.toHaveClass('text-content-disabled');
+    }
   });
 
   it('explains a low-profile stack as adding more than the body height', () => {
