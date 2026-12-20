@@ -419,7 +419,7 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     id: 'toggle-paint-mode',
     labelKey: 'commandPalette.togglePaintMode',
     category: 'tools',
-    shortcut: { keys: 'P' },
+    shortcut: { keys: formatShortcutKeys(SHORTCUTS.TOGGLE_PAINT_MODE) },
     keywords: ['paint', 'brush', 'fill', 'rapid'],
   },
   {

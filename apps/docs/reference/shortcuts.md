@@ -56,6 +56,7 @@ Can't remember a key? Press <kbd>?</kbd> or <kbd>/</kbd> in any tool to open the
 | Arrow keys                                | Same                        | Move the selected bins one grid unit. If a selected bin has a half-unit size, they move half a unit.          |
 | <kbd>[</kbd> and <kbd>]</kbd>             | Same                        | Give the selected bins the previous or next category. With no bin selected, change the category for new bins. |
 | <kbd>H</kbd>                              | Same                        | Turn half-grid mode on or off                                                                                 |
+| <kbd>P</kbd>                              | Same                        | Start paint mode with a 1 × 1 brush, or stop it                                                               |
 | <kbd>Escape</kbd>                         | Same                        | Stop the current drag or draw, clear the selection and stop paint mode                                        |
 
 ### Move around the layout

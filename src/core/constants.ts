@@ -559,6 +559,7 @@ export const SHORTCUTS = {
   TOGGLE_PROJECTION: 'p',
   // Half-bin mode
   HALF_BIN_TOGGLE: 'h',
+  TOGGLE_PAINT_MODE: 'p',
   // Layout management
   LAYOUT_MANAGER: 'o', // with Ctrl/Cmd - "Open" layouts
   NEW_LAYOUT: 'n', // with Shift; Ctrl/Cmd+N too, where the browser passes it on

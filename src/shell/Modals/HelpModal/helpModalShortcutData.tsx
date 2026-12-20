@@ -130,7 +130,10 @@ export const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
         keys: formatShortcutKeys(SHORTCUTS.HALF_BIN_TOGGLE),
         descriptionKey: 'help.shortcut.toggleHalfBin',
       },
-      { keys: 'P', descriptionKey: 'help.shortcut.togglePaintMode' },
+      {
+        keys: formatShortcutKeys(SHORTCUTS.TOGGLE_PAINT_MODE),
+        descriptionKey: 'help.shortcut.togglePaintMode',
+      },
     ],
   },
 ];
