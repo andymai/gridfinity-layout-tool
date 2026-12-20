@@ -1,0 +1,43 @@
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_27143ce680660e::t_d7b4783fc2a619 152-166,168,184-185
+  s_27143ce680660e::t_59789c2ef0734a 30-32,169-183,187-188,193
+  s_27143ce680660e::t_e57c45e296b82b 167
+  s_27143ce680660e::t_94ae7f27eebd27 186,189-192
+src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
+  s_27143ce680660e::t_d8a25447829954 208-209,211,213-215
+  s_27143ce680660e::t_e57c45e296b82b 210,212
+src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  s_27143ce680660e::t_f5c718215a2583 25,99
+src/shared/utils/binLabel.ts
+  s_27143ce680660e::t_f873aac968c122 1-16
+src/features/design-linking/hooks/useBento.test.ts
+  s_27143ce680660e::t_e57c45e296b82b 207
+  s_27143ce680660e::t_c68f185e714920 150-152,154
+  s_27143ce680660e::t_b15909997e1484 198-206,208-210
+  s_27143ce680660e::t_3b8c99fbab83dd 9
+src/features/design-linking/hooks/useBento.ts
+  s_27143ce680660e::t_f5c718215a2583 121
+  s_27143ce680660e::t_e57c45e296b82b 26
+src/features/grid-editor/hooks/usePlacementActions.ts
+  s_27143ce680660e::t_8572354e70953b 6,17,30-38,118,129
+  s_27143ce680660e::t_f5c718215a2583 21,125
+src/shared/utils/binLabel.test.ts
+  s_27143ce680660e::t_af4b350fa78123 1-2,4-8,11-18,20-23,25-27
+  s_27143ce680660e::t_24603bc9ada5c1 3,9-10,19,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f66939b9ab8a9d65b1fe4e6e09b86ea1996b7ed",
+  "prompts": {},
+  "sessions": {
+    "s_27143ce680660e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28f431ac-6543-426d-9e03-a13758b40827",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
