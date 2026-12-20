@@ -1,0 +1,95 @@
+src/features/layers/components/LayerPanel/LayerPanel.test.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 54-72,113,122-131,134-135,411-413,416,419-421,424,426,428
+src/shared/components/PrinterPresetSelect/PrinterPresetSelect.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 1,28-63,77-79,106
+src/i18n/locales/it.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/shell/Sidebar/Sidebar.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 57,114-117,402,465-479
+src/features/categories/components/CategoriesPanel/CategoriesPanel.test.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 3,5-6,180-275
+  s_4f1597b9e0dd54::t_254dcca044b135 276-277
+src/i18n/locales/zh-CN.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4297-4298
+src/i18n/locales/uk.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4597-4598
+src/features/layers/components/LayerPanel/LayerRows.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 311,417
+src/features/layers/components/LayerPanel/LayerRows.test.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 59-77
+src/i18n/locales/cs.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4497-4498
+src/i18n/locales/ko.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4297-4298
+src/i18n/locales/nb.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/shell/Sidebar/Sidebar.test.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 3,483-531
+src/core/constants.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 562
+src/features/layers/components/LayerPanel/LayerPanel.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 64-65,97,120,122-137
+src/i18n/locales/de.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/i18n/locales/es.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 6,82-105,179,186-193,195-205,207,222
+src/i18n/locales/en.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 846-847
+apps/docs/media/layouts-layers-panel.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4
+scripts/docs-capture/shots/layouts.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 238
+src/shell/Modals/HelpModal/helpModalShortcutData.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 133-136
+apps/docs/layouts/categories.md
+  s_4f1597b9e0dd54::t_eb088a8776e719 61
+scripts/feature-tips/tipsLayout.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 142
+src/i18n/locales/ka.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 660-661
+src/shell/keyboard/handlers.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 372-385
+src/features/command-palette/commands.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 422
+src/shell/keyboard/useKeyboard.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 81,108,144,147,202,240
+src/shared/components/PrinterPresetSelect/PrinterPresetSelect.test.tsx
+  s_4f1597b9e0dd54::t_eb088a8776e719 2,52,124-207
+  s_4f1597b9e0dd54::t_0fef347ed865fb 208
+apps/docs/reference/shortcuts.md
+  s_4f1597b9e0dd54::t_eb088a8776e719 59
+src/i18n/locales/ja.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4297-4298
+src/i18n/locales/pl.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4597-4598
+src/i18n/locales/nl.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/shell/keyboard/useKeyboard.test.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 1555-1604
+src/i18n/locales/fr.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/i18n/locales/sv.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+src/shell/keyboard/types.ts
+  s_4f1597b9e0dd54::t_eb088a8776e719 12,39-40
+src/i18n/locales/pt-BR.json
+  s_4f1597b9e0dd54::t_eb088a8776e719 4397-4398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "65d82e2896c1c7be5cc3db56ecff9a7cc67836ea",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
