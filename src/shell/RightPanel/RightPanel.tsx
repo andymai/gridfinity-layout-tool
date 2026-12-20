@@ -654,6 +654,7 @@ export function RightPanel() {
                       totalCost={printList.totalCost}
                       totalPrintTimeHours={printList.totalPrintTimeHours}
                       spoolPercentage={printList.spoolPercentage}
+                      spoolEstimate={printList.spoolEstimate}
                       hasAnySplits={printList.hasAnySplits}
                       nozzleSizeMm={printList.nozzleSizeMm}
                       totalLabelPlates={printList.totalLabelPlates}
