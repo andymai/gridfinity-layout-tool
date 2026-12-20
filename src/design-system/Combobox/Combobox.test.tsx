@@ -433,6 +433,16 @@ describe('Combobox', () => {
       expect(list.style.maxWidth).toBe('360px');
     });
 
+    it('keeps the list inside a window too narrow for the cap', () => {
+      placeField(100, 800, { viewportWidth: 320 });
+      render(<Harness />);
+      fireEvent.focus(screen.getByRole('combobox', { name: 'Label' }));
+
+      const list = screen.getByRole('listbox');
+      expect(list.style.left).toBe('20px');
+      expect(list.style.maxWidth).toBe('292px');
+    });
+
     it('keeps the list as wide as a field wider than the cap', () => {
       placeField(100, 800, { width: 480 });
       render(<Harness />);

@@ -93,7 +93,6 @@ interface Viewport {
   readonly height: number;
 }
 
-/** The list sizes to its widest row, never narrower than the field, toward the side with more room. */
 function placeList(field: DOMRect, viewport: Viewport): ListPlacement {
   const below = viewport.height - field.bottom - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
   const above = field.top - LIST_GAP_PX - VIEWPORT_MARGIN_PX;
