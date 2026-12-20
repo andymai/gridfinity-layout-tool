@@ -4294,6 +4294,7 @@
   "layers.showingTall": "表示:縦長",
   "layers.showingWide": "表示:横長",
   "layers.sizeSelector": "サイズブラシ",
+  "layers.sizeBrushLoaded": "サイズブラシ、{width}×{depth}",
   "layers.squares": "正方形",
   "layers.stats_other": "{coverage}%充填・{count}個のビン",
   "layers.statsTotal_other": "{coverage}%充填・合計{count}個のビン",

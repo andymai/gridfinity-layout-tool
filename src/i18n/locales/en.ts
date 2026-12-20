@@ -840,6 +840,7 @@ const en: Record<string, string> = {
   'layers.rectangles': 'Rectangles',
   'layers.select': 'Select',
   'layers.sizeSelector': 'Size brush',
+  'layers.sizeBrushLoaded': 'Size brush, {width}×{depth}',
   'layers.selectLayer': 'Select {name}',
   'layers.showingTall': 'Showing: Tall',
   'layers.showingWide': 'Showing: Wide',

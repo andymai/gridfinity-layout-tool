@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Mostrando: Alto",
   "layers.showingWide": "Mostrando: Ancho",
   "layers.sizeSelector": "Pincel de tamaño",
+  "layers.sizeBrushLoaded": "Pincel de tamaño, {width}×{depth}",
   "layers.squares": "Cuadrados",
   "layers.stats_one": "{coverage}% lleno · {count} bin",
   "layers.stats_other": "{coverage}% lleno · {count} bins",

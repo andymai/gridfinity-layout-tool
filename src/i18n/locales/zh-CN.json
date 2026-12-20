@@ -4294,6 +4294,7 @@
   "layers.showingTall": "正在显示：高",
   "layers.showingWide": "正在显示：宽",
   "layers.sizeSelector": "尺寸笔刷",
+  "layers.sizeBrushLoaded": "尺寸笔刷，{width}×{depth}",
   "layers.squares": "正方形",
   "layers.stats_other": "已填充 {coverage}% · {count} 个收纳盒",
   "layers.statsTotal_other": "已填充 {coverage}% · 共 {count} 个收纳盒",

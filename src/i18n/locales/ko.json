@@ -4294,6 +4294,7 @@
   "layers.showingTall": "표시: 세로",
   "layers.showingWide": "표시: 가로",
   "layers.sizeSelector": "크기 브러시",
+  "layers.sizeBrushLoaded": "크기 브러시, {width}×{depth}",
   "layers.squares": "정사각형",
   "layers.stats_other": "{coverage}% 채움 · 수납통 {count}개",
   "layers.statsTotal_other": "{coverage}% 채움 · 총 수납통 {count}개",

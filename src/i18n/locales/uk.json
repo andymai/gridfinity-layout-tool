@@ -4594,6 +4594,7 @@
   "layers.showingTall": "Показано: високі",
   "layers.showingWide": "Показано: широкі",
   "layers.sizeSelector": "Пензель розміру",
+  "layers.sizeBrushLoaded": "Пензель розміру, {width}×{depth}",
   "layers.squares": "Квадрати",
   "layers.stats_one": "{coverage}% заповнено · {count} бін",
   "layers.stats_few": "{coverage}% заповнено · {count} біни",

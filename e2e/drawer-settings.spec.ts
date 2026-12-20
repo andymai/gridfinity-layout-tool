@@ -56,7 +56,7 @@ test.describe('Drawer Settings', () => {
     // Verify setting labels are present (use exact match to avoid partial matches)
     await expect(sidebar.getByText('Width (u)', { exact: true })).toBeVisible({ timeout: 5000 });
     await expect(sidebar.getByText('Depth (u)', { exact: true })).toBeVisible({ timeout: 5000 });
-    await expect(sidebar.getByText('Drawer height', { exact: true })).toBeVisible({
+    await expect(sidebar.getByText('Height (mm)', { exact: true })).toBeVisible({
       timeout: 5000,
     });
   });

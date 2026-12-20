@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Affichage : Haut",
   "layers.showingWide": "Affichage : Large",
   "layers.sizeSelector": "Pinceau de taille",
+  "layers.sizeBrushLoaded": "Pinceau de taille, {width}×{depth}",
   "layers.squares": "Carrés",
   "layers.stats_one": "{coverage}% rempli · {count} bin",
   "layers.stats_other": "{coverage}% rempli · {count} bins",

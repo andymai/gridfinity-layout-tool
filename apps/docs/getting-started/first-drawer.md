@@ -62,7 +62,7 @@ The line under the steppers shows the grid size and the free space. If the fit n
 No card? Then the grid already fits your drawer. You can also set the size with the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers, or drag the edges of the grid.
 :::
 
-The measured height also sets <Ui k="sidebar.drawerHeight" />. Once you place bins, a line below the size tells you if the tallest stack fits under the closed drawer.
+The measured height also sets <Ui k="common.heightMm" /> in the <Ui k="sidebar.gridSize" /> group. Once you place bins, a line below the size tells you if the tallest stack fits under the closed drawer.
 
 ## Step 3: Draw your first bin
 

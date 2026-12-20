@@ -4394,6 +4394,7 @@
   "layers.showingTall": "Viser: Høye",
   "layers.showingWide": "Viser: Brede",
   "layers.sizeSelector": "Størrelsespensel",
+  "layers.sizeBrushLoaded": "Størrelsespensel, {width}×{depth}",
   "layers.squares": "Kvadrater",
   "layers.stats_one": "{coverage}% fylt · {count} bin",
   "layers.stats_other": "{coverage}% fylt · {count} bins",

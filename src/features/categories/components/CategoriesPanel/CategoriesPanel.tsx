@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useId, useState, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
@@ -18,11 +18,17 @@ interface ColorPaletteGridProps {
   selectedColor: string;
   onColorSelect: (color: string) => void;
   t: ReturnType<typeof useTranslation>;
+  id?: string;
 }
 
-function ColorPaletteGrid({ selectedColor, onColorSelect, t }: ColorPaletteGridProps) {
+function ColorPaletteGrid({ selectedColor, onColorSelect, t, id }: ColorPaletteGridProps) {
   return (
-    <div className="grid grid-cols-7 gap-1.5">
+    <div
+      id={id}
+      role="group"
+      aria-label={t('categories.changeColor')}
+      className="grid grid-cols-7 gap-1.5"
+    >
       {CATEGORY_COLOR_PALETTE.map(({ color, nameKey }) => {
         const name = t(nameKey);
         return (
@@ -55,6 +61,7 @@ function ColorPaletteGrid({ selectedColor, onColorSelect, t }: ColorPaletteGridP
 export function CategoriesPanel() {
   const t = useTranslation();
   const [colorPickerId, setColorPickerId] = useState<string | null>(null);
+  const paletteIdPrefix = useId();
   const [hoveredCategoryId, setHoveredCategoryId] = useState<string | null>(null);
   const [showSaveCategoriesConfirm, setShowSaveCategoriesConfirm] = useState(false);
   const colorPickerRef = useRef<HTMLDivElement>(null);
@@ -268,7 +275,11 @@ export function CategoriesPanel() {
                         title={t('categories.changeColor')}
                         aria-label={t('categories.changeColor')}
                         aria-expanded={colorPickerId === category.id}
-                        aria-haspopup="true"
+                        aria-controls={
+                          colorPickerId === category.id
+                            ? `${paletteIdPrefix}-${category.id}`
+                            : undefined
+                        }
                       >
                         {isActive && (
                           <svg
@@ -297,6 +308,7 @@ export function CategoriesPanel() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <ColorPaletteGrid
+                            id={`${paletteIdPrefix}-${category.id}`}
                             selectedColor={category.color}
                             onColorSelect={(color) => {
                               updateCategoryField(category.id, 'color', color);

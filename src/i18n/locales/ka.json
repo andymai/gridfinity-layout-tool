@@ -654,6 +654,7 @@
   "layers.rectangles": "მართკუთხედები",
   "layers.select": "არჩევა",
   "layers.sizeSelector": "ზომის ფუნჯი",
+  "layers.sizeBrushLoaded": "ზომის ფუნჯი, {width}×{depth}",
   "layers.selectLayer": "{name}-ის არჩევა",
   "layers.showingTall": "ნაჩვენებია: მაღალი",
   "layers.showingWide": "ნაჩვენებია: განიერი",
