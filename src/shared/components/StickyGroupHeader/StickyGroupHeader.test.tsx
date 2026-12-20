@@ -216,9 +216,8 @@ describe('StickyGroupHeader', () => {
       </StickyGroupHeader>
     );
 
-    expect(screen.getByRole('button', { name: 'Add layer' }).parentElement?.children).toHaveLength(
-      1
-    );
+    const add = screen.getByRole('button', { name: 'Add layer' });
+    expect(add.parentElement?.children).toHaveLength(1);
     expect(container.querySelector('[class*="group-hover/header"]')).toBeNull();
   });
 
