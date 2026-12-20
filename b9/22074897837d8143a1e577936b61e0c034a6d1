@@ -1,0 +1,50 @@
+apps/docs/concepts/units.md
+  s_4f1597b9e0dd54::t_b966a103d00e59 71
+apps/docs/media/sharing-accounts-account-tab.json
+  s_4f1597b9e0dd54::t_2c644cc2ebc6ea 4
+apps/docs/media/concepts-units-physical-units.json
+  s_4f1597b9e0dd54::t_42985495be8b6e 4
+scripts/docs-capture/shots/concepts.ts
+  s_4f1597b9e0dd54::t_42985495be8b6e 579
+  s_4f1597b9e0dd54::t_babd77dc31aa3c 666-667
+  s_4f1597b9e0dd54::t_b966a103d00e59 571-572
+scripts/docs-capture/shots/recipes.ts
+  s_4f1597b9e0dd54::t_126b4050aa7a90 1768-1769,2039-2040,2062,2064
+  s_4f1597b9e0dd54::t_de771188c5cb4e 1859-1864
+  s_4f1597b9e0dd54::t_c2f2964b89fcd4 1206-1211
+scripts/docs-capture/shots/baseplatesPrinting.ts
+  s_4f1597b9e0dd54::t_2bf7805da1b771 1104-1105
+apps/docs/media/layouts-multi-select-bin-menu.json
+  s_4f1597b9e0dd54::t_b014ab04b85d7c 3
+apps/docs/media/layouts-drawer-setup-grid-size.json
+  s_4f1597b9e0dd54::t_e74e1c941476ac 4
+apps/docs/media/recipes-kitchen-utensil-drawer-plate-split.json
+  s_4f1597b9e0dd54::t_c5dd673b329968 4
+apps/docs/sharing/accounts-and-sync.md
+  s_4f1597b9e0dd54::t_3b97f22d5143ac 108
+scripts/docs-capture/shots/layouts.ts
+  s_4f1597b9e0dd54::t_b014ab04b85d7c 1638-1642
+  s_4f1597b9e0dd54::t_e74e1c941476ac 476
+apps/docs/media/recipes-hand-tool-pockets-fit-test.json
+  s_4f1597b9e0dd54::t_126b4050aa7a90 4
+scripts/docs-capture/shots/sharingSettings.ts
+  s_4f1597b9e0dd54::t_855f83ecb749d2 1216-1218
+apps/docs/media/recipes-hand-tool-pockets-thickness.json
+  s_4f1597b9e0dd54::t_b7406453532245 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b922074897837d8143a1e577936b61e0c034a6d1",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
