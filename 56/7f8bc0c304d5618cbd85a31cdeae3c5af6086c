@@ -1,0 +1,31 @@
+src/shell/Sidebar/Sidebar.tsx
+  s_4f1597b9e0dd54::t_8979a1d2fc2097 365-372
+apps/docs/concepts/units.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 144,147
+scripts/docs-capture/shots/concepts.ts
+  s_4f1597b9e0dd54::t_eb75268aca1f60 571-572,579,753,760-763
+apps/docs/recipes/screw-drawer.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 54
+src/shell/Sidebar/Sidebar.test.tsx
+  s_4f1597b9e0dd54::t_ebd7607c6268e1 464-471
+apps/docs/recipes/deep-tool-drawer.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 54,62
+apps/docs/layouts/drawer-setup.md
+  s_4f1597b9e0dd54::t_eb75268aca1f60 205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "567f8bc0c304d5618cbd85a31cdeae3c5af6086c",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
