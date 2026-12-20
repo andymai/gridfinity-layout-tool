@@ -116,6 +116,26 @@ describe('ActiveLayerPanel', () => {
       expect(fill.parentElement).toBe(clear.parentElement?.parentElement);
     });
 
+    it('ends the Clear tooltip at the button, so it stays inside the sidebar', () => {
+      layoutCommands.addBin({
+        layerId: layerId('layer1'),
+        x: gridUnits(0),
+        y: gridUnits(0),
+        width: gridUnits(2),
+        depth: gridUnits(2),
+        height: heightUnits(3),
+        category: categoryId('coral'),
+        label: '',
+        notes: '',
+      });
+      render(<ActiveLayerPanel />);
+
+      const clear = screen.getByRole('button', { name: 'Clear 1 bin' });
+      const tip = clear.parentElement?.querySelector('[role="tooltip"]');
+      expect(tip).toHaveTextContent('Clear 1 bin from this layer');
+      expect(tip).toHaveClass('right-0');
+    });
+
     it('returns null when no active layer', () => {
       useSelectionStore.setState({ activeLayerId: layerId('') });
       const { container } = render(<ActiveLayerPanel />);

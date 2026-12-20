@@ -207,7 +207,7 @@ export function ActiveLayerPanel() {
             </Button>
           )}
           {hasBins && (
-            <Tooltip content={t('layers.clearBinsTitle', { count: layerBins.length })}>
+            <Tooltip align="end" content={t('layers.clearBinsTitle', { count: layerBins.length })}>
               <IconButton
                 variant="dangerGhost"
                 touchTarget={false}
