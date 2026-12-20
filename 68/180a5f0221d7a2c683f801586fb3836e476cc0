@@ -1,0 +1,38 @@
+src/features/ask-ai/components/AskAiFeedback/AskAiFeedback.test.tsx
+  s_4f1597b9e0dd54::t_832c1815b688ef 126-127
+  s_4f1597b9e0dd54::t_9a08878d7c804d 23,30,36,52,119-125,128-143,148
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
+  s_4f1597b9e0dd54::t_5d86ddc79884ae 303-304
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_4f1597b9e0dd54::t_5d86ddc79884ae 349,352
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_4f1597b9e0dd54::t_e942cf34f7a02f 490-493
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_4f1597b9e0dd54::t_e942cf34f7a02f 108,448,479-482
+  s_4f1597b9e0dd54::t_b8842d30741ef9 61,69
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_4f1597b9e0dd54::t_5f43f8d2482475 80
+src/features/ask-ai/components/AskAiFeedback/AskAiFeedback.tsx
+  s_4f1597b9e0dd54::t_33bd9dbc2760fa 58,72,95
+  s_4f1597b9e0dd54::t_e942cf34f7a02f 138
+src/features/ask-ai/components/AskAiEmpty/AskAiEmpty.tsx
+  s_4f1597b9e0dd54::t_47988b15618ebc 120
+src/i18n/locales/en.ts
+  s_4f1597b9e0dd54::t_0f3e7043b7aed3 7544
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68180a5f0221d7a2c683f801586fb3836e476cc0",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
