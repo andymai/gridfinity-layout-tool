@@ -1,0 +1,21 @@
+src/features/layers/components/ActiveLayerPanel/SizeSelectorPopover.test.tsx
+  s_4f1597b9e0dd54::t_3e71121461f068 38-45
+src/features/layers/components/ActiveLayerPanel/SizeSelectorPopover.tsx
+  s_4f1597b9e0dd54::t_3e71121461f068 215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eef6dd8f6f8142b25d7472c175e1428a163b7fbb",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
