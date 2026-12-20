@@ -36,7 +36,7 @@ const THEMES = [
   { name: 'dark', file: 'index.css', selector: ':root' },
   { name: 'light', file: 'shell/styles/themes.css', selector: "html[data-theme='light']" },
 ];
-const SURFACES = ['--bg-primary', '--bg-secondary', '--bg-elevated'];
+const SURFACES = ['--bg-primary', '--bg-secondary', '--bg-elevated', '--bg-hover'];
 
 describe('theme text contrast', () => {
   it.each(THEMES)('keeps $name tertiary text at WCAG AA on each surface', ({ file, selector }) => {
