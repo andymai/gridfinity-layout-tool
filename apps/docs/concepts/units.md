@@ -141,10 +141,10 @@ A tray with the <Ui k="binDesigner.lidBottom" /> body type has no feet, and it s
 
 You don't have to do this math yourself. Two tools do it for you:
 
-- In the layout editor, <Ui k="stackSolver.title" /> under <Ui k="common.physicalUnits" /> lists the tallest bin heights that fit under your measured drawer height.
+- In the layout editor, <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group lists the tallest bin heights that fit under your measured drawer height.
 - In the bin designer, <Ui k="assembledHeight.title" /> under the dimensions shows the height of the bin on a baseplate, with its lid.
 
-<Screenshot id="concepts-units-stack-solver" alt="Fit bins to your drawer, open under Physical units, for a drawer that is 80 mm high. It lists the tallest bins that fit: one bin of 10 units, two stacked bins of 5 units, or three stacked bins of 3 units." spec="Layout editor, WORKBENCH sample with a measured drawer height of 80 mm. Physical units open, Fit bins to your drawer expanded. Crop from the group header to the last row." />
+<Screenshot id="concepts-units-stack-solver" alt="Fit bins to your drawer, open in the Grid size group, for a drawer that is 80 mm high. It lists the tallest bins that fit: one bin of 10 units, two stacked bins of 5 units, or three stacked bins of 3 units." spec="Layout editor, WORKBENCH sample with a measured drawer height of 80 mm. Fit bins to your drawer expanded in the Grid size group. Crop from its button to the last row." />
 
 ::: tip
 A layout with <Ui k="baseplate.lowProfileBase" /> turned on in the baseplate generator uses feet that are 1.1 mm shorter. Each bin then gets 1.1 mm more room inside at the same height.

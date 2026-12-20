@@ -568,15 +568,15 @@ const unitsPhysicalUnits: Shot = {
     await s.ui.preReveal(head);
     const top = await s.box(head);
     const panel = await s.box(s.page.locator('aside').first());
-    const solver = await s.box(
-      s.page.getByRole('button', { name: label('stackSolver.title') }).first()
+    const reset = await s.box(
+      s.page.getByRole('button', { name: label('settings.resetGridfinityStandard') }).first()
     );
     await s.still(
       {
         x: panel.x,
         y: top.y,
         width: panel.width,
-        height: solver.y + solver.height + 14 - top.y,
+        height: reset.y + reset.height + 14 - top.y,
       },
       1.5
     );
@@ -749,16 +749,18 @@ const unitsStackSolver: Shot = {
     const solver = s.page.getByRole('button', { name: label('stackSolver.title') }).first();
     await s.ui.preClick(solver);
     await s.ui.warm(20);
-    const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
     await s.ui.preReveal(solver);
-    const top = await s.box(head);
+    const top = await s.box(solver);
     const rows = await s.page
       .locator('aside')
       .first()
       .getByText(/spare|Nothing fits/)
       .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
     const panel = await s.box(s.page.locator('aside').first());
-    await s.still({ x: panel.x, y: top.y, width: panel.width, height: rows + 16 - top.y }, 1.5);
+    await s.still(
+      { x: panel.x, y: top.y - 4, width: panel.width, height: rows + 16 - (top.y - 4) },
+      1.5
+    );
   },
 };
 
