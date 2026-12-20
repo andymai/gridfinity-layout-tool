@@ -80,6 +80,22 @@ export function CategoriesPanel() {
   const setHighlightedCategoryId = useViewStore((state) => state.setHighlightedCategoryId);
   const saveCategoriesAsDefaults = useSettingsStore((state) => state.saveCategoriesAsDefaults);
   const savedDefaults = useSettingsStore((state) => state.settings.defaultCategories);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterSaveRef = useRef(false);
+
+  // The dialog gives focus back to its opener as it closes, but the save takes
+  // the pin away, so focus would drop to the page. This runs after that cleanup.
+  useEffect(() => {
+    if (showSaveCategoriesConfirm || !focusAfterSaveRef.current) return;
+    focusAfterSaveRef.current = false;
+    const add = addButtonRef.current;
+    const target =
+      add && !add.disabled
+        ? add
+        : panelRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    target?.focus();
+  }, [showSaveCategoriesConfirm]);
   const defaults = savedDefaults ?? DEFAULT_CATEGORIES;
   const matchesDefaults =
     categories.length === defaults.length &&
@@ -160,6 +176,7 @@ export function CategoriesPanel() {
 
   const handleSaveCategoriesAsDefaults = () => {
     saveCategoriesAsDefaults(categories);
+    focusAfterSaveRef.current = true;
     setShowSaveCategoriesConfirm(false);
     addToast(t('toast.categoriesSavedAsDefaults'), 'success');
   };
@@ -187,6 +204,7 @@ export function CategoriesPanel() {
         </IconButton>
       )}
       <IconButton
+        ref={addButtonRef}
         size="sm"
         touchTarget={false}
         onClick={addCategory}
@@ -201,7 +219,7 @@ export function CategoriesPanel() {
   );
 
   return (
-    <div>
+    <div ref={panelRef}>
       <StickyGroupHeader
         variant="band"
         title={t('common.categories')}

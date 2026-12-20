@@ -1,9 +1,9 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CategoriesPanel } from '@/features/categories/components/CategoriesPanel';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
-import { DEFAULT_CATEGORIES } from '@/core/constants';
+import { CONSTRAINTS, DEFAULT_CATEGORIES } from '@/core/constants';
 import { useSelectionStore } from '@/core/store/selection';
 import { resetAllStores } from '@/test/testUtils';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
@@ -200,6 +200,51 @@ describe('CategoriesPanel', () => {
         'Sky',
       ]);
       expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('offers the pin once an edit in the panel makes the categories differ', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })));
+      render(<CategoriesPanel />);
+      expect(pin()).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+
+      expect(pin()).toBeInTheDocument();
+    });
+
+    it('moves focus to Add category after the save takes the pin away', async () => {
+      render(<CategoriesPanel />);
+      const button = pin();
+      if (!button) throw new Error('pin expected');
+      button.focus();
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Add category' })).toHaveFocus()
+      );
+    });
+
+    it('moves focus to the group header after the save when the panel holds the most categories', async () => {
+      useCategories(
+        Array.from({ length: CONSTRAINTS.CATEGORIES_MAX }, (_, i) => ({
+          id: categoryId(`full-${i}`),
+          name: `Category ${i + 1}`,
+          color: '#3b82f6',
+        }))
+      );
+      const { container } = render(<CategoriesPanel />);
+      expect(screen.getByRole('button', { name: 'Add category' })).toBeDisabled();
+      const button = pin();
+      if (!button) throw new Error('pin expected');
+      button.focus();
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(container.querySelector('button:not(:disabled)'))
+      );
+      expect(document.activeElement).toHaveAttribute('aria-expanded');
     });
 
     it('offers the pin when only the order differs', () => {
