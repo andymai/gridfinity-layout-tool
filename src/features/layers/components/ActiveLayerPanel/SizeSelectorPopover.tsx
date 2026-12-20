@@ -212,8 +212,7 @@ export function SizeSelectorPopover({
         {/* Help text footer */}
         <div className="px-3 py-2 border-t border-stroke-subtle bg-surface/50 rounded-b-xl">
           <p className="text-micro text-content-tertiary leading-relaxed">
-            {t('layers.binPaletteInstruction')}{' '}
-            <span className="text-content-disabled">{t('layers.binPaletteHint')}</span>
+            {t('layers.binPaletteInstruction')} {t('layers.binPaletteHint')}
           </p>
         </div>
       </div>
