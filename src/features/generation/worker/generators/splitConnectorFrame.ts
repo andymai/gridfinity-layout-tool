@@ -5,6 +5,7 @@
 
 import type { Shape3D } from 'brepjs';
 import type { ResolvedTaper } from './overhang';
+import type { WallCutoutReach } from './wallCutoutBuilder';
 
 /** Overlap into the piece body so booleans have shared volume (mm). */
 export const OVERLAP = 1.0;
@@ -34,6 +35,12 @@ export interface CutFace {
   readonly pieceEdgeLength: number;
   readonly pieceCenterOffset: number;
   readonly perpendicularCuts: readonly number[];
+  /**
+   * The cut plane that both mates share. A piece's `position` stands back from
+   * it by half the seam gap, so a choice that both mates must make alike reads
+   * this. Absent where `position` is the plane.
+   */
+  readonly plane?: number;
 }
 
 export interface BinGeometryContext {
@@ -58,4 +65,10 @@ export interface BinGeometryContext {
    * this body's floor, so a pocket that opens a seam's floor stays open.
    */
   readonly body?: Shape3D;
+  /**
+   * The box around each wall cutout, in the frame the pieces are cut in. A
+   * wall connector stops at the floor of an opening over its seam, or it
+   * stands up through the opening.
+   */
+  readonly openings?: readonly WallCutoutReach[];
 }
