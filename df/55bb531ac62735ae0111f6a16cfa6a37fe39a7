@@ -1,0 +1,35 @@
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.tsx
+  s_5d9e51522e6256::t_a7fdd04b1774c9 22,148-150
+src/shell/Mobile/MultiBinContextMenu/MultiBinContextMenu.tsx
+  s_5d9e51522e6256::t_a7fdd04b1774c9 23,271-273
+src/shared/plan/buildPlanLayout.test.ts
+  s_5d9e51522e6256::t_0cb72e3d6f2fba 159-166
+src/shell/Mobile/MultiBinContextMenu/MultiBinContextMenu.test.tsx
+  s_5d9e51522e6256::t_7f08bb3c43f6e9 43,84-100
+  s_5d9e51522e6256::t_35004780fdd824 101
+src/shell/Mobile/BinContextMenu/BinContextMenu.test.tsx
+  s_5d9e51522e6256::t_7f08bb3c43f6e9 2,6-7,39,59-74
+  s_5d9e51522e6256::t_02d9bc54a11518 75-76
+src/shell/Mobile/BinContextMenu/BinContextMenu.tsx
+  s_5d9e51522e6256::t_a7fdd04b1774c9 29,344-346
+src/shared/plan/buildPlanLayout.ts
+  s_5d9e51522e6256::t_6c4665844f18c9 140-145,169
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.test.tsx
+  s_5d9e51522e6256::t_7f08bb3c43f6e9 365-374
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df55bb531ac62735ae0111f6a16cfa6a37fe39a7",
+  "prompts": {},
+  "sessions": {
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
