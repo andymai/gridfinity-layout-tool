@@ -1,0 +1,21 @@
+src/shared/components/HeightUnitSolver/HeightUnitSolver.test.tsx
+  s_4f1597b9e0dd54::t_fc560f5947b2e8 1,6-9,14,17-20,36-38,46-51,82
+src/shared/components/HeightUnitSolver/HeightUnitSolver.tsx
+  s_4f1597b9e0dd54::t_fc560f5947b2e8 1-2,11-22,116,122-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da30f6d27a306ab2858538a69fecb7bcea819555",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
