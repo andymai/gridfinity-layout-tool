@@ -14,6 +14,7 @@
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { resolveBinFloorMm, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { labelTabFootprints } from '@/shared/utils/labelTabPlan';
 import {
@@ -100,11 +101,18 @@ export interface CutoutFrame {
  */
 export function interiorDividerTopZ(
   params: BinParams,
-  dim: Pick<BinDimensions, 'compartmentsBakedIntoShell' | 'wallHeight' | 'interiorHeight'>
+  dim: Pick<
+    BinDimensions,
+    'compartmentsBakedIntoShell' | 'wallHeight' | 'interiorHeight' | 'innerW' | 'innerD'
+  >
 ): number {
   return dim.compartmentsBakedIntoShell
     ? dim.wallHeight
-    : resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight);
+    : resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        dim.interiorHeight,
+        dividersRiseIntoLip(params, dim)
+      );
 }
 
 export function cutoutFrame(params: BinParams, dim: BinDimensions, depthPadding = 0): CutoutFrame {

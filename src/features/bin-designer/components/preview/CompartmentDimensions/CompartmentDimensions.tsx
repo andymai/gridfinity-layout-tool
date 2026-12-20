@@ -25,7 +25,7 @@ import {
   compartmentCavityExact,
   shownCompartmentIds,
 } from '@/features/bin-designer/utils/compartmentDimensions';
-import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -55,13 +55,22 @@ interface DimensionFrame {
   readonly wallHeight: number;
   readonly floorZ: number;
   readonly stackingLip: boolean;
+  readonly riseIntoLip: boolean;
   /** A size in mm as the label reads it, in the user's unit. */
   readonly label: (mm: number) => string;
 }
 
 /** The lines and labels for one compartment's cavity, or null when it has none to show. */
 function dimensionGeometry(frame: DimensionFrame, id: number) {
-  const { compartments, interior, wallHeight, floorZ, stackingLip, label: formatMm } = frame;
+  const {
+    compartments,
+    interior,
+    wallHeight,
+    floorZ,
+    stackingLip,
+    riseIntoLip,
+    label: formatMm,
+  } = frame;
   const cavity = compartmentCavityExact(compartments, id, interior);
   if (!cavity) return null;
 
@@ -76,7 +85,11 @@ function dimensionGeometry(frame: DimensionFrame, id: number) {
   // Height annotation tracks the resolved divider height (the wall that
   // actually separates this compartment), matching the readout's "H".
   const autoHeight = calculateDividerHeight({ height: 'auto' }, wallHeight, stackingLip);
-  const dividerH = resolveCompartmentDividerHeight(compartments.dividerHeight, autoHeight);
+  const dividerH = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    autoHeight,
+    riseIntoLip
+  );
   const topZ = floorZ + dividerH;
   // Seen from above, the height line is a point at the corner. The label
   // takes the row behind the width label, right of the depth label's
@@ -172,6 +185,7 @@ export function CompartmentDimensions() {
   const { offsetX, offsetY } = cutoutInterior(params);
   const interior = useMemo(() => dividedInterior(params), [params]);
   const { compartments, base } = params;
+  const riseIntoLip = dividersRiseIntoLip(params, interior);
   const ids = shownCompartmentIds(
     { showAllCompartmentSizes, pinnedCompartmentId, pinnedCompartmentCells, hoveredCompartmentId },
     compartments
@@ -186,6 +200,7 @@ export function CompartmentDimensions() {
       wallHeight,
       floorZ,
       stackingLip: base.stackingLip,
+      riseIntoLip,
       label: (mm: number) => `${readoutValue(mm)} ${symbol}`,
     };
     return key === ''
@@ -194,7 +209,17 @@ export function CompartmentDimensions() {
           const geometry = dimensionGeometry(frame, Number(id));
           return geometry ? [{ id: Number(id), geometry }] : [];
         });
-  }, [key, compartments, interior, wallHeight, floorZ, base.stackingLip, readoutValue, symbol]);
+  }, [
+    key,
+    compartments,
+    interior,
+    wallHeight,
+    floorZ,
+    base.stackingLip,
+    riseIntoLip,
+    readoutValue,
+    symbol,
+  ]);
 
   if (geometries.length === 0) return null;
 

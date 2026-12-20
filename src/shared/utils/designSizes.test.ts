@@ -119,7 +119,8 @@ describe('designSizes matches the generator pipeline', () => {
           : dim.baseOffsetZ +
               resolveCompartmentDividerHeight(
                 params.compartments.dividerHeight,
-                dim.interiorHeight
+                dim.interiorHeight,
+                params.base.stackingLip
               ),
         6
       );

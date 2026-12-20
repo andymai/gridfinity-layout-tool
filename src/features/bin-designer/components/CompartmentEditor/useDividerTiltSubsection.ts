@@ -21,6 +21,7 @@ import {
 } from '@/features/bin-designer/utils/dividerAngle';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 
 /** Canonical key for a divider between two compartments. Sorts inputs so
  *  callers can't desync the key by passing the pair in either order
@@ -125,7 +126,11 @@ export function useDividerTiltSubsection() {
   const dividerHeightMm = useMemo(() => {
     const interior = labelTabInteriorDims(params);
     if (!interior) return 0;
-    return resolveCompartmentDividerHeight(compartments.dividerHeight, interior.interiorHeight);
+    return resolveCompartmentDividerHeight(
+      compartments.dividerHeight,
+      interior.interiorHeight,
+      dividersRiseIntoLip(params, interior)
+    );
   }, [params, compartments.dividerHeight]);
 
   const dims = useMemo<DividerEnvelopeParams>(

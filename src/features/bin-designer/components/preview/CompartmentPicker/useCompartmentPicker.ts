@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
-import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { dividedInterior, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { compartmentAt, livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -71,7 +71,8 @@ export function useCompartmentPicker() {
             floorZ +
             resolveCompartmentDividerHeight(
               compartments.dividerHeight,
-              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip)
+              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip),
+              dividersRiseIntoLip(params, interior)
             ),
         }
       : null;

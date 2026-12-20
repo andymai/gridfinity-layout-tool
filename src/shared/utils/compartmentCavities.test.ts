@@ -27,12 +27,17 @@ describe('compartmentsBakeIntoShell', () => {
 
   it('cuts upright full-height dividers between rectangles', () => {
     expect(compartmentsBakeIntoShell(bin(halves), ROOMY)).toBe(true);
-    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }), ROOMY)).toBe(true);
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20.7 }), ROOMY)).toBe(true);
+    const lipless = { base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } };
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }, lipless), ROOMY)).toBe(
+      true
+    );
     expect(compartmentsBakeIntoShell(bin({ cols: 2, cells: [0, 0] }), ROOMY)).toBe(false);
   });
 
   it('leaves to the divider walls what a pocket cut to the rim cannot express', () => {
     expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 19 }), ROOMY)).toBe(false);
+    expect(compartmentsBakeIntoShell(bin({ ...halves, dividerHeight: 20 }), ROOMY)).toBe(false);
     expect(compartmentsBakeIntoShell(bin(halves), { ...ROOMY, collarHeight: 3 })).toBe(false);
     const leaning = [
       { compartmentA: 0, compartmentB: 1, offsetStart: 0, offsetEnd: 0, rakeDeg: 10 },
@@ -81,6 +86,12 @@ describe('dividerConstruction', () => {
     ['leaves slotted dividers to their own pieces', 'none', bin(corner, { style: 'slotted' })],
   ])('%s', (_title, expected, params) => {
     expect(dividerConstruction(params, ROOMY)).toBe(expected);
+  });
+
+  it('keeps cutting merged narrow cells under a typed height above the interior', () => {
+    const tight = { ...ROOMY, innerW: 12 };
+    const merged = bin({ cols: 4, cells: [0, 0, 1, 1], dividerHeight: 20.5 });
+    expect(dividerConstruction(merged, tight)).toBe('cut');
   });
 
   it('builds nothing in a custom shape', () => {

@@ -19,7 +19,10 @@ import { dividerFootprints } from './dividerRuns';
 import { clamp } from './math';
 import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
-import { resolveCompartmentDividerHeight } from './slotMath';
+import {
+  compartmentDividerCeiling,
+  resolveCompartmentDividerHeight,
+} from '@/shared/utils/slotMath';
 
 const { BOX_CORNER_RADIUS, LIP_SMALL_TAPER } = GRIDFINITY_SPEC;
 
@@ -142,6 +145,13 @@ export function compartmentsBakeIntoShell(
   return cutCavities(params, interior) !== null;
 }
 
+export function dividersRiseIntoLip(
+  params: BinParams,
+  { innerW, innerD }: InteriorSize = cutoutInterior(params)
+): boolean {
+  return params.base.stackingLip && dividersFit(params.compartments, innerW, innerD);
+}
+
 function cutCavities(
   params: BinParams,
   { innerW, innerD, interiorHeight, collarHeight }: CompartmentInterior
@@ -149,8 +159,12 @@ function cutCavities(
   // A cut pocket reaches the rim: it can express neither a divider that stops
   // below the interior's top nor one that stops below a collar.
   const { dividerHeight } = params.compartments;
+  const ceiling = compartmentDividerCeiling(
+    interiorHeight,
+    dividersRiseIntoLip(params, { innerW, innerD })
+  );
   const dividersReachTop =
-    collarHeight === 0 && (typeof dividerHeight !== 'number' || dividerHeight >= interiorHeight);
+    collarHeight === 0 && (typeof dividerHeight !== 'number' || dividerHeight >= ceiling);
   if (
     !dividersReachTop ||
     isSlottedBody(params) ||
@@ -227,7 +241,11 @@ export function dividerBounds(
   if (dividerConstruction(params, interior) === 'none') return [];
   const { innerW, innerD, interiorHeight } = interior;
   const { compartments } = params;
-  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const height = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    interiorHeight,
+    dividersRiseIntoLip(params, interior)
+  );
   const at = (z: number): readonly ConvexRegion[] =>
     dividerFootprints(compartments, innerW, innerD, height - clamp(z, 0, height));
   const upper = at(span.z1);

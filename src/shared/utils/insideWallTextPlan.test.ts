@@ -164,7 +164,9 @@ describe('insideWallSegments', () => {
     };
     // The foot sweeps by the lean over the divider's height; on top of that the
     // 1.2mm section doubles at 60 degrees.
-    const sweep = resolveCompartmentDividerHeight(2, DIMS.interiorHeight) * Math.tan(Math.PI / 3);
+    const sweep =
+      resolveCompartmentDividerHeight(2, DIMS.interiorHeight, DEFAULT_BIN_PARAMS.base.stackingLip) *
+      Math.tan(Math.PI / 3);
     expect(gapAt(60) - gapAt(0)).toBeCloseTo(sweep + 1.2, 6);
   });
 

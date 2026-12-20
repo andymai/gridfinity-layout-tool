@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { MAX_COMPARTMENT_FLOOR_RAISE_MM } from '@/features/bin-designer/types';
+import type { BinParams } from '@/features/bin-designer/types';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 
 describe('DesignerStore - compartment actions', () => {
   beforeEach(() => {
@@ -1018,6 +1020,18 @@ describe('DesignerStore - compartment actions', () => {
       const { setCompartmentDividerHeight } = useDesignerStore.getState();
       setCompartmentDividerHeight('auto');
       expect(useDesignerStore.getState().history.past).toHaveLength(0);
+    });
+
+    it('undoes, redoes and reloads a typed height above the auto height', () => {
+      const { setCompartmentDividerHeight, undo, redo } = useDesignerStore.getState();
+      setCompartmentDividerHeight(15.7);
+      undo();
+      expect(useDesignerStore.getState().params.compartments.dividerHeight).toBeUndefined();
+      redo();
+      const { params } = useDesignerStore.getState();
+      expect(params.compartments.dividerHeight).toBe(15.7);
+      const reloaded = migrateParams(JSON.parse(JSON.stringify(params)) as BinParams);
+      expect(reloaded.compartments.dividerHeight).toBe(15.7);
     });
   });
 });

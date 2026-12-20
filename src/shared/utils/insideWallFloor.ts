@@ -108,7 +108,11 @@ function builtFilletRadii(
     ids.size > 1
       ? Math.min(
           dims.interiorHeight,
-          resolveCompartmentDividerHeight(params.compartments.dividerHeight, dims.interiorHeight)
+          resolveCompartmentDividerHeight(
+            params.compartments.dividerHeight,
+            dims.interiorHeight,
+            params.base.stackingLip
+          )
         )
       : dims.interiorHeight;
   // The span helper sizes cells from the grid; hand it the cavity this bin

@@ -16,6 +16,7 @@ import { buildOverrideLookup, findPairAwareRuns, overrideKey } from '@/shared/ty
 export { buildOverrideLookup, findPairAwareRuns, overrideKey };
 import { buildCacheKey, compactKey, quantize, stableSerialize } from './cacheKeyUtils';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { dividerFootDrift } from '@/shared/utils/dividerOverrides';
 import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
@@ -201,7 +202,8 @@ function spanClipsThatBite(ctx: {
   const { params, dimensions: dim } = ctx;
   const dividerHeight = resolveCompartmentDividerHeight(
     params.compartments.dividerHeight,
-    dim.interiorHeight
+    dim.interiorHeight,
+    dividersRiseIntoLip(params, dim)
   );
   return planSpanningDividerClips(
     params,
@@ -234,7 +236,11 @@ export const compartmentWallsFeature: FeatureBuilder = {
         params.compartments.cells.join(','),
         stableSerialize(params.compartments.dividerOverrides ?? []),
         quantize(
-          resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight)
+          resolveCompartmentDividerHeight(
+            params.compartments.dividerHeight,
+            dim.interiorHeight,
+            dividersRiseIntoLip(params, dim)
+          )
         ),
         spanningDividerClipsKey(spanClipsThatBite(ctx))
       )
@@ -246,7 +252,11 @@ export const compartmentWallsFeature: FeatureBuilder = {
       params,
       dim.innerW,
       dim.innerD,
-      resolveCompartmentDividerHeight(params.compartments.dividerHeight, dim.interiorHeight),
+      resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        dim.interiorHeight,
+        dividersRiseIntoLip(params, dim)
+      ),
       spanClipsThatBite(ctx)
     );
     return result ? [result] : null;

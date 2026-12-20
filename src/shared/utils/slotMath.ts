@@ -275,20 +275,20 @@ export function calculateDividerPieceHeight(
  */
 export const MIN_COMPARTMENT_DIVIDER_HEIGHT = 2;
 
-/**
- * Resolve the effective interior compartment-divider height in mm.
- *
- * `'auto'`/undefined → the full interior height (the historical full-height
- * divider). A numeric value is clamped to
- * `[MIN_COMPARTMENT_DIVIDER_HEIGHT, interiorHeight]` so dividers stay printable
- * and never poke above the rim.
- */
+export function compartmentDividerCeiling(interiorHeight: number, hasLip: boolean): number {
+  return hasLip ? interiorHeight + LIP_SMALL_TAPER : interiorHeight;
+}
+
 export function resolveCompartmentDividerHeight(
   dividerHeight: number | 'auto' | undefined,
-  interiorHeight: number
+  interiorHeight: number,
+  hasLip: boolean
 ): number {
   if (dividerHeight === undefined || dividerHeight === 'auto') return interiorHeight;
-  return Math.min(interiorHeight, Math.max(MIN_COMPARTMENT_DIVIDER_HEIGHT, dividerHeight));
+  return Math.min(
+    compartmentDividerCeiling(interiorHeight, hasLip),
+    Math.max(MIN_COMPARTMENT_DIVIDER_HEIGHT, dividerHeight)
+  );
 }
 
 /**

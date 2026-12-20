@@ -23,6 +23,7 @@ import type { CellMask } from '@/shared/utils/cellMask';
 import {
   compartmentsBakeIntoShell,
   compartmentsCanBeBuilt,
+  dividersRiseIntoLip,
 } from '@/shared/utils/compartmentCavities';
 import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { binInteriorDimensions, cavityHeightMm } from '@/shared/utils/interiorDimensions';
@@ -217,7 +218,8 @@ export function designSizes(params: BinParams): DesignSizes {
         : floorZ +
           resolveCompartmentDividerHeight(
             params.compartments.dividerHeight,
-            interior.interiorHeight
+            interior.interiorHeight,
+            dividersRiseIntoLip(params, interior)
           )
       : null;
   const layout =

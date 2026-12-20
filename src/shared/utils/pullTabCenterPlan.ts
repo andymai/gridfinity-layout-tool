@@ -98,7 +98,7 @@ export function resolvePullTabCenter(
   if (
     typeof dividerHeight === 'number' &&
     interiorHeightMm !== null &&
-    resolveCompartmentDividerHeight(dividerHeight, interiorHeightMm) < interiorHeightMm
+    resolveCompartmentDividerHeight(dividerHeight, interiorHeightMm, false) < interiorHeightMm
   )
     return { reason: 'binDesigner.pullTab.center.lowDivider' };
   // Dividers stop at the nominal height under a collar, so the tab would

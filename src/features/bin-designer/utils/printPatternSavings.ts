@@ -13,6 +13,7 @@ import { dividerRuns, runSlope } from '@/shared/utils/dividerRuns';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { getSlotFreeWalls } from '@/shared/utils/slotFreeWalls';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { resolveWallPatternSides } from '@/shared/utils/wallPatternSides';
@@ -316,7 +317,11 @@ export function effectiveDividerHeight(params: BinParams): number {
     params.base.stackingLip,
     GRIDFINITY.LIP_SMALL_TAPER
   );
-  return resolveCompartmentDividerHeight(params.compartments.dividerHeight, interiorHeight);
+  return resolveCompartmentDividerHeight(
+    params.compartments.dividerHeight,
+    interiorHeight,
+    dividersRiseIntoLip(params)
+  );
 }
 
 /** The length of the dividers that the worker cuts a pattern into: it leaves a leaning one whole. */

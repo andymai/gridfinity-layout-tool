@@ -15,14 +15,14 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { binDimensions } from '@/shared/utils/binDimensions';
 import { Stepper } from '@/design-system';
 import { FieldLabel, Hint } from '../panel/shared';
+import { FeatureToggle } from '@/features/bin-designer/components/panel/FeatureToggle';
+import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import {
-  calculateDividerHeight,
-  resolveCompartmentDividerHeight,
-  MIN_COMPARTMENT_DIVIDER_HEIGHT,
-} from '@/shared/utils/slotMath';
+  commitDividerHeight,
+  dividerHeightRange,
+} from '@/features/bin-designer/utils/dividerHeightRange';
 import { useTranslation } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
@@ -38,49 +38,40 @@ export function DividerHeightControl() {
     }))
   );
 
-  const { wallHeight } = binDimensions(params);
   const stackingLip = params.base.stackingLip;
   const dividerHeight = params.compartments.dividerHeight;
 
-  // Full interior height — the 'auto' value and the numeric upper bound.
-  const maxHeight = useMemo(
-    () => calculateDividerHeight({ height: 'auto' }, wallHeight, stackingLip),
-    [wallHeight, stackingLip]
-  );
-  const maxRounded = Math.round(maxHeight * 10) / 10;
+  const range = useMemo(() => dividerHeightRange(params), [params]);
+  const autoRounded = Math.round(range.auto * 10) / 10;
 
   const isAuto = dividerHeight === undefined || dividerHeight === 'auto';
-  const currentValue = resolveCompartmentDividerHeight(dividerHeight, maxHeight);
+  const currentValue = resolveCompartmentDividerHeight(dividerHeight, range.auto, range.aboveAuto);
 
   return (
     <div>
       <FieldLabel>{t('binDesigner.dividerHeight')}</FieldLabel>
+      <FeatureToggle
+        label={t('binDesigner.dividerAutoHeight')}
+        checked={isAuto}
+        onChange={() =>
+          setCompartmentDividerHeight(
+            isAuto ? Math.min(range.max, Math.floor(range.auto * 10) / 10) : 'auto'
+          )
+        }
+      />
       <Stepper
         value={currentValue}
         displayValue={
-          isAuto ? `${t('binDesigner.dividerAutoHeight')} (${maxRounded}mm)` : undefined
+          isAuto ? `${t('binDesigner.dividerAutoHeight')} (${autoRounded}mm)` : undefined
         }
-        onChange={(v) => {
-          const rounded = Math.round(v * 10) / 10;
-          if (rounded >= maxRounded) {
-            setCompartmentDividerHeight('auto');
-          } else {
-            setCompartmentDividerHeight(Math.max(MIN_COMPARTMENT_DIVIDER_HEIGHT, rounded));
-          }
-        }}
+        onChange={(v) => setCompartmentDividerHeight(commitDividerHeight(v, range))}
         onStep={(delta) => {
-          // From 'auto', only a downward step is meaningful (already at max).
-          const base = isAuto ? maxHeight : currentValue;
-          if (isAuto && delta > 0) return;
-          const next = Math.round((base + delta) * 10) / 10;
-          if (next >= maxRounded) {
-            setCompartmentDividerHeight('auto');
-          } else {
-            setCompartmentDividerHeight(Math.max(MIN_COMPARTMENT_DIVIDER_HEIGHT, next));
-          }
+          if (isAuto && delta > 0 && !range.aboveAuto) return;
+          const base = isAuto ? range.auto : currentValue;
+          setCompartmentDividerHeight(commitDividerHeight(base + delta, range));
         }}
-        min={MIN_COMPARTMENT_DIVIDER_HEIGHT}
-        max={maxRounded}
+        min={range.min}
+        max={range.max}
         step={1}
         size={stepperSize}
         commitMode="deferred"

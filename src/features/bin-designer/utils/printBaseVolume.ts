@@ -27,6 +27,7 @@ import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { fourSidedCavities } from '@/shared/utils/cavityCorners';
 import {
   dividerConstruction,
+  dividersRiseIntoLip,
   interiorOutline,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
@@ -236,7 +237,11 @@ function openingsBetweenWalls(
   const inset = hasPullTabInset(params);
   if (construction === 'none' && !inset) return null;
   const inside = placed(interiorOutline(interior));
-  const height = resolveCompartmentDividerHeight(compartments.dividerHeight, interiorHeight);
+  const height = resolveCompartmentDividerHeight(
+    compartments.dividerHeight,
+    interiorHeight,
+    dividersRiseIntoLip(params, interior)
+  );
   const feet =
     construction === 'walls'
       ? [

@@ -6,6 +6,7 @@ import {
   compartmentsBakeIntoShell,
   compartmentsCanBeBuilt,
   dividedInterior,
+  dividersRiseIntoLip,
   hasMultipleCompartments,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
@@ -132,7 +133,11 @@ export function resolveTrayRoom(
   const divided = hasMultipleCompartments(params) && compartmentsCanBeBuilt(params, interior);
   // A fillet ends where the dividers do.
   const dividerTop = divided
-    ? resolveCompartmentDividerHeight(params.compartments.dividerHeight, interior.interiorHeight)
+    ? resolveCompartmentDividerHeight(
+        params.compartments.dividerHeight,
+        interior.interiorHeight,
+        dividersRiseIntoLip(params, interior)
+      )
     : Infinity;
   const open = {
     dividers: [],

@@ -347,7 +347,8 @@ describe('floor text placement', () => {
       const { layout, dim } = layoutOf(params);
       const h = resolveCompartmentDividerHeight(
         params.compartments.dividerHeight,
-        dim.interiorHeight
+        dim.interiorHeight,
+        params.base.stackingLip
       );
       const wall = buildCompartmentWalls(params, dim.innerW, dim.innerD, h);
       if (!wall) throw new Error('expected a divider');
