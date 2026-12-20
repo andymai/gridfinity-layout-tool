@@ -39,8 +39,11 @@ function isValidStep(value: number, step: number): boolean {
 }
 
 /** Check if a value matches one of the allowed wall thickness options */
-function isValidThickness(value: number): boolean {
-  return WALL_THICKNESS_OPTIONS.some((opt) => Math.abs(opt - value) < EPSILON);
+export function isValidThickness(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    WALL_THICKNESS_OPTIONS.some((opt) => Math.abs(opt - value) < EPSILON)
+  );
 }
 
 /** Designer-specific validation error */
