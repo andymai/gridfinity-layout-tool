@@ -3,11 +3,12 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
+import type { SimulatedChangeSet } from '@/core/cqrs/changeSet';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin, BinCellMask, BinId, Layout, SlantConfig } from '@/core/types';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
-import { linkedDesignSlant } from '@/shared/utils/placedSlant';
+import { linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 import { marginOpValues } from './marginValues';
@@ -87,7 +88,8 @@ export function opNames(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs: DesignNames = {}
+  designs: DesignNames = {},
+  result?: SimulatedChangeSet
 ) {
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
@@ -162,8 +164,15 @@ export function opNames(
       changes.push(...marginOpValues(set, t));
       const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
       const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+      const id = 'id' in op.bin ? op.bin.id : result?.refs[op.bin.ref];
+      const applied = result?.layout.bins.find((bin) => bin.id === id);
+      // The overhang that holds a bin upright reads the drawer, so ask the layout that Apply leaves.
+      const upright =
+        result !== undefined &&
+        applied !== undefined &&
+        slantHeldUprightBy(applied, result.layout) === 'overhang';
       const designSlant =
-        set.slant === null && link !== undefined
+        set.slant === null && link !== undefined && !upright
           ? linkedDesignSlant({
               linkedDesignId: designId(link),
               width: gridUnits(set.width ?? width),
@@ -206,9 +215,10 @@ export function describeOps(
   layout: Layout,
   t: TFunction,
   locale: string,
-  designs?: DesignNames
+  designs?: DesignNames,
+  result?: SimulatedChangeSet
 ): string[] {
-  const on = opNames(input, layout, t, locale, designs);
+  const on = opNames(input, layout, t, locale, designs, result);
   return input.ops.map((op) => {
     const line = describeOp(op, on, t);
     on.note(op);
@@ -380,9 +390,10 @@ export function previewChanges(
   designs?: DesignNames
 ): ChangePreview {
   const parsed = proposeChangesInput.safeParse(input);
-  const lines =
-    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs) : [];
   const prepared = prepareChanges(open, input);
+  const result = prepared.kind === 'preview' ? prepared.result : undefined;
+  const lines =
+    parsed.success && open ? describeOps(parsed.data, open.layout, t, locale, designs, result) : [];
   if (prepared.kind === 'unavailable') return { kind: 'unavailable', lines };
   if (prepared.kind === 'refused') {
     const reason = prepared.data.outcome === 'refused' ? prepared.data.reason : '';
