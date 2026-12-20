@@ -334,13 +334,15 @@ function addKeyConnectors(
   // when one is actually added.
   if (needsPilaster && geom.pilasterPerpDepth > face.pieceEdgeLength * 0.45) return;
 
-  // Both mates measure the same span around the seam, so the tongue and its
-  // groove stop at the same height.
-  const along = geom.pilasterProtDepth + geom.protrusion + effClearance;
+  const reach = Math.max(
+    needsPilaster ? geom.pilasterProtDepth : 0,
+    geom.protrusion + effClearance,
+    OVERLAP
+  );
   const depth = Math.max(geom.pilasterPerpDepth, context.wallThickness);
   for (const wall of perimeterWalls(face, context)) {
     const { perimeter, inward, bodySign } = wall;
-    const top = connectorTop(face, wall, context, along, depth);
+    const top = connectorTop(face, wall, context, reach, depth);
     const keyHeight = (top - context.floorZ) * heightFraction;
     // Skip a wall too short to host a non-degenerate key; otherwise clamp the
     // protrusion so the self-supporting tip ramp finishes below the lead-in notch.
@@ -379,19 +381,17 @@ function addKeyConnectors(
   }
 }
 
-/**
- * The highest a connector may stand on `wall`: the wall top, or the floor of
- * the lowest wall cutout that opens the wall within `along` of the seam and
- * `depth` of its outer face.
- */
 export function connectorTop(
   face: CutFace,
   wall: PerimeterWall,
   context: BinGeometryContext,
-  along: number,
+  reach: number,
   depth: number
 ): number {
+  // Measured from the plane both mates share, out past either face, so a
+  // tongue and its groove always stop at one height.
   const plane = face.plane ?? face.position;
+  const along = reach + Math.abs(face.position - plane);
   const seamMin = plane - along;
   const seamMax = plane + along;
   const inner = wall.perimeter + wall.inward * depth;
