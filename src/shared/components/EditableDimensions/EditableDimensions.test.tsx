@@ -16,13 +16,13 @@ describe('EditableDimensions', () => {
 
   it('renders as a button with formatted dimensions at rest', () => {
     render(<EditableDimensions {...defaultProps} />);
-    const btn = screen.getByRole('button', { name: 'Edit dimensions' });
+    const btn = screen.getByRole('button', { name: /^Edit dimensions/ });
     expect(btn).toHaveTextContent(/441\s*×\s*357\s*mm/);
   });
 
   it('shows persistent edit affordance classes on the button', () => {
     render(<EditableDimensions {...defaultProps} />);
-    const btn = screen.getByRole('button', { name: 'Edit dimensions' });
+    const btn = screen.getByRole('button', { name: /^Edit dimensions/ });
     expect(btn.className).toContain('underline');
     expect(btn.className).toContain('decoration-dotted');
     expect(btn.className).toContain('cursor-pointer');
@@ -39,7 +39,7 @@ describe('EditableDimensions', () => {
     const onEditingChange = vi.fn();
     render(<EditableDimensions {...defaultProps} onEditingChange={onEditingChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit dimensions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Edit dimensions/ }));
     expect(onEditingChange).toHaveBeenLastCalledWith(true);
 
     fireEvent.keyDown(screen.getByLabelText('Width mm'), { key: 'Escape' });
@@ -48,7 +48,7 @@ describe('EditableDimensions', () => {
 
   it('enters edit mode on click, showing two inputs', () => {
     render(<EditableDimensions {...defaultProps} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit dimensions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Edit dimensions/ }));
 
     const widthInput = screen.getByLabelText('Width mm');
     const depthInput = screen.getByLabelText('Depth mm');
@@ -108,7 +108,7 @@ describe('EditableDimensions', () => {
 
     expect(onCommit).not.toHaveBeenCalled();
     // Should return to button display
-    expect(screen.getByRole('button', { name: 'Edit dimensions' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Edit dimensions/ })).toBeInTheDocument();
   });
 
   it('clamps values to minimum', () => {
@@ -164,7 +164,7 @@ describe('EditableDimensions', () => {
 
     it('renders all three dimensions at rest', () => {
       render(<EditableDimensions {...heightProps} />);
-      const btn = screen.getByRole('button', { name: 'Edit dimensions' });
+      const btn = screen.getByRole('button', { name: /^Edit dimensions/ });
       expect(btn).toHaveTextContent(/441\s*×\s*357\s*×\s*84\s*mm/);
     });
 
@@ -248,7 +248,7 @@ describe('EditableDimensions', () => {
   describe('in another unit', () => {
     it('shows centimeters at rest and while editing', () => {
       render(<EditableDimensions {...defaultProps} unit="cm" unitSymbol="cm" />);
-      expect(screen.getByRole('button', { name: 'Edit dimensions' })).toHaveTextContent(
+      expect(screen.getByRole('button', { name: /^Edit dimensions/ })).toHaveTextContent(
         /44\.1\s*×\s*35\.7\s*cm/
       );
       fireEvent.click(screen.getByRole('button'));
@@ -301,7 +301,7 @@ describe('EditableDimensions', () => {
     it('renders no unit control without onUnitChange', () => {
       render(<EditableDimensions {...defaultProps} initialEditing />);
       expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-      expect(screen.getByRole('group', { name: 'Edit dimensions' })).toHaveTextContent('mm');
+      expect(screen.getByRole('group', { name: /^Edit dimensions/ })).toHaveTextContent('mm');
     });
 
     it('shows the units as a group named Measure in, with the current one selected', () => {
@@ -473,5 +473,10 @@ describe('EditableDimensions', () => {
 
       expect(onCommit).toHaveBeenCalledWith(500, expect.any(Number));
     });
+  });
+
+  it('names the button with its action and the size it shows', () => {
+    render(<EditableDimensions {...defaultProps} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName(/^Edit dimensions 441\s*×\s*357\s*mm/);
   });
 });

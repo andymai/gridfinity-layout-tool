@@ -44,7 +44,7 @@ Is the plate bigger than your print bed? Then a map of the pieces appears below 
 
 ## Size the plate from your layout
 
-<Ui k="baseplate.syncWithLayout" /> is on by default, so the plate matches the grid width and depth of your drawer. The <Ui k="baseplate.gridWidth" /> and <Ui k="baseplate.gridDepth" /> steppers stay locked. When you resize the drawer, the plate follows.
+<Ui k="baseplate.syncWithLayout" /> is on by default, so the plate matches the grid width and depth of your drawer. The <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers stay locked. When you resize the drawer, the plate follows.
 
 Need a plate of a different size? Turn off <Ui k="baseplate.syncWithLayout" />. The steppers unlock and start from the drawer size.
 

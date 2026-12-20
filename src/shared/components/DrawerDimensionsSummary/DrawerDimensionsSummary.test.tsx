@@ -36,7 +36,7 @@ describe('DrawerDimensionsSummary', () => {
       screen.getByRole('button', { name: "Add your drawer's measured size" })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Edit measured drawer dimensions' })
+      screen.queryByRole('button', { name: /^Edit measured drawer dimensions/ })
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/free/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear measurement' })).not.toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('DrawerDimensionsSummary', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Edit measured drawer dimensions' })
+      screen.getByRole('button', { name: /^Edit measured drawer dimensions/ })
     ).toHaveTextContent(/450\s*×\s*380\s*×\s*90\s*mm/);
     expect(screen.getByText('Grid 420 × 336 mm · 30 × 44 mm free')).toBeInTheDocument();
   });
@@ -119,7 +119,7 @@ describe('DrawerDimensionsSummary', () => {
         measuredMm={{ width: 450, depth: 380, height: 90 }}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Edit measured drawer dimensions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Edit measured drawer dimensions/ }));
 
     fireEvent.change(screen.getByLabelText('Measured width (mm)'), { target: { value: '460' } });
     fireEvent.keyDown(screen.getByLabelText('Measured width (mm)'), { key: 'Enter' });
@@ -270,7 +270,7 @@ describe('DrawerDimensionsSummary', () => {
       render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 430, depth: 350 }} />);
       expect(screen.getByText('Grid 42 × 33.6 cm · 1 × 1.4 cm free')).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Edit measured drawer dimensions' })
+        screen.getByRole('button', { name: /^Edit measured drawer dimensions/ })
       ).toHaveTextContent(/43\s*×\s*35\s*×\s*8\.4\s*cm/);
     });
 
@@ -287,7 +287,7 @@ describe('DrawerDimensionsSummary', () => {
     it('commits a size typed in centimeters as millimeters', () => {
       useSettingsStore.getState().updateSetting('measureUnit', 'cm');
       render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 430, depth: 350 }} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Edit measured drawer dimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Edit measured drawer dimensions/ }));
       const width = screen.getByLabelText('Measured width (cm)');
       fireEvent.change(width, { target: { value: '45' } });
       fireEvent.keyDown(width, { key: 'Enter' });
@@ -296,7 +296,7 @@ describe('DrawerDimensionsSummary', () => {
 
     it('sets the measure unit when a unit is picked while editing', () => {
       render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 430, depth: 350 }} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Edit measured drawer dimensions' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Edit measured drawer dimensions/ }));
 
       fireEvent.click(screen.getByRole('radio', { name: 'in' }));
 

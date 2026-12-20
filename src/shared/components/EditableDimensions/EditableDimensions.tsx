@@ -332,18 +332,18 @@ export function EditableDimensions({
     );
   }
 
+  const sizes = heightMm === undefined ? [widthMm, depthMm] : [widthMm, depthMm, heightMm];
+  const readout = `${sizes.map(show).join(' × ')} ${unitSymbol}`;
   return (
     <Button
       variant="ghost"
       type="button"
       onClick={enterEditMode}
       className={`group inline-flex cursor-pointer items-center gap-1 !px-0 !py-0 underline decoration-dotted decoration-content-tertiary underline-offset-4 hover:bg-transparent hover:text-content-secondary hover:decoration-content-secondary focus-visible:decoration-accent ${restClass} ${className ?? ''}`}
-      aria-label={ariaLabel}
+      // The visible size stays in the name, so a voice user can say what they see.
+      aria-label={`${ariaLabel} ${readout}`}
     >
-      <span>
-        {show(widthMm)} &times; {show(depthMm)}
-        {heightMm !== undefined ? <> &times; {show(heightMm)}</> : null} {unitSymbol}
-      </span>
+      <span>{readout}</span>
       <PencilIcon
         size="xs"
         className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

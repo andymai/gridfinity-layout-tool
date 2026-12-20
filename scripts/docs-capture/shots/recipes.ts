@@ -1160,7 +1160,7 @@ const kitchenPadding: Shot = {
   async take(s) {
     await openBaseplate(s, KITCHEN_DRAWER);
     const edit = s.page
-      .getByRole('button', { name: label('baseplate.editDimensions'), exact: true })
+      .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
       .first();
     const sync = s.page.getByText(label('baseplate.syncWithLayout'), { exact: true }).first();
     await s.ui.preReveal(edit);
@@ -1201,7 +1201,9 @@ const kitchenPlateSplit: Shot = {
     await openBaseplate(s, KITCHEN_DRAWER);
     // Step 4 of the recipe: the drawer's millimetres typed under the steppers.
     await s.ui.preClick(
-      s.page.getByRole('button', { name: label('baseplate.editDimensions'), exact: true }).first()
+      s.page
+        .getByRole('button', { name: new RegExp(`^${label('baseplate.editDimensions')} `) })
+        .first()
     );
     await s.page.getByLabel(label('baseplate.editDimensionsWidth'), { exact: true }).fill('405');
     await s.page.getByLabel(label('baseplate.editDimensionsDepth'), { exact: true }).fill('480');

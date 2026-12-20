@@ -345,14 +345,14 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         />
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <GridDimensionStepper
-            label={t('baseplate.gridWidth')}
+            label={t('common.widthUnits')}
             value={effectiveWidth}
             onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
             halfGridMode={halfGridMode}
             disabled={synced}
           />
           <GridDimensionStepper
-            label={t('baseplate.gridDepth')}
+            label={t('common.depthUnits')}
             value={effectiveDepth}
             onChange={(v) => updateParam('baseplateDepth', gridUnits(v))}
             halfGridMode={halfGridMode}
@@ -363,6 +363,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
           label={t('sidebar.halfBinMode')}
           checked={halfGridMode}
           onChange={() => handleHalfGridToggle(!halfGridMode)}
+          info={t('baseplate.halfGridModeTip')}
         />
         {/* Fractional edge position — shown when the effective dimensions are half-unit */}
         {(hasFractionalWidth || hasFractionalDepth) && (
@@ -436,7 +437,10 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         {/* Padding — spatial schematic. Padding composes with every shape,
             so the controls stay live; a notice explains the shaped case. */}
         <div className="space-y-2 border-t border-stroke-subtle pt-3">
-          <SubHeader>{t('baseplate.padding')}</SubHeader>
+          <div className="flex items-baseline gap-1.5">
+            <SubHeader>{t('baseplate.padding')}</SubHeader>
+            <span className="text-label text-content-tertiary">{t('units.symbol.mm')}</span>
+          </div>
           {cornerShaped && (
             <p className="text-label leading-relaxed text-content-tertiary">
               {t('baseplate.cornerShapedPaddingNotice')}
