@@ -35,4 +35,11 @@ describe('SliderThumb', () => {
     rerender(<SliderThumb disabled />);
     expect(ring(getByTestId('slider-thumb'))).toBe(false);
   });
+
+  it('outlines the focused knob in a system colour when forced colours drop its ring', () => {
+    const { getByTestId } = render(<SliderThumb />);
+    expect(getByTestId('slider-thumb')).toHaveClass(
+      'forced-colors:peer-focus-visible:[outline:2px_solid_Highlight]'
+    );
+  });
 });

@@ -23,8 +23,12 @@ const SHADOW_DRAG =
   '[box-shadow:0_0_0_2px_var(--color-surface),0_0_0_7px_var(--color-accent-muted),var(--shadow-md)]';
 // The knob is aria-hidden and the real range input is invisible, so the input
 // carries `peer` and must come before the knob in the DOM for this to show.
-const FOCUS_FROM_PEER =
-  'peer-focus-visible:[box-shadow:0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-accent)]';
+// Forced colors drop box-shadow, so a system-colour outline stands in there.
+const FOCUS_FROM_PEER = [
+  'peer-focus-visible:[box-shadow:0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-accent)]',
+  'forced-colors:peer-focus-visible:[outline:2px_solid_Highlight]',
+  'forced-colors:peer-focus-visible:[outline-offset:2px]',
+].join(' ');
 
 /**
  * Filled, grip-textured slider knob shared by every slider surface.
