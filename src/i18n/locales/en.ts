@@ -831,8 +831,6 @@ const en: Record<string, string> = {
   'layers.maxLayersReached': 'Maximum {max} layers reached',
   'layers.reorderBlocked.exceedsHeight': 'Reordering would stack bins past the drawer top',
   'layers.reorderBlocked.clearance': "Reordering would rest a bin inside another bin's clearance",
-  'layers.clearLayerLabel': 'Clear layer',
-  'layers.noBinsToClear': 'No bins to clear',
   'layers.noGaps': 'No gaps',
   'layers.noGapsToFill': 'No gaps to fill',
   'layers.paintSizeAriaLabel': '{action} paint size: {width}×{depth}',
