@@ -89,7 +89,7 @@ export function opNames(
   t: TFunction,
   locale: string,
   designs: DesignNames = {},
-  result?: SimulatedChangeSet
+  result?: Pick<SimulatedChangeSet, 'layout' | 'refs'>
 ) {
   const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
   const sizes = new Map<string, readonly [number, number]>(
