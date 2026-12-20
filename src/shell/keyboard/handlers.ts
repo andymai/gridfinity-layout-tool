@@ -374,6 +374,7 @@ export function handlePaintModeToggle(e: KeyboardEvent, ctx: KeyboardContext): b
   const ctrlOrMeta = e.ctrlKey || e.metaKey;
   if (e.key.toLowerCase() !== SHORTCUTS.TOGGLE_PAINT_MODE || ctrlOrMeta || e.altKey) return false;
   e.preventDefault();
+  if (e.repeat) return true;
   if (ctx.paintSize) {
     ctx.setPaintSize(null);
   } else {

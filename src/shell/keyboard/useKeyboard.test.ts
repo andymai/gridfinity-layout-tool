@@ -1577,6 +1577,20 @@ describe('useKeyboard', () => {
       expect(useInteractionStore.getState().paintSize).toBeNull();
     });
 
+    it('switches paint mode once for a held P, with one toast', () => {
+      renderHook(() => useKeyboard());
+      const toastsBefore = useToastStore.getState().toasts.length;
+
+      act(() => {
+        pressKey('p');
+        pressKey('p', { repeat: true });
+        pressKey('p', { repeat: true });
+      });
+
+      expect(useInteractionStore.getState().paintSize).toEqual({ width: 1, depth: 1 });
+      expect(useToastStore.getState().toasts).toHaveLength(toastsBefore + 1);
+    });
+
     it('leaves Ctrl+P to the browser', () => {
       renderHook(() => useKeyboard());
 
