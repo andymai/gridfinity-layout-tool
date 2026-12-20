@@ -1,0 +1,19 @@
+scripts/docs-capture/shots/layouts.ts
+  s_4f1597b9e0dd54::t_15e6a709557d2a 1042-1045,1051,1142,1190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7bc009aee32f5e034b2f6178ed687c29907046f",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
