@@ -235,7 +235,7 @@ const layersPanel: Shot = {
     );
     const stats = await s.box(
       s.page
-        .getByText(new RegExp(label('layers.statsTotal_other', { coverage: '\\d+', count: 9 })))
+        .getByText(new RegExp(label('layers.layerFilled', { name: 'Middle', coverage: '\\d+' })))
         .first()
     );
     await s.still(await panelCrop(s, head.y, stats.y + stats.height + 14), 1.5);

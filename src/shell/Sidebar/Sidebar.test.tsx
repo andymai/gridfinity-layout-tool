@@ -1,6 +1,6 @@
 import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { Sidebar } from '@/shell/Sidebar';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
@@ -479,6 +479,55 @@ describe('Sidebar', () => {
       render(<Sidebar />);
 
       expect(screen.getByLabelText('Grid unit X')).toBeInTheDocument();
+    });
+
+    it('offers Reset to Gridfinity standard only while a unit differs from it', () => {
+      render(<Sidebar />);
+      const units = screen.getByRole('region', { name: 'Physical units' });
+      const reset = (): HTMLElement | null =>
+        within(units).queryByRole('button', { name: 'Reset to Gridfinity standard' });
+      expect(reset()).not.toBeInTheDocument();
+
+      act(() => {
+        layoutCommands.setHeightUnitMm(7.5);
+      });
+      const button = reset();
+      expect(button).toBeInTheDocument();
+      expect(button).toBeEnabled();
+
+      if (button) fireEvent.click(button);
+      expect(useLayoutStore.getState().layout.heightUnitMm).toBe(7);
+      expect(reset()).not.toBeInTheDocument();
+    });
+
+    it('offers Reset to Gridfinity standard for a Y pitch that differs from X, and the reset squares the grid', () => {
+      render(<Sidebar />);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        layoutCommands.setGridUnitMmY(40);
+      });
+      expect(useLayoutStore.getState().layout.gridUnitMm).toBe(42);
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Gridfinity standard' }));
+
+      expect(useLayoutStore.getState().layout.gridUnitMmY ?? 42).toBe(42);
+      expect(
+        screen.queryByRole('button', { name: 'Reset to Gridfinity standard' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps keyboard focus in Physical units after the reset takes the button away', () => {
+      render(<Sidebar />);
+      act(() => {
+        layoutCommands.setGridUnitMm(40);
+      });
+      const button = screen.getByRole('button', { name: 'Reset to Gridfinity standard' });
+      button.focus();
+      fireEvent.click(button);
+
+      expect(screen.getByLabelText('Grid unit X')).toHaveFocus();
     });
   });
 
