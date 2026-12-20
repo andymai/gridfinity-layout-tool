@@ -28,7 +28,7 @@ import type {
   ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
-  ReadMyDesignData,
+  AppReadMyDesignData,
   AppReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
@@ -161,8 +161,9 @@ function readTitle(
     return t('askAi.read.designs', { count: (data as MyDesignsData).total });
   }
   if (name === 'read_my_design') {
-    const design = (data as ReadMyDesignData).design;
-    return design ? t('askAi.read.design', { name: design.name }) : t('askAi.read.noDesign');
+    const read = data as AppReadMyDesignData;
+    const shown = read.design?.name ?? read.name;
+    return shown === undefined ? t('askAi.read.noDesign') : t('askAi.read.design', { name: shown });
   }
   if (name === 'read_my_baseplate') {
     const plate = (data as ReadMyBaseplateData).baseplate;
@@ -186,7 +187,7 @@ function readTitle(
 // The panel shows exactly the text that the model would read.
 function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown): string {
   if (name === 'list_my_designs') return formatMyDesigns(data as MyDesignsData);
-  if (name === 'read_my_design') return formatReadMyDesign(data as ReadMyDesignData);
+  if (name === 'read_my_design') return formatReadMyDesign(data as AppReadMyDesignData);
   if (name === 'read_my_baseplate') return formatReadMyBaseplate(data as ReadMyBaseplateData);
   if (name === 'read_my_cutouts') return formatReadMyCutouts(data as ReadMyCutoutsData);
   if (name === 'list_my_layouts') return formatMyLayouts(data as MyLayoutsData);

@@ -11,6 +11,9 @@ import { KUMIKO_PATTERN_TYPES, WALL_PATTERN_TYPES } from '@/shared/constants/wal
 import { resolveOverhang } from '@/shared/utils/overhang';
 import {
   DESIGN_READER_LIMITS,
+  appDesignsData,
+  appReadMyDesignData,
+  formatMyDesigns,
   formatReadMyBaseplate,
   formatReadMyDesign,
   myDesignsData,
@@ -86,8 +89,8 @@ async function read(open: OpenDesign | null, designIdInput?: string) {
     designIdInput === undefined ? {} : { designId: designIdInput }
   );
   if (!isOk(run)) throw new Error('read failed');
-  expect(readMyDesignData.safeParse(run.value).success).toBe(true);
-  return run.value as ReturnType<typeof readMyDesignData.parse>;
+  expect(appReadMyDesignData.safeParse(run.value).success).toBe(true);
+  return run.value as ReturnType<typeof appReadMyDesignData.parse>;
 }
 
 describe('the design reads', () => {
@@ -281,6 +284,142 @@ describe('the design reads', () => {
     expect(words({ ...base, build: 'building', failure: null })).toContain(
       'A build of the current settings runs, so its warnings are not known yet.'
     );
+  });
+
+  describe('a design that is not a parametric bin', () => {
+    const envelope = { width: 2, depth: 3, gridUnitMm: 42, heightUnitMm: 7 };
+    const imported = {
+      kind: 'importedMesh',
+      heightUnits: 6,
+      asset: { id: 'm1', sizeMm: { x: 83.2, y: 125.1, z: 41.9 }, triangleCount: 900 },
+      volumeMm3: 52_340,
+      sourceFileName: 'kobo-tray.stl',
+    };
+    const kobo: OpenDesign = {
+      id: 'kobo',
+      name: 'E-reader tray',
+      kind: 'importedMesh',
+      envelope,
+      structure: imported,
+    };
+    const item = {
+      kind: 'importedMesh',
+      width: 2,
+      depth: 3,
+      height: 6,
+      mesh: { x: 83.2, y: 125.1, z: 41.9 },
+      volume: 52.34,
+      file: 'kobo-tray.stl',
+    };
+    const withSaved = (open: OpenDesign | null, extra: DesignSummary[]): DesignReaderSource => ({
+      ...source(open),
+      designs: () => Promise.resolve(ok([...saved, ...extra])),
+      design: (id) => Promise.resolve(ok([...saved, ...extra].find((d) => d.id === id) ?? null)),
+    });
+    const koboSaved: DesignSummary = {
+      ...summary('kobo', 'E-reader tray', '2026-12-19T10:00:00.000Z'),
+      kind: 'importedMesh',
+      envelope,
+      structure: imported,
+    };
+
+    it('reads what an open imported bin claims and measures', async () => {
+      const data = await read(kobo);
+      expect(data).toEqual({ design: null, missing: 'notBin', name: 'E-reader tray', item });
+      const text = formatReadMyDesign(data);
+      expect(text).toContain('That design is an imported bin (a mesh from an STL file)');
+      expect(text).toContain('On the grid it claims 2 x 3 units, 6u tall.');
+      expect(text).toContain('Width (units), Depth (units) and Height (units)');
+      expect(text).toContain(
+        'The mesh measures 83.2 x 125.1 x 41.9 mm (width x depth x height), a solid volume of 52.3 cm³, from the file "kobo-tray.stl".'
+      );
+    });
+
+    it('reads a saved imported bin by id, and lists it with its claim', async () => {
+      const reads = withSaved(null, [koboSaved]);
+      const byId = await runDesignReaderTool(reads, 'read_my_design', { designId: 'kobo' });
+      if (!isOk(byId)) throw new Error('read failed');
+      expect(byId.value).toEqual({ design: null, missing: 'notBin', name: 'E-reader tray', item });
+      const listed = await runDesignReaderTool(reads, 'list_my_designs', {});
+      if (!isOk(listed)) throw new Error('list failed');
+      const data = appDesignsData.parse(listed.value);
+      const row = data.designs.find((design) => design.id === 'kobo');
+      expect(row).toMatchObject({
+        size: null,
+        item: { kind: 'importedMesh', width: 2, depth: 3, height: 6 },
+      });
+      expect(formatMyDesigns(data)).toContain(
+        '"E-reader tray" (id "kobo"): an imported bin (a mesh from an STL file), 2 x 3 units, 6u tall, not a parametric bin;'
+      );
+    });
+
+    it('names a tool rack and its footprint, with no height it does not store', async () => {
+      const rack: OpenDesign = {
+        id: 'rack',
+        name: 'Wrench rack',
+        kind: 'toolRack',
+        envelope: { ...envelope, width: 1 },
+        structure: { kind: 'toolRack', finHeight: 30 },
+      };
+      const data = await read(rack);
+      expect(data.item).toEqual({ kind: 'toolRack', width: 1, depth: 3 });
+      expect(formatReadMyDesign(data)).toContain(
+        'That design is a tool rack, not a parametric bin, so it has no bin settings to read or change. On the grid it claims 1 x 3 units.'
+      );
+    });
+
+    it('leaves out what a broken record does not tell, and clips a long file name', async () => {
+      const broken: OpenDesign = {
+        ...kobo,
+        structure: {
+          ...imported,
+          heightUnits: Number.NaN,
+          asset: { sizeMm: { x: 10, y: -1, z: 5 } },
+          volumeMm3: 'big',
+          sourceFileName: `${'n'.repeat(80)}.stl`,
+        },
+      };
+      expect((await read(broken)).item).toEqual({
+        kind: 'importedMesh',
+        width: 2,
+        depth: 3,
+        file: 'n'.repeat(64),
+      });
+      const huge: OpenDesign = {
+        ...kobo,
+        structure: {
+          ...imported,
+          volumeMm3: 2_000_000_000,
+          asset: { sizeMm: { x: 2e5, y: 1, z: 1 } },
+        },
+      };
+      expect((await read(huge)).item).toEqual({
+        kind: 'importedMesh',
+        width: 2,
+        depth: 3,
+        height: 6,
+        file: 'kobo-tray.stl',
+      });
+      const bare = await read({ id: 'x', name: 'n'.repeat(80), kind: 'importedMesh' });
+      expect(bare).toEqual({ design: null, missing: 'notBin', name: 'n'.repeat(64) });
+      expect(formatReadMyDesign(bare)).toContain(
+        'That design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no bin settings to read.'
+      );
+    });
+
+    it('keeps the plain schemas that the MCP tools declare free of the item', () => {
+      expect(
+        myDesignsData.shape.designs.element.safeParse({
+          id: 'kobo',
+          name: 'E-reader tray',
+          open: false,
+          size: null,
+          item: { kind: 'importedMesh', width: 2, depth: 3 },
+          linkedBins: 0,
+          modified: null,
+        }).success
+      ).toBe(false);
+    });
   });
 
   it('says why there is no design', async () => {

@@ -28,6 +28,8 @@ export type {
 export {
   DESIGN_READER_LIMITS,
   DESIGN_READER_TOOL_NAMES,
+  appDesignsData,
+  appReadMyDesignData,
   formatMyDesigns,
   formatReadMyBaseplate,
   formatReadMyDesign,
@@ -41,6 +43,8 @@ export {
   readMyDesignInput,
 } from './designReader';
 export type {
+  AppDesignsData,
+  AppReadMyDesignData,
   DesignReaderToolName,
   MyBaseplateData,
   MyDesignData,

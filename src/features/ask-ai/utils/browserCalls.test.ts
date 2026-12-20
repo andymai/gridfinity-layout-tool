@@ -516,7 +516,16 @@ describe('the design and baseplate reads', () => {
               params: { width: 3, depth: 2, height: 3 },
               updatedAt: '2026-11-02T00:00:00.000Z',
             })
-          : err(storageNotFound(`Design '${id}' not found`))
+          : id === 'kobo'
+            ? ok({
+                id: designId('kobo'),
+                name: 'Kobo tray',
+                kind: 'importedMesh',
+                envelope: { width: 2, depth: 3, gridUnitMm: 42, heightUnitMm: 7 },
+                structure: { kind: 'importedMesh', heightUnits: 6 },
+                updatedAt: '2026-11-02T00:00:00.000Z',
+              })
+            : err(storageNotFound(`Design '${id}' not found`))
       ),
   } as unknown as DesignStorePort;
 
@@ -627,6 +636,17 @@ describe('the design and baseplate reads', () => {
       data: { design: { id: 'tray', open: false, modified: '2026-11-02' }, missing: null },
     });
     expect(gone).toMatchObject({ data: { design: null, missing: 'notFound' } });
+  });
+
+  it('titles the read of a design that is not a bin with its name', async () => {
+    const [read] = await prepareCalls(
+      [{ id: 'k', name: 'read_my_design', input: { designId: 'kobo' } }],
+      t
+    );
+    expect(read).toMatchObject({
+      title: 'askAi.read.design {"name":"Kobo tray"}',
+      data: { design: null, missing: 'notBin', name: 'Kobo tray', item: { kind: 'importedMesh' } },
+    });
   });
 
   it('says that no design is open outside the bin designer', async () => {

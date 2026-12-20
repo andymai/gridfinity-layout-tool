@@ -66,6 +66,10 @@ export interface DesignSummary {
   readonly updatedAt: string;
   /** Migrated bin params; absent for tool racks, imported meshes and assemblies. */
   readonly params?: unknown;
+  /** Item kind, envelope and structure for non-bin designs (opaque, like `params`). */
+  readonly kind?: string;
+  readonly envelope?: unknown;
+  readonly structure?: unknown;
   readonly thumbnail: string | null;
   /** True when the design came from a community remix by another author. */
   readonly remixed: boolean;

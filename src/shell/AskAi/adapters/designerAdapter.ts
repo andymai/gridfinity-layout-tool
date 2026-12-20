@@ -161,7 +161,15 @@ export const designerAdapter: AskAiAdapter = {
   },
   openDesign: () => {
     const state = useDesignerStore.getState();
-    if (state.itemKind !== 'bin') return { id: state.currentDesignId, name: state.designName };
+    if (state.itemKind !== 'bin') {
+      return {
+        id: state.currentDesignId,
+        name: state.designName,
+        kind: state.itemKind,
+        envelope: state.envelope,
+        structure: state.structure,
+      };
+    }
     const { innerW, innerD } = cutoutInterior(state.params);
     return {
       id: state.currentDesignId,
