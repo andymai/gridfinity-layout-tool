@@ -109,6 +109,9 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
 
   // Height meta: unit equivalent + mm limits, shown as one consolidated line.
   const heightEquiv = t('inspector.heightUnitsEquiv', { units: formatHeightUnits(bin.height) });
+  const heading =
+    bin.label.trim() ||
+    t('inspector.bin', { width: formatDim(bin.width), depth: formatDim(bin.depth) });
   const minHeightHint = t('inspector.minHeightHintNoReason', {
     min: heightMmAt(constraints.minHeight),
   });
@@ -129,8 +132,8 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
           style={{ backgroundColor: category?.color || DEFAULT_CATEGORY_COLOR }}
           aria-hidden="true"
         />
-        <h2 className="flex-1 text-lg font-semibold text-content">
-          {t('inspector.bin', { width: formatDim(bin.width), depth: formatDim(bin.depth) })}
+        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-content" title={heading}>
+          {heading}
         </h2>
         {onClose && (
           <IconButton
@@ -235,7 +238,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
         </div>
 
         {locked && (
-          <p className="-mt-2 text-micro leading-snug text-content-disabled">
+          <p className="-mt-2 text-micro leading-snug text-content-tertiary">
             {t('inspector.sizeLockedHint')}
           </p>
         )}
@@ -265,7 +268,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
                 fullWidth
                 aria-label={t('inspector.single.heightAria')}
               />
-              <div className="mt-1 text-micro text-content-disabled">{heightEquiv}</div>
+              <div className="mt-1 text-micro text-content-tertiary">{heightEquiv}</div>
             </div>
 
             {/* Clearance control */}
@@ -299,7 +302,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
                   fullWidth
                   aria-label={t('inspector.single.clearanceAria')}
                 />
-                <div className="mt-1 text-micro text-content-disabled">
+                <div className="mt-1 text-micro text-content-tertiary">
                   {t('inspector.heightUnitsEquiv', {
                     units: formatHeightUnits(bin.clearanceHeight || 0),
                   })}
@@ -310,7 +313,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
 
           {/* Outside the grid: inside the narrow Height column these lines wrap far
               enough to stretch the row and strand the Clearance cell. */}
-          <div className="space-y-0.5 text-micro text-content-disabled">
+          <div className="space-y-0.5 text-micro text-content-tertiary">
             <div>{`${minHeightHint} · ${maxHeightHint}`}</div>
             <div>
               {t('inspector.printedAndStackHint', {
@@ -454,7 +457,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             rows={3}
             style={{ resize: 'vertical', minHeight: '60px' }}
           />
-          <div className="text-right mt-1 text-micro text-content-disabled">
+          <div className="text-right mt-1 text-micro text-content-tertiary">
             {bin.notes.length}/{CONSTRAINTS.NOTES_MAX_LENGTH}
           </div>
         </div>

@@ -20,6 +20,7 @@ import {
 } from '@/features/print-export/utils/printListOperations';
 import {
   calcFilamentCost,
+  calcSpoolCount,
   calcSpoolPercentage,
   calcPrintTimeHours,
   estimatePrintJobs,
@@ -270,7 +271,7 @@ export function usePrintList(): UsePrintListReturn {
       totalFilament,
       totalCost: calcFilamentCost(totalFilament, config.filamentCostPerKg, config.metersPerKg),
       totalPrintTimeHours: calcPrintTimeHours(totalFilament, numPrintJobs, printSettings),
-      spoolEstimate: Math.ceil((totalFilament / config.metersPerKg) * 10) / 10,
+      spoolEstimate: calcSpoolCount(totalFilament, config.metersPerKg),
       spoolPercentage: calcSpoolPercentage(totalFilament, config.metersPerKg),
       hasAnySplits,
       totalLabelPlates,

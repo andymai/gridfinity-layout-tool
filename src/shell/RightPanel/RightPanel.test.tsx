@@ -2,6 +2,7 @@ import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { RightPanel } from '@/shell/RightPanel';
+import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
@@ -530,6 +531,53 @@ describe('RightPanel', () => {
 
       expect(mockSelectBinsByRow).toHaveBeenCalledWith(printRow);
     });
+
+    it('selects bins from the keyboard, with Enter and with Space', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('2×2').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockSelectBinsByRow).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps Space on a row from also expanding the 3D preview', () => {
+      const togglePreviewExpanded = vi.fn();
+      function PreviewKeys() {
+        use3DPreviewKeyboard({
+          isPreviewVisible: true,
+          isPreviewExpanded: false,
+          togglePreviewVisibility: vi.fn(),
+          togglePreviewExpanded,
+          setPreviewExpanded: vi.fn(),
+          toggleExplodedView: vi.fn(),
+          isExplodedSupported: false,
+        });
+        return null;
+      }
+      render(
+        <>
+          <PreviewKeys />
+          <RightPanel />
+        </>
+      );
+      const row = screen.getByText('2×2').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockSelectBinsByRow).toHaveBeenCalledTimes(1);
+      expect(togglePreviewExpanded).not.toHaveBeenCalled();
+    });
+
+    it('names the unit of the filament column in its header', () => {
+      render(<RightPanel />);
+
+      expect(screen.getByRole('columnheader', { name: 'Fil. (m)' })).toBeInTheDocument();
+    });
   });
 
   describe('print list - copy functionality', () => {
@@ -756,6 +804,17 @@ describe('RightPanel', () => {
 
       fireEvent.click(screen.getByText('8×8'));
       expect(screen.queryByTestId('split-preview')).not.toBeInTheDocument();
+    });
+
+    it('tells a screen reader whether the split preview is open', () => {
+      render(<RightPanel />);
+      const row = screen.getByText('8×8').closest('tr');
+      if (!row) throw new Error('row not found');
+
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.keyDown(row, { key: 'Enter' });
+      expect(row).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('split-preview')).toBeInTheDocument();
     });
   });
 

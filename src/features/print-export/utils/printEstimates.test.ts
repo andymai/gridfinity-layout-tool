@@ -2,6 +2,7 @@ import { typicalCostPerKg } from '@/shared/printSettings/currency';
 import { describe, it, expect } from 'vitest';
 import {
   calcFilamentCost,
+  calcSpoolCount,
   calcSpoolPercentage,
   calcPrintTimeHours,
   estimatePrintJobs,
@@ -87,6 +88,22 @@ describe('printEstimates', () => {
       expect(DEFAULT_METERS_PER_KG).toBe(330);
       // The print list falls back to the US price where no setting reaches it.
       expect(DEFAULT_COST_PER_KG).toBe(typicalCostPerKg('USD'));
+    });
+  });
+
+  describe('calcSpoolCount', () => {
+    it('rounds a hair over a tenth up to the next tenth', () => {
+      expect(calcSpoolCount(330.1, 330)).toBe(1.1);
+      expect(calcSpoolCount(363.1, 330)).toBe(1.2);
+    });
+
+    it('keeps an exact tenth, including where the float division lands just above it', () => {
+      expect(calcSpoolCount(330, 330)).toBe(1);
+      expect(calcSpoolCount(2514.4, 449)).toBe(5.6);
+    });
+
+    it('reads no filament as no spools', () => {
+      expect(calcSpoolCount(0, 330)).toBe(0);
     });
   });
 
