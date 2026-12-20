@@ -1,0 +1,25 @@
+src/design-system/Slider/SliderThumb.tsx
+  s_4f1597b9e0dd54::t_41251c282f6c53 26-31
+scripts/docs-capture/shots/designerBody.ts
+  s_4f1597b9e0dd54::t_e265e8733d1d28 1567
+src/design-system/Slider/SliderThumb.test.tsx
+  s_4f1597b9e0dd54::t_dd094c46419bbf 38-44
+e2e/bin-designer/panel-layout.spec.ts
+  s_4f1597b9e0dd54::t_e265e8733d1d28 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a6a59c9034d512a02456e2b4c8076febadd8c92",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
