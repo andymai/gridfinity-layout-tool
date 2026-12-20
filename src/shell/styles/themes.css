@@ -32,8 +32,9 @@ html[data-theme='light'] {
   --border-strong: #b8b4ab; /* Emphasized borders, dividers */
 
   /* ---- Text Colors ----
-     Warm near-blacks. Tertiary text must meet WCAG AA on every surface it sits on,
-     hover included (themes.test.ts). Disabled controls are exempt. */
+     Warm near-blacks. Tertiary meets WCAG AA up to the hover surface (themes.test.ts).
+     On the active fill and the accent tints, muted text uses secondary instead.
+     Disabled controls are exempt. */
   --text-primary: #1c1b18; /* Body text, headings */
   --text-secondary: #5c5a54; /* Labels, secondary info */
   --text-tertiary: #696660; /* Hints, placeholders */

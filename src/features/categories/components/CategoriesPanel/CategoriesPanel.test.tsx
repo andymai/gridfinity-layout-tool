@@ -400,6 +400,31 @@ describe('CategoriesPanel', () => {
       expect(screen.getByTitle('2 bins use this category')).toBeInTheDocument();
     });
 
+    it('draws the selected row count in the secondary tone, which stays readable on its fill', () => {
+      for (const [x, category] of [
+        [0, 'coral'],
+        [2, 'sky'],
+      ] as const) {
+        layoutCommands.addBin({
+          layerId: layerId('layer1'),
+          x: gridUnits(x),
+          y: gridUnits(0),
+          width: gridUnits(2),
+          depth: gridUnits(2),
+          height: heightUnits(3),
+          category: categoryId(category),
+          label: '',
+          notes: '',
+        });
+      }
+
+      render(<CategoriesPanel />);
+
+      const [selected, other] = screen.getAllByTitle('1 bin uses this category');
+      expect(selected).toHaveClass('text-content-secondary');
+      expect(other).toHaveClass('text-content-tertiary');
+    });
+
     it('does not render badges for categories without bins', () => {
       render(<CategoriesPanel />);
 

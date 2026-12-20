@@ -36,17 +36,29 @@ const THEMES = [
   { name: 'dark', file: 'index.css', selector: ':root' },
   { name: 'light', file: 'shell/styles/themes.css', selector: "html[data-theme='light']" },
 ];
-const SURFACES = ['--bg-primary', '--bg-secondary', '--bg-elevated', '--bg-hover'];
+const PAIRS = [
+  {
+    text: '--text-tertiary',
+    surfaces: ['--bg-primary', '--bg-secondary', '--bg-elevated', '--bg-hover'],
+  },
+  { text: '--text-secondary', surfaces: ['--bg-active'] },
+];
 
 describe('theme text contrast', () => {
-  it.each(THEMES)('keeps $name tertiary text at WCAG AA on each surface', ({ file, selector }) => {
-    const theme = tokens(file, selector);
-    const text = theme['--text-tertiary'];
-    expect(text).toBeDefined();
-    for (const surface of SURFACES) {
-      const background = theme[surface];
-      expect(background, surface).toBeDefined();
-      expect(contrast(text, background), surface).toBeGreaterThanOrEqual(4.5);
+  it.each(THEMES)(
+    'keeps $name muted text at WCAG AA on each surface it uses',
+    ({ file, selector }) => {
+      const theme = tokens(file, selector);
+      for (const { text, surfaces } of PAIRS) {
+        expect(theme[text], text).toBeDefined();
+        for (const surface of surfaces) {
+          expect(theme[surface], surface).toBeDefined();
+          expect(
+            contrast(theme[text], theme[surface]),
+            `${text} on ${surface}`
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     }
-  });
+  );
 });
