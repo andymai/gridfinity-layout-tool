@@ -362,6 +362,16 @@ describe('GridToolbar', () => {
     });
   });
 
+  it('shows the active layer stored at a fraction to two places', () => {
+    render(
+      <GridToolbar
+        {...defaultProps}
+        activeLayer={{ ...mockActiveLayer, height: heightUnits(80 / 7) }}
+      />
+    );
+    expect(screen.getByText('11.43u')).toBeInTheDocument();
+  });
+
   describe('what the fit measure follows', () => {
     const lastKey = (): string => fit.keys.at(-1) ?? '';
 

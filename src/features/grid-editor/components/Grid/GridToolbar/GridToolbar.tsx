@@ -19,6 +19,7 @@ import { useMenuKeyboardNav } from '@/shared/hooks/useMenuKeyboardNav';
 import type { Layer } from '@/core/types';
 import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
 import { useToolbarFit } from '@/features/grid-editor/hooks/useToolbarFit';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 /**
  * Grid Toolbar Component
@@ -144,7 +145,9 @@ export const GridToolbar = memo(function GridToolbar({
           >
             <div className="w-2 h-2 rounded-full bg-accent" />
             <span className="text-sm font-medium">{activeLayer.name}</span>
-            <span className="text-xs text-content-tertiary">{activeLayer.height}u</span>
+            <span className="text-xs text-content-tertiary">
+              {formatHeightUnits(activeLayer.height)}u
+            </span>
             {leftPanelCollapsed && <ChevronDownIcon className="w-3 h-3 text-content-tertiary" />}
           </Button>
         )}

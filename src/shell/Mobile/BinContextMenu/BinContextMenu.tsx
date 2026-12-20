@@ -26,6 +26,7 @@ import { useTranslation } from '@/i18n';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { Button } from '@/design-system';
 import type { Bin, LayerId } from '@/core/types';
+import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 const BinContextMenuDesignSection = lazyWithRetry(() =>
   import('../BinContextMenuDesignSection').then(namedExport('BinContextMenuDesignSection'))
@@ -340,7 +341,9 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
                   >
                     <div className="text-sm text-content">{layer.name}</div>
                     <div className="text-xs text-content-tertiary">
-                      {t('mobile.contextMenu.minHeight', { height: layer.height })}
+                      {t('mobile.contextMenu.minHeight', {
+                        height: formatHeightUnits(layer.height),
+                      })}
                     </div>
                   </Button>
                 ))}
