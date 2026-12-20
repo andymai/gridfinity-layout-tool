@@ -1,0 +1,27 @@
+src/shell/RightPanel/RightPanel.test.tsx
+  s_4f1597b9e0dd54::t_ad0dd55b3f2af2 10,28-32,327-328,335-337,341-342
+  s_4f1597b9e0dd54::t_36c2056da5b735 329-334,338-340
+  s_4f1597b9e0dd54::t_24aef0351b85e4 343-344
+src/shell/RightPanel/RightPanel.tsx
+  s_4f1597b9e0dd54::t_efa5eb9b56fe07 23,84,233
+src/features/bin-inspector/components/Inspector/EmptyState/EmptyState.tsx
+  s_4f1597b9e0dd54::t_efa5eb9b56fe07 7-8,15,66-77
+src/features/bin-inspector/components/Inspector/EmptyState/EmptyState.test.tsx
+  s_4f1597b9e0dd54::t_879ba254b5c9ff 28-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dcd552dc071c308435fa3160436c47013c682c24",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
