@@ -202,7 +202,7 @@ Your measurement never resizes the grid on its own. So the grid can stay too lar
 
 ### The height check says your stack stands above the drawer
 
-Make the tallest stack lower. Select a bin in that stack and make it one height unit shorter. To see which bin heights fit, open <Ui k="stackSolver.title" /> in the <Ui k="common.physicalUnits" /> group.
+Make the tallest stack lower. Select a bin in that stack and make it one height unit shorter. To see which bin heights fit, open <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group.
 
 <Screenshot id="layouts-drawer-setup-height-check" alt="The Grid size group of a drawer with a measured height of 50 mm. Under the measured size, a warning says how far the tallest stack stands above the drawer." spec="Layout editor on desktop, left panel open. Layout with a 4 by 3 drawer, a measured size of 180 x 140 x 50 mm, and a 6u bin stacked on a 3u bin. Crop to the Grid size group, from its title to the line above Half-grid mode." />
 

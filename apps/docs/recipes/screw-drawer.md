@@ -51,7 +51,7 @@ The button opens a new layout at the size of the example drawer. To use your own
 
 For the example drawer, the grid is 8 × 6 grid units, or 336 × 252 mm. Here's the math: 345 ÷ 42 = 8.2, so 8 whole units fit and 9 mm stays free. Front to back, 260 ÷ 42 = 6.2, so 6 units fit and 8 mm stays free.
 
-Want to know how tall a bin can be? Open <Ui k="stackSolver.title" /> under <Ui k="common.physicalUnits" />. For a 40 mm drawer, one bin can be 5u (39.4 mm tall). Our 3u bins leave 14.6 mm free above them. [Plan your first drawer](../getting-started/first-drawer) shows these controls in more detail.
+Want to know how tall a bin can be? Open <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group. For a 40 mm drawer, one bin can be 5u (39.4 mm tall). Our 3u bins leave 14.6 mm free above them. [Plan your first drawer](../getting-started/first-drawer) shows these controls in more detail.
 
 ## Step 2: Draw one bin of each kind
 

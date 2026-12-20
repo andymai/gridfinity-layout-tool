@@ -51,7 +51,7 @@ For the example drawer, the grid that fits is 10 × 8 grid units, or 420 × 336 
 
 ## Step 2: Find two heights that fit
 
-Open <Ui k="stackSolver.title" /> under <Ui k="common.physicalUnits" />. For a 150 mm drawer, it lists the tallest bins for each stack:
+Open <Ui k="stackSolver.title" /> in the <Ui k="sidebar.gridSize" /> group. For a 150 mm drawer, it lists the tallest bins for each stack:
 
 | Stack     | Tallest bins | Stack height | Spare   |
 | --------- | ------------ | ------------ | ------- |
@@ -59,7 +59,7 @@ Open <Ui k="stackSolver.title" /> under <Ui k="common.physicalUnits" />. For a 1
 | 2 stacked | 10u          | 144.05 mm    | 5.95 mm |
 | 3 stacked | 6u           | 129.7 mm     | 20.3 mm |
 
-<Screenshot id="recipes-deep-tool-drawer-fit-bins" alt="The Fit bins to your drawer readout for a 150 mm drawer, with rows for one bin, two stacked and three stacked." spec="Layout editor, desktop 1440 px, left panel. Layout with a 10 x 8 grid and a measured size of 440 x 345 x 150 mm. Open the Physical units group and expand Fit bins to your drawer. Crop to the expanded readout." />
+<Screenshot id="recipes-deep-tool-drawer-fit-bins" alt="The Fit bins to your drawer readout for a 150 mm drawer, with rows for one bin, two stacked and three stacked." spec="Layout editor, desktop 1440 px, left panel. Layout with a 10 x 8 grid and a measured size of 440 x 345 x 150 mm. In the Grid size group, expand Fit bins to your drawer. Crop to the expanded readout." />
 
 The two bins in a stack don't need the same height. Here's why. Each unit adds 7 mm, each bin adds a 4.4 mm lip, and the top bin sinks 4.75 mm into the lip below. So a 14u bin under a 6u tray is 20 × 7 + 4.4 + 4.4 − 4.75 = 144.05 mm, the same as two 10u bins. Any pair that adds up to 20u fits with 5.95 mm spare.
 

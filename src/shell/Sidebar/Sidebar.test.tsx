@@ -461,6 +461,14 @@ describe('Sidebar', () => {
   });
 
   describe('physical units', () => {
+    it('puts Fit bins to your drawer in the Grid size group, not in Physical units', () => {
+      render(<Sidebar />);
+      const solver = screen.getByRole('button', { name: 'Fit bins to your drawer' });
+
+      expect(screen.getByRole('region', { name: 'Grid size' })).toContainElement(solver);
+      expect(screen.getByRole('region', { name: 'Physical units' })).not.toContainElement(solver);
+    });
+
     it('renders Physical Units section', () => {
       render(<Sidebar />);
 

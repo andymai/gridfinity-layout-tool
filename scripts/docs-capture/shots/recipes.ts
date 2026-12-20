@@ -846,8 +846,6 @@ const deepFitBins: Shot = {
   kind: 'still',
   async take(s) {
     await openLayouts(s, { ...DEEP_DRAWER, bins: [] });
-    const head = s.page.getByRole('button', { name: label('common.physicalUnits') }).first();
-    await s.ui.preReveal(head);
     const solver = s.page.getByRole('button', { name: label('stackSolver.title') }).first();
     await s.ui.preClick(solver);
     await s.ui.warm(20);

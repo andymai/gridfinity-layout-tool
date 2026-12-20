@@ -362,6 +362,14 @@ export function Sidebar() {
 
                   {/* Non-rectangular drawer shape (issue #2528) */}
                   <DrawerShapeSection />
+                  <MoreDisclosure className="mt-2" label={t('stackSolver.title')}>
+                    <HeightUnitSolver
+                      heightUnitMm={heightUnitMm}
+                      ceilingMm={measuredMm?.height}
+                      plateRiseMm={plateRiseMm}
+                      lowProfileBase={lowProfileBase}
+                    />
+                  </MoreDisclosure>
                 </PanelSection>
               </StickyGroupHeader>
             </div>
@@ -463,14 +471,6 @@ export function Sidebar() {
                   >
                     {t('settings.resetGridfinityStandard')}
                   </Button>
-                  <MoreDisclosure className="mt-2" label={t('stackSolver.title')}>
-                    <HeightUnitSolver
-                      heightUnitMm={heightUnitMm}
-                      ceilingMm={measuredMm?.height}
-                      plateRiseMm={plateRiseMm}
-                      lowProfileBase={lowProfileBase}
-                    />
-                  </MoreDisclosure>
                 </PanelSection>
               </StickyGroupHeader>
             </div>
