@@ -2,7 +2,8 @@ import type * as DesignSystem from '@/design-system';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CategoriesPanel } from '@/features/categories/components/CategoriesPanel';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
+import { DEFAULT_CATEGORIES } from '@/core/constants';
 import { useSelectionStore } from '@/core/store/selection';
 import { resetAllStores } from '@/test/testUtils';
 import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
@@ -153,6 +154,59 @@ describe('CategoriesPanel', () => {
 
       // Bin category should be updated
       expect(useLayoutStore.getState().layout.bins[0].category).toBe('sky');
+    });
+  });
+
+  describe('save as defaults', () => {
+    const pin = (): HTMLElement | null =>
+      screen.queryByRole('button', { name: 'Save as defaults' });
+    const useCategories = (categories: typeof DEFAULT_CATEGORIES): void => {
+      const layout = useLayoutStore.getState().layout;
+      useLayoutStore.setState({ layout: { ...layout, categories } });
+    };
+
+    it('hides the pin while the categories equal the ones that new layouts get', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })));
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('compares with the saved defaults, not the built-in ones', () => {
+      const saved = useLayoutStore.getState().layout.categories.map((c) => ({ ...c }));
+      useSettingsStore.getState().saveCategoriesAsDefaults(saved);
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('reads a color in another case as the same color', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c, color: c.color.toUpperCase() })));
+      render(<CategoriesPanel />);
+
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('offers the pin once the categories differ, and hides it after the save', () => {
+      render(<CategoriesPanel />);
+      const button = pin();
+      expect(button).toBeInTheDocument();
+
+      if (button) fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(useSettingsStore.getState().settings.defaultCategories?.map((c) => c.name)).toEqual([
+        'Coral',
+        'Sky',
+      ]);
+      expect(pin()).not.toBeInTheDocument();
+    });
+
+    it('offers the pin when only the order differs', () => {
+      useCategories(DEFAULT_CATEGORIES.map((c) => ({ ...c })).reverse());
+      render(<CategoriesPanel />);
+
+      expect(pin()).toBeInTheDocument();
     });
   });
 
