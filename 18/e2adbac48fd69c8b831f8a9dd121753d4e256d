@@ -1,0 +1,80 @@
+src/i18n/locales/pl.json
+  s_4f1597b9e0dd54::t_df788787857ccd 245
+src/shared/components/EditableDimensions/EditableDimensions.test.tsx
+  s_4f1597b9e0dd54::t_625957dbcacf10 19,25,42,51,111,167,251,304
+  s_4f1597b9e0dd54::t_5e7a2b3dba3cfa 477-481
+src/i18n/locales/es.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/it.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/ka.json
+  s_4f1597b9e0dd54::t_df788787857ccd 4347
+src/features/baseplate/components/PaddingAnchor/PaddingAnchor.tsx
+  s_4f1597b9e0dd54::t_df788787857ccd 145
+src/i18n/locales/zh-CN.json
+  s_4f1597b9e0dd54::t_df788787857ccd 230
+apps/docs/baseplates/basics.md
+  s_4f1597b9e0dd54::t_174c54a4f936c8 47
+src/i18n/locales/ko.json
+  s_4f1597b9e0dd54::t_df788787857ccd 230
+apps/docs/getting-started/first-baseplate.md
+  s_4f1597b9e0dd54::t_174c54a4f936c8 37
+e2e/bin-designer/panel-layout.spec.ts
+  s_4f1597b9e0dd54::t_3a231cb1a3bdae 313,406,409-410
+src/shared/components/EditableDimensions/EditableDimensions.tsx
+  s_4f1597b9e0dd54::t_f414a2d92b0443 335-336,343-344,346
+src/features/baseplate/components/PaddingAnchor/PaddingAnchor.test.tsx
+  s_4f1597b9e0dd54::t_5e7a2b3dba3cfa 119-121
+src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
+  s_4f1597b9e0dd54::t_df788787857ccd 348,355,366,440-443
+src/i18n/locales/pt-BR.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/sv.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/shared/components/LinkedDimensionInput/LinkedDimensionInput.tsx
+  s_4f1597b9e0dd54::t_9b33e452b7e968 2,88,90-97,99-115
+src/i18n/locales/ja.json
+  s_4f1597b9e0dd54::t_df788787857ccd 230
+src/i18n/locales/en.ts
+  s_4f1597b9e0dd54::t_df788787857ccd 5439-5440
+src/i18n/locales/de.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/uk.json
+  s_4f1597b9e0dd54::t_df788787857ccd 245
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.test.tsx
+  s_4f1597b9e0dd54::t_625957dbcacf10 219-220,604-605,612-613,628-629
+  s_4f1597b9e0dd54::t_17493d28569586 221,233,668,674,681,715,724,749,772,793,812,832,1296,1323
+src/shared/components/DrawerDimensionsSummary/DrawerDimensionsSummary.test.tsx
+  s_4f1597b9e0dd54::t_423ba021dd2121 39,66,122,273,290,299
+src/shared/components/LinkedDimensionInput/LinkedDimensionInput.test.tsx
+  s_4f1597b9e0dd54::t_5e7a2b3dba3cfa 84-88
+src/i18n/locales/cs.json
+  s_4f1597b9e0dd54::t_df788787857ccd 240
+src/features/baseplate/components/BaseplatePanel/DimensionsSection.test.tsx
+  s_4f1597b9e0dd54::t_3eaafaf5d2b215 2,145-146,148-152
+  s_4f1597b9e0dd54::t_17493d28569586 66,147,385,465-467
+  s_4f1597b9e0dd54::t_4e37bf5b943a3d 26-27,31-35
+  s_4f1597b9e0dd54::t_a1f2d3e883bf5d 36-37,153
+src/i18n/locales/nl.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/nb.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+src/i18n/locales/fr.json
+  s_4f1597b9e0dd54::t_df788787857ccd 235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18e2adbac48fd69c8b831f8a9dd121753d4e256d",
+  "prompts": {},
+  "sessions": {
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
