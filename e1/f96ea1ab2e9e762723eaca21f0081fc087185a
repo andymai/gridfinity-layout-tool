@@ -1,0 +1,19 @@
+src/features/bin-designer/components/BinDesignThumbnail/BinDesignThumbnail.tsx
+  s_dceabde8cd345f::t_243794803881ee 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1f96ea1ab2e9e762723eaca21f0081fc087185a",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
