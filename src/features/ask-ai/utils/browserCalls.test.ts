@@ -899,6 +899,7 @@ describe('toolToOpen', () => {
     );
     expect(toolToOpen([call('open_export', { kind: 'labelPlates' })])).toBeNull();
     expect(toolToOpen([call('open_export', null)])).toBeNull();
+    expect(toolToOpen([call('open_copy_settings', { toIds: ['a'] })])).toBe('designer');
   });
 
   it('names no tool for a change to the open design, which the reader opens', () => {

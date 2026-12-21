@@ -113,6 +113,28 @@ describe('SettingsSyncDialog', () => {
     expect(screen.getByRole('combobox', { name: 'Copy from' })).toHaveValue(source.id);
   });
 
+  it('starts with the source and the ticks that Ask AI asked for', async () => {
+    const open = await design('Open', { wallThickness: 1.6 });
+    const asked = await design('Asked', {
+      wallThickness: 2,
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+    });
+    const target = await design('Target');
+    await edit(open);
+    render(<SettingsSyncDialog />);
+    act(() =>
+      useDesignerStore
+        .getState()
+        .openSettingsSync([target.id], { sourceId: asked.id, ticked: ['scoop', 'walls'] })
+    );
+    expect(await box('Target')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('combobox', { name: 'Copy from' })).toHaveValue(asked.id);
+    expect(await box(/^Finger scoop/)).toHaveAttribute('aria-checked', 'true');
+    expect(await box(/^Wall thickness/)).toHaveAttribute('aria-checked', 'false');
+    act(() => useDesignerStore.getState().setSettingsSyncTargets(null));
+    expect(useDesignerStore.getState().ui.settingsSyncAsked).toBeNull();
+  });
+
   it('starts the ticks again for another source', async () => {
     const source = await design('Source', { wallThickness: 1.6 });
     const other = await design('Other', { scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true } });

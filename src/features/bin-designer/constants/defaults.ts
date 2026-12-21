@@ -293,6 +293,7 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   designListOpen: false,
   versionsOpen: false,
   settingsSyncTargets: null,
+  settingsSyncAsked: null,
   wireframeMode: false,
   halfGridMode: false,
   cutoutEditorOpen: false,

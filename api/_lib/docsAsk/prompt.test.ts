@@ -322,9 +322,19 @@ describe('contextMessage on the app door', () => {
       'call open_export with kind designs and their ids from list_my_designs'
     );
     expect(rules).toContain('call open_export with kind design and sizes');
-    expect(rules).toContain('and the export of saved designs.');
+    expect(rules).toContain('the export of saved designs and open_copy_settings.');
     expect(rules).toContain('the layout editor for propose_changes and the export of a layout');
     expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain('open_export');
+  });
+
+  it('names open_copy_settings for the settings of one design in others, in the app only', () => {
+    const rules = contextMessage(corpus, 'app/designer/size', 'en', 'app');
+    expect(rules).toContain(
+      'To give several saved bin designs the settings of one design, call open_copy_settings'
+    );
+    expect(contextMessage(corpus, 'app/designer/size', 'en', 'docs')).not.toContain(
+      'open_copy_settings'
+    );
   });
 
   it('names the views of see_preview, in the app only', () => {

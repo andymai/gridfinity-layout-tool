@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
+  OPEN_COPY_SETTINGS,
   OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
@@ -10,6 +11,7 @@ import {
   RENAME_ITEM,
   SETTINGS_CATALOG,
   isSpaceMouseSetting,
+  openCopySettingsData,
   openExportData,
   proposeAppearanceChangesData,
   proposeBaseplateChangesData,
@@ -47,6 +49,7 @@ import {
 } from '@/features/baseplate/store/baseplatePageStore';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { BinParams } from '@/features/bin-designer/types';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -68,6 +71,7 @@ import { endLayoutPreview, showLayoutPreview } from './layoutPreview';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 import { applyExportCall, prepareExportCall } from './designExport';
+import { applyCopySettingsCall, prepareCopySettingsCall } from './copySettingsCall';
 import { applyLayoutExportCall, prepareLayoutExportCall } from './layoutExportCall';
 import { applyBaseplateExportCall, prepareBaseplateExportCall } from './baseplateExportCall';
 import { useViewStore } from '@/core/store/view';
@@ -1159,6 +1163,97 @@ const designsSubject: HostileSubject = {
   retarget: undefined,
 };
 
+let copyOpens = 0;
+let stopCopyWatch: (() => void) | undefined;
+
+const copySettingsSubject: HostileSubject = {
+  tool: OPEN_COPY_SETTINGS,
+  neighbour: PROPOSE_CHANGES,
+  output: openCopySettingsData,
+  valid: [
+    { path: 'fromId', value: 'whisks' },
+    { path: 'toIds', value: ['tea'] },
+    { path: 'settings', value: ['scoop'] },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      fromId: 'whisks',
+      toIds: ['tea', 'clips'],
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [
+    { path: 'toIds', item: 'tea', indexed: false },
+    { path: 'settings', item: 'scoop', indexed: false },
+  ],
+  objects: [],
+  scalars: ['fromId'],
+  texts: ['fromId'],
+  otherTargets: [],
+  reset: async () => {
+    await openDesign();
+    const scoop = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true };
+    const designs: readonly [string, BinParams][] = [
+      ['whisks', { ...DEFAULT_BIN_PARAMS, wallThickness: 1.6, scoop }],
+      ['tea', DEFAULT_BIN_PARAMS],
+      ['clips', DEFAULT_BIN_PARAMS],
+    ];
+    for (const [id, params] of designs) {
+      const saved = await saveDesign({
+        id: designId(id),
+        name: id,
+        params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      if (!isOk(saved)) throw new Error('no design');
+    }
+    useDesignerStore.getState().setSettingsSyncTargets(null);
+    resetCounts();
+    copyOpens = 0;
+    stopCopyWatch?.();
+    stopCopyWatch = useDesignerStore.subscribe((state, before) => {
+      const targets = state.ui.settingsSyncTargets;
+      if (targets !== before.ui.settingsSyncTargets && targets !== null) copyOpens += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: (call) => prepareCopySettingsCall(call),
+        preview: () => undefined,
+        apply: (card) => applyCopySettingsCall(card),
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes + copyOpens,
+  previews: () => counts.previews,
+};
+
+describe('open_copy_settings in the panel', () => {
+  it("opens the Copy settings window with the card's choices", async () => {
+    await copySettingsSubject.reset();
+    const [run] = await copySettingsSubject.run([
+      { name: OPEN_COPY_SETTINGS, input: { fromId: 'whisks', toIds: ['tea', 'clips'] } },
+    ]);
+    expect(run.applied).toEqual({
+      outcome: 'opened',
+      name: 'whisks',
+      settings: ['wallThickness', 'scoop'],
+      designs: 2,
+      skips: 0,
+    });
+    expect(useDesignerStore.getState().ui.settingsSyncAsked).toEqual({
+      sourceId: 'whisks',
+      ticked: ['wallThickness', 'scoop'],
+    });
+  });
+});
+
 describe('open_export in the panel', () => {
   it('opens the export window with the format and the split of the card', async () => {
     await exportSubject.reset();
@@ -1430,6 +1525,7 @@ describeHostileProposals(renameSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);
+describeHostileProposals(copySettingsSubject);
 describeHostileProposals(gridShiftSubject);
 describeHostileProposals(lowProfileSubject);
 describeHostileProposals(printBedSubject);

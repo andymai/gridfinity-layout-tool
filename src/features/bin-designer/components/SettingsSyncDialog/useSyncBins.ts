@@ -25,7 +25,8 @@ export interface SyncBins {
   readonly openId: string | null;
 }
 
-async function readBins(): Promise<SyncBins | null> {
+/** The bins as the dialog reads them, after the saves that wait. Null when a save or the read fails. */
+export async function readSyncBins(): Promise<SyncBins | null> {
   if (!(await settleDesignSaves())) return null;
   const listed = await listDesigns();
   if (isErr(listed)) return null;
@@ -55,7 +56,7 @@ export function useSyncBins(onFail: () => void): SyncBins | null {
   const onFailRef = useLatestRef(onFail);
   useEffect(() => {
     let cancelled = false;
-    void readBins().then((read) => {
+    void readSyncBins().then((read) => {
       if (cancelled) return;
       if (read === null) onFailRef.current();
       else setBins(read);

@@ -17,6 +17,7 @@ import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as AppliedBuild from './appliedBuild';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignCheck from './designCheck';
+import type * as CopySettings from './copySettingsCall';
 import type * as DesignExport from './designExport';
 import type * as DesignerChanges from './designerChanges';
 
@@ -32,13 +33,17 @@ const loadCutouts = async (): Promise<typeof CutoutChanges> =>
 const loadCheck = (): Promise<typeof DesignCheck> => import('./designCheck');
 const loadBuild = (): Promise<typeof AppliedBuild> => import('./appliedBuild');
 const loadExport = (): Promise<typeof DesignExport> => import('./designExport');
+const loadCopy = (): Promise<typeof CopySettings> => import('./copySettingsCall');
 
 const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
-const isExport = (data: unknown): boolean => (data as { tool?: unknown } | null)?.tool === 'export';
+const toolOf = (data: unknown): unknown => (data as { tool?: unknown } | null)?.tool;
+const isExport = (data: unknown): boolean => toolOf(data) === 'export';
+const isCopy = (data: unknown): boolean => toolOf(data) === 'copySettings';
 
 // The contract's name, written out: importing it would load its schemas with Bins.
 export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
 export const OPEN_EXPORT = 'open_export';
+export const OPEN_COPY_SETTINGS = 'open_copy_settings';
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
 
@@ -119,20 +124,24 @@ export const designerAdapter: AskAiAdapter = {
   prepareChange: async (call) =>
     call.name === OPEN_EXPORT
       ? (await loadExport()).prepareExportCall(call)
-      : call.name === PROPOSE_CUTOUT_CHANGES
-        ? (await loadCutouts()).prepareCutoutCall(call)
-        : (await loadChanges()).prepareDesignCall(call),
+      : call.name === OPEN_COPY_SETTINGS
+        ? (await loadCopy()).prepareCopySettingsCall(call)
+        : call.name === PROPOSE_CUTOUT_CHANGES
+          ? (await loadCutouts()).prepareCutoutCall(call)
+          : (await loadChanges()).prepareDesignCall(call),
   // The chat takes each build after the Apply (`appliedBuild`).
   applyChange: async (call, mutations, signal) =>
     isExport(call.data)
       ? (await loadExport()).applyExportCall(call, signal)
-      : isPockets(call.data)
-        ? (await loadCutouts()).applyCutoutCall(call, true)
-        : (await loadChanges()).applyDesignCall(call, mutations, true),
+      : isCopy(call.data)
+        ? (await loadCopy()).applyCopySettingsCall(call, signal)
+        : isPockets(call.data)
+          ? (await loadCutouts()).applyCutoutCall(call, true)
+          : (await loadChanges()).applyDesignCall(call, mutations, true),
   appliedBuild: async (call, signal) => (await loadBuild()).waitForAppliedBuild(call.id, signal),
   preview: (call) => {
-    // An export card opens a window at its button and shows nothing before.
-    if (isExport(call.data)) return;
+    // An export or copy card opens a window at its button and shows nothing before.
+    if (isExport(call.data) || isCopy(call.data)) return;
     const token = ++previewToken;
     if (isPockets(call.data)) {
       void loadCutouts().then((loaded) => {

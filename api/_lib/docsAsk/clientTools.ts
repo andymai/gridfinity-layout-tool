@@ -26,6 +26,11 @@ import {
   OPEN_EXPORT_UNAVAILABLE,
   formatOpenExport,
   openExportData,
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
   SEE_PREVIEW,
   SEE_PREVIEW_DECLINED,
   SEE_PREVIEW_UNAVAILABLE,
@@ -85,6 +90,7 @@ import type {
   ReadPhotoOutlinesData,
   RenameItemData,
   OpenExportData,
+  OpenCopySettingsData,
   SeePreviewData,
   SeeLayoutData,
 } from '../agent/index.js';
@@ -382,6 +388,18 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
       format: (data) => formatOpenExport(data as OpenExportData),
       declined: OPEN_EXPORT_DECLINED,
       unavailable: OPEN_EXPORT_UNAVAILABLE,
+    },
+  ],
+  [
+    OPEN_COPY_SETTINGS,
+    {
+      kind: 'change',
+      label: () => 'Preparing the copy',
+      step: { key: 'openCopySettings' },
+      output: openCopySettingsData,
+      format: (data) => formatOpenCopySettings(data as OpenCopySettingsData),
+      declined: OPEN_COPY_SETTINGS_DECLINED,
+      unavailable: OPEN_COPY_SETTINGS_UNAVAILABLE,
     },
   ],
 ]);

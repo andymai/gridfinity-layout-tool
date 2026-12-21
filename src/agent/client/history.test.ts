@@ -403,6 +403,25 @@ describe('the change sets of a stored turn', () => {
     ]);
   });
 
+  it('lists a copy of settings, named by the design to copy from, as opened or not', () => {
+    const input = { toIds: ['tea'] };
+    const messages = [
+      [
+        { type: 'tool_use', id: 'toolu_c', name: contract.OPEN_COPY_SETTINGS, input },
+        { type: 'tool_use', id: 'toolu_d', name: contract.OPEN_COPY_SETTINGS, input },
+      ],
+    ];
+    const opened = { outcome: 'opened', name: 'Whisks', settings: ['scoop'], designs: 1, skips: 0 };
+    const results = [
+      { callId: 'toolu_c', status: 'shared', data: opened },
+      { callId: 'toolu_d', status: 'declined' },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_c', summary: 'Whisks', decided: 'opened' },
+      { id: 'toolu_d', summary: '', decided: 'notOpened' },
+    ]);
+  });
+
   it('leaves out a read, a call with no id, and blocks that are no tool call', () => {
     const messages = [
       [

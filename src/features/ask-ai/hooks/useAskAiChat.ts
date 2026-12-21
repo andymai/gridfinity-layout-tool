@@ -23,7 +23,9 @@ import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls'
 import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall } from '../utils/renameCalls';
 import { isExportCall } from '../utils/exportCalls';
+import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
+import type { OpenCopySettingsData } from '@/agent/contract/openCopySettings';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
@@ -121,11 +123,13 @@ export function useChatBridge(
           const build = await tool.appliedBuild?.(call, signal);
           return build === undefined ? result : { ...result, build };
         }
-        if (isExportCall(call)) {
+        if (isExportCall(call) || isCopySettingsCall(call)) {
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
           if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
-          const result = (await tool.applyChange(call, mutations, signal)) as OpenExportData;
+          const result = (await tool.applyChange(call, mutations, signal)) as
+            | OpenExportData
+            | OpenCopySettingsData;
           if (result.outcome === 'opened') {
             useAskAiDecisions
               .getState()
@@ -197,7 +201,7 @@ export function useChatBridge(
         return result;
       },
       declinedLabel: (call) =>
-        isExportCall(call)
+        isExportCall(call) || isCopySettingsCall(call)
           ? t('askAi.step.notOpened')
           : call.kind === 'change'
             ? t('askAi.step.notApplied')

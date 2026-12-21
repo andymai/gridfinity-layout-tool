@@ -117,6 +117,17 @@ export function createUISlice(set: Set) {
     setSettingsSyncTargets: (ids: readonly string[] | null) => {
       set((state) => {
         state.ui.settingsSyncTargets = ids === null ? null : [...ids];
+        state.ui.settingsSyncAsked = null;
+      });
+    },
+
+    openSettingsSync: (
+      targets: readonly string[],
+      asked: { readonly sourceId: string; readonly ticked: readonly string[] }
+    ) => {
+      set((state) => {
+        state.ui.settingsSyncTargets = [...targets];
+        state.ui.settingsSyncAsked = { sourceId: asked.sourceId, ticked: [...asked.ticked] };
       });
     },
 

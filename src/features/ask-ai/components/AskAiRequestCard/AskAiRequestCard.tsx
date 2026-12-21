@@ -12,6 +12,7 @@ import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
 import type { DesignCallData } from '../../utils/designCalls';
 import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exportCalls';
+import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -22,6 +23,7 @@ import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiRenameItem } from '../AskAiRenameItem';
 import { AskAiExportCard } from '../AskAiExportCard';
+import { AskAiCopySettingsCard } from '../AskAiCopySettingsCard';
 import type { ControlLinks } from '../AskAiSettingChanges';
 
 export interface AskAiRequestCardProps {
@@ -39,13 +41,15 @@ export interface AskAiRequestCardProps {
 }
 
 const toolOf = (call: PreparedCall): AskAiMode =>
-  isExportCall(call)
-    ? exportToolOf(call)
-    : isDesignCall(call)
-      ? 'designer'
-      : isBaseplateCall(call)
-        ? 'baseplate'
-        : 'layout';
+  isCopySettingsCall(call)
+    ? 'designer'
+    : isExportCall(call)
+      ? exportToolOf(call)
+      : isDesignCall(call)
+        ? 'designer'
+        : isBaseplateCall(call)
+          ? 'baseplate'
+          : 'layout';
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
@@ -88,8 +92,9 @@ export function AskAiRequestCard({
   // Appearance settings belong to no tool, so they apply from any of them.
   const anyTool = changes.length > 0 && (isAppearanceCall(changes[0]) || isRenameCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
-  // An export card opens a window: it changes nothing, so it names no Apply and no Undo.
-  const exporting = changes.length > 0 && isExportCall(changes[0]);
+  // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
+  const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
+  const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&
@@ -98,6 +103,7 @@ export function AskAiRequestCard({
         !call.unavailable &&
         (isDesignCall(call) ||
           isExportCall(call) ||
+          isCopySettingsCall(call) ||
           isAppearanceCall(call) ||
           isRenameCall(call) ||
           layoutOf(call) === activeLayoutId)
@@ -141,7 +147,7 @@ export function AskAiRequestCard({
         record(call.id, {
           outcome: 'declined',
           summary: call.title,
-          ...(isExportCall(call) ? { tool: 'export' as const } : {}),
+          ...(isExportCall(call) || isCopySettingsCall(call) ? { tool: 'export' as const } : {}),
         });
       }
     }
@@ -181,9 +187,11 @@ export function AskAiRequestCard({
           <p className="text-micro font-semibold tracking-wide text-content-tertiary uppercase">
             {change === 'none'
               ? t('askAi.request.eyebrow')
-              : exporting
-                ? t('common.export')
-                : t('askAi.change.title')}
+              : copying
+                ? t('binDesigner.settingsSync.action')
+                : exporting
+                  ? t('common.export')
+                  : t('askAi.change.title')}
           </p>
           <h3 id={headingId} className="text-sm leading-5 font-semibold text-content">
             {title || t('askAi.change.title')}
@@ -200,6 +208,8 @@ export function AskAiRequestCard({
           />
         ) : isRenameCall(call) ? (
           <AskAiRenameItem key={call.id} call={call} />
+        ) : isCopySettingsCall(call) ? (
+          <AskAiCopySettingsCard key={call.id} call={call} />
         ) : isExportCall(call) ? (
           <AskAiExportCard key={call.id} call={call} />
         ) : isDesignCall(call) ? (
@@ -276,13 +286,15 @@ export function AskAiRequestCard({
       <div className="px-3.5 pb-3.5">
         {change === 'ok' && !inTool && (
           <p className="mb-2.5 text-xs text-content-secondary">
-            {exporting
-              ? exportElsewhereNote(changeTool, t)
-              : changeTool === 'baseplate'
-                ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
-                : changeTool === 'designer'
-                  ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
-                  : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
+            {copying
+              ? t('askAi.copySettings.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+              : exporting
+                ? exportElsewhereNote(changeTool, t)
+                : changeTool === 'baseplate'
+                  ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
+                  : changeTool === 'designer'
+                    ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+                    : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
           </p>
         )}
         {change === 'ok' && !exporting && !appliedOnce && (readsAnswer !== null || !readable) && (
@@ -353,7 +365,11 @@ export function AskAiRequestCard({
                 disabled={busy || !applicable}
                 onClick={() => answerChanges(true)}
               >
-                {exporting ? t('askAi.export.open') : t('askAi.change.apply')}
+                {copying
+                  ? t('askAi.copySettings.open')
+                  : exporting
+                    ? t('askAi.export.open')
+                    : t('askAi.change.apply')}
               </Button>
               <Button
                 variant="secondary"

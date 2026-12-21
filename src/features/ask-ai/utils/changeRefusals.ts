@@ -1,4 +1,5 @@
 import {
+  OPEN_COPY_SETTINGS,
   OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
@@ -8,6 +9,7 @@ import {
   RENAME_ITEM,
 } from '@/agent/contract';
 import type {
+  OpenCopySettingsData,
   OpenExportData,
   ProposeAppearanceChangesData,
   ProposeBaseplateChangesData,
@@ -81,6 +83,16 @@ const SEVERAL_EXPORTS: OpenExportData = {
   reason:
     'The app opens one export window at a time. Propose one export now, and the next in a later answer.',
 };
+const MIXED_COPIES: OpenCopySettingsData = {
+  outcome: 'refused',
+  reason:
+    'A copy of settings takes a card of its own, with no change in the same request. Propose the change now, and the copy in a later answer, after the reader applies it.',
+};
+const SEVERAL_COPIES: OpenCopySettingsData = {
+  outcome: 'refused',
+  reason:
+    'The app opens one Copy settings window at a time. Propose one copy now, and the next in a later answer.',
+};
 
 export const PREPARE_FAILED =
   'The app had an error while it prepared this change, so it shows no card and nothing changed. The bin designer is on screen, so do not ask the reader to open a design. Tell the reader that the app could not prepare the change, and give the steps to make it in the panel.';
@@ -94,6 +106,7 @@ export const CHANGE_TOOLS = [
   PROPOSE_CUTOUT_CHANGES,
   RENAME_ITEM,
   OPEN_EXPORT,
+  OPEN_COPY_SETTINGS,
 ] as const;
 
 /** For each change tool: its refusal beside a change of another tool, and its refusal of a second set. */
@@ -107,4 +120,5 @@ export const CHANGE_REFUSALS: Readonly<
   [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
   [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
   [OPEN_EXPORT]: [MIXED_EXPORTS, SEVERAL_EXPORTS],
+  [OPEN_COPY_SETTINGS]: [MIXED_COPIES, SEVERAL_COPIES],
 };

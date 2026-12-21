@@ -15,13 +15,14 @@ import {
 import { isBaseplateCall } from '../utils/baseplateCalls';
 import { isDesignCall } from '../utils/designCalls';
 import { isExportCall } from '../utils/exportCalls';
+import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import { isRenameCall } from '../utils/renameCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
 
 // Appearance settings belong to no tool, so their change shows in every one.
-// An export shows nothing before its button opens the window.
+// An export or a copy shows nothing before its button opens the window.
 type ChangeTool = AskAiMode | 'appearance' | 'rename' | 'export';
 
 const toolOf = (call: PreparedCall): ChangeTool =>
@@ -29,7 +30,7 @@ const toolOf = (call: PreparedCall): ChangeTool =>
     ? 'appearance'
     : isRenameCall(call)
       ? 'rename'
-      : isExportCall(call)
+      : isExportCall(call) || isCopySettingsCall(call)
         ? 'export'
         : isDesignCall(call)
           ? 'designer'

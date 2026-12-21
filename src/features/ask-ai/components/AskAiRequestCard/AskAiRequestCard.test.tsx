@@ -435,6 +435,50 @@ describe('AskAiRequestCard', () => {
     expect(screen.getByRole('button', { name: 'Open the export window' })).toBeDisabled();
   });
 
+  it('opens the Copy settings window from the bin designer only', () => {
+    const copied = request([
+      {
+        id: 'toolu_c',
+        kind: 'change',
+        title: 'Copy settings from Whisks',
+        preview: null,
+        data: {
+          tool: 'copySettings',
+          input: { toIds: ['tea'] },
+          copy: {
+            fromId: 'whisks',
+            name: 'Whisks',
+            toIds: ['tea'],
+            settings: ['scoop'],
+            designs: 1,
+            skips: 0,
+          },
+          labels: ['binDesigner.fingerScoop'],
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={copied} onAnswer={onAnswer} toolMode="designer" />
+    );
+    expect(screen.getByText('Copy settings from Whisks')).toBeInTheDocument();
+    expect(screen.getByText('Copy settings')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(useAskAiDecisions.getState().decisions.toolu_c).toMatchObject({
+      outcome: 'declined',
+      tool: 'export',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open the copy window' }));
+    expect(onAnswer).toHaveBeenLastCalledWith({ changes: true });
+    unmount();
+
+    render(<AskAiRequestCard request={copied} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByText(/The copy window is in the bin designer/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the copy window' })).toBeDisabled();
+  });
+
   it("opens a layout's or a baseplate's export window from that tool only", () => {
     const exportOf = (kind: 'layout' | 'baseplate') =>
       request([

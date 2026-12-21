@@ -5,8 +5,9 @@ import { Button, Dialog, Select, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
-import { settingsSync } from '@/features/bin-designer/utils/settingsSync';
+import { SYNC_SETTINGS, settingsSync } from '@/features/bin-designer/utils/settingsSync';
 import type { SyncSettingId } from '@/features/bin-designer/utils/settingsSync';
+import type { DesignerUIState } from '@/features/bin-designer/types/uiState';
 import { writeSettingsSync } from '@/features/bin-designer/utils/settingsSyncWrite';
 import { PaneBar } from './PaneBar';
 import { SettingChecklist, TickPresets } from './SettingChecklist';
@@ -15,14 +16,19 @@ import { reportSettingsSync } from './reportSettingsSync';
 import { useSyncBins } from './useSyncBins';
 import type { SyncBin, SyncBins } from './useSyncBins';
 
+type Asked = DesignerUIState['settingsSyncAsked'];
+
 interface FormProps extends SyncBins {
   readonly initialTargets: readonly string[];
+  readonly asked: Asked;
   readonly onBusy: (busy: boolean) => void;
   readonly onClose: () => void;
 }
 
 /** The open design, unless the reader selected designs with a new, unsaved bin on the screen. */
-function firstSource({ bins, openId, initialTargets }: FormProps): SyncBin {
+function firstSource({ bins, openId, initialTargets, asked }: FormProps): SyncBin {
+  const chosen = asked === null ? undefined : bins.find((bin) => bin.id === asked.sourceId);
+  if (chosen !== undefined) return chosen;
   const open = bins.find((bin) => bin.id === openId);
   const selected = bins.find((bin) => initialTargets.includes(bin.id));
   return (open?.saved === undefined ? (selected ?? open) : open) ?? bins[0];
@@ -41,9 +47,11 @@ function SettingsSyncForm(props: FormProps) {
     () => settingsSync(source.params, { t, nozzleSizeMm }),
     [source, t, nozzleSizeMm]
   );
-  const [ticked, setTicked] = useState<ReadonlySet<SyncSettingId>>(
-    () => new Set(sync.startsTicked)
-  );
+  const [ticked, setTicked] = useState<ReadonlySet<SyncSettingId>>(() => {
+    const { asked } = props;
+    if (asked === null || asked.sourceId !== source.id) return new Set(sync.startsTicked);
+    return new Set(SYNC_SETTINGS.flatMap(({ id }) => (asked.ticked.includes(id) ? [id] : [])));
+  });
 
   const targets = useMemo(
     () =>
@@ -146,8 +154,9 @@ function SettingsSyncForm(props: FormProps) {
 
 function OpenSettingsSync({
   initialTargets,
+  asked,
   onClose,
-}: Pick<FormProps, 'initialTargets' | 'onClose'>) {
+}: Pick<FormProps, 'initialTargets' | 'asked' | 'onClose'>) {
   const t = useTranslation();
   const [busy, setBusy] = useState(false);
   const read = useSyncBins(() => {
@@ -178,6 +187,7 @@ function OpenSettingsSync({
         <SettingsSyncForm
           {...read}
           initialTargets={initialTargets}
+          asked={asked}
           onBusy={setBusy}
           onClose={onClose}
         />
@@ -188,7 +198,14 @@ function OpenSettingsSync({
 
 export function SettingsSyncDialog() {
   const initialTargets = useDesignerStore((s) => s.ui.settingsSyncTargets);
+  const asked = useDesignerStore((s) => s.ui.settingsSyncAsked);
   const setTargets = useDesignerStore((s) => s.setSettingsSyncTargets);
   if (initialTargets === null) return null;
-  return <OpenSettingsSync initialTargets={initialTargets} onClose={() => setTargets(null)} />;
+  return (
+    <OpenSettingsSync
+      initialTargets={initialTargets}
+      asked={asked}
+      onClose={() => setTargets(null)}
+    />
+  );
 }

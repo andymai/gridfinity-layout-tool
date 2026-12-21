@@ -493,6 +493,10 @@ export interface DesignerState {
   setVersionsOpen: (open: boolean) => void;
   /** Opens the copy-settings dialog with these designs selected, or closes it with null. */
   setSettingsSyncTargets: (ids: readonly string[] | null) => void;
+  openSettingsSync: (
+    targets: readonly string[],
+    asked: { readonly sourceId: string; readonly ticked: readonly string[] }
+  ) => void;
   setWireframeMode: (enabled: boolean) => void;
   /**
    * Open or close the full-workspace cutout editor, and say which part it draws

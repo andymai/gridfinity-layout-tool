@@ -266,6 +266,16 @@ export {
 } from './openExport';
 export type { ExportKind, OpenExportData } from './openExport';
 export {
+  COPY_SETTING_IDS,
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
+  openCopySettingsInput,
+} from './openCopySettings';
+export type { CopySettingId, OpenCopySettingsData } from './openCopySettings';
+export {
   PICTURE_MAX_BYTES,
   PICTURE_MAX_EDGE_PX,
   PICTURES_PER_QUESTION,
