@@ -91,6 +91,12 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setSettingsSyncTargets: (ids: readonly string[] | null) => {
+      set((state) => {
+        state.ui.settingsSyncTargets = ids === null ? null : [...ids];
+      });
+    },
+
     setWireframeMode: (enabled: boolean) => {
       set((state) => {
         state.ui.wireframeMode = enabled;

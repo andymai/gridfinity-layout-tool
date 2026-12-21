@@ -54,6 +54,7 @@ import { Dialog } from '@/design-system';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
 interface DesignListDialogProps {
@@ -490,6 +491,12 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     selection.exit();
   }, [selection, designs, addToast, t]);
 
+  const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
+  const handleCopySettings = (): void => {
+    onClose();
+    useDesignerStore.getState().setSettingsSyncTargets(selectedBins.map((d) => d.id));
+  };
+
   const getGridColumns = useCallback(() => {
     if (effectiveViewMode === 'list' || !gridRef.current) return 1;
     const style = window.getComputedStyle(gridRef.current);
@@ -675,6 +682,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
                     count={selection.count}
                     onSelectAll={() => selection.selectAll(sortedDesigns.map((d) => d.id))}
                     onTag={() => setTagEdit({ mode: 'bulk' })}
+                    onCopySettings={selectedBins.length > 0 ? handleCopySettings : undefined}
                     onExport={() => setExportIds([...selection.selectedIds])}
                     onDelete={() => setShowBulkDeleteConfirm(true)}
                     onCancel={() => selection.exit()}

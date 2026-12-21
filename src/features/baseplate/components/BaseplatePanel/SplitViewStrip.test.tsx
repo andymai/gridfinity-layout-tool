@@ -65,6 +65,12 @@ function lanes(axis: 'Vertical' | 'Horizontal'): HTMLElement[] {
     .filter((b) => b.getAttribute('aria-label') === `baseplate.splitSeam${axis}`);
 }
 
+function controlsSection(): HTMLElement {
+  const section = lanes('Vertical')[0].parentElement?.parentElement;
+  if (!section) throw new Error('split controls not found');
+  return section;
+}
+
 describe('SplitViewStrip', () => {
   const defaultProps = {
     tiling: baseTiling,
@@ -239,6 +245,55 @@ describe('SplitViewStrip', () => {
     it('raises an alert naming the offending pieces', () => {
       render(<SplitViewStrip {...defaultProps} tiling={overBed} />);
       expect(screen.getByRole('alert')).toHaveTextContent('baseplate.splitOverBed');
+    });
+
+    it('keeps split controls in place when a split error appears', () => {
+      const { rerender } = render(
+        <SplitViewStrip {...defaultProps} tiling={{ ...baseTiling, isCustomSplit: true }} />
+      );
+      const controlsBefore = controlsSection();
+      const panel = controlsBefore.parentElement;
+      if (!panel) throw new Error('panel not found');
+      const indexBefore = Array.from(panel.children).indexOf(controlsBefore);
+      const resetRowBefore = screen.getByRole('button', {
+        name: 'baseplate.splitResetAuto',
+      }).parentElement;
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      rerender(<SplitViewStrip {...defaultProps} tiling={overBed} />);
+
+      const controlsAfter = controlsSection();
+      expect(controlsAfter).toBe(controlsBefore);
+      expect(Array.from(panel.children).indexOf(controlsAfter)).toBe(indexBefore);
+      const alert = screen.getByRole('alert');
+      expect(alert.parentElement).toBe(panel);
+      expect(
+        controlsAfter.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      const resetRow = screen.getByRole('button', {
+        name: 'baseplate.splitResetAuto',
+      }).parentElement;
+      expect(resetRow).toBe(resetRowBefore);
+      if (!resetRow) throw new Error('reset row not found');
+      expect(
+        resetRow.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it('places the padding hint below the split controls', () => {
+      render(
+        <SplitViewStrip
+          {...defaultProps}
+          tiling={{
+            ...baseTiling,
+            paddingReductionHint: { axis: 'x', reductionMm: 10, piecesSaved: 2 },
+          }}
+        />
+      );
+      const hint = screen.getByText('baseplate.paddingHint_other');
+      expect(
+        controlsSection().compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
 
     it('labels the offending piece distinctly from a fitting one', () => {

@@ -5,6 +5,8 @@ interface BulkActionBarProps {
   count: number;
   onSelectAll: () => void;
   onTag: () => void;
+  /** Absent while no bin is selected: only bins have settings to copy. */
+  onCopySettings?: () => void;
   onExport: () => void;
   onDelete: () => void;
   onCancel: () => void;
@@ -15,6 +17,7 @@ export function BulkActionBar({
   count,
   onSelectAll,
   onTag,
+  onCopySettings,
   onExport,
   onDelete,
   onCancel,
@@ -35,9 +38,17 @@ export function BulkActionBar({
       >
         {t('binDesigner.bulk.selectAll')}
       </Button>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={onTag} disabled={none}>
           {t('binDesigner.bulk.tag')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onCopySettings}
+          disabled={onCopySettings === undefined}
+        >
+          {t('binDesigner.settingsSync.action')}
         </Button>
         <Button variant="secondary" size="sm" onClick={onExport} disabled={none}>
           {t('binDesigner.bulk.export')}
