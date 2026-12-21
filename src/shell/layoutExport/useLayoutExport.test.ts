@@ -44,7 +44,7 @@ vi.mock('@/features/bin-designer', async (orig) => ({
   loadDesign: h.loadDesign,
 }));
 
-vi.mock('./buildProjectFile', async (orig) => ({
+vi.mock('@/shared/generation/buildProjectFile', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   buildLayoutProjectFile: h.buildLayoutProjectFile,
 }));

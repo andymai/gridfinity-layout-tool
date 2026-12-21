@@ -306,6 +306,12 @@ export class WorkerPool {
     return allResults;
   }
 
+  /** Runs `work` on every worker at the same time, so that they can all take from one queue. */
+  async onEachWorker(work: (bridge: GenerationBridge) => Promise<void>): Promise<void> {
+    await this.ensureWorkers();
+    await Promise.all(this.bridges.map(work));
+  }
+
   /** Number of active workers in the pool */
   get size(): number {
     return this.bridges.length;

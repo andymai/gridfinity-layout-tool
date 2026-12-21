@@ -33,7 +33,7 @@ Bed-capacity math (`calcMaxGridUnits`, `calcMaxGridUnitsForAxis`) lives in `src/
 - `printBedSize` is per-layout, stored in mm, never below `CONSTRAINTS.PRINT_BED_MM_MIN` (42) — the migration in `src/core/storage/LayoutService.ts` (search `maxPrintSize`) reinterprets any stored value < 42 as legacy grid units. `printBedDepthMm` undefined means square bed: resolve via `calcMaxGridUnits()`, which falls back to the width, never read it directly.
 - Unit split: `print-export/utils/split.ts` works in grid units (pre-converted via `calcMaxGridUnits`); `splitPlanner.ts` works in mm. Passing mm into `splitBinSize` yields absurd "fits" results with no error. `calcMaxGridUnits` floors to 0.5 increments — integer `Math.floor` regresses half-bin mode.
 - `BinParams.splitToFitBed === false` (stored only as `false`) keeps a bin whole everywhere: `binBedFit` returns its own size as the chunk and sets `keptWhole`. Layout surfaces read the switch off the registry (`CustomBinRef.splitToFitBed`) through `useBinBedCapacity` and `PrintSplitFit.splitsFor`; a new placed-bin bed check must go through them, or it splits a bin the export ships whole.
-- ZIP packaging is fflate (JSZip needs `unsafe-eval`, blocked by the production CSP). `packageFilesAsZip` keys a plain object: duplicate paths silently drop the earlier file — route names through `dedupeFileNames` (`src/shell/layoutExport/`).
+- ZIP packaging is fflate (JSZip needs `unsafe-eval`, blocked by the production CSP). `packageFilesAsZip` keys a plain object: duplicate paths silently drop the earlier file — route names through `dedupeFileNames` (`src/shared/generation/`).
 
 ## Recipes
 
