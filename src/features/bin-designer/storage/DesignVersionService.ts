@@ -213,6 +213,29 @@ export async function deleteDesignVersion(versionId: string): Promise<Result<voi
 }
 
 /**
+ * Keeps the newest `keep` automatic copies of a design and drops the older
+ * ones. Named and pinned versions are never touched.
+ */
+export async function pruneAutomaticVersions(
+  designId: DesignId,
+  keep: number
+): Promise<Result<number, StorageError>> {
+  try {
+    const automatic = (await readAll(designId)).filter(
+      (version) => version.origin === 'pre-restore' && !version.pinned
+    );
+    const old = automatic.slice(keep);
+    for (const version of old) {
+      const dropped = await deleteDesignVersion(version.id);
+      if (!dropped.ok) return dropped;
+    }
+    return ok(old.length);
+  } catch (e) {
+    return err(storageUnavailable('indexedDB', e));
+  }
+}
+
+/**
  * Drop every version of a design. Called when the design itself is deleted:
  * versions keyed to a design that no longer exists are unreachable rows that
  * would still occupy the store.

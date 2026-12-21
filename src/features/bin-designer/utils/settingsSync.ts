@@ -23,6 +23,8 @@ export interface SyncSetting {
   readonly read: (params: BinParams) => unknown;
   /** Whether two bins agree on the setting. */
   readonly same: (a: BinParams, b: BinParams) => boolean;
+  /** Whether the bin uses the feature. Absent for a setting that always holds a plain value. */
+  readonly on?: (params: BinParams) => boolean;
 }
 
 type Def = SyncSettingDef & { readonly id: SyncSettingId };
