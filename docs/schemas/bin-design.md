@@ -689,8 +689,8 @@ Blade dimensions driving a `knifeSlot` cutout.
 
 ## Inserts
 
-Cavities cut into the bin floor. Each position is the center of the insert, in
-millimetres from the center of the interior, not from its edges as for cutouts.
+Cavities cut into the bin floor. Positions are in millimetres from the interior
+left and front edges, like cutouts.
 
 <!-- schema:Insert indexed -->
 

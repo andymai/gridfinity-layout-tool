@@ -3,7 +3,8 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, Cutout, Insert } from '../types';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import type { CellMask } from '@/shared/utils/cellMask';
-import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { cutoutDepthFrame, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import { atSize, looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
 import type { SizeRange, SizeRanges, SizeSet } from './sizeSet';
 
@@ -18,7 +19,7 @@ const base = (over: Partial<BinParams['base']>): Partial<BinParams> => ({
   base: { ...DEFAULT_BIN_PARAMS.base, ...over },
 });
 const plan = (params: BinParams, sizes: SizeRanges, flipped: string[] = []): SizeSet =>
-  planSizeSet(params, sizes, new Set(flipped));
+  planSizeSet(params, sizes, new Set(flipped), 0.4);
 const named = ({ sizes }: SizeSet): string[] =>
   sizes.map(({ width, depth, height }) => `${width}x${depth}x${height}`);
 const states = ({ footprints }: SizeSet): string[] => footprints.map(({ state }) => state);
@@ -35,6 +36,23 @@ const pocket = (cutDepth: number): Cutout => ({
   label: '',
   groupId: null,
 });
+const insert = (over: Partial<Insert>): Insert => ({
+  id: 'coin',
+  templateId: null,
+  shape: 'circle',
+  x: 0,
+  y: 0,
+  width: 10,
+  depth: 10,
+  cutDepth: 3,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  ...over,
+});
+/** The design at 2x2 and `height`, as the planner makes it. */
+const at = (design: BinParams, height: number): BinParams =>
+  atSize(design, { width: 2, depth: 2, height });
 
 describe('planSizeSet', () => {
   it('builds every width, depth and height, without the turned copies', () => {
@@ -154,21 +172,84 @@ describe('planSizeSet', () => {
   });
 
   it('blocks a footprint that an insert does not fit in', () => {
-    const insert: Insert = {
-      id: 'coin',
-      templateId: null,
-      shape: 'circle',
-      x: 25,
-      y: 0,
-      width: 10,
-      depth: 10,
-      cutDepth: 3,
-      rotation: 0,
-      cornerRadius: 0,
-      label: '',
-    };
-    const design = bin({ width: 2, depth: 2, inserts: [insert] });
+    const design = bin({ width: 2, depth: 2, inserts: [insert({ x: 25 })] });
     expect(states(plan(design, ranges(range(1, 2), range(2))))).toEqual(['blocked', 'on']);
+  });
+
+  it('measures an insert as the worker cuts it, without its rotation', () => {
+    const long = insert({ shape: 'rectangle', width: 60, rotation: 90 });
+    const design = bin({ width: 2, depth: 2, inserts: [long] });
+    expect(states(plan(design, ranges(range(1, 2), range(2))))).toEqual(['blocked', 'on']);
+    expect(states(plan(design, ranges(range(2), range(1, 2))))).toEqual(['on', 'on']);
+  });
+
+  it('blocks a footprint where a tilted divider would cross an insert', () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 3, cells: [0, 1, 2] };
+    const tilt = { compartmentA: 1, compartmentB: 2, offsetStart: -5, offsetEnd: 5 };
+    const tall = insert({ shape: 'rectangle', x: 25, width: 4, depth: 60 });
+    const design = (overrides: (typeof tilt)[]): BinParams =>
+      bin({
+        width: 2,
+        depth: 2,
+        compartments: { ...compartments, dividerOverrides: overrides },
+        inserts: [tall],
+      });
+    const sizes = ranges(range(2, 3), range(2));
+    expect(states(plan(design([]), sizes))).toEqual(['on', 'on']);
+    expect(states(plan(design([tilt]), sizes))).toEqual(['on', 'blocked']);
+  });
+
+  it('blocks a footprint where the clearance or the chamfer of a pocket would cross a wall', () => {
+    const near = (over: Partial<Cutout>): BinParams =>
+      bin({
+        style: 'solid',
+        width: 2,
+        depth: 1,
+        height: 6,
+        cutouts: [{ ...pocket(5), x: 29, width: 10, depth: 10, ...over }],
+      });
+    const sizes = ranges(range(1, 2), range(1), range(6));
+    expect(states(plan(near({ shape: 'circle' }), sizes))).toEqual(['on', 'on']);
+    expect(states(plan(near({ shape: 'circle', clearance: 1 }), sizes))).toEqual(['blocked', 'on']);
+    expect(states(plan(near({ chamferWidth: 1 }), sizes))).toEqual(['blocked', 'on']);
+    // The worker grows only some shapes by their clearance, and a rectangle is not one of them.
+    expect(states(plan(near({ clearance: 1 }), sizes))).toEqual(['on', 'on']);
+  });
+
+  it('blocks a height that would cut a mesh imprint short', () => {
+    const imprint = (cutDepth: number): BinParams =>
+      bin({ style: 'solid', height: 6, cutouts: [{ ...pocket(cutDepth), shape: 'mesh' }] });
+    const top = (height: number): number =>
+      cutoutDepthFrame(at(bin({ style: 'solid' }), height)).solidTopMm;
+    const sizes = ranges(range(2), range(2), range(2, 4));
+    expect(named(plan(imprint(top(2) - 1), sizes))).toEqual(['2x2x2', '2x2x3', '2x2x4']);
+    expect(named(plan(imprint(top(2) + 1), sizes))).toEqual(['2x2x3', '2x2x4']);
+  });
+
+  it('blocks a height where a leaning pocket would reach past the floor', () => {
+    const room = maxPocketDepthMm(at(bin({ style: 'solid' }), 3));
+    const leaning = (leanDeg: number): BinParams =>
+      bin({ style: 'solid', height: 6, cutouts: [{ ...pocket(room - 1), leanDeg }] });
+    const sizes = ranges(range(2), range(2), range(3, 5));
+    expect(named(plan(leaning(0), sizes))).toEqual(['2x2x3', '2x2x4', '2x2x5']);
+    expect(named(plan(leaning(45), sizes))).toEqual(['2x2x4', '2x2x5']);
+  });
+
+  it('blocks a height that would build a post short', () => {
+    const tallest = (height: number): number => raisedShapeMaxHeightMm(at(bin(), height));
+    const posted = (cutDepth: number): BinParams =>
+      bin({ height: 6, raisedShapes: [{ ...pocket(cutDepth), id: 'post' }] });
+    const sizes = ranges(range(2), range(2), range(3, 5));
+    expect(named(plan(posted(tallest(3) - 1), sizes))).toEqual(['2x2x3', '2x2x4', '2x2x5']);
+    expect(named(plan(posted(tallest(3) + 1), sizes))).toEqual(['2x2x4', '2x2x5']);
+  });
+
+  it('blocks a height where a setting that the design builds would drop out', () => {
+    const sides = { front: true, back: false, left: false, right: false };
+    const slots = bin({ height: 6, wallLabelSlots: { enabled: true, sides, everyCells: 1 } });
+    const sizes = ranges(range(2), range(2), range(2, 3));
+    expect(named(plan(bin({ height: 6 }), sizes))).toEqual(['2x2x2', '2x2x3']);
+    expect(named(plan(slots, sizes))).toEqual(['2x2x3']);
   });
 
   it('blocks a footprint that the design cannot be built at, and counts its sizes', () => {

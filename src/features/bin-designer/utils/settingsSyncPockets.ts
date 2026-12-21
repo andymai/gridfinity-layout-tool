@@ -1,8 +1,10 @@
 import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
+import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { isRaisedShapeKind } from '@/shared/types/bin';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { cutoutDepthMode } from '@/shared/utils/cutoutDepth';
+import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import {
   cutoutWallHeightMm,
   heldCutoutFillMm,
@@ -38,19 +40,39 @@ const EDGE_MM = 0.05;
 /** How far each copy of a pocket reaches past each side of its face, by family and place in the list. */
 export type PocketReach = ReadonlyMap<string, readonly number[]>;
 
+/** The box that a pocket's cutter fills: the outline with its clearance, widened at the rim by its entry chamfer. */
+function cutterBounds(cutout: Cutout): Bounds {
+  const { clearance, w, d } = clearedProfile(cutout);
+  const box = getRotatedBounds(cutout);
+  // The clearance grows a shape about its own center, and a path moves each edge out by all of it.
+  const path = cutout.shape === 'path';
+  const wide = path ? box : getRotatedBounds({ ...cutout, width: w, depth: d });
+  const grow = entryChamferWidth(cutout) + (path ? clearance : 0);
+  const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
+  const [hx, hy] = [(wide.maxX - wide.minX) / 2 + grow, (wide.maxY - wide.minY) / 2 + grow];
+  return { minX: cx - hx, minY: cy - hy, maxX: cx + hx, maxY: cy + hy };
+}
+
 export function pocketReach(params: BinParams): PocketReach {
   const reach = new Map<string, readonly number[]>();
-  const measure = (family: string, list: readonly Cutout[], width: number, depth: number): void =>
+  const measure = (
+    family: string,
+    list: readonly Cutout[],
+    [width, depth]: readonly [number, number],
+    bounds: (cutout: Cutout) => Bounds
+  ): void =>
     copiesOf(list, true).forEach(({ cutout }, i) => {
-      const { minX, minY, maxX, maxY } = getRotatedBounds(cutout);
+      const { minX, minY, maxX, maxY } = bounds(cutout);
       reach.set(`${family}${i}`, [-minX, -minY, maxX - width, maxY - depth]);
     });
   const { innerW, innerD } = cutoutInterior(params);
-  if (cutsBody(params)) measure('body', params.cutouts, innerW, innerD);
-  // The worker places an insert by its center, from the center of the interior; a quarter turn swaps its sides.
-  params.inserts.forEach(({ x, y, width, depth, shape, rotation }, i) => {
-    const deep = shape === 'circle' || shape === 'hexagon' ? width : depth;
-    const [halfW, halfD] = rotation % 180 === 0 ? [width / 2, deep / 2] : [deep / 2, width / 2];
+  if (cutsBody(params)) measure('body', params.cutouts, [innerW, innerD], cutterBounds);
+  // The worker places an insert by its center, from the center of the interior, and does not turn it.
+  params.inserts.forEach(({ x, y, width, depth, shape }, i) => {
+    const [halfW, halfD] = [
+      width / 2,
+      (shape === 'circle' || shape === 'hexagon' ? width : depth) / 2,
+    ];
     const [sideW, sideD] = [innerW / 2, innerD / 2];
     reach.set(`insert${i}`, [
       halfW - x - sideW,
@@ -59,9 +81,12 @@ export function pocketReach(params: BinParams): PocketReach {
       y + halfD - sideD,
     ]);
   });
-  if (standsShapes(params)) measure('raised', params.raisedShapes ?? [], innerW, innerD);
+  // A post grows no clearance.
+  if (standsShapes(params)) {
+    measure('raised', params.raisedShapes ?? [], [innerW, innerD], getRotatedBounds);
+  }
   const window = cutsLid(params) ? lidCutoutWindow(params) : null;
-  if (window) measure('lid', params.lid.cutouts ?? [], window.spanW, window.spanD);
+  if (window) measure('lid', params.lid.cutouts ?? [], [window.spanW, window.spanD], cutterBounds);
   return reach;
 }
 

@@ -1,14 +1,26 @@
 import { isFractional } from '@/core/constants';
 import { isErr } from '@/core/result';
+import type { TFunction } from '@/i18n';
+import { isRaisedShapeKind } from '@/shared/types/bin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { cutoutDepthMode, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import {
+  cutoutDepthFrame,
+  cutoutDepthMode,
+  cutoutDropMm,
+  maxPocketDepthMm,
+} from '@/shared/utils/cutoutDepth';
 import { splitBlockedReason, splitSides } from '@/shared/utils/cutoutSplit';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
+import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import type { BinParams } from '../types';
 import { hasMountingMagnets, isEffectiveTile, isScrewStyle } from '../types/base';
+import { rectStraddlesTiltedDivider } from '../utils/compartments';
 import { showsColors } from '../utils/multiColorDesign';
 import { paramsAfterSet, withStoreSyncs } from '../utils/paramWrite';
+import { brokenSettings } from '../utils/settingsSync';
+import type { SyncContext } from '../utils/settingsSyncParts';
 import { SYNC_SETTING_LIST } from '../utils/settingsSyncList';
 import type { SyncSettingId } from '../utils/settingsSyncList';
 import { pocketReach, reachesFurther } from '../utils/settingsSyncPockets';
@@ -160,14 +172,18 @@ const inLimits = ({ width, depth, height }: Pick<BinParams, 'width' | 'depth' | 
   height <= MAX_HEIGHT;
 
 /**
- * The depth that the worker cuts for each side of each pocket of a fixed depth, which a lower
- * wall can cut short. Two entries a pocket, so the lists of two sizes line up.
+ * How deep the worker cuts each side of each pocket that the maker set a depth for, and how tall
+ * it builds each post: a lower wall can cut either short. A pocket takes two entries and a post
+ * one, so the lists of two sizes line up.
  */
-function fixedDepths(params: BinParams): number[] {
-  if (params.style !== 'solid') return [];
+function heldDepths(params: BinParams): number[] {
+  const solid = params.style === 'solid';
   const room = maxPocketDepthMm(params);
-  return params.cutouts.flatMap((cutout) => {
-    if (cutout.hidden === true || cutout.shape === 'text' || cutout.shape === 'mesh') return [0, 0];
+  const { solidTopMm } = cutoutDepthFrame(params);
+  const pockets = params.cutouts.flatMap((cutout) => {
+    if (!solid || cutout.hidden === true || cutout.shape === 'text') return [0, 0];
+    // An imprint can reach down to the bed, so only the fill surface caps it.
+    if (cutout.shape === 'mesh') return [Math.min(cutout.cutDepth, solidTopMm), 0];
     const { split } = cutout;
     // A lean, a group, a through cut or a shape pauses a split, and the worker then cuts no side B.
     // Sides that reach one depth make one pocket, which still cuts side B to its own depth.
@@ -177,10 +193,35 @@ function fixedDepths(params: BinParams): number[] {
       splitBlockedReason(cutout) === null &&
       typeof splitSides(cutout, split) !== 'string';
     return [
-      cutoutDepthMode(cutout) === 'fixed' ? Math.min(cutout.cutDepth, room) : 0,
+      cutoutDepthMode(cutout) === 'fixed'
+        ? Math.min(cutoutDropMm(cutout, cutout.cutDepth), room)
+        : 0,
       live ? Math.min(split.cutDepth, room) : 0,
     ];
   });
+  const tallest = raisedShapeMaxHeightMm(params);
+  const posts = (params.raisedShapes ?? []).map(({ hidden, shape, cutDepth }) =>
+    params.style === 'standard' && hidden !== true && isRaisedShapeKind(shape)
+      ? Math.min(cutDepth, tallest)
+      : 0
+  );
+  return [...pockets, ...posts];
+}
+
+/** Whether the worker leaves out each insert, as it does one that a tilted divider crosses. */
+function skipsInserts(params: BinParams): boolean[] {
+  if ((params.compartments.dividerOverrides?.length ?? 0) === 0) {
+    return params.inserts.map(() => false);
+  }
+  const { innerW, innerD } = cutoutInterior(params);
+  return params.inserts.map(({ x, y, width, depth }) =>
+    rectStraddlesTiltedDivider(params.compartments, innerW, innerD, {
+      x: x - width / 2,
+      y: y - depth / 2,
+      width,
+      depth,
+    })
+  );
 }
 
 const DEPTH_MM = 0.05;
@@ -194,30 +235,50 @@ export const atSize = (
 interface Drawn {
   readonly reach: PocketReach;
   readonly depths: readonly number[];
+  readonly skipped: readonly boolean[];
+  readonly broken: ReadonlySet<string>;
 }
 
-/** Whether the size still holds the design: its custom shape, its pockets and its compartments. */
-function canBuild(params: BinParams, design: BinParams, drawn: Drawn): boolean {
+/** The planner reads only whether a setting has a reason, never its words. */
+const keyOnly: TFunction = (key) => key;
+
+/**
+ * Whether the size still holds the design: its custom shape, its pockets, its compartments and
+ * each setting that it builds.
+ */
+function canBuild(params: BinParams, design: BinParams, drawn: Drawn, ctx: SyncContext): boolean {
   return (
     isPartialMask(params.cellMask) === isPartialMask(design.cellMask) &&
     !isErr(validateBinParams(params)) &&
     placedBuildProblem(params) === null &&
     !reachesFurther(pocketReach(params), drawn.reach) &&
-    fixedDepths(params).every((depth, i) => depth >= (drawn.depths[i] ?? 0) - DEPTH_MM)
+    heldDepths(params).every((depth, i) => depth >= (drawn.depths[i] ?? 0) - DEPTH_MM) &&
+    skipsInserts(params).every((skips, i) => !skips || drawn.skipped[i]) &&
+    brokenSettings(params, ctx).every((id) => drawn.broken.has(id))
   );
 }
 
-/** Every size in the ranges, less the ones that the maker turned off. `flipped` holds the footprints they clicked. */
+/**
+ * Every size in the ranges, less the ones that the maker turned off. `flipped` holds the footprints
+ * they clicked. The nozzle sizes the label slots, as it does in the designer.
+ */
 export function planSizeSet(
   params: BinParams,
   ranges: SizeRanges,
-  flipped: ReadonlySet<string>
+  flipped: ReadonlySet<string>,
+  nozzleSizeMm: number
 ): SizeSet {
   const widths = values(ranges.width);
   const depths = values(ranges.depth);
   // A base-only bin has no wall, so its height changes nothing.
   const heights = values(ranges.height).slice(0, isEffectiveTile(params.base) ? 1 : undefined);
-  const drawn: Drawn = { reach: pocketReach(params), depths: fixedDepths(params) };
+  const ctx: SyncContext = { t: keyOnly, nozzleSizeMm };
+  const drawn: Drawn = {
+    reach: pocketReach(params),
+    depths: heldDepths(params),
+    skipped: skipsInserts(params),
+    broken: new Set(brokenSettings(params, ctx)),
+  };
   const sameTurned = looksSameTurned(params);
   const builtAt = new Map(
     depths.flatMap((depth) =>
@@ -227,7 +288,7 @@ export function planSizeSet(
           const size = { width, depth, height };
           if (!inLimits(size)) return [];
           const sized = atSize(params, size);
-          return canBuild(sized, params, drawn) ? [sized] : [];
+          return canBuild(sized, params, drawn, ctx) ? [sized] : [];
         }),
       ])
     )
