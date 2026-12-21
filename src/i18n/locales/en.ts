@@ -5209,6 +5209,20 @@ const en: Record<string, string> = {
   'binDesigner.rows': 'Rows',
   'binDesigner.savedDesigns': 'Saved designs',
 
+  // Settings sync: copy the settings of one design to others
+  'binDesigner.settingsSync.footprint': 'Width and depth',
+  'binDesigner.settingsSync.interiorStyle': 'Interior type',
+  'binDesigner.settingsSync.cornerHoles': 'Holes in corners only',
+  'binDesigner.settingsSync.textStyle': 'Text style',
+  'binDesigner.settingsSync.words': 'Labels and engraved text',
+  'binDesigner.settingsSync.changesToo': '“{setting}” would change too. Tick it to copy both.',
+  'binDesigner.settingsSync.needsToo': 'Needs “{setting}”. Tick it to copy both.',
+  'binDesigner.settingsSync.tooShort': 'This bin is too short',
+  'binDesigner.settingsSync.tooNarrow': 'This bin is too narrow',
+  'binDesigner.settingsSync.compartmentsTooSmall': 'The compartments would be too small',
+  'binDesigner.settingsSync.outOfRange': 'Outside the range for this bin',
+  'binDesigner.settingsSync.pocketsOutside': 'The cutouts would not fit in this bin',
+
   // Version history: named, restorable checkpoints for one design
   'binDesigner.versions.title': 'Versions',
   'binDesigner.versions.open': 'Version history',
