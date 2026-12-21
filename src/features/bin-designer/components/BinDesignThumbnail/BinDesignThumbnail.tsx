@@ -75,7 +75,7 @@ export function BinDesignThumbnail({
   const cellW = w / compartments.cols;
   const cellD = d / compartments.rows;
   // Painted from the far corner to the near one, so each wall covers what is behind it.
-  const dividers = dividersOf(compartments).toSorted(
+  const dividers = dividersOf(compartments).sort(
     (a, b) => a.from[0] * cellW - a.from[1] * cellD - (b.from[0] * cellW - b.from[1] * cellD)
   );
 
