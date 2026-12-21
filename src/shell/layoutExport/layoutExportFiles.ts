@@ -12,7 +12,8 @@ import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import type { SplitExportParts } from '@/features/bin-designer/utils/binDownloadHelpers';
 import { exportSplitParts } from '@/features/bin-designer/utils/binParts';
-import type { LayoutExportable, LayoutSplitPlan } from './planLayoutBinExport';
+import type { BinSplit } from '@/features/bin-designer/utils/binParts';
+import type { LayoutExportable } from './planLayoutBinExport';
 
 export function layoutZipBaseName(name: string): string {
   const cleaned = name
@@ -78,7 +79,7 @@ export async function combinedFiles(
 export async function splitFiles(
   bridge: Pick<GenerationBridge, 'exportSplitBin' | 'exportCombined'>,
   exportable: LayoutExportable,
-  split: LayoutSplitPlan,
+  split: BinSplit,
   format: ExportFileFormat,
   printSettings: { layerHeightMm: number; infillPercent: number; nozzleSizeMm: number },
   workerFormat: ExportFormat

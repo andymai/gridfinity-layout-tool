@@ -12,15 +12,15 @@ import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
 // Deep imports (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
-import { binCompanions } from '@/features/bin-designer/utils/binParts';
+import { binCompanions, planBinSplit } from '@/features/bin-designer/utils/binParts';
+import type { BinSplit } from '@/features/bin-designer/utils/binParts';
 import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 import {
   placedBuildProblem,
   type PlacedBuildProblem,
 } from '@/features/bin-designer/utils/validation';
-import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import type { SplitMode } from '@/shared/utils/splitPositions';
-import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
+import { binBedFit } from '@/shared/utils/binSplitFit';
 import { splitHasConnectors } from '@/shared/generation/splitUtils';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
@@ -36,7 +36,7 @@ import {
   estimateMeshFilament,
   estimateStandardBinFilament,
 } from '@/shared/printSettings/standardBinVolume';
-import { dedupeFileNames } from './dedupeFileNames';
+import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import type { ManifestBinEntry, ManifestSkipped } from './buildLayoutManifest';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import type { PlaceFit, PlacementLayout } from '@/shared/utils/placedBinExport';
@@ -45,15 +45,6 @@ import type { PlaceFit, PlacementLayout } from '@/shared/utils/placedBinExport';
 export interface LoadedDesign {
   readonly id: DesignId;
   readonly design: SavedDesign | null;
-}
-
-/** Cut planes for a bin too large to print in one piece. */
-export interface LayoutSplitPlan {
-  readonly cutPlanesX: number[];
-  readonly cutPlanesY: number[];
-  readonly totalPieceCount: number;
-  /** The bed the bin is split for, so a removable divider is cut to fit too. */
-  readonly printBed: PrintBedSize;
 }
 
 export interface LayoutExportable {
@@ -71,7 +62,7 @@ export interface LayoutExportable {
    * carries exact BREP for downstream CAD, which the split path can't produce
    * (the bin designer refuses split STEP for the same reason).
    */
-  readonly split: LayoutSplitPlan | null;
+  readonly split: BinSplit | null;
 }
 
 /** An imported-mesh design to export: the stored asset IS the geometry —
@@ -108,26 +99,6 @@ export interface LayoutBinExportPlan {
   readonly skipped: ManifestSkipped;
   readonly unbuildableBins: ReadonlySet<Bin>;
   readonly totals: { readonly filamentGrams: number; readonly printTimeMinutes: number };
-}
-
-/**
- * Cut planes for `params` against the layout's print bed, or null when the bin
- * prints whole. Mirrors the bin designer's `downloadSplit` so a bin exported
- * from the layout ZIP arrives in the same pieces it would from the designer.
- *
- * `fit` is `binBedFit` against that bed, shared with the designer: it charges
- * the bin's overhang, which layout bins routinely carry (`resolveBinOverhang`
- * grows them into the drawer margin), and reads the design's split switch.
- */
-function binSplitPlan(
-  params: BinParams,
-  fit: BinBedFit,
-  printBed: PrintBedSize,
-  appSplitMode: SplitMode
-): LayoutSplitPlan | null {
-  const maxGrid = fit.chunk;
-  if (params.width <= maxGrid.width && params.depth <= maxGrid.depth) return null;
-  return { ...binSplitCuts(params, maxGrid, appSplitMode), printBed };
 }
 
 /** The companions a split export still writes at full size: it cuts every other one. */
@@ -343,7 +314,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     params: u.params,
     path: paths[i],
     companions: companions[i],
-    split: binSplitPlan(u.params, bedFits[i], printBed, input.appSplitMode ?? 'equal'),
+    split: planBinSplit(u.params, bedFits[i], printBed, input.appSplitMode ?? 'equal'),
   }));
 
   let totalGrams = 0;
