@@ -89,13 +89,14 @@ export async function createDesignVersion(
   name: string,
   content: DesignVersionContent,
   thumbnail: string | null,
-  origin: DesignVersionOrigin = 'manual'
+  origin: DesignVersionOrigin = 'manual',
+  { evict = true }: { readonly evict?: boolean } = {}
 ): Promise<Result<CreateVersionResult, StorageError>> {
   try {
     const body = await storeHolderMeshes(content);
     const existing = await readAll(designId);
 
-    const overBy = Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1);
+    const overBy = evict ? Math.max(0, existing.length - MAX_VERSIONS_PER_DESIGN + 1) : 0;
     const evicted = evictionOrder(existing).slice(0, overBy).map(toSummary);
 
     const version: DesignVersion = {
@@ -213,23 +214,32 @@ export async function deleteDesignVersion(versionId: string): Promise<Result<voi
 }
 
 /**
- * Keeps the newest `keep` automatic copies of a design and drops the older
- * ones. Named and pinned versions are never touched.
+ * Makes room after a copy saved with `evict: false`. The older automatic copies
+ * with the copy's name go past `keep`, then other versions go down to the cap,
+ * as {@link createDesignVersion} would drop them. The copy itself always stays,
+ * also when a copy from a device with a faster clock sorts ahead of it.
+ *
+ * @returns The versions dropped for the cap, which the caller announces.
  */
-export async function pruneAutomaticVersions(
+export async function settleAutomaticCopy(
   designId: DesignId,
+  copy: Pick<DesignVersionSummary, 'id' | 'name'>,
   keep: number
-): Promise<Result<number, StorageError>> {
+): Promise<Result<readonly DesignVersionSummary[], StorageError>> {
   try {
-    const automatic = (await readAll(designId)).filter(
-      (version) => version.origin === 'pre-restore' && !version.pinned
+    const others = (await readAll(designId)).filter((version) => version.id !== copy.id);
+    const sameCopies = others.filter(
+      (version) => version.origin === 'pre-restore' && !version.pinned && version.name === copy.name
     );
-    const old = automatic.slice(keep);
-    for (const version of old) {
+    const pruned = new Set(sameCopies.slice(Math.max(0, keep - 1)));
+    const left = others.filter((version) => !pruned.has(version));
+    const overBy = Math.max(0, left.length + 1 - MAX_VERSIONS_PER_DESIGN);
+    const evicted = evictionOrder(left).slice(0, overBy);
+    for (const version of [...pruned, ...evicted]) {
       const dropped = await deleteDesignVersion(version.id);
       if (!dropped.ok) return dropped;
     }
-    return ok(old.length);
+    return ok(evicted.map(toSummary));
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }

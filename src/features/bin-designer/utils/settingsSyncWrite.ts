@@ -1,20 +1,25 @@
 import { isErr, isOk } from '@/core/result';
+import { createLogger } from '@/core/logger';
 import type { DesignId } from '@/core/types';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import {
   createDesignVersion,
   deleteDesignVersion,
-  pruneAutomaticVersions,
+  listDesignVersions,
+  settleAutomaticCopy,
 } from '@/features/bin-designer/storage/DesignVersionService';
-import { loadDesign, updateDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
+import { loadDesign, replaceDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
+import type { ReplacedParams } from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { isDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
-import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
+import type { BinParams, DesignVersionSummary, SavedDesign } from '@/features/bin-designer/types';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { sameJson } from '@/shared/utils/stableJson';
 import { isBinDesign } from './designKind';
 import type { SettingsSync, SkippedSetting, SyncSettingId } from './settingsSync';
+
+const logger = createLogger('settingsSyncWrite');
 
 /** A sync over a whole library must not fill the account's version quota. */
 const AUTOMATIC_COPIES_PER_DESIGN = 3;
@@ -36,8 +41,8 @@ export interface SyncWriteOutcome {
   }[];
   /** The designs that could not be saved. They are as they were. */
   readonly failed: readonly string[];
-  /** The maker's own versions that a full history dropped for the new copy. */
-  readonly evicted: readonly string[];
+  /** The versions that a full history dropped for the new copies. */
+  readonly evicted: readonly Pick<DesignVersionSummary, 'name' | 'origin'>[];
 }
 
 type BinDesign = SavedDesign & { readonly params: BinParams };
@@ -55,29 +60,61 @@ function editorIsAhead(design: BinDesign): boolean {
   return isDesignPreviewActive() || !sameJson(migrateParams(params), design.params);
 }
 
-async function writeParams(design: BinDesign, params: BinParams): Promise<boolean> {
-  const saved = await updateDesignParams(design.id, params);
-  if (isErr(saved)) return false;
-  registerDesign(saved.value);
-  const { width, depth, height } = params;
-  emitSyncEvent({
-    type: 'design-saved',
-    designId: design.id,
-    dimensions: { width, depth, height },
-  });
-  // The open design keeps its undo history, so the sync is one step in it.
-  const editor = useDesignerStore.getState();
-  if (editor.currentDesignId === design.id) {
-    editor.restoreVersion({ name: editor.designName, params });
+function announce({ saved, variants }: ReplacedParams): void {
+  for (const design of [saved, ...variants]) {
+    if (!isBinDesign(design)) continue;
+    registerDesign(design);
+    const { width, depth, height } = design.params;
+    emitSyncEvent({
+      type: 'design-saved',
+      designId: design.id,
+      dimensions: { width, depth, height },
+    });
   }
-  return true;
 }
 
-/** A variant takes its settings from its parent. One whose parent is gone is a design of its own. */
-async function followsParent({ variantOf }: SavedDesign): Promise<boolean> {
+/**
+ * Writes `params` over the design as it was read, and moves the open editor
+ * with it. When the editor changed while the write waited, its next autosave
+ * would put the old settings back, so the write is taken back.
+ *
+ * @returns The settings as saved, or null when nothing changed.
+ */
+async function writeParams(design: BinDesign, params: BinParams): Promise<BinParams | null> {
+  const before = useDesignerStore.getState();
+  const shown = before.currentDesignId === design.id ? before.params : undefined;
+  const written = await replaceDesignParams(design.id, design.params, params);
+  if (isErr(written) || written.value === null) return null;
+  const { saved } = written.value;
+  const editor = useDesignerStore.getState();
+  const open = editor.currentDesignId === design.id;
+  if (open && (editor.params !== shown || isDesignPreviewActive())) {
+    const back = await replaceDesignParams(design.id, saved.params ?? params, design.params);
+    announce(isOk(back) && back.value !== null ? back.value : written.value);
+    return null;
+  }
+  announce(written.value);
+  // The open design keeps its undo history, so the sync is one step in it.
+  if (open) editor.restoreVersion({ name: editor.designName, params: saved.params ?? params });
+  return saved.params ?? params;
+}
+
+/**
+ * A variant takes its settings from its parent. One whose parent is gone is a
+ * design of its own. Null: the parent could not be read.
+ */
+async function followsParent({ variantOf }: SavedDesign): Promise<boolean | null> {
   if (variantOf === undefined) return false;
   const parent = await loadDesign(variantOf);
-  return isOk(parent) && asBin(parent.value) !== null;
+  if (isOk(parent)) return asBin(parent.value) !== null;
+  return parent.error.code === 'STORAGE_NOT_FOUND' ? false : null;
+}
+
+/** A pinned copy is one the maker chose to keep. */
+async function dropCopy(id: DesignId, versionId: string): Promise<void> {
+  const listed = await listDesignVersions(id);
+  const copy = isOk(listed) ? listed.value.find((version) => version.id === versionId) : undefined;
+  if (copy !== undefined && copy.pinned !== true) await deleteDesignVersion(versionId);
 }
 
 /**
@@ -94,7 +131,7 @@ export async function writeSettingsSync(
   const synced: SyncedDesign[] = [];
   const skipped: { name: string; settings: readonly SkippedSetting[] }[] = [];
   const failed: string[] = [];
-  const evicted: string[] = [];
+  const evicted: Pick<DesignVersionSummary, 'name' | 'origin'>[] = [];
   for (const { id, name } of targets) {
     const loaded = await loadDesign(id);
     if (isErr(loaded)) {
@@ -102,43 +139,44 @@ export async function writeSettingsSync(
       continue;
     }
     const design = asBin(loaded.value);
-    if (design === null || (await followsParent(design))) continue;
+    if (design === null) continue;
+    const follows = await followsParent(design);
+    if (follows === null) failed.push(design.name);
+    if (follows !== false) continue;
     const result = sync.apply(design.params, ticked);
     if (result.skipped.length > 0) skipped.push({ name: design.name, settings: result.skipped });
     if (result.changed.length === 0) continue;
-    // Before the copy too: making one can push an older version out.
     if (editorIsAhead(design)) {
       failed.push(design.name);
       continue;
     }
+    // No eviction yet: a copy that fails must not cost the maker a version.
     const version = await createDesignVersion(
       id,
       versionName,
       { name: design.name, params: design.params },
       design.thumbnail,
-      'pre-restore'
+      'pre-restore',
+      { evict: false }
     );
     if (isErr(version)) {
       failed.push(design.name);
       continue;
     }
-    const versionId = version.value.version.id;
-    evicted.push(
-      ...version.value.evicted.filter((old) => old.origin === 'manual').map((old) => old.name)
-    );
-    if (editorIsAhead(design) || !(await writeParams(design, result.params))) {
-      await deleteDesignVersion(versionId);
+    const copy = version.value.version;
+    const after = editorIsAhead(design) ? null : await writeParams(design, result.params);
+    if (after === null) {
+      await deleteDesignVersion(copy.id);
       failed.push(design.name);
       continue;
     }
-    await pruneAutomaticVersions(id, AUTOMATIC_COPIES_PER_DESIGN);
-    synced.push({
-      id,
-      name: design.name,
-      before: design.params,
-      after: result.params,
-      versionId,
-    });
+    const settled = await settleAutomaticCopy(id, copy, AUTOMATIC_COPIES_PER_DESIGN);
+    if (isOk(settled)) {
+      evicted.push(...settled.value);
+    } else {
+      logger.warn('Making room for a copy of copied settings failed', { id, error: settled.error });
+    }
+    synced.push({ id, name: design.name, before: design.params, after, versionId: copy.id });
   }
   return { synced, skipped, failed, evicted };
 }
@@ -154,14 +192,18 @@ export async function undoSettingsSync(
   let kept = 0;
   for (const { id, before, after, versionId } of synced) {
     const loaded = await loadDesign(id);
+    if (isErr(loaded) && loaded.error.code === 'STORAGE_NOT_FOUND') continue;
     const design = isOk(loaded) ? asBin(loaded.value) : null;
-    if (design === null) continue;
-    const moved = !sameJson(design.params, migrateParams(after));
-    if (moved || editorIsAhead(design) || !(await writeParams(design, before))) {
+    const back =
+      design !== null &&
+      sameJson(design.params, migrateParams(after)) &&
+      !editorIsAhead(design) &&
+      (await writeParams(design, before)) !== null;
+    if (!back) {
       kept += 1;
       continue;
     }
-    await deleteDesignVersion(versionId);
+    await dropCopy(id, versionId);
     undone += 1;
   }
   return { undone, kept };

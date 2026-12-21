@@ -11,7 +11,6 @@ interface TickRowProps {
   readonly children: ReactNode;
 }
 
-/** A full-width row that is its own tick box, with the box in front as in a layer list. */
 export function TickRow({
   label,
   describedBy,

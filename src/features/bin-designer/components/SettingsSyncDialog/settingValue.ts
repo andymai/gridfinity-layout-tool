@@ -13,7 +13,6 @@ const INTERIOR_TITLE_KEY: Readonly<Record<BinStyle, string>> = {
   solid: 'binDesigner.interior.solid.title',
 };
 
-/** What the source bin holds for a setting, short enough for the end of its row. */
 export function settingValue(
   setting: SyncSetting,
   params: BinParams,
@@ -34,8 +33,6 @@ export function settingValue(
       return t(BODY_TYPE_TITLE_KEY[deriveBodyType(params.base)]);
     case 'compartments':
       return String(getCompartmentCount(params.compartments));
-    case 'cutouts':
-      return String(params.cutouts.length);
     case 'cornerHoles':
       return t(params.base.cornerHolesOnly ? 'askAi.setting.on' : 'askAi.setting.off');
     default:

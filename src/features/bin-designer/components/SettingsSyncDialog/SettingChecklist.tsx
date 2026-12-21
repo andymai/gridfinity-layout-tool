@@ -31,7 +31,6 @@ interface TickPresetsProps {
   readonly onChange: (ticked: ReadonlySet<SyncSettingId>) => void;
 }
 
-/** Ticks a whole set at once. No preset is lit after the reader ticks by hand. */
 export function TickPresets({ startsTicked, ticked, onChange }: TickPresetsProps) {
   const t = useTranslation();
   return (
@@ -61,7 +60,6 @@ interface SettingChecklistProps {
   readonly onChange: (ticked: ReadonlySet<SyncSettingId>) => void;
 }
 
-/** The settings to copy, grouped as the designer panel, each with what the source bin holds. */
 export function SettingChecklist({ source, ticked, onChange }: SettingChecklistProps) {
   const t = useTranslation();
   const setTicked = (ids: readonly SyncSettingId[], on: boolean): void => {
