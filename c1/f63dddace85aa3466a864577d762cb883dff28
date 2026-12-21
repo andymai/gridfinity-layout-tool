@@ -1,0 +1,123 @@
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_0fe6494125928f 6470,6480-6486
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_0fe6494125928f 7091,7101-7110
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+api/_lib/docsAsk/clientTools.test.ts
+  s_dceabde8cd345f::t_2dc04123b62700 813-849
+src/features/bin-designer/types/uiState.ts
+  s_dceabde8cd345f::t_d9b93e331ea5b6 127-131
+src/shell/AskAi/adapters/copySettingsCall.ts
+  s_dceabde8cd345f::t_3e82e1fa2d0588 43
+  s_dceabde8cd345f::t_e04df0233a1467 1-42,44-103
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_dceabde8cd345f::t_ed1c4990be888d 20,36,39-41,46,127-131,136-140,143-144
+src/agent/server.ts
+  s_dceabde8cd345f::t_10b73ece2bb703 132-139
+  s_dceabde8cd345f::t_10818b62ff9d3d 131
+src/agent/reader/openCopySettings.test.ts
+  s_dceabde8cd345f::t_20b9d3b7350755 1-122
+src/shell/AskAi/adapters/copySettingsCall.test.ts
+  s_dceabde8cd345f::t_5f47c821684443 76
+  s_dceabde8cd345f::t_323611237a5a0b 1-6,12-41,47-75,77-128,130-146
+  s_dceabde8cd345f::t_19284a0ceb0e86 7-11,42-46,129
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+api/_lib/agent/index.ts
+  s_dceabde8cd345f::t_10b73ece2bb703 43-48
+  s_dceabde8cd345f::t_3d84e7b1ae8e83 258
+src/features/bin-designer/constants/defaults.ts
+  s_dceabde8cd345f::t_d9b93e331ea5b6 296
+src/features/ask-ai/components/AskAiCopySettingsCard/AskAiCopySettingsCard.tsx
+  s_dceabde8cd345f::t_567086860bc75e 1-38
+api/_lib/docsAsk/prompt.ts
+  s_dceabde8cd345f::t_a35063440d7e31 121
+api/_lib/docsAsk/prompt.test.ts
+  s_dceabde8cd345f::t_6ceccfcb1c545d 325,330-337
+  s_dceabde8cd345f::t_2b81bd85872527 338-339
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_0fe6494125928f 6886,6896-6904
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+src/features/bin-designer/types/designerState.ts
+  s_dceabde8cd345f::t_d9b93e331ea5b6 497-500
+src/features/bin-designer/store/slices/uiSlice.ts
+  s_dceabde8cd345f::t_d9b93e331ea5b6 120-127
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_0fe6494125928f 6470,6480-6486
+src/features/ask-ai/utils/changeRefusals.ts
+  s_dceabde8cd345f::t_10b73ece2bb703 2,12,86-95,109,123
+src/features/ask-ai/utils/browserCalls.ts
+  s_dceabde8cd345f::t_7030f5f479c568 3
+  s_dceabde8cd345f::t_3d84e7b1ae8e83 45,307,374-377
+  s_dceabde8cd345f::t_b26d7bf2a37725 378
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_0fe6494125928f 7091,7101-7110
+src/features/ask-ai/components/AskAiCopySettingsCard/AskAiCopySettingsCard.test.tsx
+  s_dceabde8cd345f::t_a843495877a71c 1-54
+src/features/bin-designer/components/SettingsSyncDialog/useSyncBins.ts
+  s_dceabde8cd345f::t_65b7576337d550 28-29,59
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_0fe6494125928f 6470,6480-6486
+src/agent/contract/openCopySettings.ts
+  s_dceabde8cd345f::t_0965977a6d71c4 101
+  s_dceabde8cd345f::t_9ab1b37b57172a 1-100,102-103
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_0fe6494125928f 7808,7899-7906
+  s_dceabde8cd345f::t_5b964e06ea4483 7907-7909
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+api/_lib/docsAsk/tools.ts
+  s_dceabde8cd345f::t_b43cf8bb977992 31,233-237
+  s_dceabde8cd345f::t_3e2896e5f9db93 238
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.tsx
+  s_dceabde8cd345f::t_c1cff9cb4299bf 8,10,19-20,23,29-31,50-54,157,159,190,201,204-210
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_dceabde8cd345f::t_7030f5f479c568 26,28,126,130-132,204
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_dceabde8cd345f::t_7030f5f479c568 18,25,33
+src/agent/reader/openCopySettings.ts
+  s_dceabde8cd345f::t_105d60a59f81f3 1-139
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+src/agent/contract/index.ts
+  s_dceabde8cd345f::t_10b73ece2bb703 269-277
+  s_dceabde8cd345f::t_eb115b38998d78 268
+src/features/ask-ai/components/AskAiCopySettingsCard/index.ts
+  s_dceabde8cd345f::t_567086860bc75e 1
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+src/features/ask-ai/utils/copySettingsCalls.ts
+  s_dceabde8cd345f::t_e04df0233a1467 1-36
+src/agent/client/history.ts
+  s_dceabde8cd345f::t_10b73ece2bb703 331,368-369
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_dceabde8cd345f::t_d17b0d6e370b05 15,26,44-52,95-97,106,150,190-194,211-212,289-297,368-372
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_0fe6494125928f 6677,6687-6694
+api/_lib/docsAsk/clientTools.ts
+  s_dceabde8cd345f::t_b43cf8bb977992 93
+  s_dceabde8cd345f::t_1da55e38027c57 29-33,393-402
+  s_dceabde8cd345f::t_79660c44dd61f2 403-404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1f63dddace85aa3466a864577d762cb883dff28",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
