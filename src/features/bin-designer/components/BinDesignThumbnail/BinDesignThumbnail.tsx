@@ -26,16 +26,20 @@ interface Divider {
   readonly to: readonly [number, number];
 }
 
+/**
+ * The walls inside the bin, cell by cell from the far corner to the near one,
+ * so that each wall covers what is behind it.
+ */
 function dividersOf({ cols, rows, cells }: CompartmentConfig): Divider[] {
   const dividers: Divider[] = [];
-  for (let row = 0; row < rows; row++) {
+  for (let row = rows - 1; row >= 0; row--) {
     for (let col = 0; col < cols; col++) {
       const id = cells[row * cols + col];
       if (col + 1 < cols && cells[row * cols + col + 1] !== id) {
         dividers.push({ from: [col + 1, row], to: [col + 1, row + 1] });
       }
-      if (row + 1 < rows && cells[(row + 1) * cols + col] !== id) {
-        dividers.push({ from: [col, row + 1], to: [col + 1, row + 1] });
+      if (row > 0 && cells[(row - 1) * cols + col] !== id) {
+        dividers.push({ from: [col, row], to: [col + 1, row] });
       }
     }
   }
@@ -74,10 +78,6 @@ export function BinDesignThumbnail({
 
   const cellW = w / compartments.cols;
   const cellD = d / compartments.rows;
-  // Painted from the far corner to the near one, so each wall covers what is behind it.
-  const dividers = dividersOf(compartments).sort(
-    (a, b) => a.from[0] * cellW - a.from[1] * cellD - (b.from[0] * cellW - b.from[1] * cellD)
-  );
 
   return (
     <svg
@@ -93,7 +93,7 @@ export function BinDesignThumbnail({
       <polygon points={wall(0, 0, 0, d)} fill={INSIDE} />
       <polygon points={wall(0, d, w, d)} fill={SIDE} />
       <polygon points={level(0, 0).join(' ')} fill={FLOOR} stroke="none" />
-      {dividers.map(({ from, to }) => (
+      {dividersOf(compartments).map(({ from, to }) => (
         <polygon
           key={`${from.join()}-${to.join()}`}
           points={wall(from[0] * cellW, from[1] * cellD, to[0] * cellW, to[1] * cellD)}

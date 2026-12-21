@@ -1,24 +1,39 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams } from '@/features/bin-designer/types';
+import { resetAllStores } from '@/test/testUtils';
 import { BinDesignThumbnail } from './BinDesignThumbnail';
 
 const SIZE = 100;
 
-function draw(over: Partial<BinParams> = {}): { box: DOMRect; walls: number } {
+type Point = readonly [number, number];
+
+function draw(over: Partial<BinParams> = {}): {
+  box: DOMRect;
+  walls: number;
+  /** The bottom edge of each wall inside the bin, in the order of the drawing. */
+  dividers: [Point, Point][];
+} {
   const { container } = render(
     <BinDesignThumbnail params={{ ...DEFAULT_BIN_PARAMS, ...over }} size={SIZE} />
   );
-  const points = [...container.querySelectorAll('polygon')].flatMap((polygon) =>
-    (polygon.getAttribute('points') ?? '').split(' ').map((point) => point.split(',').map(Number))
+  const polygons = [...container.querySelectorAll('polygon')].map((polygon) =>
+    (polygon.getAttribute('points') ?? '').split(' ').map((point): Point => {
+      const [x, y] = point.split(',').map(Number);
+      return [x, y];
+    })
   );
+  const points = polygons.flat();
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
   return {
     box: new DOMRect(x, y, Math.max(...xs) - x, Math.max(...ys) - y),
-    walls: points.length / 4,
+    walls: polygons.length,
+    dividers: polygons
+      .slice(3, -2)
+      .map(([a, b]): [Point, Point] => (a[0] < b[0] ? [a, b] : [b, a])),
   };
 }
 const grid = (cols: number, rows: number, cells: number[]): BinParams['compartments'] => ({
@@ -29,6 +44,10 @@ const grid = (cols: number, rows: number, cells: number[]): BinParams['compartme
 });
 
 describe('BinDesignThumbnail', () => {
+  beforeEach(() => {
+    resetAllStores();
+  });
+
   it.each([
     [1, 1, 3],
     [2, 6, 5],
@@ -56,6 +75,27 @@ describe('BinDesignThumbnail', () => {
     const plain = draw().walls;
     expect(draw({ compartments: grid(2, 2, [0, 1, 2, 3]) }).walls).toBe(plain + 4);
     expect(draw({ compartments: grid(2, 2, [0, 0, 1, 1]) }).walls).toBe(plain + 2);
+  });
+
+  it.each([
+    [2, 2, 2, 2],
+    [1, 6, 3, 2],
+    [6, 1, 2, 3],
+  ])('paints a nearer wall later in a %i×%i bin of %i×%i compartments', (width, depth, c, rows) => {
+    const cells = Array.from({ length: c * rows }, (_, i) => i);
+    const { dividers } = draw({ width, depth, compartments: grid(c, rows, cells) });
+    expect(dividers).toHaveLength((c - 1) * rows + c * (rows - 1));
+    const heightAt = ([[x1, y1], [x2, y2]]: [Point, Point], x: number): number =>
+      y1 + ((y2 - y1) * (x - x1)) / (x2 - x1);
+    dividers.forEach((late, i) => {
+      for (const early of dividers.slice(0, i)) {
+        const from = Math.max(early[0][0], late[0][0]);
+        const to = Math.min(early[1][0], late[1][0]);
+        if (to - from < 0.1) continue;
+        const x = (from + to) / 2;
+        expect(heightAt(late, x)).toBeGreaterThan(heightAt(early, x));
+      }
+    });
   });
 
   it('takes a class', () => {
