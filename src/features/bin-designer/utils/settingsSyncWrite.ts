@@ -11,11 +11,10 @@ import {
 } from '@/features/bin-designer/storage/DesignVersionService';
 import { loadDesign, replaceDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
 import type { ReplacedParams } from '@/features/bin-designer/storage/DesignerStorage';
-import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
+import { announceSavedDesign } from '@/features/bin-designer/storage/announceDesign';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { isDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import type { BinParams, DesignVersionSummary, SavedDesign } from '@/features/bin-designer/types';
-import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { sameJson } from '@/shared/utils/stableJson';
 import { isBinDesign } from './designKind';
 import type { SettingsSync, SkippedSetting, SyncSettingId } from './settingsSync';
@@ -62,18 +61,7 @@ function editorIsAhead(design: BinDesign): boolean {
   return isDesignPreviewActive() || !sameJson(migrateParams(params), design.params);
 }
 
-function announce({ saved, variants }: ReplacedParams): void {
-  for (const design of [saved, ...variants]) {
-    if (!isBinDesign(design)) continue;
-    registerDesign(design);
-    const { width, depth, height } = design.params;
-    emitSyncEvent({
-      type: 'design-saved',
-      designId: design.id,
-      dimensions: { width, depth, height },
-    });
-  }
-}
+const announce = ({ saved }: ReplacedParams): void => announceSavedDesign(saved);
 
 /** The open design, when it is a variant of `parentId`: a write to the parent rewrites it. */
 async function openVariantOf(parentId: DesignId): Promise<BinDesign | null> {

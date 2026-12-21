@@ -20,6 +20,9 @@ import type { BinParams, Cutout } from '../types';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { designId } from '@/core/types';
+import { onSyncEvent } from '@/shared/events/syncEventBus';
+import type { DesignSavedEvent } from '@/shared/events/syncEventBus';
+import { loadRegistry } from '../store/customBinRegistry';
 
 const PARENT = designId('design_variant_parent');
 
@@ -137,6 +140,23 @@ describe('design variants', () => {
       const reloaded = expectOk(await loadDesign(variant.id));
       expect(reloaded.thumbnail).toBe('data:image/png;base64,variant');
       expect(reloaded.thumbnailVersion).toBeUndefined();
+    });
+
+    it('tells the layout planner the new size of each variant that it rewrites', async () => {
+      await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'Tall', {}));
+      const seen: DesignSavedEvent[] = [];
+      const stop = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
+
+      expectOk(await updateDesignParams(PARENT, parentParams({ height: 12 })));
+      stop();
+
+      expect(loadRegistry().find((ref) => ref.id === variant.id)).toMatchObject({ height: 12 });
+      expect(seen.find((event) => event.designId === variant.id)?.dimensions).toEqual({
+        width: 2,
+        depth: 2,
+        height: 12,
+      });
     });
 
     it('rewrites every variant, not just the first', async () => {

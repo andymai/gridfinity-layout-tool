@@ -38,6 +38,7 @@ import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
+import { announceSavedDesign } from './announceDesign';
 import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
   deleteVersionsForDesign,
@@ -595,6 +596,8 @@ async function propagateToVariants(
     });
     if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
+  // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
+  for (const variant of rewritten) announceSavedDesign(variant);
   return rewritten;
 }
 
