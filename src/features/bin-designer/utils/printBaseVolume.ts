@@ -305,7 +305,8 @@ function cupVolume(
       centredRect(cell.centerX, cell.centerY, width, depth);
     const top: LoftSection = { width: w, depth: d, radius };
     const mouth = rectOf(top);
-    const openings = betweenWalls?.(mouth) ?? (relief ? ribOpenings(cell) : null);
+    const openings =
+      betweenWalls?.(mouth) ?? (relief && !base.halfSockets ? ribOpenings(cell) : null);
     const open = (section: LoftSection): number =>
       Math.max(0, areaWithin(rectOf(section), openings) - (4 - Math.PI) * section.radius ** 2);
     const near = padsNear(mouth);

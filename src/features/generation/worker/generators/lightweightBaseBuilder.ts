@@ -480,7 +480,7 @@ export function buildLightweightBase(
           halfW: cellW_mm / 2,
           halfD: cellD_mm / 2,
         });
-        if (openDir === 'underside') {
+        if (openDir === 'underside' && !plan.halfSockets) {
           const ribHeight = socketHeight;
           const ribZ = -socketHeight / 2;
           const slabs = [
