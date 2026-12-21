@@ -1,15 +1,15 @@
 docs/schemas/bin-design.md
   s_dceabde8cd345f::t_c790bb34f37ff2 692-693
-src/features/bin-designer/types/binParams.ts
-  s_dceabde8cd345f::t_c790bb34f37ff2 222,224
 src/features/bin-designer/batchExport/sizeSet.ts
   s_dceabde8cd345f::t_c790bb34f37ff2 171-172,176-177
   s_dceabde8cd345f::t_4e9cae001cc28a 173-174
-src/features/bin-designer/utils/settingsSyncPockets.ts
-  s_dceabde8cd345f::t_c790bb34f37ff2 50
 src/features/bin-designer/batchExport/sizeSet.test.ts
   s_dceabde8cd345f::t_4e9cae001cc28a 7,120-134
-  s_dceabde8cd345f::t_30389283638d02 135-139
+  s_dceabde8cd345f::t_d3755f710589d1 135-139
+src/features/bin-designer/types/binParams.ts
+  s_dceabde8cd345f::t_c790bb34f37ff2 222,224
+src/features/bin-designer/utils/settingsSyncPockets.ts
+  s_dceabde8cd345f::t_c790bb34f37ff2 50
 ---
 {
   "schema_version": "authorship/3.0.0",
