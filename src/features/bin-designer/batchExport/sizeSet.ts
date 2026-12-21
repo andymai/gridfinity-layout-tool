@@ -168,10 +168,13 @@ function fixedDepths(params: BinParams): number[] {
   const room = maxPocketDepthMm(params);
   return params.cutouts.flatMap((cutout) => {
     if (cutout.hidden === true || cutout.shape === 'text' || cutout.shape === 'mesh') return [0, 0];
-    const split = effectiveSplit(cutout);
+    const whole = Math.min(cutout.cutDepth, room);
+    // Without an active split, as when both sides reach one depth, the worker cuts side B as deep as side A.
+    const sideB =
+      effectiveSplit(cutout) === null ? whole : Math.min(cutout.split?.cutDepth ?? 0, room);
     return [
-      cutoutDepthMode(cutout) === 'fixed' ? Math.min(cutout.cutDepth, room) : 0,
-      split !== null && split.depthMode === undefined ? Math.min(split.cutDepth, room) : 0,
+      cutoutDepthMode(cutout) === 'fixed' ? whole : 0,
+      cutout.split !== undefined && cutout.split.depthMode === undefined ? sideB : 0,
     ];
   });
 }

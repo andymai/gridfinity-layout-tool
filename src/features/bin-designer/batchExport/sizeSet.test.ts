@@ -4,7 +4,7 @@ import type { BinParams, Cutout, Insert } from '../types';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
-import { looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
+import { atSize, looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
 import type { SizeRange, SizeRanges, SizeSet } from './sizeSet';
 
 const range = (from: number, to = from, step = 1): SizeRange => ({ from, to, step });
@@ -112,6 +112,26 @@ describe('planSizeSet', () => {
     const split = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: room - 1 };
     const design = bin({ style: 'solid', height: 6, cutouts: [{ ...pocket(3), split }] });
     expect(named(plan(design, ranges(range(2), range(2), range(3, 5))))).toEqual([
+      '2x2x4',
+      '2x2x5',
+    ]);
+  });
+
+  it('keeps a height where side A of a split reaches the depth of side B', () => {
+    const floored: Cutout = { ...pocket(20), depthMode: 'floor', floorMm: 8 };
+    const two = { width: 2, depth: 2 };
+    const atThree = atSize(bin({ style: 'solid', cutouts: [floored] }), { ...two, height: 3 });
+    const split = {
+      a: { x: 0, y: -10 },
+      b: { x: 0, y: 10 },
+      cutDepth: atThree.cutouts[0].cutDepth,
+    };
+    const design = atSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
+      ...two,
+      height: 5,
+    });
+    expect(named(plan(design, ranges(range(2), range(2), range(3, 5))))).toEqual([
+      '2x2x3',
       '2x2x4',
       '2x2x5',
     ]);

@@ -219,9 +219,9 @@ export interface Insert {
   readonly id: string;
   readonly templateId: string | null;
   readonly shape: InsertShape;
-  /** X of the center in mm, from the center of the bin */
+  /** X of the center in mm, from the center of the interior */
   readonly x: number;
-  /** Y of the center in mm, from the center of the bin */
+  /** Y of the center in mm, from the center of the interior */
   readonly y: number;
   /** Width in mm (or diameter for circle/hexagon) */
   readonly width: number;

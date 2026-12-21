@@ -47,7 +47,7 @@ export function pocketReach(params: BinParams): PocketReach {
     });
   const { innerW, innerD } = cutoutInterior(params);
   if (cutsBody(params)) measure('body', params.cutouts, innerW, innerD);
-  // The worker places an insert by its center, from the center of the bin; a quarter turn swaps its sides.
+  // The worker places an insert by its center, from the center of the interior; a quarter turn swaps its sides.
   params.inserts.forEach(({ x, y, width, depth, shape, rotation }, i) => {
     const deep = shape === 'circle' || shape === 'hexagon' ? width : depth;
     const [halfW, halfD] = rotation % 180 === 0 ? [width / 2, deep / 2] : [deep / 2, width / 2];
