@@ -200,7 +200,8 @@
           "error",
           {
             "tags": [],
-            "roles": ["tabpanel"],
+            // A focusable separator with a value is a window splitter, an ARIA widget.
+            "roles": ["tabpanel", "separator"],
             "allowExpressionValues": true
           }
         ],
