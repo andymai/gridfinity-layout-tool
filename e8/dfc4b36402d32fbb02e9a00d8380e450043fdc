@@ -1,14 +1,14 @@
-src/features/bin-designer/utils/cutoutArrangeRules.ts
-  s_dceabde8cd345f::t_6b4c23850feacf 193
-src/features/bin-designer/utils/settingsSync.test.ts
-  s_dceabde8cd345f::t_6b4c23850feacf 5,42-51,247-391,439-455,460-466,471
-src/features/bin-designer/utils/settingsSync.ts
-  s_dceabde8cd345f::t_6b4c23850feacf 8,25-26,105-113,117,159,161-166,168-169,172-175,177,180-181,183-186,189-190,192,194-200,202-203,207,210,215,220-221,223-242,245-254,256,259-262,264-272
 src/features/bin-designer/utils/settingsSyncList.ts
   s_dceabde8cd345f::t_6b4c23850feacf 40-41,51-52,54,56,59-61,65-66,161-162,195,245,248,257,264-266,273,342-343
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_dceabde8cd345f::t_6b4c23850feacf 193
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_6b4c23850feacf 8,25-26,105-113,117,159,161-166,168-169,172-175,177,180-181,183-186,189-190,192,194-200,202-203,207,210,215,220-221,223-242,245-254,256,259-262,264-272
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_dceabde8cd345f::t_6b4c23850feacf 5,42-51,247-391,439-455,460-466,471
 src/features/bin-designer/utils/settingsSyncParts.ts
   s_dceabde8cd345f::t_6b4c23850feacf 4,17-21,26,32,71-74,81-82,121-123,127,137,143-144,163,189-207,237,242-249,253-254,273-293,298,325-330,334-345,349,352,356,359-361,370-415,422,428-448
-  s_dceabde8cd345f::t_9b8a107994b9da 449
+  s_dceabde8cd345f::t_c0665a9d632b20 449
 ---
 {
   "schema_version": "authorship/3.0.0",
