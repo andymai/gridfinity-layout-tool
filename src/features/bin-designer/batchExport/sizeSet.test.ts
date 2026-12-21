@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import type { BinParams } from '../types';
+import type { BinParams, Cutout, Insert } from '../types';
+import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import type { CellMask } from '@/shared/utils/cellMask';
+import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
 import type { SizeRange, SizeRanges, SizeSet } from './sizeSet';
 
@@ -19,6 +21,7 @@ const plan = (params: BinParams, sizes: SizeRanges, flipped: string[] = []): Siz
   planSizeSet(params, sizes, new Set(flipped));
 const named = ({ sizes }: SizeSet): string[] =>
   sizes.map(({ width, depth, height }) => `${width}x${depth}x${height}`);
+const states = ({ footprints }: SizeSet): string[] => footprints.map(({ state }) => state);
 
 describe('planSizeSet', () => {
   it('builds every width, depth and height, without the turned copies', () => {
@@ -65,6 +68,63 @@ describe('planSizeSet', () => {
     expect(plan(bin(base({ halfSockets: true })), halves).sizes).toHaveLength(3);
   });
 
+  it('keeps both turns where half sockets leave the holes on the whole grid', () => {
+    const halves = ranges(range(1.5, 2.5, 1), range(1.5, 2.5, 1));
+    const holes = bin(base({ halfSockets: true, style: 'magnet' }));
+    expect(looksSameTurned(holes)).toBe(true);
+    expect(plan(holes, halves).sizes).toHaveLength(4);
+  });
+
+  it('keeps the turn whose twin the design cannot be built at', () => {
+    const merged = bin({
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12, cells: Array(12).fill(0) },
+    });
+    expect(looksSameTurned(merged)).toBe(true);
+    const set = plan(merged, ranges(range(1, 4, 3), range(1, 4, 3)));
+    expect(set.footprints.map(({ key }) => key)).toEqual(['1x1', '4x1', '1x4', '4x4']);
+    expect(states(set)).toEqual(['blocked', 'on', 'blocked', 'on']);
+  });
+
+  it('blocks a height that would cut a pocket short', () => {
+    const room = maxPocketDepthMm(bin({ style: 'solid', height: 4 }));
+    const pocket: Cutout = {
+      id: 'pocket',
+      shape: 'rectangle',
+      x: 10,
+      y: 10,
+      width: 20,
+      depth: 20,
+      cutDepth: room - 1,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    const design = bin({ style: 'solid', height: 6, cutouts: [pocket] });
+    const set = plan(design, ranges(range(2), range(2), range(3, 5)));
+    expect(set.heights).toEqual([3, 4, 5]);
+    expect(named(set)).toEqual(['2x2x4', '2x2x5']);
+    expect(set.unbuildable).toBe(1);
+  });
+
+  it('blocks a footprint that an insert does not fit in', () => {
+    const insert: Insert = {
+      id: 'coin',
+      templateId: null,
+      shape: 'circle',
+      x: 60,
+      y: 20,
+      width: 10,
+      depth: 10,
+      cutDepth: 3,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+    };
+    const design = bin({ width: 2, depth: 2, inserts: [insert] });
+    expect(states(plan(design, ranges(range(1, 2), range(2))))).toEqual(['blocked', 'on']);
+  });
+
   it('blocks a footprint that the design cannot be built at, and counts its sizes', () => {
     const divided = bin({
       compartments: {
@@ -108,6 +168,20 @@ describe('planSizeSet', () => {
     const set = plan(bin(), ranges(range(1), range(1), range(2.1, 2.7, 0.3)));
     expect(set.heights).toEqual([2.1, 2.4, 2.7]);
   });
+
+  it('takes a step under 0.01 as 0.01, and counts a huge range without listing it', () => {
+    const fine = ranges(range(1), range(1), range(2, 2.02, 0.005));
+    expect(sizeCount(fine)).toBe(3);
+    expect(plan(bin(), fine).heights).toEqual([2, 2.01, 2.02]);
+    expect(sizeCount(ranges(range(0.5, 1e9, 1e-12), range(1)))).toBeGreaterThan(1e10);
+  });
+
+  it('counts a size past the limits as one the design cannot be built at', () => {
+    const corner: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+    const set = plan(bin({ cellMask: corner }), ranges(range(-0.5, 1, 1.5), range(1)));
+    expect(states(set)).toEqual(['blocked', 'on']);
+    expect(set.unbuildable).toBe(1);
+  });
 });
 
 describe('looksSameTurned', () => {
@@ -116,5 +190,13 @@ describe('looksSameTurned', () => {
     expect(looksSameTurned(bin(base({ style: 'magnet', lightweight: true })))).toBe(true);
     const walls = { ...DEFAULT_BIN_PARAMS.walls, enabled: true };
     expect(looksSameTurned(bin({ walls }))).toBe(false);
+  });
+
+  it('holds for a tray bottom with rails on every side or none, and not on some', () => {
+    const tray = (clickRails: typeof DEFAULT_TRAY_BOTTOM.clickRails): BinParams =>
+      bin(base({ style: 'lid', trayBottom: { ...DEFAULT_TRAY_BOTTOM, clickRails } }));
+    const every = { front: true, back: true, left: true, right: true };
+    expect(looksSameTurned(tray(every))).toBe(true);
+    expect(looksSameTurned(tray({ ...every, left: false, right: false }))).toBe(false);
   });
 });

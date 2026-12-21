@@ -47,6 +47,12 @@ export function pocketReach(params: BinParams): PocketReach {
     });
   const { innerW, innerD } = cutoutInterior(params);
   if (cutsBody(params)) measure('body', params.cutouts, innerW, innerD);
+  // An insert sits by its center, and a quarter turn swaps its sides.
+  params.inserts.forEach(({ x, y, width, depth, shape, rotation }, i) => {
+    const deep = shape === 'circle' || shape === 'hexagon' ? width : depth;
+    const [halfW, halfD] = rotation % 180 === 0 ? [width / 2, deep / 2] : [deep / 2, width / 2];
+    reach.set(`insert${i}`, [halfW - x, halfD - y, x + halfW - innerW, y + halfD - innerD]);
+  });
   if (standsShapes(params)) measure('raised', params.raisedShapes ?? [], innerW, innerD);
   const window = cutsLid(params) ? lidCutoutWindow(params) : null;
   if (window) measure('lid', params.lid.cutouts ?? [], window.spanW, window.spanD);
