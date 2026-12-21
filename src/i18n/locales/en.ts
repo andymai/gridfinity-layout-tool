@@ -5227,6 +5227,8 @@ const en: Record<string, string> = {
   'binDesigner.settingsSync.keepsVersion': 'Each design keeps its old settings as a version.',
   'binDesigner.settingsSync.versionName': 'Before copied settings',
   'binDesigner.settingsSync.failed': 'These designs did not change: {names}',
+  'binDesigner.settingsSync.lateSkips': '{name} did not take every setting. {skips}',
+  'binDesigner.settingsSync.nothing': 'No design changed. They have these settings already.',
   'binDesigner.settingsSync.evicted_one':
     '{count} old version was removed to make room for the copies. Pin a version to keep it.',
   'binDesigner.settingsSync.evicted_other':

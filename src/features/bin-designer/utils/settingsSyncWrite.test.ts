@@ -112,6 +112,7 @@ describe('settingsSyncWrite', () => {
     );
     expect(outcome.skipped).toEqual([
       {
+        id: scooped.id,
         name: 'Scooped',
         settings: [{ setting: 'lightweight', reason: 'binDesigner.scoopDisablesLightweight' }],
       },
@@ -152,6 +153,7 @@ describe('settingsSyncWrite', () => {
     );
     const direct = await writeSettingsSync(sync, [variant], ['wallThickness'], NAME);
     expect(direct.synced).toEqual([]);
+    expect(direct.failed).toEqual(['Variant']);
     expect(await stored(variant.id)).toMatchObject({ wallThickness: 1.2 });
     const seen: DesignSavedEvent[] = [];
     const stop = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));

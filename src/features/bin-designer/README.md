@@ -847,6 +847,17 @@ A variant is a design kept in step with another except for values it claims
   tree.** Detaching drops the first and keeps the second, and is written straight
   to the store because `saveDesign` falls back to the stored value for both.
 
+### Copy settings
+
+`components/SettingsSyncDialog/` copies ticked settings from one design to others.
+
+- **The rows and the write call one function**, `settingsSync(source).apply`
+  (`utils/settingsSync.ts`), so a row shows what the copy writes.
+- **The write reads each design again** (`utils/settingsSyncWrite.ts`), keeps its
+  old settings as a `pre-restore` version, and writes only while storage holds
+  what it read. A variant moves with its parent.
+- **Undo skips a design that changed after the copy.**
+
 ## Thumbnail Pipeline
 
 Two paths produce design thumbnails, written to IndexedDB and surfaced in the design-list modal:

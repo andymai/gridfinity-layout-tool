@@ -33,12 +33,18 @@ const RESULT: SyncResult = {
   skipped: [{ setting: 'magnets', reason: 'Flat base' }],
 };
 
-function Harness({ bins }: { readonly bins: readonly SyncBin[] }) {
+function Harness({
+  bins,
+  sourceId = 'Source',
+}: {
+  readonly bins: readonly SyncBin[];
+  readonly sourceId?: string;
+}) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   return (
     <SyncTargetList
       bins={bins}
-      sourceId="Source"
+      sourceId={sourceId}
       selected={selected}
       results={new Map([...selected].map((id) => [id, RESULT]))}
       onChange={setSelected}
@@ -49,6 +55,22 @@ const names = (): (string | null)[] =>
   screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'));
 
 describe('SyncTargetList', () => {
+  it('keeps the search while it filters, also when the list gets short', () => {
+    const bins = Array.from({ length: 9 }, (_, index) => bin(`Bin ${index}`));
+    const { rerender } = render(<Harness bins={bins} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search designs' }), {
+      target: { value: 'Bin 3' },
+    });
+    expect(names()).toEqual(['Bin 3']);
+    rerender(<Harness bins={bins} sourceId="Bin 3" />);
+    expect(screen.queryAllByRole('checkbox')).toEqual([]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search designs' }), {
+      target: { value: '' },
+    });
+    expect(names()).toHaveLength(8);
+    expect(screen.queryByRole('textbox', { name: 'Search designs' })).toBeNull();
+  });
+
   it('leaves out the source, and puts a variant under its parent', () => {
     render(<Harness bins={[bin('Variant', 'Tray'), bin('Cups'), bin('Source'), bin('Tray')]} />);
     expect(names()).toEqual(['Cups', 'Tray']);

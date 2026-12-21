@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "Cada diseño guarda sus ajustes anteriores como versión.",
   "binDesigner.settingsSync.versionName": "Antes de copiar ajustes",
   "binDesigner.settingsSync.failed": "Estos diseños no cambiaron: {names}",
+  "binDesigner.settingsSync.lateSkips": "{name} no tomó todos los ajustes. {skips}",
+  "binDesigner.settingsSync.nothing": "Ningún diseño cambió. Ya tienen estos ajustes.",
   "binDesigner.settingsSync.evicted_one": "Se eliminó {count} versión antigua para hacer sitio a las copias. Fija una versión para conservarla.",
   "binDesigner.settingsSync.evicted_other": "Se eliminaron {count} versiones antiguas para hacer sitio a las copias. Fija una versión para conservarla.",
   "binDesigner.settingsSync.changes_one": "Cambia {count} ajuste",

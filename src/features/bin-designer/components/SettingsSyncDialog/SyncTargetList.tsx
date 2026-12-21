@@ -145,7 +145,7 @@ export function SyncTargetList({
         <h3 className="text-xs font-medium text-content-secondary">
           {t('binDesigner.settingsSync.to')}
         </h3>
-        {others.length >= SEARCH_FROM && (
+        {(others.length >= SEARCH_FROM || query !== '') && (
           <div className="min-w-0 flex-1">
             <SearchInput
               size="sm"

@@ -6889,6 +6889,8 @@
   "binDesigner.settingsSync.keepsVersion": "Každý návrh si uchová stará nastavení jako verzi.",
   "binDesigner.settingsSync.versionName": "Před zkopírováním nastavení",
   "binDesigner.settingsSync.failed": "Tyto návrhy se nezměnily: {names}",
+  "binDesigner.settingsSync.lateSkips": "{name} nepřevzal všechna nastavení. {skips}",
+  "binDesigner.settingsSync.nothing": "Žádný návrh se nezměnil. Tato nastavení už mají.",
   "binDesigner.settingsSync.evicted_one": "Kvůli místu pro kopie byla odstraněna {count} stará verze. Připněte verzi, abyste si ji ponechali.",
   "binDesigner.settingsSync.evicted_few": "Kvůli místu pro kopie byly odstraněny {count} staré verze. Připněte verzi, abyste si ji ponechali.",
   "binDesigner.settingsSync.evicted_other": "Kvůli místu pro kopie bylo odstraněno {count} starých verzí. Připněte verzi, abyste si ji ponechali.",

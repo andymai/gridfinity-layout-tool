@@ -31,6 +31,7 @@ describe('reportSettingsSync', () => {
         { name: 'Mine 1', origin: 'manual' },
         { name: 'Before copied settings', origin: 'pre-restore' },
       ]),
+      new Map(),
       t
     );
     const { toasts } = useToastStore.getState();
@@ -43,9 +44,47 @@ describe('reportSettingsSync', () => {
   });
 
   it('names the one version that made room', () => {
-    reportSettingsSync(outcome([{ name: 'Before copied settings', origin: 'pre-restore' }]), t);
+    reportSettingsSync(
+      outcome([{ name: 'Before copied settings', origin: 'pre-restore' }]),
+      new Map(),
+      t
+    );
     expect(useToastStore.getState().toasts[1]?.message).toBe(
       'binDesigner.versions.evictedAutomatic {"name":"Before copied settings"}'
     );
+  });
+
+  it('names the settings that a design refused after the preview, with the failed designs', () => {
+    const scoop = { setting: 'scoop', reason: 'Too shallow' } as const;
+    const magnets = { setting: 'magnets', reason: 'Flat base' } as const;
+    reportSettingsSync(
+      {
+        ...outcome([{ name: 'Mine 0', origin: 'manual' }]),
+        skipped: [
+          { id: designId('a'), name: 'a', settings: [magnets] },
+          { id: designId('b'), name: 'b', settings: [magnets, scoop] },
+        ],
+      },
+      new Map([
+        ['a', { skipped: [magnets] }],
+        ['b', { skipped: [magnets] }],
+      ]),
+      t
+    );
+    const { toasts } = useToastStore.getState();
+    expect(toasts).toHaveLength(3);
+    expect(toasts[0]?.type).toBe('error');
+    expect(toasts[0]?.message.split('\n')).toEqual([
+      'binDesigner.settingsSync.failed {"names":"Clips"}',
+      'binDesigner.settingsSync.lateSkips {"name":"b","skips":"binDesigner.settingsSync.skips {\\"setting\\":\\"binDesigner.fingerScoop {}\\",\\"reason\\":\\"Too shallow\\"}"}',
+    ]);
+    expect(toasts[2]?.action?.label).toBe('common.undo {}');
+  });
+
+  it('says so when no design changed', () => {
+    reportSettingsSync({ synced: [], skipped: [], failed: [], evicted: [] }, new Map(), t);
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+      'binDesigner.settingsSync.nothing {}',
+    ]);
   });
 });

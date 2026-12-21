@@ -6481,6 +6481,8 @@
   "binDesigner.settingsSync.keepsVersion": "各デザインの以前の設定はバージョンとして残ります。",
   "binDesigner.settingsSync.versionName": "設定のコピー前",
   "binDesigner.settingsSync.failed": "変更されなかったデザイン：{names}",
+  "binDesigner.settingsSync.lateSkips": "{name} は一部の設定を受け取りませんでした。{skips}",
+  "binDesigner.settingsSync.nothing": "変更されたデザインはありません。すでにこれらの設定になっています。",
   "binDesigner.settingsSync.evicted_other": "コピー用の空き容量を確保するため、古いバージョンを{count}件削除しました。残したいバージョンはピン留めしてください。",
   "binDesigner.settingsSync.changes_other": "{count}件の設定が変わります",
   "binDesigner.settingsSync.copyTo_other": "{count}件のデザインにコピー",

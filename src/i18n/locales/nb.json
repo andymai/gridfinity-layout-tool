@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "Hvert design beholder de gamle innstillingene som en versjon.",
   "binDesigner.settingsSync.versionName": "Før kopierte innstillinger",
   "binDesigner.settingsSync.failed": "Disse designene ble ikke endret: {names}",
+  "binDesigner.settingsSync.lateSkips": "{name} tok ikke imot alle innstillingene. {skips}",
+  "binDesigner.settingsSync.nothing": "Ingen design ble endret. De har disse innstillingene allerede.",
   "binDesigner.settingsSync.evicted_one": "{count} gammel versjon ble fjernet for å gi plass til kopiene. Fest en versjon for å beholde den.",
   "binDesigner.settingsSync.evicted_other": "{count} gamle versjoner ble fjernet for å gi plass til kopiene. Fest en versjon for å beholde den.",
   "binDesigner.settingsSync.changes_one": "{count} innstilling endres",

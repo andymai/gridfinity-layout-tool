@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "თითოეული დიზაინი ძველ პარამეტრებს ვერსიად ინახავს.",
   "binDesigner.settingsSync.versionName": "პარამეტრების კოპირებამდე",
   "binDesigner.settingsSync.failed": "ეს დიზაინები არ შეცვლილა: {names}",
+  "binDesigner.settingsSync.lateSkips": "{name}-მა ყველა პარამეტრი არ მიიღო. {skips}",
+  "binDesigner.settingsSync.nothing": "არცერთი დიზაინი არ შეცვლილა. მათ უკვე აქვთ ეს პარამეტრები.",
   "binDesigner.settingsSync.evicted_one": "ასლებისთვის ადგილის გასათავისუფლებლად {count} ძველი ვერსია წაიშალა. შესანარჩუნებლად ვერსია დაამაგრეთ.",
   "binDesigner.settingsSync.evicted_other": "ასლებისთვის ადგილის გასათავისუფლებლად {count} ძველი ვერსია წაიშალა. შესანარჩუნებლად ვერსია დაამაგრეთ.",
   "binDesigner.settingsSync.changes_one": "შეიცვლება {count} პარამეტრი",

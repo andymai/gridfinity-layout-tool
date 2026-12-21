@@ -75,7 +75,7 @@ function SettingsSyncForm(props: FormProps) {
       [...ticked],
       t('binDesigner.settingsSync.versionName')
     );
-    reportSettingsSync(outcome, t);
+    reportSettingsSync(outcome, results, t);
     onClose();
   };
 
