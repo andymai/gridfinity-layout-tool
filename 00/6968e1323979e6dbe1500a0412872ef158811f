@@ -1,0 +1,24 @@
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_6cda7c6e02b4b5 4,75-76,79,81-93
+  s_dceabde8cd345f::t_8aab268881d03b 1-3,5-74,77-78,80,94-114
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_6cda7c6e02b4b5 119-120,122,152
+  s_dceabde8cd345f::t_8aab268881d03b 1,5,11-12,44-45,121,123-128,135-138,144,153,160
+  s_dceabde8cd345f::t_c8da0b5ae5429d 2-4,6-10,13-43,46-118,129-134,139-143,145-151,154-159,161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "006968e1323979e6dbe1500a0412872ef158811f",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
