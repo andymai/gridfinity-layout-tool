@@ -22,6 +22,19 @@ const plan = (params: BinParams, sizes: SizeRanges, flipped: string[] = []): Siz
 const named = ({ sizes }: SizeSet): string[] =>
   sizes.map(({ width, depth, height }) => `${width}x${depth}x${height}`);
 const states = ({ footprints }: SizeSet): string[] => footprints.map(({ state }) => state);
+const pocket = (cutDepth: number): Cutout => ({
+  id: 'pocket',
+  shape: 'rectangle',
+  x: 10,
+  y: 10,
+  width: 20,
+  depth: 20,
+  cutDepth,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  groupId: null,
+});
 
 describe('planSizeSet', () => {
   it('builds every width, depth and height, without the turned copies', () => {
@@ -87,24 +100,21 @@ describe('planSizeSet', () => {
 
   it('blocks a height that would cut a pocket short', () => {
     const room = maxPocketDepthMm(bin({ style: 'solid', height: 4 }));
-    const pocket: Cutout = {
-      id: 'pocket',
-      shape: 'rectangle',
-      x: 10,
-      y: 10,
-      width: 20,
-      depth: 20,
-      cutDepth: room - 1,
-      rotation: 0,
-      cornerRadius: 0,
-      label: '',
-      groupId: null,
-    };
-    const design = bin({ style: 'solid', height: 6, cutouts: [pocket] });
+    const design = bin({ style: 'solid', height: 6, cutouts: [pocket(room - 1)] });
     const set = plan(design, ranges(range(2), range(2), range(3, 5)));
     expect(set.heights).toEqual([3, 4, 5]);
     expect(named(set)).toEqual(['2x2x4', '2x2x5']);
     expect(set.unbuildable).toBe(1);
+  });
+
+  it('blocks a height that would cut side B of a split pocket short', () => {
+    const room = maxPocketDepthMm(bin({ style: 'solid', height: 4 }));
+    const split = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: room - 1 };
+    const design = bin({ style: 'solid', height: 6, cutouts: [{ ...pocket(3), split }] });
+    expect(named(plan(design, ranges(range(2), range(2), range(3, 5))))).toEqual([
+      '2x2x4',
+      '2x2x5',
+    ]);
   });
 
   it('blocks a footprint that an insert does not fit in', () => {
@@ -112,8 +122,8 @@ describe('planSizeSet', () => {
       id: 'coin',
       templateId: null,
       shape: 'circle',
-      x: 60,
-      y: 20,
+      x: 25,
+      y: 0,
       width: 10,
       depth: 10,
       cutDepth: 3,

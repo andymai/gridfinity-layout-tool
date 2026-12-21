@@ -2,6 +2,7 @@ import { isFractional } from '@/core/constants';
 import { isErr } from '@/core/result';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDepthMode, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
+import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import type { BinParams } from '../types';
@@ -158,18 +159,21 @@ const inLimits = ({ width, depth, height }: Pick<BinParams, 'width' | 'depth' | 
   height > 0 &&
   height <= MAX_HEIGHT;
 
-/** The depth that the worker cuts for each pocket of a fixed depth, which a lower wall can cut short. */
+/**
+ * The depth that the worker cuts for each side of each pocket of a fixed depth, which a lower
+ * wall can cut short. Two entries a pocket, so the lists of two sizes line up.
+ */
 function fixedDepths(params: BinParams): number[] {
   if (params.style !== 'solid') return [];
   const room = maxPocketDepthMm(params);
-  return params.cutouts.map((cutout) =>
-    cutout.hidden !== true &&
-    cutout.shape !== 'text' &&
-    cutout.shape !== 'mesh' &&
-    cutoutDepthMode(cutout) === 'fixed'
-      ? Math.min(cutout.cutDepth, room)
-      : 0
-  );
+  return params.cutouts.flatMap((cutout) => {
+    if (cutout.hidden === true || cutout.shape === 'text' || cutout.shape === 'mesh') return [0, 0];
+    const split = effectiveSplit(cutout);
+    return [
+      cutoutDepthMode(cutout) === 'fixed' ? Math.min(cutout.cutDepth, room) : 0,
+      split !== null && split.depthMode === undefined ? Math.min(split.cutDepth, room) : 0,
+    ];
+  });
 }
 
 const DEPTH_MM = 0.05;
