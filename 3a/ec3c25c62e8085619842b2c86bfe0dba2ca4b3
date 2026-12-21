@@ -1,0 +1,98 @@
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-104
+src/features/bin-designer/components/BatchExportDialog/index.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 2-4
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2352,2354-2383
+apps/docs/media/printing-file-formats-several-sizes.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-5
+apps/docs/designer/size-and-shape.md
+  s_dceabde8cd345f::t_3e2284ebd827fa 42-43
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-232
+src/shared/components/ExportDialog/ExportDialog.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 137-144,175,230-246,249
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 5459,5461-5484
+src/features/bin-designer/components/SizeSetExport/index.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 1
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 4330,4332-4353
+src/features/bin-designer/components/SizeSetExport/useSizeSetScope.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-65
+scripts/docs-capture/shots/designerDetails.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 2032-2055,2137
+src/features/bin-designer/batchExport/designEntries.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 2,46-64
+  s_dceabde8cd345f::t_b44eaac9c61e9b 65
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.test.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-110
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 2,521,532,1070-1085
+  s_dceabde8cd345f::t_d5bf115513b738 1086
+src/shared/components/ExportDialog/ExportDialog.test.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 275-303
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/features/whats-new/latest.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 17
+apps/docs/printing/file-formats.md
+  s_dceabde8cd345f::t_3e2284ebd827fa 14,65,112-130
+  s_dceabde8cd345f::t_4e4b777dc5f0ad 131
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2352,2354-2383
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/features/whats-new/entries.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 17-25,37
+  s_dceabde8cd345f::t_06aa528da76e71 16
+  s_dceabde8cd345f::t_0ec3a2c0f65c2a 26
+src/features/bin-designer/components/BatchExportDialog/BatchExportOptions.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 39-42,52-53,70-73,82-86
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 25,80,90,123,136,140-151,503
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+src/features/bin-designer/components/SizeSetExport/sizeChoice.ts
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-24
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2312,2314-2339
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.test.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-60
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+src/features/bin-designer/components/SizeSetExport/SizeRangeFields.test.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-62
+src/features/bin-designer/components/SizeSetExport/SizeRangeFields.tsx
+  s_dceabde8cd345f::t_3e2284ebd827fa 1-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3aec3c25c62e8085619842b2c86bfe0dba2ca4b3",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
