@@ -97,7 +97,7 @@ export function generateFileName(
 
 /**
  * Formats dimensions as WxDxH string.
- * Uses integers when possible, otherwise one decimal place.
+ * Keeps two decimals: a height lands on 0.01 units, and two sizes need two names.
  */
 function formatDimensions(params: BinParams): string {
   const w = formatNumber(params.width);
@@ -107,7 +107,7 @@ function formatDimensions(params: BinParams): string {
 }
 
 function formatNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return String(Math.round(n * 100) / 100);
 }
 
 /**

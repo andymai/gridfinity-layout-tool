@@ -28,6 +28,12 @@ describe('generateFileName', () => {
       expect(name).toBe('gf_1.5x2.5x3.stl');
     });
 
+    it('gives two heights that differ by a hundredth of a unit two names', () => {
+      const name = (height: number) => generateFileName(makeParams({ height }), 'stl', 'compact');
+      expect(name(4.37)).toBe('gf_2x2x4.37.stl');
+      expect(name(2.25)).not.toBe(name(2.3));
+    });
+
     it('should handle different formats', () => {
       expect(generateFileName(DEFAULT_BIN_PARAMS, 'step', 'compact')).toBe('gf_2x2x3.step');
       expect(generateFileName(DEFAULT_BIN_PARAMS, '3mf', 'compact')).toBe('gf_2x2x3.3mf');
