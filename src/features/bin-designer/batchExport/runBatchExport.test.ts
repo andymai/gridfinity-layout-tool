@@ -10,6 +10,7 @@ import { estimateBatch } from './batchEstimate';
 import { planBatchExport } from './batchPlan';
 import type { BatchEntry, BatchPlan } from './batchPlan';
 import type { BatchExportSettings } from './exportBatchJob';
+import { ZipBlobWriter } from '@/shared/generation/zipBlobWriter';
 import { runBatchExport } from './runBatchExport';
 import type { BatchExportRequest, BatchProgress } from './runBatchExport';
 
@@ -166,6 +167,28 @@ describe('batch design export', () => {
     expect(result.oversize).toEqual([]);
   });
 
+  it('stops the run when a file does not fit in the download', async () => {
+    const add = vi.spyOn(ZipBlobWriter.prototype, 'add').mockRejectedValue(new Error('full'));
+    const worker = bridge();
+    const entries = [design('A'), design('B'), design('C')];
+    await expect(run(entries, {}, [worker])).rejects.toMatchObject({ cause: { message: 'full' } });
+    expect(worker.exportCombined).toHaveBeenCalledTimes(1);
+    add.mockRestore();
+  });
+
+  it('stops when the user cancels while the project is packed', async () => {
+    const abort = new AbortController();
+    const project = { format: '3mf', output: 'project' } as const;
+    const read = vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementationOnce(() => {
+      abort.abort();
+      return Promise.resolve(new ArrayBuffer(8));
+    });
+    const export_ = run([design('A')], project, [bridge()], { signal: abort.signal });
+    await expect(export_).rejects.toMatchObject({ name: 'AbortError' });
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockRestore();
+  });
+
   it('stops when the user cancels', async () => {
     const abort = new AbortController();
     const worker = bridge(() => {
@@ -203,6 +226,18 @@ describe('planBatchExport', () => {
   it('numbers a repeated name at its end, also where the name has a dot', () => {
     const names = plan([design('Pin 1.5'), design('Pin 1.5'), design('pin 1.5')]).jobs;
     expect(names.map(({ fileStem }) => fileStem)).toEqual(['Pin 1.5', 'Pin 1.5-2', 'pin 1.5-3']);
+  });
+
+  it('gives each model a name that cannot leave the download or clash with a file', () => {
+    const stems = (...names: string[]): string[] =>
+      plan(names.map((name) => design(name))).jobs.map(({ fileStem }) => fileStem);
+    expect(stems('Nuts/Bolts', '../Box', '..', '')).toEqual([
+      'Nuts_Bolts',
+      '_Box',
+      'design',
+      'design-2',
+    ]);
+    expect(stems('Box', 'Box.stl', 'box.STL')).toEqual(['Box', 'Box-2', 'box-3']);
   });
 
   it('splits a bin that is larger than the bed, unless its design keeps it whole', () => {

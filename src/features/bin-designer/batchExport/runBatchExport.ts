@@ -70,10 +70,14 @@ async function exportWithRetry(
   }
 }
 
+function stopIfCancelled(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
+}
+
 /**
  * Builds many models and packs them into one download. The workers take from
  * one queue, the longest jobs first, and a model that fails does not stop the
- * others.
+ * others. A file that does not fit in the download stops the whole run.
  */
 export async function runBatchExport({
   jobs,
@@ -101,20 +105,31 @@ export async function runBatchExport({
 
   report();
   const queue = [...jobs].sort((a, b) => costOf(b) - costOf(a)).values();
+  const packingErrors: unknown[] = [];
   await pool.onEachWorker(async (bridge) => {
     for (const job of queue) {
-      if (signal?.aborted) return;
+      if (signal?.aborted || packingErrors.length > 0) return;
+      let result: JobResult | null = null;
       try {
-        await keep(job, await exportWithRetry(bridge, job, settings));
+        result = await exportWithRetry(bridge, job, settings);
       } catch (error) {
         failed.push({ id: job.id, name: job.name, error });
+      }
+      try {
+        if (result) await keep(job, result);
+      } catch (error) {
+        packingErrors.push(error);
+        return;
       }
       done++;
       spent += costOf(job);
       report();
     }
   });
-  if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
+  stopIfCancelled(signal);
+  if (packingErrors.length > 0) {
+    throw new Error('Could not pack the download', { cause: packingErrors[0] });
+  }
 
   if (parts.size > 0) {
     const built = jobs.filter((job) => parts.has(job));
@@ -139,6 +154,7 @@ export async function runBatchExport({
         }),
       }
     );
+    stopIfCancelled(signal);
     if (project) {
       return {
         file: { blob: new Blob([project.data]), fileName: `${baseName}.3mf` },
