@@ -1,0 +1,100 @@
+src/features/bin-designer/utils/binDownloadHelpers.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 32-35,478-481,490-494,514-523,526-527,531,574-575,578
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2960-2961
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 23,124
+src/features/generation/worker/generators/binGenerator.scenario.split-lip-cut-faces.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-178
+src/shared/components/SplitLipColorOption/SplitLipColorOption.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-24
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 483
+src/agent/contract/settingsCatalog.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 96
+src/core/store/settings.loadSettings.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 120-139
+src/features/bin-designer/utils/splitCutFaceLip.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-181
+src/features/bin-designer/hooks/useExport.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 542-546
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2335-2336
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2415-2416
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/features/generation/worker/generators/scenarios/lightweight.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1,3-7,20-22,161-180
+  s_dceabde8cd345f::t_d13237e0aa5af6 181
+src/shared/components/SplitLipColorOption/SplitLipColorOption.test.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-29
+src/features/bin-designer/utils/printBaseVolume.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 308-309
+src/core/store/settings.normalize.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 152
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2455-2456
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 3702-3704
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2335-2336
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2455-2456
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 70,235-239
+src/features/bin-designer/components/BinDesignThumbnail/BinDesignThumbnail.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 6,11-26,30-31,33-47,49-68,70-80,84-86,89-91,93-110
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 23,467
+src/shell/layoutExport/useLayoutExport.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 105-106
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 10-11,67,96-98,204
+src/features/generation/worker/generators/undersideReliefHalfSockets.manifold-kernel.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-77
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 395-411
+src/core/store/settings.types.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 239-240,388
+src/features/bin-designer/utils/settingsSyncPockets.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 38-44,46-47,49-50,52-53,56-61
+src/features/bin-designer/components/BinDesignThumbnail/BinDesignThumbnail.test.tsx
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1,3-4,7-44,51-65,68-71,74-77,80-98,101-105
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2335-2336
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_fa6cb0b6f97233 2375-2376
+src/features/bin-designer/utils/splitCutFaceLip.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1-150
+src/shared/components/SplitLipColorOption/index.ts
+  s_dceabde8cd345f::t_fa6cb0b6f97233 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c6bdb54380f98b77f8c3f843fd744c22a16d3876",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
