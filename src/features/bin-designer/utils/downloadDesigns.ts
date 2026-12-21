@@ -10,7 +10,6 @@ export interface DesignDownloads {
   readonly meshMissing: boolean;
 }
 
-/** Downloads each bin design as its own editable JSON file. */
 export async function downloadDesigns(designs: readonly SavedDesign[]): Promise<DesignDownloads> {
   const bins = designs.filter(isBinDesign);
   const results = await Promise.all(

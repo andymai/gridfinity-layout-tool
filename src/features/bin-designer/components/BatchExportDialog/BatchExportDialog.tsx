@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettingsStore, useToastStore } from '@/core/store';
 import { Button, Dialog, ProgressBar, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -51,11 +51,14 @@ function estimateText({ seconds, downloadMb }: BatchEstimate, t: Translate): str
 interface FormProps {
   readonly designs: readonly SavedDesign[];
   readonly run: ReturnType<typeof useBatchExport>;
+  /** Design files are on their way to the browser, which cannot stop them. */
+  readonly saving: boolean;
+  readonly onSavingChange: (saving: boolean) => void;
   readonly onClose: () => void;
   readonly onExported: () => void;
 }
 
-function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
+function BatchExportForm({ designs, run, saving, onSavingChange, onClose, onExported }: FormProps) {
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const splitMode = useSettingsStore((s) => s.settings.splitMode);
@@ -70,6 +73,14 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
   const [output, setOutput] = useState<BatchOutput>('files');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { progress, start, cancel } = run;
+  const busy = progress !== null || saving;
+  const shown = useRef(true);
+  useEffect(
+    () => () => {
+      shown.current = false;
+    },
+    []
+  );
 
   const printBed = useMemo(
     () => ({ widthMm: printBedSize, depthMm: printBedDepth ?? printBedSize }),
@@ -102,6 +113,7 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
   const ready = plan ? plan.jobs.length : designs.filter(isBinDesign).length;
 
   const finish = (done: number, total: number, failed: readonly string[]): void => {
+    if (!shown.current) return;
     if (failed.length > 0) {
       setOutcome({ done, total, failed: new Set(failed) });
       return;
@@ -113,7 +125,10 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
   const exportAll = async (): Promise<void> => {
     setOutcome(null);
     if (format === 'json' || plan === null) {
-      const { saved, failed, meshMissing } = await downloadDesigns(designs);
+      onSavingChange(true);
+      const { saved, failed, meshMissing } = await downloadDesigns(designs).finally(() =>
+        onSavingChange(false)
+      );
       if (meshMissing) addToast(t('toast.meshFileMissing'), 'error');
       finish(saved, ready, failed);
       return;
@@ -163,7 +178,7 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
           format={format}
           output={output}
           colored={colored}
-          disabled={progress !== null}
+          disabled={busy}
           onFormatChange={(next) => {
             setFormat(next);
             setOutcome(null);
@@ -208,6 +223,7 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
         <Button
           variant="ghost"
           onClick={progress ? cancel : onClose}
+          disabled={saving}
           className="h-8 flex-shrink-0 px-3 py-0"
         >
           {t(outcome ? 'common.close' : 'common.cancel')}
@@ -215,8 +231,8 @@ function BatchExportForm({ designs, run, onClose, onExported }: FormProps) {
         <Button
           variant="primary"
           onClick={() => void exportAll()}
-          disabled={progress !== null || ready === 0 || estimate?.tooLarge === true}
-          loading={progress !== null}
+          disabled={busy || ready === 0 || estimate?.tooLarge === true}
+          loading={busy}
           className="h-8 flex-shrink-0 whitespace-nowrap px-3 py-0"
         >
           {t('export.downloadFormat', { format: format.toUpperCase() })}
@@ -233,26 +249,36 @@ interface BatchExportDialogProps {
   readonly onExported: () => void;
 }
 
-/** Exports the designs that the reader selected in the Designs list, in one download. */
 export function BatchExportDialog({ designIds, onClose, onExported }: BatchExportDialogProps) {
   const t = useTranslation();
   const run = useBatchExport();
   const designs = useBatchDesigns(designIds);
+  const [saving, setSaving] = useState(false);
+  let notice: string | null = null;
+  if (designs === 'unsaved') notice = t('header.saveFailed');
+  else if (designs?.length === 0) notice = t('binDesigner.batchExport.skip.missing');
   return (
-    <Dialog.Root open onClose={onClose} dismissable={run.progress === null} size="lg">
+    <Dialog.Root open onClose={onClose} dismissable={run.progress === null && !saving} size="lg">
       <Dialog.Header
         title={t('binDesigner.batchExport.title', { count: designIds.length })}
         density="compact"
         closeAriaLabel={t('common.closeDialog')}
       />
-      {designs === null || designs.length === 0 ? (
+      {designs === null || designs === 'unsaved' || designs.length === 0 ? (
         <Dialog.Body>
-          <div className="flex justify-center py-12 text-sm text-content-tertiary">
-            {designs === null ? <Spinner /> : t('binDesigner.batchExport.skip.missing')}
+          <div className="flex justify-center py-12 text-sm text-content-tertiary" role="status">
+            {notice ?? <Spinner />}
           </div>
         </Dialog.Body>
       ) : (
-        <BatchExportForm designs={designs} run={run} onClose={onClose} onExported={onExported} />
+        <BatchExportForm
+          designs={designs}
+          run={run}
+          saving={saving}
+          onSavingChange={setSaving}
+          onClose={onClose}
+          onExported={onExported}
+        />
       )}
     </Dialog.Root>
   );

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { unzipSync } from 'fflate';
 import { ok } from '@/core/result';
 import { designId } from '@/core/types';
@@ -11,7 +11,8 @@ import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
 import { BatchExportDialog } from './BatchExportDialog';
 
-const { deliver, build, listDesigns, downloadJson } = vi.hoisted(() => ({
+const { deliver, build, listDesigns, downloadJson, settle } = vi.hoisted(() => ({
+  settle: vi.fn(() => Promise.resolve(true)),
   deliver: vi.fn((_blob: Blob, _name: string) => Promise.resolve(true)),
   build: vi.fn(),
   listDesigns: vi.fn(),
@@ -20,6 +21,7 @@ const { deliver, build, listDesigns, downloadJson } = vi.hoisted(() => ({
 vi.mock('@/shared/exportDestination/deliverExport', () => ({ deliverExport: deliver }));
 vi.mock('@/shared/exportDestination/exportFolder', () => ({ primeExportFolder: vi.fn() }));
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({ listDesigns }));
+vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({ settleDesignSaves: settle }));
 vi.mock('@/features/bin-designer/utils/designJson', () => ({ downloadDesignAsFile: downloadJson }));
 vi.mock('@/shared/generation/bridge', async (original) => ({
   ...(await original<typeof bridgeModule>()),
@@ -192,5 +194,28 @@ describe('BatchExportDialog', () => {
     expect(
       screen.getByText('Too large for one project. Choose one file per design.')
     ).toBeInTheDocument();
+  });
+
+  it('exports nothing when the last edit of the open design could not be saved', async () => {
+    settle.mockResolvedValueOnce(false);
+    listDesigns.mockResolvedValue(ok([design('Pegs')]));
+    render(<BatchExportDialog designIds={['pegs']} onClose={onClose} onExported={onExported} />);
+    expect(await screen.findByRole('status')).toHaveTextContent('Save failed');
+    expect(listDesigns).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /^Download/ })).not.toBeInTheDocument();
+  });
+
+  it('holds the dialog while the design files download, and forgets them once it closes', async () => {
+    let land: (value: unknown) => void = () => undefined;
+    downloadJson.mockReturnValue(new Promise((resolve) => (land = resolve)));
+    await open(design('Pegs'));
+    pick('JSON');
+    fireEvent.click(download('JSON'));
+    expect(download('JSON')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    cleanup();
+    land(ok(undefined));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onExported).not.toHaveBeenCalled();
   });
 });

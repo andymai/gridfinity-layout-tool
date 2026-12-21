@@ -40,7 +40,6 @@ interface BatchExportOptionsProps {
   readonly onOutputChange: (output: BatchOutput) => void;
 }
 
-/** What each model becomes: the file format, and for 3MF one file each or one project. */
 export function BatchExportOptions({
   format,
   output,

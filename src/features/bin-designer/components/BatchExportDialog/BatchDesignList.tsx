@@ -29,7 +29,6 @@ function Thumbnail({ design }: { readonly design: SavedDesign }) {
   );
 }
 
-/** The designs of the export, each with its size, its pieces or the reason that it stays out. */
 export function BatchDesignList({ rows }: { readonly rows: readonly BatchDesignRow[] }) {
   const t = useTranslation();
   return (
