@@ -1,326 +1,114 @@
-/**
- * SVG thumbnail for bin designs.
- *
- * Renders an isometric 3D view of the bin showing:
- * - Bin exterior (width × depth × height in grid units)
- * - Compartment walls visualized
- * - Stylized depth/dimension representation
- *
- * Similar to LayoutThumbnail but for bin compartments instead of drawer bins.
- */
-
 import type { JSX } from 'react';
 import type { BinParams, CompartmentConfig } from '../../types';
 
 interface BinDesignThumbnailProps {
   params: BinParams;
-  /** Size in pixels (used for width, height auto-calculated) */
+  /** Width and height in pixels. The bin fills the longer way. */
   size?: number;
   className?: string;
 }
 
-// Isometric projection angles (30° standard)
-const ISO_ANGLE = Math.PI / 6; // 30 degrees
-const COS_ISO = Math.cos(ISO_ANGLE);
-const SIN_ISO = Math.sin(ISO_ANGLE);
+const ISO_X = Math.cos(Math.PI / 6);
+const ISO_Y = Math.sin(Math.PI / 6);
+const MARGIN_PX = 1;
+/** In grid units, thick enough to read at list size. */
+const RIM = 0.08;
 
-/**
- * Convert 3D coordinates to 2D isometric projection.
- * X goes right-down, Y goes left-down, Z goes up.
- */
-function toIsometric(x: number, y: number, z: number): { x: number; y: number } {
-  return {
-    x: (x - y) * COS_ISO,
-    y: (x + y) * SIN_ISO - z,
-  };
+const EDGE = '#334155'; // slate-700
+const FRONT = '#64748b'; // slate-500
+const SIDE = '#475569'; // slate-600
+const RIM_FILL = '#94a3b8'; // slate-400
+const FLOOR = '#cbd5e1'; // slate-300
+const INSIDE = '#52617a'; // between slate-500 and slate-600
+
+interface Divider {
+  readonly from: readonly [number, number];
+  readonly to: readonly [number, number];
 }
 
-/**
- * SVG thumbnail showing an isometric 3D view of a bin's compartments.
- */
-export function BinDesignThumbnail({ params, size = 48, className = '' }: BinDesignThumbnailProps) {
-  const { width, depth, height, compartments } = params;
-
-  // Scale factor to fit the bin in the SVG
-  // Account for isometric projection expanding the footprint
-  const maxDim = Math.max(width, depth, height);
-  const scale = (size * 0.6) / maxDim;
-
-  // Calculate SVG dimensions to fit isometric view
-  const projectedWidth = (width + depth) * COS_ISO * scale;
-  const projectedHeight = (width + depth) * SIN_ISO * scale + height * scale;
-
-  const svgWidth = Math.ceil(projectedWidth + 8);
-  const svgHeight = Math.ceil(projectedHeight + 8);
-
-  // Center offset
-  const offsetX = svgWidth / 2;
-  const offsetY = svgHeight - 4;
-
-  // Helper to project and offset a point
-  const project = (x: number, y: number, z: number) => {
-    const iso = toIsometric(x * scale, y * scale, z * scale);
-    return { x: offsetX + iso.x, y: offsetY + iso.y };
-  };
-
-  // Get compartment data for interior walls
-  const compartmentRects = getCompartmentRects(compartments, width, depth);
-  const numCompartments = compartmentRects.length;
-
-  // Define points for the bin exterior
-  const p0 = project(0, 0, 0); // front bottom
-  const p1 = project(width, 0, 0); // right bottom
-  const p2 = project(width, depth, 0); // back right bottom
-  const p3 = project(0, depth, 0); // back left bottom
-  const p4 = project(0, 0, height); // front top
-  const p5 = project(width, 0, height); // right top
-  const p6 = project(width, depth, height); // back right top
-  const p7 = project(0, depth, height); // back left top
-
-  // Colors
-  const frontFace = '#64748b'; // slate-500
-  const rightFace = '#475569'; // slate-600
-  const topFace = '#94a3b8'; // slate-400
-  const interiorColor = '#cbd5e1'; // slate-300
-  const wallColor = '#334155'; // slate-700
-
-  return (
-    <svg
-      width={svgWidth}
-      height={svgHeight}
-      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-      className={className}
-      aria-hidden="true"
-    >
-      {/* Back faces (visible in isometric) */}
-      {/* Left face */}
-      <polygon
-        points={`${p0.x},${p0.y} ${p3.x},${p3.y} ${p7.x},${p7.y} ${p4.x},${p4.y}`}
-        fill={frontFace}
-        stroke={wallColor}
-        strokeWidth={0.5}
-      />
-
-      {/* Back face */}
-      <polygon
-        points={`${p3.x},${p3.y} ${p2.x},${p2.y} ${p6.x},${p6.y} ${p7.x},${p7.y}`}
-        fill={rightFace}
-        stroke={wallColor}
-        strokeWidth={0.5}
-      />
-
-      {/* Interior floor (slightly inset) */}
-      {(() => {
-        const inset = 0.15;
-        const floorZ = 0.2; // Slight elevation for floor
-        const fi0 = project(inset, inset, floorZ);
-        const fi1 = project(width - inset, inset, floorZ);
-        const fi2 = project(width - inset, depth - inset, floorZ);
-        const fi3 = project(inset, depth - inset, floorZ);
-        return (
-          <polygon
-            points={`${fi0.x},${fi0.y} ${fi1.x},${fi1.y} ${fi2.x},${fi2.y} ${fi3.x},${fi3.y}`}
-            fill={interiorColor}
-            opacity={0.8}
-          />
-        );
-      })()}
-
-      {/* Compartment dividers */}
-      {numCompartments > 1 && (
-        <g opacity={0.7}>
-          {renderCompartmentWalls(compartments, width, depth, height, scale, offsetX, offsetY)}
-        </g>
-      )}
-
-      {/* Front face */}
-      <polygon
-        points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p5.x},${p5.y} ${p4.x},${p4.y}`}
-        fill={frontFace}
-        stroke={wallColor}
-        strokeWidth={0.5}
-      />
-
-      {/* Right face */}
-      <polygon
-        points={`${p1.x},${p1.y} ${p2.x},${p2.y} ${p6.x},${p6.y} ${p5.x},${p5.y}`}
-        fill={rightFace}
-        stroke={wallColor}
-        strokeWidth={0.5}
-      />
-
-      {/* Top rim (thin strip around the opening) */}
-      {(() => {
-        const rimWidth = 0.1;
-        const t0 = project(0, 0, height);
-        const t1 = project(width, 0, height);
-        const t2 = project(width, depth, height);
-        const t3 = project(0, depth, height);
-        const ti0 = project(rimWidth, rimWidth, height);
-        const ti1 = project(width - rimWidth, rimWidth, height);
-        const ti2 = project(width - rimWidth, depth - rimWidth, height);
-        const ti3 = project(rimWidth, depth - rimWidth, height);
-
-        return (
-          <>
-            {/* Outer top face */}
-            <polygon
-              points={`${t0.x},${t0.y} ${t1.x},${t1.y} ${ti1.x},${ti1.y} ${ti0.x},${ti0.y}`}
-              fill={topFace}
-              stroke={wallColor}
-              strokeWidth={0.3}
-            />
-            <polygon
-              points={`${t1.x},${t1.y} ${t2.x},${t2.y} ${ti2.x},${ti2.y} ${ti1.x},${ti1.y}`}
-              fill={topFace}
-              stroke={wallColor}
-              strokeWidth={0.3}
-            />
-            <polygon
-              points={`${t2.x},${t2.y} ${t3.x},${t3.y} ${ti3.x},${ti3.y} ${ti2.x},${ti2.y}`}
-              fill={topFace}
-              stroke={wallColor}
-              strokeWidth={0.3}
-            />
-            <polygon
-              points={`${t3.x},${t3.y} ${t0.x},${t0.y} ${ti0.x},${ti0.y} ${ti3.x},${ti3.y}`}
-              fill={topFace}
-              stroke={wallColor}
-              strokeWidth={0.3}
-            />
-          </>
-        );
-      })()}
-    </svg>
-  );
-}
-
-/**
- * Render compartment divider walls in isometric projection.
- */
-function renderCompartmentWalls(
-  compartments: CompartmentConfig,
-  binWidth: number,
-  binDepth: number,
-  binHeight: number,
-  scale: number,
-  offsetX: number,
-  offsetY: number
-): JSX.Element[] {
-  const { cols, rows, cells } = compartments;
-  const cellWidth = binWidth / cols;
-  const cellHeight = binDepth / rows;
-  const wallHeight = binHeight * 0.6; // Walls don't go all the way up
-
-  const project = (x: number, y: number, z: number) => {
-    const iso = toIsometric(x * scale, y * scale, z * scale);
-    return { x: offsetX + iso.x, y: offsetY + iso.y };
-  };
-
-  const walls: JSX.Element[] = [];
-  const wallColor = '#475569';
-
-  // Find vertical walls (between columns)
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols - 1; col++) {
-      const leftId = cells[row * cols + col];
-      const rightId = cells[row * cols + col + 1];
-      if (leftId !== rightId) {
-        const x = (col + 1) * cellWidth;
-        const y1 = row * cellHeight;
-        const y2 = (row + 1) * cellHeight;
-
-        const p1 = project(x, y1, 0);
-        const p2 = project(x, y2, 0);
-        const p3 = project(x, y2, wallHeight);
-        const p4 = project(x, y1, wallHeight);
-
-        walls.push(
-          <polygon
-            key={`vwall-${row}-${col}`}
-            points={`${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`}
-            fill={wallColor}
-            opacity={0.5}
-          />
-        );
-      }
-    }
-  }
-
-  // Find horizontal walls (between rows)
-  for (let row = 0; row < rows - 1; row++) {
-    for (let col = 0; col < cols; col++) {
-      const topId = cells[row * cols + col];
-      const bottomId = cells[(row + 1) * cols + col];
-      if (topId !== bottomId) {
-        const y = (row + 1) * cellHeight;
-        const x1 = col * cellWidth;
-        const x2 = (col + 1) * cellWidth;
-
-        const p1 = project(x1, y, 0);
-        const p2 = project(x2, y, 0);
-        const p3 = project(x2, y, wallHeight);
-        const p4 = project(x1, y, wallHeight);
-
-        walls.push(
-          <polygon
-            key={`hwall-${row}-${col}`}
-            points={`${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`}
-            fill={wallColor}
-            opacity={0.4}
-          />
-        );
-      }
-    }
-  }
-
-  return walls;
-}
-
-/**
- * Convert cell-based compartment config to rectangles.
- * Each unique compartment ID becomes a bounding rectangle.
- */
-function getCompartmentRects(
-  compartments: CompartmentConfig,
-  binWidth: number,
-  binDepth: number
-): Array<{ x: number; y: number; w: number; h: number }> {
-  const { cols, rows, cells } = compartments;
-  const cellWidth = binWidth / cols;
-  const cellHeight = binDepth / rows;
-
-  // Group cells by compartment ID
-  const compartmentCells = new Map<number, Array<{ col: number; row: number }>>();
-
+function dividersOf({ cols, rows, cells }: CompartmentConfig): Divider[] {
+  const dividers: Divider[] = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const id = cells[row * cols + col];
-      const existing = compartmentCells.get(id);
-      if (existing) {
-        existing.push({ col, row });
-      } else {
-        compartmentCells.set(id, [{ col, row }]);
+      if (col + 1 < cols && cells[row * cols + col + 1] !== id) {
+        dividers.push({ from: [col + 1, row], to: [col + 1, row + 1] });
+      }
+      if (row + 1 < rows && cells[(row + 1) * cols + col] !== id) {
+        dividers.push({ from: [col, row + 1], to: [col + 1, row + 1] });
       }
     }
   }
+  return dividers;
+}
 
-  // Convert each compartment's cells to a bounding rectangle
-  const rects: Array<{ x: number; y: number; w: number; h: number }> = [];
+/** A small drawing of a bin and its compartments, to scale, seen from its front right corner. */
+export function BinDesignThumbnail({
+  params,
+  size = 48,
+  className,
+}: BinDesignThumbnailProps): JSX.Element {
+  const { width: w, gridUnitMm, heightUnitMm, compartments } = params;
+  const d = (params.depth * (params.gridUnitMmY ?? gridUnitMm)) / gridUnitMm;
+  const h = (params.height * heightUnitMm) / gridUnitMm;
 
-  for (const [, cellList] of compartmentCells) {
-    const minCol = Math.min(...cellList.map((c) => c.col));
-    const maxCol = Math.max(...cellList.map((c) => c.col));
-    const minRow = Math.min(...cellList.map((c) => c.row));
-    const maxRow = Math.max(...cellList.map((c) => c.row));
+  const spanX = (w + d) * ISO_X;
+  const spanY = (w + d) * ISO_Y + h;
+  const scale = (size - 2 * MARGIN_PX) / Math.max(spanX, spanY);
+  const left = (size - spanX * scale) / 2 + d * ISO_X * scale;
+  const top = (size - spanY * scale) / 2 + h * scale;
+  const at = (x: number, y: number, z: number): string => {
+    const near = d - y;
+    const px = left + (x - near) * ISO_X * scale;
+    const py = top + ((x + near) * ISO_Y - z) * scale;
+    return `${px.toFixed(2)},${py.toFixed(2)}`;
+  };
+  const wall = (x1: number, y1: number, x2: number, y2: number): string =>
+    [at(x1, y1, 0), at(x2, y2, 0), at(x2, y2, h), at(x1, y1, h)].join(' ');
+  const level = (inset: number, z: number): string[] => [
+    at(inset, inset, z),
+    at(w - inset, inset, z),
+    at(w - inset, d - inset, z),
+    at(inset, d - inset, z),
+  ];
 
-    rects.push({
-      x: minCol * cellWidth,
-      y: minRow * cellHeight,
-      w: (maxCol - minCol + 1) * cellWidth,
-      h: (maxRow - minRow + 1) * cellHeight,
-    });
-  }
+  const cellW = w / compartments.cols;
+  const cellD = d / compartments.rows;
+  // Painted from the far corner to the near one, so each wall covers what is behind it.
+  const dividers = dividersOf(compartments).toSorted(
+    (a, b) => a.from[0] * cellW - a.from[1] * cellD - (b.from[0] * cellW - b.from[1] * cellD)
+  );
 
-  return rects;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className={className}
+      aria-hidden="true"
+      stroke={EDGE}
+      strokeWidth={0.5}
+      strokeLinejoin="round"
+    >
+      <polygon points={wall(0, 0, 0, d)} fill={INSIDE} />
+      <polygon points={wall(0, d, w, d)} fill={SIDE} />
+      <polygon points={level(0, 0).join(' ')} fill={FLOOR} stroke="none" />
+      {dividers.map(({ from, to }) => (
+        <polygon
+          key={`${from.join()}-${to.join()}`}
+          points={wall(from[0] * cellW, from[1] * cellD, to[0] * cellW, to[1] * cellD)}
+          fill={FRONT}
+          strokeWidth={0.3}
+        />
+      ))}
+      <polygon points={wall(0, 0, w, 0)} fill={FRONT} />
+      <polygon points={wall(w, 0, w, d)} fill={SIDE} />
+      <path
+        d={`M${level(0, h).join('L')}ZM${level(RIM, h).join('L')}Z`}
+        fill={RIM_FILL}
+        fillRule="evenodd"
+        strokeWidth={0.3}
+      />
+    </svg>
+  );
 }
