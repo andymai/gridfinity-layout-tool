@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'export-several-designs',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Export a whole set of bin designs in one download' },
+    body: {
+      en: 'Select your designs in the Saved designs list and click Export. Pick 3MF, STL or STEP, and get a ZIP with a file for each design. Or put them all in one 3MF project that is ready for your slicer. The list shows which bins split to fit your bed, and which ones need a fix first.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'raised-shapes',
     date: '2026-12-18',
     kind: 'new',

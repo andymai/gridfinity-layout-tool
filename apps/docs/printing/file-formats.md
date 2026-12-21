@@ -10,6 +10,8 @@ sources:
   - src/features/generation/export/
   - src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
   - src/features/bin-designer/hooks/useExport.ts
+  - src/features/bin-designer/components/BatchExportDialog/
+  - src/features/bin-designer/batchExport/
   - src/features/bin-designer/utils/fileNaming.ts
   - src/features/baseplate/utils/fileNaming.ts
   - src/shell/layoutExport/useLayoutExport.ts
@@ -58,6 +60,7 @@ You can't export STEP in these cases:
 | Tool                                    | Formats        | Good to know                                                                                                            |
 | --------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Bin designer                            | 3MF, STL, STEP | Also <Ui k="binDesigner.downloadDesignJson" />, the editable design for import or sharing. It is not a printable model. |
+| Saved designs, several at once          | 3MF, STL, STEP | One download for all of them. See [Export several designs at once](#export-several-designs-at-once).                    |
 | Baseplate generator                     | 3MF, STL, STEP | A split plate exports as a ZIP.                                                                                         |
 | Layout editor, <Ui k="header.export" /> | 3MF, STL, STEP | One ZIP for the whole layout. A 3MF export is one project file.                                                         |
 | Workshop builds                         | 3MF, STL, STEP | See [Workshop](../cutouts/workshop).                                                                                    |
@@ -81,6 +84,28 @@ A saved bin design puts its own name in front of the size, for example `Screwdri
 For a multi-color bin, the dialog picks 3MF for you and turns off STL and STEP, because those formats lose the colors. For a bin with an imported mesh cutout, the dialog turns off STEP.
 
 <Screenshot id="printing-formats-dialog" alt="The export dialog of the bin designer with 3MF selected and the print estimates below." spec="Bin designer with a 2 by 3 by 6 bin with magnet holes. Export dialog open, 3MF selected, Descriptive name style. Show the format chips, the file name, the estimates and the download button. Crop to the dialog." />
+
+## Export several designs at once
+
+You don't have to open each design to export it. Pick the designs in your library, and they come in one download.
+
+1. In the bin designer, open <Ui k="binDesigner.savedDesigns" /> and click <Ui k="binDesigner.select" />.
+2. Pick the designs, then click <Ui k="binDesigner.bulk.export" />.
+3. Under <Ui k="export.format" />, pick 3MF, STL, STEP or JSON. JSON gives the [design file](../designer/save-and-reuse#download-and-import-a-design-file) of each bin.
+4. For 3MF, pick what <Ui k="binDesigner.batchExport.output" /> gives you:
+   - <Ui k="binDesigner.batchExport.outputFiles" />: a ZIP with one 3MF file for each design.
+   - <Ui k="binDesigner.batchExport.outputProject" />: one 3MF file with all the parts, placed on build plates of your bed size. See [Open a layout project file](./slicers#open-a-layout-project-file).
+5. Click the download button.
+
+<Screenshot id="printing-file-formats-several-designs" alt="The Export 6 designs dialog with 3MF and One per design selected. The list shows the size of each design, 2 pieces next to Whisks, and a warning next to Toothpicks that its compartments are too small." spec="Bin designer with six saved kitchen designs: one longer than the print bed, and one with compartments that are too small to build. Open Saved designs, click Select, Select all and Export, then pick 3MF. Crop to the dialog." />
+
+The dialog shows about how long the export takes and how big the download is. Is the selection too much for your browser? Then the dialog asks you to select fewer designs.
+
+- The files have the names of your designs. When two designs share a name, the second file gets a number.
+- A bin that is too big for your bed splits into pieces, as it does in its own export. The list shows how many.
+- A bin that needs several files gets its own folder. Examples are a split bin, and a bin with a lid in STL.
+- A design that can't be built, or that has no version in the format, shows the reason in the list. The export leaves it out and continues with the others.
+- Swappable label plates aren't in this download. See [Export the plates](../designer/label-plates#export-the-plates).
 
 ## Bins that are too big for the bed
 
