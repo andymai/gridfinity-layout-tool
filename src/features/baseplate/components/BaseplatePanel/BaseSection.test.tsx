@@ -626,6 +626,14 @@ describe('BaseSection magnet press-fit options', () => {
     expect(screen.getByText('baseplate.magnetChamferLightweight')).toBeInTheDocument();
   });
 
+  it('says that the magnet diameter is the hole size', () => {
+    render(<BaseSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'common.customize' }));
+    expect(
+      screen.getByRole('slider', { name: 'baseplate.magnetDiameter' })
+    ).toHaveAccessibleDescription('common.magnetDiameterInfo');
+  });
+
   it('keeps a typed bin magnet diameter of 6.45mm', () => {
     render(<BaseSection />);
     fireEvent.click(

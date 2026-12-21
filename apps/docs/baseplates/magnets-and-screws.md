@@ -39,7 +39,7 @@ All three are off by default. <Ui k="baseplate.stackPrint.enable" /> removes all
 ## Add magnet holes for the bins
 
 1. In <Ui k="baseplate.sectionBase" />, turn on <Ui k="baseplate.magnetHoles" />.
-2. Set <Ui k="baseplate.magnetDiameter" />. The default of 6.5 mm fits a standard 6 mm magnet.
+2. Set <Ui k="baseplate.magnetDiameter" /> to the diameter of your magnets plus 0.5 mm. This is the size of the hole, so the default of 6.5 mm fits a standard 6 mm magnet.
 3. Set <Ui k="baseplate.magnetDepth" />. The default of 2 mm suits a 6 by 2 mm magnet.
 
 Not sure? Keep the defaults. Gridfinity magnets are 6 by 2 mm discs.
@@ -94,7 +94,7 @@ Got a steel drawer or tool chest? <Ui k="baseplate.mountMagnets.label" /> cuts m
 | <Ui k="baseplate.mountMagnets.depth.label" />    | 2 mm    | 0.5 to 2.5 mm |
 | <Ui k="baseplate.mountMagnets.perPiece.label" /> | 4       | 1 to 64       |
 
-Set the diameter to the magnet diameter plus the clearance for your printer, usually 0.2 to 0.5 mm. The diameter changes in steps of 0.05 mm. The depth starts at the underside, so a magnet of that height sits flush with the bottom. The Layout Tool spreads the magnets evenly over each printed piece, and a high count fills every place that it can.
+Set the diameter to the magnet diameter plus the clearance for your printer, usually 0.2 to 0.5 mm. With <Ui k="baseplate.mountMagnets.crushRibs" />, use 0.5 mm. The diameter changes in steps of 0.05 mm. The depth starts at the underside, so a magnet of that height sits flush with the bottom. The Layout Tool spreads the magnets evenly over each printed piece, and a high count fills every place that it can.
 
 It skips a crossing on a split seam, on the plate edge, or where a screw goes. If a hole is too deep or too wide for the plate, a warning appears below the depth.
 
@@ -145,6 +145,14 @@ To keep the standard plate height, use a <Ui k="baseplate.screwHoles.headStyle.c
 Turn off <Ui k="baseplate.stackPrint.enable" />. The settings come back with the values that you set.
 
 A stack prints most plates upside down, and the holes can't print that way without supports. So while the stack is on, <Ui k="baseplate.sectionBase" /> hides all three options. See [What a stack changes](./eco-and-stack-printing#what-a-stack-changes).
+
+### Magnets don't go into the plate
+
+Look at <Ui k="baseplate.magnetDiameter" /> in the <Ui k="common.customize" /> fold of <Ui k="baseplate.magnetHoles" />. It must be 0.5 mm more than your magnet, so 6.5 mm for a 6 mm magnet. Print the plate again.
+
+The value is the size of the hole. <Ui k="baseplate.magnetCrushRibs" /> makes the hole 0.6 mm narrower, so a 6 mm hole with ribs is only 5.4 mm wide between the ridges.
+
+Is the value correct, but the magnets still don't go in? Your printer makes the holes too small. Add 0.1 to 0.2 mm to the value, and print a small plate to test the fit.
 
 ### Magnets fall out of the plate
 

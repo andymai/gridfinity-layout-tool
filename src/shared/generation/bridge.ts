@@ -8,6 +8,7 @@
 export { GenerationBridge } from '@/features/generation/bridge';
 export { getActiveBridge, bridgeManager, getActiveKernel } from '@/features/generation/bridge';
 export { WorkerPool, workerPoolManager } from '@/features/generation/bridge';
+export { defaultPoolSize } from '@/features/generation/bridge/WorkerPool';
 export {
   FAST_EXACT_SKIP_MS,
   EDIT_BURST_WINDOW_MS,

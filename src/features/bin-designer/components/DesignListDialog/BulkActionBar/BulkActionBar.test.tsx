@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { BulkActionBar } from './BulkActionBar';
 
 function setup(count: number) {
@@ -36,6 +36,16 @@ describe('BulkActionBar', () => {
     expect(h.onDelete).toHaveBeenCalled();
     expect(h.onExport).toHaveBeenCalled();
     expect(h.onTag).toHaveBeenCalled();
+  });
+
+  it('copies settings only while a bin is selected', () => {
+    const onCopySettings = vi.fn();
+    const h = setup(1);
+    expect(screen.getByRole('button', { name: 'Copy settings' })).toBeDisabled();
+    cleanup();
+    render(<BulkActionBar count={1} {...h} onCopySettings={onCopySettings} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy settings' }));
+    expect(onCopySettings).toHaveBeenCalledOnce();
   });
 
   it('select-all and cancel are always available', () => {

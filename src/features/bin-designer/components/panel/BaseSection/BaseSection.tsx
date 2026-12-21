@@ -193,6 +193,7 @@ export function BaseSection() {
               max={state.magnetDiameterMax}
               step={state.magnetDiameterStep}
               unit="mm"
+              info={t('common.magnetDiameterInfo')}
             />
             <SliderInput
               label={t('binDesigner.base.magnetDepth')}

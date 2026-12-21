@@ -1933,6 +1933,102 @@ const createVariant: Shot = {
   },
 };
 
+const exportSeveral: Shot = {
+  id: 'printing-file-formats-several-designs',
+  kind: 'still',
+  async take(s) {
+    await seedLibrary(s, [
+      { name: 'Clothes pegs', params: { width: 2, depth: 2, height: 4 } },
+      { name: 'Toothpicks', params: { width: 1, depth: 1, height: 4, compartments: cells(12, 1) } },
+      { name: 'Whisks', params: { width: 2, depth: 9, height: 5 } },
+      { name: 'Spice jars', params: { width: 3, depth: 2, height: 6, compartments: cells(3, 2) } },
+      {
+        name: 'Tea bags',
+        params: {
+          width: 4,
+          depth: 2,
+          height: 5,
+          compartments: cells(4, 1),
+          lid: { enabled: true },
+        },
+      },
+      {
+        name: 'Cutlery',
+        params: {
+          width: 4,
+          depth: 5,
+          height: 5,
+          compartments: cells(4, 1),
+          base: { style: 'magnet', magnetDiameter: 6, magnetDepth: 2 },
+        },
+      },
+    ]);
+    const steps = [
+      'binDesigner.openDesignList',
+      'binDesigner.select',
+      'binDesigner.bulk.selectAll',
+      'binDesigner.bulk.export',
+    ] as const;
+    for (const key of steps) {
+      const button = s.page.getByRole('button', { name: label(key), exact: true }).last();
+      await s.until(button);
+      await button.click({ force: true });
+      await s.ui.warm(20);
+    }
+    const dialog = s.page.getByRole('dialog').last();
+    await dialog.getByRole('radio', { name: '3MF', exact: true }).click();
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
+  },
+};
+
+const magnets = { style: 'magnet', magnetDiameter: 6, magnetDepth: 2 };
+
+const KITCHEN: readonly LibraryDesign[] = [
+  {
+    name: 'Whisks',
+    params: {
+      width: 2,
+      depth: 4,
+      height: 6,
+      wallThickness: 1.6,
+      base: { ...magnets, stackingLip: false },
+      scoop: { enabled: true },
+    },
+  },
+  { name: 'Tea bags', params: { width: 2, depth: 2, height: 6, compartments: cells(2, 2) } },
+  { name: 'Corkscrews', params: { width: 1, depth: 3, height: 3 } },
+  { name: 'Coasters', params: { width: 3, depth: 3, height: 4, base: { style: 'flat' } } },
+  {
+    name: 'Measuring spoons',
+    params: { width: 1, depth: 4, height: 4, compartments: cells(1, 2), base: magnets },
+  },
+  { name: 'Clips', params: { width: 1, depth: 1, height: 4 } },
+];
+
+const copySettings: Shot = {
+  id: 'designer-save-and-reuse-copy-settings',
+  kind: 'still',
+  async take(s) {
+    await seedLibrary(s, KITCHEN);
+    await s.page
+      .getByRole('button', { name: label('binDesigner.settingsSync.title') })
+      .first()
+      .click({ force: true });
+    const dialog = s.page.getByRole('dialog').first();
+    await s.until(dialog.getByRole('checkbox', { name: /Clips/ }));
+    for (const name of ['Tea bags', 'Corkscrews', 'Coasters', 'Measuring spoons']) {
+      await dialog.getByRole('checkbox', { name: new RegExp(name) }).click();
+    }
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
+  },
+};
+
 const setDefault: Shot = {
   id: 'designer-save-and-reuse-set-default',
   kind: 'still',
@@ -2011,7 +2107,9 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   library,
   versions,
   createVariant,
+  copySettings,
   variant,
+  exportSeveral,
   examples,
   setDefault,
   placeInLayout,

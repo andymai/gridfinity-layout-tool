@@ -10,7 +10,7 @@ sources:
   - src/features/generation/export/threemfColor.ts
   - src/features/generation/README.md
   - src/shell/layoutExport/buildLayoutManifest.ts
-  - src/shell/layoutExport/buildProjectFile.ts
+  - src/shared/generation/buildProjectFile.ts
   - src/features/baseplate/utils/printGuide.ts
   - src/features/bin-designer/components/ExportDialog/SlicerHandoffPreview.tsx
 ---
