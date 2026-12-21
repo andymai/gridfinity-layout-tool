@@ -5,7 +5,7 @@ import { getRotatedBounds } from '@/features/bin-designer/components/panel/Cutou
 import type { BinParams } from '@/features/bin-designer/types';
 import type { DesignerPanelGroup } from '@/shared/utils/designerPanelGroup';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { sameJson } from '@/shared/utils/stableJson';
+import { copiesOf } from './cutoutArrangeRules';
 import { withStoreSyncs } from './paramWrite';
 import { SYNC_SETTING_LIST } from './settingsSyncList';
 import type { SyncSettingId } from './settingsSyncList';
@@ -22,6 +22,8 @@ export interface SyncSetting {
   readonly labelKey: string;
   readonly keys: readonly SyncKey[];
   readonly read: (params: BinParams) => unknown;
+  /** Whether two bins agree on the setting. */
+  readonly same: (a: BinParams, b: BinParams) => boolean;
 }
 
 type Def = SyncSettingDef & { readonly id: SyncSettingId };
@@ -98,10 +100,19 @@ class BinFacts {
 
 const EDGE_MM = 0.05;
 
+/** Each pass settles at least one more setting; this stops two that undo each other. */
+const MAX_PASSES = 8;
+
+interface Refusal {
+  readonly reason: string;
+  /** The setting that stands in the way. */
+  readonly party?: Def;
+}
+
 function countStrayPockets(params: BinParams): number {
   if (params.style !== 'solid' || params.cutouts.length === 0) return 0;
   const { innerW, innerD } = cutoutInterior(params);
-  return params.cutouts.filter((cutout) => {
+  return copiesOf(params.cutouts, true).filter(({ cutout }) => {
     const { minX, minY, maxX, maxY } = getRotatedBounds(cutout);
     return minX < -EDGE_MM || minY < -EDGE_MM || maxX > innerW + EDGE_MM || maxY > innerD + EDGE_MM;
   }).length;
@@ -143,109 +154,120 @@ function buildFault(params: BinParams, { t }: SyncContext): string | null {
  */
 export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync {
   const from = new BinFacts(source, ctx);
-  const matches = (def: Def, a: BinParams, b: BinParams): boolean =>
-    sameJson(def.read(a), def.read(b));
-
+  const holds = (def: Def, params: BinParams): boolean => (def.holds ?? def.same)(params, source);
   const write = (params: BinParams, defs: readonly Def[]): BinParams =>
-    withStoreSyncs(defs.reduce((next, def) => def.write(next, source), params));
+    withStoreSyncs(
+      DEFS.filter((def) => defs.includes(def)).reduce(
+        (next, def) => def.write(next, source),
+        params
+      )
+    );
 
-  /** Why `after` is not `before` plus the settings in `taken`, or null. */
-  const conflict = (
+  /** Why `after` is not `before` plus the settings in `group`, or null. */
+  const refusal = (
     before: BinFacts,
     after: BinFacts,
-    taken: ReadonlySet<SyncSettingId>,
-    subjects: readonly Def[]
-  ): string | null => {
-    const others = DEFS.filter((def) => !subjects.includes(def));
+    group: readonly Def[],
+    chosen: readonly Def[]
+  ): Refusal | null => {
+    const others = DEFS.filter((def) => !group.includes(def));
 
-    for (const def of [...subjects, ...others]) {
+    for (const def of [...group, ...others]) {
       const reason = after.broken(def);
       if (reason === undefined || before.broken(def) !== undefined) continue;
-      if (taken.has(def.id) && from.broken(def) !== undefined) continue;
-      return reason;
+      if (chosen.includes(def) && from.broken(def) !== undefined) continue;
+      return { reason, party: def };
     }
-    for (const def of DEFS) {
-      if (taken.has(def.id) || matches(def, before.params, after.params)) continue;
-      const blocked = subjects.find((subject) => from.isOn(subject) && before.lock(subject));
-      return (
+    for (const def of others) {
+      if (def.same(before.params, after.params)) continue;
+      const blocked = group.find((one) => from.isOn(one) && before.lock(one));
+      const reason =
         (blocked && before.lock(blocked)) ??
         after.lock(def) ??
-        ctx.t('binDesigner.settingsSync.changesToo', { setting: ctx.t(def.labelKey) })
-      );
+        ctx.t('binDesigner.settingsSync.changesToo', { setting: ctx.t(def.labelKey) });
+      return { reason, party: def };
     }
-    for (const def of subjects) {
+    for (const def of group) {
       if (def.needs !== undefined && from.isOn(def) && !after.isOn(def)) {
-        return ctx.t('binDesigner.settingsSync.needsToo', {
-          setting: ctx.t(labelKeyOf(def.needs)),
-        });
+        const needed = def.needs(source);
+        return {
+          reason: ctx.t('binDesigner.settingsSync.needsToo', {
+            setting: ctx.t(labelKeyOf(needed)),
+          }),
+          party: DEFS.find((one) => one.id === needed),
+        };
       }
-      if (!matches(def, after.params, source)) {
-        return after.lock(def) ?? ctx.t('binDesigner.settingsSync.outOfRange');
+      if (!holds(def, after.params)) {
+        return { reason: after.lock(def) ?? ctx.t('binDesigner.settingsSync.outOfRange') };
       }
     }
     if (after.strayPockets() > before.strayPockets()) {
-      return ctx.t('binDesigner.settingsSync.pocketsOutside');
+      return { reason: ctx.t('binDesigner.settingsSync.pocketsOutside') };
     }
     const fault = after.buildFault();
-    return fault !== null && before.buildFault() === null ? fault : null;
+    return fault !== null && before.buildFault() === null ? { reason: fault } : null;
   };
 
   return {
     startsTicked: DEFS.filter(
-      (def) => def.perBin !== true && !matches(def, source, DEFAULT_BIN_PARAMS)
+      (def) => def.perBin !== true && !def.same(source, DEFAULT_BIN_PARAMS)
     ).map((def) => def.id),
 
     apply: (target, ticked) => {
       const chosen = DEFS.filter((def) => ticked.includes(def.id));
-      const unchanged = chosen.filter((def) => matches(def, source, target));
-      const moving = chosen.filter((def) => !unchanged.includes(def));
-      const ids = (defs: readonly Def[]): SyncSettingId[] => defs.map((def) => def.id);
-      const start = new BinFacts(target, ctx);
-      if (moving.length === 0) {
-        return { params: target, changed: [], unchanged: ids(unchanged), skipped: [] };
-      }
+      const moving = chosen.filter((def) => !holds(def, target));
+      let current = new BinFacts(target, ctx);
 
-      const whole = new BinFacts(write(target, moving), ctx);
-      if (conflict(start, whole, new Set(ids(chosen)), moving) === null) {
-        return {
-          params: whole.params,
-          changed: ids(moving),
-          unchanged: ids(unchanged),
-          skipped: [],
-        };
-      }
-
-      // One setting can wait for another, as a flat base waits for the magnets
-      // to go, so each pass tries again what the last one could not take.
-      let current = start;
-      let waiting: readonly Def[] = moving;
-      const taken = new Set<SyncSettingId>();
-      const reasons = new Map<SyncSettingId, string>();
-      for (let moved = true; moved && waiting.length > 0;) {
-        moved = false;
-        const still: Def[] = [];
-        for (const def of waiting) {
-          const next = new BinFacts(write(current.params, [def]), ctx);
-          const reason = conflict(current, next, new Set([...taken, def.id]), [def]);
-          if (reason === null) {
-            current = next;
-            taken.add(def.id);
-            moved = true;
-          } else {
-            reasons.set(def.id, reason);
-            still.push(def);
+      /** Moves the settings together, or says why this bin does not take them. */
+      const take = (group: readonly Def[]): Refusal | null => {
+        const next = new BinFacts(write(current.params, group), ctx);
+        const refused = refusal(current, next, group, chosen);
+        if (refused === null) current = next;
+        return refused;
+      };
+      /** A ticked setting that stands in the way comes along, so a pair that only fits together moves. */
+      const takeWithParties = (def: Def): string | null => {
+        const group = [def];
+        for (;;) {
+          const refused = take(group);
+          if (refused === null) return null;
+          const { reason, party } = refused;
+          if (party === undefined || group.includes(party) || !chosen.includes(party)) {
+            return reason;
           }
+          group.push(party);
         }
-        waiting = still;
+      };
+
+      const reasons = new Map<SyncSettingId, string>();
+      if (moving.length > 0 && take(moving) !== null) {
+        // One setting can wait for another, as a flat base waits for the
+        // magnets to go, so each pass tries again what the last one refused.
+        for (let pass = 0; pass < MAX_PASSES; pass++) {
+          let moved = false;
+          for (const def of chosen) {
+            if (holds(def, current.params)) continue;
+            const reason = takeWithParties(def);
+            if (reason === null) moved = true;
+            else reasons.set(def.id, reason);
+          }
+          if (!moved) break;
+        }
       }
+
+      const { params } = current;
+      const held = chosen.filter((def) => holds(def, params));
+      const ids = (defs: readonly Def[]): SyncSettingId[] => defs.map((def) => def.id);
       return {
-        params: current.params,
-        changed: ids(moving.filter((def) => taken.has(def.id))),
-        unchanged: ids(unchanged),
-        skipped: waiting.map((def) => ({
-          setting: def.id,
-          reason: reasons.get(def.id) ?? '',
-        })),
+        params,
+        changed: ids(held.filter((def) => moving.includes(def))),
+        unchanged: ids(held.filter((def) => !moving.includes(def))),
+        skipped: chosen
+          .filter((def) => !held.includes(def))
+          .map((def) => ({
+            setting: def.id,
+            reason: reasons.get(def.id) ?? ctx.t('binDesigner.settingsSync.outOfRange'),
+          })),
       };
     },
   };

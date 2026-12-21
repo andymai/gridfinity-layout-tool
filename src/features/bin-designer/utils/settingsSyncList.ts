@@ -32,14 +32,13 @@ import {
   wallPatternLock,
 } from './controlLocks';
 import {
-  readKey,
   withoutUndefined,
   set,
-  copyKeys,
   setting,
   whileOn,
   engine,
-  words,
+  readWords,
+  holdsWords,
   carriedLabels,
   withLabels,
   hasDividers,
@@ -49,14 +48,22 @@ import {
   pocketsLock,
   cutoutKeys,
   readPockets,
+  writePockets,
+  pocketsNeed,
   bodyTypeLock,
+  readBodyType,
   writeBodyType,
-  writeHoles,
+  writeScrews,
   MAGNET_KEYS,
   magnetsOn,
+  readMagnets,
+  sameMagnets,
+  writeMagnets,
   screwsOn,
   detachable,
   readLid,
+  sameLid,
+  writeLid,
   readOverhang,
   interiorStyleLock,
   topRimLock,
@@ -151,10 +158,8 @@ export const SYNC_SETTING_LIST = [
   ),
   setting('lid', 'top', 'binDesigner.lid.enable', ['lid'], {
     read: readLid,
-    write: (target, source) => {
-      const { cutouts: _pockets, ...lid } = source.lid;
-      return set(target, { lid: withoutUndefined({ ...lid, cutouts: target.lid.cutouts }) });
-    },
+    same: sameLid,
+    write: writeLid,
     on: (p) => p.lid.enabled,
     lock: (p, { t }) => lidLock(p, t),
   }),
@@ -187,7 +192,7 @@ export const SYNC_SETTING_LIST = [
     {
       on: isSlottedBody,
       lock: (p, { t }) => engine('slotConfig', p, t),
-      needs: 'interiorStyle',
+      needs: () => 'interiorStyle',
     }
   ),
   setting('scoop', 'interior', 'binDesigner.fingerScoop', ['scoop'], {
@@ -237,13 +242,10 @@ export const SYNC_SETTING_LIST = [
   setting('cutouts', 'interior', 'binDesigner.cutoutEditor.boardCutouts', [...cutoutKeys, 'lid'], {
     perBin: true,
     read: readPockets,
-    write: (target, source) =>
-      set(copyKeys(target, source, cutoutKeys), {
-        lid: withoutUndefined({ ...target.lid, cutouts: source.lid.cutouts }),
-      }),
+    write: writePockets,
     on: buildsPockets,
     lock: pocketsLock,
-    needs: 'interiorStyle',
+    needs: pocketsNeed,
   }),
 
   setting(
@@ -252,22 +254,23 @@ export const SYNC_SETTING_LIST = [
     'binDesigner.base.bodyType',
     ['base.style', 'base.spacer', 'base.tile', 'base.trayBottom'],
     {
-      read: ({ base }) => [deriveBodyType(base), base.style === 'lid' ? base.trayBottom : null],
+      read: readBodyType,
       write: writeBodyType,
       on: (p) => deriveBodyType(p.base) !== 'standard',
       lock: bodyTypeLock,
     }
   ),
   setting('magnets', 'base', 'binDesigner.base.magnetHoles', ['base.style', ...MAGNET_KEYS], {
-    read: (p) => [magnetsOn(p), ...MAGNET_KEYS.map((key) => readKey(p, key) ?? false)],
-    write: (target, source) => writeHoles(target, source, 'base.magnet', MAGNET_KEYS),
+    read: readMagnets,
+    same: sameMagnets,
+    write: writeMagnets,
     on: magnetsOn,
     lock: (p, { t }) =>
       magnetLock(p, t) ?? (p.base.magnetChamfer ? magnetChamferLock(p.base, t) : undefined),
   }),
   setting('screws', 'base', 'binDesigner.base.screwHoles', ['base.style', 'base.screwDiameter'], {
     read: (p) => [screwsOn(p), p.base.screwDiameter],
-    write: (target, source) => writeHoles(target, source, 'base.screw', ['base.screwDiameter']),
+    write: writeScrews,
     on: screwsOn,
     lock: (p, { t }) => screwLock(p, t),
   }),
@@ -336,7 +339,8 @@ export const SYNC_SETTING_LIST = [
     ['surfaceText', 'label', 'compartments'],
     {
       perBin: true,
-      read: (p) => [p.surfaceText, words(p.label.rowTexts), words(p.compartments.compartmentTexts)],
+      read: readWords,
+      holds: holdsWords,
       write: (target, source) =>
         set(target, {
           surfaceText: source.surfaceText,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types/base';
 import type { TFunction } from '@/i18n';
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
@@ -38,6 +39,16 @@ const pocket = (over: Partial<Cutout> = {}): Cutout => ({
   groupId: null,
   ...over,
 });
+const nesting = (attachment: 'magnetic' | 'friction', diameter: number): BinParams => {
+  const retentionMagnet = { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, diameter };
+  return bin({
+    lid: { ...DEFAULT_BIN_PARAMS.lid, retentionMagnet },
+    base: base({
+      style: 'lid',
+      trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true, attachment, retentionMagnet },
+    }),
+  });
+};
 const sync = (source: BinParams, target: BinParams, ids: readonly SyncSettingId[]) =>
   settingsSync(source, CTX).apply(target, ids);
 const reasons = (result: ReturnType<typeof sync>): Record<string, string> =>
@@ -233,6 +244,151 @@ describe('settingsSync', () => {
     expect(sync(bin({ wallThickness: 1.6 }), target, ['wallThickness']).skipped).toEqual([]);
   });
 
+  it('puts reordered labels in their places', () => {
+    const source = bin({ compartments: grid(2, 1, ['Screws', 'Nuts']) });
+    const target = bin({ compartments: grid(2, 1, ['Nuts', 'Screws']) });
+    const result = sync(source, target, ['words']);
+    expect(result.changed).toEqual(['words']);
+    expect(result.params.compartments.compartmentTexts).toEqual(['Screws', 'Nuts']);
+    const rows = (texts: string[]): BinParams =>
+      bin({ label: { ...DEFAULT_BIN_PARAMS.label, rowTexts: texts } });
+    expect(sync(rows(['A', 'B']), rows(['B', 'A']), ['words']).params.label.rowTexts).toEqual([
+      'A',
+      'B',
+    ]);
+  });
+
+  it('reports labels as copied once, also onto another grid', () => {
+    const source = bin({ compartments: grid(1, 2, ['C', 'D']) });
+    const once = sync(source, bin({ compartments: grid(2, 2) }), ['words']);
+    expect(once.params.compartments.compartmentTexts).toEqual(['C', '', 'D']);
+    expect(sync(source, once.params, ['words']).unchanged).toEqual(['words']);
+  });
+
+  it('moves a grid and its labels together when a third setting is refused', () => {
+    const source = bin({
+      compartments: grid(1, 2, ['C', 'D']),
+      base: base({ lightweight: true }),
+    });
+    const target = bin({
+      compartments: grid(2, 1, ['A', 'B']),
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true },
+    });
+    const result = sync(source, target, ['compartments', 'words', 'lightweight']);
+    expect(reasons(result)).toEqual({ lightweight: 'binDesigner.scoopDisablesLightweight' });
+    expect(result.params.compartments).toEqual(source.compartments);
+  });
+
+  it('moves a height and a base-only body together when the grid is refused', () => {
+    const source = bin({ width: 6, height: 4, compartments: grid(8, 1) });
+    const target = bin({ width: 1, height: 1, base: base({ tile: true }) });
+    const result = sync(source, target, ['height', 'bodyType', 'compartments']);
+    expect(reasons(result)).toEqual({
+      compartments: 'binDesigner.settingsSync.compartmentsTooSmall',
+    });
+    expect(result.changed).toEqual(['height', 'bodyType']);
+    expect(result.params.height).toBe(4);
+    expect(result.params.base.tile).toBeUndefined();
+  });
+
+  it('copies magnets onto a nesting bin and between nesting bins', () => {
+    const source = bin({ base: base({ style: 'magnet', magnetDiameter: 8, magnetDepth: 3 }) });
+    const friction = nesting('friction', 6);
+    const onto = sync(source, friction, ['magnets']);
+    expect(onto.skipped).toEqual([]);
+    expect(onto.params.base.style).toBe('lid');
+    expect(onto.params.base.trayBottom).toMatchObject({
+      floorAtBed: true,
+      attachment: 'magnetic',
+      retentionMagnet: { diameter: 8, depth: 3 },
+    });
+    expect(onto.params.lid.retentionMagnet).toMatchObject({ diameter: 8, depth: 3 });
+
+    const between = sync(nesting('magnetic', 10), nesting('magnetic', 6), ['magnets']);
+    expect(between.changed).toEqual(['magnets']);
+    expect(between.params.lid.retentionMagnet.diameter).toBe(10);
+  });
+
+  it('refuses a nesting magnet that is too big for a socket', () => {
+    const result = sync(nesting('magnetic', 14), bin({ base: base({ style: 'magnet' }) }), [
+      'magnets',
+    ]);
+    expect(reasons(result)).toEqual({ magnets: 'binDesigner.settingsSync.outOfRange' });
+    expect(result.params.base.magnetDiameter).toBe(DEFAULT_BIN_PARAMS.base.magnetDiameter);
+  });
+
+  it('keeps the magnets of a bin that turns into a nesting bin, and back', () => {
+    const magnetic = bin({ base: base({ style: 'magnet', magnetDiameter: 8, magnetDepth: 3 }) });
+    const nested = sync(nesting('friction', 6), magnetic, ['bodyType']);
+    expect(nested.skipped).toEqual([]);
+    expect(nested.params.base.trayBottom?.attachment).toBe('magnetic');
+    expect(nested.params.lid.retentionMagnet).toMatchObject({ diameter: 8, depth: 3 });
+    const back = sync(bin(), nested.params, ['bodyType']);
+    expect(back.params.base).toMatchObject({ style: 'magnet', magnetDiameter: 8, magnetDepth: 3 });
+  });
+
+  it('refuses a repeated pocket whose copies lie outside a smaller bin', () => {
+    const array = {
+      mode: 'grid',
+      cols: 3,
+      rows: 1,
+      pitchX: 40,
+      pitchY: 40,
+      count: 3,
+      radius: 10,
+      startAngle: 0,
+      rotateToCenter: false,
+    } as const;
+    const solid = { style: 'solid', base: base({ solid: true }) } as const;
+    const source = bin({ ...solid, width: 3, cutouts: [pocket({ width: 10, depth: 10, array })] });
+    expect(reasons(sync(source, bin({ ...solid, width: 1 }), ['cutouts']))).toEqual({
+      cutouts: 'binDesigner.settingsSync.pocketsOutside',
+    });
+    expect(sync(source, bin({ ...solid, width: 3 }), ['cutouts']).skipped).toEqual([]);
+  });
+
+  it('refuses a lid that would drop the holes of the lid it replaces', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const target = bin({ lid: { ...lid, stackableTop: false, cutouts: [pocket()] } });
+    const source = bin({ lid: { ...lid, stackableTop: true, stackLipOnly: false } });
+    const result = sync(source, target, ['lid']);
+    expect(reasons(result)).toEqual({ lid: 'binDesigner.lid.editCutoutsBlocked' });
+    expect(result.params.lid).toEqual(target.lid);
+  });
+
+  it('asks for the lid when the source has holes in its lid only', () => {
+    const source = bin({
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        enabled: true,
+        stackableTop: false,
+        cutouts: [pocket()],
+      },
+    });
+    expect(reasons(sync(source, bin(), ['cutouts']))).toEqual({
+      cutouts: 'binDesigner.settingsSync.needsToo {"setting":"binDesigner.lid.enable"}',
+    });
+    expect(sync(source, bin(), ['cutouts', 'lid']).skipped).toEqual([]);
+  });
+
+  it('copies a fill that is measured from the floor at the same height', () => {
+    const filled = (height: number, topOffset: number): BinParams =>
+      bin({
+        height,
+        style: 'solid',
+        base: base({ solid: true }),
+        cutouts: [pocket({ cutDepth: 5 })],
+        cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'floor', topOffset },
+      });
+    const source = filled(4, 4);
+    const same = sync(source, filled(4, 8), ['cutouts']);
+    expect(same.changed).toEqual(['cutouts']);
+    expect(same.params.cutoutConfig.topOffset).toBe(4);
+    const taller = sync(source, filled(6, 2), ['cutouts']);
+    expect(taller.params.cutoutConfig.topOffset).toBeCloseTo(18, 5);
+    expect(sync(source, taller.params, ['cutouts']).unchanged).toEqual(['cutouts']);
+  });
+
   it('leaves the grid units and the low-profile foot to the layout', () => {
     const source = bin({ gridUnitMm: 50, heightUnitMm: 10, base: base({ lowProfile: true }) });
     const { params } = sync(source, bin(), ALL);
@@ -280,17 +436,39 @@ describe('settingsSync', () => {
       }),
       bin({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true }, height: 8 }),
       bin({ slant: { angleDeg: 20, side: 'back' } }),
+      nesting('friction', 6),
+      nesting('magnetic', 9),
+      bin({
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          stackableTop: false,
+          cutouts: [pocket()],
+        },
+      }),
+      bin({
+        height: 5,
+        style: 'solid',
+        base: base({ solid: true }),
+        cutouts: [pocket({ cutDepth: 4 })],
+        cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'floor', topOffset: 9 },
+      }),
     ];
     for (const source of designs) {
       const synced = settingsSync(source, CTX);
       for (const target of designs) {
+        const all = synced.apply(target, ALL);
+        const reported = [...all.changed, ...all.unchanged, ...all.skipped.map((s) => s.setting)];
+        expect(reported.sort()).toEqual([...ALL].sort());
+        for (const setting of SYNC_SETTINGS) {
+          if (!all.changed.includes(setting.id)) continue;
+          expect(setting.same(all.params, source), `${setting.id} did not arrive`).toBe(true);
+        }
         for (const id of ALL) {
           const result = synced.apply(target, [id]);
           for (const other of SYNC_SETTINGS) {
             if (other.id === id) continue;
-            expect(other.read(result.params), `${id} moved ${other.id}`).toEqual(
-              other.read(target)
-            );
+            expect(other.same(result.params, target), `${id} moved ${other.id}`).toBe(true);
           }
         }
       }
