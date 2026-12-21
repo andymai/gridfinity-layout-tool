@@ -165,8 +165,8 @@ importers:
         specifier: 5.18.3
         version: 5.18.3
       opentype.js:
-        specifier: 1.3.4
-        version: 1.3.4
+        specifier: 2.0.0
+        version: 2.0.0
       polygon-clipping:
         specifier: ^0.15.7
         version: 0.15.7
@@ -5533,6 +5533,10 @@ packages:
   opentype.js@1.3.4:
     resolution: {integrity: sha512-d2JE9RP/6uagpQAVtJoF0pJJA/fgai89Cc50Yp0EJHk+eLp6QQ7gBoblsnubRULNY132I0J1QKMJ+JTbMqz4sw==}
     engines: {node: '>= 8.0.0'}
+    hasBin: true
+
+  opentype.js@2.0.0:
+    resolution: {integrity: sha512-kCyjv6xdDY1W/jLWZ/L3QhhTlKUqDZMQ5+Jdlw12b3dXkKNpYBqqlMMj0YDQPShWFTMwgZI1hG14kN3XUDSg/A==}
     hasBin: true
 
   optionator@0.9.4:
@@ -11837,6 +11841,8 @@ snapshots:
     dependencies:
       string.prototype.codepointat: 0.2.1
       tiny-inflate: 1.0.3
+
+  opentype.js@2.0.0: {}
 
   optionator@0.9.4:
     dependencies:

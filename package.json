@@ -169,7 +169,7 @@
     "manifold-3d": "3.5.5",
     "marked": "^18.4.1",
     "occt-wasm": "5.18.3",
-    "opentype.js": "1.3.4",
+    "opentype.js": "2.0.0",
     "polygon-clipping": "^0.15.7",
     "posthog-js": "^1.458.0",
     "posthog-node": "^6.8.3",
