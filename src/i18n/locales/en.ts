@@ -5414,6 +5414,8 @@ const en: Record<string, string> = {
   'binDesigner.batchExport.tooLarge': 'Too much for one export. Select fewer designs.',
   'binDesigner.batchExport.tooLargeProject':
     'Too large for one project. Choose one file per design.',
+  'binDesigner.batchExport.tooManyColors':
+    'One project holds up to 16 colors. Choose one file per design.',
   'binDesigner.batchExport.nothing': 'None of these designs can become {format}.',
   'binDesigner.batchExport.progress': '{done} of {total}',
   'binDesigner.batchExport.outcome_one': 'Exported {done} of {count} design',

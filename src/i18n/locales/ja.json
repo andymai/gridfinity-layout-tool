@@ -2225,6 +2225,7 @@
   "binDesigner.batchExport.estimateMinutes": "約{time}分、{size} MB",
   "binDesigner.batchExport.tooLarge": "1回のエクスポートには多すぎます。選択するデザインを減らしてください。",
   "binDesigner.batchExport.tooLargeProject": "1つのプロジェクトには大きすぎます。デザインごとに1つのファイルを選んでください。",
+  "binDesigner.batchExport.tooManyColors": "1つのプロジェクトに入る色は16色までです。デザインごとに1つのファイルを選んでください。",
   "binDesigner.batchExport.nothing": "{format}にできるデザインがありません。",
   "binDesigner.batchExport.progress": "{done} / {total}",
   "binDesigner.batchExport.outcome_other": "{count}件中{done}件のデザインをエクスポートしました",

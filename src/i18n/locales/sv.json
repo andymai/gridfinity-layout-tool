@@ -2264,6 +2264,7 @@
   "binDesigner.batchExport.estimateMinutes": "Ungefär {time} min, {size} MB",
   "binDesigner.batchExport.tooLarge": "För mycket för en export. Välj färre designer.",
   "binDesigner.batchExport.tooLargeProject": "För stort för ett projekt. Välj en fil per design.",
+  "binDesigner.batchExport.tooManyColors": "Ett projekt rymmer högst 16 färger. Välj en fil per design.",
   "binDesigner.batchExport.nothing": "Ingen av de här designerna kan bli {format}.",
   "binDesigner.batchExport.progress": "{done} av {total}",
   "binDesigner.batchExport.outcome_one": "Exporterade {done} av {count} design",

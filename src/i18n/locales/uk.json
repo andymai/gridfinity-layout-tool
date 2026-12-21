@@ -2342,6 +2342,7 @@
   "binDesigner.batchExport.estimateMinutes": "Приблизно {time} хв, {size} МБ",
   "binDesigner.batchExport.tooLarge": "Забагато для одного експорту. Виберіть менше дизайнів.",
   "binDesigner.batchExport.tooLargeProject": "Завелике для одного проєкту. Виберіть один файл на дизайн.",
+  "binDesigner.batchExport.tooManyColors": "Один проєкт вміщує до 16 кольорів. Виберіть один файл на дизайн.",
   "binDesigner.batchExport.nothing": "Жоден із цих дизайнів не можна зберегти як {format}.",
   "binDesigner.batchExport.progress": "{done} з {total}",
   "binDesigner.batchExport.outcome_one": "Експортовано {done} з {count} дизайну",

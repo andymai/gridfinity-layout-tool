@@ -6,6 +6,7 @@ import { recordExport } from '@/shared/components/ExportDialog';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { workerPoolManager } from '@/shared/generation/bridge';
+import { TooManyColorsError } from '@/shared/generation/export';
 import type { BatchExportSettings } from './exportBatchJob';
 import { runBatchExport } from './runBatchExport';
 import type { BatchExportRequest, BatchExportResult, BatchProgress } from './runBatchExport';
@@ -102,8 +103,13 @@ export function useBatchExport(): UseBatchExportReturn {
         return result;
       } catch (error) {
         if (signal.aborted) return null;
+        const { addToast } = useToastStore.getState();
+        if (error instanceof TooManyColorsError) {
+          addToast(t('binDesigner.batchExport.tooManyColors'), 'error');
+          return null;
+        }
         captureException(asError(error), { source: 'batch_export', export_format: format });
-        useToastStore.getState().addToast(t('binDesigner.batchExport.failed'), 'error');
+        addToast(t('binDesigner.batchExport.failed'), 'error');
         return null;
       } finally {
         if (running.current === controller) {

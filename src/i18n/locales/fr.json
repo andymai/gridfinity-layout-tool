@@ -2264,6 +2264,7 @@
   "binDesigner.batchExport.estimateMinutes": "Environ {time} min, {size} Mo",
   "binDesigner.batchExport.tooLarge": "Trop pour un seul export. Sélectionnez moins de modèles.",
   "binDesigner.batchExport.tooLargeProject": "Trop grand pour un seul projet. Choisissez un fichier par modèle.",
+  "binDesigner.batchExport.tooManyColors": "Un projet contient 16 couleurs au plus. Choisissez un fichier par modèle.",
   "binDesigner.batchExport.nothing": "Aucun de ces modèles ne peut être exporté en {format}.",
   "binDesigner.batchExport.progress": "{done} sur {total}",
   "binDesigner.batchExport.outcome_one": "{done} modèle exporté sur {count}",

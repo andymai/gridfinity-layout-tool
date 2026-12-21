@@ -155,6 +155,33 @@ describe('BatchExportDialog', () => {
     expect(screen.getByText('Only 3MF keeps the colors.')).toBeInTheDocument();
   });
 
+  it('says what to do when the designs have too many colors for one project', async () => {
+    const colored = Array.from({ length: 17 }, (_, i) =>
+      design(`Bin ${i}`, {
+        featureColors: {
+          ...DEFAULT_BIN_PARAMS.featureColors,
+          enabled: true,
+          body: `#ff00${(i + 16).toString(16)}`,
+        },
+      })
+    );
+    build.mockResolvedValue({
+      pieces: [{ data: STL, label: 'bin' }],
+      faceGroups: [{ tag: 0, start: 0, count: 1 }],
+    });
+    await open(...colored);
+    pick('One project');
+    fireEvent.click(download('3MF'));
+    const message = 'One project holds up to 16 colors. Choose one file per design.';
+    await waitFor(() => expect(toasts()).toContain(message));
+    expect(deliver).not.toHaveBeenCalled();
+    expect(onExported).not.toHaveBeenCalled();
+
+    pick('One per design');
+    fireEvent.click(download('3MF'));
+    await waitFor(() => expect(deliver).toHaveBeenCalledTimes(1));
+  });
+
   it('stops an export that the browser cannot hold', async () => {
     const heavy = { width: 10, depth: 10, base: { ...DEFAULT_BIN_PARAMS.base, lightweight: true } };
     await open(...Array.from({ length: 25 }, (_, i) => design(`Big ${i}`, heavy)));

@@ -2264,6 +2264,7 @@
   "binDesigner.batchExport.estimateMinutes": "Ongeveer {time} min, {size} MB",
   "binDesigner.batchExport.tooLarge": "Te veel voor één export. Selecteer minder ontwerpen.",
   "binDesigner.batchExport.tooLargeProject": "Te groot voor één project. Kies één bestand per ontwerp.",
+  "binDesigner.batchExport.tooManyColors": "Eén project bevat maximaal 16 kleuren. Kies één bestand per ontwerp.",
   "binDesigner.batchExport.nothing": "Geen van deze ontwerpen kan {format} worden.",
   "binDesigner.batchExport.progress": "{done} van {total}",
   "binDesigner.batchExport.outcome_one": "{done} van {count} ontwerp geëxporteerd",

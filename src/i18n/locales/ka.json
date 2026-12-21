@@ -4318,6 +4318,7 @@
   "binDesigner.batchExport.estimateMinutes": "დაახლოებით {time} წთ, {size} მბ",
   "binDesigner.batchExport.tooLarge": "ერთი ექსპორტისთვის ძალიან ბევრია. აირჩიეთ ნაკლები დიზაინი.",
   "binDesigner.batchExport.tooLargeProject": "ერთი პროექტისთვის ძალიან დიდია. აირჩიეთ თითო ფაილი თითო დიზაინზე.",
+  "binDesigner.batchExport.tooManyColors": "ერთ პროექტში მაქსიმუმ 16 ფერი ეტევა. აირჩიეთ თითო ფაილი თითო დიზაინზე.",
   "binDesigner.batchExport.nothing": "ამ დიზაინებიდან ვერც ერთი ვერ გახდება {format}.",
   "binDesigner.batchExport.progress": "{done} / {total}",
   "binDesigner.batchExport.outcome_one": "ექსპორტირებულია {done} დიზაინი {count}-დან",

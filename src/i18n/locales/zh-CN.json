@@ -2225,6 +2225,7 @@
   "binDesigner.batchExport.estimateMinutes": "约 {time} 分钟，{size} MB",
   "binDesigner.batchExport.tooLarge": "一次导出的内容太多。请少选几个设计。",
   "binDesigner.batchExport.tooLargeProject": "对一个项目来说太大。请选择每个设计一个文件。",
+  "binDesigner.batchExport.tooManyColors": "一个项目最多包含 16 种颜色。请选择每个设计一个文件。",
   "binDesigner.batchExport.nothing": "这些设计都无法导出为 {format}。",
   "binDesigner.batchExport.progress": "{done} / {total}",
   "binDesigner.batchExport.outcome_other": "已导出 {count} 个设计中的 {done} 个",

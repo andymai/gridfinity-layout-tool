@@ -12,9 +12,15 @@ function sourceOf(design: SavedDesign): BatchSource | null {
   if (isBinDesign(design)) return { kind: 'bin', params: design.params };
   const { envelope, structure } = design;
   if (!envelope || !structure) return null;
-  return structure.kind === 'importedMesh'
-    ? { kind: 'mesh', asset: structure.asset }
-    : { kind: 'item', item: { envelope, structure } };
+  switch (structure.kind) {
+    case 'importedMesh':
+      return { kind: 'mesh', asset: structure.asset };
+    case 'toolRack':
+    case 'assembly':
+      return { kind: 'item', item: { envelope, structure } };
+    case 'bin':
+      return null;
+  }
 }
 
 /** A bin gets the file name that its own export gives it. */

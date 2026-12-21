@@ -2303,6 +2303,7 @@
   "binDesigner.batchExport.estimateMinutes": "Asi {time} min, {size} MB",
   "binDesigner.batchExport.tooLarge": "Na jeden export je toho moc. Vyberte méně návrhů.",
   "binDesigner.batchExport.tooLargeProject": "Na jeden projekt je to moc velké. Zvolte jeden soubor na návrh.",
+  "binDesigner.batchExport.tooManyColors": "Jeden projekt pojme nejvýše 16 barev. Zvolte jeden soubor na návrh.",
   "binDesigner.batchExport.nothing": "Žádný z těchto návrhů nelze uložit jako {format}.",
   "binDesigner.batchExport.progress": "{done} z {total}",
   "binDesigner.batchExport.outcome_one": "Exportováno {done} z {count} návrhu",
