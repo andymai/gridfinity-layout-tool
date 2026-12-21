@@ -9,7 +9,9 @@ import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import { resolveConstraints } from '@/shared/constraints';
 import { settingsSync, LAYOUT_OWNED_KEYS, SYNC_SETTINGS } from './settingsSync';
-import type { SyncSettingId } from './settingsSync';
+import type { SyncResult, SyncSettingId } from './settingsSync';
+import { SYNC_SETTING_LIST } from './settingsSyncList';
+import type { SyncSettingDef } from './settingsSyncParts';
 
 const t: TFunction = (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
 const CTX = { t, nozzleSizeMm: 0.4 };
@@ -53,6 +55,27 @@ const sync = (source: BinParams, target: BinParams, ids: readonly SyncSettingId[
   settingsSync(source, CTX).apply(target, ids);
 const reasons = (result: ReturnType<typeof sync>): Record<string, string> =>
   Object.fromEntries(result.skipped.map((skip) => [skip.setting, skip.reason]));
+
+/** Where a copy left a ticked setting incomplete, or moved or stopped one that is not ticked. */
+function faults(
+  source: BinParams,
+  target: BinParams,
+  ticked: readonly SyncSettingId[],
+  { params, changed }: SyncResult
+): string[] {
+  const stops = (def: SyncSettingDef, from: BinParams): boolean =>
+    ((def.on?.(from) ?? true) && !(def.on?.(params) ?? true)) ||
+    def.lostWith?.(from, params) !== undefined;
+  return SYNC_SETTING_LIST.flatMap((def) => {
+    if (changed.includes(def.id)) {
+      const arrived = (def.holds ?? def.same)(params, source) && !stops(def, source);
+      return arrived ? [] : [`${def.id} did not arrive whole`];
+    }
+    if (ticked.some((id) => id === def.id)) return [];
+    const kept = def.same(params, target) && !stops(def, target);
+    return kept ? [] : [`${ticked.join()} moved ${def.id}`];
+  });
+}
 
 describe('the setting list', () => {
   it('covers every bin setting that the layout does not own, once', () => {
@@ -382,6 +405,15 @@ describe('settingsSync', () => {
     expect(sync(solid, shaped, ['interiorStyle']).changed).toEqual([]);
   });
 
+  it('refuses magnets that would reach an unticked lid through a new body', () => {
+    const target = bin({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+    const result = sync(nesting('magnetic', 9), target, ['bodyType', 'magnets']);
+    expect(result.params.lid.retentionMagnet).toEqual(target.lid.retentionMagnet);
+    expect(reasons(result)).toEqual({
+      magnets: 'binDesigner.settingsSync.changesToo {"setting":"binDesigner.lid.enable"}',
+    });
+  });
+
   it('copies a lid that stops matching when the body changes', () => {
     const withLid = (params: BinParams, diameter: number): BinParams => ({
       ...params,
@@ -566,24 +598,34 @@ describe('settingsSync', () => {
         cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'floor', topOffset: 9 },
       }),
     ];
+    const found: string[] = [];
     for (const source of designs) {
       const synced = settingsSync(source, CTX);
       for (const target of designs) {
         const all = synced.apply(target, ALL);
         const reported = [...all.changed, ...all.unchanged, ...all.skipped.map((s) => s.setting)];
         expect(reported.sort()).toEqual([...ALL].sort());
-        for (const setting of SYNC_SETTINGS) {
-          if (!all.changed.includes(setting.id)) continue;
-          expect(setting.same(all.params, source), `${setting.id} did not arrive`).toBe(true);
-        }
-        for (const id of ALL) {
-          const result = synced.apply(target, [id]);
-          for (const other of SYNC_SETTINGS) {
-            if (other.id === id) continue;
-            expect(other.same(result.params, target), `${id} moved ${other.id}`).toBe(true);
-          }
-        }
+        for (const id of ALL)
+          found.push(...faults(source, target, [id], synced.apply(target, [id])));
       }
     }
+
+    let seed = 7;
+    const random = (): number => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const pick = (): BinParams => designs[Math.floor(random() * designs.length)];
+    for (let run = 0; run < 1500; run++) {
+      const [source, target, share] = [pick(), pick(), random()];
+      const ticked = ALL.filter(() => random() < share);
+      const synced = settingsSync(source, CTX);
+      const result = synced.apply(target, ticked);
+      found.push(...faults(source, target, ticked, result));
+      if (result.skipped.length > 0) continue;
+      const again = synced.apply(result.params, ticked).changed;
+      if (again.length > 0) found.push(`a second copy moved ${again.join()}`);
+    }
+    expect(found).toEqual([]);
   });
 });

@@ -150,8 +150,13 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       )
     );
 
-  /** Why `after` is not `before` plus the settings in `group`, or null. */
+  /**
+   * Why `after` is not `before` plus the settings in `group`, or null. A
+   * setting that is not ticked compares with `start`: two moves that are each
+   * right can still add up to a change of it.
+   */
   const refusal = (
+    start: BinFacts,
     before: BinFacts,
     after: BinFacts,
     group: readonly Def[],
@@ -166,10 +171,11 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       return { reason, party: def };
     }
     for (const def of others) {
+      const was = chosen.includes(def) ? before : start;
       const stops =
-        (before.isOn(def) && !after.isOn(def)) ||
-        def.lostWith?.(before.params, after.params) !== undefined;
-      if (!stops && def.same(before.params, after.params)) continue;
+        (was.isOn(def) && !after.isOn(def)) ||
+        def.lostWith?.(was.params, after.params) !== undefined;
+      if (!stops && def.same(was.params, after.params)) continue;
       const blocked = group.find((one) => from.isOn(one) && before.lock(one));
       const reason =
         (blocked && before.lock(blocked)) ??
@@ -187,7 +193,7 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
           party: DEFS.find((one) => one.id === needed),
         };
       }
-      if (!holds(def, after.params)) {
+      if (!holds(def, after.params) || (from.isOn(def) && !after.isOn(def))) {
         return { reason: after.lock(def) ?? ctx.t('binDesigner.settingsSync.outOfRange') };
       }
     }
@@ -207,12 +213,13 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
     apply: (target, ticked) => {
       const chosen = DEFS.filter((def) => ticked.includes(def.id));
       const moving = chosen.filter((def) => !holds(def, target));
-      let current = new BinFacts(target, ctx);
+      const start = new BinFacts(target, ctx);
+      let current = start;
 
       /** Moves the settings together, or says why this bin does not take them. */
       const take = (group: readonly Def[]): Refusal | null => {
         const next = new BinFacts(write(current.params, group), ctx);
-        const refused = refusal(current, next, group, chosen);
+        const refused = refusal(start, current, next, group, chosen);
         if (refused === null) current = next;
         return refused;
       };
