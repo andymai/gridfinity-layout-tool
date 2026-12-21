@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "Jedes Design behält seine alten Einstellungen als Version.",
   "binDesigner.settingsSync.versionName": "Vor dem Kopieren der Einstellungen",
   "binDesigner.settingsSync.failed": "Diese Designs wurden nicht geändert: {names}",
+  "binDesigner.settingsSync.evicted_one": "{count} alte Version wurde entfernt, um Platz für die Kopien zu schaffen. Hefte eine Version an, um sie zu behalten.",
+  "binDesigner.settingsSync.evicted_other": "{count} alte Versionen wurden entfernt, um Platz für die Kopien zu schaffen. Hefte eine Version an, um sie zu behalten.",
   "binDesigner.settingsSync.changes_one": "{count} Einstellung ändert sich",
   "binDesigner.settingsSync.copyTo_one": "In {count} Design kopieren",
   "binDesigner.settingsSync.copied_one": "Einstellungen in {count} Design kopiert.",

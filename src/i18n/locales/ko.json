@@ -6481,6 +6481,7 @@
   "binDesigner.settingsSync.keepsVersion": "각 디자인의 이전 설정은 버전으로 남습니다.",
   "binDesigner.settingsSync.versionName": "설정 복사 전",
   "binDesigner.settingsSync.failed": "바뀌지 않은 디자인: {names}",
+  "binDesigner.settingsSync.evicted_other": "복사본을 위한 공간 확보를 위해 오래된 버전 {count}개를 삭제했습니다. 유지하려면 버전을 고정하세요.",
   "binDesigner.settingsSync.changes_other": "설정 {count}개가 바뀝니다",
   "binDesigner.settingsSync.copyTo_other": "디자인 {count}개에 복사",
   "binDesigner.settingsSync.copied_other": "디자인 {count}개에 설정을 복사했습니다.",

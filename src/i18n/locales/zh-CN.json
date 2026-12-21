@@ -6481,6 +6481,7 @@
   "binDesigner.settingsSync.keepsVersion": "每个设计都会将旧设置保存为一个版本。",
   "binDesigner.settingsSync.versionName": "复制设置前",
   "binDesigner.settingsSync.failed": "以下设计未更改：{names}",
+  "binDesigner.settingsSync.evicted_other": "为给副本腾出空间，已删除 {count} 个旧版本。固定某个版本即可保留它。",
   "binDesigner.settingsSync.changes_other": "将更改 {count} 项设置",
   "binDesigner.settingsSync.copyTo_other": "复制到 {count} 个设计",
   "binDesigner.settingsSync.copied_other": "已将设置复制到 {count} 个设计。",

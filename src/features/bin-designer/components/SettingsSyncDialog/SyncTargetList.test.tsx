@@ -2,19 +2,32 @@
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { designId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { SavedDesign } from '@/features/bin-designer/types';
 import type { SyncResult } from '@/features/bin-designer/utils/settingsSync';
 import { SyncTargetList } from './SyncTargetList';
 import type { SyncBin } from './useSyncBins';
 
-const bin = (id: string, parent?: string): SyncBin => ({
+const saved = (id: string, wallThickness?: number): SavedDesign => ({
+  id: designId(id),
+  name: id,
+  params: DEFAULT_BIN_PARAMS,
+  thumbnail: null,
+  createdAt: '',
+  updatedAt: '',
+  exportFileNameConfig: null,
+  ...(wallThickness !== undefined && { overrides: { dimensions: { wallThickness } } }),
+});
+const bin = (id: string, parent?: string, wallThickness?: number): SyncBin => ({
   id,
   name: id,
   params: DEFAULT_BIN_PARAMS,
+  saved: saved(id, wallThickness),
   ...(parent !== undefined && { parent: { id: parent, name: parent } }),
 });
 const RESULT: SyncResult = {
-  params: DEFAULT_BIN_PARAMS,
+  params: { ...DEFAULT_BIN_PARAMS, wallThickness: 1.6 },
   changed: ['wallThickness'],
   unchanged: [],
   skipped: [{ setting: 'magnets', reason: 'Flat base' }],
@@ -60,6 +73,14 @@ describe('SyncTargetList', () => {
     expect(screen.getByText(/Changes with Tray$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     for (const row of screen.getAllByRole('checkbox')) expect(row).not.toBeChecked();
+  });
+
+  it('says that a variant follows its parent when its own value keeps the copied setting', () => {
+    render(<Harness bins={[bin('Tray'), bin('Variant', 'Tray', 2)]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Tray' }));
+    expect(screen.queryByText(/Changes with Tray$/)).toBeNull();
+    expect(screen.getByText(/Follows Tray$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add parent' })).toBeNull();
   });
 
   it('selects only the designs that the search shows', () => {

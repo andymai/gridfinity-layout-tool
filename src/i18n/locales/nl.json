@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "Elk ontwerp bewaart zijn oude instellingen als versie.",
   "binDesigner.settingsSync.versionName": "Voor het kopiëren van instellingen",
   "binDesigner.settingsSync.failed": "Deze ontwerpen zijn niet gewijzigd: {names}",
+  "binDesigner.settingsSync.evicted_one": "{count} oude versie is verwijderd om ruimte te maken voor de kopieën. Zet een versie vast om die te behouden.",
+  "binDesigner.settingsSync.evicted_other": "{count} oude versies zijn verwijderd om ruimte te maken voor de kopieën. Zet een versie vast om die te behouden.",
   "binDesigner.settingsSync.changes_one": "{count} instelling verandert",
   "binDesigner.settingsSync.copyTo_one": "Naar {count} ontwerp kopiëren",
   "binDesigner.settingsSync.copied_one": "Instellingen naar {count} ontwerp gekopieerd.",

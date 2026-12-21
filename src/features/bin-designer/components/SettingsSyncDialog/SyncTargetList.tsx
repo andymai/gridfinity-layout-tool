@@ -5,6 +5,8 @@ import { useTranslation } from '@/i18n';
 import { BinDesignThumbnail } from '@/features/bin-designer/components/BinDesignThumbnail';
 import { SYNC_SETTINGS } from '@/features/bin-designer/utils/settingsSync';
 import type { SyncResult, SyncSettingId } from '@/features/bin-designer/utils/settingsSync';
+import { applyOverrides } from '@/shared/utils/applyOverrides';
+import { sameJson } from '@/shared/utils/stableJson';
 import { PaneBar } from './PaneBar';
 import { TickRow } from './TickRow';
 import type { SyncBin } from './useSyncBins';
@@ -15,6 +17,16 @@ const SEARCH_FROM = 9;
 const LABEL_KEY = new Map<SyncSettingId, string>(
   SYNC_SETTINGS.map((setting) => [setting.id, setting.labelKey])
 );
+
+/** Whether the copy to a parent reaches its variant, whose own overrides keep their values. */
+function reachesVariant(variant: SyncBin, parent: SyncBin, result: SyncResult): boolean {
+  if (result.changed.length === 0) return false;
+  const overrides = variant.saved?.overrides;
+  return !sameJson(
+    applyOverrides(parent.params, overrides).params,
+    applyOverrides(result.params, overrides).params
+  );
+}
 
 function Skipped({ result }: { readonly result: SyncResult }) {
   const t = useTranslation();
@@ -156,7 +168,12 @@ export function SyncTargetList({
         {shown.map((bin) => {
           const { parent } = bin;
           if (parent !== undefined) {
-            const together = results.has(parent.id);
+            const parentResult = results.get(parent.id);
+            const parentBin = bins.find((other) => other.id === parent.id);
+            const together =
+              parentResult !== undefined &&
+              parentBin !== undefined &&
+              reachesVariant(bin, parentBin, parentResult);
             return (
               <li
                 key={bin.id}
@@ -172,7 +189,7 @@ export function SyncTargetList({
                     { name: parent.name }
                   )}
                 />
-                {!together && parent.id !== sourceId && (
+                {parentResult === undefined && parent.id !== sourceId && (
                   <Button
                     variant="ghost"
                     size="sm"

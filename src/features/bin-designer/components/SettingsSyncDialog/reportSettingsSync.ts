@@ -31,14 +31,6 @@ async function undo(synced: readonly SyncedDesign[], t: TFunction): Promise<void
 export function reportSettingsSync(outcome: SyncWriteOutcome, t: TFunction): void {
   const { synced, failed, evicted } = outcome;
   const { addToast } = useToastStore.getState();
-  if (synced.length > 0) {
-    addToast({
-      message: t('binDesigner.settingsSync.copied', { count: synced.length }),
-      type: 'success',
-      duration: UNDO_MS,
-      action: { label: t('common.undo'), onClick: () => undo(synced, t) },
-    });
-  }
   if (failed.length > 0) {
     addToast({
       message: t('binDesigner.settingsSync.failed', { names: failed.join(', ') }),
@@ -46,15 +38,28 @@ export function reportSettingsSync(outcome: SyncWriteOutcome, t: TFunction): voi
       duration: READ_MS,
     });
   }
-  for (const { name, origin } of evicted) {
-    const key =
-      origin === 'pre-restore'
+  // One notice for all, so the queue of three keeps the Undo that comes after it.
+  if (evicted.length > 0) {
+    const [first] = evicted;
+    const one =
+      first.origin === 'pre-restore'
         ? 'binDesigner.versions.evictedAutomatic'
         : 'binDesigner.versions.evicted';
     addToast({
-      message: t(key, { name }),
+      message:
+        evicted.length > 1
+          ? t('binDesigner.settingsSync.evicted', { count: evicted.length })
+          : t(one, { name: first.name }),
       type: 'info',
       duration: READ_MS,
+    });
+  }
+  if (synced.length > 0) {
+    addToast({
+      message: t('binDesigner.settingsSync.copied', { count: synced.length }),
+      type: 'success',
+      duration: UNDO_MS,
+      action: { label: t('common.undo'), onClick: () => undo(synced, t) },
     });
   }
 }

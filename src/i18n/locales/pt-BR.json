@@ -6684,6 +6684,8 @@
   "binDesigner.settingsSync.keepsVersion": "Cada design guarda as configurações antigas como versão.",
   "binDesigner.settingsSync.versionName": "Antes de copiar configurações",
   "binDesigner.settingsSync.failed": "Estes designs não mudaram: {names}",
+  "binDesigner.settingsSync.evicted_one": "{count} versão antiga foi removida para abrir espaço para as cópias. Fixe uma versão para mantê-la.",
+  "binDesigner.settingsSync.evicted_other": "{count} versões antigas foram removidas para abrir espaço para as cópias. Fixe uma versão para mantê-la.",
   "binDesigner.settingsSync.changes_one": "{count} configuração muda",
   "binDesigner.settingsSync.copyTo_one": "Copiar para {count} design",
   "binDesigner.settingsSync.copied_one": "Configurações copiadas para {count} design.",
