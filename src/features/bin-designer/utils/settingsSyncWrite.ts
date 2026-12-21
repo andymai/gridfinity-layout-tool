@@ -37,6 +37,7 @@ export interface SyncWriteOutcome {
   readonly synced: readonly SyncedDesign[];
   /** The settings that some designs did not take, by design. */
   readonly skipped: readonly {
+    readonly id: DesignId;
     readonly name: string;
     readonly settings: readonly SkippedSetting[];
   }[];
@@ -151,7 +152,7 @@ export async function writeSettingsSync(
   versionName: string
 ): Promise<SyncWriteOutcome> {
   const synced: SyncedDesign[] = [];
-  const skipped: { name: string; settings: readonly SkippedSetting[] }[] = [];
+  const skipped: { id: DesignId; name: string; settings: readonly SkippedSetting[] }[] = [];
   const failed: string[] = [];
   const evicted: Pick<DesignVersionSummary, 'name' | 'origin'>[] = [];
   for (const { id, name } of targets) {
@@ -163,10 +164,13 @@ export async function writeSettingsSync(
     const design = asBin(loaded.value);
     if (design === null) continue;
     const follows = await followsParent(design);
-    if (follows === null) failed.push(design.name);
+    // A design that became a variant after the preview takes its settings from its parent now.
+    if (follows !== false) failed.push(design.name);
     if (follows !== false) continue;
     const result = sync.apply(design.params, ticked);
-    if (result.skipped.length > 0) skipped.push({ name: design.name, settings: result.skipped });
+    if (result.skipped.length > 0) {
+      skipped.push({ id, name: design.name, settings: result.skipped });
+    }
     if (result.changed.length === 0) continue;
     if (editorIsAhead(design)) {
       failed.push(design.name);

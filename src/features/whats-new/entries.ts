@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'copy-settings',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Copy settings from one design to all the others' },
+    body: {
+      en: 'Give a whole drawer of bins the same wall thickness, rim or magnets in one go. Open a design in the bin designer and click Copy settings to other designs in the header. Tick the settings and the designs, and see what changes in each bin before you copy. One click takes it all back, and each design keeps its old settings as a version.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'export-several-designs',
     date: '2026-12-21',
     kind: 'new',
