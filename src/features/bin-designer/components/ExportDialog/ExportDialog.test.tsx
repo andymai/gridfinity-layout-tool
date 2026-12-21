@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -518,7 +518,7 @@ describe('ExportDialog', () => {
     const radiogroup = screen.getByRole('radiogroup', { name: 'Format' });
     expect(radiogroup).toBeInTheDocument();
 
-    const radios = screen.getAllByRole('radio');
+    const radios = within(radiogroup).getAllByRole('radio');
     expect(radios).toHaveLength(3);
 
     // Active radio (STL, second) has tabIndex 0, others have -1
@@ -529,7 +529,7 @@ describe('ExportDialog', () => {
 
   it('format selector supports arrow key navigation', () => {
     render(<ExportDialog />);
-    const radios = screen.getAllByRole('radio');
+    const radios = within(screen.getByRole('radiogroup', { name: 'Format' })).getAllByRole('radio');
 
     // Active format starts as STL (index 1). ArrowRight → STEP
     radios[1].focus();
@@ -1066,5 +1066,22 @@ describe('ExportDialog — design JSON', () => {
     expect(downloadDesignAsFile).toHaveBeenCalledTimes(1);
     // Still open: the source file is usually taken alongside a 3D export.
     expect(screen.getByText('Export')).toBeInTheDocument();
+  });
+
+  it('offers the design at several sizes, and opens again at this size', () => {
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+    expect(screen.getByText('Width × depth')).toBeInTheDocument();
+    expect(screen.queryByText('File name')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    unmount();
+    setupStore();
+    render(<ExportDialog />);
+    expect(screen.getByRole('radio', { name: 'This size' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 });

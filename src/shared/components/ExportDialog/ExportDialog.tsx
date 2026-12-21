@@ -134,6 +134,14 @@ export interface ExportDialogProps {
   exported?: boolean;
   /** Post-export success view (e.g. a support prompt). */
   successContent?: ReactNode;
+
+  /** A choice of what to export, at the top. Its `content` takes the place of the form and the download. */
+  scope?: {
+    readonly control: ReactNode;
+    readonly content?: ReactNode;
+    /** An export runs in `content`, and a click outside must not end it. */
+    readonly busy?: boolean;
+  } | null;
 }
 
 export function ExportDialog({
@@ -164,6 +172,7 @@ export function ExportDialog({
   sectionDescription,
   exported,
   successContent,
+  scope,
 }: ExportDialogProps) {
   const t = useTranslation();
   const customInputRef = useRef<HTMLInputElement>(null);
@@ -218,9 +227,26 @@ export function ExportDialog({
       ? t('export.exporting')
       : t('export.downloadFormat', { format: activeFormat.toUpperCase() }));
 
+  const head = (
+    <>
+      <Dialog.Header title={title ?? t('common.export')} closeAriaLabel={t('common.closeDialog')} />
+      {scope && !exported && (
+        <div className="flex-shrink-0 px-4 pb-3 md:px-[var(--space-2xl)]">{scope.control}</div>
+      )}
+    </>
+  );
+  if (scope?.content) {
+    return (
+      <Dialog.Root open={open} onClose={onClose} dismissable={!scope.busy} size="md">
+        {head}
+        {scope.content}
+      </Dialog.Root>
+    );
+  }
+
   return (
     <Dialog.Root open={open} onClose={onClose} size="md">
-      <Dialog.Header title={title ?? t('common.export')} closeAriaLabel={t('common.closeDialog')} />
+      {head}
       <Dialog.Body>
         {exported && successContent ? (
           successContent

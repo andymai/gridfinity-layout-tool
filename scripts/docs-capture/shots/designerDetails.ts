@@ -2029,6 +2029,30 @@ const copySettings: Shot = {
   },
 };
 
+const exportSizes: Shot = {
+  id: 'printing-file-formats-several-sizes',
+  kind: 'still',
+  async take(s) {
+    await openDesigner(s, 'Spice jars', {
+      width: 2,
+      depth: 2,
+      height: 3,
+      base: { halfSockets: true },
+    });
+    const open = s.page.getByRole('button', { name: label('binDesigner.exportBinAsStl') }).first();
+    await s.until(open);
+    await open.click({ force: true });
+    const dialog = s.page.getByRole('dialog').last();
+    await s.until(dialog);
+    await dialog.getByRole('radio', { name: label('binDesigner.sizeSet.several') }).click();
+    await dialog.getByRole('radio', { name: '3MF', exact: true }).click();
+    await s.page.mouse.move(0, 0);
+    await s.ui.hideCursor();
+    await s.ui.warm(20);
+    await s.still(await s.box(dialog));
+  },
+};
+
 const setDefault: Shot = {
   id: 'designer-save-and-reuse-set-default',
   kind: 'still',
@@ -2110,6 +2134,7 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   copySettings,
   variant,
   exportSeveral,
+  exportSizes,
   examples,
   setDefault,
   placeInLayout,

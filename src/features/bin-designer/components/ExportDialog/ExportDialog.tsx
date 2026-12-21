@@ -22,6 +22,7 @@ import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { SlicerHandoffPreview } from './SlicerHandoffPreview';
 import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
 import { FindCause } from '../FindCause';
+import { useSizeSetScope } from '../SizeSetExport';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_PIN_MM } from '@/features/bin-designer/types/lid';
 import { formatPrintTime, formatFilament } from '@/features/bin-designer/utils/printEstimates';
@@ -76,6 +77,7 @@ export function ExportDialog() {
     params,
     triangleCount,
     designName,
+    designId: openDesignId,
     exportFileNameConfig,
   } = useDesignerStore(
     useShallow((state) => ({
@@ -85,6 +87,7 @@ export function ExportDialog() {
       params: state.params,
       triangleCount: state.generation.mesh?.indices ? state.generation.mesh.indices.length / 3 : 0,
       designName: state.designName,
+      designId: state.currentDesignId,
       exportFileNameConfig: state.exportFileNameConfig,
     }))
   );
@@ -117,6 +120,7 @@ export function ExportDialog() {
   // choice that opened the dialog (Ask AI) holds until the box is touched.
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const [justExported, setJustExported] = useState(false);
+  const [severalSizes, setSeveralSizes] = useState(false);
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
@@ -129,8 +133,21 @@ export function ExportDialog() {
     session.current++;
     taken.current = { bin: false, plates: false };
     setJustExported(false);
+    setSeveralSizes(false);
     setExportDialogOpen(false);
   }, [setExportDialogOpen]);
+
+  const sizeSetScope = useSizeSetScope({
+    params,
+    designName,
+    designId: openDesignId,
+    naming: exportFileNameConfig,
+    locked: isExporting || isExportingPlates,
+    several: severalSizes,
+    onSeveralChange: setSeveralSizes,
+    previewActive,
+    onClose: closeDialog,
+  });
 
   // Deliberately leaves the dialog open: the source file is usually taken
   // alongside a 3D export, not instead of it.
@@ -483,6 +500,7 @@ export function ExportDialog() {
       }}
       sectionTitle={t('binDesigner.threeDModel')}
       sectionDescription={t('binDesigner.threeDModelDescription')}
+      scope={sizeSetScope}
       exported={justExported}
       successContent={
         <ExportSupportPrompt

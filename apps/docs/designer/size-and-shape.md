@@ -39,6 +39,8 @@ The <Ui k="binDesigner.dimensions" /> section holds three steppers. A new design
 
 A bin can be up to 50 grid units (2100 mm) on a side, and at most 1024 square units in all, such as 32 × 32 or 50 × 20. At a width of 50, the depth stops at 20. A wall pattern, a floor pattern or a custom shape needs 16 units or less on each side, so while one is on, width and depth stop at 16.
 
+Do you need the same bin in many sizes? You don't have to make a design for each one. [Export one design at several sizes](../printing/file-formats#export-one-design-at-several-sizes) gives you every size in one download.
+
 A spacer can go down to 1 height unit. Built it the wrong way round? The arrow button between the width and depth fields swaps the two values.
 
 The bin designer takes the height in height units. In the layout editor, the inspector also takes a bin's height in millimeters. See [Resize a bin](../layouts/placing-bins#resize-a-bin).
