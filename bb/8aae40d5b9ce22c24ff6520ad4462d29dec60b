@@ -1,0 +1,39 @@
+src/features/bin-designer/batchExport/runBatchExport.ts
+  s_dceabde8cd345f::t_f349b8f7339cf7 1,50-51,53-64,66,68-69,108
+src/features/bin-designer/batchExport/exportBatchJob.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 21
+src/features/bin-designer/utils/binParts.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 10
+src/shared/generation/zipBlobWriter.test.ts
+  s_dceabde8cd345f::t_f349b8f7339cf7 47,49-53
+src/features/bin-designer/utils/binSplitPlan.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 1-32
+src/shared/generation/zipBlobWriter.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 33-41,43-45
+src/shell/layoutExport/layoutExportFiles.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 15
+src/features/bin-designer/batchExport/batchPlan.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 8-9
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_dceabde8cd345f::t_1a12b6034c9ab0 15-17
+src/features/bin-designer/batchExport/runBatchExport.test.ts
+  s_dceabde8cd345f::t_31b9a528ecf181 122-131,133-148
+src/features/generation/bridge/WorkerPool.test.ts
+  s_dceabde8cd345f::t_4e4050eeded199 1-2,30-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb8aae40d5b9ce22c24ff6520ad4462d29dec60b",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
