@@ -11,6 +11,7 @@ import { finalizeBaseParams } from '@/features/bin-designer/components/panel/Bas
 import type { TFunction } from '@/i18n';
 import { FEATURE_MANIFESTS, getFeatureStatus } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
+import { isRaisedShapeKind } from '@/shared/types/bin';
 import type { CompartmentConfig } from '@/shared/types/bin';
 import { getCompartmentCount, getCompartmentIds } from '@/shared/utils/compartmentGrid';
 import { cutoutDepthMode } from '@/shared/utils/cutoutDepth';
@@ -22,7 +23,6 @@ import {
 import type { DesignerPanelGroup } from '@/shared/utils/designerPanelGroup';
 import { overhangEnabled } from '@/shared/utils/overhang';
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
-import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import {
@@ -78,8 +78,8 @@ export interface SyncSettingDef {
   readonly on?: (params: BinParams) => boolean;
   /** Why the bin cannot build it, as the designer panel words it. */
   readonly lock?: (params: BinParams, ctx: SyncContext) => Reason;
-  /** The setting of `source` that has to come along before this one does anything. */
-  readonly needs?: (source: BinParams) => string;
+  /** The setting of `source` that has to come along, because `copied` does not build all of this one. */
+  readonly needs?: (copied: BinParams, source: BinParams) => string | undefined;
 }
 
 const baseField = (key: SyncKey): keyof BaseConfig | null =>
@@ -186,8 +186,11 @@ export function carriedLabels(
   return texts.length > 0 ? texts : undefined;
 }
 
-const upToLast = (texts: readonly string[] | undefined): readonly string[] =>
-  (texts ?? []).slice(0, (texts ?? []).findLastIndex((text) => text !== '') + 1);
+function upToLast(texts: readonly string[] = []): readonly string[] {
+  let end = texts.length;
+  while (end > 0 && texts[end - 1] === '') end--;
+  return texts.slice(0, end);
+}
 
 /** Whether each word of `source` stands on its own compartment, row or side of `target`. */
 export const holdsWords = (target: BinParams, source: BinParams): boolean =>
@@ -234,22 +237,29 @@ export function wordsLock(params: BinParams, { t }: SyncContext): Reason {
 
 // ── Pockets ──────────────────────────────────────────────────────────
 
-const buildsInside = (params: BinParams): boolean =>
-  (params.style === 'solid' && params.cutouts.length > 0) ||
-  raisedShapesBuild(params) ||
-  params.inserts.length > 0;
+const cutsBody = ({ style, cutouts }: BinParams): boolean =>
+  style === 'solid' && cutouts.length > 0;
+
+/** Shapes that show, also where the floor under them is gone. */
+const standsShapes = ({ style, raisedShapes }: BinParams): boolean =>
+  style === 'standard' &&
+  (raisedShapes ?? []).some(({ hidden, shape }) => hidden !== true && isRaisedShapeKind(shape));
 
 const cutsLid = ({ lid }: BinParams): boolean => lid.enabled && (lid.cutouts?.length ?? 0) > 0;
 
 export const buildsPockets = (params: BinParams): boolean =>
-  buildsInside(params) || cutsLid(params);
+  cutsBody(params) || standsShapes(params) || params.inserts.length > 0 || cutsLid(params);
 
-export const pocketsNeed = (source: BinParams): string =>
-  buildsInside(source) ? 'interiorStyle' : 'lid';
+export const pocketsNeed = (copied: BinParams, source: BinParams): string | undefined => {
+  const lost = (builds: (params: BinParams) => boolean): boolean =>
+    builds(source) && !builds(copied);
+  if (lost(cutsBody) || lost(standsShapes)) return 'interiorStyle';
+  return lost(cutsLid) ? 'lid' : undefined;
+};
 
 export const pocketsLock = (params: BinParams, { t }: SyncContext): Reason =>
-  (params.style === 'solid' && params.cutouts.length > 0 ? cutoutsLock(params, t) : undefined) ??
-  (raisedShapesBuild(params) ? raisedShapesLock(params, t) : undefined) ??
+  (cutsBody(params) ? cutoutsLock(params, t) : undefined) ??
+  (standsShapes(params) ? raisedShapesLock(params, t) : undefined) ??
   (params.inserts.length > 0 ? engine('inserts', params, t) : undefined) ??
   (cutsLid(params) ? lidCutoutsLock(params, t) : undefined);
 
@@ -428,12 +438,18 @@ function lidParts({ lid }: BinParams): Record<string, unknown> | false {
 export const readLid = (params: BinParams): unknown => lidParts(params);
 
 /** On a nesting body the lid's magnets are the magnet setting's, so they do not count as the lid's. */
-export function sameLid(a: BinParams, b: BinParams): boolean {
+function lidMatches(a: BinParams, b: BinParams, withMagnets: boolean): boolean {
   const [one, other] = [lidParts(a), lidParts(b)];
   if (one === false || other === false) return one === other;
-  if (!isNestingBase(a.base) && !isNestingBase(b.base)) return sameJson(one, other);
+  if (withMagnets) return sameJson(one, other);
   return sameJson({ ...one, retentionMagnet: null }, { ...other, retentionMagnet: null });
 }
+
+export const sameLid = (a: BinParams, b: BinParams): boolean =>
+  lidMatches(a, b, !isNestingBase(a.base) || !isNestingBase(b.base));
+
+export const holdsLid = (target: BinParams, source: BinParams): boolean =>
+  lidMatches(target, source, !isNestingBase(target.base));
 
 export function writeLid(target: BinParams, source: BinParams): BinParams {
   const { cutouts: _pockets, ...lid } = source.lid;

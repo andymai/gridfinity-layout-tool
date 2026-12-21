@@ -188,8 +188,8 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       return { reason, party: def };
     }
     for (const def of group) {
-      if (def.needs !== undefined && from.isOn(def) && !after.isOn(def)) {
-        const needed = def.needs(source);
+      const needed = def.needs?.(after.params, source);
+      if (needed !== undefined) {
         return {
           reason: ctx.t('binDesigner.settingsSync.needsToo', {
             setting: ctx.t(labelKeyOf(needed)),

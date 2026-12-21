@@ -371,6 +371,60 @@ describe('settingsSync', () => {
     expect(sync(source, bin(), ['cutouts', 'lid']).skipped).toEqual([]);
   });
 
+  it('asks for the interior when only the holes in the lid would build', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: false };
+    const source = bin({
+      style: 'solid',
+      base: base({ solid: true }),
+      cutouts: [pocket()],
+      lid: { ...lid, cutouts: [pocket()] },
+    });
+    expect(reasons(sync(source, bin({ lid }), ['cutouts']))).toEqual({
+      cutouts:
+        'binDesigner.settingsSync.needsToo {"setting":"binDesigner.settingsSync.interiorStyle"}',
+    });
+    expect(sync(source, bin({ lid }), ['cutouts', 'interiorStyle']).skipped).toEqual([]);
+  });
+
+  it('refuses raised shapes, and keeps them, where the bin has no floor for them', () => {
+    const shaped = bin({ raisedShapes: [pocket({ shape: 'circle', width: 8, depth: 8 })] });
+    const block = bin({ base: base({ tile: true }), height: 1 });
+    expect(reasons(sync(shaped, block, ['cutouts']))).toEqual({
+      cutouts: 'binDesigner.raisedShapes.noFloor',
+    });
+    const result = sync(nesting('friction', 6), shaped, ['bodyType']);
+    expect(reasons(result)).toEqual({ bodyType: 'binDesigner.raisedShapes.noFloor' });
+    expect(sync(shaped, bin(), ['cutouts']).params.raisedShapes).toEqual(shaped.raisedShapes);
+  });
+
+  it('copies the magnets of a lid from a nesting bin, and not onto one', () => {
+    const lidded = (params: BinParams): BinParams => ({
+      ...params,
+      lid: { ...params.lid, enabled: true },
+    });
+    const source = lidded(nesting('friction', 10));
+    const onto = sync(source, lidded(bin()), ['lid']);
+    expect(onto.changed).toEqual(['lid']);
+    expect(onto.params.lid.retentionMagnet.diameter).toBe(10);
+    const kept = sync(source, lidded(nesting('friction', 6)), ['lid']);
+    expect(kept.unchanged).toEqual(['lid']);
+    expect(kept.params.lid.retentionMagnet.diameter).toBe(6);
+  });
+
+  it('refuses a nesting body that would change the magnets of the lid', () => {
+    const target = bin({
+      base: base({ style: 'magnet', magnetDiameter: 6, magnetDepth: 2 }),
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        enabled: true,
+        retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, diameter: 10 },
+      },
+    });
+    const result = sync(nesting('friction', 6), target, ['bodyType']);
+    expect(result.changed).toEqual([]);
+    expect(result.params.lid).toEqual(target.lid);
+  });
+
   it('copies a fill that is measured from the floor at the same height', () => {
     const filled = (height: number, topOffset: number): BinParams =>
       bin({
@@ -438,6 +492,14 @@ describe('settingsSync', () => {
       bin({ slant: { angleDeg: 20, side: 'back' } }),
       nesting('friction', 6),
       nesting('magnetic', 9),
+      bin({ raisedShapes: [pocket({ shape: 'circle', width: 8, depth: 8 })] }),
+      bin({
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          retentionMagnet: { ...DEFAULT_BIN_PARAMS.lid.retentionMagnet, diameter: 10 },
+        },
+      }),
       bin({
         lid: {
           ...DEFAULT_BIN_PARAMS.lid,

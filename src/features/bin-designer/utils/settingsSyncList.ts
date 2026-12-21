@@ -63,6 +63,7 @@ import {
   detachable,
   readLid,
   sameLid,
+  holdsLid,
   writeLid,
   readOverhang,
   interiorStyleLock,
@@ -159,6 +160,7 @@ export const SYNC_SETTING_LIST = [
   setting('lid', 'top', 'binDesigner.lid.enable', ['lid'], {
     read: readLid,
     same: sameLid,
+    holds: holdsLid,
     write: writeLid,
     on: (p) => p.lid.enabled,
     lock: (p, { t }) => lidLock(p, t),
@@ -192,7 +194,8 @@ export const SYNC_SETTING_LIST = [
     {
       on: isSlottedBody,
       lock: (p, { t }) => engine('slotConfig', p, t),
-      needs: () => 'interiorStyle',
+      needs: (copied, source) =>
+        isSlottedBody(source) && !isSlottedBody(copied) ? 'interiorStyle' : undefined,
     }
   ),
   setting('scoop', 'interior', 'binDesigner.fingerScoop', ['scoop'], {
