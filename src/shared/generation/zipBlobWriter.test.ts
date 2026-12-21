@@ -25,6 +25,25 @@ describe('ZipBlobWriter', () => {
     expect(await read(zip)).toEqual(files);
   });
 
+  it('says the same in both headers of a file, or 7-Zip reports an error', async () => {
+    const writer = new ZipBlobWriter();
+    const paths = ['a.stl', 'Schrauben größer/ネジ.stl'];
+    for (const path of paths) await writer.add(path, bytes(path.repeat(50)));
+    const zip = new DataView(await writer.finish().arrayBuffer());
+    let at = zip.getUint32(zip.byteLength - 6, true);
+    for (const path of paths) {
+      expect(zip.getUint32(at, true)).toBe(0x02014b50);
+      const local = zip.getUint32(at + 42, true);
+      expect(zip.getUint32(local, true)).toBe(0x04034b50);
+      // Version, flags, method, time, date, checksum, both sizes and the name's length.
+      for (let i = 0; i < 24; i++) {
+        expect(zip.getUint8(at + 6 + i), `byte ${i} of ${path}`).toBe(zip.getUint8(local + 4 + i));
+      }
+      at += 46 + zip.getUint16(at + 28, true);
+    }
+    expect(Object.keys(await read(new Blob([zip])))).toEqual(paths);
+  });
+
   it('packs the files, also in a browser without CompressionStream', async () => {
     const text = 'facet normal 0 0 1 '.repeat(5000);
     for (const native of [true, false]) {
