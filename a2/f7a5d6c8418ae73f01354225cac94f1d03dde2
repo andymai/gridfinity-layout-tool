@@ -1,0 +1,21 @@
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_958a39dd9c76b3 56-61
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_958a39dd9c76b3 106-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2f7a5d6c8418ae73f01354225cac94f1d03dde2",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
