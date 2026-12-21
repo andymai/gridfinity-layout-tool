@@ -1,0 +1,234 @@
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 4151-4154
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/features/bin-designer/components/SettingsSyncDialog/PaneBar.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-11
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_1f6bd1c33281b1 5248-5251
+  s_dceabde8cd345f::t_84a1aafd7ecc92 5216-5229,5236-5247
+  s_dceabde8cd345f::t_58f9db13bad513 5232-5235
+  s_dceabde8cd345f::t_1271cdbb34ccd2 5230-5231
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/features/bin-designer/components/SettingsSyncDialog/PaneBar.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-2,3-9
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/features/bin-designer/components/panel/BaseSection/BodyTypeTiles.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 11,58
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2737-2740
+  s_dceabde8cd345f::t_d2b977ee4d97c4 7078-7092,7099-7118
+  s_dceabde8cd345f::t_58f9db13bad513 7095-7098
+  s_dceabde8cd345f::t_1271cdbb34ccd2 7093-7094
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/features/bin-designer/components/panel/BaseSection/bodyType.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 30-38
+src/features/bin-designer/utils/settingsSyncWrite.test.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-7,10-17,19,22,24-26,28-53,66-69,72,76-84,86-108,110-114,116-124,126-134,136-139,149-153,155,157,207-212,214-220,222-231,233-237,277,281-282,284-285,322-326,328-335,337-342,402
+  s_dceabde8cd345f::t_cf41a20562a79b 85,109,125,135,140-148,154,213,221,232,283,327,336
+  s_dceabde8cd345f::t_17aad900bc792e 8-9,18,20-21,23,27,54-65,70-71,73-75,158-206,276,278-280,286-321,343-401
+  s_dceabde8cd345f::t_8f5d5aacb5ef60 238-275
+  s_dceabde8cd345f::t_e0366ca9724f04 115
+  s_dceabde8cd345f::t_1271cdbb34ccd2 156
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2694-2697
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6906-6911
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6877-6891,6897-6905
+  s_dceabde8cd345f::t_58f9db13bad513 6894-6896
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6892-6893
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 223,225,227,229,233,239-241,243-247
+  s_dceabde8cd345f::t_4dbefe6977c0a8 216
+  s_dceabde8cd345f::t_32e23ca2f46dbd 92-93,99,217-222,224,226,228,230-232,234-238,242
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2608-2611
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6483,6487-6491
+  s_dceabde8cd345f::t_58f9db13bad513 6486
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6484-6485
+src/features/bin-designer/components/SettingsSyncDialog/SettingChecklist.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-67
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 26-27
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2608-2611
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6483,6487-6491
+  s_dceabde8cd345f::t_58f9db13bad513 6486
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6484-6485
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2737-2740
+  s_dceabde8cd345f::t_d2b977ee4d97c4 7078-7092,7099-7118
+  s_dceabde8cd345f::t_58f9db13bad513 7095-7098
+  s_dceabde8cd345f::t_1271cdbb34ccd2 7093-7094
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2608-2611
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6483,6487-6491
+  s_dceabde8cd345f::t_58f9db13bad513 6486
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6484-6485
+src/features/bin-designer/utils/settingsSyncWrite.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1,3,5-8,11,14-16,18-22,25-39,41-45,48-64,102,116,123-124,130-131,141-149,151-154,156,159,170,174,175-178,180-184,187-191,196-198,206-220,222,229-231,233-236
+  s_dceabde8cd345f::t_cf41a20562a79b 150,158,160-164
+  s_dceabde8cd345f::t_20d7ed443cde60 2,9-10,12-13,17,23-24,46-47,65-77,89-90,94,98,99,109,117-118,122,125-129,132-140,157,165-166,169,179,185-186,192,199,203,205,221,223-226,228,232
+  s_dceabde8cd345f::t_67524b64429021 200-202,204
+  s_dceabde8cd345f::t_e668363c5e76c1 4,78-88,91-93,95-97,100-101,103-108,110-115,119-121,193-195,227
+  s_dceabde8cd345f::t_e0366ca9724f04 40,155,171-173
+  s_dceabde8cd345f::t_1271cdbb34ccd2 167-168
+src/features/bin-designer/components/SettingsSyncDialog/TickRow.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-39
+src/features/bin-designer/components/SettingsSyncDialog/settingValue.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-15,16-35,36-42
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2651-2654
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6686,6691-6700
+  s_dceabde8cd345f::t_58f9db13bad513 6689-6690
+  s_dceabde8cd345f::t_1271cdbb34ccd2 6687-6688
+src/features/bin-designer/components/SettingsSyncDialog/SettingChecklist.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-33,34-62,63-131
+src/features/bin-designer/components/SettingsSyncDialog/TickRow.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-13,14-53
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_dceabde8cd345f::t_901e1346784622 34,38,538-543,546-561,563-565,584-588,591-596,598
+  s_dceabde8cd345f::t_aa98f16047a80d 544-545
+  s_dceabde8cd345f::t_cfd57af6b34293 534,562,580,583
+  s_dceabde8cd345f::t_20d7ed443cde60 589-590
+src/features/bin-designer/constants/defaults.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 293
+src/features/bin-designer/components/SettingsSyncDialog/reportSettingsSync.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-2,5-12,14-33,56-57,67,70-71,74,81,86-89,98
+  s_dceabde8cd345f::t_80e1d322528993 79-80
+  s_dceabde8cd345f::t_a5ffaf4f9d209f 77-78,82-85
+  s_dceabde8cd345f::t_0e2bec0f291826 90-95
+  s_dceabde8cd345f::t_eb37f44ab36cd7 75-76
+  s_dceabde8cd345f::t_e6a421dd6f867c 96-97
+  s_dceabde8cd345f::t_e0366ca9724f04 3-4,13,34-55,58-66,68-69,72-73
+src/features/bin-designer/components/DesignListDialog/BulkActionBar/BulkActionBar.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 3,41-48
+  s_dceabde8cd345f::t_4cceee0ef60973 49-50
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 57,494-499,685
+src/features/bin-designer/store/slices/uiSlice.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 94-99
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-7,10-20,31-147,149-170,177-191,193-241
+  s_dceabde8cd345f::t_4f55966d6851b2 8-9,21-30,171-176,192
+  s_dceabde8cd345f::t_e0366ca9724f04 148
+src/features/bin-designer/types/designerState.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 489-490
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 452-464
+src/features/bin-designer/components/SettingsSyncDialog/useSyncBins.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-68
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-77,79-194
+  s_dceabde8cd345f::t_e0366ca9724f04 78
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-161
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_dceabde8cd345f::t_154585903ed0fe 514-515
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 55-67,80-81,124-132,313-324,506-513
+src/features/whats-new/latest.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 17
+src/features/whats-new/entries.ts
+  s_dceabde8cd345f::t_eb6dcd17108e6b 17-26
+  s_dceabde8cd345f::t_f33cef65d08744 16
+src/features/bin-designer/types/uiState.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 117-118
+src/features/bin-designer/components/DesignListDialog/BulkActionBar/BulkActionBar.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 8-9,20,41,45-51
+  s_dceabde8cd345f::t_648dc520a22bda 52
+apps/docs/media/designer-save-and-reuse-copy-settings.json
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-5
+scripts/docs-capture/shots/designerDetails.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1987-2031,2110
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 103-116
+apps/docs/designer/save-and-reuse.md
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 3,7,14-16,93-112
+  s_dceabde8cd345f::t_acee0fb5807672 113
+src/features/bin-designer/components/SettingsSyncDialog/index.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-4,6,8-11,23-25,27-29,31-35,43-46,48-57,74-99,108-119
+  s_dceabde8cd345f::t_13d40f6aeedc9b 5,7,12-22,26,30,100-105
+  s_dceabde8cd345f::t_9ddf1690f2de7b 106-107
+  s_dceabde8cd345f::t_441d40ff83f896 61-63,67-69
+  s_dceabde8cd345f::t_3a13ecdefe64d1 71
+  s_dceabde8cd345f::t_336e1ba919e27f 36-42,47,58-60,64-66,70,72-73
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 15,208
+package.json
+  s_dceabde8cd345f::t_ff0668952f0872 129
+src/features/bin-designer/components/SettingsSyncDialog/reportSettingsSync.test.ts
+  s_dceabde8cd345f::t_13d40f6aeedc9b 1-18,20-33,35-46,52-55,90
+  s_dceabde8cd345f::t_2fa3020c995eb3 19
+  s_dceabde8cd345f::t_336e1ba919e27f 34,47-51,56-89
+scripts/doc-budget.json
+  s_dceabde8cd345f::t_c811ed51e19f97 56
+src/features/bin-designer/README.md
+  s_dceabde8cd345f::t_c811ed51e19f97 852,856-859
+  s_dceabde8cd345f::t_19b07ad34b04cb 850-851,853-855,860
+src/features/bin-designer/components/BatchExportDialog/estimateText.ts
+  s_dceabde8cd345f::t_2a0752d495099f 1-15
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_2a0752d495099f 1-161
+src/features/bin-designer/components/BatchExportDialog/BatchExportDialog.tsx
+  s_dceabde8cd345f::t_2a0752d495099f 3,9,19-20,185-196
+src/features/bin-designer/components/BatchExportDialog/BatchExportFooter.tsx
+  s_dceabde8cd345f::t_2a0752d495099f 1-83
+src/features/bin-designer/utils/fileNaming.test.ts
+  s_dceabde8cd345f::t_e5ec13bd2bad94 31-36
+src/features/bin-designer/components/BatchExportDialog/BatchExportFooter.test.tsx
+  s_dceabde8cd345f::t_2a0752d495099f 1-41
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_2a0752d495099f 1-114
+src/features/bin-designer/utils/fileNaming.ts
+  s_dceabde8cd345f::t_2a0752d495099f 100,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a32671e4084baa5530839a22c47379bb5c91d10",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
