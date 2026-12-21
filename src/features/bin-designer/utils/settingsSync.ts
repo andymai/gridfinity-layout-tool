@@ -99,6 +99,12 @@ class BinFacts {
   }
 }
 
+/** The settings that a bin asks for and cannot build. */
+export function brokenSettings(params: BinParams, ctx: SyncContext): SyncSettingId[] {
+  const facts = new BinFacts(params, ctx);
+  return DEFS.filter((def) => facts.broken(def) !== undefined).map(({ id }) => id);
+}
+
 /** Each pass settles at least one more setting; this stops two that undo each other. */
 const MAX_PASSES = 8;
 

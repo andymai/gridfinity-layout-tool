@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettingsStore, useToastStore } from '@/core/store';
-import { Button, Dialog, ProgressBar, Spinner, cn } from '@/design-system';
+import { Dialog, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { Translations } from '@/i18n';
 import { defaultPoolSize } from '@/shared/generation/bridge';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { estimateBatch } from '@/features/bin-designer/batchExport/batchEstimate';
-import type { BatchEstimate, BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
+import type { BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
 import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
 import type { BatchPlan, BatchSkipReason } from '@/features/bin-designer/batchExport/batchPlan';
 import { designEntry } from '@/features/bin-designer/batchExport/designEntries';
@@ -16,6 +16,8 @@ import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { downloadDesigns } from '@/features/bin-designer/utils/downloadDesigns';
 import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { BatchDesignList } from './BatchDesignList';
+import { BatchExportFooter } from './BatchExportFooter';
+import { estimateText } from './estimateText';
 import { BatchExportOptions } from './BatchExportOptions';
 import type { BatchFormat } from './BatchExportOptions';
 import { useBatchDesigns } from './useBatchDesigns';
@@ -34,18 +36,6 @@ interface Outcome {
   readonly done: number;
   readonly total: number;
   readonly failed: ReadonlySet<string>;
-}
-
-type Translate = ReturnType<typeof useTranslation>;
-
-function estimateText({ seconds, downloadMb }: BatchEstimate, t: Translate): string {
-  const size = Math.max(1, Math.round(downloadMb));
-  return seconds < 55
-    ? t('binDesigner.batchExport.estimateSeconds', {
-        time: Math.max(5, Math.ceil(seconds / 5) * 5),
-        size,
-      })
-    : t('binDesigner.batchExport.estimateMinutes', { time: Math.ceil(seconds / 60), size });
 }
 
 interface FormProps {
@@ -192,52 +182,18 @@ function BatchExportForm({ designs, run, saving, onSavingChange, onClose, onExpo
       <Dialog.Body padding="none" className="px-4 py-2 md:px-[var(--space-2xl)]">
         <BatchDesignList rows={rows} />
       </Dialog.Body>
-      <Dialog.Footer
-        bordered
-        className="gap-2 px-4 py-3 md:px-[var(--space-2xl)]"
-        leading={
-          progress ? (
-            <div className="flex w-full min-w-24 max-w-48 items-center gap-2.5">
-              <ProgressBar
-                size="sm"
-                value={Math.round(progress.fraction * 100)}
-                label={t('binDesigner.exporting')}
-              />
-              <span className="flex-shrink-0 text-xs tabular-nums text-content-secondary">
-                {t('binDesigner.batchExport.progress', {
-                  done: progress.done,
-                  total: progress.total,
-                })}
-              </span>
-            </div>
-          ) : (
-            <p
-              className={cn('text-xs', warns ? 'text-warning' : 'text-content-secondary')}
-              aria-live="polite"
-            >
-              {status}
-            </p>
-          )
-        }
-      >
-        <Button
-          variant="ghost"
-          onClick={progress ? cancel : onClose}
-          disabled={saving}
-          className="h-8 flex-shrink-0 px-3 py-0"
-        >
-          {t(outcome ? 'common.close' : 'common.cancel')}
-        </Button>
-        <Button
-          variant="primary"
-          onClick={() => void exportAll()}
-          disabled={busy || ready === 0 || estimate?.tooLarge === true}
-          loading={busy}
-          className="h-8 flex-shrink-0 whitespace-nowrap px-3 py-0"
-        >
-          {t('export.downloadFormat', { format: format.toUpperCase() })}
-        </Button>
-      </Dialog.Footer>
+      <BatchExportFooter
+        format={format}
+        progress={progress}
+        saving={saving}
+        status={status}
+        warns={warns}
+        ended={outcome !== null}
+        disabled={ready === 0 || estimate?.tooLarge === true}
+        onCancel={cancel}
+        onClose={onClose}
+        onExport={() => void exportAll()}
+      />
     </>
   );
 }

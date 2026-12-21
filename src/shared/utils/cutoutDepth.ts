@@ -161,6 +161,12 @@ function leanTerms(cutout: DepthCutout): { readonly cos: number; readonly sweep:
   return { cos: Math.cos(lean), sweep };
 }
 
+/** How far below the fill surface a cut of `depth` along the pocket's axis reaches. */
+export function cutoutDropMm(cutout: DepthCutout, depth: number): number {
+  const { cos, sweep } = leanTerms(cutout);
+  return depth * cos + sweep;
+}
+
 /**
  * How far along its axis the worker builds a cutter that is set to `depth`.
  * An upright one stops at the bottom of the fill. A leaning one keeps its full

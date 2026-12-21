@@ -171,6 +171,18 @@ export function lidCutoutsAllowed(params: BinParams): boolean {
 }
 
 /**
+ * Vertical overshoot (mm) added above and below the plate so a through-cut
+ * bites cleanly instead of leaving coplanar faces at the plate's surfaces. A
+ * cutter ending exactly on a face is the classic non-manifold result.
+ */
+export const LID_THROUGH_OVERSHOOT_MM = 0.1;
+
+/** The depth of the tool that cuts a hole through a plate of `thickness`. */
+export function lidCutSpanMm(thickness: number): number {
+  return thickness + 2 * LID_THROUGH_OVERSHOOT_MM;
+}
+
+/**
  * The surface a cutout starts from and the plate under it.
  *
  * `resolveLidPlateThickness` already folds a tray recess into the plate

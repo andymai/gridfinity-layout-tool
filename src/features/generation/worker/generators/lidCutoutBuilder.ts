@@ -39,21 +39,11 @@ import { LID_TEXT_ENGRAVE_FLOOR, MIN_ENGRAVE_DEPTH } from './lidTextBuilder';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
 import type { LidCutoutInputs, LidInputs } from '@/shared/utils/lidInputs';
-
-/**
- * Vertical overshoot (mm) added above and below the plate so a through-cut
- * bites cleanly instead of leaving coplanar faces at the plate's surfaces. A
- * cutter ending exactly on a face is the classic non-manifold result.
- */
-const THROUGH_OVERSHOOT_MM = 0.1;
-
-function cutSpanMm(thickness: number): number {
-  return thickness + 2 * THROUGH_OVERSHOOT_MM;
-}
+import { LID_THROUGH_OVERSHOOT_MM, lidCutSpanMm } from '@/shared/utils/lidCutoutPlan';
 
 /**
  * Build one tool per logical cutout, in a local frame whose origin is the
- * window's front-left corner. The top plane is {@link cutSpanMm}, not the plate
+ * window's front-left corner. The top plane is {@link lidCutSpanMm}, not the plate
  * thickness — see below.
  *
  * Grouping matches the bin's rules: members of a `groupId` build as one fused
@@ -67,15 +57,15 @@ function buildTools(cutouts: LidCutoutInputs): Shape3D[] {
   // overshoot at both ends has to be part of the depth they build rather than
   // something the translate adds — a translate moves both faces together and
   // cannot lengthen the prism. Hence the local span is the plate plus one
-  // overshoot above and one below; {@link cutSpanMm} is the single expression of
+  // overshoot above and one below; {@link lidCutSpanMm} is the single expression of
   // that so the placement below cannot disagree with it.
   //
   // One consequence worth stating: an entry chamfer flares to its full width at
-  // the TOOL's top, which is now `THROUGH_OVERSHOOT_MM` above the real face, so a
+  // the TOOL's top, which is now `LID_THROUGH_OVERSHOOT_MM` above the real face, so a
   // chamfered opening measures ~0.2mm narrower across than nominal at the surface.
   // That is under one layer per side, and the alternative is a coplanar cut face at the
   // plate's top — which is how non-manifold output happens.
-  const surfaceZ = cutSpanMm(thickness);
+  const surfaceZ = lidCutSpanMm(thickness);
   const originX = -window.spanW / 2;
   const originY = -window.spanD / 2;
 
@@ -141,8 +131,8 @@ function buildClipBoundary(scope: DisposalScope, cutouts: LidCutoutInputs): Shap
   // on `topZ` rather than on zero: a tray lid's host face is the recessed floor,
   // well below the plate's top, and a boundary that assumed zero clipped every
   // tool down to a sliver of its own overshoot instead of trimming its footprint.
-  const span = cutSpanMm(thickness) + 2 * THROUGH_OVERSHOOT_MM;
-  const bottom = topZ - thickness - 2 * THROUGH_OVERSHOOT_MM;
+  const span = lidCutSpanMm(thickness) + 2 * LID_THROUGH_OVERSHOOT_MM;
+  const bottom = topZ - thickness - 2 * LID_THROUGH_OVERSHOOT_MM;
   // Model-space, not window-space: the tools are translated onto the lid's
   // (possibly overhang-shifted) perimeter before they are clipped, so a boundary
   // left at the origin would trim the wrong side of every hole on an
@@ -200,11 +190,11 @@ export function applyLidCutouts(
     throw e;
   }
 
-  // Lift the local frame onto the host face. The tool spans [0, cutSpanMm]
+  // Lift the local frame onto the host face. The tool spans [0, lidCutSpanMm]
   // locally, and its top must land one overshoot ABOVE `topZ`, so the shift puts
   // its bottom one overshoot below the plate's underside. Both ends therefore
   // clear the solid and neither cut face is coplanar with a plate face.
-  const dz = cutouts.topZ + THROUGH_OVERSHOOT_MM - cutSpanMm(cutouts.thickness);
+  const dz = cutouts.topZ + LID_THROUGH_OVERSHOOT_MM - lidCutSpanMm(cutouts.thickness);
   // Asymmetric overhang shifts the lid's perimeter, and the window travels with
   // it. The plate is built at the shifted perimeter, so the tools must be too.
   const dx = cutouts.window.offsetX;
