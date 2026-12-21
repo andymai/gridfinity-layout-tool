@@ -1,0 +1,26 @@
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_4d2fadd790b7fc 153-157,159,174,176-178,216-217,222
+  s_dceabde8cd345f::t_db0f29ca3f3e5e 196
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_dceabde8cd345f::t_3858baaba60a80 59-60,65-69,71-72,74-77,601,608-609,624,626-629
+  s_dceabde8cd345f::t_d393016772b5b0 413,625
+  s_dceabde8cd345f::t_f2d7c8580f8a78 12-14
+  s_dceabde8cd345f::t_4d2fadd790b7fc 408-412,414-416
+  s_dceabde8cd345f::t_db0f29ca3f3e5e 61-64,70,73,78-79,612-623
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19af59640f4e0732791b0c861bcc9a163819a995",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
