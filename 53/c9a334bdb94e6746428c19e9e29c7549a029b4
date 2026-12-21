@@ -54,6 +54,7 @@ src/i18n/locales/fr.json
 src/features/whats-new/entries.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 17-25,37
   s_dceabde8cd345f::t_06aa528da76e71 16
+  s_dceabde8cd345f::t_0ec3a2c0f65c2a 26
 src/features/bin-designer/components/BatchExportDialog/BatchExportOptions.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 39-42,52-53,70-73,82-86
 src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
