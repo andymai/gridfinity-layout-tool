@@ -539,7 +539,11 @@ export function useExport(): UseExportReturn {
             { binPieces: result.pieces, companionPieces, lidFaceGroups },
             params,
             baseName,
-            currentThreeMFPrintSettings(params)
+            currentThreeMFPrintSettings(params),
+            {
+              extendLipColorAcrossCuts:
+                useSettingsStore.getState().settings.extendLipColorAcrossSplits,
+            }
           );
 
           const zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');

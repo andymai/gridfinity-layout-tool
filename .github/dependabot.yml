@@ -93,6 +93,13 @@ updates:
       # two copies ship and the setting misses drei's copy. Bump it with drei.
       - dependency-name: 'troika-three-text'
         update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      # The page measures text with this and brepjs cuts it in the worker, so the
+      # pin must equal brepjs's own (typeFontRegistry.test.ts). Bump with brepjs.
+      - dependency-name: 'opentype.js'
+      # 1.4 removed InteractiveSegmenterLegacy, the only task that runs our
+      # magic_touch.tflite. Its replacement needs a different pair of models.
+      - dependency-name: '@mediapipe/tasks-vision'
+        versions: ['>=1.4.0']
 
   - package-ecosystem: 'docker'
     directory: '/'

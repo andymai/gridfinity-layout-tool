@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { isErr, isOk } from '@/core/result';
+import { isOk } from '@/core/result';
 import {
   listDesigns,
   deleteDesign,
@@ -23,6 +23,7 @@ import { normalizeTags, tagsEqual } from '@/features/bin-designer/utils/tags';
 import { TagFilterBar } from './TagFilterBar';
 import { BulkActionBar } from './BulkActionBar';
 import { TagEditDialog } from './TagEditDialog';
+import { BatchExportDialog } from '../BatchExportDialog';
 import { TagManagerDialog } from '../TagManagerDialog';
 import { useDesignSelection } from './useDesignSelection';
 import { DesignListHeader } from './DesignListHeader';
@@ -53,6 +54,7 @@ import { Dialog } from '@/design-system';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
 interface DesignListDialogProps {
@@ -78,6 +80,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   );
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [showTagManager, setShowTagManager] = useState(false);
+  const [exportIds, setExportIds] = useState<readonly string[] | null>(null);
   // Overflow ("...") menu for new-bin default management.
   const [optionsMenu, setOptionsMenu] = useState<{
     open: boolean;
@@ -157,6 +160,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setTagEdit(null);
     setShowBulkDeleteConfirm(false);
     setShowTagManager(false);
+    setExportIds(null);
     setOptionsMenu((s) => ({ ...s, open: false }));
     selection.exit();
   } else if (!open && prevOpen) {
@@ -487,26 +491,11 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     selection.exit();
   }, [selection, designs, addToast, t]);
 
-  const handleBulkExport = useCallback(() => {
-    const ids = selection.selectedIds;
-    const targets = designs.filter((d) => ids.has(d.id));
-    const downloads = targets.flatMap((d) =>
-      d.params ? [downloadDesignAsFile(d.name, d.params)] : []
-    );
-    void Promise.all(downloads).then((results) => {
-      const failed = results.filter(isErr);
-      if (failed.some((result) => result.error.code === 'STORAGE_MESH_MISSING')) {
-        addToast(t('toast.meshFileMissing'), 'error');
-      } else if (failed.length === 0 && targets.length > 0) {
-        addToast({
-          message: t('binDesigner.bulk.toastExported', { count: targets.length }),
-          type: 'success',
-          duration: 2000,
-        });
-      }
-    });
-    selection.exit();
-  }, [selection, designs, addToast, t]);
+  const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
+  const handleCopySettings = (): void => {
+    onClose();
+    useDesignerStore.getState().setSettingsSyncTargets(selectedBins.map((d) => d.id));
+  };
 
   const getGridColumns = useCallback(() => {
     if (effectiveViewMode === 'list' || !gridRef.current) return 1;
@@ -693,7 +682,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
                     count={selection.count}
                     onSelectAll={() => selection.selectAll(sortedDesigns.map((d) => d.id))}
                     onTag={() => setTagEdit({ mode: 'bulk' })}
-                    onExport={handleBulkExport}
+                    onCopySettings={selectedBins.length > 0 ? handleCopySettings : undefined}
+                    onExport={() => setExportIds([...selection.selectedIds])}
                     onDelete={() => setShowBulkDeleteConfirm(true)}
                     onCancel={() => selection.exit()}
                   />
@@ -762,6 +752,16 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
           }
           onSave={(tags) => void handleSaveTags(tags)}
           onClose={() => setTagEdit(null)}
+        />
+      )}
+      {exportIds !== null && (
+        <BatchExportDialog
+          designIds={exportIds}
+          onClose={() => setExportIds(null)}
+          onExported={() => {
+            setExportIds(null);
+            selection.exit();
+          }}
         />
       )}
       <TagManagerDialog

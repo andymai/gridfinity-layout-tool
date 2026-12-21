@@ -1,5 +1,10 @@
+import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { assertBoundingBoxMatchesParams } from '../__kernel-tests__/meshAssertions';
+import {
+  assertBoundingBoxMatchesParams,
+  assertWatertight,
+  meshVolume,
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
@@ -11,6 +16,9 @@ const lite = { ...DEFAULT_BIN_PARAMS.base, lightweight: true };
  * reach because it keeps the floor the feature needs.
  */
 const underside = { ...lite, lightweightMode: 'underside' as const };
+
+const RIBBED_HALF_SOCKETS_VOLUME_MM3 = 11581.69;
+const RIBBED_FULL_SOCKETS_VOLUME_MM3 = 10260.53;
 
 export const lightweight: ScenarioCase[] = [
   defineScenario('lightweight', '1×1 lite, no lip', {
@@ -148,6 +156,27 @@ export const lightweight: ScenarioCase[] = [
   defineScenario('lightweight', '2×2 underside + half sockets', {
     assert: 'structural',
     params: { width: 2, depth: 2, base: { ...underside, halfSockets: true } },
+  }),
+
+  defineScenario('lightweight', 'lightweight floor with half sockets has no plus rib', {
+    assert: 'structural',
+    forExport: true,
+    params: { width: 1, depth: 1, base: { ...underside, halfSockets: true } },
+    customAssert: (result) => {
+      expect(result.triangleCount).toBeGreaterThan(0);
+      assertWatertight(result, '1x1-underside-half-sockets');
+      expect(meshVolume(result)).toBeLessThan(RIBBED_HALF_SOCKETS_VOLUME_MM3 - 300);
+    },
+  }),
+  defineScenario('lightweight', 'lightweight floor without half sockets keeps its rib', {
+    assert: 'structural',
+    forExport: true,
+    params: { width: 1, depth: 1, base: underside },
+    customAssert: (result) => {
+      expect(result.triangleCount).toBeGreaterThan(0);
+      assertWatertight(result, '1x1-underside');
+      expect(meshVolume(result)).toBeCloseTo(RIBBED_FULL_SOCKETS_VOLUME_MM3, -1);
+    },
   }),
 
   // A fractional edge foot is clipped before it is shelled.

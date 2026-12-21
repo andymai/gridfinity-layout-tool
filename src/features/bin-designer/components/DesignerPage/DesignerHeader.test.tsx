@@ -100,6 +100,20 @@ describe('DesignerHeader', () => {
     });
   });
 
+  it('opens the copy of settings for a bin only', () => {
+    const name = 'Copy settings to other designs';
+    const { unmount } = render(
+      <DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(useDesignerStore.getState().ui.settingsSyncTargets).toEqual([]);
+    unmount();
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+    expect(screen.queryByRole('button', { name })).toBeNull();
+    useDesignerStore.setState({ itemKind: 'bin' });
+  });
+
   it('renders desktop layout with support links', () => {
     render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
     expect(screen.getByLabelText('Open settings')).toBeInTheDocument();

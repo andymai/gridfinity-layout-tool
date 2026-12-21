@@ -1,16 +1,19 @@
 ---
 title: Save and reuse designs
-description: 'Keep designs in your library, save versions, make variants in other sizes, start new bins from your own settings, and place a design in a layout.'
+description: 'Keep designs in your library, save versions, make variants in other sizes, copy settings between designs, start new bins from your own settings, and place a design in a layout.'
 questions:
   - 'Can I try 0.2 and 0.4 mm clearance on my socket bin and keep the best?'
   - 'Should a 3-wide version of my bit tray be a variant or a copy?'
-  - 'I resized my design, but some linked bins kept the old size. Why?'
+  - 'How do I give all the bins of one drawer the same wall thickness?'
 sources:
   - src/features/bin-designer/types/savedDesign.ts
   - src/features/bin-designer/types/designVersion.ts
   - src/features/bin-designer/types/designVariant.ts
   - src/features/bin-designer/hooks/useAutoSave.ts
   - src/features/bin-designer/components/DesignListDialog/
+  - src/features/bin-designer/components/SettingsSyncDialog/
+  - src/features/bin-designer/utils/settingsSyncList.ts
+  - src/features/bin-designer/utils/settingsSyncWrite.ts
   - src/features/bin-designer/components/VersionHistory/
   - src/features/bin-designer/components/panel/VariantSection/
   - src/features/bin-designer/hooks/usePlaceBinInLayout.ts
@@ -87,6 +90,27 @@ A cutout keeps the position that the parent gives it. A variant locks all other 
 
 <Screenshot id="designer-save-and-reuse-variant" alt="The variant panel with the bin width claimed and the other dimensions shown as values from the parent." spec="Bin designer, open a variant of a cutout bin with Width claimed. Crop to the variant section at the top of the panel, with the Claim buttons, the inherited values and Detach from parent." />
 
+## Copy settings to other designs
+
+Did you find a wall thickness or a rim that you like after you made ten bins? Copy it to all of them at once. The other settings of each bin stay as they are.
+
+1. Open the design that has the settings. In the header, click the button with the tooltip <Ui k="binDesigner.settingsSync.title" />. On a phone, the same command is in the menu of the header.
+2. On the left, tick the settings to copy. Each setting that differs from a new bin starts ticked. The size, the compartments, the cutouts and the text never start ticked.
+3. On the right, tick the designs to change. Each one tells you how many settings change.
+4. Click the button at the bottom right. It shows the number of designs that change.
+
+You can also start from the library: click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.settingsSync.action" />. Then choose the design to copy from at the top left.
+
+<Screenshot id="designer-save-and-reuse-copy-settings" alt="The Copy settings to other designs dialog. The settings of Whisks are on the left, with the changed ones ticked. On the right, four kitchen bins are ticked, and Coasters shows why it can't take the magnets." spec="Bin designer, open design Whisks with thicker walls, no stacking lip, a scoop and magnet holes. Click the Copy settings button in the header and tick Tea bags, Corkscrews, Coasters and Measuring spoons. Coasters has a flat base, so its row shows a skipped setting. Crop to the dialog." />
+
+A design can't always take a setting. For example, a flat base has no room for magnets. The dialog shows the reason before you copy, skips that setting for that design, and copies the rest.
+
+To take the copy back, click <Ui k="common.undo" /> in the message that follows. Each changed design also keeps its old settings as a version with the name <Ui k="binDesigner.settingsSync.versionName" />. To go back later, [restore that version](#keep-named-versions).
+
+A variant follows its parent, so you can't tick it. Click <Ui k="binDesigner.settingsSync.addParent" /> to change the parent, and the variant changes with it.
+
+The grid size, the height unit and the print settings belong to a layout or to your printer, so the dialog doesn't copy them.
+
 ## Organize with tags
 
 **Tags** group designs in the library, for example by drawer or by room. Tags sync with your account.
@@ -150,7 +174,7 @@ To change the default, click <Ui k="binDesigner.setAsDefault" /> again on a diff
 A **design file** is a small JSON file that holds every setting of a design. It isn't a printable model. Use it to keep a backup, to edit a design by hand, or to give a design to someone else.
 
 - In the export dialog, click <Ui k="binDesigner.downloadDesignJson" />.
-- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.bulk.export" />.
+- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, click <Ui k="binDesigner.bulk.export" />, and pick JSON. The same dialog gives [print files of all of them](../printing/file-formats#export-several-designs-at-once).
 
 To import a design file:
 

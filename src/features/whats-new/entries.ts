@@ -14,6 +14,28 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'copy-settings',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Copy settings from one design to all the others' },
+    body: {
+      en: 'Give a whole drawer of bins the same wall thickness, rim or magnets in one go. Open a design in the bin designer and click Copy settings to other designs in the header. Tick the settings and the designs, and see what changes in each bin before you copy. One click takes it all back, and each design keeps its old settings as a version.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
+    id: 'export-several-designs',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Export a whole set of bin designs in one download' },
+    body: {
+      en: 'Select your designs in the Saved designs list and click Export. Pick 3MF, STL or STEP, and get a ZIP with a file for each design. Or put them all in one 3MF project that is ready for your slicer. The list shows which bins split to fit your bed, and which ones need a fix first.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'raised-shapes',
     date: '2026-12-18',
     kind: 'new',

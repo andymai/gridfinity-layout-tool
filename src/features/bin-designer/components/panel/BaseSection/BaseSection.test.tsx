@@ -360,6 +360,17 @@ describe('BaseSection magnet press-fit options', () => {
     expect(useDesignerStore.getState().params.base).not.toHaveProperty('magnetCrushRibs');
   });
 
+  it('says that the magnet diameter is the hole size, with the default as the example', async () => {
+    const user = userEvent.setup();
+    render(<BaseSection />);
+    await user.click(customizeNextTo('ø6.5mm × 2mm deep'));
+    const hint = en['common.magnetDiameterInfo'];
+    expect(hint).toContain(`${DEFAULT_BIN_PARAMS.base.magnetDiameter}mm`);
+    expect(screen.getByRole('slider', { name: 'Magnet diameter' })).toHaveAccessibleDescription(
+      hint
+    );
+  });
+
   it('keeps a typed magnet diameter of 6.45mm', async () => {
     const user = userEvent.setup();
     render(<BaseSection />);

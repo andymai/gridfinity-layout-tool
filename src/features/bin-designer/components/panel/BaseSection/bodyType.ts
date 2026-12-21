@@ -27,6 +27,15 @@ export const BODY_TYPES = ['standard', 'nesting', 'flat', 'spacer', 'tile', 'tra
 
 export type BodyType = (typeof BODY_TYPES)[number];
 
+export const BODY_TYPE_TITLE_KEY: Readonly<Record<BodyType, string>> = {
+  standard: 'binDesigner.base.bodyType.standard',
+  nesting: 'binDesigner.base.bodyType.nesting',
+  flat: 'binDesigner.flatFloor',
+  spacer: 'binDesigner.spacer',
+  tile: 'binDesigner.tile',
+  tray: 'binDesigner.lidBottom',
+};
+
 /**
  * The constraint feature each archetype is stored as. `standard` is absent by
  * design: it is the state of having none of them on, not a flag of its own.

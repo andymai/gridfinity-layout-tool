@@ -284,6 +284,8 @@ const en: Record<string, string> = {
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
 
   'common.schemaDocsLink': 'File format reference',
+  'common.magnetDiameterInfo':
+    'Hole diameter: magnet diameter plus 0.5mm. A standard 6mm magnet needs 6.5mm.',
   'common.customize': 'Customize',
   'common.aboutLabel': 'About {label}',
   'common.copy': 'Copy',
@@ -3697,6 +3699,9 @@ const en: Record<string, string> = {
   'splitMode.defaultTitle': 'Follows the app setting: {mode}.',
   'splitMode.appHint':
     'For a bin larger than your print bed. Along grid lines, each piece keeps whole feet. A bin design can choose for itself.',
+  'splitMode.extendLipColor': 'Extend lip color across split faces',
+  'splitMode.extendLipColorHint':
+    'In a 3MF, the cut faces take the lip color at lip height, so the slicer changes filament once for the lip instead of on every layer.',
   'settings.splitting': 'Splitting',
   'settings.search.keywords.splitting': 'split, cut, pieces, grid lines, oversized, print bed',
   'binDesigner.splitConnectors': 'Alignment connectors',
@@ -5207,6 +5212,56 @@ const en: Record<string, string> = {
   'binDesigner.rows': 'Rows',
   'binDesigner.savedDesigns': 'Saved designs',
 
+  // Settings sync: copy the settings of one design to others
+  'binDesigner.settingsSync.title': 'Copy settings to other designs',
+  'binDesigner.settingsSync.action': 'Copy settings',
+  'binDesigner.settingsSync.from': 'Copy from',
+  'binDesigner.settingsSync.to': 'Copy to',
+  'binDesigner.settingsSync.noChange': 'Nothing to change',
+  'binDesigner.settingsSync.skips': 'Skips {setting}: {reason}',
+  'binDesigner.settingsSync.changesWith': 'Changes with {name}',
+  'binDesigner.settingsSync.follows': 'Follows {name}',
+  'binDesigner.settingsSync.addParent': 'Add parent',
+  'binDesigner.settingsSync.noOthers': 'No other bin designs here',
+  'binDesigner.settingsSync.pickDesigns': 'Pick the designs to change.',
+  'binDesigner.settingsSync.keepsVersion': 'Each design keeps its old settings as a version.',
+  'binDesigner.settingsSync.versionName': 'Before copied settings',
+  'binDesigner.settingsSync.failed': 'These designs did not change: {names}',
+  'binDesigner.settingsSync.lateSkips': '{name} did not take every setting. {skips}',
+  'binDesigner.settingsSync.nothing': 'No design changed. They have these settings already.',
+  'binDesigner.settingsSync.evicted_one':
+    '{count} old version was removed to make room for the copies. Pin a version to keep it.',
+  'binDesigner.settingsSync.evicted_other':
+    '{count} old versions were removed to make room for the copies. Pin a version to keep it.',
+  'binDesigner.settingsSync.changes_one': '{count} setting changes',
+  'binDesigner.settingsSync.copyTo_one': 'Copy to {count} design',
+  'binDesigner.settingsSync.copied_one': 'Copied settings to {count} design.',
+  'binDesigner.settingsSync.undone_one': 'Put {count} design back as it was.',
+  'binDesigner.settingsSync.undoKept_one':
+    '{count} design changed after the copy, so it stays as it is. Its old settings are in its versions.',
+  'binDesigner.settingsSync.changes_other': '{count} settings change',
+  'binDesigner.settingsSync.copyTo_other': 'Copy to {count} designs',
+  'binDesigner.settingsSync.copied_other': 'Copied settings to {count} designs.',
+  'binDesigner.settingsSync.undone_other': 'Put {count} designs back as they were.',
+  'binDesigner.settingsSync.undoKept_other':
+    '{count} designs changed after the copy, so they stay as they are. Their old settings are in their versions.',
+  'binDesigner.settingsSync.tickChanged': 'Changed',
+  'binDesigner.settingsSync.tickAll': 'All',
+  'binDesigner.settingsSync.tickNone': 'None',
+  'binDesigner.settingsSync.tickHint': 'Settings that differ from a new bin start ticked.',
+  'binDesigner.settingsSync.footprint': 'Width and depth',
+  'binDesigner.settingsSync.interiorStyle': 'Interior type',
+  'binDesigner.settingsSync.cornerHoles': 'Holes in corners only',
+  'binDesigner.settingsSync.textStyle': 'Text style',
+  'binDesigner.settingsSync.words': 'Labels and engraved text',
+  'binDesigner.settingsSync.changesToo': '“{setting}” would change too. Tick it to copy both.',
+  'binDesigner.settingsSync.needsToo': 'Needs “{setting}”. Tick it to copy both.',
+  'binDesigner.settingsSync.tooShort': 'This bin is too short',
+  'binDesigner.settingsSync.tooNarrow': 'This bin is too narrow',
+  'binDesigner.settingsSync.compartmentsTooSmall': 'The compartments would be too small',
+  'binDesigner.settingsSync.outOfRange': 'Outside the range for this bin',
+  'binDesigner.settingsSync.pocketsOutside': 'The cutouts would not fit in this bin',
+
   // Version history: named, restorable checkpoints for one design
   'binDesigner.versions.title': 'Versions',
   'binDesigner.versions.open': 'Version history',
@@ -5366,6 +5421,43 @@ const en: Record<string, string> = {
 
   // Bulk selection / actions
   'binDesigner.select': 'Select',
+  'binDesigner.batchExport.title_one': 'Export {count} design',
+  'binDesigner.batchExport.title_other': 'Export {count} designs',
+  'binDesigner.batchExport.output': 'Files',
+  'binDesigner.batchExport.outputFiles': 'One per design',
+  'binDesigner.batchExport.outputProject': 'One project',
+  'binDesigner.batchExport.threeMfHint':
+    'Lids and dividers go in the same file. Split bins get a folder.',
+  'binDesigner.batchExport.stlHint':
+    'A lid and dividers are extra files, in a folder with their bin.',
+  'binDesigner.batchExport.stepHint': 'The exact shape, to change in a CAD program.',
+  'binDesigner.batchExport.projectHint': 'All parts in one file. Arrange them in your slicer.',
+  'binDesigner.batchExport.colorsHint': 'Only 3MF keeps the colors.',
+  'binDesigner.batchExport.jsonHint':
+    'One file for each design, to edit or share. A slicer cannot open them.',
+  'binDesigner.batchExport.pieces_one': '{count} piece',
+  'binDesigner.batchExport.pieces_other': '{count} pieces',
+  'binDesigner.batchExport.skip.missing': 'This design could not be read',
+  'binDesigner.batchExport.skip.mesh': 'An imported bin has no STEP version',
+  'binDesigner.batchExport.skip.meshPocket': 'A cutout from an STL has no STEP version',
+  'binDesigner.batchExport.skip.compartments': 'The compartments are too small',
+  'binDesigner.batchExport.skip.feet': 'Too narrow for a foot',
+  'binDesigner.batchExport.skip.height': 'Too short for its base',
+  'binDesigner.batchExport.skip.json': 'Only a bin has a design file',
+  'binDesigner.batchExport.rowFailed': 'This design could not be built',
+  'binDesigner.batchExport.estimateSeconds': 'About {time} s, {size} MB',
+  'binDesigner.batchExport.estimateMinutes': 'About {time} min, {size} MB',
+  'binDesigner.batchExport.tooLarge': 'Too much for one export. Select fewer designs.',
+  'binDesigner.batchExport.tooLargeProject':
+    'Too large for one project. Choose one file per design.',
+  'binDesigner.batchExport.tooManyColors':
+    'One project holds up to 16 colors. Choose one file per design.',
+  'binDesigner.batchExport.nothing': 'None of these designs can become {format}.',
+  'binDesigner.batchExport.progress': '{done} of {total}',
+  'binDesigner.batchExport.outcome_one': 'Exported {done} of {count} design',
+  'binDesigner.batchExport.outcome_other': 'Exported {done} of {count} designs',
+  'binDesigner.batchExport.failed': 'The export stopped. Try again, or select fewer designs.',
+  'binDesigner.batchExport.oversize': 'Larger than your print bed: {names}',
   'binDesigner.selectDesign': 'Select {name}',
   'binDesigner.bulk.selected_one': '{count} selected',
   'binDesigner.bulk.selected_other': '{count} selected',
@@ -5492,7 +5584,6 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
-  'baseplate.magnetDiameterInfo': '6mm is standard for Gridfinity',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

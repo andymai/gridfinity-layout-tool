@@ -34,6 +34,11 @@ import {
   buildSinglePiece3MFObject,
   buildSplit3MFObjects,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
+import {
+  buildLayoutProjectFile,
+  createProjectPartCollector,
+} from '@/shared/generation/buildProjectFile';
+import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import {
   LABEL_PLATE_V1_CHANNELS,
@@ -44,10 +49,8 @@ import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
-import { dedupeFileNames } from './dedupeFileNames';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { ManifestLabelGroup } from './buildLayoutManifest';
-import { buildLayoutProjectFile, createProjectPartCollector } from './buildProjectFile';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
 /** The exports that a layout export asks of a bridge. */
@@ -67,6 +70,7 @@ export interface LayoutExportRequest {
   readonly splitMode: SplitMode;
   /** How label plates share sheets. Default `mixed`. */
   readonly labelSheets?: LabelSheetMode;
+  readonly extendLipColorAcrossSplits?: boolean;
   readonly format: ExportFileFormat;
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
@@ -231,7 +235,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       workerFormat
     );
     if (projectMode) {
-      projectParts.addObjects(buildSplit3MFObjects(parts, e.params));
+      projectParts.addObjects(
+        buildSplit3MFObjects(parts, e.params, {
+          extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
+        })
+      );
     } else {
       binFiles.push(...files);
     }

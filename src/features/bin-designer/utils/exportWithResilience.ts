@@ -41,7 +41,7 @@ const RETRY_DELAYS_MS: readonly number[] = [200, 800];
  * retryable on the assumption that transient WASM/BREP wobble is the
  * likeliest cause.
  */
-function defaultIsRetryable(err: Error): boolean {
+export function isRetryableExport(err: Error): boolean {
   const code = extractErrorCode(err);
   if (code === 'INVALID_PARAMS' || code === 'EMPTY_GEOMETRY') return false;
   // A newer export on the same slot replaced this one. Retrying would replace
@@ -100,7 +100,7 @@ export async function exportWithResilience<T>(
   operation: () => Promise<T>,
   options: ResilienceOptions = {}
 ): Promise<ResilientExportResult<T>> {
-  const isRetryable = options.isRetryable ?? defaultIsRetryable;
+  const isRetryable = options.isRetryable ?? isRetryableExport;
 
   let retryCount = 0;
   let restartCount = 0;

@@ -290,6 +290,7 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   exportSplitChoice: null,
   designListOpen: false,
   versionsOpen: false,
+  settingsSyncTargets: null,
   wireframeMode: false,
   halfGridMode: false,
   cutoutEditorOpen: false,

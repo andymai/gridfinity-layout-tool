@@ -31,9 +31,11 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designerEvents';
+import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { isoStampAfter } from '@/shared/utils/editStamp';
+import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
@@ -529,8 +531,36 @@ export async function updateDesignParams(
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
-  await propagateToVariants(id, params);
+  await propagateToVariants(id, params).catch(() => []);
   return saved;
+}
+
+export interface ReplacedParams {
+  readonly saved: SavedDesign;
+  readonly variants: readonly SavedDesign[];
+}
+
+/**
+ * Writes `params` only while the stored bin design still holds `expected`, checked in its
+ * save queue, so a newer save from any tab or a pull stays. Ok(null): nothing was written.
+ */
+export async function replaceDesignParams(
+  id: DesignId,
+  expected: BinParams,
+  params: BinParams
+): Promise<Result<ReplacedParams | null, StorageError>> {
+  const check = { moved: false };
+  const saved = await updateInSaveOrder(id, (current) => {
+    if (!isBinDesign(current) || !sameJson(current.params, expected)) {
+      check.moved = true;
+      return null;
+    }
+    return { ...current, params, thumbnailState: 'outdated' };
+  });
+  if (isErr(saved)) return saved;
+  if (check.moved) return ok(null);
+  const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
+  return ok({ saved: saved.value, variants });
 }
 
 /**
@@ -547,30 +577,25 @@ export async function updateDesignParams(
  * and it is why controls outside the override surface must not be editable in a
  * variant.
  */
-export async function propagateToVariants(
+async function propagateToVariants(
   parentId: DesignId,
   nextParams: BinParams
-): Promise<Result<number, StorageError>> {
-  try {
-    const db = await getDb();
-    const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
-    const variants = all.filter((d) => d.variantOf === parentId && d.id !== parentId);
-
-    let updated = 0;
-    for (const variant of variants) {
-      // Rebuilt from the variant as its queue leaves it: an override edit queued
-      // first would otherwise be overwritten by the overrides read above.
-      const result = await updateInSaveOrder(variant.id, (current) => {
-        if (current.variantOf !== parentId) return null;
-        const { params: resolved } = applyOverrides(nextParams, current.overrides);
-        return { ...current, params: resolved, thumbnailState: 'outdated' };
-      });
-      if (isOk(result) && result.value.variantOf === parentId) updated++;
-    }
-    return ok(updated);
-  } catch (e) {
-    return err(storageUnavailable('indexedDB', e));
+): Promise<SavedDesign[]> {
+  const db = await getDb();
+  const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
+  const variants = all.filter((d) => d.variantOf === parentId && d.id !== parentId);
+  const rewritten: SavedDesign[] = [];
+  for (const variant of variants) {
+    // Rebuilt from the variant as its queue leaves it: an override edit queued
+    // first would otherwise be overwritten by the overrides read above.
+    const result = await updateInSaveOrder(variant.id, (current) => {
+      if (current.variantOf !== parentId) return null;
+      const { params: resolved } = applyOverrides(nextParams, current.overrides);
+      return { ...current, params: resolved, thumbnailState: 'outdated' };
+    });
+    if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
+  return rewritten;
 }
 
 /**

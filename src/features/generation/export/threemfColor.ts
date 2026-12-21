@@ -1,6 +1,11 @@
 import type { ThreeMFColorConfig } from './threemfTypes';
 import { escapeXml } from './xmlEscape';
 
+/** One 3MF file holds more colors than a slicer has filaments for. */
+export class TooManyColorsError extends Error {
+  override readonly name = 'TooManyColorsError';
+}
+
 export function activeColorConfig(
   c: ThreeMFColorConfig | undefined
 ): ThreeMFColorConfig | undefined {
@@ -44,7 +49,7 @@ export function unifyColorConfigs(
   const slotMaps = actives.map((c) => c?.materials.map((m) => mergedSlot(m.color)));
 
   if (slotByColor.size > MAX_COLOR_SLOTS) {
-    throw new Error(
+    throw new TooManyColorsError(
       `3MF multi-object: ${slotByColor.size} distinct colors across objects exceeds slicer filament cap of ${MAX_COLOR_SLOTS}`
     );
   }

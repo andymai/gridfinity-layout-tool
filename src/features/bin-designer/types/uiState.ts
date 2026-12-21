@@ -114,6 +114,8 @@ export interface DesignerUIState {
   readonly designListOpen: boolean;
   /** Whether the version-history dialog is open. */
   readonly versionsOpen: boolean;
+  /** The designs that start selected while the copy-settings dialog is open; null while it is closed. */
+  readonly settingsSyncTargets: readonly string[] | null;
   readonly wireframeMode: boolean;
   /** Whether half-bin mode is enabled (0.5 grid unit increments for width/depth) */
   readonly halfGridMode: boolean;
