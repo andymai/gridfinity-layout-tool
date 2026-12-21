@@ -150,7 +150,7 @@ To change the default, click <Ui k="binDesigner.setAsDefault" /> again on a diff
 A **design file** is a small JSON file that holds every setting of a design. It isn't a printable model. Use it to keep a backup, to edit a design by hand, or to give a design to someone else.
 
 - In the export dialog, click <Ui k="binDesigner.downloadDesignJson" />.
-- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.bulk.export" />.
+- In the library, click <Ui k="binDesigner.downloadJSON" /> in the menu of a design. To download many designs, click <Ui k="binDesigner.select" />, pick the designs, click <Ui k="binDesigner.bulk.export" />, and pick JSON. The same dialog gives [print files of all of them](../printing/file-formats#export-several-designs-at-once).
 
 To import a design file:
 

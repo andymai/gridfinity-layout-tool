@@ -7,6 +7,7 @@ import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '../constants/defaults';
 import type { SplitExportParts } from './binDownloadHelpers';
+import type { BinSplit } from './binSplitPlan';
 
 /** Printable companion parts (lid, dividers, feet, handle rest) a bin design ships beyond its body. */
 export function binCompanions(params: BinParams): string[] {
@@ -28,12 +29,6 @@ export function binCompanions(params: BinParams): string[] {
   return companions;
 }
 
-interface BinSplit {
-  readonly cutPlanesX: number[];
-  readonly cutPlanesY: number[];
-  readonly printBed: { readonly widthMm: number; readonly depthMm: number };
-}
-
 /**
  * Cuts a bin for the print bed. The split export writes the body only, so the
  * bin's other parts come from a second, combined export.
@@ -41,7 +36,7 @@ interface BinSplit {
 export async function exportSplitParts(
   bridge: Pick<GenerationBridge, 'exportSplitBin' | 'exportCombined'>,
   params: BinParams,
-  { cutPlanesX, cutPlanesY, printBed }: BinSplit,
+  { cutPlanesX, cutPlanesY, printBed }: Omit<BinSplit, 'totalPieceCount'>,
   nozzleSizeMm: number,
   format: ExportFormat
 ): Promise<SplitExportParts> {

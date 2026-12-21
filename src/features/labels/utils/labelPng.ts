@@ -7,6 +7,7 @@
  * label software reads to place the image at its true size.
  */
 
+import { crc32 } from '@/shared/utils/crc32';
 import { MM_PER_INCH } from './labelMedia';
 import type { LabelPath, LabelPlan } from './planLabel';
 
@@ -15,18 +16,6 @@ export function labelPixelSize(plan: LabelPlan, dpi: number): { width: number; h
     width: Math.max(1, Math.round((plan.widthMm / MM_PER_INCH) * dpi)),
     height: Math.max(1, Math.round((plan.heightMm / MM_PER_INCH) * dpi)),
   };
-}
-
-const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 const PNG_SIGNATURE_LENGTH = 8;

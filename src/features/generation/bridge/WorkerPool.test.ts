@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { GenerationBridge } from './GenerationBridge';
 import { WorkerPool } from './WorkerPool';
 
 describe('WorkerPool', () => {
@@ -24,6 +25,25 @@ describe('WorkerPool', () => {
     pool.destroy();
     pool.destroy(); // should not throw
     expect(pool.isDestroyed).toBe(true);
+  });
+
+  it('gives every worker the same work, and waits for all of them', async () => {
+    const init = vi.spyOn(GenerationBridge.prototype, 'init').mockResolvedValue(undefined);
+    const pool = new WorkerPool(3);
+    const queue = [1, 2, 3, 4, 5].values();
+    const done: number[] = [];
+    const used = new Set<GenerationBridge>();
+    await pool.onEachWorker(async (bridge) => {
+      for (const job of queue) {
+        used.add(bridge);
+        await Promise.resolve();
+        done.push(job);
+      }
+    });
+    expect(done).toHaveLength(5);
+    expect(used.size).toBe(3);
+    pool.destroy();
+    init.mockRestore();
   });
 
   it('rejects ensureWorkers after destroy', async () => {
