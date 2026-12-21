@@ -233,6 +233,44 @@ describe('settingsSyncWrite', () => {
     expect(await versionsOf(open.id)).toEqual([]);
   });
 
+  it('keeps its copy when it cannot take back a write under a changed editor', async () => {
+    const open = await design('Open');
+    useDesignerStore.getState().loadDesign(expectOk(await loadDesign(open.id)));
+    const replace = storage.replaceDesignParams;
+    vi.spyOn(storage, 'replaceDesignParams')
+      .mockImplementationOnce(async (...args) => {
+        const written = await replace(...args);
+        useDesignerStore.getState().setParams({ depth: 3 });
+        return written;
+      })
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB', new Error('busy'))));
+    const outcome = await writeSettingsSync(sync, [open], ['wallThickness'], NAME);
+    expect(outcome.failed).toEqual(['Open']);
+    expect(await stored(open.id)).toMatchObject({ wallThickness: 1.6 });
+    expect(await versionsOf(open.id)).toHaveLength(1);
+  });
+
+  it('moves an open variant with its parent, and back with Undo', async () => {
+    const parent = await design('Parent');
+    const variant = expectOk(await createVariant(parent.id, 'Variant', {}));
+    useDesignerStore.getState().loadDesign(expectOk(await loadDesign(variant.id)));
+    const { synced } = await writeSettingsSync(sync, [parent], ['wallThickness'], NAME);
+    expect(useDesignerStore.getState().params.wallThickness).toBe(1.6);
+    expect(await undoSettingsSync(synced)).toEqual({ undone: 1, kept: 0 });
+    expect(useDesignerStore.getState().params.wallThickness).toBe(1.2);
+  });
+
+  it('does not write a parent under an open variant with an edit that is not stored', async () => {
+    const parent = await design('Parent');
+    const variant = expectOk(await createVariant(parent.id, 'Variant', {}));
+    useDesignerStore.getState().loadDesign(expectOk(await loadDesign(variant.id)));
+    useDesignerStore.getState().setParams({ depth: 3 });
+    const outcome = await writeSettingsSync(sync, [parent], ['wallThickness'], NAME);
+    expect(outcome.failed).toEqual(['Parent']);
+    expect(await stored(parent.id)).toMatchObject({ wallThickness: 1.2 });
+    expect(await versionsOf(parent.id)).toEqual([]);
+  });
+
   it('keeps its three newest copies, and every version that it did not make', async () => {
     const one = await design('One');
     const content = { name: 'One', params: one.params };

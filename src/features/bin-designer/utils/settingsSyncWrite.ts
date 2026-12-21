@@ -1,6 +1,7 @@
 import { isErr, isOk } from '@/core/result';
 import { createLogger } from '@/core/logger';
 import type { DesignId } from '@/core/types';
+import { designId as toDesignId } from '@/core/types';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import {
   createDesignVersion,
@@ -73,29 +74,50 @@ function announce({ saved, variants }: ReplacedParams): void {
   }
 }
 
+/** The open design, when it is a variant of `parentId`: a write to the parent rewrites it. */
+async function openVariantOf(parentId: DesignId): Promise<BinDesign | null> {
+  const { currentDesignId } = useDesignerStore.getState();
+  if (currentDesignId === null || currentDesignId === parentId) return null;
+  const open = await loadDesign(toDesignId(currentDesignId));
+  return isOk(open) && open.value.variantOf === parentId ? asBin(open.value) : null;
+}
+
+/** `stuck`: the write landed, and taking it back failed, so its copy must stay. */
+type Written = BinParams | 'unwritten' | 'stuck';
+
 /**
  * Writes `params` over the design as it was read, and moves the open editor
- * with it. When the editor changed while the write waited, its next autosave
- * would put the old settings back, so the write is taken back.
- *
- * @returns The settings as saved, or null when nothing changed.
+ * with it, also when it shows a variant of the design. When the editor changed
+ * while the write waited, its next autosave would put the old settings back,
+ * so the write is taken back.
  */
-async function writeParams(design: BinDesign, params: BinParams): Promise<BinParams | null> {
+async function writeParams(design: BinDesign, params: BinParams): Promise<Written> {
+  const variant = await openVariantOf(design.id);
+  if (variant !== null && editorIsAhead(variant)) return 'unwritten';
   const before = useDesignerStore.getState();
-  const shown = before.currentDesignId === design.id ? before.params : undefined;
   const written = await replaceDesignParams(design.id, design.params, params);
-  if (isErr(written) || written.value === null) return null;
-  const { saved } = written.value;
+  if (isErr(written) || written.value === null) return 'unwritten';
+  const { saved, variants } = written.value;
   const editor = useDesignerStore.getState();
-  const open = editor.currentDesignId === design.id;
-  if (open && (editor.params !== shown || isDesignPreviewActive())) {
+  const open = [saved, ...variants].find((row) => row.id === editor.currentDesignId);
+  const moved =
+    editor.currentDesignId !== before.currentDesignId ||
+    editor.params !== before.params ||
+    isDesignPreviewActive();
+  if (open !== undefined && moved) {
     const back = await replaceDesignParams(design.id, saved.params ?? params, design.params);
-    announce(isOk(back) && back.value !== null ? back.value : written.value);
-    return null;
+    if (isErr(back) || back.value === null) {
+      announce(written.value);
+      return 'stuck';
+    }
+    announce(back.value);
+    return 'unwritten';
   }
   announce(written.value);
   // The open design keeps its undo history, so the sync is one step in it.
-  if (open) editor.restoreVersion({ name: editor.designName, params: saved.params ?? params });
+  if (open?.params !== undefined) {
+    editor.restoreVersion({ name: editor.designName, params: open.params });
+  }
   return saved.params ?? params;
 }
 
@@ -164,9 +186,9 @@ export async function writeSettingsSync(
       continue;
     }
     const copy = version.value.version;
-    const after = editorIsAhead(design) ? null : await writeParams(design, result.params);
-    if (after === null) {
-      await deleteDesignVersion(copy.id);
+    const after = editorIsAhead(design) ? 'unwritten' : await writeParams(design, result.params);
+    if (typeof after === 'string') {
+      if (after === 'unwritten') await deleteDesignVersion(copy.id);
       failed.push(design.name);
       continue;
     }
@@ -198,7 +220,7 @@ export async function undoSettingsSync(
       design !== null &&
       sameJson(design.params, migrateParams(after)) &&
       !editorIsAhead(design) &&
-      (await writeParams(design, before)) !== null;
+      typeof (await writeParams(design, before)) !== 'string';
     if (!back) {
       kept += 1;
       continue;
