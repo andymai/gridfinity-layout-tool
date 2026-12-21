@@ -45,6 +45,7 @@ function bridge(fail: (params: BinParams) => Error | null = () => null): Generat
 }
 
 const design = (name: string, over: Partial<BinParams> = {}): BatchEntry => ({
+  id: name,
   name,
   fileStem: name,
   source: { kind: 'bin', params: { ...DEFAULT_BIN_PARAMS, ...over } },
@@ -168,15 +169,20 @@ describe('planBatchExport', () => {
 
   it('leaves out what cannot build, with the reason', () => {
     const entries: BatchEntry[] = [
-      { name: 'Gone', fileStem: 'Gone', source: null },
-      { name: 'Scan', fileStem: 'Scan', source: { kind: 'mesh', asset: mesh as never } },
+      { id: 'gone', name: 'Gone', fileStem: 'Gone', source: null },
+      {
+        id: 'scan',
+        name: 'Scan',
+        fileStem: 'Scan',
+        source: { kind: 'mesh', asset: mesh as never },
+      },
       design('Low', { height: 1, base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true } }),
       design('Good'),
     ];
     const step = plan(entries, 'step');
     expect(step.jobs.map(({ name }) => name)).not.toContain('Scan');
-    expect(step.skipped).toContainEqual({ name: 'Gone', reason: 'missing' });
-    expect(step.skipped).toContainEqual({ name: 'Scan', reason: 'mesh' });
+    expect(step.skipped).toContainEqual({ id: 'gone', name: 'Gone', reason: 'missing' });
+    expect(step.skipped).toContainEqual({ id: 'scan', name: 'Scan', reason: 'mesh' });
     expect(plan(entries, 'stl').jobs.map(({ name }) => name)).toContain('Scan');
   });
 

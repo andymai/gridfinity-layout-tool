@@ -12,6 +12,7 @@ import { exportBatchJob } from './exportBatchJob';
 import type { BatchExportSettings, JobResult } from './exportBatchJob';
 
 export interface BatchFailure {
+  readonly id: string;
   readonly name: string;
   readonly error: unknown;
 }
@@ -96,7 +97,7 @@ export async function runBatchExport({
       try {
         await keep(job, await withRetry(() => exportBatchJob(bridge, job, settings)));
       } catch (error) {
-        failed.push({ name: job.name, error });
+        failed.push({ id: job.id, name: job.name, error });
       }
       done++;
       spent += costOf(job);

@@ -17,6 +17,8 @@ export type BatchSource =
   | { readonly kind: 'item'; readonly item: GridfinityItem };
 
 export interface BatchEntry {
+  /** Two entries can share a name, so results name this. */
+  readonly id: string;
   /** What the user calls it, for the progress and the errors. */
   readonly name: string;
   /** The file name without its extension. Two entries can ask for the same one. */
@@ -26,6 +28,7 @@ export interface BatchEntry {
 }
 
 export interface BatchJob {
+  readonly id: string;
   readonly name: string;
   readonly fileStem: string;
   readonly source: BatchSource;
@@ -37,6 +40,7 @@ export interface BatchJob {
 export type BatchSkipReason = PlacedBuildProblem | 'missing' | 'mesh' | 'meshPocket';
 
 export interface SkippedEntry {
+  readonly id: string;
   readonly name: string;
   readonly reason: BatchSkipReason;
 }
@@ -65,18 +69,19 @@ export function planBatchExport(
   entries: readonly BatchEntry[],
   { format, printBed, splitMode }: BatchPlanOptions
 ): BatchPlan {
-  const kept: { name: string; fileStem: string; source: BatchSource }[] = [];
+  const kept: Omit<BatchJob, 'split'>[] = [];
   const skipped: SkippedEntry[] = [];
-  for (const { name, fileStem, source } of entries) {
+  for (const { id, name, fileStem, source } of entries) {
     const reason = skipReason(source, format);
-    if (reason !== null) skipped.push({ name, reason });
-    else if (source !== null) kept.push({ name, fileStem, source });
+    if (reason !== null) skipped.push({ id, name, reason });
+    else if (source !== null) kept.push({ id, name, fileStem, source });
   }
   // With the extension on, or the helper takes the end of `gf_1.5x2x3` for one.
   const stems = dedupeFileNames(kept.map(({ fileStem }) => `${fileStem}.${format}`)).map((name) =>
     name.slice(0, -(format.length + 1))
   );
-  const jobs = kept.map(({ name, source }, i) => ({
+  const jobs = kept.map(({ id, name, source }, i) => ({
+    id,
     name,
     fileStem: stems[i],
     source,
