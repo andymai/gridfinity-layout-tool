@@ -7,7 +7,8 @@ import { withStoreSyncs } from './paramWrite';
 import { SYNC_SETTING_LIST } from './settingsSyncList';
 import type { SyncSettingId } from './settingsSyncList';
 import type { SyncContext, SyncKey, SyncSettingDef } from './settingsSyncParts';
-import { countStrayPockets } from './settingsSyncPockets';
+import { pocketReach, reachesFurther } from './settingsSyncPockets';
+import type { PocketReach } from './settingsSyncPockets';
 import { placedBuildProblem, validateBinParams, validateParamsCompartments } from './validation';
 
 export { LAYOUT_OWNED_KEYS } from './settingsSyncParts';
@@ -61,7 +62,7 @@ export interface SettingsSync {
 class BinFacts {
   private readonly locks = new Map<string, string | undefined>();
   private fault: string | null | undefined;
-  private stray: number | undefined;
+  private pockets: PocketReach | undefined;
 
   readonly params: BinParams;
   private readonly ctx: SyncContext;
@@ -90,9 +91,9 @@ class BinFacts {
     return this.fault;
   }
 
-  strayPockets(): number {
-    this.stray ??= countStrayPockets(this.params);
-    return this.stray;
+  reach(): PocketReach {
+    this.pockets ??= pocketReach(this.params);
+    return this.pockets;
   }
 }
 
@@ -198,7 +199,7 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       }
     }
     const drawnAs = group.some((def) => def.id === 'cutouts') ? from : before;
-    if (after.strayPockets() > drawnAs.strayPockets()) {
+    if (reachesFurther(after.reach(), drawnAs.reach())) {
       return { reason: ctx.t('binDesigner.settingsSync.pocketsOutside') };
     }
     const fault = after.buildFault();

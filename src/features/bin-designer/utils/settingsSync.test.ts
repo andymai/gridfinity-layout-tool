@@ -392,6 +392,23 @@ describe('settingsSync', () => {
     expect(sync(source, bin(solid), ['cutouts']).changed).toEqual(['cutouts']);
   });
 
+  it('refuses a pocket that leaves the bin, also when another one was outside before', () => {
+    const solid = { style: 'solid', base: base({ solid: true }) } as const;
+    const swap = [
+      pocket({ id: 'a', x: 35, y: 5, width: 10, depth: 10 }),
+      pocket({ id: 'b', x: 5, y: 80, width: 10, depth: 10 }),
+    ];
+    const outside = { cutouts: 'binDesigner.settingsSync.pocketsOutside' };
+    const source = bin({ ...solid, width: 1, depth: 3, cutouts: swap });
+    expect(reasons(sync(source, bin({ ...solid, width: 3, depth: 1 }), ['cutouts']))).toEqual(
+      outside
+    );
+    const wall = [pocket({ x: 5, y: 118, width: 10, depth: 10 })];
+    const deep = bin({ ...solid, depth: 3, cutouts: wall });
+    expect(sync(deep, bin({ ...solid, depth: 3 }), ['cutouts']).skipped).toEqual([]);
+    expect(reasons(sync(deep, bin({ ...solid, depth: 1 }), ['cutouts']))).toEqual(outside);
+  });
+
   it('refuses an interior that would stop the pockets of the target', () => {
     const solid = bin({ style: 'solid', base: base({ solid: true }), cutouts: [pocket()] });
     const result = sync(bin(), solid, ['interiorStyle']);

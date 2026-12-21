@@ -35,21 +35,29 @@ export const pocketsLostWith = (from: BinParams, to: BinParams): string | undefi
 
 const EDGE_MM = 0.05;
 
-/** The pockets, raised shapes and lid holes that reach past the face they are drawn on. */
-export function countStrayPockets(params: BinParams): number {
-  const outside = (list: readonly Cutout[], width: number, depth: number): number =>
-    copiesOf(list, true).filter(({ cutout }) => {
+/** How far each copy of a pocket reaches past each side of its face, by family and place in the list. */
+export type PocketReach = ReadonlyMap<string, readonly number[]>;
+
+export function pocketReach(params: BinParams): PocketReach {
+  const reach = new Map<string, readonly number[]>();
+  const measure = (family: string, list: readonly Cutout[], width: number, depth: number): void =>
+    copiesOf(list, true).forEach(({ cutout }, i) => {
       const { minX, minY, maxX, maxY } = getRotatedBounds(cutout);
-      return Math.min(minX, minY, width - maxX, depth - maxY) < -EDGE_MM;
-    }).length;
+      reach.set(`${family}${i}`, [-minX, -minY, maxX - width, maxY - depth]);
+    });
   const { innerW, innerD } = cutoutInterior(params);
+  if (cutsBody(params)) measure('body', params.cutouts, innerW, innerD);
+  if (standsShapes(params)) measure('raised', params.raisedShapes ?? [], innerW, innerD);
   const window = cutsLid(params) ? lidCutoutWindow(params) : null;
-  return (
-    (cutsBody(params) ? outside(params.cutouts, innerW, innerD) : 0) +
-    (standsShapes(params) ? outside(params.raisedShapes ?? [], innerW, innerD) : 0) +
-    (window ? outside(params.lid.cutouts ?? [], window.spanW, window.spanD) : 0)
-  );
+  if (window) measure('lid', params.lid.cutouts ?? [], window.spanW, window.spanD);
+  return reach;
 }
+
+/** A pocket can run out through a wall on purpose, so it only has to reach no further than it was drawn. */
+export const reachesFurther = (pockets: PocketReach, drawn: PocketReach): boolean =>
+  [...pockets].some(([key, sides]) =>
+    sides.some((side, i) => side > Math.max(0, drawn.get(key)?.[i] ?? 0) + EDGE_MM)
+  );
 
 export const pocketsLock = (params: BinParams, { t }: SyncContext): Reason =>
   (cutsBody(params) ? cutoutsLock(params, t) : undefined) ??
