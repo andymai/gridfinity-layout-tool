@@ -8,6 +8,8 @@
  */
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Insert, Cutout } from '@/shared/types/bin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
 import type { MeshData } from '@/features/generation/bridge/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -77,6 +79,22 @@ export function defineScenario(
 /** Build full BinParams from partial overrides. */
 export function buildParams(overrides: Partial<BinParams>): BinParams {
   return { ...DEFAULT_BIN_PARAMS, ...overrides };
+}
+
+/**
+ * Scenarios give each insert's x and y as its center, in mm from the center of
+ * the interior. A design gives the left and front edges of its pocket, so this
+ * moves each insert to that frame and keeps the pocket where it was written.
+ */
+export function centredInserts(params: Partial<BinParams>): Partial<BinParams> {
+  const { innerW, innerD } = cutoutInterior(buildParams(params));
+  return {
+    ...params,
+    inserts: (params.inserts ?? []).map((insert) => {
+      const { width, depth } = insertFootprint(insert, 0, 0);
+      return { ...insert, x: insert.x + (innerW - width) / 2, y: insert.y + (innerD - depth) / 2 };
+    }),
+  };
 }
 
 /** Factory for test Insert objects with sensible defaults. */

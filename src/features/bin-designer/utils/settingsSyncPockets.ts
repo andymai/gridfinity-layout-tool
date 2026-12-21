@@ -13,6 +13,7 @@ import {
   heldCutoutFillMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
 import { lidCutoutHostFace, lidCutoutWindow, lidCutSpanMm } from '@/shared/utils/lidCutoutPlan';
 import { pathCutoutCut, pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
@@ -101,19 +102,10 @@ export function pocketReach(params: BinParams): PocketReach {
     });
   const { innerW, innerD } = cutoutInterior(params);
   if (cutsBody(params)) measure('body', params.cutouts, [innerW, innerD], cutterBounds);
-  // The worker places an insert by its center, from the center of the interior, and does not turn it.
-  params.inserts.forEach(({ x, y, width, depth, shape }, i) => {
-    const [halfW, halfD] = [
-      width / 2,
-      (shape === 'circle' || shape === 'hexagon' ? width : depth) / 2,
-    ];
+  params.inserts.forEach((insert, i) => {
+    const { x, y, width, depth } = insertFootprint(insert, innerW, innerD);
     const [sideW, sideD] = [innerW / 2, innerD / 2];
-    reach.set(`insert${i}`, [
-      halfW - x - sideW,
-      halfD - y - sideD,
-      x + halfW - sideW,
-      y + halfD - sideD,
-    ]);
+    reach.set(`insert${i}`, [-x - sideW, -y - sideD, x + width - sideW, y + depth - sideD]);
   });
   // A post grows no clearance.
   if (standsShapes(params)) {
