@@ -1,0 +1,30 @@
+src/features/bin-designer/utils/settingsSyncList.ts
+  s_dceabde8cd345f::t_8dedaa69ca0b1e 199-200,253
+  s_dceabde8cd345f::t_c00a6336ba7dfd 70-77
+src/features/bin-designer/utils/settingsSyncParts.ts
+  s_dceabde8cd345f::t_c00a6336ba7dfd 50
+  s_dceabde8cd345f::t_8dedaa69ca0b1e 71-72,117
+src/features/bin-designer/utils/settingsSyncPockets.ts
+  s_dceabde8cd345f::t_c00a6336ba7dfd 1-111
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_c00a6336ba7dfd 10
+  s_dceabde8cd345f::t_8dedaa69ca0b1e 169-172,181,194-195,234-235,237-238
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_dceabde8cd345f::t_c00a6336ba7dfd 350-399
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "894e53ad9faf7ff7e65a8c38c93833a5ba9b4dc7",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
