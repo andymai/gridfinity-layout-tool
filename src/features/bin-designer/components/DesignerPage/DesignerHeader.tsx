@@ -52,6 +52,19 @@ function VersionsIcon() {
   );
 }
 
+function CopySettingsIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M4 6h5m4 0h7M4 12h9m-9 6h5M9 4v4m4 9h8m0 0l-3-3m3 3l-3 3"
+      />
+    </svg>
+  );
+}
+
 export function DesignerHeader({
   isDesktop,
   isMobile,
@@ -64,6 +77,8 @@ export function DesignerHeader({
   const designName = useDesignerStore((s) => s.designName);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
+  const setSettingsSyncTargets = useDesignerStore((s) => s.setSettingsSyncTargets);
+  const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const canExport = useDesignerStore(
     (s) =>
@@ -106,6 +121,15 @@ export function DesignerHeader({
         {t('community.publishButton')}
       </Menu.Item>
       <Menu.Item onClick={() => setVersionsOpen(true)}>{t('binDesigner.versions.open')}</Menu.Item>
+      {isBin && (
+        <Menu.Item
+          onClick={() => setSettingsSyncTargets([])}
+          disabled={previewActive}
+          title={previewActive ? previewBlocked : undefined}
+        >
+          {t('binDesigner.settingsSync.title')}
+        </Menu.Item>
+      )}
     </>
   );
 
@@ -286,6 +310,18 @@ export function DesignerHeader({
               >
                 <VersionsIcon />
               </IconButton>
+              {isBin && (
+                <IconButton
+                  variant="ghost"
+                  touchTarget={false}
+                  onClick={() => setSettingsSyncTargets([])}
+                  disabled={previewActive}
+                  title={previewActive ? previewBlocked : t('binDesigner.settingsSync.title')}
+                  aria-label={t('binDesigner.settingsSync.title')}
+                >
+                  <CopySettingsIcon />
+                </IconButton>
+              )}
             </div>
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
             <HeaderSupportLinks
@@ -465,6 +501,16 @@ export function DesignerHeader({
                 aria-label={t('binDesigner.versions.open')}
               >
                 <VersionsIcon />
+              </IconButton>
+            )}
+            {!isMobile && isBin && (
+              <IconButton
+                variant="ghost"
+                onClick={() => setSettingsSyncTargets([])}
+                disabled={previewActive}
+                aria-label={t('binDesigner.settingsSync.title')}
+              >
+                <CopySettingsIcon />
               </IconButton>
             )}
             {AskAiButton && <AskAiButton iconOnly={isMobile} />}
