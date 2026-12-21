@@ -1,0 +1,102 @@
+src/features/bin-designer/constants/defaults.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 293
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6488
+src/features/bin-designer/components/SettingsSyncDialog/reportSettingsSync.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-48,54,56-60
+  s_dceabde8cd345f::t_80e1d322528993 49-53,55
+src/features/bin-designer/components/DesignListDialog/BulkActionBar/BulkActionBar.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 3,41-48
+  s_dceabde8cd345f::t_4cceee0ef60973 49-50
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 57,494-499,685
+src/features/bin-designer/store/slices/uiSlice.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 94-99
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-224
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6696
+src/features/bin-designer/types/designerState.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 489-490
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6696
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6696
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6488
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 452-464
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6696
+src/features/bin-designer/components/SettingsSyncDialog/useSyncBins.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-68
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6696
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 7078-7112
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-194
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-161
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6672-6696
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_dceabde8cd345f::t_154585903ed0fe 514-515
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 55-67,80-81,124-132,313-324,506-513
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6901-6906
+  s_dceabde8cd345f::t_84a1aafd7ecc92 6877-6900
+src/features/whats-new/latest.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 17
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6696
+src/features/whats-new/entries.ts
+  s_dceabde8cd345f::t_eb6dcd17108e6b 17-26
+  s_dceabde8cd345f::t_f33cef65d08744 16
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6469-6488
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6696
+src/features/bin-designer/types/uiState.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 117-118
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 6672-6696
+src/features/bin-designer/components/DesignListDialog/BulkActionBar/BulkActionBar.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 8-9,20,41,45-51
+  s_dceabde8cd345f::t_648dc520a22bda 52
+apps/docs/media/designer-save-and-reuse-copy-settings.json
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-5
+scripts/docs-capture/shots/designerDetails.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1987-2031,2110
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 103-116
+apps/docs/designer/save-and-reuse.md
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 3,7,14-16,93-112
+  s_dceabde8cd345f::t_acee0fb5807672 113
+src/features/bin-designer/components/SettingsSyncDialog/index.ts
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.test.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 1-76
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_84a1aafd7ecc92 5216-5241
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_dceabde8cd345f::t_6bbbf5e7fe1af2 15,208
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_d2b977ee4d97c4 7078-7112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0964dfeac0f93554e195015907960ae202fd471",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
