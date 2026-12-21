@@ -29,6 +29,10 @@ import {
 } from '@/features/bin-designer/types/featureColors';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { classifyLidTriangles } from '@/features/bin-designer/utils/lidColorGroups';
+import {
+  extendLipAcrossCutFaces,
+  lipColorDiffersFromBody,
+} from '@/features/bin-designer/utils/splitCutFaceLip';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
@@ -471,6 +475,10 @@ export interface SplitExportParts {
   readonly lidFaceGroups?: readonly FaceGroupData[];
 }
 
+export interface SplitExportOptions {
+  readonly extendLipColorAcrossCuts?: boolean;
+}
+
 /**
  * The colored 3MF objects for a split export, one per piece, each named by its
  * label. A multi-color design colors every bin piece as the unsplit bin would
@@ -479,7 +487,11 @@ export interface SplitExportParts {
  * frame, so compartment colors land in the right cells. Companion pieces take
  * their zone colors as they do in a whole-bin export.
  */
-export function buildSplit3MFObjects(parts: SplitExportParts, params: BinParams): ThreeMFObject[] {
+export function buildSplit3MFObjects(
+  parts: SplitExportParts,
+  params: BinParams,
+  options: SplitExportOptions = {}
+): ThreeMFObject[] {
   const parse = (data: ArrayBuffer) => {
     const parseResult = parseSTLBinary(data);
     if (isErr(parseResult)) throw new Error(getUserMessage(parseResult.error));
@@ -499,14 +511,24 @@ export function buildSplit3MFObjects(parts: SplitExportParts, params: BinParams)
   const cutoutUnits = enumerateCutoutColorUnits(params.cutouts);
   const compartmentPlan = planCompartmentColors(params);
 
+  const pieceMeshes = bins.map((b) => ({ ...b.mesh, faceGroups: b.faceGroups ?? [] }));
+  const lipGeom = frame?.lipGeom ?? null;
+  const colored =
+    options.extendLipColorAcrossCuts === true &&
+    lipGeom !== null &&
+    bins.length > 1 &&
+    lipColorDiffersFromBody(params.featureColors)
+      ? extendLipAcrossCutFaces(pieceMeshes, lipGeom)
+      : pieceMeshes;
+
   const objects: ThreeMFObject[] = [];
   let binHasColorConfig = false;
-  for (const bin of bins) {
-    let { vertices, normals } = bin.mesh;
+  for (const [i, bin] of bins.entries()) {
+    let { vertices, normals } = colored[i];
     let colorConfig: ThreeMFColorConfig | undefined;
     if (frame && bin.faceGroups) {
       const mapping = buildTriangleMaterialIndices(
-        bin.faceGroups,
+        colored[i].faceGroups,
         params.featureColors,
         vertices.length / 9,
         vertices,
@@ -549,10 +571,11 @@ export async function buildSplit3MFPieces(
   parts: SplitExportParts,
   params: BinParams,
   baseName: string,
-  threeMFPrintSettings: ThreeMFPrintSettings
+  threeMFPrintSettings: ThreeMFPrintSettings,
+  options: SplitExportOptions = {}
 ): Promise<{ data: ArrayBuffer; label: string }[]> {
   const converted: { data: ArrayBuffer; label: string }[] = [];
-  for (const object of buildSplit3MFObjects(parts, params)) {
+  for (const object of buildSplit3MFObjects(parts, params, options)) {
     const name = `${baseName}_${object.name}`;
     const blob = export3MFMultiObject([{ ...object, name }], {
       name,

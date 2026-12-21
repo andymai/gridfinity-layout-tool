@@ -2372,6 +2372,8 @@
   "splitMode.default": "Standard",
   "splitMode.defaultTitle": "Folgt der App-Einstellung: {mode}.",
   "splitMode.appHint": "Für einen Bin, der größer als dein Druckbett ist. Entlang der Rasterlinien behält jedes Teil ganze Füße. Ein Bin-Design kann selbst wählen.",
+  "splitMode.extendLipColor": "Lippenfarbe über die Schnittflächen ziehen",
+  "splitMode.extendLipColorHint": "In einer 3MF bekommen die Schnittflächen auf Höhe der Lippe die Lippenfarbe, sodass der Slicer für die Lippe nur einmal das Filament wechselt statt in jeder Schicht.",
   "settings.splitting": "Teilen",
   "settings.search.keywords.splitting": "teilen, schneiden, Teile, Rasterlinien, übergroß, Druckbett",
   "binDesigner.splitAlongGridLinesHint": "Jedes Teil behält ganze Füße und passt allein in eine Grundplatte. Kann ein Teil mehr ergeben.",

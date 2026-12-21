@@ -3699,6 +3699,9 @@ const en: Record<string, string> = {
   'splitMode.defaultTitle': 'Follows the app setting: {mode}.',
   'splitMode.appHint':
     'For a bin larger than your print bed. Along grid lines, each piece keeps whole feet. A bin design can choose for itself.',
+  'splitMode.extendLipColor': 'Extend lip color across split faces',
+  'splitMode.extendLipColorHint':
+    'In a 3MF, the cut faces take the lip color at lip height, so the slicer changes filament once for the lip instead of on every layer.',
   'settings.splitting': 'Splitting',
   'settings.search.keywords.splitting': 'split, cut, pieces, grid lines, oversized, print bed',
   'binDesigner.splitConnectors': 'Alignment connectors',

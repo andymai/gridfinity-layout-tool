@@ -2372,6 +2372,8 @@
   "splitMode.default": "Par défaut",
   "splitMode.defaultTitle": "Suit le réglage de l’app : {mode}.",
   "splitMode.appHint": "Pour un bac plus grand que votre plateau. Le long de la grille, chaque pièce garde des pieds entiers. Un design de bac peut choisir lui-même.",
+  "splitMode.extendLipColor": "Étendre la couleur de la lèvre aux faces de coupe",
+  "splitMode.extendLipColorHint": "Dans un 3MF, les faces de coupe prennent la couleur de la lèvre à hauteur de la lèvre : le trancheur change de filament une seule fois pour la lèvre au lieu de le faire à chaque couche.",
   "settings.splitting": "Découpe",
   "settings.search.keywords.splitting": "découper, couper, pièces, grille, trop grand, plateau",
   "binDesigner.splitAlongGridLinesHint": "Chaque pièce garde des pieds entiers et tient seule dans une plaque de base. Peut ajouter une pièce.",

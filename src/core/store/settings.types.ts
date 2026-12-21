@@ -236,6 +236,8 @@ export interface UserSettings {
    */
   splitMode: SplitMode;
 
+  extendLipColorAcrossSplits: boolean;
+
   /** How a layout export packs label plates. Stays on this device. */
   labelSheets: LabelSheetMode;
 
@@ -383,6 +385,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // Print estimation settings
   printSettings: { ...DEFAULT_PRINT_SETTINGS },
   splitMode: 'equal',
+  extendLipColorAcrossSplits: false,
   labelSheets: 'mixed',
 
   // Appearance

@@ -2372,6 +2372,8 @@
   "splitMode.default": "Standaard",
   "splitMode.defaultTitle": "Volgt de app-instelling: {mode}.",
   "splitMode.appHint": "Voor een bak die groter is dan je printbed. Langs het raster houdt elk deel hele voetjes. Een bakontwerp kan zelf kiezen.",
+  "splitMode.extendLipColor": "Randkleur doortrekken over de snijvlakken",
+  "splitMode.extendLipColorHint": "In een 3MF krijgen de snijvlakken op randhoogte de randkleur, zodat de slicer voor de rand één keer van filament wisselt in plaats van op elke laag.",
   "settings.splitting": "Opdelen",
   "settings.search.keywords.splitting": "opdelen, snijden, delen, rasterlijnen, te groot, printbed",
   "binDesigner.splitAlongGridLinesHint": "Elk deel houdt hele voetjes en past los in een basisplaat. Kan een extra deel opleveren.",

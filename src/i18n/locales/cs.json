@@ -2412,6 +2412,8 @@
   "splitMode.default": "Výchozí",
   "splitMode.defaultTitle": "Řídí se nastavením aplikace: {mode}.",
   "splitMode.appHint": "Pro bin větší než tisková podložka. Při řezu podél mřížky si každý díl ponechá celé nožky. Návrh binu může zvolit sám.",
+  "splitMode.extendLipColor": "Rozšířit barvu lemu na řezné plochy",
+  "splitMode.extendLipColorHint": "V 3MF dostanou řezné plochy ve výšce lemu barvu lemu, takže slicer mění filament pro lem jednou místo v každé vrstvě.",
   "settings.splitting": "Dělení",
   "settings.search.keywords.splitting": "dělit, řezat, díly, mřížka, příliš velký, tisková podložka",
   "binDesigner.splitAlongGridLinesHint": "Každý díl si ponechá celé nožky a samostatně sedí v základní desce. Může přibýt díl.",

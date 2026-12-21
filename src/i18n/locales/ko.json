@@ -2332,6 +2332,8 @@
   "splitMode.default": "기본값",
   "splitMode.defaultTitle": "앱 설정을 따릅니다: {mode}.",
   "splitMode.appHint": "프린트 베드보다 큰 빈에 적용됩니다. 그리드 선을 따라 자르면 각 조각이 온전한 발을 유지합니다. 빈 디자인마다 따로 선택할 수 있습니다.",
+  "splitMode.extendLipColor": "립 색상을 분할 면까지 확장",
+  "splitMode.extendLipColorHint": "3MF에서 절단면의 립 높이 부분이 립 색상이 되므로, 슬라이서가 레이어마다가 아니라 립에 대해 한 번만 필라멘트를 교체합니다.",
   "settings.splitting": "분할",
   "settings.search.keywords.splitting": "분할, 자르기, 조각, 그리드 선, 너무 큼, 프린트 베드",
   "binDesigner.splitAlongGridLinesHint": "각 조각이 온전한 발을 유지해 베이스플레이트에 단독으로 맞습니다. 조각이 하나 늘어날 수 있습니다.",

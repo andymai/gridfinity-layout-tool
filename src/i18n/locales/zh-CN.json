@@ -2332,6 +2332,8 @@
   "splitMode.default": "默认",
   "splitMode.defaultTitle": "跟随应用设置：{mode}。",
   "splitMode.appHint": "用于大于打印平台的盒子。沿网格线切割时，每块都保留完整的底脚。每个盒子设计也可以自行选择。",
+  "splitMode.extendLipColor": "将唇边颜色延伸到切割面",
+  "splitMode.extendLipColorHint": "在 3MF 中，切割面在唇边高度的部分使用唇边颜色，切片软件只需为唇边更换一次耗材，而不是每层都换。",
   "settings.splitting": "分割",
   "settings.search.keywords.splitting": "分割, 切割, 分块, 网格线, 过大, 打印平台",
   "binDesigner.splitAlongGridLinesHint": "每块都保留完整的底脚，可单独放入底板。可能多出一块。",

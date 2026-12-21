@@ -20,6 +20,7 @@ import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
+import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
 import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
 import { LabelSheetsOption } from './LabelSheetsOption';
 
@@ -120,6 +121,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       extras={
         <div className="mb-4 space-y-3">
           <AppSplitModeControl />
+          {format === '3mf' && <SplitLipColorOption />}
           {platedDesigns > 1 && <LabelSheetsOption />}
         </div>
       }

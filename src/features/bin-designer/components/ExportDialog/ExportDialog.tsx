@@ -20,6 +20,7 @@ import { computeActiveZones } from '@/features/bin-designer/types/featureColors'
 import { zoneLabel } from '@/features/bin-designer/utils/zoneLabels';
 import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { SlicerHandoffPreview } from './SlicerHandoffPreview';
+import { SplitLipColorOption } from '@/shared/components/SplitLipColorOption';
 import { FindCause } from '../FindCause';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_PIN_MM } from '@/features/bin-designer/types/lid';
@@ -463,6 +464,7 @@ export function ExportDialog() {
                 zoneLabel={(zone) => zoneLabel(zone, t, params.featureColors.lip.bands)}
               />
             )}
+            {showHandoff && useSplitExport && <SplitLipColorOption />}
           </>
         ) : null
       }

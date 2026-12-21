@@ -2372,6 +2372,8 @@
   "splitMode.default": "Predefinito",
   "splitMode.defaultTitle": "Segue l’impostazione dell’app: {mode}.",
   "splitMode.appHint": "Per un bin più grande del piano di stampa. Lungo la griglia, ogni pezzo mantiene i piedini interi. Un design di bin può scegliere da sé.",
+  "splitMode.extendLipColor": "Estendi il colore del labbro alle facce di taglio",
+  "splitMode.extendLipColorHint": "In un 3MF le facce di taglio prendono il colore del labbro all'altezza del labbro, così lo slicer cambia filamento una volta per il labbro invece che a ogni strato.",
   "settings.splitting": "Divisione",
   "settings.search.keywords.splitting": "dividere, tagliare, pezzi, griglia, troppo grande, piano di stampa",
   "binDesigner.splitAlongGridLinesHint": "Ogni pezzo mantiene i piedini interi e si inserisce da solo in una base. Può aggiungere un pezzo.",

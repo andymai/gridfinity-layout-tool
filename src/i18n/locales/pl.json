@@ -2452,6 +2452,8 @@
   "splitMode.default": "Domyślne",
   "splitMode.defaultTitle": "Zgodnie z ustawieniem aplikacji: {mode}.",
   "splitMode.appHint": "Dla pojemnika większego niż stół drukarki. Wzdłuż siatki każda część zachowuje całe stopki. Projekt pojemnika może wybrać sam.",
+  "splitMode.extendLipColor": "Przedłuż kolor kołnierza na powierzchnie cięcia",
+  "splitMode.extendLipColorHint": "W pliku 3MF powierzchnie cięcia na wysokości kołnierza dostają kolor kołnierza, więc slicer zmienia filament dla kołnierza raz zamiast na każdej warstwie.",
   "settings.splitting": "Dzielenie",
   "settings.search.keywords.splitting": "dzielenie, cięcie, części, linie siatki, za duży, stół drukarki",
   "binDesigner.splitAlongGridLinesHint": "Każda część zachowuje całe stopki i sama pasuje do płyty bazowej. Może dodać jedną część.",
