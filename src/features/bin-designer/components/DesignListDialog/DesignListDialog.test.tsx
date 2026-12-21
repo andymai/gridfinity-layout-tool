@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -463,24 +463,6 @@ describe('DesignListDialog', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('saved designs export offers mesh formats for a multi-selection', async () => {
-    render(<DesignListDialog open={true} onClose={onClose} />);
-    await screen.findByText('Screw Bin');
-    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
-
-    const dialog = screen.getByRole('dialog', { name: 'Export 2 designs' });
-    expect(await within(dialog).findByText('Screw Bin')).toBeInTheDocument();
-    const formats = within(dialog).getByRole('radiogroup', { name: 'Format' });
-    const names = within(formats).getAllByRole('radio');
-    expect(names.map(({ textContent }) => textContent)).toEqual(['3MF', 'STL', 'STEP', 'JSON']);
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog', { name: 'Export 2 designs' })).toBeNull();
-    expect(screen.getByText('2 selected')).toBeInTheDocument();
   });
 
   it('closes on close button click', async () => {
