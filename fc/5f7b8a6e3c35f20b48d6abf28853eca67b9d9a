@@ -1,0 +1,40 @@
+scripts/docs-capture/shots/designerDetails.ts
+  s_dceabde8cd345f::t_90af45d19613e9 1987-2010,2091
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_dceabde8cd345f::t_51cf7dbbab7141 1070-1072,1074-1075,1077-1086
+  s_dceabde8cd345f::t_2fd8f4c03bc6b1 1073,1076
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.tsx
+  s_dceabde8cd345f::t_3b3dc922c08177 8
+  s_dceabde8cd345f::t_580107ad916a67 9-10,54,92-95
+src/features/whats-new/entries.ts
+  s_dceabde8cd345f::t_90af45d19613e9 17-26
+  s_dceabde8cd345f::t_57c427661d9ecf 16
+src/shared/components/ExportDialog/ExportDialog.test.tsx
+  s_dceabde8cd345f::t_51cf7dbbab7141 275-303
+apps/docs/printing/file-formats.md
+  s_dceabde8cd345f::t_045641164c36f0 14,112-130
+  s_dceabde8cd345f::t_90af45d19613e9 65
+  s_dceabde8cd345f::t_1eeb3bbc458493 131
+apps/docs/designer/size-and-shape.md
+  s_dceabde8cd345f::t_90af45d19613e9 42-43
+apps/docs/media/printing-file-formats-several-sizes.json
+  s_dceabde8cd345f::t_90af45d19613e9 1-5
+src/features/whats-new/latest.ts
+  s_dceabde8cd345f::t_90af45d19613e9 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc5f7b8a6e3c35f20b48d6abf28853eca67b9d9a",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
