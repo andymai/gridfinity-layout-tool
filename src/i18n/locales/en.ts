@@ -5213,6 +5213,10 @@ const en: Record<string, string> = {
   'binDesigner.savedDesigns': 'Saved designs',
 
   // Settings sync: copy the settings of one design to others
+  'binDesigner.settingsSync.tickChanged': 'Changed',
+  'binDesigner.settingsSync.tickAll': 'All',
+  'binDesigner.settingsSync.tickNone': 'None',
+  'binDesigner.settingsSync.tickHint': 'Settings that differ from a new bin start ticked.',
   'binDesigner.settingsSync.footprint': 'Width and depth',
   'binDesigner.settingsSync.interiorStyle': 'Interior type',
   'binDesigner.settingsSync.cornerHoles': 'Holes in corners only',
