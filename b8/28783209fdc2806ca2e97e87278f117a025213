@@ -1,0 +1,64 @@
+src/features/bin-designer/components/SettingsSyncDialog/reportSettingsSync.ts
+  s_dceabde8cd345f::t_a5ffaf4f9d209f 44-45,49-52
+  s_dceabde8cd345f::t_0e2bec0f291826 41,57-62
+  s_dceabde8cd345f::t_eb37f44ab36cd7 42-43
+  s_dceabde8cd345f::t_e6a421dd6f867c 63-64
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.tsx
+  s_dceabde8cd345f::t_4f55966d6851b2 8-9,21-30,171-176,192
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_58f9db13bad513 6484
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_58f9db13bad513 6484
+src/features/bin-designer/components/SettingsSyncDialog/SyncTargetList.test.tsx
+  s_dceabde8cd345f::t_13d40f6aeedc9b 5,7,12-22,26,30,78-83
+  s_dceabde8cd345f::t_9ddf1690f2de7b 84-85
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_58f9db13bad513 7093-7096
+package.json
+  s_dceabde8cd345f::t_ff0668952f0872 129
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_58f9db13bad513 6484
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_58f9db13bad513 6892-6894
+src/features/bin-designer/components/SettingsSyncDialog/reportSettingsSync.test.ts
+  s_dceabde8cd345f::t_13d40f6aeedc9b 1-18,20-51
+  s_dceabde8cd345f::t_2fa3020c995eb3 19
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_58f9db13bad513 5230-5233
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_58f9db13bad513 7093-7096
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_58f9db13bad513 6687-6688
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b828783209fdc2806ca2e97e87278f117a025213",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
