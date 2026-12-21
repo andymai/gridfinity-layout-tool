@@ -1,15 +1,13 @@
 import { isErr } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { DesignerPanelGroup } from '@/shared/utils/designerPanelGroup';
-import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { copiesOf } from './cutoutArrangeRules';
 import { withStoreSyncs } from './paramWrite';
 import { SYNC_SETTING_LIST } from './settingsSyncList';
 import type { SyncSettingId } from './settingsSyncList';
 import type { SyncContext, SyncKey, SyncSettingDef } from './settingsSyncParts';
+import { countStrayPockets } from './settingsSyncPockets';
 import { placedBuildProblem, validateBinParams, validateParamsCompartments } from './validation';
 
 export { LAYOUT_OWNED_KEYS } from './settingsSyncParts';
@@ -98,8 +96,6 @@ class BinFacts {
   }
 }
 
-const EDGE_MM = 0.05;
-
 /** Each pass settles at least one more setting; this stops two that undo each other. */
 const MAX_PASSES = 8;
 
@@ -107,15 +103,6 @@ interface Refusal {
   readonly reason: string;
   /** The setting that stands in the way. */
   readonly party?: Def;
-}
-
-function countStrayPockets(params: BinParams): number {
-  if (params.style !== 'solid' || params.cutouts.length === 0) return 0;
-  const { innerW, innerD } = cutoutInterior(params);
-  return copiesOf(params.cutouts, true).filter(({ cutout }) => {
-    const { minX, minY, maxX, maxY } = getRotatedBounds(cutout);
-    return minX < -EDGE_MM || minY < -EDGE_MM || maxX > innerW + EDGE_MM || maxY > innerD + EDGE_MM;
-  }).length;
 }
 
 function buildFault(params: BinParams, { t }: SyncContext): string | null {
@@ -179,7 +166,10 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       return { reason, party: def };
     }
     for (const def of others) {
-      if (def.same(before.params, after.params)) continue;
+      const stops =
+        (before.isOn(def) && !after.isOn(def)) ||
+        def.lostWith?.(before.params, after.params) !== undefined;
+      if (!stops && def.same(before.params, after.params)) continue;
       const blocked = group.find((one) => from.isOn(one) && before.lock(one));
       const reason =
         (blocked && before.lock(blocked)) ??
@@ -188,7 +178,7 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       return { reason, party: def };
     }
     for (const def of group) {
-      const needed = def.needs?.(after.params, source);
+      const needed = def.lostWith?.(source, after.params);
       if (needed !== undefined) {
         return {
           reason: ctx.t('binDesigner.settingsSync.needsToo', {
@@ -201,7 +191,8 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
         return { reason: after.lock(def) ?? ctx.t('binDesigner.settingsSync.outOfRange') };
       }
     }
-    if (after.strayPockets() > before.strayPockets()) {
+    const drawnAs = group.some((def) => def.id === 'cutouts') ? from : before;
+    if (after.strayPockets() > drawnAs.strayPockets()) {
       return { reason: ctx.t('binDesigner.settingsSync.pocketsOutside') };
     }
     const fault = after.buildFault();
@@ -240,9 +231,11 @@ export function settingsSync(source: BinParams, ctx: SyncContext): SettingsSync 
       };
 
       const reasons = new Map<SyncSettingId, string>();
-      if (moving.length > 0 && take(moving) !== null) {
+      if (moving.length > 0) {
+        take(moving);
         // One setting can wait for another, as a flat base waits for the
-        // magnets to go, so each pass tries again what the last one refused.
+        // magnets to go, or stop matching when another moves, so each pass
+        // tries again what is left.
         for (let pass = 0; pass < MAX_PASSES; pass++) {
           let moved = false;
           for (const def of chosen) {

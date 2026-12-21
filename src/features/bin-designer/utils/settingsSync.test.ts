@@ -347,6 +347,56 @@ describe('settingsSync', () => {
     expect(sync(source, bin({ ...solid, width: 3 }), ['cutouts']).skipped).toEqual([]);
   });
 
+  it('refuses lid holes and raised shapes that lie outside a smaller bin', () => {
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true, stackableTop: false };
+    const holes = { lid: { ...lid, cutouts: [pocket({ x: 80, width: 10, depth: 10 })] } };
+    const pegs = { raisedShapes: [pocket({ x: 80, width: 10, depth: 10 })] };
+    const outside = { cutouts: 'binDesigner.settingsSync.pocketsOutside' };
+    expect(reasons(sync(bin({ ...holes, width: 3 }), bin({ lid, width: 1 }), ['cutouts']))).toEqual(
+      outside
+    );
+    expect(reasons(sync(bin({ ...pegs, width: 3 }), bin({ width: 1 }), ['cutouts']))).toEqual(
+      outside
+    );
+    expect(sync(bin({ ...holes, width: 3 }), bin({ lid, width: 3 }), ['cutouts']).skipped).toEqual(
+      []
+    );
+  });
+
+  it('copies a pocket that runs out through a wall in the source too', () => {
+    const solid = { style: 'solid', base: base({ solid: true }) } as const;
+    const source = bin({ ...solid, cutouts: [pocket({ x: -10 })] });
+    expect(sync(source, bin(solid), ['cutouts']).changed).toEqual(['cutouts']);
+  });
+
+  it('refuses an interior that would stop the pockets of the target', () => {
+    const solid = bin({ style: 'solid', base: base({ solid: true }), cutouts: [pocket()] });
+    const result = sync(bin(), solid, ['interiorStyle']);
+    expect(result.changed).toEqual([]);
+    expect(reasons(result)).toEqual({
+      interiorStyle:
+        'binDesigner.settingsSync.changesToo {"setting":"binDesigner.cutoutEditor.boardCutouts"}',
+    });
+    expect(sync(bin(), solid, ['interiorStyle', 'cutouts']).skipped).toEqual([]);
+    const shaped = bin({ raisedShapes: [pocket({ shape: 'circle', width: 8, depth: 8 })] });
+    expect(sync(solid, shaped, ['interiorStyle']).changed).toEqual([]);
+  });
+
+  it('copies a lid that stops matching when the body changes', () => {
+    const withLid = (params: BinParams, diameter: number): BinParams => ({
+      ...params,
+      lid: {
+        ...params.lid,
+        enabled: true,
+        retentionMagnet: { ...params.lid.retentionMagnet, diameter },
+      },
+    });
+    const source = withLid(bin(), 10);
+    const result = sync(source, withLid(nesting('friction', 6), 6), ['lid', 'bodyType']);
+    expect(result.skipped).toEqual([]);
+    expect(result.params.lid.retentionMagnet.diameter).toBe(10);
+  });
+
   it('refuses a lid that would drop the holes of the lid it replaces', () => {
     const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
     const target = bin({ lid: { ...lid, stackableTop: false, cutouts: [pocket()] } });

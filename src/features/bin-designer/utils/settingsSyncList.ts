@@ -44,12 +44,6 @@ import {
   hasDividers,
   hasWords,
   wordsLock,
-  buildsPockets,
-  pocketsLock,
-  cutoutKeys,
-  readPockets,
-  writePockets,
-  pocketsNeed,
   bodyTypeLock,
   readBodyType,
   writeBodyType,
@@ -73,6 +67,14 @@ import {
   pullTabOn,
   collarOf,
 } from './settingsSyncParts';
+import {
+  buildsPockets,
+  cutoutKeys,
+  pocketsLock,
+  pocketsLostWith,
+  readPockets,
+  writePockets,
+} from './settingsSyncPockets';
 
 /** Every setting that a sync can copy, in the order of the designer panel. */
 export const SYNC_SETTING_LIST = [
@@ -194,8 +196,8 @@ export const SYNC_SETTING_LIST = [
     {
       on: isSlottedBody,
       lock: (p, { t }) => engine('slotConfig', p, t),
-      needs: (copied, source) =>
-        isSlottedBody(source) && !isSlottedBody(copied) ? 'interiorStyle' : undefined,
+      lostWith: (from, to) =>
+        isSlottedBody(from) && !isSlottedBody(to) ? 'interiorStyle' : undefined,
     }
   ),
   setting('scoop', 'interior', 'binDesigner.fingerScoop', ['scoop'], {
@@ -248,7 +250,7 @@ export const SYNC_SETTING_LIST = [
     write: writePockets,
     on: buildsPockets,
     lock: pocketsLock,
-    needs: pocketsNeed,
+    lostWith: pocketsLostWith,
   }),
 
   setting(

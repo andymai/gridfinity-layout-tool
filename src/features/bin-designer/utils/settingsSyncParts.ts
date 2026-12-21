@@ -11,28 +11,18 @@ import { finalizeBaseParams } from '@/features/bin-designer/components/panel/Bas
 import type { TFunction } from '@/i18n';
 import { FEATURE_MANIFESTS, getFeatureStatus } from '@/shared/constraints';
 import type { FeatureKey } from '@/shared/constraints';
-import { isRaisedShapeKind } from '@/shared/types/bin';
 import type { CompartmentConfig } from '@/shared/types/bin';
 import { getCompartmentCount, getCompartmentIds } from '@/shared/utils/compartmentGrid';
-import { cutoutDepthMode } from '@/shared/utils/cutoutDepth';
-import {
-  cutoutWallHeightMm,
-  heldCutoutFillMm,
-  topOffsetForFillHeight,
-} from '@/shared/utils/cutoutFill';
 import type { DesignerPanelGroup } from '@/shared/utils/designerPanelGroup';
 import { overhangEnabled } from '@/shared/utils/overhang';
 import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 import { sameJson, stableJson } from '@/shared/utils/stableJson';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import {
-  cutoutsLock,
   floorTextLock,
   interiorCardLock,
-  lidCutoutsLock,
   lidTextLock,
   lipNotchesLock,
-  raisedShapesLock,
   rimFilletLock,
   stackingLipLock,
   wallTextLock,
@@ -57,7 +47,7 @@ export interface SyncContext {
   readonly nozzleSizeMm: number;
 }
 
-type Reason = string | undefined;
+export type Reason = string | undefined;
 
 export interface SyncSettingDef {
   readonly id: string;
@@ -78,8 +68,8 @@ export interface SyncSettingDef {
   readonly on?: (params: BinParams) => boolean;
   /** Why the bin cannot build it, as the designer panel words it. */
   readonly lock?: (params: BinParams, ctx: SyncContext) => Reason;
-  /** The setting of `source` that has to come along, because `copied` does not build all of this one. */
-  readonly needs?: (copied: BinParams, source: BinParams) => string | undefined;
+  /** The setting that carries a part of this one which `from` builds and `to` does not. */
+  readonly lostWith?: (from: BinParams, to: BinParams) => string | undefined;
 }
 
 const baseField = (key: SyncKey): keyof BaseConfig | null =>
@@ -124,7 +114,7 @@ interface Extras {
   readonly write?: SyncSettingDef['write'];
   readonly on?: SyncSettingDef['on'];
   readonly lock?: SyncSettingDef['lock'];
-  readonly needs?: SyncSettingDef['needs'];
+  readonly lostWith?: SyncSettingDef['lostWith'];
 }
 
 export function setting<const Id extends string>(
@@ -233,87 +223,6 @@ export function wordsLock(params: BinParams, { t }: SyncContext): Reason {
     (text?.lidText && params.lid.enabled ? lidTextLock(params, t) : undefined) ??
     (text?.floorText ? floorTextLock(params, t) : undefined)
   );
-}
-
-// ── Pockets ──────────────────────────────────────────────────────────
-
-const cutsBody = ({ style, cutouts }: BinParams): boolean =>
-  style === 'solid' && cutouts.length > 0;
-
-/** Shapes that show, also where the floor under them is gone. */
-const standsShapes = ({ style, raisedShapes }: BinParams): boolean =>
-  style === 'standard' &&
-  (raisedShapes ?? []).some(({ hidden, shape }) => hidden !== true && isRaisedShapeKind(shape));
-
-const cutsLid = ({ lid }: BinParams): boolean => lid.enabled && (lid.cutouts?.length ?? 0) > 0;
-
-export const buildsPockets = (params: BinParams): boolean =>
-  cutsBody(params) || standsShapes(params) || params.inserts.length > 0 || cutsLid(params);
-
-export const pocketsNeed = (copied: BinParams, source: BinParams): string | undefined => {
-  const lost = (builds: (params: BinParams) => boolean): boolean =>
-    builds(source) && !builds(copied);
-  if (lost(cutsBody) || lost(standsShapes)) return 'interiorStyle';
-  return lost(cutsLid) ? 'lid' : undefined;
-};
-
-export const pocketsLock = (params: BinParams, { t }: SyncContext): Reason =>
-  (cutsBody(params) ? cutoutsLock(params, t) : undefined) ??
-  (standsShapes(params) ? raisedShapesLock(params, t) : undefined) ??
-  (params.inserts.length > 0 ? engine('inserts', params, t) : undefined) ??
-  (cutsLid(params) ? lidCutoutsLock(params, t) : undefined);
-
-/** A pocket held to the floor or through the bin has a depth that the designer works out for each bin. */
-const authoredPockets = (list: BinParams['cutouts'] | undefined): unknown =>
-  list?.map((cutout) =>
-    cutoutDepthMode(cutout) === 'fixed' ? cutout : { ...cutout, cutDepth: null }
-  );
-
-export const cutoutKeys = [
-  'cutouts',
-  'cutoutConfig',
-  'cutoutGroupNames',
-  'cutoutToolSets',
-  'meshAssets',
-  'raisedShapes',
-  'inserts',
-  'knifeRest',
-] as const satisfies readonly SyncKey[];
-
-const roundedMm = (mm: number | null): number | null =>
-  mm === null ? null : Math.round(mm * 100) / 100;
-
-/** The pockets of `source`, with a fill that is measured from the floor put at the same height. */
-export function writePockets(target: BinParams, source: BinParams): BinParams {
-  const fill = heldCutoutFillMm(source);
-  const pockets = Object.fromEntries(cutoutKeys.map((key) => [key, source[key]]));
-  return withoutUndefined({
-    ...target,
-    ...pockets,
-    cutoutConfig:
-      fill === null
-        ? source.cutoutConfig
-        : {
-            ...source.cutoutConfig,
-            topOffset: topOffsetForFillHeight(cutoutWallHeightMm(target), fill),
-          },
-    lid: withoutUndefined({ ...target.lid, cutouts: source.lid.cutouts }),
-  });
-}
-
-export function readPockets(params: BinParams): unknown {
-  const { topOffset, ...config } = params.cutoutConfig;
-  return {
-    cutouts: authoredPockets(params.cutouts),
-    config: { ...config, fill: roundedMm(heldCutoutFillMm(params)) ?? topOffset },
-    names: params.cutoutGroupNames,
-    toolSets: params.cutoutToolSets,
-    meshes: params.meshAssets && Object.keys(params.meshAssets).sort(),
-    raised: authoredPockets(params.raisedShapes),
-    inserts: params.inserts,
-    knifeRest: params.knifeRest,
-    lid: params.lid.cutouts,
-  };
 }
 
 // ── Base ─────────────────────────────────────────────────────────────
