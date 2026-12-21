@@ -1,0 +1,33 @@
+src/features/generation/export/threemfColor.ts
+  s_dceabde8cd345f::t_669fc7ca2c6b45 4-8,52
+src/features/bin-designer/batchExport/runBatchExport.test.ts
+  s_dceabde8cd345f::t_39f630e5642ecb 181-184,186,188-189
+  s_dceabde8cd345f::t_899fca70391ebd 13,170-180,185,187,190-191,231-241
+  s_dceabde8cd345f::t_e1747ecf8f9a4d 242
+src/features/bin-designer/batchExport/runBatchExport.ts
+  s_dceabde8cd345f::t_899fca70391ebd 108,111,121,130-132
+  s_dceabde8cd345f::t_669fc7ca2c6b45 73-76,80,112,114,118-120,122-123,129,157
+src/shared/generation/export.ts
+  s_dceabde8cd345f::t_669fc7ca2c6b45 18
+src/features/bin-designer/batchExport/batchPlan.ts
+  s_dceabde8cd345f::t_669fc7ca2c6b45 2,10,14-18,22,72-82,96-98
+src/features/generation/export/threemfExporter.test.ts
+  s_dceabde8cd345f::t_669fc7ca2c6b45 782-784
+  s_dceabde8cd345f::t_899fca70391ebd 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6fc17c981706eb7b8e4e085bd06103335c3d7015",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
