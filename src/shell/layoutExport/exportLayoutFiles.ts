@@ -67,6 +67,7 @@ export interface LayoutExportRequest {
   readonly splitMode: SplitMode;
   /** How label plates share sheets. Default `mixed`. */
   readonly labelSheets?: LabelSheetMode;
+  readonly extendLipColorAcrossSplits?: boolean;
   readonly format: ExportFileFormat;
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
@@ -231,7 +232,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       workerFormat
     );
     if (projectMode) {
-      projectParts.addObjects(buildSplit3MFObjects(parts, e.params));
+      projectParts.addObjects(
+        buildSplit3MFObjects(parts, e.params, {
+          extendLipColorAcrossCuts: request.extendLipColorAcrossSplits === true,
+        })
+      );
     } else {
       binFiles.push(...files);
     }

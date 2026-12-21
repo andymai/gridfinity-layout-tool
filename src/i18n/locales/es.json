@@ -2372,6 +2372,8 @@
   "splitMode.default": "Predeterminado",
   "splitMode.defaultTitle": "Sigue el ajuste de la app: {mode}.",
   "splitMode.appHint": "Para un bin más grande que tu cama de impresión. Por la cuadrícula, cada pieza conserva sus pies completos. Un diseño de bin puede elegir por sí mismo.",
+  "splitMode.extendLipColor": "Extender el color del labio a las caras de corte",
+  "splitMode.extendLipColorHint": "En un 3MF, las caras de corte toman el color del labio a la altura del labio, así el laminador cambia de filamento una vez para el labio en lugar de en cada capa.",
   "settings.splitting": "División",
   "settings.search.keywords.splitting": "dividir, cortar, piezas, cuadrícula, demasiado grande, cama de impresión",
   "binDesigner.splitAlongGridLinesHint": "Cada pieza conserva sus pies completos y encaja sola en una base. Puede añadir una pieza.",

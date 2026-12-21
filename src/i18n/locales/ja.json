@@ -2332,6 +2332,8 @@
   "splitMode.default": "デフォルト",
   "splitMode.defaultTitle": "アプリの設定に従います: {mode}。",
   "splitMode.appHint": "プリントベッドより大きいビンに適用されます。グリッド線に沿うと、各パーツが完全な脚を保ちます。ビンのデザインごとに選ぶこともできます。",
+  "splitMode.extendLipColor": "リップの色を分割面にも広げる",
+  "splitMode.extendLipColorHint": "3MF では、切断面のリップの高さの部分がリップの色になります。スライサーはレイヤーごとではなく、リップのために一度だけフィラメントを交換します。",
   "settings.splitting": "分割",
   "settings.search.keywords.splitting": "分割, カット, パーツ, グリッド線, 大きすぎる, プリントベッド",
   "binDesigner.splitAlongGridLinesHint": "各パーツが完全な脚を保ち、単独でベースプレートに収まります。パーツが1つ増えることがあります。",

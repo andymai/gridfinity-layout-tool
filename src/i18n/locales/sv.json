@@ -2372,6 +2372,8 @@
   "splitMode.default": "Standard",
   "splitMode.defaultTitle": "Följer appinställningen: {mode}.",
   "splitMode.appHint": "För en låda som är större än byggplattan. Längs rutnätet behåller varje del hela fötter. En lådesign kan välja själv.",
+  "splitMode.extendLipColor": "Förläng läppfärgen över snittytorna",
+  "splitMode.extendLipColorHint": "I en 3MF får snittytorna läppfärgen i läpphöjd, så att slicern byter filament en gång för läppen i stället för på varje lager.",
   "settings.splitting": "Delning",
   "settings.search.keywords.splitting": "dela, kapa, delar, rutnät, för stor, byggplatta",
   "binDesigner.splitAlongGridLinesHint": "Varje del behåller hela fötter och passar ensam i en bottenplatta. Kan ge en del till.",

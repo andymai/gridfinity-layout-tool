@@ -117,6 +117,26 @@ describe('loadSettings - label sheets', () => {
   });
 });
 
+describe('loadSettings - lip color across split faces', () => {
+  it('restores the option once turned on', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { extendLipColorAcrossSplits: true },
+    });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(true);
+  });
+
+  it('is off for a missing or malformed value', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: {} });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(false);
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { extendLipColorAcrossSplits: 'yes' },
+    });
+    expect(loadSettings().extendLipColorAcrossSplits).toBe(false);
+  });
+});
+
 describe('loadSettings - start in', () => {
   it('keeps a stored tool', () => {
     vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { startIn: 'baseplate' } });

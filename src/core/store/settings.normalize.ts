@@ -149,6 +149,7 @@ export function loadSettings(): UserSettings {
       startIn:
         START_IN_OPTIONS.find((option) => option === parsed.startIn) ?? DEFAULT_SETTINGS.startIn,
       splitMode: isSplitMode(parsed.splitMode) ? parsed.splitMode : DEFAULT_SETTINGS.splitMode,
+      extendLipColorAcrossSplits: parsed.extendLipColorAcrossSplits === true,
       labelSheets:
         LABEL_SHEET_MODES.find((mode) => mode === parsed.labelSheets) ??
         DEFAULT_SETTINGS.labelSheets,

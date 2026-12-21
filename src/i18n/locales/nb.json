@@ -2372,6 +2372,8 @@
   "splitMode.default": "Standard",
   "splitMode.defaultTitle": "Følger appinnstillingen: {mode}.",
   "splitMode.appHint": "For en binge som er større enn utskriftsplaten. Langs rutenettet beholder hver del hele føtter. Et bingedesign kan velge selv.",
+  "splitMode.extendLipColor": "Forleng leppefargen over snittflatene",
+  "splitMode.extendLipColorHint": "I en 3MF får snittflatene leppefargen i leppehøyde, så sliceren bytter filament én gang for leppen i stedet for på hvert lag.",
   "settings.splitting": "Deling",
   "settings.search.keywords.splitting": "dele, kutte, deler, rutenett, for stor, utskriftsplate",
   "binDesigner.splitAlongGridLinesHint": "Hver del beholder hele føtter og passer alene i en bunnplate. Kan gi én del til.",
