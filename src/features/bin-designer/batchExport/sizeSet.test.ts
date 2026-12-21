@@ -230,6 +230,24 @@ describe('planSizeSet', () => {
     expect(states(plan(turned(1), sizes))).toEqual(['blocked', 'on']);
   });
 
+  it('caps the chamfer of a lid hole by the plate that it cuts through', () => {
+    const lidded = (x: number): BinParams =>
+      bin({
+        width: 2,
+        depth: 1,
+        height: 6,
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          cutouts: [{ ...pocket(5), x, width: 10, depth: 10, chamferWidth: 2 }],
+        },
+      });
+    // The 1u window is 32.4 mm wide, and a 0.8 mm plate caps the chamfer at 0.8 mm.
+    const sizes = ranges(range(1, 2), range(1), range(6));
+    expect(states(plan(lidded(21), sizes))).toEqual(['on', 'on']);
+    expect(states(plan(lidded(22.2), sizes))).toEqual(['blocked', 'on']);
+  });
+
   it('measures the sharp tip of a path by its miter, past the clearance', () => {
     const corner = (x: number, y: number) => ({
       x,

@@ -13,7 +13,7 @@ import {
   heldCutoutFillMm,
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
-import { lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
+import { lidCutoutHostFace, lidCutoutWindow, lidCutSpanMm } from '@/shared/utils/lidCutoutPlan';
 import { pathCutoutCut, pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
 import { cutoutsLock, lidCutoutsLock, raisedShapesLock } from './controlLocks';
@@ -120,7 +120,13 @@ export function pocketReach(params: BinParams): PocketReach {
     measure('raised', params.raisedShapes ?? [], [innerW, innerD], getRotatedBounds);
   }
   const window = cutsLid(params) ? lidCutoutWindow(params) : null;
-  if (window) measure('lid', params.lid.cutouts ?? [], [window.spanW, window.spanD], cutterBounds);
+  if (window) {
+    // A hole cuts through the plate, so the plate's span caps its chamfer, not the depth stored.
+    const span = lidCutSpanMm(lidCutoutHostFace(params).thickness);
+    measure('lid', params.lid.cutouts ?? [], [window.spanW, window.spanD], (cutout) =>
+      cutterBounds({ ...cutout, cutDepth: span })
+    );
+  }
   return reach;
 }
 
