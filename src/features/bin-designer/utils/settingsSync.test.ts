@@ -406,10 +406,11 @@ describe('settingsSync', () => {
   });
 
   it('asks for the lid when pockets and lid holes come together', () => {
-    const solid = { style: 'solid', base: base({ solid: true }), cutouts: [pocket()] } as const;
+    const solid = { style: 'solid', base: base({ solid: true }) } as const;
     const lid = { ...DEFAULT_BIN_PARAMS.lid, stackableTop: false };
-    const source = bin({ ...solid, lid: { ...lid, enabled: true, cutouts: [pocket()] } });
-    const target = bin({ ...solid, cutouts: [], lid });
+    const holes = { ...lid, enabled: true, cutouts: [pocket()] };
+    const source = bin({ ...solid, cutouts: [pocket()], lid: holes });
+    const target = bin({ ...solid, lid });
     expect(reasons(sync(source, target, ['cutouts']))).toEqual({
       cutouts: 'binDesigner.settingsSync.needsToo {"setting":"binDesigner.lid.enable"}',
     });
