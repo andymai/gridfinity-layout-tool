@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Ative Base sólida para adicionar um chanfro de entrada. Uma base oca deixa parede de menos em volta de cada furo.",
   "baseplate.magnetChamferShallow": "Deixe o furo mais fundo que 0,8 mm para adicionar um chanfro de entrada.",
   "baseplate.magnetDiameter": "Diâmetro do ímã",
-  "baseplate.magnetDiameterInfo": "6mm é padrão para Gridfinity",
+  "common.magnetDiameterInfo": "Diâmetro do furo: diâmetro do ímã mais 0,5mm. Um ímã padrão de 6mm precisa de 6,5mm.",
   "baseplate.magnetHoles": "Furos de ímã",
   "baseplate.maxPrintHeight": "Altura de impressão",
   "baseplate.maxPrintHeightTooltip": "A altura Z máxima da sua impressora. O empilhamento encaixa quantas placas por pilha isso permitir.",

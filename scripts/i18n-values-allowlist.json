@@ -25,7 +25,6 @@
     "baseplate.gridDimensions",
     "baseplate.gridUnitTooltip",
     "baseplate.magnetDepthInfo",
-    "baseplate.magnetDiameterInfo",
     "baseplate.paddingBack",
     "baseplate.paddingFront",
     "baseplate.paddingLeft",

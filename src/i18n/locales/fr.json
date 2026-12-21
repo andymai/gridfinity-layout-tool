@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Activez Fond plein pour ajouter un chanfrein d'entrée. Un fond creux laisse trop peu de paroi autour de chaque trou.",
   "baseplate.magnetChamferShallow": "Rendez le trou plus profond que 0,8 mm pour ajouter un chanfrein d'entrée.",
   "baseplate.magnetDiameter": "Diamètre de l'aimant",
-  "baseplate.magnetDiameterInfo": "6mm est le standard pour Gridfinity",
+  "common.magnetDiameterInfo": "Diamètre du trou : diamètre de l'aimant plus 0,5mm. Un aimant standard de 6mm demande 6,5mm.",
   "baseplate.magnetHoles": "Trous d'aimant",
   "baseplate.maxPrintHeight": "Hauteur d’impression",
   "baseplate.maxPrintHeightTooltip": "La hauteur Z maximale de votre imprimante. L’empilage place autant de plaques par pile que cela permet.",

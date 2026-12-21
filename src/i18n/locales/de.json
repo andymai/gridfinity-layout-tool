@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Schalte Massiver Boden ein, um eine Einführschräge zu erhalten. Ein hohler Boden lässt um jedes Loch zu wenig Wand.",
   "baseplate.magnetChamferShallow": "Mach das Loch tiefer als 0,8 mm, um eine Einführschräge zu erhalten.",
   "baseplate.magnetDiameter": "Magnetdurchmesser",
-  "baseplate.magnetDiameterInfo": "6mm ist Standard für Gridfinity",
+  "common.magnetDiameterInfo": "Lochdurchmesser: Magnetdurchmesser plus 0,5mm. Ein üblicher 6mm-Magnet braucht 6,5mm.",
   "baseplate.magnetHoles": "Magnetlöcher",
   "baseplate.maxPrintHeight": "Bauhöhe",
   "baseplate.maxPrintHeightTooltip": "Die maximale Z-Höhe deines Druckers. Der Stapeldruck passt so viele Grundplatten pro Stapel ein, wie das zulässt.",

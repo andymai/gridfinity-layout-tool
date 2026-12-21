@@ -231,7 +231,7 @@
   "baseplate.magnetChamferLightweight": "Włącz Lita podłoga, aby dodać fazę wejściową. Pusta podłoga zostawia zbyt mało ścianki wokół każdego otworu.",
   "baseplate.magnetChamferShallow": "Aby dodać fazę wejściową, otwór musi być głębszy niż 0,8 mm.",
   "baseplate.magnetDiameter": "Średnica magnesu",
-  "baseplate.magnetDiameterInfo": "6 mm to standard dla Gridfinity",
+  "common.magnetDiameterInfo": "Średnica otworu: średnica magnesu plus 0,5 mm. Standardowy magnes 6 mm wymaga 6,5 mm.",
   "baseplate.magnetHoles": "Otwory na magnesy",
   "baseplate.maxPrintHeight": "Wysokość robocza",
   "baseplate.maxPrintHeightTooltip": "Maksymalna wysokość Z Twojej drukarki. Druk w stosie mieści tyle płyt bazowych na stos, na ile to pozwala.",

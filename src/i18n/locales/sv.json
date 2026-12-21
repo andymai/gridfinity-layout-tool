@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Slå på Massiv botten för att lägga till en infasning. En ihålig botten lämnar för lite vägg runt varje hål.",
   "baseplate.magnetChamferShallow": "Gör hålet djupare än 0,8 mm för att få en infasning.",
   "baseplate.magnetDiameter": "Magnetdiameter",
-  "baseplate.magnetDiameterInfo": "6mm är standard för Gridfinity",
+  "common.magnetDiameterInfo": "Håldiameter: magnetens diameter plus 0,5mm. En standardmagnet på 6mm behöver 6,5mm.",
   "baseplate.magnetHoles": "Magnethål",
   "baseplate.maxPrintHeight": "Bygghöjd",
   "baseplate.maxPrintHeightTooltip": "Din skrivares max Z-höjd. Stapling får plats med så många bottenplattor per stapel som detta tillåter.",

@@ -216,7 +216,7 @@
   "baseplate.magnetChamferLightweight": "开启“实心底面”即可添加倒角入口。镂空底面在每个孔周围留下的壁太薄。",
   "baseplate.magnetChamferShallow": "孔深需大于 0.8 mm 才能添加倒角入口。",
   "baseplate.magnetDiameter": "磁铁直径",
-  "baseplate.magnetDiameterInfo": "Gridfinity 标准为 6mm",
+  "common.magnetDiameterInfo": "孔的直径：磁铁直径加 0.5mm。标准 6mm 磁铁需要 6.5mm。",
   "baseplate.magnetHoles": "磁铁孔",
   "baseplate.maxPrintHeight": "构建高度",
   "baseplate.maxPrintHeightTooltip": "你的打印机最大 Z 高度。堆叠打印会在此允许范围内尽量多地叠放底板。",

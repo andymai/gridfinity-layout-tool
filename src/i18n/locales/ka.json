@@ -4388,7 +4388,7 @@
   "baseplate.splitSeamVertical": "ვერტიკალური დაყოფა სვეტთან {position}",
   "baseplate.splitSeamHorizontal": "ჰორიზონტალური დაყოფა რიგთან {position}",
   "baseplate.splitOverBed": "{pieces} საბეჭდ მაგიდაზე ვერ დაეტევა (აჭარბებს {mm}mm-ით). ექსპორტი გამორთულია.",
-  "baseplate.magnetDiameterInfo": "Gridfinity-ის სტანდარტია 6mm",
+  "common.magnetDiameterInfo": "ხვრელის დიამეტრი: მაგნიტის დიამეტრს დამატებული 0.5mm. სტანდარტულ 6mm მაგნიტს სჭირდება 6.5mm.",
   "baseplate.magnetDepthInfo": "2mm ტიპური 6×2mm მაგნიტებისთვის",
   "baseplate.magnetCrushRibs": "დამჭყლეტი წიბოები",
   "baseplate.magnetCrushRibsDetail": "თითოეულ ნახვრეტში რვა წიბო იჭყლიტება მაგნიტის ჩაჭერისას, ასე რომ წებოსა და მჭიდრო ტოლერანსის გარეშე იჭერს.",

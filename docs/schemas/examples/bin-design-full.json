@@ -16,7 +16,7 @@
     "extraWallHeightMm": 0,
     "base": {
       "style": "magnet",
-      "magnetDiameter": 6,
+      "magnetDiameter": 6.5,
       "magnetDepth": 2,
       "screwDiameter": 3,
       "stackingLip": true,

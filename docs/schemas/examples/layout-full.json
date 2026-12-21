@@ -103,7 +103,7 @@
   ],
   "baseplateParams": {
     "magnetHoles": true,
-    "magnetDiameter": 6,
+    "magnetDiameter": 6.5,
     "magnetDepth": 2,
     "paddingLeft": 2,
     "paddingRight": 2,
@@ -134,7 +134,7 @@
         "heightUnitMm": 7,
         "wallThickness": 1.2,
         "style": "standard",
-        "base": { "style": "magnet", "magnetDiameter": 6, "magnetDepth": 2, "stackingLip": true },
+        "base": { "style": "magnet", "magnetDiameter": 6.5, "magnetDepth": 2, "stackingLip": true },
         "compartments": { "cols": 2, "rows": 1, "thickness": 1.2, "cells": [0, 1] }
       }
     }
