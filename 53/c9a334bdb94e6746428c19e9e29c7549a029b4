@@ -4,10 +4,13 @@ src/features/bin-designer/components/BatchExportDialog/index.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 2-4
 src/i18n/locales/it.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/i18n/locales/pt-BR.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/i18n/locales/uk.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2352,2354-2383
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2767-2770
 apps/docs/media/printing-file-formats-several-sizes.json
   s_dceabde8cd345f::t_3e2284ebd827fa 1-5
 apps/docs/designer/size-and-shape.md
@@ -18,12 +21,15 @@ src/shared/components/ExportDialog/ExportDialog.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 137-144,175,230-246,249
 src/i18n/locales/en.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 5453,5455-5478
+  s_dceabde8cd345f::t_1f6bd1c33281b1 5242-5245
 src/features/bin-designer/components/SizeSetExport/index.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 1
 src/i18n/locales/ja.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2626-2629
 src/i18n/locales/ka.json
   s_dceabde8cd345f::t_3e2284ebd827fa 4330,4332-4353
+  s_dceabde8cd345f::t_1f6bd1c33281b1 4151-4154
 src/features/bin-designer/components/SizeSetExport/useSizeSetScope.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 1-65
 scripts/docs-capture/shots/designerDetails.ts
@@ -40,8 +46,10 @@ src/shared/components/ExportDialog/ExportDialog.test.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 275-303
 src/i18n/locales/de.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/i18n/locales/es.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/features/whats-new/latest.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 17
 apps/docs/printing/file-formats.md
@@ -49,8 +57,10 @@ apps/docs/printing/file-formats.md
   s_dceabde8cd345f::t_4e4b777dc5f0ad 131
 src/i18n/locales/pl.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2352,2354-2383
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2767-2770
 src/i18n/locales/fr.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/features/whats-new/entries.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 17-25,37
   s_dceabde8cd345f::t_06aa528da76e71 16
@@ -61,24 +71,61 @@ src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 25,80,90,123,136,140-151,503
 src/i18n/locales/ko.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2626-2629
 src/features/bin-designer/components/SizeSetExport/sizeChoice.ts
   s_dceabde8cd345f::t_3e2284ebd827fa 1-24
 src/i18n/locales/zh-CN.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2232,2234-2251
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2626-2629
 src/i18n/locales/cs.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2312,2314-2339
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2720-2723
 src/i18n/locales/nb.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/features/bin-designer/components/SizeSetExport/FootprintGrid.test.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 1-60
 src/i18n/locales/sv.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/i18n/locales/nl.json
   s_dceabde8cd345f::t_3e2284ebd827fa 2272,2274-2295
+  s_dceabde8cd345f::t_1f6bd1c33281b1 2673-2676
 src/features/bin-designer/components/SizeSetExport/SizeRangeFields.test.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 1-62
 src/features/bin-designer/components/SizeSetExport/SizeRangeFields.tsx
   s_dceabde8cd345f::t_3e2284ebd827fa 1-90
+src/features/bin-designer/components/SettingsSyncDialog/PaneBar.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-11
+src/features/bin-designer/components/SettingsSyncDialog/PaneBar.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-2,3-9
+src/features/bin-designer/components/panel/BaseSection/BodyTypeTiles.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 11,58
+src/features/bin-designer/components/panel/BaseSection/bodyType.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 30-38
+src/features/bin-designer/utils/settingsSyncWrite.test.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-7,10-17,19,22,24-26,28-53,66-69,72,76-84,86-108,110-123,125-133,135-138,148-152,154-155,205-210,212-218,220-229,231-235,275,279-280,282-283,320-324,326-333,335-340,400
+  s_dceabde8cd345f::t_cf41a20562a79b 85,109,124,134,139-147,153,211,219,230,281,325,334
+  s_dceabde8cd345f::t_8f5d5aacb5ef60 236-273
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 223,225,227,229,233,239-241,243-247
+  s_dceabde8cd345f::t_4dbefe6977c0a8 216
+src/features/bin-designer/components/SettingsSyncDialog/SettingChecklist.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-67
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 26-27
+src/features/bin-designer/utils/settingsSyncWrite.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1,3,5-8,11,14-16,18-22,25-44,47-63,101,115,122-123,129-130,140-148,150-155,158,168-170,171-174,176-180,183-187,192-194,202-216,218,225-227,229-232
+  s_dceabde8cd345f::t_cf41a20562a79b 149,157,159-163
+  s_dceabde8cd345f::t_e668363c5e76c1 4,77-87,90-92,94-96,99-100,102-107,109-114,118-120,189-191,223
+src/features/bin-designer/components/SettingsSyncDialog/TickRow.test.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-39
+src/features/bin-designer/components/SettingsSyncDialog/settingValue.ts
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-15,16-35,36-42
+src/features/bin-designer/components/SettingsSyncDialog/SettingChecklist.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-33,34-62,63-131
+src/features/bin-designer/components/SettingsSyncDialog/TickRow.tsx
+  s_dceabde8cd345f::t_e0f585b27cbdcd 1-13,14-53
 ---
 {
   "schema_version": "authorship/3.0.0",

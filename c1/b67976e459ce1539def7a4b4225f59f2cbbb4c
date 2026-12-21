@@ -14,6 +14,18 @@ src/features/bin-designer/batchExport/sizeSet.test.ts
   s_dceabde8cd345f::t_2a0752d495099f 1-114
 src/features/bin-designer/utils/fileNaming.ts
   s_dceabde8cd345f::t_2a0752d495099f 100,110
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_dceabde8cd345f::t_901e1346784622 34,38,538-543,546-561,563-565,584-588,591-596,598
+  s_dceabde8cd345f::t_aa98f16047a80d 544-545
+  s_dceabde8cd345f::t_cfd57af6b34293 534,562,580,583
+  s_dceabde8cd345f::t_20d7ed443cde60 589-590
+src/features/bin-designer/utils/settingsSyncWrite.ts
+  s_dceabde8cd345f::t_20d7ed443cde60 2,9-10,12-13,17,23-24,45-46,64-76,88-89,93,97,98,108,116-117,121,124-128,131-139,156,164-167,175,181-182,188,195,199,201,217,219-222,224,228
+  s_dceabde8cd345f::t_67524b64429021 196-198,200
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_dceabde8cd345f::t_32e23ca2f46dbd 92-93,99,217-222,224,226,228,230-232,234-238,242
+src/features/bin-designer/utils/settingsSyncWrite.test.ts
+  s_dceabde8cd345f::t_17aad900bc792e 8-9,18,20-21,23,27,54-65,70-71,73-75,156-204,274,276-278,284-319,341-399
 ---
 {
   "schema_version": "authorship/3.0.0",
