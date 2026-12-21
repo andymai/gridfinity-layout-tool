@@ -216,6 +216,52 @@ describe('planSizeSet', () => {
     expect(states(plan(near({ clearance: 1 }), sizes))).toEqual(['on', 'on']);
   });
 
+  it('grows a turned pocket by its chamfer before it turns', () => {
+    const turned = (chamferWidth: number): BinParams =>
+      bin({
+        style: 'solid',
+        width: 2,
+        depth: 1,
+        height: 6,
+        cutouts: [{ ...pocket(5), x: 26, width: 10, depth: 10, rotation: 45, chamferWidth }],
+      });
+    const sizes = ranges(range(1, 2), range(1), range(6));
+    expect(states(plan(turned(0), sizes))).toEqual(['on', 'on']);
+    expect(states(plan(turned(1), sizes))).toEqual(['blocked', 'on']);
+  });
+
+  it('measures the sharp tip of a path by its miter, past the clearance', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const arrow = (clearance: number): BinParams =>
+      bin({
+        style: 'solid',
+        width: 2,
+        depth: 1,
+        height: 6,
+        cutouts: [
+          {
+            ...pocket(5),
+            shape: 'path',
+            x: 20,
+            y: 10,
+            width: 17.6,
+            depth: 20,
+            clearance,
+            path: [corner(20, 10), corner(37.6, 20), corner(20, 30)],
+          },
+        ],
+      });
+    const sizes = ranges(range(1, 2), range(1), range(6));
+    expect(states(plan(arrow(0), sizes))).toEqual(['on', 'on']);
+    expect(states(plan(arrow(1), sizes))).toEqual(['blocked', 'on']);
+  });
+
   it('blocks a height that would cut a mesh imprint short', () => {
     const imprint = (cutDepth: number): BinParams =>
       bin({ style: 'solid', height: 6, cutouts: [{ ...pocket(cutDepth), shape: 'mesh' }] });

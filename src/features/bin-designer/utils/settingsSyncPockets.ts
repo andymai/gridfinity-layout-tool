@@ -1,4 +1,7 @@
-import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
+import {
+  getRotatedBounds,
+  rotatePoint,
+} from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { isRaisedShapeKind } from '@/shared/types/bin';
@@ -11,6 +14,8 @@ import {
   topOffsetForFillHeight,
 } from '@/shared/utils/cutoutFill';
 import { lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
+import { pathCutoutCut, pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
+import { pointsBounds } from '@/shared/utils/pointsBounds';
 import { cutoutsLock, lidCutoutsLock, raisedShapesLock } from './controlLocks';
 import { copiesOf } from './cutoutArrangeRules';
 import { engine, withoutUndefined } from './settingsSyncParts';
@@ -40,16 +45,45 @@ const EDGE_MM = 0.05;
 /** How far each copy of a pocket reaches past each side of its face, by family and place in the list. */
 export type PocketReach = ReadonlyMap<string, readonly number[]>;
 
+const NO_GROWTH: Bounds = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+
+/**
+ * How far past its outline the cutter of a path reaches on each side, once turned. The offset
+ * has miter joins, so a sharp corner reaches further than the clearance and the chamfer.
+ */
+function pathGrowth(cutout: Cutout, clearance: number, chamfer: number): Bounds {
+  const outline = pathCutoutOutline(cutout);
+  const rim = pathCutoutCut(cutout, clearance, chamfer)?.rim;
+  if (!outline || !rim) return NO_GROWTH;
+  const turned = (ring: readonly { x: number; y: number }[]) =>
+    pointsBounds(ring.map(({ x, y }) => rotatePoint(x, y, 0, 0, -cutout.rotation)));
+  const [bare, cut] = [turned(outline), turned(rim)];
+  return {
+    minX: bare.minX - cut.minX,
+    minY: bare.minY - cut.minY,
+    maxX: cut.maxX - bare.maxX,
+    maxY: cut.maxY - bare.maxY,
+  };
+}
+
 /** The box that a pocket's cutter fills: the outline with its clearance, widened at the rim by its entry chamfer. */
 function cutterBounds(cutout: Cutout): Bounds {
   const { clearance, w, d } = clearedProfile(cutout);
+  const chamfer = entryChamferWidth(cutout);
   const box = getRotatedBounds(cutout);
-  // The clearance grows a shape about its own center, and a path moves each edge out by all of it.
-  const path = cutout.shape === 'path';
-  const wide = path ? box : getRotatedBounds({ ...cutout, width: w, depth: d });
-  const grow = entryChamferWidth(cutout) + (path ? clearance : 0);
+  if (cutout.shape === 'path') {
+    const grow = pathGrowth(cutout, clearance, chamfer);
+    return {
+      minX: box.minX - grow.minX,
+      minY: box.minY - grow.minY,
+      maxX: box.maxX + grow.maxX,
+      maxY: box.maxY + grow.maxY,
+    };
+  }
+  // The worker grows the shape about its own center, then turns it.
+  const wide = getRotatedBounds({ ...cutout, width: w + 2 * chamfer, depth: d + 2 * chamfer });
   const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
-  const [hx, hy] = [(wide.maxX - wide.minX) / 2 + grow, (wide.maxY - wide.minY) / 2 + grow];
+  const [hx, hy] = [(wide.maxX - wide.minX) / 2, (wide.maxY - wide.minY) / 2];
   return { minX: cx - hx, minY: cy - hy, maxX: cx + hx, maxY: cy + hy };
 }
 
