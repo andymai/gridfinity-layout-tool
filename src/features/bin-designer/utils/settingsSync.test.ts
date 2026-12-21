@@ -405,6 +405,17 @@ describe('settingsSync', () => {
     expect(sync(solid, shaped, ['interiorStyle']).changed).toEqual([]);
   });
 
+  it('asks for the lid when pockets and lid holes come together', () => {
+    const solid = { style: 'solid', base: base({ solid: true }), cutouts: [pocket()] } as const;
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, stackableTop: false };
+    const source = bin({ ...solid, lid: { ...lid, enabled: true, cutouts: [pocket()] } });
+    const target = bin({ ...solid, cutouts: [], lid });
+    expect(reasons(sync(source, target, ['cutouts']))).toEqual({
+      cutouts: 'binDesigner.settingsSync.needsToo {"setting":"binDesigner.lid.enable"}',
+    });
+    expect(sync(source, target, ['cutouts', 'lid']).skipped).toEqual([]);
+  });
+
   it('refuses magnets that would reach an unticked lid through a new body', () => {
     const target = bin({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
     const result = sync(nesting('magnetic', 9), target, ['bodyType', 'magnets']);
