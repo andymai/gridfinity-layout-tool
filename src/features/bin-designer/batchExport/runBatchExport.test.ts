@@ -119,19 +119,33 @@ describe('batch design export', () => {
     expect(result.failed).toHaveLength(1);
   });
 
-  it('tries again after a worker problem, but not after a timeout', async () => {
-    const failOnce = (code: string): GenerationBridge => {
-      let failed = false;
-      return bridge(() => {
-        if (failed) return null;
-        failed = true;
-        return withCode(code);
-      });
+  it('tries again only where the bridge does not and where it can help', async () => {
+    const attempts = async (code: string, width = 1): Promise<number> => {
+      const worker = bridge(() => withCode(code));
+      vi.mocked(worker.exportSplitBin).mockRejectedValue(withCode(code));
+      const result = await run([design('A', { width })], {}, [worker]);
+      expect(result.failed).toHaveLength(1);
+      return (
+        vi.mocked(worker.exportCombined).mock.calls.length +
+        vi.mocked(worker.exportSplitBin).mock.calls.length
+      );
     };
-    for (const code of ['OUT_OF_MEMORY', 'KERNEL_CRASHED']) {
-      expect((await run([design('A')], {}, [failOnce(code)])).failed).toEqual([]);
-    }
-    expect((await run([design('A')], {}, [failOnce('TIMEOUT')])).failed).toHaveLength(1);
+    expect(await attempts('KERNEL_CRASHED')).toBe(2);
+    expect(await attempts('TIMEOUT')).toBe(1);
+    expect(await attempts('INVALID_PARAMS')).toBe(1);
+    // The bridge runs a whole bin again by itself, but not a split one.
+    expect(await attempts('OUT_OF_MEMORY')).toBe(1);
+    expect(await attempts('OUT_OF_MEMORY', 9)).toBe(2);
+  });
+
+  it('keeps a design that builds at the second try', async () => {
+    let first = true;
+    const worker = bridge(() => {
+      if (!first) return null;
+      first = false;
+      return withCode('KERNEL_CRASHED');
+    });
+    expect((await run([design('A')], {}, [worker])).failed).toEqual([]);
   });
 
   it('puts the pieces of one design in a folder', async () => {

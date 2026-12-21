@@ -30,9 +30,19 @@ function record(fields: readonly Field[], ...tail: Uint8Array[]): Uint8Array<Arr
   return out;
 }
 
+/** Null in a browser without it. Some have the class and refuse this format. */
+function deflateStream(): CompressionStream | null {
+  try {
+    return new CompressionStream('deflate-raw');
+  } catch {
+    return null;
+  }
+}
+
 async function deflate(raw: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
-  if (typeof CompressionStream === 'undefined') return new Uint8Array(deflateSync(raw));
-  const packed = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const stream = deflateStream();
+  if (stream === null) return new Uint8Array(deflateSync(raw));
+  const packed = new Blob([raw]).stream().pipeThrough(stream);
   return new Uint8Array(await new Response(packed).arrayBuffer());
 }
 

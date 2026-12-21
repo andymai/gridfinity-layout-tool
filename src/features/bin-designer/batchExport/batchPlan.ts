@@ -5,12 +5,11 @@ import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { binBedFit } from '@/shared/utils/binSplitFit';
 import type { SplitMode } from '@/shared/utils/splitPositions';
-import { planBinSplit } from '../utils/binParts';
-import type { BinSplit } from '../utils/binParts';
+import { planBinSplit } from '../utils/binSplitPlan';
+import type { BinSplit } from '../utils/binSplitPlan';
 import { placedBuildProblem } from '../utils/validation';
 import type { PlacedBuildProblem } from '../utils/validation';
 
-/** The model of one entry: a bin, a stored mesh, or another item that the worker builds. */
 export type BatchSource =
   | { readonly kind: 'bin'; readonly params: BinParams }
   | { readonly kind: 'mesh'; readonly asset: MeshAssetEntry }

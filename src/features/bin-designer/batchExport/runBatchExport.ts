@@ -1,4 +1,4 @@
-import type { WorkerPool } from '@/shared/generation/bridge';
+import type { GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
 import { buildLayoutProjectFile } from '@/shared/generation/buildProjectFile';
 import type { ThreeMFObject } from '@/shared/generation/export';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
@@ -47,16 +47,26 @@ export interface BatchExportResult {
 /**
  * One more try helps where the worker was the problem: a bridge replaces a
  * worker that crashed or ran out of memory, and a long queue fills a heap that
- * one model alone does not. A timeout would only take the same time again.
+ * one model alone does not. A timeout would only take the same time again, and
+ * the bridge itself runs a whole bin again after it ran out of memory.
  */
-async function withRetry<T>(run: () => Promise<T>): Promise<T> {
+function helpsToRetry({ source, split }: BatchJob, error: unknown): boolean {
+  if (!(error instanceof Error) || !isRetryableExport(error)) return false;
+  const code = getErrorCode(error);
+  if (code === 'OUT_OF_MEMORY') return source.kind !== 'bin' || split !== null;
+  return code !== 'TIMEOUT';
+}
+
+async function exportWithRetry(
+  bridge: GenerationBridge,
+  job: BatchJob,
+  settings: BatchExportSettings
+): Promise<JobResult> {
   try {
-    return await run();
+    return await exportBatchJob(bridge, job, settings);
   } catch (error) {
-    const retry =
-      error instanceof Error && isRetryableExport(error) && getErrorCode(error) !== 'TIMEOUT';
-    if (!retry) throw error;
-    return run();
+    if (!helpsToRetry(job, error)) throw error;
+    return exportBatchJob(bridge, job, settings);
   }
 }
 
@@ -95,7 +105,7 @@ export async function runBatchExport({
     for (const job of queue) {
       if (signal?.aborted) return;
       try {
-        await keep(job, await withRetry(() => exportBatchJob(bridge, job, settings)));
+        await keep(job, await exportWithRetry(bridge, job, settings));
       } catch (error) {
         failed.push({ id: job.id, name: job.name, error });
       }

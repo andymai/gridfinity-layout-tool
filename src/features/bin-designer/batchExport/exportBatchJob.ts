@@ -18,7 +18,7 @@ import {
 } from '../utils/binDownloadHelpers';
 import type { SplitExportOptions } from '../utils/binDownloadHelpers';
 import { exportSplitParts } from '../utils/binParts';
-import type { BinSplit } from '../utils/binParts';
+import type { BinSplit } from '../utils/binSplitPlan';
 import { estimatePrint } from '../utils/printEstimates';
 import type { BatchOutput } from './batchEstimate';
 import type { BatchJob } from './batchPlan';

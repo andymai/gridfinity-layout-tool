@@ -44,10 +44,13 @@ describe('ZipBlobWriter', () => {
     expect(Object.keys(await read(new Blob([zip])))).toEqual(paths);
   });
 
-  it('packs the files, also in a browser without CompressionStream', async () => {
+  it('packs the files, also in a browser that cannot compress them itself', async () => {
     const text = 'facet normal 0 0 1 '.repeat(5000);
-    for (const native of [true, false]) {
-      if (!native) vi.stubGlobal('CompressionStream', undefined);
+    const refuses = vi.fn(function refuse(format: string) {
+      throw new TypeError(`Unsupported compression format: ${format}`);
+    });
+    for (const native of [CompressionStream, refuses, undefined]) {
+      vi.stubGlobal('CompressionStream', native);
       const writer = new ZipBlobWriter();
       await writer.add('a.stl', bytes(text));
       const zip = writer.finish();

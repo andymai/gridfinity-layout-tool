@@ -12,7 +12,7 @@ import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import type { SplitExportParts } from '@/features/bin-designer/utils/binDownloadHelpers';
 import { exportSplitParts } from '@/features/bin-designer/utils/binParts';
-import type { BinSplit } from '@/features/bin-designer/utils/binParts';
+import type { BinSplit } from '@/features/bin-designer/utils/binSplitPlan';
 import type { LayoutExportable } from './planLayoutBinExport';
 
 export function layoutZipBaseName(name: string): string {

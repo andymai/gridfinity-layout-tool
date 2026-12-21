@@ -12,8 +12,9 @@ import type { SavedDesign } from '@/features/bin-designer/types/savedDesign';
 import type { BinParams } from '@/shared/types/bin';
 // Deep imports (not the barrel): the bin-designer barrel is eagerly loaded by App,
 // and this code only runs inside the lazy layout-export chunk.
-import { binCompanions, planBinSplit } from '@/features/bin-designer/utils/binParts';
-import type { BinSplit } from '@/features/bin-designer/utils/binParts';
+import { binCompanions } from '@/features/bin-designer/utils/binParts';
+import { planBinSplit } from '@/features/bin-designer/utils/binSplitPlan';
+import type { BinSplit } from '@/features/bin-designer/utils/binSplitPlan';
 import { generateFileName, placedFileName } from '@/features/bin-designer/utils/fileNaming';
 import {
   placedBuildProblem,
