@@ -15,7 +15,7 @@ import { estimateBatch } from '@/features/bin-designer/batchExport/batchEstimate
 import type { BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
 import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
 import { sizeEntries, sizeLabel } from '@/features/bin-designer/batchExport/designEntries';
-import { planSizeSet, sizeCount } from '@/features/bin-designer/batchExport/sizeSet';
+import { MAX_SIZE_SET, planSizeSet, sizeCount } from '@/features/bin-designer/batchExport/sizeSet';
 import type { SizeSet, UnbuiltReason } from '@/features/bin-designer/batchExport/sizeSet';
 import type { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExport';
 import {
@@ -31,7 +31,6 @@ import { SizeRangeFields } from './SizeRangeFields';
 import type { SizeChoice } from './sizeChoice';
 
 /** Keeps the grid and its plan quick at each keystroke. The estimate stops an export far below it. */
-const MAX_SIZES = 5000;
 const MAX_NAMED = 5;
 
 const NO_SIZES: SizeSet = {
@@ -83,7 +82,7 @@ export function SizeSetExport({
 
   const { ranges, flipped } = choice;
   const asked = sizeCount(params, ranges);
-  const tooMany = asked > MAX_SIZES;
+  const tooMany = asked > MAX_SIZE_SET;
   const set = useMemo(
     () => (tooMany ? NO_SIZES : planSizeSet(params, ranges, flipped, nozzleSizeMm)),
     [params, ranges, flipped, tooMany, nozzleSizeMm]

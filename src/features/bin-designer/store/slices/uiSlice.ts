@@ -22,6 +22,8 @@ import type {
   OverhangHighlightSide,
   InteriorCard,
 } from '../../types';
+import type { ExportFileFormat } from '@/shared/types/bin';
+import type { SizeRanges } from '../../types/sizeRanges';
 import type { ColorZone, HoverableZone } from '../../types/featureColors';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
 import { parseLipCell } from '../../types/featureColors';
@@ -69,6 +71,27 @@ export function createUISlice(set: Set) {
       set((state) => {
         state.ui.exportDialogOpen = open;
         state.ui.exportSplit = open ? (split ?? null) : null;
+        state.ui.exportSizes = null;
+      });
+    },
+
+    openSizeExport: (ranges: SizeRanges) => {
+      set((state) => {
+        state.ui.exportDialogOpen = true;
+        state.ui.exportSplit = null;
+        state.ui.exportSizes = ranges;
+      });
+    },
+
+    openBatchExport: (designIds: readonly string[], format: ExportFileFormat) => {
+      set((state) => {
+        state.ui.batchExport = { designIds: [...designIds], format };
+      });
+    },
+
+    closeBatchExport: () => {
+      set((state) => {
+        state.ui.batchExport = null;
       });
     },
 

@@ -1127,4 +1127,25 @@ describe('ExportDialog — design JSON', () => {
       'true'
     );
   });
+
+  it('opens at Several sizes with the ranges that a chat card asked for', () => {
+    useDesignerStore.getState().setExportDialogOpen(false);
+    render(<ExportDialog />);
+    const asked = {
+      width: { from: 1, to: 4, step: 1 },
+      depth: { from: 2, to: 2, step: 1 },
+      height: { from: 3, to: 3, step: 1 },
+    };
+    act(() => useDesignerStore.getState().openSizeExport(asked));
+    expect(screen.getByRole('radio', { name: 'Several sizes' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    const to = within(screen.getByRole('group', { name: 'Width' })).getByRole('spinbutton', {
+      name: 'To',
+    });
+    expect(to).toHaveValue('4');
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(useDesignerStore.getState().ui.exportSizes).toBeNull();
+  });
 });

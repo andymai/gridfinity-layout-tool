@@ -21,6 +21,7 @@ import {
 import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
+import { isOk } from '@/core/result';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
@@ -44,7 +45,7 @@ import {
   isPreviewShowing,
   useBaseplatePageStore,
 } from '@/features/baseplate/store/baseplatePageStore';
-import { useDesignerStore } from '@/features/bin-designer';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
@@ -1074,6 +1075,12 @@ const exportSubject: HostileSubject = {
     stopExportWatch = useDesignerStore.subscribe((state, before) => {
       if (state.ui.exportDialogOpen && !before.ui.exportDialogOpen) exportOpens += 1;
       if (state.exportFileNameConfig !== before.exportFileNameConfig) exportOpens += 1;
+      if (state.ui.exportSizes !== before.ui.exportSizes && state.ui.exportSizes !== null) {
+        exportOpens += 1;
+      }
+      if (state.ui.batchExport !== before.ui.batchExport && state.ui.batchExport !== null) {
+        exportOpens += 1;
+      }
     });
   },
   run: (calls, beforeApply) =>
@@ -1109,6 +1116,44 @@ describe('open_export in the panel', () => {
     expect(state.ui.exportSplit).toBe(true);
     expect(state.exportFileNameConfig.format).toBe('3mf');
     expect(counts.writes).toBe(0);
+  });
+
+  it('opens the Several sizes view with the ranges of the card', async () => {
+    await exportSubject.reset();
+    const range = { from: 1, to: 2, step: 1 };
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'design', sizes: { width: range, depth: range } } },
+    ]);
+    const height = { from: 6.25, to: 6.25, step: 1 };
+    expect(run.applied).toMatchObject({
+      outcome: 'opened',
+      kind: 'design',
+      sizes: { width: range, depth: range, height },
+    });
+    const sizes = (run.applied as { sizes?: Record<string, number> }).sizes;
+    expect((sizes?.bins ?? 0) + (sizes?.turned ?? 0) + (sizes?.unbuildable ?? 0)).toBe(4);
+    const state = useDesignerStore.getState();
+    expect(state.ui.exportDialogOpen).toBe(true);
+    expect(state.ui.exportSizes).toEqual({ width: range, depth: range, height });
+  });
+
+  it('opens the export window of saved designs, from the library', async () => {
+    await exportSubject.reset();
+    const saved = await saveDesign({
+      name: 'Pegs',
+      params: useDesignerStore.getState().params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(saved)) throw new Error('no design');
+    const [run] = await exportSubject.run([
+      { name: OPEN_EXPORT, input: { kind: 'designs', designIds: [saved.value.id] } },
+    ]);
+    expect(run.applied).toMatchObject({ outcome: 'opened', kind: 'designs', designs: 1 });
+    expect(useDesignerStore.getState().ui.batchExport).toEqual({
+      designIds: [saved.value.id],
+      format: 'stl',
+    });
   });
 
   it('refuses at the button when the print bed changed what the window would offer', async () => {

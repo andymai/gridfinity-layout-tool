@@ -894,6 +894,9 @@ describe('toolToOpen', () => {
     expect(toolToOpen([call('open_export', { kind: 'layout' })])).toBe('layout');
     expect(toolToOpen([call('open_export', { kind: 'baseplate' })])).toBe('baseplate');
     expect(toolToOpen([call('open_export', { kind: 'design' })])).toBeNull();
+    expect(toolToOpen([call('open_export', { kind: 'designs', designIds: ['a'] })])).toBe(
+      'designer'
+    );
     expect(toolToOpen([call('open_export', { kind: 'labelPlates' })])).toBeNull();
     expect(toolToOpen([call('open_export', null)])).toBeNull();
   });

@@ -7,6 +7,7 @@ import { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExpo
 import { SizeSetExport } from './SizeSetExport';
 import { startRanges } from './sizeChoice';
 import type { SizeChoice } from './sizeChoice';
+import type { SizeRanges } from '@/features/bin-designer/types/sizeRanges';
 
 type Scope = NonNullable<ComponentProps<typeof ExportDialog>['scope']>;
 
@@ -15,6 +16,7 @@ interface SizeSetScopeOptions extends Omit<
   'choice' | 'run' | 'onChoiceChange'
 > {
   readonly session: number;
+  readonly asked: SizeRanges | null;
   readonly locked: boolean;
   readonly several: boolean;
   readonly onSeveralChange: (several: boolean) => void;
@@ -22,6 +24,7 @@ interface SizeSetScopeOptions extends Omit<
 
 export function useSizeSetScope({
   session,
+  asked,
   locked,
   several,
   onSeveralChange,
@@ -32,6 +35,15 @@ export function useSizeSetScope({
   // It outlives the dialog, so a second export of the design starts from the same sizes. It keys
   // on the session, not the id: no unsaved design has an id, and a first save gives it one.
   const [kept, setKept] = useState<{ session: number; choice: SizeChoice } | null>(null);
+  // Set during render, as React adjusts state to a new prop: an effect would show one frame of the old sizes.
+  const [seen, setSeen] = useState<SizeRanges | null>(null);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked !== null) {
+      setKept({ session, choice: { ranges: asked, flipped: new Set<string>() } });
+      onSeveralChange(true);
+    }
+  }
   const choice =
     kept !== null && kept.session === session
       ? kept.choice

@@ -10,6 +10,7 @@
  */
 
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
+import { BatchExportDialog } from '@/features/bin-designer/components/BatchExportDialog';
 import { VersionHistory } from '@/features/bin-designer/components/VersionHistory';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
 import { SettingsSyncDialog } from '@/features/bin-designer/components/SettingsSyncDialog';
@@ -113,6 +114,8 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const versionsOpen = useDesignerStore((s) => s.ui.versionsOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
+  const batchExport = useDesignerStore((s) => s.ui.batchExport);
+  const closeBatchExport = useDesignerStore((s) => s.closeBatchExport);
 
   const nameEditor = useDesignNameEditor();
   const shareLoading = useShareLoading();
@@ -203,6 +206,14 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
       {/* Modals */}
       <ExportDialog />
+      {batchExport !== null && (
+        <BatchExportDialog
+          designIds={batchExport.designIds}
+          format={batchExport.format}
+          onClose={closeBatchExport}
+          onExported={closeBatchExport}
+        />
+      )}
       <DesignListDialog open={designListOpen} onClose={() => setDesignListOpen(false)} />
       <VersionHistory open={versionsOpen} onClose={() => setVersionsOpen(false)} />
       <SettingsSyncDialog />
