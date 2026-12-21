@@ -53,6 +53,12 @@ describe('planSizeSet', () => {
     expect(plan(scoop, square).sizes).toHaveLength(4);
   });
 
+  it('keeps both turns on a grid with other units across and deep', () => {
+    const square = ranges(range(1, 2), range(1, 2));
+    expect(plan(bin({ gridUnitMmY: 22 }), square).sizes).toHaveLength(4);
+    expect(plan(bin({ gridUnitMmY: DEFAULT_BIN_PARAMS.gridUnitMm }), square).sizes).toHaveLength(3);
+  });
+
   it('keeps both turns where whole feet put the half foot in another corner', () => {
     const halves = ranges(range(1.5, 2.5, 1), range(1.5, 2.5, 1));
     expect(plan(bin(), halves).sizes).toHaveLength(4);

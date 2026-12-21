@@ -103,7 +103,12 @@ const USES: Partial<Record<SyncSettingId, (params: BinParams) => boolean>> = {
 
 /** Whether the design has the same shape at 2x3 and at 3x2, after a quarter turn. */
 export function looksSameTurned(params: BinParams): boolean {
-  return SYNC_SETTING_LIST.every(({ id, on }) => !SHOWS_TURN[id] || !(USES[id] ?? on)?.(params));
+  // The layout owns the grid units, so they are not in the settings list.
+  const squareGrid = (params.gridUnitMmY ?? params.gridUnitMm) === params.gridUnitMm;
+  return (
+    squareGrid &&
+    SYNC_SETTING_LIST.every(({ id, on }) => !SHOWS_TURN[id] || !(USES[id] ?? on)?.(params))
+  );
 }
 
 /** With whole feet, a half foot on both axes sits in one corner, and a turn moves it to the next one. */
