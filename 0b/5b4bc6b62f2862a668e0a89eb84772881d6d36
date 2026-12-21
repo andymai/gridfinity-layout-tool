@@ -1,0 +1,34 @@
+src/features/bin-designer/types/binParams.ts
+  s_dceabde8cd345f::t_e86cd26ea1371e 222,224
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_5eaf00e4ba051b 6-7,22,39-55,175,179-201,204-208,210-211,217-253
+  s_dceabde8cd345f::t_c9a93037267385 202-203,209,212-216
+  s_dceabde8cd345f::t_3c96314610180f 254
+src/features/bin-designer/utils/settingsSyncPockets.ts
+  s_dceabde8cd345f::t_5eaf00e4ba051b 45-47,49-53
+  s_dceabde8cd345f::t_e86cd26ea1371e 2,7,43-44,48,54-55,58-63,65,69-75,84-87,89
+docs/schemas/bin-design.md
+  s_dceabde8cd345f::t_e86cd26ea1371e 692-693
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_e86cd26ea1371e 3-5,7-12,15,19,22-23,175-177,179-180,182-186,196-198,202-224,238-239,242-249,255-257,261-264,268-269,275-281,291
+src/features/bin-designer/utils/settingsSync.ts
+  s_dceabde8cd345f::t_e86cd26ea1371e 102-107
+src/shared/utils/cutoutDepth.ts
+  s_dceabde8cd345f::t_e86cd26ea1371e 164-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b5b4bc6b62f2862a668e0a89eb84772881d6d36",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
