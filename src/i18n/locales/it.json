@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Attiva Fondo pieno per aggiungere un invito. Un fondo cavo lascia troppo poca parete attorno a ogni foro.",
   "baseplate.magnetChamferShallow": "Rendi il foro più profondo di 0,8 mm per aggiungere un invito.",
   "baseplate.magnetDiameter": "Diametro magnete",
-  "baseplate.magnetDiameterInfo": "6mm è lo standard per Gridfinity",
+  "common.magnetDiameterInfo": "Diametro del foro: diametro del magnete più 0,5mm. Un magnete standard da 6mm richiede 6,5mm.",
   "baseplate.magnetHoles": "Fori magnete",
   "baseplate.maxPrintHeight": "Altezza di stampa",
   "baseplate.maxPrintHeightTooltip": "L'altezza Z massima della tua stampante. La stampa a pila inserisce tante baseplate per pila quante ne consente questo valore.",

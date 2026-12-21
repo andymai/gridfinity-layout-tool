@@ -226,7 +226,7 @@
   "baseplate.magnetChamferLightweight": "Pro náběh zapněte Plné dno. Duté dno nechává kolem každého otvoru příliš tenkou stěnu.",
   "baseplate.magnetChamferShallow": "Pro náběh musí být otvor hlubší než 0,8 mm.",
   "baseplate.magnetDiameter": "Průměr magnetu",
-  "baseplate.magnetDiameterInfo": "6 mm je standard pro Gridfinity",
+  "common.magnetDiameterInfo": "Průměr otvoru: průměr magnetu plus 0,5 mm. Standardní 6mm magnet potřebuje 6,5 mm.",
   "baseplate.magnetHoles": "Otvory na magnety",
   "baseplate.maxPrintHeight": "Výška tisku",
   "baseplate.maxPrintHeightTooltip": "Maximální výška Z tvé tiskárny. Stohový tisk se vejde do každého stohu tolik základních desek, kolik toto umožní.",

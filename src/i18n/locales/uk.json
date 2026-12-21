@@ -231,7 +231,7 @@
   "baseplate.magnetChamferLightweight": "Увімкніть Суцільне дно, щоб додати вхідну фаску. Порожнисте дно лишає надто тонку стінку навколо кожного отвору.",
   "baseplate.magnetChamferShallow": "Щоб додати вхідну фаску, зробіть отвір глибшим за 0,8 мм.",
   "baseplate.magnetDiameter": "Діаметр магніта",
-  "baseplate.magnetDiameterInfo": "6мм — стандарт для Gridfinity",
+  "common.magnetDiameterInfo": "Діаметр отвору: діаметр магніту плюс 0,5мм. Стандартному магніту 6мм потрібно 6,5мм.",
   "baseplate.magnetHoles": "Отвори для магнітів",
   "baseplate.maxPrintHeight": "Висота друку",
   "baseplate.maxPrintHeightTooltip": "Максимальна висота Z вашого принтера. Складання вміщує стільки пластин на стос, скільки це дозволяє.",

@@ -1044,7 +1044,7 @@ Repeat an id to merge cells. Here the left column is one tall compartment:
 Magnets are turned on by the base `style`, not a separate flag:
 
 ```json
-"base": { "style": "magnet", "magnetDiameter": 6, "magnetDepth": 2, "stackingLip": true }
+"base": { "style": "magnet", "magnetDiameter": 6.5, "magnetDepth": 2, "stackingLip": true }
 ```
 
 ### Pull tabs

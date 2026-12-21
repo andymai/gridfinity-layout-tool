@@ -390,7 +390,7 @@ export function BaseSection() {
                   max={20}
                   step={MAGNET_DIAMETER_STEP_MM}
                   unit="mm"
-                  info={t('baseplate.magnetDiameterInfo')}
+                  info={t('common.magnetDiameterInfo')}
                 />
                 <SliderInput
                   label={t('baseplate.magnetDepth')}

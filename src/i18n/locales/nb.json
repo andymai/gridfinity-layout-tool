@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Slå på Massiv bunn for å legge til en innføringsfas. En hul bunn gir for lite vegg rundt hvert hull.",
   "baseplate.magnetChamferShallow": "Gjør hullet dypere enn 0,8 mm for å få en innføringsfas.",
   "baseplate.magnetDiameter": "Magnetdiameter",
-  "baseplate.magnetDiameterInfo": "6mm er standard for Gridfinity",
+  "common.magnetDiameterInfo": "Hulldiameter: magnetens diameter pluss 0,5mm. En standard 6mm-magnet trenger 6,5mm.",
   "baseplate.magnetHoles": "Magnethull",
   "baseplate.maxPrintHeight": "Byggehøyde",
   "baseplate.maxPrintHeightTooltip": "Skriverens maks Z-høyde. Stabling får plass til så mange grunnplater per stabel som dette tillater.",

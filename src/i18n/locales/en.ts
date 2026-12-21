@@ -284,6 +284,8 @@ const en: Record<string, string> = {
   'errorBoundary.backupError': "Couldn't create a backup. Try refreshing the page.",
 
   'common.schemaDocsLink': 'File format reference',
+  'common.magnetDiameterInfo':
+    'Hole diameter: magnet diameter plus 0.5mm. A standard 6mm magnet needs 6.5mm.',
   'common.customize': 'Customize',
   'common.aboutLabel': 'About {label}',
   'common.copy': 'Copy',
@@ -5492,7 +5494,6 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
-  'baseplate.magnetDiameterInfo': '6mm is standard for Gridfinity',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

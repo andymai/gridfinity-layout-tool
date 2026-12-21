@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Activa Base sólida para añadir una entrada achaflanada. Una base hueca deja muy poca pared alrededor de cada agujero.",
   "baseplate.magnetChamferShallow": "Haz el agujero más profundo que 0,8 mm para añadir una entrada achaflanada.",
   "baseplate.magnetDiameter": "Diámetro del imán",
-  "baseplate.magnetDiameterInfo": "6mm es estándar para Gridfinity",
+  "common.magnetDiameterInfo": "Diámetro del agujero: diámetro del imán más 0,5mm. Un imán estándar de 6mm necesita 6,5mm.",
   "baseplate.magnetHoles": "Agujeros de imán",
   "baseplate.maxPrintHeight": "Altura de impresión",
   "baseplate.maxPrintHeightTooltip": "La altura Z máxima de tu impresora. El apilado encaja tantas placas por pila como esto permita.",

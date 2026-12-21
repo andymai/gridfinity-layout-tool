@@ -221,7 +221,7 @@
   "baseplate.magnetChamferLightweight": "Zet Massieve bodem aan voor een invoerschuinte. Een holle bodem laat te weinig wand rond elk gat over.",
   "baseplate.magnetChamferShallow": "Maak het gat dieper dan 0,8 mm voor een invoerschuinte.",
   "baseplate.magnetDiameter": "Magneetdiameter",
-  "baseplate.magnetDiameterInfo": "6mm is standaard voor Gridfinity",
+  "common.magnetDiameterInfo": "Gatdiameter: de diameter van de magneet plus 0,5mm. Een standaardmagneet van 6mm heeft 6,5mm nodig.",
   "baseplate.magnetHoles": "Magneetgaten",
   "baseplate.maxPrintHeight": "Bouwhoogte",
   "baseplate.maxPrintHeightTooltip": "De maximale Z-hoogte van je printer. Stapelen past zoveel grondplaten per stapel als dit toelaat.",
