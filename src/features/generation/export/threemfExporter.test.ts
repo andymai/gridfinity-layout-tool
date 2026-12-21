@@ -9,6 +9,7 @@ import {
   deduplicateVertices,
   estimate3MFFileSize,
 } from '@/features/generation/export/threemfExporter';
+import { TooManyColorsError } from '@/features/generation/export/threemfColor';
 
 describe('threemfExporter', () => {
   // Helper: create a simple 1-triangle mesh (3 vertices, 9 floats)
@@ -778,7 +779,9 @@ describe('threemfExporter', () => {
           },
         },
       ];
-      expect(() => build3MFMultiObjectBuffer(objects, { name: 'multi' })).toThrow(/filament cap/);
+      expect(() => build3MFMultiObjectBuffer(objects, { name: 'multi' })).toThrow(
+        TooManyColorsError
+      );
     });
 
     // discussion: a uniform-color secondary object (the lid) ships every

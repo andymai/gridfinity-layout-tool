@@ -1,5 +1,5 @@
 import type { BinParams, ExportFileFormat } from '@/shared/types/bin';
-import type { GridfinityItem } from '@/shared/types/item';
+import type { GridfinityItem, ItemStructure } from '@/shared/types/item';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
@@ -7,13 +7,19 @@ import { binBedFit } from '@/shared/utils/binSplitFit';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import { planBinSplit } from '../utils/binSplitPlan';
 import type { BinSplit } from '../utils/binSplitPlan';
+import { sanitizeFileName } from '../utils/fileNaming';
 import { placedBuildProblem } from '../utils/validation';
 import type { PlacedBuildProblem } from '../utils/validation';
+
+/** A bin and an imported mesh have a source of their own. */
+type BatchItem = GridfinityItem & {
+  readonly structure: Exclude<ItemStructure, { readonly kind: 'bin' | 'importedMesh' }>;
+};
 
 export type BatchSource =
   | { readonly kind: 'bin'; readonly params: BinParams }
   | { readonly kind: 'mesh'; readonly asset: MeshAssetEntry }
-  | { readonly kind: 'item'; readonly item: GridfinityItem };
+  | { readonly kind: 'item'; readonly item: BatchItem };
 
 export interface BatchEntry {
   /** Two entries can share a name, so results name this. */
@@ -63,6 +69,17 @@ function skipReason(source: BatchSource | null, format: ExportFileFormat): Batch
   return placedBuildProblem(source.params);
 }
 
+/**
+ * A stem is also the name of a folder. With the extension at its end it can
+ * clash with the file of another model, and dots alone name a parent folder.
+ */
+function safeStem(stem: string, format: ExportFileFormat): string {
+  const clean = sanitizeFileName(stem)
+    .replace(new RegExp(`\\.${format}$`, 'i'), '')
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+  return clean || 'design';
+}
+
 /** Decides what an export of many models builds, and says why it leaves a model out. */
 export function planBatchExport(
   entries: readonly BatchEntry[],
@@ -76,9 +93,9 @@ export function planBatchExport(
     else if (source !== null) kept.push({ id, name, fileStem, source });
   }
   // With the extension on, or the helper takes the end of `gf_1.5x2x3` for one.
-  const stems = dedupeFileNames(kept.map(({ fileStem }) => `${fileStem}.${format}`)).map((name) =>
-    name.slice(0, -(format.length + 1))
-  );
+  const stems = dedupeFileNames(
+    kept.map(({ fileStem }) => `${safeStem(fileStem, format)}.${format}`)
+  ).map((name) => name.slice(0, -(format.length + 1)));
   const jobs = kept.map(({ id, name, source }, i) => ({
     id,
     name,
