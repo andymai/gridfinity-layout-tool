@@ -190,7 +190,7 @@ interface Copy {
  * come from expandCutoutGroup, so a member with no repeat of its own takes
  * the group's, as a legacy group is cut.
  */
-function copiesOf(cutouts: readonly Cutout[], captions = false): Copy[] {
+export function copiesOf(cutouts: readonly Cutout[], captions = false): Copy[] {
   const shown = cutouts.filter((c) => c.hidden !== true && (captions || c.shape !== 'text'));
   const groups = new Map<string, Cutout[]>();
   const copies: Copy[] = [];
