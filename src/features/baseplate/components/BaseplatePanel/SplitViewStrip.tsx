@@ -134,30 +134,6 @@ export function SplitViewStrip({
         </span>
       </div>
 
-      {tiling.paddingReductionHint && (
-        <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">
-          {t('baseplate.paddingHint', {
-            axis: t(PADDING_HINT_AXIS_KEYS[tiling.paddingReductionHint.axis]),
-            mm: tiling.paddingReductionHint.reductionMm,
-            count: tiling.paddingReductionHint.piecesSaved,
-          })}
-        </div>
-      )}
-
-      {tiling.bedOverages.length > 0 && (
-        <div
-          role="alert"
-          className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
-        >
-          {t('baseplate.splitOverBed', {
-            pieces: tiling.bedOverages.map((o) => o.label).join(', '),
-            mm: Math.ceil(
-              Math.max(...tiling.bedOverages.map((o) => Math.max(o.overWidthMm, o.overDepthMm)))
-            ),
-          })}
-        </div>
-      )}
-
       {/* Seam controls live in rulers OUTSIDE the map, not as lanes over it.
           Two crossing sets of full-span hit targets fight for every click at
           their intersections — whichever renders last wins, so half of one
@@ -334,6 +310,30 @@ export function SplitViewStrip({
           </Button>
         )}
       </div>
+
+      {tiling.bedOverages.length > 0 && (
+        <div
+          role="alert"
+          className="mx-4 mb-2 rounded bg-danger/10 px-2.5 py-1.5 text-label text-danger"
+        >
+          {t('baseplate.splitOverBed', {
+            pieces: tiling.bedOverages.map((o) => o.label).join(', '),
+            mm: Math.ceil(
+              Math.max(...tiling.bedOverages.map((o) => Math.max(o.overWidthMm, o.overDepthMm)))
+            ),
+          })}
+        </div>
+      )}
+
+      {tiling.paddingReductionHint && (
+        <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">
+          {t('baseplate.paddingHint', {
+            axis: t(PADDING_HINT_AXIS_KEYS[tiling.paddingReductionHint.axis]),
+            mm: tiling.paddingReductionHint.reductionMm,
+            count: tiling.paddingReductionHint.piecesSaved,
+          })}
+        </div>
+      )}
     </div>
   );
 }
