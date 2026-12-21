@@ -137,6 +137,22 @@ describe('planSizeSet', () => {
     ]);
   });
 
+  it('keeps a height where a lean pauses the split of a pocket that follows the floor', () => {
+    const floored: Cutout = { ...pocket(20), depthMode: 'floor', floorMm: 8, leanDeg: 10 };
+    const two = { width: 2, depth: 2 };
+    const atFive = atSize(bin({ style: 'solid', cutouts: [floored] }), { ...two, height: 5 });
+    const split = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: atFive.cutouts[0].cutDepth };
+    const design = atSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
+      ...two,
+      height: 5,
+    });
+    expect(named(plan(design, ranges(range(2), range(2), range(3, 5))))).toEqual([
+      '2x2x3',
+      '2x2x4',
+      '2x2x5',
+    ]);
+  });
+
   it('blocks a footprint that an insert does not fit in', () => {
     const insert: Insert = {
       id: 'coin',
