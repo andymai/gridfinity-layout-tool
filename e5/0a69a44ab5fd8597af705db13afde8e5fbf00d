@@ -1,0 +1,82 @@
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_0c1586a52dc443 4284-4311
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/features/bin-designer/components/BatchExportDialog/BatchExportOptions.tsx
+  s_dceabde8cd345f::t_0c1586a52dc443 48-49
+  s_dceabde8cd345f::t_3cd392064d4807 1-47,50-77
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/features/bin-designer/components/BatchExportDialog/BatchExportDialog.tsx
+  s_dceabde8cd345f::t_3cd392064d4807 1-259
+src/features/bin-designer/batchExport/designEntries.ts
+  s_dceabde8cd345f::t_0c1586a52dc443 4-8
+  s_dceabde8cd345f::t_dc9cd6e9297463 1-3,9-39
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.tsx
+  s_dceabde8cd345f::t_fd550b098a20bb 11,26,678
+  s_dceabde8cd345f::t_3cd392064d4807 82,162,749-756
+  s_dceabde8cd345f::t_619245bd84dcc8 757-758
+src/features/bin-designer/batchExport/runBatchExport.ts
+  s_dceabde8cd345f::t_dc9cd6e9297463 15,100
+src/features/bin-designer/batchExport/runBatchExport.test.ts
+  s_dceabde8cd345f::t_dc9cd6e9297463 48
+src/features/generation/bridge/WorkerPool.ts
+  s_dceabde8cd345f::t_b95a0d055efcee 29
+src/features/bin-designer/components/BatchExportDialog/index.ts
+  s_dceabde8cd345f::t_3cd392064d4807 1
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2279-2309
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2316-2349
+src/features/bin-designer/batchExport/useBatchExport.ts
+  s_dceabde8cd345f::t_b95a0d055efcee 31-34,37,65-67,86-87,105
+  s_dceabde8cd345f::t_dc9cd6e9297463 1-30,35-36,38-64,68-85,88-104,106-119
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2205-2229
+src/features/bin-designer/components/BatchExportDialog/useBatchDesigns.ts
+  s_dceabde8cd345f::t_3cd392064d4807 1-29
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/features/bin-designer/batchExport/batchPlan.ts
+  s_dceabde8cd345f::t_dc9cd6e9297463 20-21,31,43,72,74,76-77,83-84
+src/features/bin-designer/components/BatchExportDialog/BatchDesignList.tsx
+  s_dceabde8cd345f::t_3cd392064d4807 1-68
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_0c1586a52dc443 5374-5401
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2205-2229
+src/features/bin-designer/utils/downloadDesigns.ts
+  s_dceabde8cd345f::t_3cd392064d4807 1-25
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2205-2229
+src/shared/generation/bridge.ts
+  s_dceabde8cd345f::t_b95a0d055efcee 11
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2242-2269
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_0c1586a52dc443 2316-2349
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e50a69a44ab5fd8597af705db13afde8e5fbf00d",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
