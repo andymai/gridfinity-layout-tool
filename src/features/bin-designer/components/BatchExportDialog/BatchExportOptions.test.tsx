@@ -21,7 +21,7 @@ function show(format: 'stl' | '3mf' | 'json', output: 'files' | 'project' = 'fil
 describe('BatchExportOptions', () => {
   it('offers one project only for 3MF', () => {
     const { onFormatChange } = show('stl');
-    expect(screen.queryByRole('radio', { name: 'One project' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'One project' })).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: 'STEP' }));
     expect(onFormatChange).toHaveBeenCalledWith('step');
   });

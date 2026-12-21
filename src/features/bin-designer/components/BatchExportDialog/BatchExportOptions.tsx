@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SegmentedControl } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import type { Translations } from '@/i18n';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
 
@@ -12,6 +13,13 @@ const FORMATS: { value: BatchFormat; label: string }[] = [
   { value: 'step', label: 'STEP' },
   { value: 'json', label: 'JSON' },
 ];
+
+const HINTS: Readonly<Record<BatchFormat, keyof Translations>> = {
+  '3mf': 'binDesigner.batchExport.threeMfHint',
+  stl: 'binDesigner.batchExport.stlHint',
+  step: 'binDesigner.batchExport.stepHint',
+  json: 'binDesigner.batchExport.jsonHint',
+};
 
 function OptionRow({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
@@ -42,11 +50,12 @@ export function BatchExportOptions({
   onOutputChange,
 }: BatchExportOptionsProps) {
   const t = useTranslation();
-  let hint: string | null = null;
-  if (format === 'json') hint = t('binDesigner.batchExport.jsonHint');
-  else if (format !== '3mf' && colored) hint = t('binDesigner.batchExport.colorsHint');
-  else if (format === '3mf' && output === 'project')
-    hint = t('binDesigner.batchExport.projectHint');
+  const project = format === '3mf' && output === 'project';
+  let hint: keyof Translations = HINTS[format];
+  if (project) hint = 'binDesigner.batchExport.projectHint';
+  else if (colored && (format === 'stl' || format === 'step')) {
+    hint = 'binDesigner.batchExport.colorsHint';
+  }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -58,20 +67,22 @@ export function BatchExportOptions({
           onChange={onFormatChange}
         />
       </OptionRow>
-      {format === '3mf' && (
-        <OptionRow label={t('binDesigner.batchExport.output')}>
-          <SegmentedControl
-            aria-label={t('binDesigner.batchExport.output')}
-            options={[
-              { value: 'files', label: t('binDesigner.batchExport.outputFiles'), disabled },
-              { value: 'project', label: t('binDesigner.batchExport.outputProject'), disabled },
-            ]}
-            value={output}
-            onChange={onOutputChange}
-          />
-        </OptionRow>
-      )}
-      {hint !== null && <p className="text-xs text-content-tertiary">{hint}</p>}
+      <OptionRow label={t('binDesigner.batchExport.output')}>
+        <SegmentedControl
+          aria-label={t('binDesigner.batchExport.output')}
+          options={[
+            { value: 'files', label: t('binDesigner.batchExport.outputFiles'), disabled },
+            {
+              value: 'project',
+              label: t('binDesigner.batchExport.outputProject'),
+              disabled: disabled || format !== '3mf',
+            },
+          ]}
+          value={project ? 'project' : 'files'}
+          onChange={onOutputChange}
+        />
+      </OptionRow>
+      <p className="text-xs text-content-tertiary sm:pl-[6.25rem]">{t(hint)}</p>
     </div>
   );
 }

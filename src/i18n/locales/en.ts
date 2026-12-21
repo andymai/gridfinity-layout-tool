@@ -5390,6 +5390,11 @@ const en: Record<string, string> = {
   'binDesigner.batchExport.output': 'Files',
   'binDesigner.batchExport.outputFiles': 'One per design',
   'binDesigner.batchExport.outputProject': 'One project',
+  'binDesigner.batchExport.threeMfHint':
+    'A lid and dividers share one file with their bin. A bin in pieces gets a folder.',
+  'binDesigner.batchExport.stlHint':
+    'A lid and dividers are extra files, in a folder with their bin.',
+  'binDesigner.batchExport.stepHint': 'The exact shape, to change in a CAD program.',
   'binDesigner.batchExport.projectHint': 'All parts in one file. Arrange them in your slicer.',
   'binDesigner.batchExport.colorsHint': 'Only 3MF keeps the colors.',
   'binDesigner.batchExport.jsonHint':
