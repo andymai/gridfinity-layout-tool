@@ -37,5 +37,5 @@ jobs:
       # A SHA-pinned Action installs the newest CLI release unless `version` names one.
       - uses: githubnext/projections@c0d19fff983fc14f23d59643c0fb99c5ca608dd9 # v0.6.0
         with:
-          version: v0.4.0
+          version: v0.6.0
           trust: true
