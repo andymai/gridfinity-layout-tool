@@ -44,8 +44,11 @@ export function designEntry(design: SavedDesign): BatchEntry {
   };
 }
 
-export const sizeLabel = ({ width, depth, height }: BinParams): string =>
-  `${width}×${depth}×${height}u`;
+export const sizeLabel = ({
+  width,
+  depth,
+  height,
+}: Pick<BinParams, 'width' | 'depth' | 'height'>): string => `${width}×${depth}×${height}u`;
 
 /** One design at many sizes. Each file name holds its size, also where the user typed the name. */
 export function sizeEntries(

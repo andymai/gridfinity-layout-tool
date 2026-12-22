@@ -77,7 +77,7 @@ export function ExportDialog() {
     params,
     triangleCount,
     designName,
-    designId: openDesignId,
+    designSession,
     exportFileNameConfig,
   } = useDesignerStore(
     useShallow((state) => ({
@@ -87,7 +87,7 @@ export function ExportDialog() {
       params: state.params,
       triangleCount: state.generation.mesh?.indices ? state.generation.mesh.indices.length / 3 : 0,
       designName: state.designName,
-      designId: state.currentDesignId,
+      designSession: state.designSession,
       exportFileNameConfig: state.exportFileNameConfig,
     }))
   );
@@ -140,7 +140,7 @@ export function ExportDialog() {
   const sizeSetScope = useSizeSetScope({
     params,
     designName,
-    designId: openDesignId,
+    session: designSession,
     naming: exportFileNameConfig,
     locked: isExporting || isExportingPlates,
     several: severalSizes,

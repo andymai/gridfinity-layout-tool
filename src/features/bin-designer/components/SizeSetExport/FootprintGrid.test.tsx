@@ -22,7 +22,7 @@ const set: SizeSet = {
     footprint(2, 2, 'on'),
   ],
   sizes: [],
-  unbuildable: 0,
+  unbuildable: [],
 };
 
 describe('FootprintGrid', () => {

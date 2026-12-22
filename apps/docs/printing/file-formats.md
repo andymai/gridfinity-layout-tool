@@ -122,7 +122,7 @@ Do you need the same bin in many sizes? Export the open design at each size in o
 <Screenshot id="printing-file-formats-several-sizes" alt="The Export dialog with Several sizes selected. Width, depth and height each have From, To and Step fields. A grid of widths and depths shows six sizes on and three turned sizes off, with a note that a turned copy is the same bin." spec="Bin designer with a plain 2 x 2 x 3 bin with half sockets. Click the export button, then Several sizes. Crop to the dialog." />
 
 - A bin that is the same after a quarter turn exports once. So when 2 × 3 is on, 3 × 2 starts off. Click it to add it. A design with something on one side, such as a scoop or a handle, keeps both.
-- A size that can't hold the design has a dashed outline. An example is a bin too small for its pockets. The export leaves it out.
+- A size that can't hold the design has a dashed outline. An example is a bin too small for its pockets. The export leaves it out, and a note under the grid names the size and the reason.
 - Each file name holds the size of its bin, for example `Spice jars_2x3x4.3mf`.
 - A bin that is too big for your bed splits into pieces, as the design says. The dialog tells you how many bins it cuts.
 - For 3MF, pick a ZIP with one file for each size, or one project with all of them.

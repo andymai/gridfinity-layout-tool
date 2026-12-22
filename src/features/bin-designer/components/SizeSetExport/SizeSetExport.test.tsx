@@ -4,7 +4,7 @@ import { Dialog } from '@/design-system';
 import { useToastStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import type { BatchRequest } from '@/features/bin-designer/batchExport/useBatchExport';
 import type { BatchExportResult } from '@/features/bin-designer/batchExport/runBatchExport';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
@@ -17,9 +17,10 @@ const done: BatchExportResult = { file: null, failed: [], plateCount: 0, oversiz
 function show(
   params: BinParams = DEFAULT_BIN_PARAMS,
   result: BatchExportResult = done,
-  previewActive = false
+  previewActive = false,
+  start: SizeChoice = { ranges: startRanges(params), flipped: new Set() }
 ) {
-  const start = vi.fn(async (_request: BatchRequest) => result);
+  const run = vi.fn(async (_request: BatchRequest) => result);
   const onClose = vi.fn();
   const view = (choice: SizeChoice, onChoiceChange: (next: SizeChoice) => void) => (
     <Dialog.Root open onClose={vi.fn()}>
@@ -28,21 +29,21 @@ function show(
         designName="Spice rack"
         naming={DEFAULT_EXPORT_FILE_NAME_CONFIG}
         choice={choice}
-        run={{ progress: null, start, cancel: vi.fn() }}
+        run={{ progress: null, start: run, cancel: vi.fn() }}
         previewActive={previewActive}
         onChoiceChange={onChoiceChange}
         onClose={onClose}
       />
     </Dialog.Root>
   );
-  let choice: SizeChoice = { ranges: startRanges(params), flipped: new Set() };
+  let choice = start;
   const { rerender } = render(
     view(choice, function change(next) {
       choice = next;
       rerender(view(choice, change));
     })
   );
-  return { start, onClose };
+  return { start: run, onClose };
 }
 
 const download = async (): Promise<void> => {
@@ -100,6 +101,41 @@ describe('SizeSetExport', () => {
     expect(screen.getByText(/These ranges make 9801 sizes/)).toBeInTheDocument();
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+  });
+
+  it('names each size that it cannot build, with the reason', () => {
+    // A 1u interior is 39.1 mm wide, and this pocket reaches 60 mm from its left wall.
+    const wide: Cutout = {
+      id: 'wide',
+      shape: 'circle',
+      x: 50,
+      y: 5,
+      width: 10,
+      depth: 10,
+      cutDepth: 2,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    show({ ...DEFAULT_BIN_PARAMS, style: 'solid', cutouts: [wide] });
+    const { height } = DEFAULT_BIN_PARAMS;
+    expect(
+      screen.getByText(
+        `A cutout, insert or raised shape does not fit at 1×1×${height}u, 1×2×${height}u, 1×3×${height}u.`
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('counts one height for a base-only design', () => {
+    const tile = { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, tile: true } };
+    const many = { from: 1, to: 10, step: 0.5 };
+    show(tile, done, false, {
+      ranges: { width: many, depth: many, height: { from: 2, to: 20, step: 1 } },
+      flipped: new Set(),
+    });
+    expect(screen.queryByText(/These ranges make/)).not.toBeInTheDocument();
+    expect(screen.getByRole('toolbar')).toBeInTheDocument();
   });
 
   it('waits for a proposal on the canvas to end', () => {

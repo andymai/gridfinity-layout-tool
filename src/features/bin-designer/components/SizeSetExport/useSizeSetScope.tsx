@@ -14,16 +14,16 @@ interface SizeSetScopeOptions extends Omit<
   ComponentProps<typeof SizeSetExport>,
   'choice' | 'run' | 'onChoiceChange'
 > {
-  readonly designId: string | null;
+  /** The designer's editing session, which a new design or a load starts. */
+  readonly session: number;
   /** An export of the one size runs. */
   readonly locked: boolean;
   readonly several: boolean;
   readonly onSeveralChange: (several: boolean) => void;
 }
 
-/** The switch from the open design's own size to several sizes, and what it shows. */
 export function useSizeSetScope({
-  designId,
+  session,
   locked,
   several,
   onSeveralChange,
@@ -31,10 +31,11 @@ export function useSizeSetScope({
 }: SizeSetScopeOptions): Scope {
   const t = useTranslation();
   const run = useBatchExport();
-  // It outlives the dialog, so a second export of the design starts from the same sizes.
-  const [kept, setKept] = useState<{ designId: string | null; choice: SizeChoice } | null>(null);
+  // It outlives the dialog, so a second export of the design starts from the same sizes. It keys
+  // on the session, not the id: no unsaved design has an id, and a first save gives it one.
+  const [kept, setKept] = useState<{ session: number; choice: SizeChoice } | null>(null);
   const choice =
-    kept !== null && kept.designId === designId
+    kept !== null && kept.session === session
       ? kept.choice
       : { ranges: startRanges(view.params), flipped: new Set<string>() };
   const busy = run.progress !== null;
@@ -58,7 +59,7 @@ export function useSizeSetScope({
         {...view}
         choice={choice}
         run={run}
-        onChoiceChange={(next) => setKept({ designId, choice: next })}
+        onChoiceChange={(next) => setKept({ session, choice: next })}
       />
     ) : null,
   };

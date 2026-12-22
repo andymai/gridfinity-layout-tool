@@ -16,7 +16,6 @@ const AXES: readonly { readonly axis: Axis; readonly label: keyof Translations }
 const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT, DIMENSION_STEP } = DESIGNER_CONSTRAINTS;
 const MIN_HEIGHT_STEP = 0.01;
 
-/** The end that the maker did not touch gives way, so a range never runs backwards. */
 function withEnd(range: SizeRange, end: 'from' | 'to', value: number): SizeRange {
   return end === 'from'
     ? { ...range, from: value, to: Math.max(range.to, value) }

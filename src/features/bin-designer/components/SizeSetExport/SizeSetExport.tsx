@@ -14,9 +14,9 @@ import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { estimateBatch } from '@/features/bin-designer/batchExport/batchEstimate';
 import type { BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
 import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
-import { sizeEntries } from '@/features/bin-designer/batchExport/designEntries';
+import { sizeEntries, sizeLabel } from '@/features/bin-designer/batchExport/designEntries';
 import { planSizeSet, sizeCount } from '@/features/bin-designer/batchExport/sizeSet';
-import type { SizeSet } from '@/features/bin-designer/batchExport/sizeSet';
+import type { SizeSet, UnbuiltReason } from '@/features/bin-designer/batchExport/sizeSet';
 import type { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExport';
 import {
   BatchExportFooter,
@@ -40,7 +40,12 @@ const NO_SIZES: SizeSet = {
   heights: [],
   footprints: [],
   sizes: [],
-  unbuildable: 0,
+  unbuildable: [],
+};
+
+const nameSome = (names: readonly string[]): string => {
+  const named = names.slice(0, MAX_NAMED).join(', ');
+  return names.length > MAX_NAMED ? `${named}…` : named;
 };
 
 interface SizeSetExportProps {
@@ -55,7 +60,6 @@ interface SizeSetExportProps {
   readonly onClose: () => void;
 }
 
-/** Exports the open design at every size in a range of widths, depths and heights. */
 export function SizeSetExport({
   params,
   designName,
@@ -79,7 +83,7 @@ export function SizeSetExport({
   const [failed, setFailed] = useState<readonly string[]>([]);
 
   const { ranges, flipped } = choice;
-  const asked = sizeCount(ranges);
+  const asked = sizeCount(params, ranges);
   const tooMany = asked > MAX_SIZES;
   const set = useMemo(
     () => (tooMany ? NO_SIZES : planSizeSet(params, ranges, flipped, nozzleSizeMm)),
@@ -143,11 +147,7 @@ export function SizeSetExport({
     status = t('binDesigner.preview.applyOrDiscardFirst');
     warns = true;
   } else if (failed.length > 0) {
-    const named = failed.slice(0, MAX_NAMED).join(', ');
-    status = t('binDesigner.sizeSet.failed', {
-      count: failed.length,
-      sizes: failed.length > MAX_NAMED ? `${named}…` : named,
-    });
+    status = t('binDesigner.sizeSet.failed', { count: failed.length, sizes: nameSome(failed) });
     warns = true;
   } else if (tooMany) {
     status = t('binDesigner.sizeSet.tooMany', { total: asked });
@@ -162,9 +162,14 @@ export function SizeSetExport({
     status = estimateText(estimate, t);
   }
 
+  const unbuilt = (reason: UnbuiltReason): string =>
+    nameSome(set.unbuildable.filter((size) => size.reason === reason).map(sizeLabel));
+  const [refused, crowded, broken] = [unbuilt('size'), unbuilt('room'), unbuilt('setting')];
   const notes = [
     set.footprints.some(({ turned }) => turned) && t('binDesigner.sizeSet.turned'),
-    set.unbuildable > 0 && t('binDesigner.sizeSet.unbuildable', { count: set.unbuildable }),
+    refused !== '' && t('binDesigner.sizeSet.unbuiltSize', { sizes: refused }),
+    crowded !== '' && t('binDesigner.sizeSet.unbuiltRoom', { sizes: crowded }),
+    broken !== '' && t('binDesigner.sizeSet.unbuiltSetting', { sizes: broken }),
     cut > 0 && t('binDesigner.sizeSet.cut', { count: cut }),
   ].filter((note) => note !== false);
 
