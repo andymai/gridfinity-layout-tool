@@ -2,7 +2,7 @@
 
 exports[`solid cutouts > 2×2 solid with 3×2 grid array of circles 1`] = `3108`;
 
-exports[`solid cutouts > 2×2 solid with chamfered + scooped rectangle cutout 1`] = `2730`;
+exports[`solid cutouts > 2×2 solid with chamfered + scooped rectangle cutout 1`] = `2786`;
 
 exports[`solid cutouts > 2×2 solid with chamfered circle cutout 1`] = `2732`;
 
@@ -12,19 +12,19 @@ exports[`solid cutouts > 2×2 solid with chamfered hexagon cutout 1`] = `2308`;
 
 exports[`solid cutouts > 2×2 solid with chamfered path cutout 1`] = `2252`;
 
-exports[`solid cutouts > 2×2 solid with chamfered rectangle cutout 1`] = `2366`;
+exports[`solid cutouts > 2×2 solid with chamfered rectangle cutout 1`] = `2396`;
 
-exports[`solid cutouts > 2×2 solid with chamfered slot cutout 1`] = `2616`;
+exports[`solid cutouts > 2×2 solid with chamfered slot cutout 1`] = `2638`;
 
 exports[`solid cutouts > 2×2 solid with circle cutout 1`] = `2456`;
 
-exports[`solid cutouts > 2×2 solid with corner radius equal to scoop radius 1`] = `2706`;
+exports[`solid cutouts > 2×2 solid with corner radius equal to scoop radius 1`] = `2793`;
 
 exports[`solid cutouts > 2×2 solid with curved path cutout (bezier handles) 1`] = `2372`;
 
 exports[`solid cutouts > 2×2 solid with ellipse cutout 1`] = `2484`;
 
-exports[`solid cutouts > 2×2 solid with grouped cutouts 1`] = `2250`;
+exports[`solid cutouts > 2×2 solid with grouped cutouts 1`] = `2282`;
 
 exports[`solid cutouts > 2×2 solid with hexagon (polygon) cutout 1`] = `2252`;
 
@@ -36,13 +36,13 @@ exports[`solid cutouts > 2×2 solid with path cutout having closing bezier curve
 
 exports[`solid cutouts > 2×2 solid with radial array (rotate-to-center) 1`] = `3024`;
 
-exports[`solid cutouts > 2×2 solid with rectangle cutout 1`] = `2240`;
+exports[`solid cutouts > 2×2 solid with rectangle cutout 1`] = `2272`;
 
-exports[`solid cutouts > 2×2 solid with rectangle with scoop cutout 1`] = `2312`;
+exports[`solid cutouts > 2×2 solid with rectangle with scoop cutout 1`] = `2551`;
 
-exports[`solid cutouts > 2×2 solid with rectangle, edge gate disables a single wall 1`] = `2304`;
+exports[`solid cutouts > 2×2 solid with rectangle, edge gate disables a single wall 1`] = `2328`;
 
-exports[`solid cutouts > 2×2 solid with rectangle, split scoop (W only) cuts only left/right walls 1`] = `2304`;
+exports[`solid cutouts > 2×2 solid with rectangle, split scoop (W only) cuts only left/right walls 1`] = `2328`;
 
 exports[`solid cutouts > 2×2 solid with rotated 45° cutout 1`] = `2252`;
 
@@ -54,6 +54,6 @@ exports[`solid cutouts > 2×2 solid with slot (stadium) cutout 1`] = `2434`;
 
 exports[`solid cutouts > 2×2 solid with staggered hex array 1`] = `2436`;
 
-exports[`solid cutouts > 2×2 solid with topOffset 1`] = `2596`;
+exports[`solid cutouts > 2×2 solid with topOffset 1`] = `2610`;
 
 exports[`solid cutouts > 2×2 solid with triangular path cutout 1`] = `2232`;

@@ -20,6 +20,7 @@ import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
+import { capSectionRadius } from '@/shared/generation/generatorConstants';
 import { isPartialMask, MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
 import { openSideChannelOutline, openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import {
@@ -331,13 +332,21 @@ export function planShadowBoard(
   const footprintPolygon: Polygon = outline.map((ring) =>
     ring.map((p): [number, number] => [p.x, p.y])
   );
+  // The generator cuts a pocket to the round corners of the cavity, which a tapered cavity keeps.
+  const corner = capSectionRadius(
+    innerW,
+    innerD,
+    Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0)
+  );
   const interior: Polygon = [
-    [
-      [0, 0],
-      [innerW, 0],
-      [innerW, innerD],
-      [0, innerD],
-    ],
+    corner > 0
+      ? roundedRect(0, 0, innerW, innerD, corner).map((p): [number, number] => [p.x, p.y])
+      : [
+          [0, 0],
+          [innerW, 0],
+          [innerW, innerD],
+          [0, innerD],
+        ],
   ];
   // Profile pockets stay inside the interior; imprints and wall exits are cut
   // from the whole bin, and nothing is cut where the bin has no material.

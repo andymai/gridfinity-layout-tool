@@ -43,7 +43,8 @@ import {
   buildGroupedCutouts,
   buildUngroupedCutout,
 } from './cutoutBuilder';
-import { clipToInterior, sharpInterior } from './interiorClip';
+import { clipToInterior, roundedInterior, sharpInterior } from './interiorClip';
+import type { InteriorClip } from './interiorClip';
 import type { InteriorTaper } from './interiorTaper';
 import { interiorTaperOf } from './interiorTaper';
 import { isPartialMask } from '@/shared/utils/cellMask';
@@ -60,6 +61,7 @@ export interface RaisedFrame {
   readonly floorZ: number;
   /** The highest a post may reach: the full-height divider ceiling. */
   readonly ceilingZ: number;
+  readonly wallThickness: number;
   readonly taper?: InteriorTaper;
   /** A custom footprint: posts are trimmed to its cavity instead of the bounding box. */
   readonly mask?: {
@@ -76,10 +78,17 @@ function buildUnitTools(unit: Cutout[], surfaceZ: number, frame: RaisedFrame): S
   const originY = -frame.innerD / 2;
   const first = unit.at(0);
   if (!first) return [];
+  const interior: InteriorClip | undefined = frame.mask
+    ? undefined
+    : roundedInterior(frame.innerW, frame.innerD, frame.wallThickness, frame.taper);
   try {
-    if (first.groupId !== null) return buildGroupedCutouts(unit, surfaceZ, originX, originY);
-    if (first.array) return buildArrayUngroupedCutouts(first, surfaceZ, originX, originY);
-    const tool = buildUngroupedCutout(first, surfaceZ, originX, originY);
+    if (first.groupId !== null) {
+      return buildGroupedCutouts(unit, surfaceZ, originX, originY, undefined, interior);
+    }
+    if (first.array) {
+      return buildArrayUngroupedCutouts(first, surfaceZ, originX, originY, undefined, interior);
+    }
+    const tool = buildUngroupedCutout(first, surfaceZ, originX, originY, undefined, interior);
     return tool ? [tool] : [];
   } catch {
     // A shape or group that cannot build is dropped; the rest still stand.
@@ -167,6 +176,7 @@ export function buildRaisedShapes(
     const bottomZ = rootZ - RAISED_ROOT_OVERLAP_MM;
     const topZ = frame.ceilingZ + RAISED_ROOT_OVERLAP_MM;
     if (frame.mask) return clipToMask(scope, fused, frame.mask, bottomZ, topZ);
+    // The builders trim each post to the round corners, so the clip keeps flat faces only.
     const interior = sharpInterior(frame.innerW, frame.innerD, frame.taper);
     const clipped = clipToInterior([unwrap(clone(fused))], interior, topZ, undefined, bottomZ);
     return clipped.at(0) ?? null;
@@ -251,6 +261,7 @@ function frameOf(ctx: PipelineContext): RaisedFrame {
     innerD: dim.innerD,
     floorZ: dim.floorThickness,
     ceilingZ: dim.interiorHeight,
+    wallThickness: params.wallThickness,
     taper: interiorTaperOf(params, dim),
     mask: isPartialMask(params.cellMask)
       ? {
@@ -277,6 +288,7 @@ export const raisedShapesFeature: FeatureBuilder = {
         quantize(frame.innerD),
         quantize(frame.floorZ),
         quantize(frame.ceilingZ),
+        quantize(frame.wallThickness),
         stableSerialize(frame.taper ?? null),
         stableSerialize(frame.mask ?? null),
         stableSerialize(frame.floorRaises ?? null),

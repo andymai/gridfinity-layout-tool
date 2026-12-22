@@ -129,6 +129,29 @@ describe('planShadowBoard openings', () => {
     expect(box(outer).minX).toBeCloseTo(-innerW / 2 + offsetX, 6);
   });
 
+  // The arc leaves the corner point radius * (2 - sqrt 2) away along x + y; a sharp clip leaves 0.
+  const cornerReach = (params: BinParams): number => {
+    const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+    const [[outer]] = plan(params).openings;
+    return Math.min(...outer.map((p) => p.x + innerW / 2 - offsetX + (p.y + innerD / 2 - offsetY)));
+  };
+  const inCorner = [cut('a', { x: 0, y: 0, width: 20, depth: 20 })];
+
+  it.each([0.8, 1.2, 2])(
+    'rounds a pocket in a corner on the curve of the cavity, with a %s mm wall, as the bin is cut',
+    (wallThickness) => {
+      const reach = cornerReach(bin(inCorner, { wallThickness }));
+      expect(reach).toBeCloseTo((3.75 - wallThickness) * (2 - Math.SQRT2), 1);
+    }
+  );
+
+  it('rounds a pocket in a corner under a tapered wall, whose cavity keeps the round corners', () => {
+    const sides = { left: 4, right: 4, front: 4, back: 4 };
+    const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 8, ...sides };
+    const reach = cornerReach(bin(inCorner, { overhang: { ...sides, taper } }));
+    expect(reach).toBeCloseTo((3.75 - DEFAULT_BIN_PARAMS.wallThickness) * (2 - Math.SQRT2), 1);
+  });
+
   it("runs an open side's channel out to the footprint's edge", () => {
     const params = bin([cut('a', { x: 40, openSides: [{ side: 'right' }] })]);
     const [[outer]] = plan(params).openings;

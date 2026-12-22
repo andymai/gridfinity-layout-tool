@@ -481,6 +481,8 @@ printed separately and ride in them.
 
 Top-down cavity cuts, used mainly by the `solid` style. Positions are in
 **millimetres** from the bin interior's left and front edges, not grid units.
+The generator trims each cutout and raised shape to the interior: one in a corner
+takes the corner's curve, and its scoop follows that curve.
 
 Three shapes carry extra requirements: `path` needs a valid `path` array,
 `polygon` needs `sides`, and `mesh` needs a `meshId` present in

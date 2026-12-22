@@ -26,6 +26,7 @@ import {
   getBounds,
   isOk,
   curveLength,
+  getCurveType,
   clone,
   withScope,
   composeTransforms,
@@ -109,7 +110,14 @@ import {
 import { effectiveSplit, onSideB, shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { buildSplitTool, splitSidePrism } from './cutoutSplitTool';
 import type { FloorTrim, NestedOpening, SunkMouth } from '@/shared/utils/nestedCutoutOpenings';
-import { clipToInterior, sharpInterior } from './interiorClip';
+import {
+  clipToCorners,
+  clipToInterior,
+  reachesCorner,
+  roundedInterior,
+  sharpInterior,
+} from './interiorClip';
+import type { InteriorClip, ToolPlacement } from './interiorClip';
 import type { InteriorTaper } from './interiorTaper';
 import { FeatureTag } from './featureTags';
 import {
@@ -132,6 +140,51 @@ export interface AABB {
 function computeRotationSafeAABB(cx: number, cy: number, width: number, depth: number): AABB {
   const diag = Math.sqrt(width ** 2 + depth ** 2) / 2;
   return { minX: cx - diag, minY: cy - diag, maxX: cx + diag, maxY: cy + diag };
+}
+
+/** The interior's corners, for a tool that reaches them, in that tool's frame. */
+interface CornerTrim {
+  readonly interior: InteriorClip;
+  readonly at: ToolPlacement;
+}
+
+/** Slack past the outline of a tool, which the reach test adds on each side. */
+const CORNER_REACH_MARGIN = 1;
+const ORIGIN: ToolPlacement = { x: 0, y: 0, rotation: 0 };
+
+/** Consumes the input when the trim succeeds. */
+function trimToCorners(shape: Shape3D, corners: CornerTrim): Shape3D {
+  const trimmed = clipToCorners(shape, corners.interior, corners.at);
+  if (trimmed !== shape) shape.delete();
+  return trimmed;
+}
+
+function cornerTrimAt(
+  interior: InteriorClip | undefined,
+  at: ToolPlacement,
+  cutout: Cutout
+): CornerTrim | undefined {
+  if (!interior) return undefined;
+  const rim = rimHalfSize(cutout, clearedProfile(cutout), entryChamferWidth(cutout));
+  const leanDeg = resolveCutoutLeanDeg(cutout);
+  // A leaned tool reaches past its mouth: below it along the lean, and above it against the lean.
+  const deepest = Math.max(cutout.cutDepth, effectiveSplit(cutout)?.cutDepth ?? 0);
+  const length = deepest + leanTopExtension(leanDeg, cutout.depth);
+  const lean = 2 * length * Math.abs(Math.tan((leanDeg * Math.PI) / 180));
+  const footprint = turnedFootprint(
+    at,
+    2 * (rim.x + CORNER_REACH_MARGIN),
+    2 * (rim.y + CORNER_REACH_MARGIN) + lean
+  );
+  return reachesCorner(interior, footprint) ? { interior, at } : undefined;
+}
+
+function turnedFootprint(at: ToolPlacement, width: number, depth: number): AABB {
+  const turn = (at.rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  const halfX = (width * cos + depth * sin) / 2;
+  const halfY = (width * sin + depth * cos) / 2;
+  return { minX: at.x - halfX, minY: at.y - halfY, maxX: at.x + halfX, maxY: at.y + halfY };
 }
 
 /**
@@ -259,23 +312,27 @@ function leanTopExtension(leanDeg: number, localDepth: number): number {
 }
 
 /**
- * How far a tool's rim reaches along local Y from its centre: the cleared
- * outline grown by the entry edge. A path is measured from the rim its cut
- * builds, because its offsets grow each side by the full clearance and can
+ * Half the width and half the depth of a tool's rim, in its own frame: the
+ * cleared outline grown by the entry edge. A path is measured from the rim its
+ * cut builds, because its offsets grow each side by the full clearance and can
  * reach past its box at a sharp corner.
  */
-function rimReach(
+function rimHalfSize(
   cutout: Parameters<typeof pathCutoutCut>[0] & { readonly shape: string },
-  clearance: number,
-  chamfer: number,
-  clearedDepth: number
-): number {
+  { clearance, w, d }: { readonly clearance: number; readonly w: number; readonly d: number },
+  chamfer: number
+): { readonly x: number; readonly y: number } {
   const flare = chamfer > MIN_LOFTED_CHAMFER ? chamfer : 0;
   if (cutout.shape === 'path') {
     const rim = pathCutoutCut(cutout, clearance, flare)?.rim;
-    if (rim && rim.length > 0) return Math.max(...rim.map((p) => Math.abs(p.y)));
+    if (rim && rim.length > 0) {
+      return {
+        x: Math.max(...rim.map((p) => Math.abs(p.x))),
+        y: Math.max(...rim.map((p) => Math.abs(p.y))),
+      };
+    }
   }
-  return clearedDepth / 2 + flare;
+  return { x: w / 2 + flare, y: d / 2 + flare };
 }
 
 /**
@@ -556,7 +613,7 @@ function buildUnrotatedCutoutShape(
   // mouth the tool is its rim, so the tilt sweeps the rim's local extent.
   const topExt = leanTopExtension(
     resolveCutoutLeanDeg(cutout),
-    2 * rimReach(cutout, clearance, chamfer, d)
+    2 * rimHalfSize(cutout, { clearance, w, d }, chamfer).y
   );
   const fullDepth = cutout.cutDepth + topExt;
 
@@ -1074,12 +1131,18 @@ export function buildUngroupedCutout(
   solidSurfaceZ: number,
   originX: number,
   originY: number,
-  sunk?: SunkMouth
+  sunk?: SunkMouth,
+  interior?: InteriorClip
 ): Shape3D | null {
   const effectiveDepth = cutToolDepth(cutout, solidSurfaceZ);
   if (effectiveDepth <= 0) return null;
 
-  let shape = buildLocalTool(cutout, solidSurfaceZ, sunk);
+  const at = {
+    x: originX + cutout.x + cutout.width / 2,
+    y: originY + cutout.y + cutout.depth / 2,
+    rotation: cutout.rotation,
+  };
+  let shape = buildLocalTool(cutout, solidSurfaceZ, sunk, cornerTrimAt(interior, at, cutout));
   if (!shape) return null;
 
   if (cutout.rotation !== 0) {
@@ -1088,11 +1151,7 @@ export function buildUngroupedCutout(
     shape = rotated;
   }
 
-  const positioned = translate(shape, [
-    originX + cutout.x + cutout.width / 2,
-    originY + cutout.y + cutout.depth / 2,
-    solidSurfaceZ - effectiveDepth,
-  ]);
+  const positioned = translate(shape, [at.x, at.y, solidSurfaceZ - effectiveDepth]);
   shape.delete();
   return positioned;
 }
@@ -1104,7 +1163,8 @@ export function buildUngroupedCutout(
 function buildLocalTool(
   cutout: Cutout,
   solidSurfaceZ: number,
-  sunk: SunkMouth | undefined
+  sunk: SunkMouth | undefined,
+  corners?: CornerTrim
 ): Shape3D | null {
   const atDepth =
     (c: Cutout) =>
@@ -1112,6 +1172,16 @@ function buildLocalTool(
       let shape = buildUnrotatedCutoutShape({ ...c, cutDepth }, sunk);
       if (!shape) return null;
       const scoop = resolveScoop(c, cutDepth);
+      const leanDeg = resolveCutoutLeanDeg(c);
+      // Trimmed before a scoop that is the same on every wall, so the scoop follows the corner: a
+      // trim after it cuts its corner patch, and the export mesh drops a strip of that patch. A
+      // scoop runs on along each edge that meets its own edge tangent, so a trim before a scoop
+      // that differs between walls carries one wall's scoop along the next wall.
+      const lean = { deg: leanDeg, mouthZ: cutDepth };
+      const trim = (tool: Shape3D): Shape3D =>
+        corners ? trimToCorners(tool, { ...corners, at: { ...corners.at, lean } }) : tool;
+      const trimFirst = sameScoopOnEveryWall(scoop);
+      if (trimFirst) shape = trim(shape);
       if (scoop.w > 0 || scoop.d > 0) {
         const filleted = applyAxisAwareScoop(shape, c, scoop);
         if (filleted !== shape) {
@@ -1119,7 +1189,8 @@ function buildLocalTool(
           shape = filleted;
         }
       }
-      return applyCutoutLean(shape, resolveCutoutLeanDeg(c), cutDepth);
+      if (!trimFirst) shape = trim(shape);
+      return applyCutoutLean(shape, leanDeg, cutDepth);
     };
   const depthA = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
   const split = effectiveSplit(cutout);
@@ -1130,6 +1201,12 @@ function buildLocalTool(
   const chamferWidth = entryChamferWidth({ ...cutout, cutDepth: Math.min(depthA, depthB) });
   const shared = { ...cutout, chamferWidth };
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
+}
+
+function sameScoopOnEveryWall(scoop: ResolvedScoop): boolean {
+  const { edges, w, d } = scoop;
+  const walls = [edges.left ? w : 0, edges.right ? w : 0, edges.front ? d : 0, edges.back ? d : 0];
+  return walls.every((r) => r === walls[0]);
 }
 
 /**
@@ -1219,7 +1296,8 @@ function applyCallbackFilletWithFallback(
       if (len < MIN_EDGE_LENGTH) return null;
       const r = pickRadius(edge) * factor;
       if (r < MIN_FILLET_RADIUS) return null;
-      if (len < 2 * r) {
+      // An arc meets its neighbours tangent, so a smaller radius on it breaks the blend.
+      if (len < 2 * r && getCurveType(edge) === 'LINE') {
         const short = (len / 2) * SHORT_EDGE_MARGIN;
         return short < MIN_FILLET_RADIUS ? null : short;
       }
@@ -1263,10 +1341,23 @@ export function buildGroupedCutouts(
   solidSurfaceZ: number,
   originX: number,
   originY: number,
-  sunkOf: (memberId: string) => SunkMouth | undefined = () => undefined
+  sunkOf: (memberId: string) => SunkMouth | undefined = () => undefined,
+  interior?: InteriorClip
 ): Shape3D[] {
-  const base = buildGroupSolid(groupMembers, solidSurfaceZ, originX, originY, sunkOf);
-  if (!base) return [];
+  const inCorner = (dx: number, dy: number): boolean =>
+    groupMembers.some((m) => {
+      const at = {
+        x: originX + dx + m.x + m.width / 2,
+        y: originY + dy + m.y + m.depth / 2,
+        rotation: m.rotation,
+      };
+      return cornerTrimAt(interior, at, m) !== undefined;
+    });
+  let base: Shape3D | null | undefined;
+  const plainBase = (): Shape3D | null =>
+    base === undefined
+      ? (base = buildGroupSolid(groupMembers, solidSurfaceZ, originX, originY, sunkOf))
+      : base;
 
   // Only when every member agrees on the placement. A stored design can carry a
   // group where they do not, and the editor declines to repeat that through the
@@ -1274,16 +1365,32 @@ export function buildGroupedCutouts(
   // preview never showed.
   const shapes: Shape3D[] = [];
   for (const inst of groupCopyOffsets(groupMembers)) {
+    // A copy in a corner is trimmed where it stands, so it cannot be a moved copy of the base.
+    if (interior && inCorner(inst.dx, inst.dy)) {
+      const own = buildGroupSolid(
+        groupMembers,
+        solidSurfaceZ,
+        originX + inst.dx,
+        originY + inst.dy,
+        sunkOf,
+        interior
+      );
+      if (own) shapes.push(own);
+      continue;
+    }
+    const plain = plainBase();
+    if (!plain) continue;
     if (inst.isMaster) {
-      shapes.push(base);
+      shapes.push(plain);
       continue;
     }
     try {
-      shapes.push(translate(base, [inst.dx, inst.dy, 0]));
+      shapes.push(translate(plain, [inst.dx, inst.dy, 0]));
     } catch {
       // One copy failing is not a reason to drop the pattern; the rest still cut.
     }
   }
+  if (base && !shapes.includes(base)) base.delete();
   return shapes;
 }
 
@@ -1293,7 +1400,8 @@ function buildGroupSolid(
   solidSurfaceZ: number,
   originX: number,
   originY: number,
-  sunkOf: (memberId: string) => SunkMouth | undefined
+  sunkOf: (memberId: string) => SunkMouth | undefined,
+  interior?: InteriorClip
 ): Shape3D | null {
   // Create and translate each member shape (no individual scoop).
   // Track which members actually produced shapes so scoop aggregates
@@ -1325,9 +1433,18 @@ function buildGroupSolid(
 
   const op: GroupOp = groupMembers[0].groupOp ?? DEFAULT_GROUP_OP;
 
-  const combined = combineGroupSolids(memberShapes, builtMembers, op);
+  const joined = combineGroupSolids(memberShapes, builtMembers, op);
   for (const s of memberShapes) s.delete();
-  if (!combined) return null;
+  if (!joined) return null;
+  // Per-member axis radii, clamped to each member's geometric limits.
+  // Group-level max is used only as an envelope (skip fillet entirely if all are zero).
+  const memberScoops: ResolvedScoop[] = builtMembers.map((m, i) => resolveScoop(m, builtDepths[i]));
+  // As for one cutout: see `buildLocalTool`. A group does not honour the per-wall gates, and a
+  // member's size caps its own radius, so only a split scoop makes the walls differ.
+  const trimFirst = op !== 'union' || memberScoops.every((s) => s.w === s.d);
+  const trim = (shape: Shape3D): Shape3D =>
+    interior ? trimToCorners(shape, { interior, at: ORIGIN }) : shape;
+  const combined = trimFirst ? trim(joined) : joined;
 
   // Scoop fillets only apply to union groups — Subtract/Intersect/Exclude can
   // produce holes or disjoint topologies where "bottom edge" is ambiguous.
@@ -1335,10 +1452,7 @@ function buildGroupSolid(
 
   let fused: Shape3D = combined;
 
-  // Per-member axis radii, clamped to each member's geometric limits.
-  // Group-level max is used only as an envelope (skip fillet entirely if all are zero).
   const groupCutDepth = Math.min(...builtDepths);
-  const memberScoops: ResolvedScoop[] = builtMembers.map((m, i) => resolveScoop(m, builtDepths[i]));
   const groupMaxR = Math.max(0, ...memberScoops.flatMap((s) => [s.w, s.d]));
 
   if (groupMaxR > 0) {
@@ -1378,7 +1492,7 @@ function buildGroupSolid(
     }
   }
 
-  return fused;
+  return trimFirst ? fused : trim(fused);
 }
 /**
  * Build all positioned instances of an array cutout using transformCopy.
@@ -1396,7 +1510,8 @@ export function buildArrayUngroupedCutouts(
   solidSurfaceZ: number,
   originX: number,
   originY: number,
-  sunkOf: (instanceId: string) => SunkMouth | undefined = () => undefined
+  sunkOf: (instanceId: string) => SunkMouth | undefined = () => undefined,
+  interior?: InteriorClip
 ): Shape3D[] {
   const effectiveDepth = cutToolDepth(cutout, solidSurfaceZ);
   if (effectiveDepth <= 0 || !cutout.array) return [];
@@ -1428,13 +1543,26 @@ export function buildArrayUngroupedCutouts(
   try {
     for (const instance of instances) {
       const sunk = sunkOf(instance.id);
+      const tx = originX + instance.x + instance.width / 2;
+      const ty = originY + instance.y + instance.depth / 2;
+
+      // A copy in a corner is trimmed where it stands, so it cannot share the master.
+      const rotation = nonUniformRotation ? instance.rotation : cutout.rotation;
+      const corners = cornerTrimAt(interior, { x: tx, y: ty, rotation }, cutout);
+      if (corners) {
+        const own = buildLocalTool(cutout, solidSurfaceZ, sunk, corners);
+        if (!own) continue;
+        const turned = rotation === 0 ? own : rotate(own, -rotation, { axis: [0, 0, 1] });
+        if (turned !== own) own.delete();
+        results.push(translate(turned, [tx, ty, zOffset]));
+        turned.delete();
+        continue;
+      }
+
       const key = sunk ? `${sunk.depth}:${sunk.flare}` : '';
       if (!masters.has(key)) masters.set(key, buildMaster(sunk));
       const master = masters.get(key);
       if (!master) continue;
-
-      const tx = originX + instance.x + instance.width / 2;
-      const ty = originY + instance.y + instance.depth / 2;
 
       const ops: TransformOp[] = [];
       if (nonUniformRotation && instance.rotation !== 0) {
@@ -1591,7 +1719,8 @@ function buildNestedEntryFlares(
   openings: readonly NestedOpening[],
   solidSurfaceZ: number,
   originX: number,
-  originY: number
+  originY: number,
+  interior?: InteriorClip
 ): Array<{ readonly opening: NestedOpening; readonly shape: Shape3D }> {
   if (openings.length === 0) return [];
   const prisms = new Map<string, Shape3D | null>();
@@ -1605,8 +1734,19 @@ function buildNestedEntryFlares(
   const flares: Array<{ readonly opening: NestedOpening; readonly shape: Shape3D }> = [];
   try {
     for (const opening of openings) {
-      const flare = buildNestedEntryFlare(opening, solidSurfaceZ, originX, originY);
-      if (!flare) continue;
+      const built = buildNestedEntryFlare(opening, solidSurfaceZ, originX, originY);
+      if (!built) continue;
+      const { pocket } = opening;
+      const centre = {
+        x: originX + pocket.x + pocket.width / 2,
+        y: originY + pocket.y + pocket.depth / 2,
+        rotation: pocket.rotation,
+      };
+      const corners = cornerTrimAt(interior, centre, { ...pocket, chamferWidth: opening.flare });
+      // The flare is built in the interior's frame, so the trim's placement is the identity.
+      const flare = corners
+        ? trimToCorners(built, { interior: corners.interior, at: ORIGIN })
+        : built;
       if (!opening.trimTo) {
         flares.push({ opening, shape: flare });
         continue;
@@ -1712,6 +1852,8 @@ export function buildCutoutCuts(
   // (the solid fill is at or below floor level). Skip all cutouts.
   if (solidSurfaceZ <= 0) return { cutTools: [], fuseTools: [] };
   const pocketFloorZ = pocketFloorMm(cutoutDepthFrame(params));
+  const interior = roundedInterior(innerW, innerD, params.wallThickness, interiorTaper);
+  const straight = roundedInterior(innerW, innerD, params.wallThickness, undefined);
 
   const rawShapes: Shape3D[] = [];
   // A through cut is one tool from the fill top to below the underside, built
@@ -1758,8 +1900,17 @@ export function buildCutoutCuts(
     if (unit.through) {
       const spec = { ...cutout, cutDepth: throughSurfaceZ };
       const shapes = cutout.array
-        ? buildArrayUngroupedCutouts(spec, throughSurfaceZ, originX, originY, sunkOf)
-        : [buildUngroupedCutout(spec, throughSurfaceZ, originX, originY, sunkOf(cutout.id))];
+        ? buildArrayUngroupedCutouts(spec, throughSurfaceZ, originX, originY, sunkOf, straight)
+        : [
+            buildUngroupedCutout(
+              spec,
+              throughSurfaceZ,
+              originX,
+              originY,
+              sunkOf(cutout.id),
+              straight
+            ),
+          ];
       for (const shape of shapes) {
         if (!shape) continue;
         throughRaw.push(shape);
@@ -1768,7 +1919,15 @@ export function buildCutoutCuts(
       continue;
     }
     if (cutout.array) {
-      for (const s of buildArrayUngroupedCutouts(cutout, solidSurfaceZ, originX, originY, sunkOf)) {
+      const copies = buildArrayUngroupedCutouts(
+        cutout,
+        solidSurfaceZ,
+        originX,
+        originY,
+        sunkOf,
+        interior
+      );
+      for (const s of copies) {
         pushRaw(s, cavityTag(cutout), cutout.id);
       }
     } else {
@@ -1777,7 +1936,8 @@ export function buildCutoutCuts(
         solidSurfaceZ,
         originX,
         originY,
-        sunkOf(cutout.id)
+        sunkOf(cutout.id),
+        interior
       );
       if (shape) pushRaw(shape, cavityTag(cutout), cutout.id);
     }
@@ -1796,7 +1956,8 @@ export function buildCutoutCuts(
       solidSurfaceZ,
       originX,
       originY,
-      sunkOf
+      sunkOf,
+      interior
     )) {
       indices.push(rawShapes.length);
       // All members share a groupId -> one unit, one color for the merged cavity.
@@ -1818,7 +1979,8 @@ export function buildCutoutCuts(
     nested.flares,
     solidSurfaceZ,
     originX,
-    originY
+    originY,
+    interior
   )) {
     pushRaw(shape, cavityTag(opening.colorOwner), opening.ownerId);
   }
@@ -1886,8 +2048,10 @@ export function buildCutoutCuts(
   // so a box spanning the fill height contains them. Embossed text rises ABOVE
   // the top, so its clip box must be tall enough to keep the raised geometry —
   // an interior-height box would shear it off.
-  const interior = sharpInterior(innerW, innerD, interiorTaper);
-  const cutTools = clipToInterior(rawShapes, interior, solidSurfaceZ, rawTags, pocketFloorZ);
+  // The builders trim each tool to the round corners, so the clip keeps flat faces only: an arc
+  // that lies on a trimmed tool's arc cuts a strip out of the wall beside the pocket.
+  const clip = sharpInterior(innerW, innerD, interiorTaper);
+  const cutTools = clipToInterior(rawShapes, clip, solidSurfaceZ, rawTags, pocketFloorZ);
   if (!interiorTaper) {
     const frame = { innerW, innerD, solidSurfaceZ, pocketFloorZ, wallHeight, originX, originY };
     cutTools.push(...buildKnifeBreachChannels(params, frame, cavityTag));
@@ -1897,14 +2061,14 @@ export function buildCutoutCuts(
     rawFuseShapes.length > 0
       ? clipToInterior(
           rawFuseShapes,
-          interior,
+          clip,
           solidSurfaceZ + params.textDefaults.depth + CUTOUT_BOOLEAN_EPSILON,
           rawFuseShapes.map(() => FeatureTag.TEXT)
         )
       : [];
   if (throughRaw.length === 0) return { cutTools, fuseTools };
-  const straight = sharpInterior(innerW, innerD, undefined);
-  const throughTools = clipToInterior(throughRaw, straight, throughSurfaceZ, throughTags).map(
+  const throughClip = sharpInterior(innerW, innerD, undefined);
+  const throughTools = clipToInterior(throughRaw, throughClip, throughSurfaceZ, throughTags).map(
     (tool) => {
       const lowered = translate(tool, [0, 0, -belowMm]);
       tool.delete();
