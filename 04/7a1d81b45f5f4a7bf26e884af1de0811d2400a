@@ -1,0 +1,25 @@
+src/agent/contract/cutoutReader.ts
+  s_dceabde8cd345f::t_d4cf23779daa93 109-115,336-338
+src/agent/reader/cutouts.ts
+  s_dceabde8cd345f::t_d4cf23779daa93 299-302,308,310-314
+src/agent/reader/cutouts.test.ts
+  s_dceabde8cd345f::t_ffe05d76a08521 331,336-337,349-350,352-354
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_dceabde8cd345f::t_7330666f4f7a3a 2766-2770,3736-3740
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "047a1d81b45f5f4a7bf26e884af1de0811d2400a",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
