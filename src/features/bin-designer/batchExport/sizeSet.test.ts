@@ -172,7 +172,6 @@ describe('planSizeSet', () => {
   });
 
   it('blocks a footprint that an insert does not fit in', () => {
-    // A 1u interior is 39.1 mm wide, so a pocket from 32 to 42 mm crosses its right wall.
     const design = bin({ width: 2, depth: 2, inserts: [insert({ x: 32 })] });
     expect(states(plan(design, ranges(range(1, 2), range(2))))).toEqual(['blocked', 'on']);
   });
@@ -187,7 +186,6 @@ describe('planSizeSet', () => {
   it('blocks a footprint where a tilted divider would cross an insert', () => {
     const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 3, cells: [0, 1, 2] };
     const tilt = { compartmentA: 1, compartmentB: 2, offsetStart: -5, offsetEnd: 5 };
-    // At 3u the tilted divider runs from 77 to 87 mm in from the left wall.
     const tall = insert({ shape: 'rectangle', x: 76, width: 4, depth: 60 });
     const design = (overrides: (typeof tilt)[]): BinParams =>
       bin({

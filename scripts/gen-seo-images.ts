@@ -226,8 +226,6 @@ async function capturePlanner(
 // Designer renders (dev thumbnail route)
 // ---------------------------------------------------------------------------
 
-// Insert x/y are each pocket's left and front edges, in mm from the walls of the
-// 123.1 x 81.1 mm interior, so the hex grid starts 17.05 mm in to sit centered.
 const BIT_ORGANIZER_PARAMS = {
   width: 3,
   depth: 2,
