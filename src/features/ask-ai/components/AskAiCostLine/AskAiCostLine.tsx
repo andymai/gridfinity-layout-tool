@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { costLineDue } from '@/agent/client/session';
 import type { Exchange } from '@/agent/client/session';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { KOFI_URL } from '@/shared/constants/links';
-import { createSupportAsks } from '@/shared/support/kofiAsk';
+import { claimSupportAsk, createSupportAsks, signedInSupporter } from '@/shared/support/kofiAsk';
+
+// A signed-out maker cannot be a recognized supporter, so the server is asked only after a sign-in.
+const supporter = (): Promise<boolean> =>
+  useSessionStore.getState().status === 'authenticated'
+    ? signedInSupporter()
+    : Promise.resolve(false);
 
 // One for the page, so the panel's remount shows the line again and asks nothing again.
-const supportAsks = createSupportAsks();
+const supportAsks = createSupportAsks(() => claimSupportAsk(new Date(), supporter));
 
 /** The quiet line after an answer that says who pays for Ask AI, at most once a week. */
 export function AskAiCostLine({ exchange }: { readonly exchange: Exchange }): JSX.Element | null {

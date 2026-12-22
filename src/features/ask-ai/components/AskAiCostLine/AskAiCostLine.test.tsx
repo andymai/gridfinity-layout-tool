@@ -38,8 +38,17 @@ const supporterFetch = (supporter: boolean): ReturnType<typeof vi.fn> => {
   return fetchMock;
 };
 
-async function load(): Promise<typeof CostLine> {
+async function load(signedIn = false): Promise<typeof CostLine> {
   vi.resetModules();
+  const { useSessionStore } = await import('@/core/sync/session/useSession');
+  useSessionStore.setState(
+    signedIn
+      ? {
+          status: 'authenticated',
+          user: { userId: 'u1', provider: 'github', email: 'maker@example.com' },
+        }
+      : { status: 'anonymous', user: null }
+  );
   return (await import('./AskAiCostLine')).AskAiCostLine;
 }
 
@@ -57,10 +66,11 @@ afterEach(() => {
 
 describe('AskAiCostLine', () => {
   it('follows the whole answer to the third question of the day and links to Ko-fi', async () => {
-    supporterFetch(false);
-    const AskAiCostLine = await load();
+    const fetchMock = supporterFetch(false);
+    const AskAiCostLine = await load(true);
     render(<AskAiCostLine exchange={exchange(3, 3)} />);
     const link = await screen.findByRole('link', { name: 'Support on Ko-fi' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(link.parentElement).toHaveTextContent(
       'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.'
     );
@@ -101,9 +111,17 @@ describe('AskAiCostLine', () => {
     expect(screen.getAllByText(LINE, { exact: false })).toHaveLength(1);
   });
 
-  it('shows nothing to a signed-in supporter', async () => {
+  it('asks the server nothing for a signed-out maker, and shows the line', async () => {
     const fetchMock = supporterFetch(true);
     const AskAiCostLine = await load();
+    render(<AskAiCostLine exchange={exchange(3, 3)} />);
+    expect(await screen.findByText(LINE, { exact: false })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing to a signed-in supporter', async () => {
+    const fetchMock = supporterFetch(true);
+    const AskAiCostLine = await load(true);
     render(<AskAiCostLine exchange={exchange(3, 3)} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await settle();
