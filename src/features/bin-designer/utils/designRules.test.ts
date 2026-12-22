@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { DESIGN_TEXT_PATHS } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { paramsWithStyle } from './paramWrite';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
@@ -264,6 +267,41 @@ describe('the text settings', () => {
       expect(prepared.changes).toEqual([expect.objectContaining({ path, to: value })]);
     }
   );
+});
+
+describe('a change of style', () => {
+  const solid = migrateParams(
+    paramsWithStyle({ ...DEFAULT_BIN_PARAMS }, 'solid')
+  ) as unknown as Record<string, unknown>;
+  const change = (value: string, open = solid) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Style', target: 'open', set: [{ path: 'style', value }] },
+      rules
+    );
+
+  it.each(['standard', 'slotted'])(
+    'turns a solid design %s, with base.solid off as the style picker writes it',
+    (style) => {
+      expect(solid).toMatchObject({ style: 'solid', base: { solid: true } });
+      const prepared = change(style);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      expect(prepared.params).toMatchObject({ style, base: { solid: false } });
+      expect(prepared.changes).toEqual(
+        expect.arrayContaining([
+          { path: 'style', from: 'solid', to: style },
+          { path: 'base.solid', from: true, to: false },
+        ])
+      );
+    }
+  );
+
+  it('keeps the pockets of a solid design that turns standard', () => {
+    const open = { ...solid, cutouts: [createDefaultCutout('p', 'rectangle', 5, 5, 10, 10)] };
+    const prepared = change('standard', open);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.params.cutouts).toEqual(open.cutouts);
+  });
 });
 
 describe('the units that the open layout sets', () => {
