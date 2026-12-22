@@ -2014,9 +2014,12 @@ const copySettings: Shot = {
   async take(s) {
     await seedLibrary(s, KITCHEN);
     await s.page
-      .getByRole('button', { name: label('binDesigner.settingsSync.title') })
+      .getByRole('button', { name: label('binDesigner.settingsSync.action') })
       .first()
       .click({ force: true });
+    await s.page
+      .getByRole('menuitem', { name: label('binDesigner.settingsSync.toOthers') })
+      .click();
     const dialog = s.page.getByRole('dialog').first();
     await s.until(dialog.getByRole('checkbox', { name: /Clips/ }));
     for (const name of ['Tea bags', 'Corkscrews', 'Coasters', 'Measuring spoons']) {

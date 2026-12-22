@@ -24,6 +24,7 @@ import type {
 } from '../../types';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { SizeRanges } from '../../types/sizeRanges';
+import type { SettingsSyncAsked, SettingsSyncOpened } from '../../types/uiState';
 import type { ColorZone, HoverableZone } from '../../types/featureColors';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
 import { parseLipCell } from '../../types/featureColors';
@@ -114,20 +115,26 @@ export function createUISlice(set: Set) {
       });
     },
 
-    setSettingsSyncTargets: (ids: readonly string[] | null) => {
+    setSettingsSyncTargets: (ids: readonly string[] | null, opened?: SettingsSyncOpened) => {
       set((state) => {
         state.ui.settingsSyncTargets = ids === null ? null : [...ids];
         state.ui.settingsSyncAsked = null;
+        state.ui.settingsSyncOpened = ids === null ? null : (opened ?? null);
       });
     },
 
     openSettingsSync: (
       targets: readonly string[],
-      asked: { readonly sourceId: string; readonly ticked: readonly string[] }
+      asked: SettingsSyncAsked,
+      way: SettingsSyncOpened['way'] = 'ask_ai'
     ) => {
       set((state) => {
         state.ui.settingsSyncTargets = [...targets];
-        state.ui.settingsSyncAsked = { sourceId: asked.sourceId, ticked: [...asked.ticked] };
+        state.ui.settingsSyncAsked = {
+          sourceId: asked.sourceId,
+          ticked: asked.ticked === null ? null : [...asked.ticked],
+        };
+        state.ui.settingsSyncOpened = { way, direction: 'to' };
       });
     },
 

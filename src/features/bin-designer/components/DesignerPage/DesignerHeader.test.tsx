@@ -101,12 +101,17 @@ describe('DesignerHeader', () => {
   });
 
   it('opens the copy of settings for a bin only', () => {
-    const name = 'Copy settings to other designs';
+    const name = 'Copy settings';
     const { unmount } = render(
       <DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />
     );
     fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'To other designs' }));
     expect(useDesignerStore.getState().ui.settingsSyncTargets).toEqual([]);
+    expect(useDesignerStore.getState().ui.settingsSyncOpened).toEqual({
+      way: 'header',
+      direction: 'to',
+    });
     unmount();
     useDesignerStore.setState({ itemKind: 'toolRack' });
     render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);

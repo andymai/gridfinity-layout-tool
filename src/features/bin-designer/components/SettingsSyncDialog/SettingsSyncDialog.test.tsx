@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/trackEvent', () => ({ trackEvent: track }));
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 import { useToastStore } from '@/core/store/toast';
@@ -48,6 +50,7 @@ describe('SettingsSyncDialog', () => {
       ui: { ...state.ui, settingsSyncTargets: null },
     }));
     useToastStore.setState({ toasts: [] });
+    track.mockClear();
     closeDesignerDb();
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase('gridfinity-designer-v1');
@@ -183,6 +186,58 @@ describe('SettingsSyncDialog', () => {
     await waitFor(async () =>
       expect(await stored(variant.id)).toMatchObject({ wallThickness: 1.6 })
     );
+  });
+
+  it('takes settings from a design that the maker picks', async () => {
+    const other = await design('Other', { wallThickness: 1.6 });
+    const open = await design('Open');
+    await edit(open);
+    render(<SettingsSyncDialog />);
+    act(() =>
+      useDesignerStore
+        .getState()
+        .setSettingsSyncTargets([open.id], { way: 'panel', direction: 'from' })
+    );
+    expect(await box('Open')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getAllByRole('checkbox')[0]).toBe(await box('Open'));
+    const from = screen.getByRole('combobox', { name: 'Copy from' });
+    expect(from).toHaveValue('');
+    expect(within(from).queryByRole('option', { name: 'Open' })).toBeNull();
+    expect(copyButton()).toBeDisabled();
+    fireEvent.change(from, { target: { value: other.id } });
+    expect(await box(/^Wall thickness/)).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(copyButton());
+    await waitFor(async () => expect(await stored(open.id)).toMatchObject({ wallThickness: 1.6 }));
+    expect(track.mock.calls.filter(([name]) => String(name).startsWith('copy_'))).toEqual([
+      ['copy_settings_opened', { way: 'panel', direction: 'from' }],
+      ['copy_settings_completed', { way: 'panel', direction: 'from', designs: 1, settings: 1 }],
+    ]);
+  });
+
+  it('says so when there is no design to take settings from', async () => {
+    const open = await design('Open');
+    await edit(open);
+    render(<SettingsSyncDialog />);
+    act(() =>
+      useDesignerStore
+        .getState()
+        .setSettingsSyncTargets([open.id], { way: 'panel', direction: 'from' })
+    );
+    expect(await screen.findByText('No other bin designs here')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Copy from' })).toBeNull();
+  });
+
+  it('starts from the design whose menu opened it, with its own ticks', async () => {
+    await edit(await design('Open'));
+    const picked = await design('Picked', { wallThickness: 1.6 });
+    render(<SettingsSyncDialog />);
+    act(() =>
+      useDesignerStore
+        .getState()
+        .openSettingsSync([], { sourceId: picked.id, ticked: null }, 'library_menu')
+    );
+    expect(await box(/^Wall thickness/)).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('combobox', { name: 'Copy from' })).toHaveValue(picked.id);
   });
 
   it('copies from a design that is not saved yet', async () => {

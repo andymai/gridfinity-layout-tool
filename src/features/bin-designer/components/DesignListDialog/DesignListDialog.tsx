@@ -494,7 +494,16 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const selectedBins = designs.filter((d) => selection.isSelected(d.id) && isBinDesign(d));
   const handleCopySettings = (): void => {
     onClose();
-    useDesignerStore.getState().setSettingsSyncTargets(selectedBins.map((d) => d.id));
+    useDesignerStore.getState().setSettingsSyncTargets(
+      selectedBins.map((d) => d.id),
+      { way: 'library_select', direction: 'to' }
+    );
+  };
+  const handleCopySettingsOf = (design: SavedDesign): void => {
+    onClose();
+    useDesignerStore
+      .getState()
+      .openSettingsSync([], { sourceId: design.id, ticked: null }, 'library_menu');
   };
 
   const getGridColumns = useCallback(() => {
@@ -611,6 +620,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     onEditTags: (design: SavedDesign) => setTagEdit({ mode: 'single', design }),
     onDuplicate: (design: SavedDesign) => void handleDuplicate(design),
     onCreateVariant: (design: SavedDesign) => void handleCreateVariant(design),
+    onCopySettings: handleCopySettingsOf,
     onDelete: (design: SavedDesign) => void handleDelete(design),
     onFocus: setFocusedIndex,
     onToggleSelect: selection.toggle,

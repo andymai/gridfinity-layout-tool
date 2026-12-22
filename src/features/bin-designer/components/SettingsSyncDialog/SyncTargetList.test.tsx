@@ -46,6 +46,7 @@ function Harness({
       bins={bins}
       sourceId={sourceId}
       selected={selected}
+      targetIds={selected}
       results={new Map([...selected].map((id) => [id, RESULT]))}
       onChange={setSelected}
     />

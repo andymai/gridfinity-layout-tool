@@ -134,7 +134,7 @@ Ask for the open design at several sizes, for example "this bin in every width a
 
 Ask for several of your saved designs by name, for example "export my spice drawer bins as 3MF". Ask AI finds them in your library. The card counts the designs, and the ones that the export window leaves out. The app opens the bin designer, and the window of [Export several designs at once](../printing/file-formats#export-several-designs-at-once) shows the reason of each.
 
-Ask to give several saved designs the settings of one design, for example "give all my kitchen bins the walls and magnets of Whisks". The card names the design to copy from, how many designs change and which settings. The app opens the bin designer, and the window of [Copy settings to other designs](../designer/save-and-reuse#copy-settings-to-other-designs) shows what changes in each design before you copy. Ask AI names a linked variant's parent, because a variant takes its settings from there.
+Ask to give several saved designs the settings of one design, for example "give all my kitchen bins the walls and magnets of Whisks". The card names the design to copy from, how many designs change and which settings. The app opens the bin designer, and the window of [Copy settings](../designer/save-and-reuse#copy-settings-to-other-designs) shows what changes in each design before you copy. It also works the other way: "give this bin the walls and magnets of Whisks". Ask AI names a linked variant's parent, because a variant takes its settings from there.
 
 ## Plan a drawer
 

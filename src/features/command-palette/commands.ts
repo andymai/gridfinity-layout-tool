@@ -337,6 +337,18 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     category: 'bins',
     keywords: ['default', 'defaults', 'factory', 'reset', 'revert', 'new bins'],
   },
+  {
+    id: 'copy-settings-to',
+    labelKey: 'binDesigner.settingsSync.title',
+    category: 'bins',
+    keywords: ['copy', 'paste', 'apply', 'match', 'sync', 'properties', 'style', 'bulk'],
+  },
+  {
+    id: 'copy-settings-from',
+    labelKey: 'binDesigner.settingsSync.titleFrom',
+    category: 'bins',
+    keywords: ['copy', 'paste', 'apply', 'match', 'sync', 'properties', 'style', 'import'],
+  },
 
   {
     id: 'toggle-half-bin',

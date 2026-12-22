@@ -108,15 +108,16 @@ The other two tools follow the same plan: a header, a settings panel on the left
 
 The bin designer header starts with the tool switcher and the design name. Then come these controls:
 
-| Control                              | What it does                                   |
-| ------------------------------------ | ---------------------------------------------- |
-| <Ui k="binDesigner.designs" />       | Opens your library of saved designs.           |
-| <Ui k="common.export" />             | Downloads a print file of the bin.             |
-| <Ui k="community.publishButton" />   | Publishes the design to the community gallery. |
-| Undo and redo                        | Undo or redo your last change.                 |
-| <Ui k="binDesigner.versions.open" /> | Shows the saved versions of the design.        |
+| Control                                    | What it does                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| <Ui k="binDesigner.designs" />             | Opens your library of saved designs.                                                                         |
+| <Ui k="common.export" />                   | Downloads a print file of the bin.                                                                           |
+| <Ui k="binDesigner.settingsSync.action" /> | Copies settings [between this design and others](../designer/save-and-reuse#copy-settings-to-other-designs). |
+| <Ui k="community.publishButton" />         | Publishes the design to the community gallery.                                                               |
+| Undo and redo                              | Undo or redo your last change.                                                                               |
+| <Ui k="binDesigner.versions.open" />       | Shows the saved versions of the design.                                                                      |
 
-The bin designer panel puts its settings in six groups. Click a group to open it or close it.
+The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
 | Group                                   | What you set there                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |

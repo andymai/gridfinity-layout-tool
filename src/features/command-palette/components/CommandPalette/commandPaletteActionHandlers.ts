@@ -404,6 +404,12 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'reset-bin-default': isDesignerRoute
         ? () => dispatchWindowEvent('bin-designer:reset-default')
         : null,
+      'copy-settings-to': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-to')
+        : null,
+      'copy-settings-from': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-from')
+        : null,
       'move-to-stash': hasBinsSelected
         ? () => {
             const stashIds = withPartners();

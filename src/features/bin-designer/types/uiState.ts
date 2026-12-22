@@ -97,6 +97,25 @@ export interface MeasureState {
   readonly points: readonly MeasurePoint[];
 }
 
+export interface SettingsSyncAsked {
+  readonly sourceId: string;
+  /** Null for the ticks that the dialog starts with by itself. */
+  readonly ticked: readonly string[] | null;
+}
+
+export interface SettingsSyncOpened {
+  readonly way:
+    | 'header'
+    | 'panel'
+    | 'hint'
+    | 'command_palette'
+    | 'library_menu'
+    | 'library_select'
+    | 'ask_ai';
+  /** `from`: the open design takes the settings of a design that the maker picks. */
+  readonly direction: 'to' | 'from';
+}
+
 export interface DesignerUIState {
   readonly activeCategory: DesignerCategory;
   /** Current contextual selection; plain UI state, never history-tracked. */
@@ -122,10 +141,9 @@ export interface DesignerUIState {
   readonly versionsOpen: boolean;
   /** The designs that start selected while the copy-settings dialog is open; null while it is closed. */
   readonly settingsSyncTargets: readonly string[] | null;
-  readonly settingsSyncAsked: {
-    readonly sourceId: string;
-    readonly ticked: readonly string[];
-  } | null;
+  readonly settingsSyncAsked: SettingsSyncAsked | null;
+  /** How the copy-settings dialog was opened; null while it is closed. */
+  readonly settingsSyncOpened: SettingsSyncOpened | null;
   readonly wireframeMode: boolean;
   /** Whether half-bin mode is enabled (0.5 grid unit increments for width/depth) */
   readonly halfGridMode: boolean;

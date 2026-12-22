@@ -13,6 +13,7 @@ import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { BatchExportDialog } from '@/features/bin-designer/components/BatchExportDialog';
 import { VersionHistory } from '@/features/bin-designer/components/VersionHistory';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
+import { useCopySettingsCommandBridge } from '@/features/bin-designer/hooks/useCopySettings';
 import { SettingsSyncDialog } from '@/features/bin-designer/components/SettingsSyncDialog';
 import { PhoneScanDialog } from '@/features/bin-designer/components/PhoneScanDialog';
 import { useGeneration } from '@/features/bin-designer/hooks/useGeneration';
@@ -98,6 +99,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // Bridge command-palette "bin default" commands (window events) to actions
   useBinDefaultCommandBridge();
+  useCopySettingsCommandBridge();
   useScanLaunchBridge();
 
   // Community publish: recapture assets while the dialog waits, resume after OAuth

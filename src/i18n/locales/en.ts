@@ -5214,6 +5214,13 @@ const en: Record<string, string> = {
 
   // Settings sync: copy the settings of one design to others
   'binDesigner.settingsSync.title': 'Copy settings to other designs',
+  'binDesigner.settingsSync.titleFrom': 'Copy settings from another design',
+  'binDesigner.settingsSync.toOthers': 'To other designs',
+  'binDesigner.settingsSync.fromAnother': 'From another design',
+  'binDesigner.settingsSync.chooseDesign': 'Choose a design',
+  'binDesigner.settingsSync.pickSource': 'Pick the design to copy from.',
+  'binDesigner.settingsSync.hint':
+    'Want the same settings in your other bins? Copy them to all of them at once.',
   'binDesigner.settingsSync.action': 'Copy settings',
   'binDesigner.settingsSync.from': 'Copy from',
   'binDesigner.settingsSync.to': 'Copy to',

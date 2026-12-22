@@ -94,14 +94,19 @@ A cutout keeps the position that the parent gives it. A variant locks all other 
 
 Did you find a wall thickness or a rim that you like after you made ten bins? Copy it to all of them at once. The other settings of each bin stay as they are.
 
-1. Open the design that has the settings. In the header, click the button with the tooltip <Ui k="binDesigner.settingsSync.title" />. On a phone, the same command is in the menu of the header.
+1. Open the design that has the settings. At the top of the settings panel or in the header, click <Ui k="binDesigner.settingsSync.action" />, then <Ui k="binDesigner.settingsSync.toOthers" />.
 2. On the left, tick the settings to copy. Each setting that differs from a new bin starts ticked. The size, the compartments, the cutouts and the text never start ticked.
 3. On the right, tick the designs to change. Each one tells you how many settings change.
 4. Click the button at the bottom right. It shows the number of designs that change.
 
-You can also start from the library: click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.settingsSync.action" />. Then choose the design to copy from at the top left.
+To go the other way, open the design that needs the settings and choose <Ui k="binDesigner.settingsSync.fromAnother" />. The open design starts ticked on the right. Pick the design to copy from at the top left, then tick the settings. If the open design has no save yet, the app saves it first.
 
-<Screenshot id="designer-save-and-reuse-copy-settings" alt="The Copy settings to other designs dialog. The settings of Whisks are on the left, with the changed ones ticked. On the right, four kitchen bins are ticked, and Coasters shows why it can't take the magnets." spec="Bin designer, open design Whisks with thicker walls, no stacking lip, a scoop and magnet holes. Click the Copy settings button in the header and tick Tea bags, Corkscrews, Coasters and Measuring spoons. Coasters has a flat base, so its row shows a skipped setting. Crop to the dialog." />
+You can also start from the library:
+
+- To copy from a design, open its menu and click <Ui k="binDesigner.settingsSync.action" />.
+- To copy to several designs, click <Ui k="binDesigner.select" />, pick the designs, and click <Ui k="binDesigner.settingsSync.action" />. Then choose the design to copy from at the top left.
+
+<Screenshot id="designer-save-and-reuse-copy-settings" alt="The Copy settings to other designs dialog. The settings of Whisks are on the left, with the changed ones ticked. On the right, four kitchen bins are ticked, and Coasters shows why it can't take the magnets." spec="Bin designer, open design Whisks with thicker walls, no stacking lip, a scoop and magnet holes. Click Copy settings in the header, choose To other designs, and tick Tea bags, Corkscrews, Coasters and Measuring spoons. Coasters has a flat base, so its row shows a skipped setting. Crop to the dialog." />
 
 A design can't always take a setting. For example, a flat base has no room for magnets. The dialog shows the reason before you copy, skips that setting for that design, and copies the rest.
 
