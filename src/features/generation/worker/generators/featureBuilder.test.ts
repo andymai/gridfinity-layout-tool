@@ -4,6 +4,7 @@ import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin
 import type { BinParams } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { InteriorTaper } from './interiorTaper';
+import { builtTaperInsetAt } from '@/shared/utils/overhang';
 import type { Shape3D } from 'brepjs';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { loadFont } from 'brepjs';
@@ -380,6 +381,31 @@ describe('buildInsertCuts placement', () => {
     expect(cut({ x: 8 }, over, lean)).toBeCloseTo(10 * 3 * (18 - inset), 0);
     expect(cut({ x: 2, width: 4 }, over, lean)).toBe(0);
     expect(cut({ x: 30 }, over, lean)).toBeCloseTo(300, 1);
+  });
+
+  it('follows the wall as built under a fillet that leans in', () => {
+    const fillet = { profile: 'fillet' as const, bandHeight: 200, right: 0, front: 0, back: 0 };
+    const taper = { ...fillet, left: 42 };
+    const lean: InteriorTaper = {
+      outerW: 81.6,
+      outerD: 61.6,
+      wallHeight: 16,
+      wallThickness: 0.8,
+      taper,
+    };
+    const insert = makeInsert({
+      shape: 'rectangle',
+      x: 15,
+      y: 20,
+      width: 10,
+      depth: 10,
+      cutDepth: 3,
+    });
+    const params = { ...DEFAULT_BIN_PARAMS, wallThickness: 0.8, inserts: [insert] };
+    const result = buildInsertCuts(params, 80, 60, lean);
+    if (result === null) throw new Error('no insert cut');
+    const wallAtTop = -40 + builtTaperInsetAt(taper, 42, 3, 16, 0.8);
+    expect(shapeBounds(result).xMin).toBeGreaterThan(wallAtTop - 0.02);
   });
 });
 

@@ -89,8 +89,10 @@ export function buildInsertCuts(
       insertShapes.length === 1
         ? insertShapes[0]
         : scope.register(unwrap(fuseAll(insertShapes as ValidSolid[])));
-    // The clip reaches 1 mm past the pockets, so it shares no face with them.
-    const top = Math.max(...params.inserts.map((insert) => insert.cutDepth)) + 1;
+    // The clip reaches past the pockets, so it shares no face with them. Under a leaning wall it ends
+    // at the shell's top: a loft section at any other height stands off the wall's chords.
+    const deepest = Math.max(...params.inserts.map((insert) => insert.cutDepth));
+    const top = Math.max(deepest + 1, taper?.wallHeight ?? 0);
     const interior = roundedInterior(innerW, innerD, params.wallThickness, taper);
     return clipToInterior([unwrap(clone(fused))], interior, top, undefined, -1).at(0) ?? null;
   });
