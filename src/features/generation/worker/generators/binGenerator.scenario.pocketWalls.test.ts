@@ -86,6 +86,45 @@ describe('a cutout and a raised shape keep a thin corner', () => {
     expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
   });
 
+  it('keeps a thin corner that a pocket leans into below its mouth', () => {
+    const tall = { ...solid, wallThickness: THIN, height: 6 };
+    const plain = build(tall);
+    // The mouth stands clear of the corner; a 45 degree lean carries the floor 12 mm to the front.
+    const leaned = makeCutout({ x: 0, y: 12, width: 4, depth: 4, cutDepth: 20, leanDeg: -45 });
+    const cut = build({ ...tall, cutouts: [leaned] });
+    const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
+    const band = [top - 18, top - 10] as const;
+    expect(isSolidThrough(plain, ...cornerWall(THIN), ...band)).toBe(true);
+    expect(isSolidThrough(cut, -HALF + THIN + 2, -HALF + THIN + 9, top - 6, top - 4)).toBe(false);
+    expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
+  });
+
+  it('keeps a thin corner beside the entry edge of a pocket in a shallower pocket', () => {
+    const plain = build({ ...solid, wallThickness: THIN });
+    const cut = build({
+      ...solid,
+      wallThickness: THIN,
+      cutouts: [
+        makeCutout({ id: 'shallow', x: 0, y: 0, width: 20, depth: 20, cutDepth: 3 }),
+        makeCutout({
+          id: 'deep',
+          x: 0,
+          y: 0,
+          width: 10,
+          depth: 10,
+          cutDepth: 8,
+          chamferWidth: 1.5,
+        }),
+      ],
+    });
+    const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
+    const band = [top - 4.4, top - 3.1] as const;
+    expect(isSolidThrough(plain, ...cornerWall(THIN), ...band)).toBe(true);
+    expect(isSolidThrough(cut, ...pocketMiddle(THIN), ...band)).toBe(false);
+    expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
+    assertWatertight(cut);
+  });
+
   it('cuts no more in a thin corner than in the middle of the bin', () => {
     const pocket = { width: 22, depth: 16, chamferWidth: 1.5, scoopRadius: 2 };
     const volume = (cutouts: Cutout[]): number =>

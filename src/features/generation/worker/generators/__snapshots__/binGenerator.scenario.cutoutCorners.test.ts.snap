@@ -3,3 +3,9 @@
 exports[`cutout corners > chamfered + scooped array in a corner 1`] = `5226`;
 
 exports[`cutout corners > chamfered + scooped rectangle in a 0.8mm corner 1`] = `2886`;
+
+exports[`cutout corners > chamfered pocket in a shallow pocket in a 0.8mm corner 1`] = `2450`;
+
+exports[`cutout corners > round entry in a shallow pocket in a 0.8mm corner 1`] = `2528`;
+
+exports[`cutout corners > scooped pocket that leans into a 0.8mm corner 1`] = `2820`;

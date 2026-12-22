@@ -149,6 +149,7 @@ interface CornerTrim {
 
 /** How far past its width and depth a tool can reach: a clearance on a path. */
 const CORNER_REACH_MARGIN = 1;
+const ORIGIN: ToolPlacement = { x: 0, y: 0, rotation: 0 };
 
 /** Consumes the input when the trim succeeds. */
 function trimToCorners(shape: Shape3D, corners: CornerTrim): Shape3D {
@@ -164,7 +165,17 @@ function cornerTrimAt(
 ): CornerTrim | undefined {
   if (!interior) return undefined;
   const grow = 2 * (entryChamferWidth(cutout) + CORNER_REACH_MARGIN);
-  const footprint = computeRotationSafeAABB(at.x, at.y, cutout.width + grow, cutout.depth + grow);
+  const leanDeg = resolveCutoutLeanDeg(cutout);
+  // A leaned tool reaches past its mouth: below it along the lean, and above it against the lean.
+  const deepest = Math.max(cutout.cutDepth, effectiveSplit(cutout)?.cutDepth ?? 0);
+  const length = deepest + leanTopExtension(leanDeg, cutout.depth);
+  const lean = 2 * length * Math.abs(Math.tan((leanDeg * Math.PI) / 180));
+  const footprint = computeRotationSafeAABB(
+    at.x,
+    at.y,
+    cutout.width + grow,
+    cutout.depth + grow + lean
+  );
   return reachesCorner(interior, footprint) ? { interior, at } : undefined;
 }
 
@@ -1151,9 +1162,11 @@ function buildLocalTool(
       const scoop = resolveScoop(c, cutDepth);
       const leanDeg = resolveCutoutLeanDeg(c);
       // Trimmed before its scoop, so the scoop follows the corner: a trim after the scoop cuts
-      // its corner patch, and the export mesh drops a strip of that patch. The lean shears the
-      // tool after the scoop, so a leaned tool is trimmed after the lean.
-      if (corners && leanDeg === 0) shape = trimToCorners(shape, corners);
+      // its corner patch, and the export mesh drops a strip of that patch.
+      if (corners) {
+        const lean = { deg: leanDeg, mouthZ: cutDepth };
+        shape = trimToCorners(shape, { ...corners, at: { ...corners.at, lean } });
+      }
       if (scoop.w > 0 || scoop.d > 0) {
         const filleted = applyAxisAwareScoop(shape, c, scoop);
         if (filleted !== shape) {
@@ -1161,8 +1174,7 @@ function buildLocalTool(
           shape = filleted;
         }
       }
-      const leaned = applyCutoutLean(shape, leanDeg, cutDepth);
-      return corners && leanDeg !== 0 ? trimToCorners(leaned, corners) : leaned;
+      return applyCutoutLean(shape, leanDeg, cutDepth);
     };
   const depthA = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
   const split = effectiveSplit(cutout);
@@ -1682,7 +1694,8 @@ function buildNestedEntryFlares(
   openings: readonly NestedOpening[],
   solidSurfaceZ: number,
   originX: number,
-  originY: number
+  originY: number,
+  interior?: InteriorClip
 ): Array<{ readonly opening: NestedOpening; readonly shape: Shape3D }> {
   if (openings.length === 0) return [];
   const prisms = new Map<string, Shape3D | null>();
@@ -1696,8 +1709,19 @@ function buildNestedEntryFlares(
   const flares: Array<{ readonly opening: NestedOpening; readonly shape: Shape3D }> = [];
   try {
     for (const opening of openings) {
-      const flare = buildNestedEntryFlare(opening, solidSurfaceZ, originX, originY);
-      if (!flare) continue;
+      const built = buildNestedEntryFlare(opening, solidSurfaceZ, originX, originY);
+      if (!built) continue;
+      const { pocket } = opening;
+      const centre = {
+        x: originX + pocket.x + pocket.width / 2,
+        y: originY + pocket.y + pocket.depth / 2,
+        rotation: 0,
+      };
+      const corners = cornerTrimAt(interior, centre, { ...pocket, chamferWidth: opening.flare });
+      // The flare is built in the interior's frame, so the trim's placement is the identity.
+      const flare = corners
+        ? trimToCorners(built, { interior: corners.interior, at: ORIGIN })
+        : built;
       if (!opening.trimTo) {
         flares.push({ opening, shape: flare });
         continue;
@@ -1930,7 +1954,8 @@ export function buildCutoutCuts(
     nested.flares,
     solidSurfaceZ,
     originX,
-    originY
+    originY,
+    interior
   )) {
     pushRaw(shape, cavityTag(opening.colorOwner), opening.ownerId);
   }

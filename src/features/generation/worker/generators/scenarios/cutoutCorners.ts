@@ -53,4 +53,46 @@ export const cutoutCorners: ScenarioCase[] = [
     },
     compareWith: mustCut,
   }),
+  // A scoop's corner patch tilts with the lean, so this tool is trimmed after it.
+  defineScenario('cutout corners', 'scooped pocket that leans into a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      height: 6,
+      cutouts: [makeCutout({ ...scooped, y: 12, width: 8, depth: 8, cutDepth: 20, leanDeg: -45 })],
+    },
+    compareWith: mustCut,
+  }),
+  defineScenario('cutout corners', 'chamfered pocket in a shallow pocket in a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      cutouts: [
+        makeCutout({ id: 'shallow', width: 20, depth: 20, cutDepth: 3 }),
+        makeCutout({ id: 'deep', width: 10, depth: 10, cutDepth: 8, chamferWidth: 1.5 }),
+      ],
+    },
+    compareWith: mustCut,
+  }),
+  defineScenario('cutout corners', 'round entry in a shallow pocket in a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      cutouts: [
+        makeCutout({ id: 'shallow', width: 20, depth: 20, cutDepth: 3 }),
+        makeCutout({
+          id: 'deep',
+          width: 10,
+          depth: 10,
+          cutDepth: 8,
+          chamferWidth: 1.5,
+          entryProfile: 'round',
+        }),
+      ],
+    },
+    compareWith: mustCut,
+  }),
 ];

@@ -39,6 +39,8 @@ export interface ToolPlacement {
   readonly x: number;
   readonly y: number;
   readonly rotation: number;
+  /** The tilt that the builder gives the tool after the trim, about local X through its mouth. */
+  readonly lean?: { readonly deg: number; readonly mouthZ: number };
 }
 
 /** A footprint in the interior's frame. */
@@ -71,16 +73,23 @@ export function sharpInterior(
 const TOOL_FRAME_REACH = 1000;
 
 /**
- * Trim a tool to the interior's round corners in the tool's own frame, before its scoop. A scoop
- * that the clip trims afterward leaves a strip of its corner patch along the cut, and the export
- * mesh drops that strip. Returns the input when the trim fails, and the corner then stays sharp.
+ * Trim a tool to the interior's round corners in the tool's own frame, before its scoop and its
+ * lean. A scoop that the clip trims afterward leaves a strip of its corner patch along the cut,
+ * and the export mesh drops that strip. Returns the input when the trim fails, and the corner
+ * then stays sharp.
  */
 export function clipToCorners(shape: Shape3D, interior: InteriorClip, at: ToolPlacement): Shape3D {
   const prism = straightInterior(interior, -TOOL_FRAME_REACH, TOOL_FRAME_REACH);
   const moved = translate(prism, [-at.x, -at.y, 0]);
   prism.delete();
-  const local = at.rotation === 0 ? moved : rotate(moved, at.rotation, { axis: [0, 0, 1] });
-  if (local !== moved) moved.delete();
+  const turned = at.rotation === 0 ? moved : rotate(moved, at.rotation, { axis: [0, 0, 1] });
+  if (turned !== moved) moved.delete();
+  const lean = at.lean;
+  const local =
+    lean === undefined || lean.deg === 0
+      ? turned
+      : rotate(turned, -lean.deg, { at: [0, 0, lean.mouthZ], axis: [1, 0, 0] });
+  if (local !== turned) turned.delete();
   try {
     return unwrap(intersect(shape, local));
   } catch {
