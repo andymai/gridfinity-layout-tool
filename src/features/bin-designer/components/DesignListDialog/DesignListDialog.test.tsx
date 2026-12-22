@@ -45,6 +45,7 @@ describe('DesignListDialog', () => {
       params: { ...DEFAULT_BIN_PARAMS },
       currentDesignId: 'design-1',
       designName: 'Tool Holder',
+      itemKind: 'bin',
     });
 
     // Set up the mock for listDesigns
@@ -571,6 +572,27 @@ describe('DesignListDialog', () => {
     const contentWrapper = dialog.querySelector('[aria-busy]');
     expect(contentWrapper).toHaveClass('flex', 'flex-col');
     expect(contentWrapper).not.toHaveClass('overflow-hidden');
+  });
+
+  it('offers set as default for new bins only while a bin is open', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    const { unmount } = render(<DesignListDialog open={true} onClose={onClose} />);
+    await waitFor(() => {
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^More options/ }));
+    expect(screen.getByRole('menuitem', { name: 'Set as default for new bins' })).toBeDisabled();
+    unmount();
+
+    useDesignerStore.setState({ itemKind: 'bin' });
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await waitFor(() => {
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^More options/ }));
+    expect(
+      screen.getByRole('menuitem', { name: 'Set as default for new bins' })
+    ).not.toBeDisabled();
   });
 
   describe('Import flow', () => {

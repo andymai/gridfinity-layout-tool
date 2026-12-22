@@ -109,6 +109,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
   const openRef = useLatestRef(open);
   const newDesign = useDesignerStore((s) => s.newDesign);
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
+  const binOpen = useDesignerStore((s) => s.itemKind === 'bin');
   const { navigateToDesign, syncUrlToDesign, designIdFromUrl } = useDesignerRouting();
   const addToast = useToastStore((s) => s.addToast);
 
@@ -792,6 +793,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         open={optionsMenu.open}
         position={optionsMenu.position}
         customDefaultActive={customDefaultActive}
+        binOpen={binOpen}
         onClose={closeOptionsMenu}
         onSetDefault={setCurrentAsDefault}
         onOpenTagManager={() => {
