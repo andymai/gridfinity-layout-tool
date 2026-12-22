@@ -2,8 +2,8 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { RenameItemData, RenameKind, Renamed } from '@/agent/contract';
 import { prepareRename } from '@/agent/reader/renameItem';
 import type { NamedItem, NamedItems, PlannedRename } from '@/agent/reader/renameItem';
-import { err, isOk, storageUnavailable } from '@/core/result';
-import type { Result, StorageError, Unit } from '@/core/result';
+import { err, isOk, ok, storageUnavailable } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLibraryStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
@@ -74,15 +74,20 @@ export async function prepareRenameCall(call: BrowserCall, t: TFunction): Promis
 let renamer: DesignRenamer | null = null;
 
 async function write(
-  kind: RenameKind,
-  id: string,
+  { kind, id }: PlannedRename,
+  from: string,
   name: string,
   mutations: NameWriter
-): Promise<Result<Unit, StorageError>> {
-  if (kind === 'layout') return renameLibraryLayout(layoutId(id), name, mutations);
+): Promise<Result<boolean, StorageError>> {
+  if (kind === 'layout') {
+    const written = await renameLibraryLayout(layoutId(id), name, mutations);
+    return isOk(written) ? ok(true) : written;
+  }
   if (renamer === null) return err(storageUnavailable('indexedDB'));
-  return renamer.rename(id, name);
+  return renamer.rename(id, name, from);
 }
+
+const failedWrite = (): Result<boolean, StorageError> => err(storageUnavailable('indexedDB'));
 
 function currentName(kind: RenameKind, id: string): string | null {
   if (kind === 'design') return renamer?.nameOf(id) ?? null;
@@ -107,9 +112,16 @@ function setStep(callId: string, step: Step | null): void {
 const renamedOf = ({ kind, from, to }: PlannedRename): Renamed => ({ kind, from, to });
 const undoing = new Set<string>();
 
+const NOTHING_RENAMED = {
+  stopped: 'The reader stopped Apply before the app renamed an item.',
+  moved: 'The item has another name on this device now, so the app did not rename it.',
+  failed: 'The app could not save the new name on this device.',
+} as const;
+
 export async function applyRenameCall(
   call: PreparedCall,
-  mutations: NameWriter
+  mutations: NameWriter,
+  signal?: AbortSignal
 ): Promise<RenameItemData> {
   const data = call.data as RenameCallData | null;
   if (namesDesign(data?.input)) {
@@ -122,21 +134,26 @@ export async function applyRenameCall(
   const prepared = prepareRename(items, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   // In order, and no further after a name that does not save: the result names the rest.
-  // A name that moved during an earlier write stops it too; an unknown name is left to the write.
   const saved: PlannedRename[] = [];
+  let stop: keyof typeof NOTHING_RENAMED = 'failed';
   for (const rename of prepared.renames) {
+    if (signal?.aborted === true) {
+      stop = 'stopped';
+      break;
+    }
     const now = currentName(rename.kind, rename.id);
-    if (now !== null && now !== rename.from) break;
-    const written = await write(rename.kind, rename.id, rename.to, mutations).catch(
-      (): Result<Unit, StorageError> => err(storageUnavailable('indexedDB'))
-    );
-    if (!isOk(written)) break;
+    const written =
+      now !== null && now !== rename.from
+        ? ok(false)
+        : await write(rename, rename.from, rename.to, mutations).catch(failedWrite);
+    if (!isOk(written) || !written.value) {
+      stop = isOk(written) ? 'moved' : 'failed';
+      break;
+    }
     saved.push(rename);
   }
   const [first, ...rest] = saved;
-  if (saved.length === 0) {
-    return { outcome: 'refused', reason: 'The app could not save the new name on this device.' };
-  }
+  if (saved.length === 0) return { outcome: 'refused', reason: NOTHING_RENAMED[stop] };
   setStep(call.id, { renames: saved, mutations });
   const unsaved = prepared.renames.slice(saved.length);
   return {
@@ -178,8 +195,8 @@ registerChangeOwner('rename', {
       const left: PlannedRename[] = [];
       for (const rename of [...step.renames].reverse()) {
         if (!isCurrent(rename)) continue;
-        const written = await write(rename.kind, rename.id, rename.from, step.mutations).catch(
-          (): Result<Unit, StorageError> => err(storageUnavailable('indexedDB'))
+        const written = await write(rename, rename.to, rename.from, step.mutations).catch(
+          failedWrite
         );
         if (!isOk(written)) left.unshift(rename);
       }

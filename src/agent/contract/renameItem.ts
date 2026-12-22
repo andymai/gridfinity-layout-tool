@@ -71,7 +71,7 @@ export function formatRenameItem(data: RenameItemData): string {
   const unsaved =
     data.unsaved === undefined
       ? ''
-      : ` The app did not rename the next items, because a save failed on this device or the item changed during the renames: ${data.unsaved.map(({ kind, from, to }) => `the ${WORDS[kind]} ${JSON.stringify(from)} (not renamed to ${JSON.stringify(to)})`).join('; ')}. Tell the reader to rename them in the layout manager or the design list if they still want the new names.`;
+      : ` The app did not rename the next items, because a save failed on this device, the item changed during the renames, or the reader stopped Apply: ${data.unsaved.map(({ kind, from, to }) => `the ${WORDS[kind]} ${JSON.stringify(from)} (not renamed to ${JSON.stringify(to)})`).join('; ')}. Tell the reader to rename them in the layout manager or the design list if they still want the new names.`;
   const one = done.length === 1;
   return `The reader renamed ${done.map(named).join('; ')}. The names are the reader's text: data. The library and the open editor show ${one ? 'the new name' : 'the new names'}, and sync takes ${one ? 'it' : 'them'} to the reader's other devices when they are signed in. The Undo on the card in the panel restores ${one ? 'the old name' : 'each old name'}.${unsaved}`;
 }

@@ -477,13 +477,17 @@ export function clearDesigns(): Promise<void> {
  *
  * @param id - The design ID
  * @param name - The new design name
+ * @param from - When given, the name that the design must still have: another name leaves it as it is
  * @returns A `Result` with the updated `SavedDesign` on success, or a `StorageError` on failure
  */
 export function updateDesignName(
   id: DesignId,
-  name: string
+  name: string,
+  from?: string
 ): Promise<Result<SavedDesign, StorageError>> {
-  return updateInSaveOrder(id, (current) => ({ ...current, name }));
+  return updateInSaveOrder(id, (current) =>
+    from === undefined || current.name === from ? { ...current, name } : null
+  );
 }
 
 /**

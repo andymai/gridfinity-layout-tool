@@ -444,15 +444,20 @@ async function renameResult(
     fixture?.unsavedPlan === true
       ? []
       : [{ id: OPEN_LAYOUT_ID, name: code.summarizeLayout(app.layout).name }];
-  const design = app.design;
-  const designs = design === undefined ? [] : [{ id: design.id, name: design.name }];
+  const saved = [...(app.design === undefined ? [] : [app.design]), ...(app.others ?? [])];
+  const designs = saved.map(({ id, name }) => ({ id, name }));
   const prepared = code.prepareRename({ layouts, designs }, call.input);
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
-  for (const { kind, to } of prepared.renames) {
+  const named = (design: AppDesign, id: string, name: string): AppDesign =>
+    design.id === id ? { ...design, name } : design;
+  for (const { kind, id, to } of prepared.renames) {
     if (kind === 'layout') app.layout = code.withName(app.layout, to);
-    else if (app.design !== undefined) app.design = { ...app.design, name: to };
+    else {
+      if (app.design !== undefined) app.design = named(app.design, id, to);
+      app.others = app.others?.map((design) => named(design, id, to));
+    }
   }
   const [first, ...more] = prepared.renames.map(({ kind, from, to }) => ({ kind, from, to }));
   const data = { outcome: 'applied' as const, ...first, ...(more.length > 0 ? { more } : {}) };

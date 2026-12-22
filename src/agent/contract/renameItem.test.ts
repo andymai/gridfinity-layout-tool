@@ -46,7 +46,7 @@ describe('rename_item in the app', () => {
     );
     expect(text).toContain('restores each old name');
     expect(text).toContain(
-      'changed during the renames: the bin design "Bin 2" (not renamed to "Nuts").'
+      'or the reader stopped Apply: the bin design "Bin 2" (not renamed to "Nuts").'
     );
   });
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RENAME_ITEM, renameItemData } from '@/agent/contract';
-import { OK, err, storageUnavailable } from '@/core/result';
+import { err, ok, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
@@ -34,14 +34,16 @@ function entry(id: string, name: string): LayoutEntry {
 }
 
 const designNames = new Map<string, string>();
+const unlisted = new Set<string>();
 const listeners = new Set<() => void>();
 const renamer: DesignRenamer = {
-  rename: (id, name) => {
+  rename: (id, name, from) => {
+    if (designNames.get(id) !== from) return Promise.resolve(ok(false));
     designNames.set(id, name);
     for (const listener of listeners) listener();
-    return Promise.resolve(OK);
+    return Promise.resolve(ok(true));
   },
-  nameOf: (id) => designNames.get(id) ?? null,
+  nameOf: (id) => (unlisted.has(id) ? null : (designNames.get(id) ?? null)),
   subscribe: (listener) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -75,6 +77,7 @@ describe('rename calls', () => {
     resetAllStores();
     setName.mockReset();
     designNames.clear();
+    unlisted.clear();
     designNames.set('vice', 'Vice Grips');
     registerDesignStorePort(port);
     registerDesignRenamer(() => Promise.resolve(renamer));
@@ -274,6 +277,50 @@ describe('rename calls', () => {
       expect(owner().canUndo(card.id)).toBe(false);
     });
 
+    it('stops at a design whose saved name changed, also when the registry does not list it', async () => {
+      unlisted.add('vice');
+      const card = await call(several);
+      setName.mockImplementationOnce(() => designNames.set('vice', 'Renamed by hand'));
+      const applied = await applyRenameCall(card, { setName });
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Renamed by hand', 'Garage']);
+    });
+
+    it('starts no write after Stop, and names the rest as unsaved', async () => {
+      const card = await call(several);
+      const stop = new AbortController();
+      setName.mockImplementationOnce(() => stop.abort());
+      const applied = await applyRenameCall(card, { setName }, stop.signal);
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Vice Grips', 'Garage']);
+    });
+
+    it('renames nothing after a Stop before Apply, and says so', async () => {
+      const card = await call(several);
+      const stop = new AbortController();
+      stop.abort();
+      const applied = await applyRenameCall(card, { setName }, stop.signal);
+      expect(applied).toEqual({
+        outcome: 'refused',
+        reason: 'The reader stopped Apply before the app renamed an item.',
+      });
+      expect(entryName('desk')).toBe('Workbench drawer');
+    });
+
     it('refuses when the first name does not save, and offers no Undo', async () => {
       const card = await call({ ...several, kind: 'design', id: 'vice', more: undefined });
       const rename = vi
@@ -303,7 +350,6 @@ describe('rename calls', () => {
     it('keeps a name changed by hand during an earlier restore', async () => {
       const card = await call(several);
       await applyRenameCall(card, { setName });
-      // Undo restores in reverse, so the design restores before the first layout.
       const rename = vi.spyOn(renamer, 'rename').mockImplementationOnce((id, name) => {
         designNames.set(id, name);
         useLibraryStore.setState((state) => ({
@@ -314,7 +360,7 @@ describe('rename calls', () => {
             ),
           },
         }));
-        return Promise.resolve(OK);
+        return Promise.resolve(ok(true));
       });
       owner().undo(card.id);
       await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
@@ -330,7 +376,6 @@ describe('rename calls', () => {
       await applyRenameCall(card, { setName });
       const seen: boolean[] = [];
       const stop = owner().subscribe(() => seen.push(owner().canUndo(card.id)));
-      // Undo restores in reverse: the second layout restores, the design fails, the first layout restores.
       const rename = vi
         .spyOn(renamer, 'rename')
         .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
