@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DesignListOptionsMenu } from './DesignListOptionsMenu';
 
-function setup(overrides?: { open?: boolean; customDefaultActive?: boolean }) {
+function setup(overrides?: { open?: boolean; customDefaultActive?: boolean; binOpen?: boolean }) {
   const handlers = {
     onClose: vi.fn(),
     onSetDefault: vi.fn(),
@@ -15,6 +15,7 @@ function setup(overrides?: { open?: boolean; customDefaultActive?: boolean }) {
       open={overrides?.open ?? true}
       position={{ x: 0, y: 0 }}
       customDefaultActive={overrides?.customDefaultActive ?? false}
+      binOpen={overrides?.binOpen ?? true}
       {...handlers}
     />
   );
@@ -46,6 +47,16 @@ describe('DesignListOptionsMenu', () => {
     setup({ customDefaultActive: true });
     expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).not.toBeDisabled();
     expect(screen.getByText('Custom default active')).toBeInTheDocument();
+  });
+
+  it('disables set as default without an open bin, and ignores a click on it', () => {
+    const h = setup({ binOpen: false, customDefaultActive: true });
+    const item = screen.getByRole('menuitem', { name: 'Set as default for new bins' });
+    expect(item).toBeDisabled();
+    fireEvent.click(item);
+    expect(h.onSetDefault).not.toHaveBeenCalled();
+    expect(screen.getByRole('menuitem', { name: 'Manage tags…' })).not.toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).not.toBeDisabled();
   });
 
   it('fires the matching handler for each menu item', () => {

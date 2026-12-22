@@ -5,6 +5,7 @@ interface DesignListOptionsMenuProps {
   open: boolean;
   position: { x: number; y: number };
   customDefaultActive: boolean;
+  binOpen: boolean;
   onClose: () => void;
   onSetDefault: () => void;
   onOpenTagManager: () => void;
@@ -16,6 +17,7 @@ export function DesignListOptionsMenu({
   open,
   position,
   customDefaultActive,
+  binOpen,
   onClose,
   onSetDefault,
   onOpenTagManager,
@@ -40,6 +42,7 @@ export function DesignListOptionsMenu({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         }
+        disabled={!binOpen}
         onClick={onSetDefault}
       >
         {t('binDesigner.setAsDefault')}
