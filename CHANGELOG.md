@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.594.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.593.0...gridfinity-layout-tool-v4.594.0) (2026-12-22)
+
+
+### Features
+
+* **ask-ai:** name who pays for Ask AI after a maker's third question of the day ([#6401](https://github.com/andymai/gridfinity-layout-tool/issues/6401)) ([1ae4270](https://github.com/andymai/gridfinity-layout-tool/commit/1ae4270fbf4020e1a460cc6bf811bb48e617ac65))
+* **ask-ai:** pace both doors to one monthly budget ([#6396](https://github.com/andymai/gridfinity-layout-tool/issues/6396)) ([582cc6d](https://github.com/andymai/gridfinity-layout-tool/commit/582cc6d996b0db9fdf88ab09957b4ed2f413eb57))
+* **ask-ai:** rename several saved layouts and designs on one card ([#6394](https://github.com/andymai/gridfinity-layout-tool/issues/6394)) ([3662d52](https://github.com/andymai/gridfinity-layout-tool/commit/3662d525ed4c8bb5c218656111301e6bd2687cab))
+* **ask-ai:** set the label type of a pocket, and name a label socket in the read ([#6393](https://github.com/andymai/gridfinity-layout-tool/issues/6393)) ([910ed08](https://github.com/andymai/gridfinity-layout-tool/commit/910ed082249812ae02280e0d5753a09c0d43005a))
+* **ask-ai:** thank a maker after an applied change, and skip the export ask for a supporter ([#6402](https://github.com/andymai/gridfinity-layout-tool/issues/6402)) ([9ba2c34](https://github.com/andymai/gridfinity-layout-tool/commit/9ba2c344b434f329fb9754e3cc34b8bbd6f5aa52))
+* **bin-designer:** make Copy settings easy to find, and copy from another design ([#6397](https://github.com/andymai/gridfinity-layout-tool/issues/6397)) ([14a66c5](https://github.com/andymai/gridfinity-layout-tool/commit/14a66c5d7cd8cca936b78b22efeb903212c37c28))
+
+
+### Bug Fixes
+
+* **ask-ai:** guard a rename with the open layout's live name, and show what a partial apply left ([#6400](https://github.com/andymai/gridfinity-layout-tool/issues/6400)) ([92ff65f](https://github.com/andymai/gridfinity-layout-tool/commit/92ff65f03584de9ae89aa90d9ae70e17e1e4e7b7))
+* **ask-ai:** name the text settings of a design, and set a new grid and its captions in one call ([#6391](https://github.com/andymai/gridfinity-layout-tool/issues/6391)) ([08c5ed9](https://github.com/andymai/gridfinity-layout-tool/commit/08c5ed9337c73f936667218fcbf96bf7849fdb39))
+* **ask-ai:** run the style picker's switch before the migration, so a solid design can turn standard ([#6392](https://github.com/andymai/gridfinity-layout-tool/issues/6392)) ([3e32111](https://github.com/andymai/gridfinity-layout-tool/commit/3e32111eabc6e9becb030e798569920052f43b02))
+* **bin-designer:** add a duplicated or branched design to the layout's custom bins ([#6398](https://github.com/andymai/gridfinity-layout-tool/issues/6398)) ([5d7043e](https://github.com/andymai/gridfinity-layout-tool/commit/5d7043e12d86b41af5d5c3285c6697b563240036))
+* **bin-designer:** offer set as default only while a bin is open ([#6404](https://github.com/andymai/gridfinity-layout-tool/issues/6404)) ([0977cd1](https://github.com/andymai/gridfinity-layout-tool/commit/0977cd1244aa82bd76c12b8330a80fdc46ce411c)), refs [#6403](https://github.com/andymai/gridfinity-layout-tool/issues/6403)
+
 ## [4.593.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.592.0...gridfinity-layout-tool-v4.593.0) (2026-12-22)
 
 
