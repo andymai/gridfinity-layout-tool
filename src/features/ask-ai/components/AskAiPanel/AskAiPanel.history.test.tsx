@@ -67,8 +67,6 @@ const titleButton = (name: string): HTMLElement =>
 beforeEach(async () => {
   resetAllStores();
   sessionStorage.clear();
-  // The day's question count lives here, and a third question would add a supporter read.
-  localStorage.clear();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
