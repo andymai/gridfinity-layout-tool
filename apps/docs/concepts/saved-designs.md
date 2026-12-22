@@ -58,7 +58,7 @@ A link keeps the size and the shape in step: width, depth, height and a custom s
 
 When you go back to the layout, each bin that changed glows once. For a new size, a message also tells you how many bins changed, and from which design.
 
-Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue.
+Sometimes a bin can't take the new size, because it no longer fits the drawer or it hits another bin. Then <Ui k="designLinking.syncDialog.title" /> opens and tells you how many bins it must unlink. Select <Ui k="designLinking.syncDialog.sync" /> to continue. When one change reaches more than one design, such as a parent and its variants, the dialog opens for each design in turn.
 
 Some designs can't follow a resize from the layout, for example a design with cutouts or custom compartments. The Layout Tool then leaves the design as it is, and a dialog tells you why.
 
