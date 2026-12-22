@@ -1,11 +1,17 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { buildParams, makeInsert } from './__kernel-tests__/scenarioTypes';
-import { isSolidThrough } from './__kernel-tests__/meshAssertions';
+import { buildParams, makeCutout, makeInsert } from './__kernel-tests__/scenarioTypes';
+import {
+  assertWatertight,
+  isSolidThrough,
+  meshVolume,
+  verticalSolidSpans,
+} from './__kernel-tests__/meshAssertions';
+import { floorTop } from './__kernel-tests__/raisedShapeProbes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, Cutout } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { SOCKET_HEIGHT } from './generatorConstants';
 
@@ -60,5 +66,80 @@ describe('an insert keeps the wall beside it', () => {
     const band = [SOCKET_HEIGHT + 0.35, SOCKET_HEIGHT + 1.35] as const;
     expect(isSolidThrough(plain, x, y, ...band)).toBe(true);
     expect(isSolidThrough(cut, x, y, ...band)).toBe(true);
+  });
+});
+
+describe('a cutout and a raised shape keep a thin corner', () => {
+  const solid = { style: 'solid' as const, base: { ...DEFAULT_BIN_PARAMS.base, solid: true } };
+
+  it('keeps a thin corner beside a cutout', () => {
+    const plain = build({ ...solid, wallThickness: THIN });
+    const cut = build({
+      ...solid,
+      wallThickness: THIN,
+      cutouts: [makeCutout({ x: 0, y: 0, width: 10, depth: 10, cutDepth: 3 })],
+    });
+    const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
+    const band = [top - 2.5, top - 0.5] as const;
+    expect(isSolidThrough(plain, ...cornerWall(THIN), ...band)).toBe(true);
+    expect(isSolidThrough(cut, ...pocketMiddle(THIN), ...band)).toBe(false);
+    expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
+  });
+
+  it('cuts no more in a thin corner than in the middle of the bin', () => {
+    const pocket = { width: 22, depth: 16, chamferWidth: 1.5, scoopRadius: 2 };
+    const volume = (cutouts: Cutout[]): number =>
+      meshVolume(build({ ...solid, width: 2, depth: 2, wallThickness: THIN, cutouts }));
+    const plain = volume([]);
+    const corner = plain - volume([makeCutout(pocket)]);
+    const middle = plain - volume([makeCutout({ ...pocket, x: 30, y: 30 })]);
+    expect(corner).toBeGreaterThan(0);
+    expect(corner).toBeLessThanOrEqual(middle);
+  });
+
+  it('keeps both thin corners beside a scooped group and its copy', () => {
+    const plain = build({ ...solid, wallThickness: THIN });
+    const span = 2 * HALF - 2 * THIN;
+    const repeat = {
+      mode: 'grid' as const,
+      cols: 2,
+      rows: 1,
+      pitchX: span - 12,
+      pitchY: 0,
+      count: 0,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const member = { cutDepth: 5, chamferWidth: 1.5, scoopRadius: 2, groupId: 'g', array: repeat };
+    const cut = build({
+      ...solid,
+      wallThickness: THIN,
+      cutouts: [
+        makeCutout({ ...member, id: 'a', width: 12, depth: 8 }),
+        makeCutout({ ...member, id: 'b', width: 8, depth: 12 }),
+      ],
+    });
+    const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
+    const band = [top - 4, top - 0.5] as const;
+    const [x, y] = cornerWall(THIN);
+    const [px, py] = pocketMiddle(THIN);
+    for (const side of [1, -1]) {
+      expect(isSolidThrough(cut, side * px, py, ...band)).toBe(false);
+      expect(isSolidThrough(cut, side * x, y, ...band)).toBe(true);
+    }
+    assertWatertight(cut);
+  });
+
+  it('keeps a raised shape inside a thin corner', () => {
+    const params = { wallThickness: THIN, height: 4 };
+    const post = makeCutout({ id: 'post', x: 0, y: 0, width: 10, depth: 10, cutDepth: 5 });
+    const raised = build({ ...params, raisedShapes: [post] });
+    const floor = floorTop(buildParams({ width: 1, depth: 1, ...params }));
+    const band = [floor + 1, floor + 4] as const;
+    // Past the outer corner's curve, but inside the square that the interior's straight walls span.
+    const outside = -HALF + THIN + 0.1;
+    expect(isSolidThrough(raised, ...pocketMiddle(THIN), ...band)).toBe(true);
+    expect(verticalSolidSpans(raised, outside, outside)).toEqual([]);
   });
 });

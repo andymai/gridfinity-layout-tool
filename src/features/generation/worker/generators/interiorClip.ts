@@ -4,7 +4,9 @@ import {
   drawRoundedRectangle,
   getFaceOrigins,
   intersect,
+  rotate,
   setShapeOrigin,
+  translate,
   unwrap,
 } from 'brepjs';
 import type { Shape3D } from 'brepjs';
@@ -32,16 +34,60 @@ export function roundedInterior(
   return { innerW, innerD, cornerRadius: Math.max(BOX_CORNER_RADIUS - wallThickness, 0), taper };
 }
 
-/**
- * Sharp corners, for cutouts and the raised shapes built from them: where a chamfer flare and a
- * scoop fillet both meet a round clip corner, the export mesh opens along the seam.
- */
+/** Where a builder puts a tool: its centre in the interior's frame, and its turn in degrees. */
+export interface ToolPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly rotation: number;
+}
+
+/** A footprint in the interior's frame. */
+interface Footprint {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/** True when the footprint reaches a corner past the start of its curve, in both directions. */
+export function reachesCorner(interior: InteriorClip, footprint: Footprint): boolean {
+  const radius = capSectionRadius(interior.innerW, interior.innerD, interior.cornerRadius);
+  if (radius <= 0 || interior.taper) return false;
+  const x = interior.innerW / 2 - radius;
+  const y = interior.innerD / 2 - radius;
+  return (footprint.maxX > x || footprint.minX < -x) && (footprint.maxY > y || footprint.minY < -y);
+}
+
+/** Sharp corners, for a clip after the builders trim each tool to the round corners. */
 export function sharpInterior(
   innerW: number,
   innerD: number,
   taper: InteriorTaper | undefined
 ): InteriorClip {
   return { innerW, innerD, cornerRadius: 0, taper };
+}
+
+/** Far past any tool, up and down, so the prism trims only the sides. */
+const TOOL_FRAME_REACH = 1000;
+
+/**
+ * Trim a tool to the interior's round corners in the tool's own frame, before its scoop. A scoop
+ * that the clip trims afterward leaves a strip of its corner patch along the cut, and the export
+ * mesh drops that strip. Returns the input when the trim fails, and the corner then stays sharp.
+ */
+export function clipToCorners(shape: Shape3D, interior: InteriorClip, at: ToolPlacement): Shape3D {
+  const prism = straightInterior(interior, -TOOL_FRAME_REACH, TOOL_FRAME_REACH);
+  const moved = translate(prism, [-at.x, -at.y, 0]);
+  prism.delete();
+  const local = at.rotation === 0 ? moved : rotate(moved, at.rotation, { axis: [0, 0, 1] });
+  if (local !== moved) moved.delete();
+  try {
+    return unwrap(intersect(shape, local));
+  } catch {
+    return shape;
+  } finally {
+    local.delete();
+  }
 }
 
 function straightInterior(interior: InteriorClip, floorZ: number, topZ: number): Shape3D {

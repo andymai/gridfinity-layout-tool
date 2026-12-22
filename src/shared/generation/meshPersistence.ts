@@ -100,8 +100,10 @@ const MESH_CACHE_VERSION = 'v32';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
- * `bin60`: an insert, cutout or raised shape stays inside the rounded corners of the cavity,
- * and an insert stays inside a wall that leans in.
+ * `bin61`: a cutout or raised shape in a corner takes the cavity's curve, and its scoop
+ * follows that curve.
+ * `bin60`: an insert stays inside the rounded corners of the cavity and inside a wall that
+ * leans in.
  * `bin59`: an insert sits by the left and front edges of its pocket in the
  * interior, and a quarter turn swaps its width and depth.
  * `bin57`: label tab and swappable plate text follows the vertical anchor, where
@@ -206,7 +208,7 @@ const MESH_CACHE_VERSION = 'v32';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin60';
+const BIN_MESH_REVISION = 'bin61';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for

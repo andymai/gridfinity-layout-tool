@@ -1,0 +1,56 @@
+import { expect } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
+import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
+
+const SOLID_BASE = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+
+const mustCut: NonNullable<ScenarioCase['compareWith']> = {
+  params: { style: 'solid', base: SOLID_BASE, cutouts: [] },
+  assert: (withCut, noCut) => expect(withCut.triangleCount).toBeGreaterThan(noCut.triangleCount),
+};
+
+const scooped = { shape: 'rectangle', chamferWidth: 1.5, scoopRadius: 2 } as const;
+
+/**
+ * Pockets in a corner of the interior, which is round. Each tool is trimmed to
+ * the corner before its scoop, so the scoop follows the curve: a trim after the
+ * scoop cuts its corner patch, and the export mesh drops a strip of that patch.
+ */
+export const cutoutCorners: ScenarioCase[] = [
+  defineScenario('cutout corners', 'chamfered + scooped rectangle in a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      cutouts: [makeCutout({ ...scooped, width: 22, depth: 16 })],
+    },
+    compareWith: mustCut,
+  }),
+  // The first copy sits in the corner, so it builds apart from the shared master.
+  defineScenario('cutout corners', 'chamfered + scooped array in a corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      cutouts: [
+        makeCutout({
+          ...scooped,
+          width: 12,
+          depth: 12,
+          array: {
+            mode: 'grid',
+            cols: 2,
+            rows: 2,
+            pitchX: 20,
+            pitchY: 20,
+            count: 0,
+            radius: 0,
+            startAngle: 0,
+            rotateToCenter: false,
+          },
+        }),
+      ],
+    },
+    compareWith: mustCut,
+  }),
+];

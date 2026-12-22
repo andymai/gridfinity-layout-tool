@@ -24,6 +24,7 @@ import {
 import { labelTabs } from './labelTabs';
 import { inserts, multipleInserts } from './inserts';
 import { solidCutouts } from './solidCutouts';
+import { cutoutCorners } from './cutoutCorners';
 import { halfSockets } from './halfSockets';
 import { slottedVariations } from './slotted';
 import { exportMode, largeBin, asymmetric } from './exportAndLarge';
@@ -104,6 +105,7 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...inserts,
   ...multipleInserts,
   ...solidCutouts,
+  ...cutoutCorners,
   ...halfSockets,
   ...slottedVariations,
   ...exportMode,
