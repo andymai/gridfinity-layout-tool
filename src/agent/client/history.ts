@@ -470,7 +470,9 @@ export function changedLayout(data: unknown): boolean {
 
 /** Apply wrote the change. A result that only opened a window or the app wrote nothing yet. */
 export function wroteChange(data: unknown): boolean {
-  return isRecord(data) && data.outcome === 'applied';
+  if (!isRecord(data) || data.outcome !== 'applied') return false;
+  // A cutout fit that only names a smaller bin answers `applied` with each count at 0.
+  return !(data.added === 0 && data.changed === 0 && data.removed === 0);
 }
 
 /** The turn changed the reader's layout, so its question asked again could change it twice. */

@@ -165,6 +165,20 @@ describe('thanksLineDue', () => {
     expect(thanksLineDue(target)).toBe(true);
   });
 
+  it('follows a cutout Apply that wrote pockets, and not a fit that only named a smaller bin', () => {
+    expect(
+      thanksLineDue(afterApply({ outcome: 'applied', added: 1, changed: 0, removed: 0 }))
+    ).toBe(true);
+    const fit = afterApply({
+      outcome: 'applied',
+      added: 0,
+      changed: 0,
+      removed: 0,
+      room: { width: 2, depth: 1 },
+    });
+    expect(thanksLineDue(fit)).toBe(false);
+  });
+
   it('does not follow a card that only opened a window, such as Copy settings', () => {
     const target = afterApply({ outcome: 'opened' });
     expect(target.applied).toBe(true);
