@@ -24,10 +24,12 @@ src/i18n/locales/en.ts
   s_dceabde8cd345f::t_0ebfa559489251 5477-5479
   s_dceabde8cd345f::t_7e98d904620c46 7902-7905,7933-7934
   s_dceabde8cd345f::t_e960a2608fdcfd 7902-7905,7933-7934
+  s_dceabde8cd345f::t_8bbcc7aace61ce 7815,7906-7916
 src/i18n/locales/es.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/features/bin-designer/components/SizeSetExport/SizeSetExport.tsx
   s_dceabde8cd345f::t_24b61fb458ab3d 17,19,42-47,148,163-165,168-170
   s_dceabde8cd345f::t_30b13537a538de 84
@@ -37,18 +39,22 @@ src/i18n/locales/ko.json
   s_dceabde8cd345f::t_0ebfa559489251 2248-2250
   s_dceabde8cd345f::t_7e98d904620c46 6478-6481,6502
   s_dceabde8cd345f::t_e960a2608fdcfd 6478-6481,6502
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6472,6482-6488
 src/i18n/locales/de.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/fr.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/uk.json
   s_dceabde8cd345f::t_0ebfa559489251 2368-2370
   s_dceabde8cd345f::t_7e98d904620c46 7096-7099,7123-7126
   s_dceabde8cd345f::t_e960a2608fdcfd 7096-7099,7123-7126
+  s_dceabde8cd345f::t_8bbcc7aace61ce 7090,7100-7109
 src/features/bin-designer/components/SizeSetExport/SizeSetExport.test.tsx
   s_dceabde8cd345f::t_91bf03aae7e4c8 20-21,23,32,39,46,106,109-115,120-139
   s_dceabde8cd345f::t_ab880f62d3cf61 7,107-108,116-119
@@ -57,46 +63,56 @@ src/i18n/locales/ka.json
   s_dceabde8cd345f::t_5bb7996870c5f2 4346-4348
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/features/bin-designer/components/SizeSetExport/FootprintGrid.test.tsx
   s_dceabde8cd345f::t_24b61fb458ab3d 25
 src/i18n/locales/nl.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/zh-CN.json
   s_dceabde8cd345f::t_0ebfa559489251 2248-2250
   s_dceabde8cd345f::t_7e98d904620c46 6478-6481,6502
   s_dceabde8cd345f::t_e960a2608fdcfd 6478-6481,6502
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6472,6482-6488
 src/i18n/locales/pl.json
   s_dceabde8cd345f::t_0ebfa559489251 2368-2370
   s_dceabde8cd345f::t_7e98d904620c46 7096-7099,7123-7126
   s_dceabde8cd345f::t_e960a2608fdcfd 7096-7099,7123-7126
+  s_dceabde8cd345f::t_8bbcc7aace61ce 7090,7100-7109
 src/features/bin-designer/batchExport/designEntries.ts
   s_dceabde8cd345f::t_24b61fb458ab3d 47-51
 src/i18n/locales/pt-BR.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/sv.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/ja.json
   s_dceabde8cd345f::t_0ebfa559489251 2248-2250
   s_dceabde8cd345f::t_7e98d904620c46 6478-6481,6502
   s_dceabde8cd345f::t_e960a2608fdcfd 6478-6481,6502
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6472,6482-6488
 src/i18n/locales/it.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/nb.json
   s_dceabde8cd345f::t_0ebfa559489251 2288-2290
   s_dceabde8cd345f::t_7e98d904620c46 6684-6687,6709-6710
   s_dceabde8cd345f::t_e960a2608fdcfd 6684-6687,6709-6710
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6678,6688-6695
 src/i18n/locales/cs.json
   s_dceabde8cd345f::t_0ebfa559489251 2328-2330
   s_dceabde8cd345f::t_7e98d904620c46 6892-6895,6918-6920
   s_dceabde8cd345f::t_e960a2608fdcfd 6892-6895,6918-6920
+  s_dceabde8cd345f::t_8bbcc7aace61ce 6886,6896-6904
 apps/docs/printing/file-formats.md
   s_dceabde8cd345f::t_9d3d41b4592c67 125
 src/agent/reader/openExport.test.ts
@@ -105,6 +121,7 @@ src/agent/reader/openExport.test.ts
 src/features/ask-ai/utils/browserCalls.test.ts
   s_dceabde8cd345f::t_7e98d904620c46 897-899
   s_dceabde8cd345f::t_e960a2608fdcfd 897-899
+  s_dceabde8cd345f::t_8bbcc7aace61ce 902
 src/features/bin-designer/components/BatchExportDialog/BatchExportDialog.tsx
   s_dceabde8cd345f::t_7e98d904620c46 11,48,53-61,70-71,213,219-224,251
   s_dceabde8cd345f::t_e960a2608fdcfd 11,48,53-61,70-71,213,219-224,251
@@ -120,15 +137,18 @@ src/features/ask-ai/components/AskAiExportCard/AskAiExportCard.tsx
 src/features/bin-designer/types/uiState.ts
   s_dceabde8cd345f::t_7e98d904620c46 10,115-119
   s_dceabde8cd345f::t_e960a2608fdcfd 10,115,116-119
+  s_dceabde8cd345f::t_8bbcc7aace61ce 125-128
 src/features/bin-designer/types/designerState.ts
   s_dceabde8cd345f::t_7e98d904620c46 2-3,489-491
   s_dceabde8cd345f::t_e960a2608fdcfd 2-3,489-491
+  s_dceabde8cd345f::t_8bbcc7aace61ce 496-499
 src/features/bin-designer/components/BatchExportDialog/BatchExportDialog.test.tsx
   s_dceabde8cd345f::t_7e98d904620c46 160-173
   s_dceabde8cd345f::t_e960a2608fdcfd 160-173
 src/features/bin-designer/constants/defaults.ts
   s_dceabde8cd345f::t_7e98d904620c46 291-292
   s_dceabde8cd345f::t_e960a2608fdcfd 291-292
+  s_dceabde8cd345f::t_8bbcc7aace61ce 296
 src/features/bin-designer/types/sizeRanges.ts
   s_dceabde8cd345f::t_7e98d904620c46 1-11
   s_dceabde8cd345f::t_e960a2608fdcfd 1-11
@@ -138,12 +158,15 @@ src/features/bin-designer/components/DesignerPage/DesignerPage.test.tsx
 src/features/ask-ai/utils/browserCalls.ts
   s_dceabde8cd345f::t_7e98d904620c46 311
   s_dceabde8cd345f::t_e960a2608fdcfd 311
+  s_dceabde8cd345f::t_8bbcc7aace61ce 3,45,307,374-377
 apps/docs/getting-started/ask-ai.md
   s_dceabde8cd345f::t_7e98d904620c46 133-135
   s_dceabde8cd345f::t_e960a2608fdcfd 133-135
+  s_dceabde8cd345f::t_8bbcc7aace61ce 71,137
 src/features/bin-designer/store/slices/uiSlice.ts
   s_dceabde8cd345f::t_7e98d904620c46 25-26,74-94
   s_dceabde8cd345f::t_e960a2608fdcfd 25-26,74-94
+  s_dceabde8cd345f::t_8bbcc7aace61ce 120-130
 src/features/ask-ai/utils/exportCalls.ts
   s_dceabde8cd345f::t_7e98d904620c46 60-61,63-65
   s_dceabde8cd345f::t_e960a2608fdcfd 60-61,63-65
@@ -159,12 +182,15 @@ src/shell/AskAi/adapters/designsExport.test.ts
 api/_lib/docsAsk/clientTools.test.ts
   s_dceabde8cd345f::t_7e98d904620c46 774-812
   s_dceabde8cd345f::t_e960a2608fdcfd 774-812
+  s_dceabde8cd345f::t_8bbcc7aace61ce 229,243,814-849
 src/shell/AskAi/adapters/hostileProposals.test.ts
   s_dceabde8cd345f::t_7e98d904620c46 26,50,1082-1087,1277-1313
   s_dceabde8cd345f::t_e960a2608fdcfd 26,50,1082-1087,1277-1313
+  s_dceabde8cd345f::t_8bbcc7aace61ce 4,14,52,74,1166-1256,1528
 api/_lib/docsAsk/tools.ts
   s_dceabde8cd345f::t_7e98d904620c46 230
   s_dceabde8cd345f::t_e960a2608fdcfd 230
+  s_dceabde8cd345f::t_8bbcc7aace61ce 31,233-237
 src/shell/AskAi/adapters/designsExport.ts
   s_dceabde8cd345f::t_7e98d904620c46 1-3,5-13,15-18,21-44,53,55-81,83-84,85-92
   s_dceabde8cd345f::t_e960a2608fdcfd 1-3,5-13,15-18,21,22-44,53,55-75,76-81,83-84,85-92
@@ -180,6 +206,57 @@ src/agent/reader/openExport.ts
 api/_lib/docsAsk/prompt.test.ts
   s_dceabde8cd345f::t_7e98d904620c46 321-324
   s_dceabde8cd345f::t_e960a2608fdcfd 321-324
+  s_dceabde8cd345f::t_8bbcc7aace61ce 325,330-337
+src/features/bin-designer/components/SettingsSyncDialog/useSyncBins.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 28-29,59
+src/shell/AskAi/adapters/copySettingsCall.test.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-146
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 20,36,39-41,46,127-131,136-140,143-144
+src/features/ask-ai/utils/copySettingsCalls.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-35
+src/agent/reader/openCopySettings.test.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-122
+src/agent/client/history.test.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 406-424
+src/agent/contract/index.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 269-277
+src/agent/reader/openCopySettings.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-135
+api/_lib/docsAsk/prompt.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 121
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 26,28,126,130-132,204
+api/_lib/docsAsk/clientTools.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 29-33,93,393-402
+src/features/ask-ai/utils/changeRefusals.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 2,12,86-95,109,123
+src/agent/server.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 132-139
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 8,10,19-20,23,29-31,50-54,157,159,190,201,204-210
+src/shell/AskAi/adapters/copySettingsCall.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-101
+api/_lib/agent/index.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 43-48,258
+src/features/ask-ai/components/AskAiCopySettingsCard/AskAiCopySettingsCard.test.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-54
+src/agent/contract/openCopySettings.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-100
+src/features/ask-ai/components/AskAiCopySettingsCard/index.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 438-481
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 15,26,44-52,95-97,106,150,190-194,211-212,289-297,368-372
+src/features/bin-designer/components/SettingsSyncDialog/SettingsSyncDialog.test.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 116-137
+src/features/ask-ai/components/AskAiCopySettingsCard/AskAiCopySettingsCard.tsx
+  s_dceabde8cd345f::t_8bbcc7aace61ce 1-38
+src/agent/client/history.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 331,368-369
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_dceabde8cd345f::t_8bbcc7aace61ce 18,25,33
 ---
 {
   "schema_version": "authorship/3.0.0",
