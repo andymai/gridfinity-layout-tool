@@ -1101,6 +1101,7 @@ const SITEMAP_PAGES: Record<string, SitemapPage> = {
   'gridfinity-sizes': { basePriority: 0.8, changefreq: 'monthly' },
   'gridfinity-tool-drawer': { basePriority: 0.8, changefreq: 'monthly' },
   'gridfinity-kitchen-drawer': { basePriority: 0.8, changefreq: 'monthly' },
+  '3d-printed-drawer-organizer': { basePriority: 0.8, changefreq: 'monthly' },
   'gridfinity-calculator': { basePriority: 0.8, changefreq: 'monthly' },
   'gridfinity-label-maker': { basePriority: 0.8, changefreq: 'monthly' },
   'gridfinity-cutout-generator': { basePriority: 0.8, changefreq: 'monthly' },

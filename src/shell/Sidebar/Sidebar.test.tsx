@@ -567,6 +567,7 @@ describe('Sidebar', () => {
         '/gridfinity-baseplate-generator',
         '/gridfinity-calculator',
         '/gridfinity-sizes',
+        '/3d-printed-drawer-organizer',
         '/gridfinity-tool-drawer',
         '/gridfinity-kitchen-drawer',
         '/gridfinity-cutout-generator',

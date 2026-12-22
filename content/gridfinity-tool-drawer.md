@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Tool Drawer Organizer — Plan, Generate, and Print
 description: Organize a tool drawer with Gridfinity. Plan the layout in your browser, generate bins for wrenches, bits, and pliers, and print exactly what fits.
-lastmod: 2026-11-30
+lastmod: 2026-12-22
 keywords: gridfinity tool drawer, gridfinity toolbox, gridfinity tool organizer, gridfinity tool storage, gridfinity tool drawer organizer, gridfinity workshop storage, gridfinity bit organizer, 3d printed tool drawer organizer
 schema: HowTo
 breadcrumbs:
@@ -91,6 +91,6 @@ Gridfinity baseplates can be sized to any drawer that fits a 42 mm grid — work
 
 ## Next Steps
 
-New to the system? Start with [What is Gridfinity?](/what-is-gridfinity) Then measure your drawer, run it through the [drawer calculator](/gridfinity-calculator), and lay out your bins.
+New to the system? Start with [What is Gridfinity?](/what-is-gridfinity), or see how to make a [3D printed drawer organizer](/3d-printed-drawer-organizer) for any drawer. Then measure your drawer, run it through the [drawer calculator](/gridfinity-calculator), and lay out your bins.
 
 [CTA: Plan Your Tool Drawer](/?tool=layout)

@@ -21,6 +21,11 @@ export const LEARN_LINKS: ReadonlyArray<{ slug: string; labelKey: string; locali
   { slug: 'gridfinity-calculator', labelKey: 'sidebar.learn.calculator', localized: false },
   { slug: 'gridfinity-label-maker', labelKey: 'sidebar.learn.labelMaker', localized: false },
   { slug: 'gridfinity-sizes', labelKey: 'sidebar.learn.sizes', localized: true },
+  {
+    slug: '3d-printed-drawer-organizer',
+    labelKey: 'sidebar.learn.drawerOrganizer',
+    localized: false,
+  },
   { slug: 'gridfinity-tool-drawer', labelKey: 'sidebar.learn.toolDrawer', localized: false },
   { slug: 'gridfinity-kitchen-drawer', labelKey: 'sidebar.learn.kitchenDrawer', localized: false },
   { slug: 'gridfinity-software', labelKey: 'sidebar.learn.software', localized: false },
