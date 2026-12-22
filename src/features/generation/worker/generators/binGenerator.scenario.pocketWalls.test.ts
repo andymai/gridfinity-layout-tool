@@ -187,33 +187,40 @@ describe('a cutout and a raised shape keep a thin corner', () => {
     }
   });
 
-  it('keeps a thin corner beside the sharp tip of a path, which its clearance carries past its box', () => {
-    const plain = build({ ...solid, wallThickness: THIN });
-    const tip = [
-      [8.5, 8.5],
-      [32.5, 24.5],
-      [24.5, 32.5],
-    ].map(([x, y]) => ({ x, y, handleIn: null, handleOut: null, symmetric: true }));
-    const cut = build({
-      ...solid,
-      wallThickness: THIN,
-      cutouts: [
-        makeCutout({
-          shape: 'path',
-          path: tip,
-          x: 8.5,
-          y: 8.5,
-          width: 24,
-          depth: 24,
-          clearance: 3,
-        }),
-      ],
-    });
-    const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
-    const band = [top - 4, top - 0.5] as const;
-    expect(isSolidThrough(cut, -HALF + THIN + 20, -HALF + THIN + 20, ...band)).toBe(false);
-    expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
-  });
+  it.each([
+    { by: 'clearance', at: 8.5, clearance: 3, chamferWidth: 0 },
+    { by: 'entry edge', at: 7, clearance: 0, chamferWidth: 3 },
+  ])(
+    'keeps a thin corner beside the sharp tip of a path, which its $by carries past its box',
+    ({ at, clearance, chamferWidth }) => {
+      const plain = build({ ...solid, wallThickness: THIN });
+      const tip = [
+        [at, at],
+        [at + 24, at + 16],
+        [at + 16, at + 24],
+      ].map(([x, y]) => ({ x, y, handleIn: null, handleOut: null, symmetric: true }));
+      const cut = build({
+        ...solid,
+        wallThickness: THIN,
+        cutouts: [
+          makeCutout({
+            shape: 'path',
+            path: tip,
+            x: at,
+            y: at,
+            width: 24,
+            depth: 24,
+            clearance,
+            chamferWidth,
+          }),
+        ],
+      });
+      const top = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to));
+      const band = [top - 4, top - 0.5] as const;
+      expect(isSolidThrough(cut, -HALF + THIN + 20, -HALF + THIN + 20, ...band)).toBe(false);
+      expect(isSolidThrough(cut, ...cornerWall(THIN), ...band)).toBe(true);
+    }
+  );
 
   it('cuts nothing with a pocket that lies wholly past the curve of a corner', () => {
     const plain = build({ ...solid, wallThickness: THIN });
