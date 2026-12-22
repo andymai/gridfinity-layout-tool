@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# GitHub starts scheduled runs hours late, so a fixed cron slot drifts out of
-# its activity trough. release.yml fires every hour instead, and this gate
+# GitHub starts scheduled runs hours late, or not at all, so a fixed cron slot
+# misses its activity trough. release.yml starts a timer for each window, with
+# an hourly cron as the backstop, and this gate
 # admits one run per low-activity window, and at most two per UTC date: the
 # evening window crosses midnight, so one release per window alone can put
 # three on one date. It does arithmetic on epoch seconds only, because GNU and
