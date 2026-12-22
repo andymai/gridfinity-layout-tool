@@ -165,16 +165,17 @@ function cornerTrimAt(
   cutout: Cutout
 ): CornerTrim | undefined {
   if (!interior) return undefined;
-  const { clearance, w, d } = clearedProfile(cutout);
-  // A path's offset grows each side by the whole clearance, which clearedProfile counts once across.
-  const sides = cutout.shape === 'path' ? clearance : 0;
-  const grow = 2 * (entryChamferWidth(cutout) + CORNER_REACH_MARGIN) + sides;
+  const rim = rimHalfSize(cutout, clearedProfile(cutout), entryChamferWidth(cutout));
   const leanDeg = resolveCutoutLeanDeg(cutout);
   // A leaned tool reaches past its mouth: below it along the lean, and above it against the lean.
   const deepest = Math.max(cutout.cutDepth, effectiveSplit(cutout)?.cutDepth ?? 0);
   const length = deepest + leanTopExtension(leanDeg, cutout.depth);
   const lean = 2 * length * Math.abs(Math.tan((leanDeg * Math.PI) / 180));
-  const footprint = turnedFootprint(at, w + grow, d + grow + lean);
+  const footprint = turnedFootprint(
+    at,
+    2 * (rim.x + CORNER_REACH_MARGIN),
+    2 * (rim.y + CORNER_REACH_MARGIN) + lean
+  );
   return reachesCorner(interior, footprint) ? { interior, at } : undefined;
 }
 
@@ -311,23 +312,27 @@ function leanTopExtension(leanDeg: number, localDepth: number): number {
 }
 
 /**
- * How far a tool's rim reaches along local Y from its centre: the cleared
- * outline grown by the entry edge. A path is measured from the rim its cut
- * builds, because its offsets grow each side by the full clearance and can
+ * Half the width and half the depth of a tool's rim, in its own frame: the
+ * cleared outline grown by the entry edge. A path is measured from the rim its
+ * cut builds, because its offsets grow each side by the full clearance and can
  * reach past its box at a sharp corner.
  */
-function rimReach(
+function rimHalfSize(
   cutout: Parameters<typeof pathCutoutCut>[0] & { readonly shape: string },
-  clearance: number,
-  chamfer: number,
-  clearedDepth: number
-): number {
+  { clearance, w, d }: { readonly clearance: number; readonly w: number; readonly d: number },
+  chamfer: number
+): { readonly x: number; readonly y: number } {
   const flare = chamfer > MIN_LOFTED_CHAMFER ? chamfer : 0;
   if (cutout.shape === 'path') {
     const rim = pathCutoutCut(cutout, clearance, flare)?.rim;
-    if (rim && rim.length > 0) return Math.max(...rim.map((p) => Math.abs(p.y)));
+    if (rim && rim.length > 0) {
+      return {
+        x: Math.max(...rim.map((p) => Math.abs(p.x))),
+        y: Math.max(...rim.map((p) => Math.abs(p.y))),
+      };
+    }
   }
-  return clearedDepth / 2 + flare;
+  return { x: w / 2 + flare, y: d / 2 + flare };
 }
 
 /**
@@ -608,7 +613,7 @@ function buildUnrotatedCutoutShape(
   // mouth the tool is its rim, so the tilt sweeps the rim's local extent.
   const topExt = leanTopExtension(
     resolveCutoutLeanDeg(cutout),
-    2 * rimReach(cutout, clearance, chamfer, d)
+    2 * rimHalfSize(cutout, { clearance, w, d }, chamfer).y
   );
   const fullDepth = cutout.cutDepth + topExt;
 
@@ -1434,9 +1439,9 @@ function buildGroupSolid(
   // Per-member axis radii, clamped to each member's geometric limits.
   // Group-level max is used only as an envelope (skip fillet entirely if all are zero).
   const memberScoops: ResolvedScoop[] = builtMembers.map((m, i) => resolveScoop(m, builtDepths[i]));
-  // As for one cutout: see `buildLocalTool`. A group does not honour the per-wall gates.
-  const radius = memberScoops[0].w;
-  const trimFirst = op !== 'union' || memberScoops.every((s) => s.w === radius && s.d === radius);
+  // As for one cutout: see `buildLocalTool`. A group does not honour the per-wall gates, and a
+  // member's size caps its own radius, so only a split scoop makes the walls differ.
+  const trimFirst = op !== 'union' || memberScoops.every((s) => s.w === s.d);
   const trim = (shape: Shape3D): Shape3D =>
     interior ? trimToCorners(shape, { interior, at: ORIGIN }) : shape;
   const combined = trimFirst ? trim(joined) : joined;
@@ -1735,7 +1740,7 @@ function buildNestedEntryFlares(
       const centre = {
         x: originX + pocket.x + pocket.width / 2,
         y: originY + pocket.y + pocket.depth / 2,
-        rotation: 0,
+        rotation: pocket.rotation,
       };
       const corners = cornerTrimAt(interior, centre, { ...pocket, chamferWidth: opening.flare });
       // The flare is built in the interior's frame, so the trim's placement is the identity.

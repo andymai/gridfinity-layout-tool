@@ -145,10 +145,11 @@ describe('planShadowBoard openings', () => {
     }
   );
 
-  it('keeps a pocket square in a corner under a tapered wall, which the bin cuts square', () => {
+  it('rounds a pocket in a corner under a tapered wall, whose cavity keeps the round corners', () => {
     const sides = { left: 4, right: 4, front: 4, back: 4 };
     const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 8, ...sides };
-    expect(cornerReach(bin(inCorner, { overhang: { ...sides, taper } }))).toBeCloseTo(0, 6);
+    const reach = cornerReach(bin(inCorner, { overhang: { ...sides, taper } }));
+    expect(reach).toBeCloseTo((3.75 - DEFAULT_BIN_PARAMS.wallThickness) * (2 - Math.SQRT2), 1);
   });
 
   it("runs an open side's channel out to the footprint's edge", () => {

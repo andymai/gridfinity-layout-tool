@@ -11,6 +11,7 @@ const mustCut: NonNullable<ScenarioCase['compareWith']> = {
 };
 
 const scooped = { shape: 'rectangle', chamferWidth: 1.5, scoopRadius: 2 } as const;
+const TAPER_SIDES = { left: 4, right: 4, front: 4, back: 4 };
 
 /**
  * Pockets in a corner of the interior, which is round. Each tool is trimmed to
@@ -92,6 +93,46 @@ export const cutoutCorners: ScenarioCase[] = [
           entryProfile: 'round',
         }),
       ],
+    },
+    compareWith: mustCut,
+  }),
+  // The small member caps its own scoop below the group's, and the group still trims first.
+  defineScenario(
+    'cutout corners',
+    'chamfered + scooped group with a small member in a 0.8mm corner',
+    {
+      params: {
+        style: 'solid',
+        base: SOLID_BASE,
+        wallThickness: 0.8,
+        cutouts: [
+          makeCutout({ ...scooped, scoopRadius: 4, id: 'a', groupId: 'g', width: 22, depth: 16 }),
+          makeCutout({
+            ...scooped,
+            scoopRadius: 4,
+            id: 'b',
+            groupId: 'g',
+            x: 8,
+            y: 5,
+            width: 6,
+            depth: 6,
+          }),
+        ],
+      },
+      compareWith: mustCut,
+    }
+  ),
+  // Above its band, a tapered cavity has the same round corners, so the tool is trimmed first there too.
+  defineScenario('cutout corners', 'chamfered + scooped rectangle in a tapered 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      overhang: {
+        ...TAPER_SIDES,
+        taper: { enabled: true, profile: 'chamfer', bandHeight: 8, ...TAPER_SIDES },
+      },
+      cutouts: [makeCutout({ ...scooped, width: 22, depth: 16 })],
     },
     compareWith: mustCut,
   }),

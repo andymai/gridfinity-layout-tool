@@ -332,14 +332,12 @@ export function planShadowBoard(
   const footprintPolygon: Polygon = outline.map((ring) =>
     ring.map((p): [number, number] => [p.x, p.y])
   );
-  // The generator trims a pocket to the round corners of the cavity, except under a tapered wall.
-  const corner = cutoutTaperBand(params)
-    ? 0
-    : capSectionRadius(
-        innerW,
-        innerD,
-        Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0)
-      );
+  // The generator cuts a pocket to the round corners of the cavity, which a tapered cavity keeps.
+  const corner = capSectionRadius(
+    innerW,
+    innerD,
+    Math.max(GRIDFINITY.BOX_CORNER_RADIUS - params.wallThickness, 0)
+  );
   const interior: Polygon = [
     corner > 0
       ? roundedRect(0, 0, innerW, innerD, corner).map((p): [number, number] => [p.x, p.y])

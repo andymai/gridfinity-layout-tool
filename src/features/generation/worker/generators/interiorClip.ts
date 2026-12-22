@@ -54,7 +54,7 @@ interface Footprint {
 /** True when the footprint reaches a corner past the start of its curve, in both directions. */
 export function reachesCorner(interior: InteriorClip, footprint: Footprint): boolean {
   const radius = capSectionRadius(interior.innerW, interior.innerD, interior.cornerRadius);
-  if (radius <= 0 || interior.taper) return false;
+  if (radius <= 0) return false;
   const x = interior.innerW / 2 - radius;
   const y = interior.innerD / 2 - radius;
   return (footprint.maxX > x || footprint.minX < -x) && (footprint.maxY > y || footprint.minY < -y);
