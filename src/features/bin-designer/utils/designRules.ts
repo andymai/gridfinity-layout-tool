@@ -280,8 +280,14 @@ function shapeOf(path: string): SettingShape | null {
   return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? { kind: 'value' } : null;
 }
 
+const TEXTS_PATH = 'compartments.compartmentTexts';
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
-function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
+function withGrid(
+  params: BinParams,
+  patch: Partial<BinParams>,
+  named: readonly string[]
+): Partial<BinParams> {
   const next = patch.compartments;
   const now = params.compartments;
   if (next === undefined || (next.cols === now.cols && next.rows === now.rows)) return patch;
@@ -301,7 +307,15 @@ function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinPara
     next.cols,
     next.rows
   );
-  return { ...patch, compartments };
+  // A whole caption list is for the new grid. One caption by index counts by the old ids, so it
+  // stays out, and the write's check refuses it with a later call.
+  if (!named.includes(TEXTS_PATH)) return { ...patch, compartments };
+  const { compartmentTexts: _carried, ...rest } = compartments;
+  const texts = next.compartmentTexts;
+  return {
+    ...patch,
+    compartments: texts === undefined ? rest : { ...rest, compartmentTexts: texts },
+  };
 }
 
 /** The paths that name the cutout fill. */
@@ -348,7 +362,7 @@ export function designRules(options: {
     shape: shapeOf,
     write: (params, patch, named = []) => {
       const base = asParams(params);
-      const merged = paramsAfterSet(base, withGrid(base, patch));
+      const merged = paramsAfterSet(base, withGrid(base, patch, named));
       // A new style goes through the style picker's own switch, which sets base.solid with it.
       const set =
         merged.style === base.style

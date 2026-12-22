@@ -133,6 +133,7 @@ export {
   DESIGN_CHANGES_DECLINED,
   DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_DESIGN_CHANGES,
+  DESIGN_TEXT_PATHS,
   formatProposeDesignChanges,
   proposeDesignChangesData,
   proposeDesignChangesInput,
