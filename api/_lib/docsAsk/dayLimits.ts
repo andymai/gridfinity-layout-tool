@@ -4,7 +4,7 @@ import { capFromEnv, countToday } from '../dailyCount.js';
 import { getClientIP, getRedis } from '../rateLimit.js';
 import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
-import { doorAccess, isStaff } from './access.js';
+import { doorAccess, isStaff, staffAccount } from './access.js';
 import { resting } from './budget.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
@@ -19,7 +19,7 @@ export const dailyQuestions = (): number =>
 /** The body of a 429 that lasts until `backAt`: the door's budget, or one person's day. */
 export function restBody(code: 'RESTING' | 'DAILY_LIMIT'): Record<string, unknown> {
   return code === 'RESTING'
-    ? { error: 'Ask AI is off until tomorrow', code, backAt: backAt() }
+    ? { error: "Ask AI used today's share of its monthly budget", code, backAt: backAt() }
     : { error: 'Too many questions today', code, backAt: backAt(), limit: dailyQuestions() };
 }
 
@@ -128,7 +128,9 @@ async function dayFull(req: VercelRequest): Promise<boolean> {
 /** What the status request answers: whether the door is open, and whether it takes a question now. */
 export async function askStatus(door: Door, req: VercelRequest): Promise<Record<string, unknown>> {
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
-  if (await resting(door)) return { enabled: true, resting: true, backAt: backAt() };
+  if (await resting(door, !(await staffAccount(req)))) {
+    return { enabled: true, resting: true, backAt: backAt() };
+  }
   if (door === 'app' && (await dayFull(req))) {
     return {
       enabled: true,

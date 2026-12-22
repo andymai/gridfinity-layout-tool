@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
 
       <footer class="panel-footer">
         <div v-if="askAi.resting" class="resting">
-          Ask AI is off until tomorrow.
+          Ask AI used today's share of its monthly budget.
           <button type="button" @click="openSearch">Search the docs</button>
         </div>
         <form v-else class="composer" @submit.prevent="submit()">

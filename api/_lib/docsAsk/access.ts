@@ -22,6 +22,13 @@ function staffIds(): ReadonlySet<string> {
   return new Set(listed.filter((id) => id !== ''));
 }
 
+/** A signed-in account in `APP_ASSISTANT_STAFF`, at either door, whether or not staff mode is on. */
+export async function staffAccount(req: VercelRequest): Promise<boolean> {
+  if (staffIds().size === 0) return false;
+  const session = await readOptionalSession(req);
+  return session !== null && isStaff(session.userId);
+}
+
 /**
  * `APP_ASSISTANT_ENABLED=staff` opens the app door only to the signed-in
  * accounts in `APP_ASSISTANT_STAFF`. The account comes from the verified
