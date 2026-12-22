@@ -45,6 +45,15 @@ export function isLive(exchange: Exchange): boolean {
  * minutes, or runs the reader's answer to one, such as an Apply that waits for
  * its build. Stop ends each.
  */
+/** The question of a UTC day after whose answer Ask AI names its budget. */
+export const COST_LINE_FROM = 3;
+
+/** A whole answer to a counted question from the third of its day on: the cost line may follow it. */
+export const costLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' &&
+  exchange.notice === null &&
+  (exchange.askedToday ?? 0) >= COST_LINE_FROM;
+
 export const isWorking = (exchange: Exchange): boolean =>
   isLive(exchange) ||
   exchange.request?.state === 'sending' ||

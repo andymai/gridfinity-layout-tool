@@ -6081,6 +6081,7 @@
   "askAi.rest.ownBack": "{time} から再び質問できます。",
   "askAi.rest.docs": "ドキュメントを検索",
   "askAi.rest.supporters": "Ask AI の費用はサポーターが支えています。",
+  "askAi.costLine": "このツールは一人で開発しています。Ask AI は固定の月間予算で動いており、その費用は Ko-fi のサポーターが支えています。",
   "askAi.thinking": "考えています…",
   "askAi.working": "処理しています…",
   "askAi.steps": "ステップ",

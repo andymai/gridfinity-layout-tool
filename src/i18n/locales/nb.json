@@ -6278,6 +6278,7 @@
   "askAi.rest.ownBack": "Du kan spørre igjen kl. {time}.",
   "askAi.rest.docs": "Søk i dokumentasjonen",
   "askAi.rest.supporters": "Støttespillere betaler for Ask AI.",
+  "askAi.costLine": "Én person lager dette verktøyet. Ask AI går på et fast månedsbudsjett som støttespillere på Ko-fi betaler for.",
   "askAi.thinking": "Tenker…",
   "askAi.working": "Jobber med saken…",
   "askAi.steps": "Steg",

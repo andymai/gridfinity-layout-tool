@@ -7728,6 +7728,8 @@ const en: Record<string, string> = {
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
   'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.costLine':
+    'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.',
   'askAi.thinking': 'Thinking…',
   'askAi.working': 'Working on it…',
   'askAi.steps': 'Steps',

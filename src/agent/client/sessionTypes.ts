@@ -127,6 +127,8 @@ export interface Exchange {
   applied: boolean;
   /** Retry sent it again, which its trace records. */
   retried?: true;
+  /** The questions of this UTC day on this device, this one included, when the host counts them. */
+  askedToday?: number;
   traceId: string | null;
   feedback: 1 | -1 | null;
   stored: boolean;
@@ -183,6 +185,8 @@ export interface SessionHost {
   /** Called when a turn ends in an error that the reader did not cause, with no answer that the chat keeps. */
   readonly lost?: (error: Error) => void;
   readonly settings: () => { readonly analytics: boolean; readonly locale: string };
+  /** Counts a new question, not a Retry, and gives the count of the day. */
+  readonly countQuestion?: () => number;
   /** What the tool on screen shows, with no content. Absent for the docs panel. */
   readonly onScreen?: () => OnScreen | undefined;
   /**

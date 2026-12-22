@@ -26,6 +26,7 @@ sources:
   - api/_lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
+  - src/shared/support/kofiAsk.ts
   - src/features/ask-ai/utils/chatHistory.ts
   - src/features/ask-ai/utils/chatTitle.ts
   - src/features/ask-ai/utils/photoTrace.ts
@@ -135,7 +136,7 @@ Each email has a link to a page where you can stop one kind of email or all of t
 
 ### Page view counts
 
-When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open, and nothing else. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
+When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open. The only other event is a click on the Ko-fi link under an Ask AI answer. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
 
 The docs use the same anonymous ID as the Layout Tool, so your docs pages and your use of the Layout Tool count as one visitor. When the switch is off, the docs send no page views. A self-hosted copy of the docs doesn't send them.
 
@@ -212,6 +213,10 @@ A saved chat gets a short title after its first answer. To write the title, the 
 To see the saved chats, click the title of the chat at the top of Ask AI, or type `/history`. In that list, you can delete one chat, or click <Ui k="askAi.history.clear" /> to delete them all. <Ui k="settings.storage.clearAllData" /> in Settings deletes them too, and it ends the chat in this tab. After 20 chats, each new chat replaces the chat with the oldest last answer.
 
 In these docs, the chat stays in this browser tab, and it ends when you close the tab.
+
+This browser counts the questions that you ask Ask AI each day (UTC). From the third question on, a finished answer can end with one line that tells who pays for Ask AI, with a link to Ko-fi. In one browser, the Layout Tool and these docs show at most one Ko-fi ask a week, and the ask after an export counts too.
+
+Before the line shows, this browser asks the Layout Tool's server whether you are a signed-in supporter. In the app, it asks only after you sign in. A supporter never sees the line. The count and the date of the last ask stay in this browser.
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 

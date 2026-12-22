@@ -69,7 +69,7 @@ import type {
 
 export type * from './sessionTypes';
 
-export { isLive, isWorking } from './exchange';
+export { costLineDue, isLive, isWorking } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -350,6 +350,7 @@ export function createSession(host: SessionHost): Session {
     const passed = pass();
     const current = push(text, page, command, photo);
     if (retried) current.retried = true;
+    else if (host.countQuestion) current.askedToday = host.countQuestion();
     const { analytics, locale } = host.settings();
     const before = chat();
     current.personal = askShares(before, state.exchanges, command, photo);

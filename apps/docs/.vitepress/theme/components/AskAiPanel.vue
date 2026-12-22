@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useData, useRouter } from 'vitepress';
 import {
   askAi,
@@ -17,6 +17,8 @@ import {
 } from '../askAi/useAskAi';
 import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from '../askAi/commands';
 import type { DocsCommand } from '../askAi/commands';
+import { KOFI_URL } from '@/shared/constants/links';
+import { COST_LINE, costLineClicked, costLines, noteCostLines } from '../askAi/costLine';
 import AskAiAnswer from './AskAiAnswer.vue';
 
 const { page, frontmatter } = useData();
@@ -34,6 +36,7 @@ const starters = computed<string[]>(() => {
     : [];
 });
 const working = computed(() => askAi.exchanges.some(isWorking));
+watchEffect(() => noteCostLines(askAi.exchanges));
 const plans = computed(() =>
   Object.assign({}, ...[...askAi.earlier, ...askAi.exchanges].map((exchange) => exchange.plans))
 );
@@ -390,15 +393,21 @@ onBeforeUnmount(() => {
             </li>
           </ul>
         </div>
-        <AskAiAnswer
-          v-for="(exchange, i) in askAi.exchanges"
-          :key="exchange.id"
-          :exchange="exchange"
-          :last="i === askAi.exchanges.length - 1"
-          :plans="plans"
-          @retry="retry(pageLink)"
-          @feedback="(value) => sendFeedback(exchange, value)"
-        />
+        <template v-for="(exchange, i) in askAi.exchanges" :key="exchange.id">
+          <AskAiAnswer
+            :exchange="exchange"
+            :last="i === askAi.exchanges.length - 1"
+            :plans="plans"
+            @retry="retry(pageLink)"
+            @feedback="(value) => sendFeedback(exchange, value)"
+          />
+          <p v-if="costLines.has(exchange.id)" class="cost-line">
+            {{ COST_LINE }}
+            <a :href="KOFI_URL" target="_blank" rel="noopener noreferrer" @click="costLineClicked"
+              >Support on Ko-fi</a
+            >
+          </p>
+        </template>
         <section v-if="helpOpen" ref="help" class="help" aria-labelledby="ask-ai-help-title">
           <div class="help-head">
             <h3 id="ask-ai-help-title">What Ask AI can do here</h3>
@@ -889,6 +898,19 @@ onBeforeUnmount(() => {
 }
 .meter-popover button:disabled {
   color: var(--vp-c-text-3);
+}
+.cost-line {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+.cost-line a {
+  color: var(--vp-c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cost-line a:hover {
+  color: var(--vp-c-brand-1);
 }
 .condensed,
 .condensing {

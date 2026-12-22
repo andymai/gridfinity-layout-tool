@@ -10,6 +10,7 @@ import { modeOf } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { stepSentence, stepText } from '../../utils/stepText';
+import { AskAiCostLine } from '../AskAiCostLine';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
 import { AskAiFeedback } from '../AskAiFeedback';
 import { AskAiGlyph } from '../AskAiGlyph';
@@ -484,6 +485,7 @@ export function AskAiAnswer({
           }}
         />
       )}
+      <AskAiCostLine exchange={exchange} />
     </article>
   );
 }

@@ -6477,6 +6477,7 @@
   "askAi.rest.ownBack": "Znovu se můžeš zeptat v {time}.",
   "askAi.rest.docs": "Prohledat dokumentaci",
   "askAi.rest.supporters": "Ask AI platí podporovatelé.",
+  "askAi.costLine": "Tento nástroj tvoří jeden člověk. Ask AI běží z pevného měsíčního rozpočtu, který platí podporovatelé na Ko-fi.",
   "askAi.thinking": "Přemýšlí…",
   "askAi.working": "Pracuje na tom…",
   "askAi.steps": "Kroky",

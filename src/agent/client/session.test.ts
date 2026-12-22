@@ -439,6 +439,21 @@ describe('createSession', () => {
     expect(state.exchanges).toHaveLength(2);
   });
 
+  it("records the host's count of the day on each new question, and leaves a Retry uncounted", async () => {
+    let count = 0;
+    const countQuestion = vi.fn(() => ++count);
+    session = start({ countQuestion });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', '/');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Second.'));
+    await session.ask('Then?', '/');
+    expect(state.exchanges.map((e) => e.askedToday)).toEqual([1, 2]);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('/');
+    expect(countQuestion).toHaveBeenCalledTimes(2);
+    expect(state.exchanges.at(-1)?.askedToday).toBeUndefined();
+  });
+
   it('retries the last question without its stored turn, and starts a new chat', async () => {
     fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
     await session.ask('Q?', '/');

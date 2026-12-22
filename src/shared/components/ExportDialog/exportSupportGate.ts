@@ -8,6 +8,8 @@
  * feature and both export paths can use it without a cross-feature import.
  */
 
+import { claimKofiAsk } from '@/shared/support/kofiAsk';
+
 const STORAGE_KEY = 'gridfinity-export-support-v1';
 const COOLDOWN_DAYS = 30;
 const MIN_EXPORTS_BEFORE_ASK = 2;
@@ -71,7 +73,9 @@ export function recordExport(): void {
  */
 export function claimSupportPrompt(): boolean {
   const state = load();
-  const show = state.exportCount >= MIN_EXPORTS_BEFORE_ASK && cooledDown(state.lastShown);
+  // Last, so the week's ask is taken only when this ask shows.
+  const show =
+    state.exportCount >= MIN_EXPORTS_BEFORE_ASK && cooledDown(state.lastShown) && claimKofiAsk();
   if (show) {
     state.lastShown = new Date().toISOString();
     save(state);
