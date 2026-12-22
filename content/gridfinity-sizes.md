@@ -1,8 +1,8 @@
 ---
 title: 'Gridfinity Sizes & Dimensions: Full Tables in mm and Inches'
 description: Every Gridfinity bin and baseplate dimension in millimeters and inches, plus height units, common bin sizes, and how to convert a drawer to grid units.
-lastmod: 2026-11-30
-keywords: gridfinity sizes, gridfinity dimensions, gridfinity bin sizes, gridfinity height units, gridfinity 42mm, gridfinity grid size, standard gridfinity size, why is gridfinity 42mm
+lastmod: 2026-12-22
+keywords: gridfinity sizes, gridfinity dimensions, gridfinity bin sizes, gridfinity height units, gridfinity 42mm, gridfinity grid size, standard gridfinity size, why is gridfinity 42mm, gridfinity magnet size
 schema: Article
 breadcrumbs:
   - name: Home
@@ -22,6 +22,8 @@ faqs:
     a: 42mm is the grid standard Zack Freedman chose when he created Gridfinity in 2022. It is small enough that a 1×1 bin holds individual screws or SD cards without wasted space, yet large enough that bins print quickly and stay strong. The fixed number is what makes every bin and baseplate interchangeable, and it leaves room for wall thickness, tolerance, and the interlocking base profile.
   - q: What is the standard Gridfinity size?
     a: The standard Gridfinity size is one grid unit of 42mm × 42mm, with bin heights measured in 7mm increments (1U = 7mm). Every Gridfinity bin and baseplate is a multiple of these two numbers — for example, a 2×3 bin is 84mm × 126mm.
+  - q: What size magnets does Gridfinity use?
+    a: Gridfinity uses round disc magnets 6mm in diameter and 2mm thick. A bin takes four per grid unit, one in each corner of the foot, and the baseplate takes four in each pocket to match. Magnets are optional.
 ---
 
 # Gridfinity Sizes & Dimensions
@@ -74,6 +76,23 @@ The 42mm grid is the single standard that makes every Gridfinity bin and basepla
 
 > **Clearance check:** Your tallest bin, plus the baseplate (~5mm) and the stacking lip (~4.4mm), must fit when the drawer is closed. Measure the inside height of your closed drawer before committing to tall bins.
 
+## Gridfinity Magnet Size
+
+**Gridfinity magnets are 6mm × 2mm round discs: 6mm in diameter and 2mm thick.** They are optional. The base profile alone holds bins in a normal drawer.
+
+| Measurement                      | Millimeters | Inches (approx) |
+| -------------------------------- | ----------- | --------------- |
+| Magnet diameter                  | 6mm         | 0.24″           |
+| Magnet thickness                 | 2mm         | 0.08″           |
+| Hole diameter (tool default)     | 6.5mm       | 0.26″           |
+| Hole depth (tool default)        | 2mm         | 0.08″           |
+| Hole center to grid unit edge    | 8mm         | 0.31″           |
+| Hole center to center, same unit | 26mm        | 1.02″           |
+
+Each grid unit of a bin takes four magnets, and so does each baseplate pocket. A 2×3 bin with magnets under every foot needs 24. With holes only at its outer corners, it needs 4.
+
+Magnet holes also make a baseplate taller, by the magnet thickness plus 0.5mm. With 2mm magnets, that adds 2.5mm. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) cover the hole settings and how to hold magnets without glue.
+
 ## How to Convert Your Drawer Measurements
 
 Grab a tape measure and get your drawer's inside dimensions in millimeters. Then:
@@ -121,6 +140,7 @@ Most FDM printers have a 220–256mm bed, which handles bins up to about 5×5 or
 | Half grid unit       | 21mm          |
 | Height unit (1U)     | 7mm           |
 | Baseplate thickness  | ~5mm          |
+| Magnet size          | 6mm × 2mm     |
 | Default print bed    | 256mm         |
 | Max grid size (tool) | 50 × 50 units |
 
