@@ -1,0 +1,68 @@
+src/shared/components/ExportDialog/ExportSupportPrompt.tsx
+  s_dceabde8cd345f::t_9433dd3ca1e5f8 8,10,18,42-46,49-60,63,104
+src/agent/client/exchange.ts
+  s_dceabde8cd345f::t_967aa1e5d011bd 51-54
+src/agent/client/session.ts
+  s_dceabde8cd345f::t_967aa1e5d011bd 72
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_83276b2c324391 6676
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_83276b2c324391 6676
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_83276b2c324391 6481
+src/features/ask-ai/components/AskAiCostLine/AskAiCostLine.test.tsx
+  s_dceabde8cd345f::t_3fca5da7b8bc1d 122
+  s_dceabde8cd345f::t_f6cdb05fe089da 114-121,123-141
+src/shared/components/ExportDialog/ExportSupportPrompt.test.tsx
+  s_dceabde8cd345f::t_8067951739dea5 2-4,155-206
+  s_dceabde8cd345f::t_fd157705d66b26 207
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/features/ask-ai/components/AskAiCostLine/AskAiCostLine.tsx
+  s_dceabde8cd345f::t_967aa1e5d011bd 3,14-17,20-21,37,43-47
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_83276b2c324391 6085
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_83276b2c324391 6085
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_83276b2c324391 7733-7734
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_83276b2c324391 6085
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+src/agent/client/exchange.test.ts
+  s_dceabde8cd345f::t_f6cdb05fe089da 2-8,123-142
+  s_dceabde8cd345f::t_1eb556e648381f 143
+apps/docs/introduction/your-data.md
+  s_dceabde8cd345f::t_699389ddd65261 217,219
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_83276b2c324391 6282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61ca74125dcfb2269cdaaea17fd6094e4bead3a8",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
