@@ -327,6 +327,33 @@ describe('a repeated pocket', () => {
     expect(new Set(data.cutouts?.pockets.map((p) => `${p.x},${p.y}`)).size).toBe(6);
     expect(formatReadMyCutouts(data)).toContain('(copy 2 of 6 of a repeat)');
   });
+
+  it('names one socket for the whole repeat, which all its copies share, with the text of its plate', () => {
+    const socket = {
+      width: 10,
+      depth: 10,
+      y: 5,
+      label: 'Bits',
+      array: { ...grid, labels: ['M3', 'M4', 'M5', 'M6', 'M8', 'M10'] },
+      labelMode: 'socket',
+      engraveLabel: true,
+    };
+    const tall = open([pocket('m1', socket)]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const pockets = data.cutouts?.pockets ?? [];
+    expect(pockets).toHaveLength(6);
+    expect(pockets.every((p) => p.labelMode === 'socket' && p.socketSkipped === undefined)).toBe(
+      true
+    );
+    expect(new Set(pockets.map((p) => p.label)).size).toBe(6);
+    expect(pockets.every((p) => p.plateText === 'Bits')).toBe(true);
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain(
+      'with one socket for a label plate beside the whole repeat, which all its copies share, and the plate shows "Bits"'
+    );
+    expect(text).not.toContain('with a socket for a label plate');
+  });
 });
 
 describe('the scoop in the read', () => {
@@ -508,6 +535,29 @@ describe('cut facts in the read', () => {
     expect(round).toMatchObject({ chamferWidth: 4, entryProfile: 'round', keepApart: false });
     expect(formatReadMyCutouts(data)).toContain(
       'top edge rounded 4 mm, free to meet other pockets'
+    );
+  });
+
+  it('names a socket for a label plate, also on a pocket with no label, and no other mode', () => {
+    // Two units deep, so a plate fits under each socket pocket.
+    const tall = open([
+      pocket('s', { labelMode: 'socket', engraveLabel: true, y: 45 }),
+      pocket('b', { labelMode: 'socket', engraveLabel: true, label: '', x: 40, y: 45 }),
+      pocket('e', { labelMode: 'engrave', engraveLabel: true, y: 5 }),
+      pocket('c', { labelMode: 'socket', engraveLabel: true, textAnchor: 'center', x: 40, y: 5 }),
+    ]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const [socket, blank, engraved, centered] = data.cutouts?.pockets ?? [];
+    expect(socket).toMatchObject({ labelMode: 'socket' });
+    expect(socket).not.toHaveProperty('socketSkipped');
+    expect(blank).toMatchObject({ labelMode: 'socket' });
+    expect(engraved).not.toHaveProperty('labelMode');
+    expect(centered).toMatchObject({ labelMode: 'socket', socketSkipped: 'centerAnchor' });
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain('with a socket for a label plate (labelMode socket)');
+    expect(text).toContain(
+      'label type socket (labelMode socket), but the bin cuts no socket: the label sits on the pocket'
     );
   });
 

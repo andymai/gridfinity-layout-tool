@@ -100,6 +100,25 @@ const pocket = z
       .enum(['chamfer', 'round'])
       .optional()
       .describe('The form of the top edge, given with chamferWidth.'),
+    labelMode: z
+      .literal('socket')
+      .optional()
+      .describe(
+        'Given when the label type is socket: the label goes on a plate in a socket beside the pocket, or one socket beside a whole repeat, which the bin cuts also for an empty label.'
+      ),
+    plateText: z
+      .string()
+      .max(CUTOUT_READER_LIMITS.LABEL)
+      .optional()
+      .describe(
+        "Given on each copy of a repeat with a socket: the text of the one shared plate, which is the repeat's own label and not the label of a copy."
+      ),
+    socketSkipped: z
+      .enum(['centerAnchor', 'noRoom', 'tooShallow', 'capped'])
+      .optional()
+      .describe(
+        'Given with labelMode socket when the bin cuts no socket: centerAnchor (the label sits on the pocket), noRoom (no plate width fits beside it), tooShallow (too little plastic under the top) or capped (past the most sockets in a bin).'
+      ),
     cradle: z
       .literal(true)
       .optional()
@@ -301,6 +320,24 @@ function trapezoidSize(p: PocketSummary, taper: number): string {
   return `${n(top)} mm wide at its top end (toward +y before any turn) and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
 }
 
+const SKIPPED: Record<NonNullable<PocketSummary['socketSkipped']>, string> = {
+  centerAnchor: 'the label sits on the pocket',
+  noRoom: 'no plate width fits beside it',
+  tooShallow: 'too little plastic under the top',
+  capped: 'past the most sockets in a bin',
+};
+
+const socketOf = (p: PocketSummary): string => {
+  if (p.uncut !== null) return 'label type socket (labelMode socket)';
+  if (p.socketSkipped !== undefined) {
+    return `label type socket (labelMode socket), but the bin cuts no socket: ${SKIPPED[p.socketSkipped]}`;
+  }
+  // The plan cuts one socket beside the box of all the copies.
+  if (p.repeat === null) return 'with a socket for a label plate (labelMode socket)';
+  const plate = p.plateText === undefined || p.plateText === '' ? 'no text' : quote(p.plateText);
+  return `with one socket for a label plate beside the whole repeat, which all its copies share, and the plate shows ${plate} (labelMode socket)`;
+};
+
 export function formatPocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
@@ -323,6 +360,7 @@ export function formatPocketLine(p: PocketSummary): string {
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
+    p.labelMode === 'socket' ? socketOf(p) : '',
     p.cradle ? 'a cradle, with an arc for a floor' : '',
     p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
     ...(p.openSides ?? []).map(
