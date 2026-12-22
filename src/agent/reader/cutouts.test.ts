@@ -511,6 +511,24 @@ describe('cut facts in the read', () => {
     );
   });
 
+  it('names a socket for a label plate, also on a pocket with no label, and no other mode', () => {
+    const data = readCutouts(
+      open([
+        pocket('s', { labelMode: 'socket', engraveLabel: true }),
+        pocket('b', { labelMode: 'socket', engraveLabel: true, label: '', x: 40 }),
+        pocket('e', { labelMode: 'engrave', engraveLabel: true, y: 32 }),
+      ])
+    );
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const [socket, blank, engraved] = data.cutouts?.pockets ?? [];
+    expect(socket).toMatchObject({ labelMode: 'socket' });
+    expect(blank).toMatchObject({ labelMode: 'socket' });
+    expect(engraved).not.toHaveProperty('labelMode');
+    expect(formatReadMyCutouts(data)).toContain(
+      'with a socket for a label plate (labelMode socket)'
+    );
+  });
+
   it('names the fill depth, a split depth, the fit clearance and how an exclude group cuts', () => {
     const text = formatReadMyCutouts(
       readCutouts(

@@ -56,6 +56,7 @@ import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { pointInPolygon } from '@/shared/utils/polygon';
+import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 
 type Settings = Record<string, unknown>;
 
@@ -120,6 +121,24 @@ describe('cutoutRules', () => {
     useDesignerStore.getState().addCutout(createDefaultCutout('n', 'circle', 40, 2, 8, 8));
     expect(added.cutouts).toEqual(params().cutouts);
   });
+
+  it.each([
+    ['socket', 'engrave', { labelMode: 'engrave' }],
+    ['engrave', 'socket', { labelMode: 'socket', engraveLabel: true }],
+  ] as const)(
+    'turns a %s label to %s as the Label type control does',
+    (from, to, control: Partial<Cutout>) => {
+      const rules = cutoutRules(DESIGN_RULES);
+      useDesignerStore.getState().updateCutout('d', { labelMode: from, label: '' });
+      const set = [{ path: 'd.labelMode', value: to }];
+      const prepared = prepareCutoutChanges(params(), { summary: 'Label', set }, rules);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      useDesignerStore.getState().updateCutout('d', control);
+      expect(prepared.params.cutouts).toEqual(params().cutouts);
+      const placed = (params().cutouts as Cutout[]).find((c) => c.id === 'd');
+      expect(placed !== undefined && isCutoutSocketMode(placed)).toBe(to === 'socket');
+    }
+  );
 
   it("hides and shows a pocket as the shape list's Hide and Show do", () => {
     const rules = cutoutRules(DESIGN_RULES);

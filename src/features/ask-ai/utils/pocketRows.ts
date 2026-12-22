@@ -50,6 +50,7 @@ const NAMED = new Set([
   ...FIELDS.map(([field]) => field),
   'hidden',
   'depthMode',
+  'labelMode',
   'taper',
   'groupId',
   'groupOp',
@@ -110,6 +111,12 @@ const valueOf = (value: unknown, unit: string): string =>
 const modeOf = (pocket: Pocket, t: TFunction): string =>
   t(
     `binDesigner.cutouts.depthMode.${typeof pocket.depthMode === 'string' ? pocket.depthMode : 'fixed'}`
+  );
+
+// As the plan of the sockets reads it: a text pocket is its own caption, with no plate.
+const labelModeOf = (pocket: Pocket, t: TFunction): string =>
+  t(
+    `binDesigner.cutoutLabelMode.${pocket.labelMode === 'socket' && pocket.shape !== 'text' ? 'socket' : 'engrave'}`
   );
 
 const line = (t: TFunction, key: string, from: string, to: string): string =>
@@ -243,6 +250,10 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
     modeOf(before, t) === modeOf(after, t)
       ? []
       : [line(t, 'binDesigner.cutouts.depthMode', modeOf(before, t), modeOf(after, t))];
+  const plate =
+    labelModeOf(before, t) === labelModeOf(after, t)
+      ? []
+      : [line(t, 'binDesigner.cutoutLabelMode', labelModeOf(before, t), labelModeOf(after, t))];
   const islands = (pocket: Pocket) => (Array.isArray(pocket.holes) ? pocket.holes.length : 0);
   const kept =
     islands(before) === islands(after)
@@ -258,8 +269,12 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
       ? []
       : [t(hides ? 'binDesigner.shapeList.hide' : 'binDesigner.shapeList.show')];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  // A socket also turns the label on, as the editor's own switch does.
   const other = [...keys].some(
-    (key) => !named.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
+    (key) =>
+      !named.has(key) &&
+      !(plate.length > 0 && key === 'engraveLabel') &&
+      JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
   return [
     ...shown,
@@ -267,6 +282,7 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction, raised: boo
     ...profile,
     ...ends,
     ...mode,
+    ...plate,
     ...kept,
     ...group,
     ...(other ? [t('askAi.pockets.other')] : []),

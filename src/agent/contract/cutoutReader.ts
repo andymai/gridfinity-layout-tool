@@ -100,6 +100,12 @@ const pocket = z
       .enum(['chamfer', 'round'])
       .optional()
       .describe('The form of the top edge, given with chamferWidth.'),
+    labelMode: z
+      .literal('socket')
+      .optional()
+      .describe(
+        'Given for a pocket with a socket for a label plate beside it, which it cuts also with an empty label.'
+      ),
     cradle: z
       .literal(true)
       .optional()
@@ -323,6 +329,7 @@ export function formatPocketLine(p: PocketSummary): string {
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
+    p.labelMode === 'socket' ? 'with a socket for a label plate (labelMode socket)' : '',
     p.cradle ? 'a cradle, with an arc for a floor' : '',
     p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
     ...(p.openSides ?? []).map(

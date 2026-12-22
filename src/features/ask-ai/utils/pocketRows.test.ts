@@ -49,6 +49,23 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it("names a change of label type with the editor's words, and the label that a socket turns on with it", () => {
+    const socket = { ...pocket, labelMode: 'socket', engraveLabel: true };
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.s1', from: socket, to: { ...socket, labelMode: 'engrave' } },
+        { path: 'cutouts.e1', from: pocket, to: socket },
+        { path: 'cutouts.e2', from: pocket, to: { ...pocket, labelMode: 'engrave' } },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.details)).toEqual([
+      ['Label type: Socket → Engrave'],
+      ['Label type: Engrave → Socket'],
+      [],
+    ]);
+  });
+
   it('words a raised shape with the labels of the raised board: height, top round and root flare', () => {
     const peg = { ...pocket, shape: 'circle', cutDepth: 8, clearance: 0.4, chamferWidth: 1 };
     const rows = pocketRows(

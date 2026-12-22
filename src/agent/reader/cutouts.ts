@@ -29,6 +29,7 @@ import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { knifeExitSide } from '@/shared/utils/lipGapPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
+import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 import { readRaisedShapes } from './raisedShapes';
@@ -38,7 +39,10 @@ import { readRaisedShapes } from './raisedShapes';
 function optionsOf(
   c: Cutout,
   shallow: number
-): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart' | 'finger'> {
+): Pick<
+  PocketSummary,
+  'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart' | 'finger' | 'labelMode'
+> {
   const radius = isCradle(c) ? 0 : bounded(cutRadius(c), 0, 10_000);
   const chamfer = bounded(entryChamferWidth({ ...c, cutDepth: shallow }), 0, 10_000);
   const finger = fingerBottom(c);
@@ -47,6 +51,7 @@ function optionsOf(
     ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
     ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
     ...(finger === null ? {} : { finger }),
+    ...(isCutoutSocketMode(c) ? { labelMode: 'socket' as const } : {}),
   };
 }
 

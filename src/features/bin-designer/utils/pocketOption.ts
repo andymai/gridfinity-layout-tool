@@ -164,6 +164,14 @@ export function pocketOptionPatch(
           return sum + (c.array ? arrayInstanceCount(c.array) : 1);
         }, 0)
       );
+    case 'labelMode': {
+      if (pocket.shape === 'text')
+        return err('A text pocket is its own caption, with no label plate.');
+      if (value === 'socket') return ok({ labelMode: 'socket', engraveLabel: true });
+      return value === 'engrave'
+        ? ok({ labelMode: 'engrave' })
+        : err('labelMode is engrave or socket.');
+    }
     case 'leanDeg': {
       if (!LEAN_SHAPES.includes(pocket.shape))
         return err(`A ${pocket.shape} pocket does not lean.`);
