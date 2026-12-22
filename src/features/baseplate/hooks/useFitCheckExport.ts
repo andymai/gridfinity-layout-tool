@@ -4,7 +4,6 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { isErr } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
-import { getErrorMessage } from '@/shared/utils/errors';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { useSampleExport } from '@/shared/hooks/useSampleExport';
@@ -28,9 +27,8 @@ function fitCheckErrorMessage(error: FitCheckExportError, t: TFunction): string 
         ),
       });
     case 'noGeometry':
-      return t('baseplate.fitCheck.exportFailed');
     case 'generationFailed':
-      return getErrorMessage(error.cause, t('baseplate.fitCheck.exportFailed'));
+      return t('baseplate.fitCheck.exportFailed');
   }
 }
 

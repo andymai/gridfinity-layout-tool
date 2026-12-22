@@ -110,8 +110,8 @@ describe('useFitCheckExport', () => {
     expect(ok).toBe(false);
     expect(deliverExport).not.toHaveBeenCalled();
     expect(trackEvent).not.toHaveBeenCalled();
-    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
-      'kernel crashed'
-    );
+    const messages = useToastStore.getState().toasts.map((toast) => toast.message);
+    expect(messages).toContain('baseplate.fitCheck.exportFailed');
+    expect(messages.join(' ')).not.toContain('kernel crashed');
   });
 });
