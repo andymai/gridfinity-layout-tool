@@ -206,6 +206,26 @@ describe('settingsSyncWrite', () => {
     expect(await versionsOf(open.id)).toEqual([]);
   });
 
+  it('tells the layout no size of a parent or its variants that it takes back', async () => {
+    const parent = await design('Parent');
+    const variant = expectOk(await createVariant(parent.id, 'Variant', {}));
+    useDesignerStore.getState().loadDesign(expectOk(await loadDesign(parent.id)));
+    const replace = storage.replaceDesignParams;
+    vi.spyOn(storage, 'replaceDesignParams').mockImplementationOnce(async (...args) => {
+      const written = await replace(...args);
+      useDesignerStore.getState().setParams({ depth: 3 });
+      return written;
+    });
+    const seen: DesignSavedEvent[] = [];
+    const stop = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
+    const outcome = await writeSettingsSync(sync, [parent], ['height'], NAME);
+    stop();
+    expect(outcome.failed).toEqual(['Parent']);
+    expect(await stored(variant.id)).toMatchObject({ height: DEFAULT_BIN_PARAMS.height });
+    expect(seen.map((event) => event.designId)).toContain(variant.id);
+    expect(seen.map((event) => event.dimensions.height)).not.toContain(SOURCE.height);
+  });
+
   it('writes a variant whose parent is gone, as a design of its own', async () => {
     const parent = await design('Parent');
     const variant = expectOk(await createVariant(parent.id, 'Variant', {}));
