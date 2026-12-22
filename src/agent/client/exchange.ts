@@ -1,7 +1,14 @@
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
-import { answerText, appliedChanges, changeCalls, changedLayout, sharedData } from './history';
+import {
+  answerText,
+  appliedChanges,
+  changeCalls,
+  changedLayout,
+  sharedData,
+  wroteChange,
+} from './history';
 import type { Conversation, StoredTurn } from './history';
 import { restOf } from './rest';
 import type {
@@ -45,19 +52,21 @@ export function isLive(exchange: Exchange): boolean {
  * minutes, or runs the reader's answer to one, such as an Apply that waits for
  * its build. Stop ends each.
  */
-/** The question of a UTC day after whose answer Ask AI names its budget. */
-export const COST_LINE_FROM = 3;
-
-/** A whole answer to a counted question from the third of its day on: the cost line may follow it. */
-export const costLineDue = (exchange: Exchange): boolean =>
-  exchange.status === 'done' &&
-  exchange.notice === null &&
-  (exchange.askedToday ?? 0) >= COST_LINE_FROM;
-
 export const isWorking = (exchange: Exchange): boolean =>
   isLive(exchange) ||
   exchange.request?.state === 'sending' ||
   exchange.request?.state === 'loading';
+
+/** The question of a UTC day after whose answer Ask AI names its budget. */
+export const COST_LINE_FROM = 3;
+
+export const thanksLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' && exchange.notice === null && exchange.appliedHere === true;
+
+export const costLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' &&
+  exchange.notice === null &&
+  (exchange.askedToday ?? 0) >= COST_LINE_FROM;
 
 export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'refusal',
@@ -334,13 +343,11 @@ export function markAnswered(
   const asked = new Map(calls.map((call) => [call.id, call]));
   target.steps = answeredSteps(target.steps, asked, results, declinedLabel);
   if (results.some((result) => result.status === 'shared')) target.personal = true;
-  const appliedNow = results.some(
-    (result) =>
-      asked.get(result.callId)?.kind === 'change' &&
-      result.status === 'shared' &&
-      changedLayout(result.data)
+  const changes = results.flatMap((result) =>
+    asked.get(result.callId)?.kind === 'change' && result.status === 'shared' ? [result.data] : []
   );
-  if (appliedNow) target.applied = true;
+  if (changes.some((data) => changedLayout(data))) target.applied = true;
+  if (changes.some((data) => wroteChange(data))) target.appliedHere = true;
 }
 
 /** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */

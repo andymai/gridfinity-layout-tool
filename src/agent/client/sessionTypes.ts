@@ -125,6 +125,8 @@ export interface Exchange {
   notice: NoticeCode | null;
   /** The reader applied changes in this exchange, so asking its question again could repeat them. */
   applied: boolean;
+  /** Apply wrote a change from it in this page. A restored exchange never has it. */
+  appliedHere?: true;
   /** Retry sent it again, which its trace records. */
   retried?: true;
   /** The questions of this UTC day on this device, this one included, when the host counts them. */

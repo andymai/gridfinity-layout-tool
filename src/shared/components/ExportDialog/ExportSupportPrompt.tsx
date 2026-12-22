@@ -5,8 +5,9 @@
  * a GitHub star (discoverability) and the r/gridfinity community (social proof).
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -14,6 +15,7 @@ import { GITHUB_ICON_PATH, ICON_PATHS, REDDIT_ICON_PATH } from '@/shared/constan
 import { GITHUB_REPO_URL, KOFI_URL, REDDIT_GRIDFINITY_URL } from '@/shared/constants/links';
 import { InstallAppOffer } from '@/shared/components/ExportDialog/InstallAppOffer';
 import { readExportCount } from '@/shared/components/ExportDialog/exportSupportGate';
+import { signedInSupporter } from '@/shared/support/kofiAsk';
 
 export interface ExportSupportPromptProps {
   /** Resolved download filename, shown in the confirmation line. */
@@ -37,12 +39,28 @@ export function ExportSupportPrompt({
 }: ExportSupportPromptProps) {
   const t = useTranslation();
   const shownTrackedRef = useRef(false);
+  // A signed-out maker cannot be a recognized supporter, so only a signed-in one waits for the server.
+  const [supporter, setSupporter] = useState<boolean | null>(() =>
+    useSessionStore.getState().status === 'authenticated' ? null : false
+  );
+  const asking = showSupport && supporter === false;
 
   useEffect(() => {
-    if (!showSupport || shownTrackedRef.current) return;
+    if (!showSupport || supporter !== null) return;
+    let live = true;
+    void signedInSupporter().then((value) => {
+      if (live) setSupporter(value);
+    });
+    return () => {
+      live = false;
+    };
+  }, [showSupport, supporter]);
+
+  useEffect(() => {
+    if (!asking || shownTrackedRef.current) return;
     shownTrackedRef.current = true;
     trackEvent('export_support_prompt_shown', { source, export_count: readExportCount() });
-  }, [showSupport, source]);
+  }, [asking, source]);
 
   const handleKofi = () => {
     trackEvent('kofi_clicked', { source });
@@ -83,7 +101,7 @@ export function ExportSupportPrompt({
 
       <InstallAppOffer />
 
-      {showSupport && (
+      {asking && (
         <>
           <div className="my-4 h-px w-full bg-stroke-subtle" />
 

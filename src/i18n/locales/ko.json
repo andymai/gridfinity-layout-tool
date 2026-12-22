@@ -6082,6 +6082,7 @@
   "askAi.rest.docs": "문서 검색",
   "askAi.rest.supporters": "Ask AI 비용은 후원자가 부담합니다.",
   "askAi.costLine": "이 도구는 한 사람이 만듭니다. Ask AI는 고정된 월간 예산으로 운영되며, 그 비용은 Ko-fi 후원자가 부담합니다.",
+  "askAi.applyThanks": "잘 적용되었습니다. 이 도구는 한 사람이 만들며, Ask AI 비용은 Ko-fi 후원자가 부담합니다.",
   "askAi.thinking": "생각하는 중…",
   "askAi.working": "작업하는 중…",
   "askAi.steps": "단계",
