@@ -254,8 +254,10 @@ export {
   formatRenameItem,
   renameItemData,
   renameItemInput,
+  renameItemsInput,
+  RENAMES_MAX,
 } from './renameItem';
-export type { RenameItemData, RenameKind } from './renameItem';
+export type { RenameItemData, RenameKind, Renamed } from './renameItem';
 export {
   EXPORT_FORMATS,
   OPEN_EXPORT,

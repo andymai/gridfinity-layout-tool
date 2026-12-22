@@ -70,7 +70,7 @@ const MIXED_RENAMES: RenameItemData = {
 const SEVERAL_RENAMES: RenameItemData = {
   outcome: 'refused',
   reason:
-    'The app takes one rename at a time. Rename one item now, and the next in a later answer.',
+    'The app takes one rename card at a time. Put every rename in one rename_item call, with more for the other items. Past the most items in one call, send the first ones now and offer the rest in a later answer.',
 };
 
 const MIXED_EXPORTS: OpenExportData = {

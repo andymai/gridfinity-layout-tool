@@ -12,7 +12,7 @@ import type { AppliedBuild } from '@/agent/contract/designScreen';
 import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { OpenDesign } from '@/agent/reader/designs';
-import type { Result, StorageError, Unit } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 
 /** The grid shift lives on the drawer, not in the params, so a plate carries both. */
@@ -164,7 +164,8 @@ export function registerChangeOwner(tool: string, owner: ChangeOwner): void {
 export const changeOwnerOf = (tool: string): ChangeOwner | undefined => owners.get(tool);
 
 export interface DesignRenamer {
-  rename(id: string, name: string): Promise<Result<Unit, StorageError>>;
+  /** False when the saved design no longer has the name `from`, and nothing changed. */
+  rename(id: string, name: string, from: string): Promise<Result<boolean, StorageError>>;
   nameOf(id: string): string | null;
   subscribe(listener: () => void): () => void;
 }

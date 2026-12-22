@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RENAME_ITEM, renameItemData } from '@/agent/contract';
-import { OK, err, storageUnavailable } from '@/core/result';
+import { err, ok, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
@@ -34,14 +34,16 @@ function entry(id: string, name: string): LayoutEntry {
 }
 
 const designNames = new Map<string, string>();
+const unlisted = new Set<string>();
 const listeners = new Set<() => void>();
 const renamer: DesignRenamer = {
-  rename: (id, name) => {
+  rename: (id, name, from) => {
+    if (designNames.get(id) !== from) return Promise.resolve(ok(false));
     designNames.set(id, name);
     for (const listener of listeners) listener();
-    return Promise.resolve(OK);
+    return Promise.resolve(ok(true));
   },
-  nameOf: (id) => designNames.get(id) ?? null,
+  nameOf: (id) => (unlisted.has(id) ? null : (designNames.get(id) ?? null)),
   subscribe: (listener) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -75,6 +77,7 @@ describe('rename calls', () => {
     resetAllStores();
     setName.mockReset();
     designNames.clear();
+    unlisted.clear();
     designNames.set('vice', 'Vice Grips');
     registerDesignStorePort(port);
     registerDesignRenamer(() => Promise.resolve(renamer));
@@ -99,12 +102,10 @@ describe('rename calls', () => {
     expect(isRenameCall(card)).toBe(true);
     expect(card.settled).toBeUndefined();
     expect(card.unavailable).toBe(false);
-    expect((card.data as RenameCallData).rename).toEqual({
-      kind: 'design',
-      id: 'vice',
-      from: 'Vice Grips',
-      to: 'Vice Grips 5',
-    });
+    expect((card.data as RenameCallData).renames).toEqual([
+      { kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' },
+    ]);
+    expect(card.title).toBe('askAi.rename.title {"name":"Vice Grips 5"}');
   });
 
   it('sends a refusal back at once, with no card', async () => {
@@ -198,5 +199,216 @@ describe('rename calls', () => {
     const card = await call({ kind: 'design', id: 'vice', name: 'Vice Grips 5' });
     expect(card.unavailable).toBe(true);
     expect(card.settled).toBeUndefined();
+  });
+
+  describe('several renames on one card', () => {
+    const several = {
+      kind: 'layout',
+      id: 'desk',
+      name: 'Garage drawer',
+      more: [
+        { kind: 'design', id: 'vice', name: 'Vice Grips 5' },
+        { kind: 'layout', id: 'garage', name: 'Shed' },
+      ],
+    };
+
+    it('reads the designs for a design past the first item, and counts the renames in the title', async () => {
+      const card = await call(several);
+      expect(card.title).toBe('askAi.rename.titleSeveral {"count":3}');
+      expect((card.data as RenameCallData).renames).toEqual([
+        { kind: 'layout', id: 'desk', from: 'Workbench drawer', to: 'Garage drawer' },
+        { kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' },
+        { kind: 'layout', id: 'garage', from: 'Garage', to: 'Shed' },
+      ]);
+    });
+
+    it('renames each item in order, and one Undo restores each old name', async () => {
+      const card = await call(several);
+      const applied = await applyRenameCall(card, { setName });
+      expect(applied).toEqual({
+        outcome: 'applied',
+        kind: 'layout',
+        from: 'Workbench drawer',
+        to: 'Garage drawer',
+        more: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect(renameItemData.safeParse(applied).success).toBe(true);
+      expect([entryName('desk'), designNames.get('vice'), entryName('garage')]).toEqual([
+        'Garage drawer',
+        'Vice Grips 5',
+        'Shed',
+      ]);
+      expect(owner().canUndo(card.id)).toBe(true);
+      owner().undo(card.id);
+      await vi.waitFor(() =>
+        expect([entryName('desk'), designNames.get('vice'), entryName('garage')]).toEqual([
+          'Workbench drawer',
+          'Vice Grips',
+          'Garage',
+        ])
+      );
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
+
+    it('stops at a name that does not save, names the rest, and Undo restores only the saved ones', async () => {
+      const card = await call(several);
+      const rename = vi
+        .spyOn(renamer, 'rename')
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+      const applied = await applyRenameCall(card, { setName });
+      rename.mockRestore();
+      expect(applied).toEqual({
+        outcome: 'applied',
+        kind: 'layout',
+        from: 'Workbench drawer',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect(renameItemData.safeParse(applied).success).toBe(true);
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Vice Grips', 'Garage']);
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(entryName('desk')).toBe('Workbench drawer'));
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
+
+    it('stops at a design whose saved name changed, also when the registry does not list it', async () => {
+      unlisted.add('vice');
+      const card = await call(several);
+      setName.mockImplementationOnce(() => designNames.set('vice', 'Renamed by hand'));
+      const applied = await applyRenameCall(card, { setName });
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Renamed by hand', 'Garage']);
+    });
+
+    it('starts no write after Stop, and names the rest as unsaved', async () => {
+      const card = await call(several);
+      const stop = new AbortController();
+      setName.mockImplementationOnce(() => stop.abort());
+      const applied = await applyRenameCall(card, { setName }, stop.signal);
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Vice Grips', 'Garage']);
+    });
+
+    it('renames nothing after a Stop before Apply, and says so', async () => {
+      const card = await call(several);
+      const stop = new AbortController();
+      stop.abort();
+      const applied = await applyRenameCall(card, { setName }, stop.signal);
+      expect(applied).toEqual({
+        outcome: 'refused',
+        reason: 'The reader stopped Apply before the app renamed an item.',
+      });
+      expect(entryName('desk')).toBe('Workbench drawer');
+    });
+
+    it('refuses when the first name does not save, and offers no Undo', async () => {
+      const card = await call({ ...several, kind: 'design', id: 'vice', more: undefined });
+      const rename = vi
+        .spyOn(renamer, 'rename')
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+      const applied = await applyRenameCall(card, { setName });
+      rename.mockRestore();
+      expect(applied).toMatchObject({ outcome: 'refused' });
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
+
+    it('stops before an item whose name changed during an earlier write, and names it as unsaved', async () => {
+      const card = await call(several);
+      setName.mockImplementationOnce(() => designNames.set('vice', 'Renamed by hand'));
+      const applied = await applyRenameCall(card, { setName });
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Renamed by hand', 'Garage']);
+    });
+
+    it('keeps a name changed by hand during an earlier restore', async () => {
+      const card = await call(several);
+      await applyRenameCall(card, { setName });
+      const rename = vi.spyOn(renamer, 'rename').mockImplementationOnce((id, name) => {
+        designNames.set(id, name);
+        useLibraryStore.setState((state) => ({
+          library: {
+            ...state.library,
+            entries: state.library.entries.map((one) =>
+              one.id === 'desk' ? { ...one, name: 'Desk by hand' } : one
+            ),
+          },
+        }));
+        return Promise.resolve(ok(true));
+      });
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      rename.mockRestore();
+      expect([entryName('desk'), entryName('garage')]).toEqual(['Desk by hand', 'Garage']);
+      expect(useToastStore.getState().toasts).toEqual([]);
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
+
+    it('tells the card when a failed restore brings Undo back', async () => {
+      const card = await call(several);
+      await applyRenameCall(card, { setName });
+      const seen: boolean[] = [];
+      const stop = owner().subscribe(() => seen.push(owner().canUndo(card.id)));
+      const rename = vi
+        .spyOn(renamer, 'rename')
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+      rename.mockRestore();
+      stop();
+      expect(owner().canUndo(card.id)).toBe(true);
+      expect(seen.at(-1)).toBe(true);
+    });
+
+    it('keeps only the name that failed to restore, so Undo again restores it', async () => {
+      const card = await call(several);
+      await applyRenameCall(card, { setName });
+      const rename = vi
+        .spyOn(renamer, 'rename')
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+      owner().undo(card.id);
+      await vi.waitFor(() =>
+        expect(useToastStore.getState().toasts).toEqual([
+          expect.objectContaining({ type: 'error' }),
+        ])
+      );
+      rename.mockRestore();
+      expect([entryName('desk'), designNames.get('vice'), entryName('garage')]).toEqual([
+        'Workbench drawer',
+        'Vice Grips 5',
+        'Garage',
+      ]);
+      expect(owner().canUndo(card.id)).toBe(true);
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
   });
 });

@@ -148,7 +148,7 @@ export function useChatBridge(
           return result;
         }
         if (isRenameCall(call)) {
-          const result = await applyRenameCall(call, mutations);
+          const result = await applyRenameCall(call, mutations, signal);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
             useAskAiDecisions

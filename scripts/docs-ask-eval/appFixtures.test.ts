@@ -80,7 +80,7 @@ describe('the rename of the open layout', () => {
     );
     expect(prepared).toEqual({
       kind: 'preview',
-      rename: { kind: 'layout', id: OPEN_LAYOUT_ID, from: name, to: 'Garage drawer' },
+      renames: [{ kind: 'layout', id: OPEN_LAYOUT_ID, from: name, to: 'Garage drawer' }],
     });
     const renamed = code.withName(built.value.layout, 'Garage drawer');
     expect(code.summarizeLayout(renamed).name).toBe('Garage drawer');

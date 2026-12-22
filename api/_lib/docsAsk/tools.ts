@@ -26,7 +26,8 @@ import {
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
-  renameItemInput,
+  renameItemsInput,
+  RENAMES_MAX,
   openExportInput,
   openCopySettingsInput,
   seePreviewInput,
@@ -220,9 +221,8 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'rename_item',
-    description:
-      "Rename one of the reader's saved layouts or bin designs on this device. list_my_layouts gives the id of each layout, with the open one marked, and list_my_designs the id of each design. A layout name has 64 characters at most, and a design name 100. The card shows the old and the new name, and the reader applies it from any tool. The new name shows in the library and in the open editor, and sync takes it to their other devices. The Undo on the card restores the old name. The app refuses an id that the device does not hold, and the name that the item has already. It renames no folder, chat or cutout library item. Use it only when the reader asks for the new name.",
-    input_schema: inputSchema(renameItemInput),
+    description: `Rename one of the reader's saved layouts or bin designs on this device. list_my_layouts gives the id of each layout, with the open one marked, and list_my_designs the id of each design. A layout name has 64 characters at most, and a design name 100. The card shows the old and the new name, and the reader applies it from any tool. The new name shows in the library and in the open editor, and sync takes it to their other devices. The Undo on the card restores the old name. The app refuses an id that the device does not hold, and the name that the item has already. It renames no folder, chat or cutout library item. To rename several items, rename them in one call: more lists up to ${RENAMES_MAX - 1} more items, each with its own kind, id and name. The reader sees them on one card, Apply renames them in order, and one Undo restores each old name. Use it only when the reader asks for the new name.`,
+    input_schema: inputSchema(renameItemsInput),
   },
   {
     name: 'open_export',

@@ -117,6 +117,8 @@ export {
   RENAME_ITEM_UNAVAILABLE,
   formatRenameItem,
   renameItemData,
+  renameItemsInput,
+  RENAMES_MAX,
 } from './contract/renameItem';
 export type { RenameItemData } from './contract/renameItem';
 export {

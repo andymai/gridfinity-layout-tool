@@ -6434,6 +6434,8 @@
   "askAi.appearance.densityAtApply": "ინტერფეისის სიმჭიდროვე შეიცვლება, როცა ცვლილებებს გამოიყენებთ.",
   "askAi.appearance.newLayoutsOnly": "ახალი განლაგებები ამ ნაგულისხმევი მნიშვნელობებით იწყება. გახსნილი განლაგება უცვლელი რჩება.",
   "askAi.rename.title": "გადარქმევა: „{name}“",
+  "askAi.rename.titleSeveral_one": "{count} ელემენტის გადარქმევა",
+  "askAi.rename.titleSeveral_other": "{count} ელემენტის გადარქმევა",
   "askAi.rename.kind": "ელემენტი",
   "askAi.rename.layout": "განლაგება",
   "askAi.rename.design": "ყუთის დიზაინი",

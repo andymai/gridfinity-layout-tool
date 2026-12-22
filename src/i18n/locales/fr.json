@@ -6434,6 +6434,8 @@
   "askAi.appearance.densityAtApply": "La densité de l'interface change quand vous appliquez les modifications.",
   "askAi.appearance.newLayoutsOnly": "Les nouvelles dispositions partent de ces valeurs par défaut. La disposition ouverte reste telle quelle.",
   "askAi.rename.title": "Renommer en « {name} »",
+  "askAi.rename.titleSeveral_one": "Renommer {count} élément",
+  "askAi.rename.titleSeveral_other": "Renommer {count} éléments",
   "askAi.rename.kind": "Élément",
   "askAi.rename.layout": "Layout",
   "askAi.rename.design": "Design du Bin",

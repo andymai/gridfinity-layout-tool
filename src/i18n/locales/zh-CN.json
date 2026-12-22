@@ -6236,6 +6236,7 @@
   "askAi.appearance.densityAtApply": "界面密度会在你应用时更改。",
   "askAi.appearance.newLayoutsOnly": "新布局从这些默认值开始。打开的布局保持不变。",
   "askAi.rename.title": "重命名为“{name}”",
+  "askAi.rename.titleSeveral_other": "重命名 {count} 项",
   "askAi.rename.kind": "项目",
   "askAi.rename.layout": "布局",
   "askAi.rename.design": "收纳盒设计",

@@ -94,7 +94,7 @@ interface NamedItems {
 export type PreparedRename =
   | {
       kind: 'preview';
-      rename: { kind: 'layout' | 'design'; id: string; from: string; to: string };
+      renames: readonly { kind: 'layout' | 'design'; id: string; from: string; to: string }[];
     }
   | { kind: 'refused'; data: RenameItemData };
 

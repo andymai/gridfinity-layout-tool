@@ -996,7 +996,7 @@ const renameSubject: HostileSubject = {
   named: () => null,
   at: () => null,
   numbers: [],
-  lists: [],
+  lists: [{ path: 'more', item: { kind: 'layout', id: 'desk', name: 'Shed' }, indexed: false }],
   objects: [],
   scalars: ['kind', 'id', 'name'],
   texts: ['id', 'name'],

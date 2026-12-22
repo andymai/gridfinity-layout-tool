@@ -6434,6 +6434,8 @@
   "askAi.appearance.densityAtApply": "UI-densiteten ändras när du tillämpar ändringarna.",
   "askAi.appearance.newLayoutsOnly": "Nya layouter börjar med dessa standardvärden. Den öppna layouten förblir som den är.",
   "askAi.rename.title": "Byt namn till ”{name}”",
+  "askAi.rename.titleSeveral_one": "Byt namn på {count} objekt",
+  "askAi.rename.titleSeveral_other": "Byt namn på {count} objekt",
   "askAi.rename.kind": "Objekt",
   "askAi.rename.layout": "Layout",
   "askAi.rename.design": "Fackdesign",
