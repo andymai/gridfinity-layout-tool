@@ -111,6 +111,34 @@ describe('AskAiCostLine', () => {
     expect(screen.getAllByText(LINE, { exact: false })).toHaveLength(1);
   });
 
+  it('thanks a maker after an applied change, on any question of the day', async () => {
+    supporterFetch(false);
+    const AskAiCostLine = await load();
+    render(<AskAiCostLine exchange={exchange(1, 1, { applied: true })} />);
+    const link = await screen.findByRole('link', { name: 'Support on Ko-fi' });
+    expect(link.parentElement).toHaveTextContent(
+      'Glad that worked. One person builds this tool, and supporters on Ko-fi pay for Ask AI.'
+    );
+    expect(link.parentElement).not.toHaveTextContent('fixed monthly budget');
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'ask_ai_apply_thanks' });
+  });
+
+  it('shares the week with the cost line', async () => {
+    supporterFetch(false);
+    const AskAiCostLine = await load();
+    render(
+      <>
+        <AskAiCostLine exchange={exchange(1, 3)} />
+        <AskAiCostLine exchange={exchange(2, 4, { applied: true })} />
+      </>
+    );
+    await screen.findByText(LINE, { exact: false });
+    await settle();
+    expect(screen.getAllByRole('link', { name: 'Support on Ko-fi' })).toHaveLength(1);
+    expect(screen.queryByText('Glad that worked.', { exact: false })).toBeNull();
+  });
+
   it('asks the server nothing for a signed-out maker, and shows the line', async () => {
     const fetchMock = supporterFetch(true);
     const AskAiCostLine = await load();

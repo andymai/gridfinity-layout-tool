@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
-import { costLineDue } from '@/agent/client/session';
+import { costLineDue, thanksLineDue } from '@/agent/client/session';
 import type { Exchange } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -11,10 +11,14 @@ import { createSupportAsks } from '@/shared/support/kofiAsk';
 // One for the page, so the panel's remount shows the line again and asks nothing again.
 const supportAsks = createSupportAsks(() => claimAppSupportAsk());
 
-/** The quiet line after an answer that says who pays for Ask AI, at most once a week. */
+/**
+ * The quiet line after an answer that says who pays for Ask AI, at most once a
+ * week: a thanks after an applied change, or the cost from the third question of the day.
+ */
 export function AskAiCostLine({ exchange }: { readonly exchange: Exchange }): JSX.Element | null {
   const t = useTranslation();
-  const due = costLineDue(exchange);
+  const thanks = thanksLineDue(exchange);
+  const due = thanks || costLineDue(exchange);
   const { id } = exchange;
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -30,13 +34,17 @@ export function AskAiCostLine({ exchange }: { readonly exchange: Exchange }): JS
   if (!shown) return null;
   return (
     <p className="text-xs text-content-tertiary">
-      {t('askAi.costLine')}{' '}
+      {t(thanks ? 'askAi.applyThanks' : 'askAi.costLine')}{' '}
       <a
         className="underline underline-offset-2 hover:text-content-secondary pointer-coarse:inline-flex pointer-coarse:min-h-[44px] pointer-coarse:items-center"
         href={KOFI_URL}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent('kofi_clicked', { source: 'ask_ai_cost_line' })}
+        onClick={() =>
+          trackEvent('kofi_clicked', {
+            source: thanks ? 'ask_ai_apply_thanks' : 'ask_ai_cost_line',
+          })
+        }
       >
         {t('supporters.cta.button')}
       </a>

@@ -48,6 +48,10 @@ export function isLive(exchange: Exchange): boolean {
 /** The question of a UTC day after whose answer Ask AI names its budget. */
 export const COST_LINE_FROM = 3;
 
+/** A whole answer whose turn applied a change: the thanks line may follow it. */
+export const thanksLineDue = (exchange: Exchange): boolean =>
+  exchange.status === 'done' && exchange.notice === null && exchange.applied;
+
 /** A whole answer to a counted question from the third of its day on: the cost line may follow it. */
 export const costLineDue = (exchange: Exchange): boolean =>
   exchange.status === 'done' &&

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COST_LINE_FROM, costLineDue, isNetworkFailure, markBroken } from '@/agent/client/exchange';
+import {
+  COST_LINE_FROM,
+  costLineDue,
+  isNetworkFailure,
+  markBroken,
+  thanksLineDue,
+} from '@/agent/client/exchange';
 import type { Exchange } from '@/agent/client/sessionTypes';
 
 const NETWORK_MESSAGES = [
@@ -112,5 +118,26 @@ describe('costLineDue', () => {
     expect(costLineDue(done(3, { status: 'streaming' }))).toBe(false);
     expect(costLineDue(done(3, { status: 'error' }))).toBe(false);
     expect(costLineDue(done(3, { notice: 'truncated' }))).toBe(false);
+  });
+});
+
+describe('thanksLineDue', () => {
+  const answered = (extra: Partial<Exchange>): Exchange => ({
+    ...exchange(),
+    status: 'done',
+    applied: true,
+    ...extra,
+  });
+
+  it('follows a whole answer whose turn applied a change, on any question of the day', () => {
+    expect(thanksLineDue(answered({}))).toBe(true);
+    expect(thanksLineDue(answered({ askedToday: 1 }))).toBe(true);
+  });
+
+  it('never follows an answer that applied nothing, or one that did not finish', () => {
+    expect(thanksLineDue(answered({ applied: false }))).toBe(false);
+    expect(thanksLineDue(answered({ status: 'streaming' }))).toBe(false);
+    expect(thanksLineDue(answered({ status: 'error' }))).toBe(false);
+    expect(thanksLineDue(answered({ notice: 'appliedRetry' }))).toBe(false);
   });
 });

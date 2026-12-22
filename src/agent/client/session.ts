@@ -69,7 +69,7 @@ import type {
 
 export type * from './sessionTypes';
 
-export { costLineDue, isLive, isWorking } from './exchange';
+export { costLineDue, isLive, isWorking, thanksLineDue } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's

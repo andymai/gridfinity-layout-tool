@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { ExportSupportPrompt } from './ExportSupportPrompt';
 
 vi.mock('@/i18n', () => ({
@@ -149,5 +150,58 @@ describe('ExportSupportPrompt', () => {
     fireEvent.click(screen.getByText('common.done'));
 
     expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ExportSupportPrompt and supporters', () => {
+  const supporterRead = (supporter: boolean): ReturnType<typeof vi.fn> => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ supporter }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+  const signIn = (): void =>
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', provider: 'github', email: 'maker@example.com' },
+    });
+
+  beforeEach(() => {
+    trackEvent.mockClear();
+    useSessionStore.setState({ status: 'anonymous', user: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks the server nothing for a signed-out maker, and shows the ask at once', () => {
+    const fetchMock = supporterRead(true);
+    render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="bin_designer_export" />);
+    expect(screen.getByText('header.supportOnKofi')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves out the ask for a signed-in supporter, records no ask, and keeps Done', async () => {
+    signIn();
+    const fetchMock = supporterRead(true);
+    render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="bin_designer_export" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByText('header.supportOnKofi')).toBeNull();
+    expect(screen.queryByText('export.support.freeWays')).toBeNull();
+    expect(screen.getByText('common.done')).toBeInTheDocument();
+    expect(trackEvent).not.toHaveBeenCalledWith('export_support_prompt_shown', expect.anything());
+  });
+
+  it('shows the ask to a signed-in maker who is not a supporter, after the read', async () => {
+    signIn();
+    supporterRead(false);
+    render(<ExportSupportPrompt fileName="x.stl" onDone={vi.fn()} source="bin_designer_export" />);
+    expect(screen.queryByText('header.supportOnKofi')).toBeNull();
+    expect(await screen.findByText('header.supportOnKofi')).toBeInTheDocument();
+    expect(trackEvent).toHaveBeenCalledWith('export_support_prompt_shown', {
+      source: 'bin_designer_export',
+      export_count: 0,
+    });
   });
 });

@@ -214,9 +214,9 @@ To see the saved chats, click the title of the chat at the top of Ask AI, or typ
 
 In these docs, the chat stays in this browser tab, and it ends when you close the tab.
 
-This browser counts the questions that you ask Ask AI each day (UTC). From the third question on, a finished answer can end with one line that tells who pays for Ask AI, with a link to Ko-fi. In one browser, the Layout Tool and these docs show at most one Ko-fi ask a week, and the ask after an export counts too.
+This browser counts the questions that you ask Ask AI each day (UTC). From the third question on, a finished answer can end with one line that tells who pays for Ask AI, with a link to Ko-fi. In the app, a line of thanks can also follow a change that you apply. In one browser, the Layout Tool and these docs show at most one Ko-fi ask a week, and the ask after an export counts too.
 
-Before the line shows, this browser asks the Layout Tool's server whether you are a signed-in supporter. In the app, it asks only after you sign in. A supporter never sees the line. The count and the date of the last ask stay in this browser.
+Before the line shows, this browser asks the Layout Tool's server whether you are a signed-in supporter. In the app, it asks only after you sign in, and the ask after an export works the same way. A supporter never sees these asks. The count and the date of the last ask stay in this browser.
 
 To limit cost, the server counts the questions that each maker asks in the app in one day. For the count, it keeps a code made from your network address for up to two days. When you are signed in, it also keeps a code made from your account. The server keeps these one-way codes, not the address or the account ID, and it keeps no question with a code.
 
