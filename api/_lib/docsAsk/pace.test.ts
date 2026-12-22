@@ -7,6 +7,7 @@ import {
   dayShareUsd,
   daysLeftInMonth,
   monthlyBudgetUsd,
+  periodOf,
   releaseAskSpend,
   reserveAskSpend,
   spendMonth,
@@ -124,22 +125,22 @@ describe('the paced spend of Ask AI', () => {
     expect(day.value(MONTH)).toBe(20);
   });
 
-  it('charges the day and the month, and a release takes the hold back from the keys that took it', async () => {
+  it('charges the day and the month, and a call across midnight charges and releases in the period that held it', async () => {
     const day = fakeRedis();
-    await addAskSpend(day.redis, 1.25, 'docs', NOW);
-    await addAskSpend(day.redis, 0, 'docs', NOW);
+    await addAskSpend(day.redis, 1.25, 'docs', periodOf(NOW));
+    await addAskSpend(day.redis, 0, 'docs', periodOf(NOW));
     expect(day.value(`docsAsk:spend:${DAY}`)).toBeCloseTo(1.25);
     expect(day.value(MONTH)).toBeCloseTo(1.25);
     const late = new Date('2026-12-31T23:59:59Z');
     const held = await reserveAskSpend(day.redis, 0.5, 'docs', true, late);
     expect(held).toEqual({ day: '2026-12-31', month: '2026-12', usd: 0.5 });
     if (held === null) return;
-    await addAskSpend(day.redis, 0.25, 'docs', new Date('2027-01-01T00:00:01Z'));
+    await addAskSpend(day.redis, 0.25, 'docs', held);
     await releaseAskSpend(day.redis, held, 'docs');
-    expect(day.value('docsAsk:spend:2026-12-31')).toBeCloseTo(0);
-    expect(day.value(MONTH)).toBeCloseTo(1.25);
-    expect(day.value('docsAsk:spend:2027-01-01')).toBeCloseTo(0.25);
-    expect(day.value('askAi:spend:2027-01')).toBeCloseTo(0.25);
+    expect(day.value('docsAsk:spend:2026-12-31')).toBeCloseTo(0.25);
+    expect(day.value(MONTH)).toBeCloseTo(1.5);
+    expect(day.value('docsAsk:spend:2027-01-01')).toBe(0);
+    expect(day.value('askAi:spend:2027-01')).toBe(0);
   });
 
   it('throws when a charge or a release does not write, so the caller logs it', async () => {
@@ -159,7 +160,9 @@ describe('the paced spend of Ask AI', () => {
       [new Error('READONLY'), null],
     ];
     await expect(releaseAskSpend(failing(readonly), held, 'app')).rejects.toThrow('READONLY');
-    await expect(addAskSpend(failing(readonly), 0.5, 'app', NOW)).rejects.toThrow('READONLY');
+    await expect(addAskSpend(failing(readonly), 0.5, 'app', periodOf(NOW))).rejects.toThrow(
+      'READONLY'
+    );
   });
 
   it('still refuses when the release of a refused hold fails', async () => {

@@ -290,7 +290,11 @@ describe('compaction in place', () => {
       'app',
       true
     );
-    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'app');
+    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'app', {
+      day: '2026-12-22',
+      month: '2026-12',
+      usd: 0.5,
+    });
     expect(mocks.releaseAskSpend).toHaveBeenCalled();
   });
 
@@ -536,7 +540,11 @@ describe('compaction in place', () => {
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(signal?.aborted).toBe(false);
     expect(res.statusCode).toBe(200);
-    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'docs');
+    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'docs', {
+      day: '2026-12-22',
+      month: '2026-12',
+      usd: 0.5,
+    });
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {

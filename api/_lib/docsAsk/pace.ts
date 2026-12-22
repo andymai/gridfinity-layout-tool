@@ -75,10 +75,18 @@ export async function askRests(
   return overCap(spent, door, paced, now);
 }
 
-/** Where a reserve put its money, so that a release after midnight takes it back from there. */
-export interface Held {
+export interface Period {
   readonly day: string;
   readonly month: string;
+}
+
+export const periodOf = (now: Date): Period => ({ day: spendDay(now), month: spendMonth(now) });
+
+/**
+ * Where a reserve put its money. The charge and the release of the call go to
+ * the same period, so a call across midnight costs the day that admitted it.
+ */
+export interface Held extends Period {
   readonly usd: number;
 }
 
@@ -90,7 +98,7 @@ export async function reserveAskSpend(
   paced: boolean,
   now: Date = new Date()
 ): Promise<Held | null> {
-  const held = { day: spendDay(now), month: spendMonth(now), usd };
+  const held = { ...periodOf(now), usd };
   const own = dayKey(door, held.day);
   const month = askAiMonthSpendKey(held.month);
   const results = await redis
@@ -120,11 +128,11 @@ export async function addAskSpend(
   redis: Redis,
   usd: number,
   door: Door,
-  now: Date = new Date()
+  period: Period = periodOf(new Date())
 ): Promise<void> {
   if (!(usd > 0)) return;
-  const own = dayKey(door, spendDay(now));
-  const month = askAiMonthSpendKey(spendMonth(now));
+  const own = dayKey(door, period.day);
+  const month = askAiMonthSpendKey(period.month);
   written(
     await redis
       .multi()

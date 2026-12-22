@@ -173,13 +173,14 @@ describe('the title of a chat', () => {
     expect(door).toBe('app');
     expect(held).toBeGreaterThan(0);
     expect(held).toBeLessThan(titleCeilingUsd(2000));
-    const [, charged, chargedDoor] = mocks.addAskSpend.mock.calls[0] as [
+    const [, charged, chargedDoor, period] = mocks.addAskSpend.mock.calls[0] as [
       unknown,
       number,
       ...unknown[],
     ];
     expect(charged).toBeCloseTo((400 * 0.1 + 30 * 0.5) / 1_000_000);
     expect(chargedDoor).toBe('app');
+    expect(period).toMatchObject({ day: '2026-12-22', month: '2026-12' });
     expect(mocks.releaseAskSpend).toHaveBeenCalledTimes(1);
   });
 

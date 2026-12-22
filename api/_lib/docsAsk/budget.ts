@@ -32,7 +32,7 @@ export function roundBudget(
       return held !== null;
     },
     async charge(usd) {
-      if (redis) await addAskSpend(redis, usd, door).catch(logSpendError);
+      if (redis) await addAskSpend(redis, usd, door, held ?? undefined).catch(logSpendError);
     },
     async release() {
       if (!redis || held === null) return;
