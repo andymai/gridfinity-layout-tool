@@ -1,16 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { trackEvent } from '@/shared/analytics/posthog';
 import { AskAiRest } from './AskAiRest';
+
+vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
 
 const BACK = Date.parse('2026-12-09T00:00:00Z');
 // The clock time of the test machine's zone: a UTC midnight is at a whole or part hour there.
 const TIME = String.raw`\d{1,2}:\d{2}\s[AP]M`;
 
 describe('AskAiRest', () => {
-  it('says that Ask AI rests for all makers, and when it is back', () => {
+  it("says that all makers used today's share of the monthly budget, and when it is back", () => {
     render(<AskAiRest rest={{ own: false, limit: null, backAt: BACK }} />);
     const block = screen.getByRole('status');
-    expect(block).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
     expect(block).toHaveTextContent(new RegExp(`It is back at ${TIME}\\.`));
     expect(block).not.toHaveTextContent('Each maker');
     expect(block).not.toHaveTextContent('You can ask again');
@@ -22,7 +25,7 @@ describe('AskAiRest', () => {
     expect(block).toHaveTextContent('You reached your limit of questions for today.');
     expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
     expect(block).toHaveTextContent(new RegExp(`You can ask again at ${TIME}\\.`));
-    expect(block).not.toHaveTextContent('Ask AI reached its limit');
+    expect(block).not.toHaveTextContent('monthly budget');
   });
 
   it('leaves out a count and a time that the server did not give', () => {
@@ -34,7 +37,9 @@ describe('AskAiRest', () => {
     rerender(<AskAiRest rest={{ own: true, limit: 1, backAt: null }} />);
     expect(screen.getByRole('status')).toHaveTextContent('Each maker can ask 1 question a day.');
     rerender(<AskAiRest rest={null} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Ask AI used today's share of its monthly budget."
+    );
     expect(screen.getByRole('status')).not.toHaveTextContent(/back at/);
   });
 
@@ -64,5 +69,8 @@ describe('AskAiRest', () => {
     expect(kofi).toHaveAttribute('href', expect.stringContaining('ko-fi.com'));
     expect(kofi).toHaveAttribute('target', '_blank');
     expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(trackEvent).not.toHaveBeenCalled();
+    fireEvent.click(kofi);
+    expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'ask_ai_rest' });
   });
 });

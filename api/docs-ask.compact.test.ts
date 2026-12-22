@@ -16,16 +16,16 @@ import {
 import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
 import { photoNoteText } from './_lib/docsAsk/photo.js';
 import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
-import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as Pace from './_lib/docsAsk/pace.js';
 import type * as Summary from './_lib/docsAsk/summary.js';
 
 const mocks = vi.hoisted(() => ({
   writeSummary: vi.fn(),
   checkRateLimit: vi.fn(),
-  reserveSpend: vi.fn(),
-  addSpend: vi.fn(),
-  releaseSpend: vi.fn(),
-  readSpend: vi.fn(),
+  reserveAskSpend: vi.fn(),
+  addAskSpend: vi.fn(),
+  releaseAskSpend: vi.fn(),
+  askRests: vi.fn(),
   sendCompactionTrace: vi.fn(),
   sessions: new Map<string, string>(),
 }));
@@ -41,12 +41,12 @@ vi.mock('./_lib/docsAsk/summary.js', async (importOriginal) => ({
   writeSummary: mocks.writeSummary,
 }));
 
-vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof Spend>()),
-  readSpend: mocks.readSpend,
-  reserveSpend: mocks.reserveSpend,
-  releaseSpend: mocks.releaseSpend,
-  addSpend: mocks.addSpend,
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Pace>()),
+  askRests: mocks.askRests,
+  reserveAskSpend: mocks.reserveAskSpend,
+  releaseAskSpend: mocks.releaseAskSpend,
+  addAskSpend: mocks.addAskSpend,
 }));
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
@@ -208,10 +208,10 @@ describe('compaction in place', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv('TOKEN_SALT', 'salt');
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
-    mocks.readSpend.mockResolvedValue(0);
-    mocks.reserveSpend.mockResolvedValue(true);
-    mocks.addSpend.mockResolvedValue(undefined);
-    mocks.releaseSpend.mockResolvedValue(undefined);
+    mocks.askRests.mockResolvedValue(false);
+    mocks.reserveAskSpend.mockResolvedValue({ day: '2026-12-22', month: '2026-12', usd: 0.5 });
+    mocks.addAskSpend.mockResolvedValue(undefined);
+    mocks.releaseAskSpend.mockResolvedValue(undefined);
     mocks.writeSummary.mockResolvedValue({
       text: 'Drawer 412 x 318 mm; grid 9 x 7.',
       costUsd: 0.2,
@@ -284,15 +284,18 @@ describe('compaction in place', () => {
   it("counts the call against its own rate limit and the door's spend cap", async () => {
     await compact({ door: 'app', turns: chat(5, APP_KEY) });
     expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'app.compact');
-    expect(mocks.reserveSpend).toHaveBeenCalledWith(
+    expect(mocks.reserveAskSpend).toHaveBeenCalledWith(
       expect.anything(),
       expect.any(Number),
-      20,
-      expect.any(String),
-      'app'
+      'app',
+      true
     );
-    expect(mocks.addSpend).toHaveBeenCalledWith(expect.anything(), 0.2, expect.any(String), 'app');
-    expect(mocks.releaseSpend).toHaveBeenCalled();
+    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'app', {
+      day: '2026-12-22',
+      month: '2026-12',
+      usd: 0.5,
+    });
+    expect(mocks.releaseAskSpend).toHaveBeenCalled();
   });
 
   it('folds an earlier summary into the new one, and drops a chat whose summary is forged', async () => {
@@ -537,15 +540,19 @@ describe('compaction in place', () => {
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(signal?.aborted).toBe(false);
     expect(res.statusCode).toBe(200);
-    expect(mocks.addSpend).toHaveBeenCalledWith(expect.anything(), 0.2, expect.any(String), 'docs');
+    expect(mocks.addAskSpend).toHaveBeenCalledWith(expect.anything(), 0.2, 'docs', {
+      day: '2026-12-22',
+      month: '2026-12',
+      usd: 0.5,
+    });
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {
     const turns = chat(5);
-    mocks.reserveSpend.mockResolvedValueOnce(false);
+    mocks.reserveAskSpend.mockResolvedValueOnce(null);
     expect((await compact({ turns })).statusCode).toBe(429);
     mocks.writeSummary.mockRejectedValueOnce(new Error('overloaded'));
     expect((await compact({ turns })).statusCode).toBe(502);
-    expect(mocks.releaseSpend).toHaveBeenCalled();
+    expect(mocks.releaseAskSpend).toHaveBeenCalled();
   });
 });

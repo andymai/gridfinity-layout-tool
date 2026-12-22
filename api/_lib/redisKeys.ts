@@ -219,6 +219,11 @@ export function appAskSpendKey(day: string): string {
   return `appAsk:spend:${day}`;
 }
 
+/** Both Ask AI doors' spend in a UTC month (`YYYY-MM`), which the day's share reads. */
+export function askAiMonthSpendKey(month: string): string {
+  return `askAi:spend:${month}`;
+}
+
 export function communityDescribeSpendKey(day: string): string {
   return `communityDescribe:spend:${day}`;
 }

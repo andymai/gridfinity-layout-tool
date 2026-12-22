@@ -1199,11 +1199,11 @@ describe('AskAiPanel', () => {
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     fireEvent.click(screen.getByText('Where is there room for another 2 × 2 bin?'));
     const block = await screen.findByRole('status');
-    expect(block).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
     expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
     expect(within(block).getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
     // The answer says it too, with no Retry: a new try gets the same refusal.
-    expect(screen.getAllByText('Ask AI reached its limit for today.')).toHaveLength(2);
+    expect(screen.getAllByText("Ask AI used today's share of its monthly budget.")).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });

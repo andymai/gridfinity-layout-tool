@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { bodyBytes } from './_lib/bodyBytes.js';
 import type { AskCommand, OnScreen } from './_lib/agent/index.js';
-import { changesOn, doorAccess, doorOf } from './_lib/docsAsk/access.js';
+import { changesOn, doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
 import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
 import { doorEffort, runAgent } from './_lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './_lib/docsAsk/agent.js';
@@ -66,6 +66,7 @@ const SUMMARY_DEADLINE_MS = 100_000;
 
 type Messages = Parameters<typeof runAgent>[0]['messages'];
 type Chat = Extract<PreparedChat, { ok: true }>;
+type Asker = Pick<TurnRequest, 'staff' | 'paced'>;
 
 interface TurnRequest {
   readonly door: Door;
@@ -73,6 +74,8 @@ interface TurnRequest {
   readonly analytics: boolean;
   /** The app door answered a staff account in staff mode. */
   readonly staff: boolean;
+  /** The day's share of the monthly budget applies; a staff account is not paced. */
+  readonly paced: boolean;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -147,7 +150,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
         if (event.type === 'message') sent.push(event.content);
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.door),
+      budget: roundBudget(turn.door, turn.paced),
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
@@ -264,7 +267,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
 async function handleAsk(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse | undefined> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const limit = await checkRateLimit(getClientIP(req), door === 'app' ? 'app.ask' : 'docs.ask');
@@ -272,7 +275,7 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
-  if (await resting(door)) return rests(res);
+  if (await resting(door, who.paced)) return rests(res);
   const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
     body.data;
   // Commands, photos and the screen come from the app panel; the docs door takes none.
@@ -310,13 +313,13 @@ async function handleAsk(
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   // The last gate, so a question that another gate refuses does not use the asker's day.
-  const giveBack = door !== 'app' || staff ? undefined : await takeQuestion(req);
+  const giveBack = door !== 'app' || who.staff ? undefined : await takeQuestion(req);
   if (giveBack === null) return rests(res, 'DAILY_LIMIT');
   return streamTurn(res, {
     door,
     sessionId,
     analytics,
-    staff,
+    ...who,
     question,
     page,
     locale,
@@ -342,7 +345,7 @@ async function handleAsk(
 async function handleResume(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse | undefined> {
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
@@ -376,7 +379,7 @@ async function handleResume(
   const pictures = picturesById(body.data.pictures);
   if (photo === null || pictures === null)
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
-  if (await resting(door)) return rests(res);
+  if (await resting(door, who.paced)) return rests(res);
   const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
@@ -406,7 +409,7 @@ async function handleResume(
     door,
     sessionId,
     analytics,
-    staff,
+    ...who,
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
@@ -442,7 +445,7 @@ async function handleResume(
 async function handleCompact(
   req: VercelRequest,
   res: VercelResponse,
-  staff: boolean
+  who: Asker
 ): Promise<VercelResponse> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const bucket = door === 'app' ? 'app.compact' : 'docs.compact';
@@ -458,7 +461,7 @@ async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door)) return rests(res);
+  if (await resting(door, who.paced)) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -493,7 +496,7 @@ async function handleCompact(
     keep,
     previous: chain.summary,
     focus: body.data.focus || undefined,
-    budget: roundBudget(door),
+    budget: roundBudget(door, who.paced),
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {
@@ -507,7 +510,7 @@ async function handleCompact(
       sessionId,
       condensed: result.condensed,
       generation: result.generation,
-      staff,
+      staff: who.staff,
     });
   }
   res.setHeader('Cache-Control', 'no-store');
@@ -531,7 +534,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);
     if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
-    const staff = access === 'staff';
+    const who = { staff: access === 'staff', paced: !(await staffAccount(req)) };
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.
@@ -540,10 +543,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
     if (op === 'feedback') return await handleFeedback(req, res);
-    if (op === 'resume') return await handleResume(req, res, staff);
-    if (op === 'compact') return await handleCompact(req, res, staff);
-    if (op === 'title') return await handleTitle(req, res);
-    return await handleAsk(req, res, staff);
+    if (op === 'resume') return await handleResume(req, res, who);
+    if (op === 'compact') return await handleCompact(req, res, who);
+    if (op === 'title') return await handleTitle(req, res, who.paced);
+    return await handleAsk(req, res, who);
   } catch (error) {
     logger.error('Docs ask handler error', {
       error: error instanceof Error ? error.message : String(error),

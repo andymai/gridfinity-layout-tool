@@ -223,6 +223,11 @@ describe('the day limits of Ask AI', () => {
     for (let n = 0; n < 4; n++) expect(await takeQuestion(from('1.1.1.1'))).not.toBeNull();
     expect(redis.counts.size).toBe(0);
     expect(await askStatus('app', from('1.1.1.1'))).toEqual({ enabled: true, resting: false });
+    // Staff spend counts in the day, but the day's share of the month does not rest it.
+    expect(mocks.resting).toHaveBeenLastCalledWith('app', false);
+    mocks.readOptionalSession.mockResolvedValue({ userId: 'u1' });
+    await askStatus('app', from('1.1.1.1'));
+    expect(mocks.resting).toHaveBeenLastCalledWith('app', true);
   });
 
   it('fails in production when the count cannot be kept, and does not call that the limit', async () => {

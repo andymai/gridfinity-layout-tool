@@ -327,6 +327,36 @@ describe('docs-ask', () => {
       expect(mocks.checkRateLimit).not.toHaveBeenCalled();
     });
 
+    it("rests everyone else at the day's share of the month, and never a staff account", async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      vi.stubEnv('ASK_AI_MONTHLY_BUDGET_USD', '300');
+      const day = new Date().toISOString().slice(0, 10);
+      // 291 spent before today leaves 9, and today's 9 uses all of the day's share.
+      const spent: Record<string, string> = {
+        'session:staff-token': session(STAFF, Date.now() + 60_000),
+        [`appAsk:spend:${day}`]: '9',
+        [`askAi:spend:${day.slice(0, 7)}`]: '300',
+      };
+      mocks.getRedis.mockReturnValue({ get: (key: string) => Promise.resolve(spent[key] ?? null) });
+      const back = expect.stringMatching(/T00:00:00\.000Z$/) as unknown;
+      expect((await handle('GET', undefined, {}, { door: 'app' }))._body).toEqual({
+        enabled: true,
+        resting: true,
+        backAt: back,
+      });
+      // The share is for both doors together.
+      expect((await handle('GET'))._body).toEqual({ enabled: true, resting: true, backAt: back });
+      const res = await handle('POST', app);
+      expect(res._status).toBe(429);
+      expect(res._body).toMatchObject({ code: 'RESTING', backAt: back });
+      expect(
+        (await handle('GET', undefined, cookie('staff-token'), { door: 'app' }))._body
+      ).toEqual({ enabled: true, resting: false });
+      // The ask goes past the gate; this fake has no corpus to answer it from.
+      const staffAsk = await handle('POST', app, cookie('staff-token'));
+      expect(staffAsk._status).not.toBe(429);
+    });
+
     it("opens to a listed session, with the door's own limit and cap", async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
       expect(

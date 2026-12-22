@@ -61,7 +61,7 @@ export const ROUND_RESERVE_USD = 0.5;
 export function roundReserveUsd(inputTokens: number): number {
   return ROUND_RESERVE_USD + (Math.max(0, inputTokens) * UNLISTED.cacheWriteHour) / 1_000_000;
 }
-const SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
+export const SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 export interface Usage {
   readonly input_tokens: number;

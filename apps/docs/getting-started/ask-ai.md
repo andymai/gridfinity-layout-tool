@@ -193,7 +193,7 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI has one daily limit for all its users together, and each maker also has a daily limit of questions. At a limit, Ask AI tells you which one it is and at what time it takes questions again. Until then, the panel has a link to search these docs.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of questions. At a limit, Ask AI tells you which one it is and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
 ## Hide Ask AI
 

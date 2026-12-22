@@ -11,7 +11,7 @@ import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
-import type * as Spend from './_lib/docsAsk/spend.js';
+import type * as Pace from './_lib/docsAsk/pace.js';
 import type * as ClientToolsModule from './_lib/docsAsk/clientTools.js';
 import { SKIPPED_CONTENT } from './_lib/docsAsk/clientTools.js';
 import { pendingSignature } from './_lib/docsAsk/pending.js';
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
   const held = new Set<string>();
   return {
     runAgent: vi.fn(),
-    reserveSpend: vi.fn(),
+    reserveAskSpend: vi.fn(),
     sendAskTrace: vi.fn(),
     held,
     sessions: new Map<string, string>(),
@@ -92,12 +92,12 @@ vi.mock('./_lib/docsAsk/agent.js', async (importOriginal) => ({
   runAgent: mocks.runAgent,
 }));
 
-vi.mock('./_lib/docsAsk/spend.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof Spend>()),
-  readSpend: () => Promise.resolve(0),
-  reserveSpend: mocks.reserveSpend,
-  releaseSpend: () => Promise.resolve(),
-  addSpend: () => Promise.resolve(),
+vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Pace>()),
+  askRests: () => Promise.resolve(false),
+  reserveAskSpend: mocks.reserveAskSpend,
+  releaseAskSpend: () => Promise.resolve(),
+  addAskSpend: () => Promise.resolve(),
 }));
 
 vi.mock('./_lib/docsAsk/source.js', () => ({
@@ -617,7 +617,7 @@ describe('docs-ask streaming', () => {
   });
 
   it('answers a failed spend reservation with an error, not the resting notice', async () => {
-    mocks.reserveSpend.mockRejectedValue(new Error('redis down'));
+    mocks.reserveAskSpend.mockRejectedValue(new Error('redis down'));
     mocks.runAgent.mockImplementation(async (options: AgentOptions) => {
       await options.budget.reserve();
       return result('never');

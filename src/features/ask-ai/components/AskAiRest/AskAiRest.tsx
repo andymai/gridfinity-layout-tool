@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { JSX } from 'react';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useCurrentLocale, useTranslation } from '@/i18n';
+import { trackEvent } from '@/shared/analytics/posthog';
 import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
 
 /**
@@ -56,6 +57,7 @@ export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element
           href={KOFI_URL}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent('kofi_clicked', { source: 'ask_ai_rest' })}
         >
           {t('supporters.cta.button')}
         </a>
