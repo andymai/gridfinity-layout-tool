@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.593.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.592.0...gridfinity-layout-tool-v4.593.0) (2026-12-22)
+
+
+### Features
+
+* **ask-ai:** export the open design at several sizes, or several saved designs, from a chat ([#6380](https://github.com/andymai/gridfinity-layout-tool/issues/6380)) ([a8d2572](https://github.com/andymai/gridfinity-layout-tool/commit/a8d2572829b563a759f84fa0f12750dcbcd266af))
+* **ask-ai:** lean a bin from a layout change ([#6340](https://github.com/andymai/gridfinity-layout-tool/issues/6340)) ([c7cd572](https://github.com/andymai/gridfinity-layout-tool/commit/c7cd572b3cacae20097b34a56ce330a09225d5d9))
+* **ask-ai:** open Copy settings with the design, the designs and the settings from a chat ([#6381](https://github.com/andymai/gridfinity-layout-tool/issues/6381)) ([c093abb](https://github.com/andymai/gridfinity-layout-tool/commit/c093abb811c606790800c80e6ea3f8b626574d86))
+* **ask-ai:** read what an imported bin claims and measures ([#6339](https://github.com/andymai/gridfinity-layout-tool/issues/6339)) ([4fa46e2](https://github.com/andymai/gridfinity-layout-tool/commit/4fa46e20e79b3ba32a2434933b7c0a3d88e21903))
+* **baseplate:** export a minimal fit check model for the drawer ([#6388](https://github.com/andymai/gridfinity-layout-tool/issues/6388)) ([26ac477](https://github.com/andymai/gridfinity-layout-tool/commit/26ac47792bb91c951df8454b1a7d8c5d75e3d73d))
+* **bin-designer:** allow a typed divider height above 15.5 mm with a stacking lip ([#6347](https://github.com/andymai/gridfinity-layout-tool/issues/6347)) ([987c86c](https://github.com/andymai/gridfinity-layout-tool/commit/987c86c1116a8c06e95cdea1adf5f1920494dc55))
+* **bin-designer:** copy settings from one design to others ([#6375](https://github.com/andymai/gridfinity-layout-tool/issues/6375)) ([c2090f5](https://github.com/andymai/gridfinity-layout-tool/commit/c2090f561a7b2e585fab061bfa9a1c9cd319b0cf))
+* **bin-designer:** export several saved designs as 3MF, STL or STEP ([#6373](https://github.com/andymai/gridfinity-layout-tool/issues/6373)) ([47f18b5](https://github.com/andymai/gridfinity-layout-tool/commit/47f18b5a8bbc1b5164432ecc6ec0d2a4495b7611))
+* **bin-designer:** export the open design at several sizes ([#6379](https://github.com/andymai/gridfinity-layout-tool/issues/6379)) ([3a1610a](https://github.com/andymai/gridfinity-layout-tool/commit/3a1610a04156f2301cd24a2004df76411336d6d6))
+* **print-export:** extend stacking lip color across split cut faces ([#6367](https://github.com/andymai/gridfinity-layout-tool/issues/6367)) ([679de0f](https://github.com/andymai/gridfinity-layout-tool/commit/679de0f5c16dca0520924607be43cd57b24230b7))
+
+
+### Bug Fixes
+
+* **ask-ai:** say when a fit finds no smaller bin, and give an arrangement's room as two cards ([#6342](https://github.com/andymai/gridfinity-layout-tool/issues/6342)) ([ec48902](https://github.com/andymai/gridfinity-layout-tool/commit/ec4890207ab0fad1b62671d1acae004aa0200199))
+* **ask-ai:** stop reporting network load failures as exceptions ([#6346](https://github.com/andymai/gridfinity-layout-tool/issues/6346)) ([04caf90](https://github.com/andymai/gridfinity-layout-tool/commit/04caf90429d5f7fea84c1e5730ed8d8f4199e7a6))
+* **baseplate:** show split errors below the split controls ([#6376](https://github.com/andymai/gridfinity-layout-tool/issues/6376)) ([6cc8a13](https://github.com/andymai/gridfinity-layout-tool/commit/6cc8a13da47dbd8a6d0a630f27a74cf3cb355c77))
+* **bin-designer:** draw a design's placeholder picture whole and centered ([#6371](https://github.com/andymai/gridfinity-layout-tool/issues/6371)) ([51a2fc6](https://github.com/andymai/gridfinity-layout-tool/commit/51a2fc6518b20192421e7c48e7adba4f7153841c))
+* **bin-designer:** resize the linked bins of a variant when its parent saves ([#6384](https://github.com/andymai/gridfinity-layout-tool/issues/6384)) ([b3330f7](https://github.com/andymai/gridfinity-layout-tool/commit/b3330f793d98e8a2fdb91f870a62eaccfddca81d))
+* **deps:** update the node base image to clear its debian advisories ([#6378](https://github.com/andymai/gridfinity-layout-tool/issues/6378)) ([f9eec31](https://github.com/andymai/gridfinity-layout-tool/commit/f9eec31e6a530aed846b7a5c0c9bf30b893e2b99))
+* **factory:** tell triage the length of each answer ([#6343](https://github.com/andymai/gridfinity-layout-tool/issues/6343)) ([03d2bc5](https://github.com/andymai/gridfinity-layout-tool/commit/03d2bc5658f86e8188bb030a90205dda5d78f4c0))
+* **generation:** keep each cutout and raised shape inside the rounded corners of the interior ([#6389](https://github.com/andymai/gridfinity-layout-tool/issues/6389)) ([b058828](https://github.com/andymai/gridfinity-layout-tool/commit/b0588284e4d38e1a321505e6d07aa294f6862c63))
+* **generation:** keep each insert inside the rounded corners of the interior and a wall that leans in ([#6383](https://github.com/andymai/gridfinity-layout-tool/issues/6383)) ([6d66248](https://github.com/andymai/gridfinity-layout-tool/commit/6d6624889357ea05e9c8b7f5f7dbbeac1f463ec0))
+* **generation:** place each insert by the left and front edges of its pocket, and turn it as the design says ([#6382](https://github.com/andymai/gridfinity-layout-tool/issues/6382)) ([1558ad6](https://github.com/andymai/gridfinity-layout-tool/commit/1558ad6fccbc653fde3f2c7a04a89b6a0f8166c7))
+* **generation:** remove the plus-shaped rib from half sockets in the underside lightweight floor ([#6366](https://github.com/andymai/gridfinity-layout-tool/issues/6366)) ([14a27b8](https://github.com/andymai/gridfinity-layout-tool/commit/14a27b808e35907a9ee8b19e31c80b2b122ced86))
+* **generation:** stop split wall keys below a wall cutout over the seam ([#6338](https://github.com/andymai/gridfinity-layout-tool/issues/6338)) ([60d94f5](https://github.com/andymai/gridfinity-layout-tool/commit/60d94f58b237a1d679565356121084ae6659d69f))
+* **layout:** place a design whose name is longer than a bin label ([#6337](https://github.com/andymai/gridfinity-layout-tool/issues/6337)) ([64f8c3e](https://github.com/andymai/gridfinity-layout-tool/commit/64f8c3e5ce74fee7ef84c7309a26b634436b916b))
+* **magnets:** say that the magnet diameter field sets the hole size ([#6364](https://github.com/andymai/gridfinity-layout-tool/issues/6364)) ([90cb526](https://github.com/andymai/gridfinity-layout-tool/commit/90cb526188cb0b084eb0d0ddfd1c72db8b7bcc3b))
+
 ## [4.592.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.591.0...gridfinity-layout-tool-v4.592.0) (2026-12-20)
 
 
