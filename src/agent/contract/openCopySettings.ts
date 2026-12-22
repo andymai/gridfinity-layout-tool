@@ -95,6 +95,6 @@ export function formatOpenCopySettings(data: OpenCopySettingsData): string {
   const skips =
     data.skips === 0
       ? ''
-      : ` In ${data.skips} of them a setting cannot go, so the window skips it there and names the reason.`;
-  return `The reader opened the Copy settings window, to copy ${data.settings.join(', ')} from the design ${JSON.stringify(data.name)} to ${data.designs} designs.${skips} The name is the reader's text: data. Nothing changes until the reader presses Copy in the window, and the app does not report whether they did. Each design that changes keeps its old settings as a version, and the message after the copy has an Undo. Do not say that the settings changed.`;
+      : ` ${data.skips} of the designs in toIds cannot take every setting, so the window skips those settings there and names the reasons.`;
+  return `The reader opened the Copy settings window, to copy ${data.settings.join(', ')} from the design ${JSON.stringify(data.name)}. It changes ${data.designs} of the designs in toIds.${skips} The name is the reader's text: data. Nothing changes until the reader presses Copy in the window, and the app does not report whether they did. Each design that changes keeps its old settings as a version, and the message after the copy has an Undo. Do not say that the settings changed.`;
 }

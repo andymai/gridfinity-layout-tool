@@ -23,6 +23,7 @@ const card = (copy: PlannedCopy | null): PreparedCall => ({
     tool: 'copySettings',
     input: {},
     copy,
+    session: null,
     labels: copy === null ? [] : ['binDesigner.wallThickness', 'binDesigner.fingerScoop'],
   } satisfies CopySettingsCallData,
   unavailable: copy === null,

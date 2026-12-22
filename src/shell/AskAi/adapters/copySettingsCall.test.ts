@@ -134,6 +134,21 @@ describe('the Copy settings window from a chat', () => {
     expect(ui().settingsSyncTargets).toBeNull();
   });
 
+  it('opens nothing when a new design takes the place of the unsaved design of the card', async () => {
+    const tea = await design('Tea bags');
+    const params = { ...DEFAULT_BIN_PARAMS, ...WHISKS };
+    useDesignerStore.setState({ currentDesignId: null, designName: 'Untitled Bin', params });
+    const card = await prepareCopySettingsCall(call({ toIds: [tea.id] }));
+    expect(copySettingsDataOf(card)?.copy).toMatchObject({ fromId: 'unsaved' });
+    useDesignerStore.getState().newDesign();
+    useDesignerStore.setState({ designName: 'Untitled Bin', params });
+    expect(await applyCopySettingsCall(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('the designs changed after the card showed'),
+    });
+    expect(ui().settingsSyncTargets).toBeNull();
+  });
+
   it('opens nothing after a Stop', async () => {
     const whisks = await design('Whisks', WHISKS);
     const tea = await design('Tea bags');

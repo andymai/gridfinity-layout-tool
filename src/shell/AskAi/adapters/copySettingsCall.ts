@@ -6,7 +6,10 @@ import { useSettingsStore } from '@/core/store/settings';
 import { copySettingsDataOf } from '@/features/ask-ai/utils/copySettingsCalls';
 import type { CopySettingsCallData } from '@/features/ask-ai/utils/copySettingsCalls';
 import { useDesignerStore } from '@/features/bin-designer';
-import { readSyncBins } from '@/features/bin-designer/components/SettingsSyncDialog/useSyncBins';
+import {
+  UNSAVED_ID,
+  readSyncBins,
+} from '@/features/bin-designer/components/SettingsSyncDialog/useSyncBins';
 import { isDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { SYNC_SETTINGS, settingsSync } from '@/features/bin-designer/utils/settingsSync';
 import type { SyncSettingId } from '@/features/bin-designer/utils/settingsSync';
@@ -55,7 +58,9 @@ export async function copySettingsFacts(): Promise<CopySettingsFacts | null> {
 }
 
 export async function prepareCopySettingsCall(call: BrowserCall): Promise<PreparedCall> {
-  const prepared = prepareCopySettings(await copySettingsFacts(), call.input);
+  const facts = await copySettingsFacts();
+  const { designSession } = useDesignerStore.getState();
+  const prepared = prepareCopySettings(facts, call.input);
   if (prepared.kind === 'refused') {
     return {
       id: call.id,
@@ -74,6 +79,7 @@ export async function prepareCopySettingsCall(call: BrowserCall): Promise<Prepar
     tool: 'copySettings',
     input: call.input,
     copy: prepared.copy,
+    session: prepared.copy.fromId === UNSAVED_ID ? designSession : null,
     labels,
   };
   return { id: call.id, kind: 'change', title: '', preview: null, data, unavailable: false };
@@ -88,6 +94,9 @@ export async function applyCopySettingsCall(
   const facts = await copySettingsFacts();
   // From here to the store's setter nothing waits, so a Stop before this line opens nothing.
   signal?.throwIfAborted();
+  if (data.session !== null && useDesignerStore.getState().designSession !== data.session) {
+    return { outcome: 'refused', reason: CHANGED };
+  }
   const prepared = prepareCopySettings(facts, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   const { copy } = prepared;

@@ -836,12 +836,16 @@ describe('open_copy_settings, the Copy settings window of the bin designer', () 
       clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content ?? '';
     const opened = { outcome: 'opened', name: 'Whisks', settings: ['wallThickness', 'magnets'] };
     expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
-      'to copy wallThickness, magnets from the design "Whisks" to 2 designs.'
+      'to copy wallThickness, magnets from the design "Whisks". It changes 2 of the designs in toIds.'
     );
     expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
       'Do not say that the settings changed.'
     );
-    expect(text({ ...opened, designs: 2, skips: 1 })).toContain('In 1 of them a setting cannot go');
+    // A design that takes no setting is skipped and does not change, so skips can pass designs.
+    const skipped = text({ ...opened, designs: 1, skips: 2 });
+    expect(skipped).toContain('It changes 1 of the designs in toIds.');
+    expect(skipped).toContain('2 of the designs in toIds cannot take every setting');
+    expect(skipped).not.toContain('of them');
     expect(text({ ...opened, settings: ['walls'], designs: 2, skips: 0 })).toBe('');
     expect(text({ outcome: 'refused', reason: 'No design changes.' })).toContain(
       'The app refused to open the Copy settings window: "No design changes."'
