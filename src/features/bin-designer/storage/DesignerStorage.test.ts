@@ -37,6 +37,7 @@ import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
@@ -714,6 +715,21 @@ describe('DesignerStorage', () => {
     it('should return error for non-existent design', async () => {
       const result = await duplicateDesign(designId('nonexistent'));
       expectErr(result);
+    });
+
+    it("puts the copy in the layout planner's registry", async () => {
+      await saveDesign({
+        id: designId('original-design'),
+        name: 'My Bin',
+        params: { ...DEFAULT_BIN_PARAMS, width: 3 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      const copy = expectOk(await duplicateDesign(designId('original-design')));
+      expect(loadRegistry().find((ref) => ref.id === copy.id)).toMatchObject({
+        name: 'Copy of My Bin',
+        width: 3,
+      });
     });
   });
 

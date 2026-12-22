@@ -6,6 +6,7 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 import { saveDesign, loadDesign, branchFromVersion, deleteDesign } from './DesignerStorage';
 import { createDesignVersion } from './DesignVersionService';
 import { closeDesignerDb } from './designerDb';
+import { loadRegistry } from '../store/customBinRegistry';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { designId } from '@/core/types';
@@ -55,6 +56,16 @@ describe('branchFromVersion', () => {
     // The parent is at width 4; branching from "0.2 mm" must reproduce THAT.
     expect(branch.params?.width).toBe(1);
     expect(branch.name).toBe('0.3 mm trial');
+  });
+
+  it("puts the branch in the layout planner's registry, with its own size", async () => {
+    await seedParent();
+    const version = await seedVersion(1);
+    const branch = expectOk(await branchFromVersion(PARENT, version.id, 'trial'));
+    expect(loadRegistry().find((ref) => ref.id === branch.id)).toMatchObject({
+      name: 'trial',
+      width: 1,
+    });
   });
 
   it('records where the branch came from', async () => {
