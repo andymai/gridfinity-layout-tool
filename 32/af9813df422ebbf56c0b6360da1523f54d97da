@@ -1,0 +1,25 @@
+apps/docs/introduction/your-data.md
+  s_dceabde8cd345f::t_28670e0fb0562a 217-219
+src/features/ask-ai/components/AskAiCostLine/AskAiCostLine.tsx
+  s_dceabde8cd345f::t_2e0a4f2c67a46b 5,9-15,18
+src/features/ask-ai/components/AskAiCostLine/AskAiCostLine.test.tsx
+  s_dceabde8cd345f::t_2e0a4f2c67a46b 114,118-119
+  s_dceabde8cd345f::t_f5a1abf9b348f1 41,43-51,69-70,73,124
+  s_dceabde8cd345f::t_66b3ea879727b6 120-123,125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32af9813df422ebbf56c0b6360da1523f54d97da",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
