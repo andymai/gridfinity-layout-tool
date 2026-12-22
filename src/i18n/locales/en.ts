@@ -7904,6 +7904,8 @@ const en: Record<string, string> = {
     'New layouts start from these defaults. The open layout stays as it is.',
   'askAi.appearance.squareBed': 'Same as width',
   'askAi.rename.title': 'Rename to “{name}”',
+  'askAi.rename.titleSeveral_one': 'Rename {count} item',
+  'askAi.rename.titleSeveral_other': 'Rename {count} items',
   'askAi.export.titleDesign': 'Export {name}',
   'askAi.export.titlePlates': 'Export the label plates of {name}',
   'askAi.export.titleUnknown': 'Export the open design',

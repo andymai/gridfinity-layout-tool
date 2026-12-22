@@ -18,6 +18,8 @@ export {
   formatVersions,
   listVersionsInput,
   renameItemInput,
+  renameItemsInput,
+  RENAMES_MAX,
   deleteLayoutInput,
   MAKER_IN_APP,
   appVersionOf,

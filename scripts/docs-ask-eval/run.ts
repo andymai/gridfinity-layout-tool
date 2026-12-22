@@ -450,10 +450,13 @@ async function renameResult(
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
-  const { kind, from, to } = prepared.rename;
-  if (kind === 'layout') app.layout = code.withName(app.layout, to);
-  else if (design !== undefined) app.design = { ...design, name: to };
-  return { callId: call.id, status: 'shared', data: { outcome: 'applied', kind, from, to } };
+  for (const { kind, to } of prepared.renames) {
+    if (kind === 'layout') app.layout = code.withName(app.layout, to);
+    else if (app.design !== undefined) app.design = { ...app.design, name: to };
+  }
+  const [first, ...more] = prepared.renames.map(({ kind, from, to }) => ({ kind, from, to }));
+  const data = { outcome: 'applied' as const, ...first, ...(more.length > 0 ? { more } : {}) };
+  return { callId: call.id, status: 'shared', data };
 }
 
 /** Baseplate changes on the case's open layout, as the app panel runs and applies them. */

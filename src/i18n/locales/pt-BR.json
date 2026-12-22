@@ -6434,6 +6434,8 @@
   "askAi.appearance.densityAtApply": "A densidade da interface muda quando você aplica as alterações.",
   "askAi.appearance.newLayoutsOnly": "Novos layouts começam com estes padrões. O layout aberto fica como está.",
   "askAi.rename.title": "Renomear para “{name}”",
+  "askAi.rename.titleSeveral_one": "Renomear {count} item",
+  "askAi.rename.titleSeveral_other": "Renomear {count} itens",
   "askAi.rename.kind": "Tipo",
   "askAi.rename.layout": "Layout",
   "askAi.rename.design": "Design do Bin",

@@ -6236,6 +6236,7 @@
   "askAi.appearance.densityAtApply": "UI 밀도는 적용할 때 바뀝니다.",
   "askAi.appearance.newLayoutsOnly": "새 레이아웃은 이 기본값으로 시작합니다. 열려 있는 레이아웃은 그대로 유지됩니다.",
   "askAi.rename.title": "“{name}”(으)로 이름 바꾸기",
+  "askAi.rename.titleSeveral_other": "{count}개 항목 이름 바꾸기",
   "askAi.rename.kind": "항목",
   "askAi.rename.layout": "레이아웃",
   "askAi.rename.design": "수납통 디자인",

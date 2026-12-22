@@ -376,7 +376,7 @@ describe('AskAiRequestCard', () => {
         data: {
           tool: 'rename',
           input: {},
-          rename: { kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' },
+          renames: [{ kind: 'design', id: 'vice', from: 'Vice Grips', to: 'Vice Grips 5' }],
         },
         unavailable: false,
       },

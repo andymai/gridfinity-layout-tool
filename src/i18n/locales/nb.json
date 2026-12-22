@@ -6434,6 +6434,8 @@
   "askAi.appearance.densityAtApply": "Grensesnitttettheten endres når du tar i bruk endringene.",
   "askAi.appearance.newLayoutsOnly": "Nye oppsett starter med disse standardverdiene. Det åpne oppsettet forblir som det er.",
   "askAi.rename.title": "Gi nytt navn: «{name}»",
+  "askAi.rename.titleSeveral_one": "Gi nytt navn til {count} element",
+  "askAi.rename.titleSeveral_other": "Gi nytt navn til {count} elementer",
   "askAi.rename.kind": "Element",
   "askAi.rename.layout": "Layout",
   "askAi.rename.design": "Bin-design",

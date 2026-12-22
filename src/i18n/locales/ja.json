@@ -6236,6 +6236,7 @@
   "askAi.appearance.densityAtApply": "UI密度は適用したときに変わります。",
   "askAi.appearance.newLayoutsOnly": "新しいレイアウトはこの既定値から始まります。開いているレイアウトはそのままです。",
   "askAi.rename.title": "「{name}」に名前を変更",
+  "askAi.rename.titleSeveral_other": "{count} 件の名前を変更",
   "askAi.rename.kind": "項目",
   "askAi.rename.layout": "レイアウト",
   "askAi.rename.design": "ビンデザイン",
