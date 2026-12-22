@@ -1,0 +1,30 @@
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_dceabde8cd345f::t_28fc6a50cc2f56 341-358,399-419
+  s_dceabde8cd345f::t_13dca8ab76f8a7 41,340,398
+src/features/bin-designer/storage/announceDesign.ts
+  s_dceabde8cd345f::t_13dca8ab76f8a7 1-2,18-25
+  s_dceabde8cd345f::t_b6634ac89f5016 26
+src/features/bin-designer/storage/branchFromVersion.test.ts
+  s_dceabde8cd345f::t_d0befea0ddec2a 69-70
+  s_dceabde8cd345f::t_d0091ce18af944 9,62-68
+  s_dceabde8cd345f::t_d841466cea1d44 61
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_dceabde8cd345f::t_d841466cea1d44 40
+  s_dceabde8cd345f::t_d0091ce18af944 719-733
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6b7b9f059f07947f86f8e5ec42127a5251e22db8",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
