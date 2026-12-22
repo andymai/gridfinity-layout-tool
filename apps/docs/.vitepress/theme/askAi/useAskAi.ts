@@ -9,6 +9,7 @@ import type {
 } from '@/agent/client/session';
 import type { CompactEnd } from '@/agent/client/sessionTypes';
 import { followChatClears } from '@/core/storage/dataCleared';
+import { countAskAiQuestion } from '@/shared/support/kofiAsk';
 import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
@@ -90,6 +91,7 @@ const chat = createSession({
   storageKey: CHAT_KEY,
   storage: () => store('session'),
   settings: () => readerSettings(store('local')),
+  countQuestion: () => countAskAiQuestion(),
   prepareCalls,
   // The card's link opens the changes in the app; this chat hears only that.
   apply: () => Promise.resolve({ outcome: 'opened' }),

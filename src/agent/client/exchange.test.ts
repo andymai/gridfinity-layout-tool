@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isNetworkFailure, markBroken } from '@/agent/client/exchange';
+import { COST_LINE_FROM, costLineDue, isNetworkFailure, markBroken } from '@/agent/client/exchange';
 import type { Exchange } from '@/agent/client/sessionTypes';
 
 const NETWORK_MESSAGES = [
@@ -89,5 +89,28 @@ describe('markBroken', () => {
 
     expect(lost).toHaveBeenCalledWith(new Error('broken stream'));
     expect(target.status).toBe('error');
+  });
+});
+
+describe('costLineDue', () => {
+  const done = (askedToday: number | undefined, extra: Partial<Exchange> = {}): Exchange => ({
+    ...exchange(),
+    status: 'done',
+    ...(askedToday === undefined ? {} : { askedToday }),
+    ...extra,
+  });
+
+  it('follows a whole answer from the third question of the day on', () => {
+    expect(COST_LINE_FROM).toBe(3);
+    expect(costLineDue(done(2))).toBe(false);
+    expect(costLineDue(done(3))).toBe(true);
+    expect(costLineDue(done(7))).toBe(true);
+  });
+
+  it('never follows an uncounted, unfinished or failed answer', () => {
+    expect(costLineDue(done(undefined))).toBe(false);
+    expect(costLineDue(done(3, { status: 'streaming' }))).toBe(false);
+    expect(costLineDue(done(3, { status: 'error' }))).toBe(false);
+    expect(costLineDue(done(3, { notice: 'truncated' }))).toBe(false);
   });
 });

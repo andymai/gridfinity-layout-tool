@@ -6278,6 +6278,7 @@
   "askAi.rest.ownBack": "Puedes volver a preguntar a partir de esta hora: {time}.",
   "askAi.rest.docs": "Buscar en la documentación",
   "askAi.rest.supporters": "Los colaboradores pagan Ask AI.",
+  "askAi.costLine": "Una sola persona crea esta herramienta. Ask AI funciona con un presupuesto mensual fijo que pagan los colaboradores en Ko-fi.",
   "askAi.thinking": "Pensando…",
   "askAi.working": "Trabajando en ello…",
   "askAi.steps": "Pasos",
