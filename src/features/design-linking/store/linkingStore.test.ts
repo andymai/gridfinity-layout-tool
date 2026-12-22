@@ -330,6 +330,18 @@ describe('linkingStore', () => {
       expect(shown()).toBeUndefined();
     });
 
+    it('closes only the prompt that it names', () => {
+      ask('parent');
+      ask('variant');
+      const first = useLinkingStore.getState().pendingSync ?? undefined;
+      useLinkingStore.getState().hideSyncDialog(first);
+      expect(shown()).toBe('variant');
+      useLinkingStore.getState().hideSyncDialog(first);
+      useLinkingStore.getState().declineSyncDialog(first);
+      expect(shown()).toBe('variant');
+      expect(useLinkingStore.getState().declinedSyncs).toEqual({});
+    });
+
     it('keeps one prompt for a design, at its newest size', () => {
       ask('parent');
       ask('variant', 3);

@@ -4,7 +4,7 @@
  * Shows which bins can be updated and which will be unlinked.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLinkingStore } from '../../../store';
 import { useBinLinking } from '../../../hooks';
@@ -22,19 +22,26 @@ export function SyncDimensionsDialog() {
     }))
   );
   const { executeSyncFromDesign } = useBinLinking();
+  const [syncing, setSyncing] = useState(false);
 
   // Declining is remembered for this design at these dimensions, so the
   // mount reconciliation stops re-opening the prompt on every return to the
   // layout editor.
   const handleCancel = useCallback(() => {
-    declineSyncDialog();
-  }, [declineSyncDialog]);
+    if (syncing || !pendingSync) return;
+    declineSyncDialog(pendingSync);
+  }, [syncing, pendingSync, declineSyncDialog]);
 
   const handleSync = useCallback(async () => {
-    if (!pendingSync) return;
-    await executeSyncFromDesign(pendingSync.binIds, pendingSync.designId);
-    hideSyncDialog();
-  }, [pendingSync, executeSyncFromDesign, hideSyncDialog]);
+    if (syncing || !pendingSync) return;
+    setSyncing(true);
+    try {
+      await executeSyncFromDesign(pendingSync.binIds, pendingSync.designId);
+    } finally {
+      setSyncing(false);
+    }
+    hideSyncDialog(pendingSync);
+  }, [syncing, pendingSync, executeSyncFromDesign, hideSyncDialog]);
 
   if (!pendingSync) return null;
 
@@ -117,10 +124,10 @@ export function SyncDimensionsDialog() {
         </div>
       </Dialog.Body>
       <Dialog.Footer>
-        <Button variant="secondary" onClick={handleCancel}>
+        <Button variant="secondary" disabled={syncing} onClick={handleCancel}>
           {t('common.cancel')}
         </Button>
-        <Button variant="primary" onClick={() => void handleSync()}>
+        <Button variant="primary" loading={syncing} onClick={() => void handleSync()}>
           {t('designLinking.syncDialog.sync')}
         </Button>
       </Dialog.Footer>

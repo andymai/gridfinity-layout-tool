@@ -53,9 +53,14 @@ interface LinkingStoreState {
     eligibility: SyncEligibility[],
     binsHaveVaryingDimensions: boolean
   ) => void;
-  hideSyncDialog: () => void;
-  /** Record the open prompt as declined, then close it. */
-  declineSyncDialog: () => void;
+  /**
+   * Close the open prompt and show the next one. With `prompt`, only when that
+   * prompt is still open: an action that ends after its prompt went must not
+   * close the next one unseen.
+   */
+  hideSyncDialog: (prompt?: PendingSyncState) => void;
+  /** Record the open prompt as declined, then close it, as {@link hideSyncDialog} does. */
+  declineSyncDialog: (prompt?: PendingSyncState) => void;
 
   // Delete warning actions
   showDeleteWarning: (
@@ -83,6 +88,10 @@ interface LinkingStoreState {
   // Designer-updated dialog actions
   showDesignerUpdatedDialog: (binId: BinId, designId: DesignId, designName: string) => void;
   hideDesignerUpdatedDialog: () => void;
+}
+
+function closes({ pendingSync }: LinkingStoreState, prompt: PendingSyncState | undefined): boolean {
+  return prompt === undefined || pendingSync === prompt;
 }
 
 function nextSync({
@@ -123,10 +132,11 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
         ? { pendingSync: prompt, queuedSyncs: others }
         : { queuedSyncs: [...others, prompt] };
     }),
-  hideSyncDialog: () => set(nextSync),
-  declineSyncDialog: () =>
-    set((state) =>
-      state.pendingSync
+  hideSyncDialog: (prompt) => set((state) => (closes(state, prompt) ? nextSync(state) : state)),
+  declineSyncDialog: (prompt) =>
+    set((state) => {
+      if (!closes(state, prompt)) return state;
+      return state.pendingSync
         ? {
             ...nextSync(state),
             declinedSyncs: {
@@ -134,8 +144,8 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
               [state.pendingSync.designId]: syncDeclineKey(state.pendingSync.comparison.design),
             },
           }
-        : nextSync(state)
-    ),
+        : nextSync(state);
+    }),
 
   showDeleteWarning: (designId, designName, linkedBinIds, onConfirm, onCancel) =>
     set({
