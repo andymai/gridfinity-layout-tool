@@ -6,11 +6,11 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { useSampleExport } from '@/shared/hooks/useSampleExport';
 import type { SampleExportContext, UseSampleExportReturn } from '@/shared/hooks/useSampleExport';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { hasEffectivePerimeter } from '../utils/buildFullParams';
-import { fitCheckAvailable } from '../utils/fitCheck';
-import { buildFitCheckExport } from '../utils/fitCheckExport';
-import { usePlateLayout } from './usePlateLayout';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { hasEffectivePerimeter } from '@/features/baseplate/utils/buildFullParams';
+import { fitCheckAvailable } from '@/features/baseplate/utils/fitCheck';
+import { buildFitCheckExport } from '@/features/baseplate/utils/fitCheckExport';
+import { usePlateLayout } from '@/features/baseplate/hooks/usePlateLayout';
 
 export const FIT_CHECK_BASE_NAME = 'baseplate-fit-check';
 

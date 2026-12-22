@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { mm } from '@gridfinity/branded-types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams } from '@/core/types';
-import { buildFullParams } from './buildFullParams';
-import { computeBaseplateTiling } from './splitPlanner';
-import { buildFitCheckParts, fitCheckAvailable } from './fitCheck';
+import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
+import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
+import { buildFitCheckParts, fitCheckAvailable } from '@/features/baseplate/utils/fitCheck';
 
 const STORED: StoredBaseplateParams = {
   ...DEFAULT_BASEPLATE_PARAMS,

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { FitCheckButton } from './FitCheckButton';
+import { FitCheckButton } from '@/features/baseplate/components/BaseplatePanel/FitCheckButton';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -9,7 +9,7 @@ const downloadSample = vi.fn().mockResolvedValue(true);
 let available = true;
 let canExport = true;
 
-vi.mock('../../hooks/useFitCheckExport', () => ({
+vi.mock('@/features/baseplate/hooks/useFitCheckExport', () => ({
   FIT_CHECK_BASE_NAME: 'baseplate-fit-check',
   useFitCheckExport: () => ({ isExporting: false, canExport, available, downloadSample }),
 }));

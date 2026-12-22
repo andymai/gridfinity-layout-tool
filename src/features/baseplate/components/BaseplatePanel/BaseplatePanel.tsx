@@ -31,7 +31,7 @@ import { StackPrintSection } from './StackPrintSection';
 import { DimensionsSection } from './DimensionsSection';
 import { BaseSection } from './BaseSection';
 import { PhysicalUnitsSection } from './PhysicalUnitsSection';
-import { FitCheckButton } from './FitCheckButton';
+import { FitCheckButton } from '@/features/baseplate/components/BaseplatePanel/FitCheckButton';
 import type { SplitOverride, StackPrintParams } from '@/core/types';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';

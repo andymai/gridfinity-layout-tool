@@ -1,7 +1,10 @@
 import { RulerIcon } from '@/design-system/Icon';
 import { SampleExportButton } from '@/shared/components/SampleExportButton';
 import { useTranslation } from '@/i18n';
-import { useFitCheckExport, FIT_CHECK_BASE_NAME } from '../../hooks/useFitCheckExport';
+import {
+  useFitCheckExport,
+  FIT_CHECK_BASE_NAME,
+} from '@/features/baseplate/hooks/useFitCheckExport';
 
 export function FitCheckButton() {
   const t = useTranslation();

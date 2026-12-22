@@ -3,9 +3,9 @@ import { strFromU8, unzipSync } from 'fflate';
 import { gridUnits, mm } from '@gridfinity/branded-types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
-import { buildFitCheckExport } from './fitCheckExport';
-import type { FitCheckExportBridge } from './fitCheckExport';
-import type { PlateLayout } from './layoutGenerationInput';
+import { buildFitCheckExport } from '@/features/baseplate/utils/fitCheckExport';
+import type { FitCheckExportBridge } from '@/features/baseplate/utils/fitCheckExport';
+import type { PlateLayout } from '@/features/baseplate/utils/layoutGenerationInput';
 
 function stlBuf(): ArrayBuffer {
   const b = new ArrayBuffer(84 + 50);

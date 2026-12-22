@@ -8,12 +8,12 @@ import { FORMAT_EXTENSIONS, FORMAT_MIME_TYPES } from '@/shared/generation/export
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { packageFilesAsZip } from '@/shared/generation/zipExport';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import { BaseplateBedOverageError } from './buildBaseplateExportPieces';
-import type { BaseplateExportPrintSettings } from './buildBaseplateExportPieces';
-import { buildFitCheckParts } from './fitCheck';
-import { layoutGenerationInput } from './layoutGenerationInput';
-import type { PlateLayout } from './layoutGenerationInput';
-import { computeBaseplateTiling } from './splitPlanner';
+import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import type { BaseplateExportPrintSettings } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import { buildFitCheckParts } from '@/features/baseplate/utils/fitCheck';
+import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
+import type { PlateLayout } from '@/features/baseplate/utils/layoutGenerationInput';
+import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
 
 export type FitCheckExportBridge = Pick<GenerationBridge, 'exportBaseplate'>;
 

@@ -1,9 +1,12 @@
 import { gridUnits } from '@/core/types';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { GRIDFINITY } from '@/shared/constants/bin';
-import type { BaseplateTiling } from '../types/tiling';
-import { plainRoundingLimit } from './buildFullParams';
-import { computeBaseplateTiling, pieceToBaseplateParams } from './splitPlanner';
+import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
+import { plainRoundingLimit } from '@/features/baseplate/utils/buildFullParams';
+import {
+  computeBaseplateTiling,
+  pieceToBaseplateParams,
+} from '@/features/baseplate/utils/splitPlanner';
 
 export type FitCheckAxis = 'width' | 'length';
 

@@ -4,8 +4,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
-import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { useFitCheckExport } from './useFitCheckExport';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { useFitCheckExport } from '@/features/baseplate/hooks/useFitCheckExport';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 

@@ -4,10 +4,13 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams } from '@/core/types';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { generateBaseplateDirect } from '@/shared/generation/directMesh';
-import { buildFullParams } from './buildFullParams';
-import { computeBaseplateTiling, pieceToBaseplateParams } from './splitPlanner';
-import { buildFitCheckParts } from './fitCheck';
-import type { FitCheckPiece } from './fitCheck';
+import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
+import {
+  computeBaseplateTiling,
+  pieceToBaseplateParams,
+} from '@/features/baseplate/utils/splitPlanner';
+import { buildFitCheckParts } from '@/features/baseplate/utils/fitCheck';
+import type { FitCheckPiece } from '@/features/baseplate/utils/fitCheck';
 
 const GRID = 42;
 const BED = 180;
