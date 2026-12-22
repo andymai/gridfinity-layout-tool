@@ -71,8 +71,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/release-window.sh >> "$GITHUB_OUTPUT"
 
-      # A failed timer start must not hold the release; the cron starts the chain again.
+      # A failed timer start must not hold the release, and a failed gate must not end the chain.
       - name: Start the timer for the next window
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
