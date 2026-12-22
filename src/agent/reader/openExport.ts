@@ -236,6 +236,7 @@ function rangeProblem(
   if (![from, to, step].every(Number.isFinite) || from < limits.min || to > limits.max) {
     return `${axis} runs from ${limits.min} to ${limits.max} ${unit} for this design.`;
   }
+  if (step > limits.max) return `${axis}.step is at most ${limits.max} ${unit}.`;
   if (to < from) return `${axis}: to is less than from. Give from first, then to.`;
   if (step < limits.grain || ![from, to, step].every((value) => onGrain(value, limits.grain))) {
     return `${axis} goes in steps of ${limits.grain} ${unit}: from, to and step must each be a multiple of ${limits.grain}.`;
@@ -258,11 +259,11 @@ function prepareSizes(
     height: asked.height ?? { from: sizes.height, to: sizes.height, step: 1 },
   };
   const problem =
-    rangeProblem('width', ranges.width, sizes.side, 'grid units') ??
-    rangeProblem('depth', ranges.depth, sizes.side, 'grid units') ??
+    rangeProblem('sizes.width', ranges.width, sizes.side, 'grid units') ??
+    rangeProblem('sizes.depth', ranges.depth, sizes.side, 'grid units') ??
     (asked.height === undefined
       ? null
-      : rangeProblem('height', ranges.height, sizes.tall, 'height units'));
+      : rangeProblem('sizes.height', ranges.height, sizes.tall, 'height units'));
   if (problem !== null) return refused(problem);
   const count = sizes.count(ranges);
   if (count > sizes.maxSizes) {

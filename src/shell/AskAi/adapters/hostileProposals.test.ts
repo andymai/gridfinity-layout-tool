@@ -1098,6 +1098,67 @@ const exportSubject: HostileSubject = {
   previews: () => counts.previews,
 };
 
+const sizeRange = { from: 1, to: 2, step: 1 };
+
+const sizesSubject: HostileSubject = {
+  ...exportSubject,
+  name: `${OPEN_EXPORT} (sizes)`,
+  valid: [
+    { path: 'sizes.width', value: { from: 1, to: 3, step: 1 } },
+    { path: 'sizes.height', value: { from: 3, to: 4, step: 1 } },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'design',
+      sizes: { width: { ...sizeRange }, depth: { ...sizeRange } },
+    }) as object),
+    ...extra,
+  }),
+  numbers: ['width', 'depth'].flatMap((axis) => [
+    { path: `sizes.${axis}.from`, step: 0.5 },
+    { path: `sizes.${axis}.to`, step: 0.5 },
+    { path: `sizes.${axis}.step`, step: 0.5, divisor: true },
+  ]),
+  objects: ['sizes', 'sizes.width', 'sizes.depth'],
+  scalars: ['kind', 'sizes.width.from'],
+  texts: ['kind'],
+};
+
+let savedIds: string[] = [];
+
+const designsSubject: HostileSubject = {
+  ...exportSubject,
+  name: `${OPEN_EXPORT} (designs)`,
+  valid: [{ path: 'format', value: '3mf' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      kind: 'designs',
+      designIds: [...savedIds],
+      format: 'stl',
+    }) as object),
+    ...extra,
+  }),
+  numbers: [],
+  lists: [{ path: 'designIds', item: 'd1', indexed: false }],
+  objects: [],
+  scalars: ['kind', 'format', 'designIds.0'],
+  texts: ['kind', 'format', 'designIds.0'],
+  reset: async () => {
+    await exportSubject.reset();
+    const saved = await saveDesign({
+      name: 'Pegs',
+      params: useDesignerStore.getState().params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(saved)) throw new Error('no design');
+    savedIds = [saved.value.id];
+    resetCounts();
+  },
+  // Saved designs export from the library, so another open design changes nothing.
+  retarget: undefined,
+};
+
 describe('open_export in the panel', () => {
   it('opens the export window with the format and the split of the card', async () => {
     await exportSubject.reset();
@@ -1367,6 +1428,8 @@ describeHostileProposals(layoutExportSubject);
 describeHostileProposals(baseplateExportSubject);
 describeHostileProposals(renameSubject);
 describeHostileProposals(exportSubject);
+describeHostileProposals(sizesSubject);
+describeHostileProposals(designsSubject);
 describeHostileProposals(gridShiftSubject);
 describeHostileProposals(lowProfileSubject);
 describeHostileProposals(printBedSubject);

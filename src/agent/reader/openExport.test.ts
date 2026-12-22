@@ -268,6 +268,9 @@ describe('prepareExport with sizes', () => {
     expect(sized({ width: { from: 3, to: 1, step: 1 }, depth: range })).toContain(
       'to is less than from'
     );
+    expect(sized({ width: { from: 1, to: 3, step: 60 }, depth: range })).toContain(
+      'sizes.width.step is at most 50 grid units'
+    );
     expect(sized({ width: range, depth: range, height: { from: 1, to: 3, step: 1 } })).toContain(
       'height runs from 2 to 50 height units'
     );

@@ -1,7 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { OpenExportData } from '@/agent/contract/openExport';
 import { openedExport, prepareDesignsExport } from '@/agent/reader/openExport';
-import type { DesignsExportFacts } from '@/agent/reader/openExport';
+import type { DesignsExportFacts, PreparedExport } from '@/agent/reader/openExport';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import { useSettingsStore } from '@/core/store/settings';
@@ -11,10 +11,13 @@ import { listDesigns, useDesignerStore } from '@/features/bin-designer';
 import type { SavedDesign } from '@/features/bin-designer';
 import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
 import { designEntry } from '@/features/bin-designer/batchExport/designEntries';
+import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { batchOpeningFormat } from '@/features/bin-designer/batchExport/openingFormat';
 
 const CHANGED =
   'Nothing opened: the saved designs changed after the card showed, so the export window would differ from the card. Call open_export again.';
+const UNSAVED =
+  'Nothing opened: the edits to the open design did not save, so the export window would read older settings than the screen shows.';
 
 export async function designsExportFacts(): Promise<DesignsExportFacts | null> {
   const listed = await listDesigns();
@@ -39,8 +42,16 @@ export async function designsExportFacts(): Promise<DesignsExportFacts | null> {
   };
 }
 
+// The window reads the library after the open design's edits save, so the card does too.
+async function prepareStored(input: unknown): Promise<PreparedExport> {
+  if (!(await settleDesignSaves())) {
+    return { kind: 'refused', data: { outcome: 'refused', reason: UNSAVED } };
+  }
+  return prepareDesignsExport(await designsExportFacts(), input);
+}
+
 export async function prepareDesignsExportCall(call: BrowserCall): Promise<PreparedCall> {
-  const prepared = prepareDesignsExport(await designsExportFacts(), call.input);
+  const prepared = await prepareStored(call.input);
   if (prepared.kind === 'refused') {
     return {
       id: call.id,
@@ -68,10 +79,9 @@ export async function applyDesignsExportCall(
 ): Promise<OpenExportData> {
   const data = exportDataOf(call);
   if (data === null || data.export === null) return { outcome: 'refused', reason: CHANGED };
-  const facts = await designsExportFacts();
+  const prepared = await prepareStored(data.input);
   // From here to the store's setter nothing waits, so a Stop before this line opens nothing.
   signal?.throwIfAborted();
-  const prepared = prepareDesignsExport(facts, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   const planned = prepared.export;
   if (JSON.stringify(planned) !== JSON.stringify(data.export) || planned.designIds === undefined) {
