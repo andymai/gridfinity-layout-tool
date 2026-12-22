@@ -31,6 +31,13 @@ describe('FitCheckButton', () => {
     await waitFor(() => expect(downloadSample).toHaveBeenCalledWith('stl', 'baseplate-fit-check'));
   });
 
+  it('shows the .zip name that an STL fit check downloads as', () => {
+    render(<FitCheckButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'baseplate.fitCheck.button' }));
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    expect(screen.queryByText('.stl')).toBeNull();
+  });
+
   it('is hidden when the drawer is under 2 cells in both directions', () => {
     available = false;
     render(<FitCheckButton />);

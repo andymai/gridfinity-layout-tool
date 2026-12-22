@@ -21,6 +21,7 @@ interface SampleExportButtonProps {
   exportCompleteMessage: string;
   tips?: { readonly title: string; readonly items: readonly string[] };
   formatStates?: ExportDialogProps['formatStates'];
+  extensionFor?: (format: ExportFileFormat) => string;
 }
 
 export function SampleExportButton({
@@ -35,6 +36,7 @@ export function SampleExportButton({
   exportCompleteMessage,
   tips,
   formatStates,
+  extensionFor,
 }: SampleExportButtonProps) {
   const [open, setOpen] = useState(false);
   const [fileNameConfig, setFileNameConfig] = useState<ExportFileNameConfig>({
@@ -44,7 +46,9 @@ export function SampleExportButton({
   });
 
   const activeFormat: ExportFileFormat = fileNameConfig.format ?? 'stl';
-  const displayExtension = FORMAT_EXTENSIONS[activeFormat];
+  const displayExtension = extensionFor
+    ? extensionFor(activeFormat)
+    : FORMAT_EXTENSIONS[activeFormat];
   const baseName =
     fileNameConfig.style === 'custom' && fileNameConfig.customName.trim() !== ''
       ? fileNameConfig.customName.trim()

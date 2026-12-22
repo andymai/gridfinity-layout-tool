@@ -3,7 +3,8 @@ import { strFromU8, unzipSync } from 'fflate';
 import { gridUnits, mm } from '@gridfinity/branded-types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
-import { buildFitCheckExport } from '@/features/baseplate/utils/fitCheckExport';
+import { expectErr, expectOk } from '@/test/testUtils';
+import { buildFitCheckExport, fitCheckExtension } from '@/features/baseplate/utils/fitCheckExport';
 import type { FitCheckExportBridge } from '@/features/baseplate/utils/fitCheckExport';
 import type { PlateLayout } from '@/features/baseplate/utils/layoutGenerationInput';
 
@@ -53,12 +54,14 @@ async function unzipBlob(blob: Blob): Promise<Record<string, Uint8Array>> {
 describe('buildFitCheckExport', () => {
   it('fit check export produces a valid file with two parts', async () => {
     const { bridge, exportBaseplate } = makeBridge();
-    const result = await buildFitCheckExport(bridge, {
-      layout: layout(),
-      format: '3mf',
-      baseName: 'fit-check',
-      printSettings: PRINT_SETTINGS,
-    });
+    const result = expectOk(
+      await buildFitCheckExport(bridge, {
+        layout: layout(),
+        format: '3mf',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
 
     expect(result.fileName).toBe('fit-check.3mf');
     expect(result.pieceCount).toBe(2);
@@ -81,12 +84,14 @@ describe('buildFitCheckExport', () => {
 
   it('ships STL as a ZIP with one file per part', async () => {
     const { bridge } = makeBridge();
-    const result = await buildFitCheckExport(bridge, {
-      layout: layout(),
-      format: 'stl',
-      baseName: 'fit-check',
-      printSettings: PRINT_SETTINGS,
-    });
+    const result = expectOk(
+      await buildFitCheckExport(bridge, {
+        layout: layout(),
+        format: 'stl',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
 
     expect(result.fileName).toBe('fit-check.zip');
     const files = await unzipBlob(result.blob);
@@ -95,12 +100,14 @@ describe('buildFitCheckExport', () => {
 
   it('asks the worker for STEP and ships it as a ZIP', async () => {
     const { bridge, exportBaseplate } = makeBridge();
-    const result = await buildFitCheckExport(bridge, {
-      layout: layout(),
-      format: 'step',
-      baseName: 'fit-check',
-      printSettings: PRINT_SETTINGS,
-    });
+    const result = expectOk(
+      await buildFitCheckExport(bridge, {
+        layout: layout(),
+        format: 'step',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
     expect(exportBaseplate.mock.calls.every((c) => c[1] === 'step')).toBe(true);
     const files = await unzipBlob(result.blob);
     expect(Object.keys(files).sort()).toEqual(['fit-check_length.step', 'fit-check_width.step']);
@@ -108,15 +115,17 @@ describe('buildFitCheckExport', () => {
 
   it('splits both strips on the split lines of a plate larger than the bed', async () => {
     const { bridge } = makeBridge();
-    const result = await buildFitCheckExport(bridge, {
-      layout: layout({
-        drawer: { width: gridUnits(10), depth: gridUnits(8) },
-        printBedSize: mm(180),
-      }),
-      format: 'stl',
-      baseName: 'fit-check',
-      printSettings: PRINT_SETTINGS,
-    });
+    const result = expectOk(
+      await buildFitCheckExport(bridge, {
+        layout: layout({
+          drawer: { width: gridUnits(10), depth: gridUnits(8) },
+          printBedSize: mm(180),
+        }),
+        format: 'stl',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
 
     expect(result.split).toBe(true);
     const names = Object.keys(await unzipBlob(result.blob));
@@ -128,17 +137,65 @@ describe('buildFitCheckExport', () => {
 
   it('keeps each strip whole when splitting is off', async () => {
     const { bridge } = makeBridge();
-    const result = await buildFitCheckExport(bridge, {
-      layout: layout({
-        drawer: { width: gridUnits(10), depth: gridUnits(8) },
-        printBedSize: mm(180),
-      }),
-      format: 'stl',
-      baseName: 'fit-check',
-      printSettings: PRINT_SETTINGS,
-      splitEnabled: false,
-    });
+    const result = expectOk(
+      await buildFitCheckExport(bridge, {
+        layout: layout({
+          drawer: { width: gridUnits(10), depth: gridUnits(8) },
+          printBedSize: mm(180),
+        }),
+        format: 'stl',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+        splitEnabled: false,
+      })
+    );
     expect(result.split).toBe(false);
     expect(result.pieceCount).toBe(2);
+  });
+
+  it('returns a bed overage error for a user-drawn piece larger than the bed', async () => {
+    const { bridge, exportBaseplate } = makeBridge();
+    const error = expectErr(
+      await buildFitCheckExport(bridge, {
+        layout: layout({
+          drawer: { width: gridUnits(12), depth: gridUnits(4) },
+          printBedSize: mm(256),
+          baseplateParams: {
+            ...DEFAULT_BASEPLATE_PARAMS,
+            splitOverride: { cols: [gridUnits(8), gridUnits(4)], rows: [gridUnits(4)] },
+          },
+        }),
+        format: 'stl',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
+    expect(error.kind).toBe('bedOverage');
+    if (error.kind !== 'bedOverage') return;
+    expect(error.overages.map((o) => o.label)).toEqual(['A1']);
+    expect(exportBaseplate).not.toHaveBeenCalled();
+  });
+
+  it('returns a generation error when the worker fails', async () => {
+    const { bridge, exportBaseplate } = makeBridge();
+    const failure = new Error('kernel crashed');
+    exportBaseplate.mockRejectedValueOnce(failure);
+    const error = expectErr(
+      await buildFitCheckExport(bridge, {
+        layout: layout(),
+        format: 'stl',
+        baseName: 'fit-check',
+        printSettings: PRINT_SETTINGS,
+      })
+    );
+    expect(error).toEqual({ kind: 'generationFailed', cause: failure });
+  });
+});
+
+describe('fitCheckExtension', () => {
+  it('names the file the export actually delivers', () => {
+    expect(fitCheckExtension('3mf')).toBe('.3mf');
+    expect(fitCheckExtension('stl')).toBe('.zip');
+    expect(fitCheckExtension('step')).toBe('.zip');
   });
 });

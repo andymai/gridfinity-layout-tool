@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
+import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
@@ -95,5 +96,22 @@ describe('useFitCheckExport', () => {
       piece_count: 2,
       split: false,
     });
+  });
+
+  it('reports a worker failure as an error toast without a download', async () => {
+    setDrawer(6, 4);
+    exportBaseplate.mockRejectedValueOnce(new Error('kernel crashed'));
+    const { result } = renderHook(() => useFitCheckExport());
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.downloadSample('stl', 'fit');
+    });
+
+    expect(ok).toBe(false);
+    expect(deliverExport).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+      'kernel crashed'
+    );
   });
 });

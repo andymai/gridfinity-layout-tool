@@ -5,6 +5,7 @@ import {
   useFitCheckExport,
   FIT_CHECK_BASE_NAME,
 } from '@/features/baseplate/hooks/useFitCheckExport';
+import { fitCheckExtension } from '@/features/baseplate/utils/fitCheckExport';
 
 export function FitCheckButton() {
   const t = useTranslation();
@@ -15,6 +16,7 @@ export function FitCheckButton() {
       <SampleExportButton
         {...sample}
         defaultBaseName={FIT_CHECK_BASE_NAME}
+        extensionFor={fitCheckExtension}
         label={t('baseplate.fitCheck.button')}
         leftIcon={<RulerIcon className="h-4 w-4" />}
         dialogTitle={t('baseplate.fitCheck.dialogTitle')}

@@ -1,4 +1,6 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { err, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import {
   buildLayoutProjectFile,
   createProjectPartCollector,
@@ -8,8 +10,8 @@ import { FORMAT_EXTENSIONS, FORMAT_MIME_TYPES } from '@/shared/generation/export
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { packageFilesAsZip } from '@/shared/generation/zipExport';
 import type { ExportFileFormat } from '@/shared/types/bin';
-import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import type { BaseplateExportPrintSettings } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import type { PieceBedOverage } from '@/features/baseplate/types/tiling';
 import { buildFitCheckParts } from '@/features/baseplate/utils/fitCheck';
 import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
 import type { PlateLayout } from '@/features/baseplate/utils/layoutGenerationInput';
@@ -32,10 +34,19 @@ export interface FitCheckExport {
   readonly split: boolean;
 }
 
+export type FitCheckExportError =
+  | { readonly kind: 'bedOverage'; readonly overages: readonly PieceBedOverage[] }
+  | { readonly kind: 'noGeometry' }
+  | { readonly kind: 'generationFailed'; readonly cause: unknown };
+
+export function fitCheckExtension(format: ExportFileFormat): string {
+  return format === '3mf' ? FORMAT_EXTENSIONS['3mf'] : '.zip';
+}
+
 export async function buildFitCheckExport(
   bridge: FitCheckExportBridge,
   input: FitCheckExportInput
-): Promise<FitCheckExport> {
+): Promise<Result<FitCheckExport, FitCheckExportError>> {
   const { layout, format, baseName, printSettings } = input;
   const splitEnabled = input.splitEnabled ?? true;
   const nozzleMm = printSettings.nozzleSizeMm;
@@ -44,7 +55,7 @@ export async function buildFitCheckExport(
   const preview = layoutGenerationInput(layout, stored, nozzleMm);
   const tiling = computeBaseplateTiling(preview.params, preview.bedWidthMm, preview.bedDepthMm);
   if (tiling.bedOverages.length > 0) {
-    throw new BaseplateBedOverageError(tiling.bedOverages.map((o) => o.label));
+    return err({ kind: 'bedOverage', overages: tiling.bedOverages });
   }
 
   const { params: full } = layoutGenerationInput(
@@ -60,16 +71,21 @@ export async function buildFitCheckExport(
 
   const bridgeFormat: ExportFormat = format === 'step' ? 'step' : 'stl';
   const files: { name: string; data: ArrayBuffer }[] = [];
-  for (const strip of [parts.width, parts.length]) {
-    for (const piece of strip.pieces) {
-      const result = await bridge.exportBaseplate(piece.params, bridgeFormat);
-      const name = piece.label
-        ? `${baseName}_${strip.axis}_${piece.label}`
-        : `${baseName}_${strip.axis}`;
-      files.push({ name, data: result.data });
+  try {
+    for (const strip of [parts.width, parts.length]) {
+      for (const piece of strip.pieces) {
+        const result = await bridge.exportBaseplate(piece.params, bridgeFormat);
+        const name = piece.label
+          ? `${baseName}_${strip.axis}_${piece.label}`
+          : `${baseName}_${strip.axis}`;
+        files.push({ name, data: result.data });
+      }
     }
+  } catch (cause: unknown) {
+    return err({ kind: 'generationFailed', cause });
   }
 
+  const fileName = `${baseName}${fitCheckExtension(format)}`;
   if (format === '3mf') {
     const collector = createProjectPartCollector();
     for (const file of files) collector.addStl(file.name, file.data);
@@ -79,22 +95,22 @@ export async function buildFitCheckExport(
       bedDepthMm: preview.bedDepthMm,
       printSettings: buildThreeMFPrintSettings(printSettings),
     });
-    if (project === null) throw new Error('Fit check export produced no geometry');
-    return {
+    if (project === null) return err({ kind: 'noGeometry' });
+    return ok({
       blob: new Blob([project.data], { type: FORMAT_MIME_TYPES['3mf'] }),
-      fileName: `${baseName}${FORMAT_EXTENSIONS['3mf']}`,
+      fileName,
       pieceCount: files.length,
       split,
-    };
+    });
   }
 
   const extension = FORMAT_EXTENSIONS[format];
-  return {
+  return ok({
     blob: packageFilesAsZip(
       files.map((file) => ({ path: `${file.name}${extension}`, data: file.data }))
     ),
-    fileName: `${baseName}.zip`,
+    fileName,
     pieceCount: files.length,
     split,
-  };
+  });
 }
