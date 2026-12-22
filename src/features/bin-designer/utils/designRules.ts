@@ -343,6 +343,13 @@ function namedFill(
   return Math.min(Math.max(0, fill), maxCutoutTopOffsetMm(cutoutWallHeightMm(set)));
 }
 
+/** A new style through the style picker's own switch, which sets base.solid with it. */
+function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
+  return after.style === before.style
+    ? after
+    : paramsWithStyle({ ...after, style: before.style }, after.style);
+}
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -356,6 +363,8 @@ export function designRules(options: {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,
     derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
+    controls: (before, after) =>
+      withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
@@ -363,11 +372,7 @@ export function designRules(options: {
     write: (params, patch, named = []) => {
       const base = asParams(params);
       const merged = paramsAfterSet(base, withGrid(base, patch, named));
-      // A new style goes through the style picker's own switch, which sets base.solid with it.
-      const set =
-        merged.style === base.style
-          ? merged
-          : paramsWithStyle({ ...merged, style: base.style }, merged.style);
+      const set = withStyleSwitch(base, merged);
       const fill = namedFill(base, set, patch, named);
       const written =
         fill === null ? set : { ...set, cutoutConfig: { ...set.cutoutConfig, topOffset: fill } };

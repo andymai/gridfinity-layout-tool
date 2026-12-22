@@ -31,6 +31,13 @@ export interface DesignRules {
    * values it named.
    */
   derive?(params: Settings): Settings;
+  /**
+   * The settings after the designer's own control for a changed setting runs,
+   * where that control writes more than the setting: the style picker sets
+   * base.solid with the style. The migration reads those settings, so they
+   * must move before it runs.
+   */
+  controls?(before: Settings, after: Settings): Settings;
   /** The designer's own checks, as an English reason and the setting it names, or null. */
   check(params: Settings): { readonly path: string | null; readonly reason: string } | null;
   /** The settings of a new design. */
@@ -383,7 +390,8 @@ function prepare(
   }
   let cleaned: Settings;
   try {
-    cleaned = rules.migrate(params);
+    // The intent stays the raw settings, so a named value that a control overwrites is refused.
+    cleaned = rules.migrate(rules.controls?.(base, params) ?? params);
   } catch {
     return refused(null, 'The designer could not read these settings.');
   }
