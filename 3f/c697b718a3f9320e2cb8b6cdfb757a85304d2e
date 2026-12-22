@@ -1,0 +1,76 @@
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_dceabde8cd345f::t_ebae0cd3835503 1072-1074
+  s_dceabde8cd345f::t_2db447d001db72 1071,1075-1105
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_66e440485f98d6 60-71,256-257,259-279,304-310,312,314,318-319,322-323,326,330,333,337-341
+  s_dceabde8cd345f::t_30b13537a538de 95-96
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_dceabde8cd345f::t_55fc7577299513 80,90,143
+src/features/bin-designer/components/SizeSetExport/useSizeSetScope.tsx
+  s_dceabde8cd345f::t_24b61fb458ab3d 17-18,26,34-36,38,62
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_91bf03aae7e4c8 125,317-319,377
+  s_dceabde8cd345f::t_30b13537a538de 71,368,370
+  s_dceabde8cd345f::t_d162b1f30f3961 332
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_0ebfa559489251 5477-5479
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.tsx
+  s_dceabde8cd345f::t_24b61fb458ab3d 17,19,43-48,150,165-167,170-172
+  s_dceabde8cd345f::t_30b13537a538de 86
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_0ebfa559489251 2248-2250
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_0ebfa559489251 2368-2370
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.test.tsx
+  s_dceabde8cd345f::t_91bf03aae7e4c8 20-21,23,32,39,46,106,109-115,120-139
+  s_dceabde8cd345f::t_ab880f62d3cf61 7,107-108,116-119
+  s_dceabde8cd345f::t_d874bd0eb8a175 140
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_5bb7996870c5f2 4346-4348
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.test.tsx
+  s_dceabde8cd345f::t_24b61fb458ab3d 25
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_0ebfa559489251 2248-2250
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_0ebfa559489251 2368-2370
+src/features/bin-designer/batchExport/designEntries.ts
+  s_dceabde8cd345f::t_24b61fb458ab3d 47-51
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_0ebfa559489251 2248-2250
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_0ebfa559489251 2288-2290
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_0ebfa559489251 2328-2330
+apps/docs/printing/file-formats.md
+  s_dceabde8cd345f::t_9d3d41b4592c67 125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fc697b718a3f9320e2cb8b6cdfb757a85304d2e",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
