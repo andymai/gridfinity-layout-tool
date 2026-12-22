@@ -91,7 +91,7 @@ The 42mm grid is the single standard that makes every Gridfinity bin and basepla
 
 Each grid unit of a bin takes four magnets, and so does each baseplate pocket. A 2×3 bin with magnets under every foot needs 24. With holes only at its outer corners, it needs 4.
 
-Magnet holes also make a baseplate taller, by the magnet thickness plus 0.5mm. With 2mm magnets, that adds 2.5mm. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) cover the hole settings and how to hold magnets without glue.
+Magnet holes also make a baseplate taller, by the hole depth plus 0.5mm. With the default 2mm hole depth, that adds 2.5mm. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) cover the hole settings and how to hold magnets without glue.
 
 ## How to Convert Your Drawer Measurements
 
