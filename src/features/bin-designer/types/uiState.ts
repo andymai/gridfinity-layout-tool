@@ -7,6 +7,7 @@ import type { OverhangHighlightSide } from './walls';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
 import type { BodyTypeMemory } from './bodyTypeMemory';
 import type { ScanLaunchSource } from '@/core/store/scanLaunch';
+import type { SizeRanges } from './sizeRanges';
 
 /** Where a "Scan a tool" dialog was opened from, reported with `scan_opened`. */
 export type ScanSource =
@@ -111,6 +112,11 @@ export interface DesignerUIState {
   readonly exportSplit: boolean | null;
   /** The split box as the maker last set it. It holds after the dialog closes. */
   readonly exportSplitChoice: boolean | null;
+  readonly exportSizes: SizeRanges | null;
+  readonly batchExport: {
+    readonly designIds: readonly string[];
+    readonly format: ExportFileFormat;
+  } | null;
   readonly designListOpen: boolean;
   /** Whether the version-history dialog is open. */
   readonly versionsOpen: boolean;

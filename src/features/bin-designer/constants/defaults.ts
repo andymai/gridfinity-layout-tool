@@ -288,6 +288,8 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   exportDialogOpen: false,
   exportSplit: null,
   exportSplitChoice: null,
+  exportSizes: null,
+  batchExport: null,
   designListOpen: false,
   versionsOpen: false,
   settingsSyncTargets: null,

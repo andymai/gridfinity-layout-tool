@@ -1,4 +1,6 @@
 import type { SaveStatus } from '@/shared/types/saveStatus';
+import type { ExportFileFormat } from '@/shared/types/bin';
+import type { SizeRanges } from './sizeRanges';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
 import type { MeshOutlineFailure, MeshToPath } from '@/features/bin-designer/types/meshOutline';
@@ -484,6 +486,9 @@ export interface DesignerState {
   setExportDialogOpen: (open: boolean, split?: boolean) => void;
   /** The maker's own tick of the split box, which ends a split that opened the dialog. */
   chooseExportSplit: (split: boolean) => void;
+  openSizeExport: (ranges: SizeRanges) => void;
+  openBatchExport: (designIds: readonly string[], format: ExportFileFormat) => void;
+  closeBatchExport: () => void;
   setDesignListOpen: (open: boolean) => void;
   setVersionsOpen: (open: boolean) => void;
   /** Opens the copy-settings dialog with these designs selected, or closes it with null. */

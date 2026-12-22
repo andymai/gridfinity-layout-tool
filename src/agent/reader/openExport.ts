@@ -4,6 +4,34 @@ import type { EXPORT_FORMATS, ExportKind, OpenExportData } from '../contract/ope
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
+type ExportInput = z.infer<typeof openExportInput>;
+export type SizeRanges = Required<NonNullable<ExportInput['sizes']>>;
+type SizeRange = SizeRanges['width'];
+
+export interface SizePlan {
+  readonly bins: number;
+  readonly turned: number;
+  readonly unbuildable: number;
+  readonly cut: number;
+}
+
+interface AxisLimits {
+  readonly min: number;
+  readonly max: number;
+  /** Each of from, to and step is a multiple of it. */
+  readonly grain: number;
+}
+
+export interface SizeFacts {
+  readonly height: number;
+  readonly side: AxisLimits;
+  readonly tall: AxisLimits;
+  readonly flat: boolean;
+  readonly maxSizes: number;
+  readonly count: (ranges: SizeRanges) => number;
+  readonly plan: (ranges: SizeRanges, format: ExportFormat) => SizePlan;
+}
+
 /** What the export window of the open bin design offers, as the designer has it now. */
 export interface ExportFacts {
   readonly name: string;
@@ -16,6 +44,16 @@ export interface ExportFacts {
   readonly plates: number;
   /** Null when the window offers no split box, else the box's own choice. */
   readonly splitByDefault: boolean | null;
+  readonly sizes: SizeFacts;
+}
+
+export interface DesignsExportFacts {
+  readonly names: ReadonlyMap<string, string>;
+  readonly openingFormat: (ids: readonly string[]) => ExportFormat;
+  readonly plan: (
+    ids: readonly string[],
+    format: ExportFormat
+  ) => { readonly ready: number; readonly skipped: number };
 }
 
 /** What the export window of the open layout's ZIP offers. */
@@ -51,6 +89,9 @@ export interface PlannedExport {
   readonly bins?: number;
   readonly skipped?: number;
   readonly stacked?: true;
+  readonly sizes?: SizeRanges & SizePlan;
+  readonly designs?: number;
+  readonly designIds?: readonly string[];
 }
 
 export type PreparedExport =
@@ -79,8 +120,6 @@ function openingFormat(facts: ExportFacts): ExportFormat {
   return facts.savedFormat;
 }
 
-type ExportInput = z.infer<typeof openExportInput>;
-
 const ELSEWHERE: Record<ExportKind, string> = {
   design:
     'The reader is not in the bin designer, where the export window is. Ask them to open the design in Bins, and call open_export when they say that it is open.',
@@ -90,6 +129,8 @@ const ELSEWHERE: Record<ExportKind, string> = {
     'The layout planner is not on screen, so the layout export window did not open. Ask the reader to open Layout, and call open_export again.',
   baseplate:
     'The baseplate page is not on screen, so its export window did not open. Ask the reader to open Baseplate, and call open_export again.',
+  designs:
+    'The bin designer is not on screen, so the export window of saved designs did not open. Ask the reader to open Bins, and call open_export again.',
 };
 
 /** The answer to an export of a kind that the tool on screen does not export. */
@@ -110,7 +151,20 @@ export function parseExport(
   | { readonly ok: true; readonly input: ExportInput }
   | { readonly ok: false; readonly refusal: PreparedExport } {
   const parsed = openExportInput.safeParse(input);
-  if (parsed.success) return { ok: true, input: parsed.data };
+  if (parsed.success) {
+    const { kind, sizes, designIds } = parsed.data;
+    const misplaced =
+      sizes !== undefined && kind !== 'design'
+        ? 'sizes is only for kind design. Leave it out.'
+        : designIds !== undefined && kind !== 'designs'
+          ? 'designIds is only for kind designs. Leave it out.'
+          : designIds === undefined && kind === 'designs'
+            ? 'Give designIds: the ids of the saved designs, from list_my_designs.'
+            : null;
+    return misplaced === null
+      ? { ok: true, input: parsed.data }
+      : { ok: false, refusal: refused(misplaced) };
+  }
   const fields = parsed.error.issues
     .flatMap((issue) => (issue.code === 'unrecognized_keys' ? issue.keys : issue.path))
     .slice(0, 4)
@@ -119,7 +173,7 @@ export function parseExport(
   return {
     ok: false,
     refusal: refused(
-      `Give kind (design, labelPlates, layout or baseplate), and optionally format (3mf, stl or step) and split.${named}`
+      `Give kind (design, labelPlates, layout, baseplate or designs), and optionally format (3mf, stl or step) and split. sizes goes with design, and designIds with designs.${named}`
     ),
   };
 }
@@ -133,11 +187,19 @@ export function prepareExport(facts: ExportFacts | null, input: unknown): Prepar
       'No bin design is open in the bin designer. Ask the reader to open the design in Bins, and propose the export when they say that it is open.'
     );
   }
-  const { kind, split } = parsed.input;
-  if (kind === 'layout' || kind === 'baseplate') return elsewhere(input);
+  const { kind, split, sizes } = parsed.input;
+  if (kind === 'layout' || kind === 'baseplate' || kind === 'designs') return elsewhere(input);
   const format = parsed.input.format ?? openingFormat(facts);
   const problem = formatProblem(facts, format);
   if (problem !== null) return refused(problem);
+  if (sizes !== undefined) {
+    if (split !== undefined) {
+      return refused(
+        "Each size follows the design's Split to fit the bed setting, so the Several sizes view takes no split. Leave split out."
+      );
+    }
+    return prepareSizes(facts, sizes, format);
+  }
   if (kind === 'labelPlates') {
     if (split !== undefined) return refused('Label plates take no split. Leave split out.');
     if (facts.plates === 0) {
@@ -158,6 +220,120 @@ export function prepareExport(facts: ExportFacts | null, input: unknown): Prepar
   return {
     kind: 'ready',
     export: { kind, name: facts.name, format, split: split ?? facts.splitByDefault },
+  };
+}
+
+const onGrain = (value: number, grain: number): boolean =>
+  Math.abs(value / grain - Math.round(value / grain)) < 1e-6;
+
+function rangeProblem(
+  axis: string,
+  range: SizeRange,
+  limits: AxisLimits,
+  unit: string
+): string | null {
+  const { from, to, step } = range;
+  if (![from, to, step].every(Number.isFinite) || from < limits.min || to > limits.max) {
+    return `${axis} runs from ${limits.min} to ${limits.max} ${unit} for this design.`;
+  }
+  if (step > limits.max) return `${axis}.step is at most ${limits.max} ${unit}.`;
+  if (to < from) return `${axis}: to is less than from. Give from first, then to.`;
+  if (step < limits.grain || ![from, to, step].every((value) => onGrain(value, limits.grain))) {
+    return `${axis} goes in steps of ${limits.grain} ${unit}: from, to and step must each be a multiple of ${limits.grain}.`;
+  }
+  return null;
+}
+
+function prepareSizes(
+  facts: ExportFacts,
+  asked: NonNullable<ExportInput['sizes']>,
+  format: ExportFormat
+): PreparedExport {
+  const { sizes } = facts;
+  if (sizes.flat && asked.height !== undefined) {
+    return refused('The design is a base-only tile, so it has one height. Leave height out.');
+  }
+  const ranges: SizeRanges = {
+    width: asked.width,
+    depth: asked.depth,
+    height: asked.height ?? { from: sizes.height, to: sizes.height, step: 1 },
+  };
+  const problem =
+    rangeProblem('sizes.width', ranges.width, sizes.side, 'grid units') ??
+    rangeProblem('sizes.depth', ranges.depth, sizes.side, 'grid units') ??
+    (asked.height === undefined
+      ? null
+      : rangeProblem('sizes.height', ranges.height, sizes.tall, 'height units'));
+  if (problem !== null) return refused(problem);
+  const count = sizes.count(ranges);
+  if (count > sizes.maxSizes) {
+    return refused(
+      `These ranges make ${count} sizes, and the window takes at most ${sizes.maxSizes}. Narrow a range or take a larger step.`
+    );
+  }
+  const plan = sizes.plan(ranges, format);
+  if (plan.bins === 0) {
+    return refused(
+      `No size of these ranges can hold the design, such as its pockets, its compartments or its custom shape. Give sizes nearer the design's own size.`
+    );
+  }
+  return {
+    kind: 'ready',
+    export: {
+      kind: 'design',
+      name: facts.name,
+      format,
+      split: null,
+      sizes: { ...ranges, ...plan },
+    },
+  };
+}
+
+export function prepareDesignsExport(
+  facts: DesignsExportFacts | null,
+  input: unknown
+): PreparedExport {
+  const parsed = parseExport(input);
+  if (!parsed.ok) return parsed.refusal;
+  const { kind, designIds = [], split } = parsed.input;
+  if (kind !== 'designs') return elsewhere(input);
+  if (facts === null) return refused("The app could not read the reader's saved designs.");
+  if (split !== undefined) {
+    return refused(
+      'Each design follows its own Split to fit the bed setting, so the window takes no split. Leave split out.'
+    );
+  }
+  if (new Set(designIds).size !== designIds.length) {
+    return refused('designIds names a design more than once. Name each design once.');
+  }
+  const unknown = designIds.filter((id) => !facts.names.has(id));
+  if (unknown.length > 0) {
+    const named = unknown
+      .slice(0, 3)
+      .map((id) => JSON.stringify(id))
+      .join(', ');
+    return refused(
+      `The device holds no saved design with the id ${named}. Take the ids from list_my_designs.`
+    );
+  }
+  const format = parsed.input.format ?? facts.openingFormat(designIds);
+  const { ready, skipped } = facts.plan(designIds, format);
+  if (ready === 0) {
+    return refused(
+      `The window can export none of these designs as ${format.toUpperCase()}: each one has a problem, such as pockets from mesh files in STEP, or a size that cannot be built. Try another format, or other designs.`
+    );
+  }
+  return {
+    kind: 'ready',
+    export: {
+      kind: 'designs',
+      name: '',
+      format,
+      split: null,
+      designs: ready,
+      skipped,
+      designIds,
+    },
   };
 }
 
@@ -241,7 +417,7 @@ export function prepareBaseplateExport(
 }
 
 export function openedExport(planned: PlannedExport): OpenExportData {
-  const { kind, name, format, split, plates, bins, skipped, stacked } = planned;
+  const { kind, name, format, split, plates, bins, skipped, stacked, sizes, designs } = planned;
   return {
     outcome: 'opened',
     kind,
@@ -252,5 +428,7 @@ export function openedExport(planned: PlannedExport): OpenExportData {
     ...(bins === undefined ? {} : { bins }),
     ...(skipped === undefined ? {} : { skipped }),
     ...(stacked === undefined ? {} : { stacked }),
+    ...(sizes === undefined ? {} : { sizes }),
+    ...(designs === undefined ? {} : { designs }),
   };
 }

@@ -157,6 +157,20 @@ describe('BatchExportDialog', () => {
     expect(screen.getByText('Only 3MF keeps the colors.')).toBeInTheDocument();
   });
 
+  it('starts at the format that opened it, such as from Ask AI', async () => {
+    listDesigns.mockResolvedValue(ok([design('Pegs')]));
+    render(
+      <BatchExportDialog
+        designIds={[designId('pegs')]}
+        format="step"
+        onClose={onClose}
+        onExported={onExported}
+      />
+    );
+    await screen.findByText('Pegs');
+    expect(screen.getByRole('radio', { name: 'STEP' })).toBeChecked();
+  });
+
   it('says what to do when the designs have too many colors for one project', async () => {
     const colored = Array.from({ length: 17 }, (_, i) =>
       design(`Bin ${i}`, {

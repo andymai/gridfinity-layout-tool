@@ -57,7 +57,11 @@ export function exportTitle(call: PreparedCall, t: TFunction): string {
       return t('askAi.export.titleLayout', { name: planned.name });
     case 'baseplate':
       return t('askAi.export.titleBaseplate', { name: planned.name });
+    case 'designs':
+      return t('binDesigner.batchExport.title', { count: planned.designIds?.length ?? 0 });
     case 'design':
-      return t('askAi.export.titleDesign', { name: planned.name });
+      return planned.sizes === undefined
+        ? t('askAi.export.titleDesign', { name: planned.name })
+        : t('askAi.export.titleSizes', { name: planned.name });
   }
 }

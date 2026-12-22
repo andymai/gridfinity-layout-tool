@@ -27,17 +27,11 @@ import { pocketReach, reachesFurther } from '../utils/settingsSyncPockets';
 import type { PocketReach } from '../utils/settingsSyncPockets';
 import { placedBuildProblem, validateBinParams } from '../utils/validation';
 
-export interface SizeRange {
-  readonly from: number;
-  readonly to: number;
-  readonly step: number;
-}
+import type { SizeRange, SizeRanges } from '../types/sizeRanges';
 
-export interface SizeRanges {
-  readonly width: SizeRange;
-  readonly depth: SizeRange;
-  readonly height: SizeRange;
-}
+export type { SizeRange, SizeRanges };
+
+export const MAX_SIZE_SET = 5000;
 
 export interface Footprint {
   /** Names the footprint in `flipped`. */

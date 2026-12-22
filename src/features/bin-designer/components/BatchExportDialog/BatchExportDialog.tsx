@@ -8,6 +8,7 @@ import type { SavedDesign } from '@/features/bin-designer/types';
 import { estimateBatch } from '@/features/bin-designer/batchExport/batchEstimate';
 import type { BatchOutput } from '@/features/bin-designer/batchExport/batchEstimate';
 import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
+import { batchOpeningFormat } from '@/features/bin-designer/batchExport/openingFormat';
 import type { BatchPlan, BatchSkipReason } from '@/features/bin-designer/batchExport/batchPlan';
 import { designEntry } from '@/features/bin-designer/batchExport/designEntries';
 import { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExport';
@@ -44,11 +45,20 @@ interface FormProps {
   /** Design files are on their way to the browser, which cannot stop them. */
   readonly saving: boolean;
   readonly onSavingChange: (saving: boolean) => void;
+  readonly initialFormat: BatchFormat | undefined;
   readonly onClose: () => void;
   readonly onExported: () => void;
 }
 
-function BatchExportForm({ designs, run, saving, onSavingChange, onClose, onExported }: FormProps) {
+function BatchExportForm({
+  designs,
+  run,
+  saving,
+  onSavingChange,
+  initialFormat,
+  onClose,
+  onExported,
+}: FormProps) {
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const splitMode = useSettingsStore((s) => s.settings.splitMode);
@@ -57,8 +67,8 @@ function BatchExportForm({ designs, run, saving, onSavingChange, onClose, onExpo
     () => designs.some((design) => isBinDesign(design) && showsColors(design.params)),
     [designs]
   );
-  const [format, setFormat] = useState<BatchFormat>(() =>
-    colored ? '3mf' : (designs[0].exportFileNameConfig?.format ?? 'stl')
+  const [format, setFormat] = useState<BatchFormat>(
+    () => initialFormat ?? batchOpeningFormat(designs)
   );
   const [output, setOutput] = useState<BatchOutput>('files');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -200,12 +210,18 @@ function BatchExportForm({ designs, run, saving, onSavingChange, onClose, onExpo
 
 interface BatchExportDialogProps {
   readonly designIds: readonly string[];
+  readonly format?: BatchFormat;
   readonly onClose: () => void;
   /** Called after every design is in the download. */
   readonly onExported: () => void;
 }
 
-export function BatchExportDialog({ designIds, onClose, onExported }: BatchExportDialogProps) {
+export function BatchExportDialog({
+  designIds,
+  format,
+  onClose,
+  onExported,
+}: BatchExportDialogProps) {
   const t = useTranslation();
   const run = useBatchExport();
   const designs = useBatchDesigns(designIds);
@@ -232,6 +248,7 @@ export function BatchExportDialog({ designIds, onClose, onExported }: BatchExpor
           run={run}
           saving={saving}
           onSavingChange={setSaving}
+          initialFormat={format}
           onClose={onClose}
           onExported={onExported}
         />

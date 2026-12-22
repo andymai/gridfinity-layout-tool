@@ -80,6 +80,7 @@ export function ExportDialog() {
     designSession,
     exportFileNameConfig,
     isBin,
+    exportSizes,
   } = useDesignerStore(
     useShallow((state) => ({
       exportDialogOpen: state.ui.exportDialogOpen,
@@ -91,6 +92,7 @@ export function ExportDialog() {
       designSession: state.designSession,
       exportFileNameConfig: state.exportFileNameConfig,
       isBin: state.itemKind === 'bin',
+      exportSizes: state.ui.exportSizes,
     }))
   );
   const { canPublish, openPublish } = useCommunityPublishEntry();
@@ -143,6 +145,7 @@ export function ExportDialog() {
     params,
     designName,
     session: designSession,
+    asked: exportSizes,
     naming: exportFileNameConfig,
     locked: isExporting || isExportingPlates,
     several: severalSizes,

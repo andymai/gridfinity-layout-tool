@@ -770,4 +770,43 @@ describe('open_export, the export window of the open design', () => {
     expect(text({ ...plate, stacked: true })).toContain('to print the plates stacked');
     expect(text({ ...plate, stacked: false })).toBe('');
   });
+
+  it('says how many saved designs the window holds, and what a set of sizes leaves out', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_export');
+    if (!tool) throw new Error('no open_export');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, { kind: data.kind }, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const designs = { outcome: 'opened', kind: 'designs', name: '', format: 'stl', split: null };
+    expect(text({ ...designs, designs: 4, skipped: 0 })).toContain(
+      'the export window of 4 saved designs with STL set.'
+    );
+    expect(text({ ...designs, designs: 4, skipped: 2 })).toContain(
+      'The window leaves out 2 designs, and names the reason of each.'
+    );
+    const range = { from: 1, to: 3, step: 1 };
+    const sizes = {
+      width: range,
+      depth: range,
+      height: { from: 3, to: 3, step: 1 },
+      bins: 6,
+      turned: 3,
+      unbuildable: 1,
+      cut: 0,
+    };
+    const opened = text({
+      outcome: 'opened',
+      kind: 'design',
+      name: 'Spice',
+      format: '3mf',
+      split: null,
+      sizes,
+    });
+    expect(opened).toContain(
+      'at 6 sizes: width 1 to 3 in steps of 1, depth 1 to 3 in steps of 1 and height 3.'
+    );
+    expect(opened).toContain('3 sizes are turned copies of other sizes in the set');
+    expect(opened).toContain('1 size cannot hold the design.');
+    expect(opened).not.toContain('split to fit');
+    expect(text({ ...designs, designs: 201 })).toBe('');
+  });
 });

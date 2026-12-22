@@ -280,6 +280,7 @@
     "layouts.announce.fallbackName",
     "layouts.announce.fallbackNameCapitalized",
     "askAi.rename.layout",
+    "askAi.export.sizeBins",
     "layouts.import.placeholder",
     "layouts.layoutJson",
     "layouts.layouts",

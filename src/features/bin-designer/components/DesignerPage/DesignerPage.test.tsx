@@ -38,6 +38,22 @@ vi.mock('../ExportDialog', () => ({
   ExportDialog: () => <div data-testid="export-dialog">Export Dialog</div>,
 }));
 
+vi.mock('../BatchExportDialog', () => ({
+  BatchExportDialog: ({
+    designIds,
+    format,
+    onClose,
+  }: {
+    designIds: readonly string[];
+    format: string;
+    onClose: () => void;
+  }) => (
+    <button type="button" data-testid="batch-export-dialog" onClick={onClose}>
+      {`${designIds.join(',')} ${format}`}
+    </button>
+  ),
+}));
+
 vi.mock('../DesignListDialog', () => ({
   DesignListDialog: () => <div data-testid="design-list-dialog">Design List Dialog</div>,
 }));
@@ -143,6 +159,16 @@ describe('DesignerPage', () => {
     render(<DesignerPage />);
     expect(screen.getByTestId('parameter-panel')).toBeInTheDocument();
     expect(screen.getByTestId('preview-canvas')).toBeInTheDocument();
+  });
+
+  it('opens the export window of saved designs that a chat card asks for, until it closes', () => {
+    render(<DesignerPage />);
+    expect(screen.queryByTestId('batch-export-dialog')).not.toBeInTheDocument();
+    act(() => useDesignerStore.getState().openBatchExport(['pegs', 'jars'], '3mf'));
+    fireEvent.click(screen.getByTestId('batch-export-dialog'));
+    expect(useDesignerStore.getState().ui.batchExport).toBeNull();
+    act(() => useDesignerStore.getState().openBatchExport(['pegs'], 'stl'));
+    expect(screen.getByTestId('batch-export-dialog')).toHaveTextContent('pegs stl');
   });
 
   it('caps the page at viewport height so only the inner panel scrolls', () => {

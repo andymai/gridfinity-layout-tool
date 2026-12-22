@@ -87,4 +87,50 @@ describe('AskAiExportCard', () => {
     render(<AskAiExportCard call={card(null)} />);
     expect(screen.getByText('This browser could not prepare the export.')).toBeInTheDocument();
   });
+
+  it('shows the ranges and the bins of a design at several sizes', () => {
+    const range = { from: 1, to: 3, step: 1 };
+    render(
+      <AskAiExportCard
+        call={card({
+          kind: 'design',
+          name: 'Screw bin',
+          format: '3mf',
+          split: null,
+          sizes: {
+            width: range,
+            depth: range,
+            height: { from: 4, to: 4, step: 1 },
+            bins: 6,
+            turned: 3,
+            unbuildable: 2,
+            cut: 0,
+          },
+        })}
+      />
+    );
+    expect(screen.getByText('Width').nextElementSibling).toHaveTextContent(/^1 to 3, step 1$/);
+    expect(screen.getByText('Height').nextElementSibling).toHaveTextContent(/^4$/);
+    expect(screen.getByText('Bins').nextElementSibling).toHaveTextContent(/^6$/);
+    expect(screen.getByText('2 sizes cannot be built from this design.')).toBeInTheDocument();
+    expect(screen.queryByText('Pieces')).not.toBeInTheDocument();
+  });
+
+  it('counts the saved designs, and the ones that the window leaves out', () => {
+    render(
+      <AskAiExportCard
+        call={card({
+          kind: 'designs',
+          name: '',
+          format: 'stl',
+          split: null,
+          designs: 5,
+          skipped: 1,
+          designIds: ['a', 'b', 'c', 'd', 'e', 'f'],
+        })}
+      />
+    );
+    expect(screen.getByText('Saved designs').nextElementSibling).toHaveTextContent(/^5$/);
+    expect(screen.getByText('Left out').nextElementSibling).toHaveTextContent(/^1$/);
+  });
 });

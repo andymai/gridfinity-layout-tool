@@ -305,6 +305,7 @@ function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === OPEN_EXPORT) {
     // A design's export needs that design open, which the reader chooses.
     const kind = (call.input as { kind?: unknown } | null)?.kind;
+    if (kind === 'designs') return 'designer';
     return kind === 'layout' || kind === 'baseplate' ? kind : null;
   }
   const target = (call.input as { target?: unknown } | null)?.target;

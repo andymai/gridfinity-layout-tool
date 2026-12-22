@@ -3,10 +3,31 @@ import {
   exportElsewhere,
   openedExport,
   prepareBaseplateExport,
+  prepareDesignsExport,
   prepareExport,
   prepareLayoutExport,
 } from './openExport';
-import type { BaseplateExportFacts, ExportFacts, LayoutExportFacts } from './openExport';
+import type {
+  BaseplateExportFacts,
+  DesignsExportFacts,
+  ExportFacts,
+  LayoutExportFacts,
+  SizeFacts,
+  SizePlan,
+} from './openExport';
+
+const axisCount = ({ from, to, step }: { from: number; to: number; step: number }): number =>
+  Math.floor((to - from) / step + 1e-6) + 1;
+
+const sizeFacts = (plan: Partial<SizePlan> = {}): SizeFacts => ({
+  height: 3,
+  side: { min: 0.5, max: 50, grain: 0.5 },
+  tall: { min: 2, max: 50, grain: 0.01 },
+  flat: false,
+  maxSizes: 5000,
+  count: ({ width, depth, height }) => axisCount(width) * axisCount(depth) * axisCount(height),
+  plan: () => ({ bins: 6, turned: 3, unbuildable: 0, cut: 0, ...plan }),
+});
 
 const facts: ExportFacts = {
   name: 'Screw bin',
@@ -15,6 +36,7 @@ const facts: ExportFacts = {
   imprints: false,
   plates: 0,
   splitByDefault: null,
+  sizes: sizeFacts(),
 };
 
 const reason = (prepared: ReturnType<typeof prepareExport>): string =>
@@ -204,6 +226,170 @@ describe('the tool of each kind', () => {
       split: null,
       bins: 5,
       skipped: 0,
+    });
+  });
+});
+
+describe('prepareExport with sizes', () => {
+  const range = { from: 1, to: 3, step: 1 };
+
+  it("plans the open design at each size, at the design's own height when height is left out", () => {
+    expect(prepareExport(facts, { kind: 'design', sizes: { width: range, depth: range } })).toEqual(
+      {
+        kind: 'ready',
+        export: {
+          kind: 'design',
+          name: 'Screw bin',
+          format: 'stl',
+          split: null,
+          sizes: {
+            width: range,
+            depth: range,
+            height: { from: 3, to: 3, step: 1 },
+            bins: 6,
+            turned: 3,
+            unbuildable: 0,
+            cut: 0,
+          },
+        },
+      }
+    );
+  });
+
+  it("refuses a range that the Several sizes view's fields would refuse or change", () => {
+    const sized = (sizes: unknown): string =>
+      reason(prepareExport(facts, { kind: 'design', sizes }));
+    expect(sized({ width: { from: 0, to: 3, step: 1 }, depth: range })).toContain(
+      'width runs from 0.5 to 50 grid units'
+    );
+    expect(sized({ width: range, depth: { from: 1, to: 3.2, step: 1 } })).toContain(
+      'depth goes in steps of 0.5 grid units'
+    );
+    expect(sized({ width: { from: 3, to: 1, step: 1 }, depth: range })).toContain(
+      'to is less than from'
+    );
+    expect(sized({ width: { from: 1, to: 3, step: 60 }, depth: range })).toContain(
+      'sizes.width.step is at most 50 grid units'
+    );
+    expect(sized({ width: range, depth: range, height: { from: 1, to: 3, step: 1 } })).toContain(
+      'height runs from 2 to 50 height units'
+    );
+    expect(
+      sized({ width: range, depth: range, height: { from: 3, to: 4, step: 0.005 } })
+    ).toContain('height goes in steps of 0.01');
+    expect(sized({ width: { from: 1, to: Number.NaN, step: 1 }, depth: range })).toContain(
+      'a problem at "sizes", "width", "to"'
+    );
+  });
+
+  it('refuses more sizes than the window plans, and a set where no size holds the design', () => {
+    const wide = { from: 0.5, to: 50, step: 0.5 };
+    expect(
+      reason(prepareExport(facts, { kind: 'design', sizes: { width: wide, depth: wide } }))
+    ).toContain('These ranges make 10000 sizes, and the window takes at most 5000');
+    const none = { ...facts, sizes: sizeFacts({ bins: 0, turned: 0, unbuildable: 9 }) };
+    expect(
+      reason(prepareExport(none, { kind: 'design', sizes: { width: range, depth: range } }))
+    ).toContain('No size of these ranges can hold the design');
+  });
+
+  it('refuses a split, a height for a tile, and sizes on any kind but design', () => {
+    const sizes = { width: range, depth: range };
+    expect(reason(prepareExport(facts, { kind: 'design', sizes, split: true }))).toContain(
+      'takes no split'
+    );
+    const tile = { ...facts, sizes: { ...sizeFacts(), flat: true } };
+    expect(
+      reason(prepareExport(tile, { kind: 'design', sizes: { ...sizes, height: range } }))
+    ).toContain('base-only tile');
+    expect(prepareExport(tile, { kind: 'design', sizes }).kind).toBe('ready');
+    expect(reason(prepareExport(facts, { kind: 'labelPlates', sizes }))).toContain(
+      'sizes is only for kind design'
+    );
+  });
+
+  it('keeps the format checks of the one size', () => {
+    const colors = { ...facts, colors: true, savedFormat: '3mf' as const };
+    const sizes = { width: range, depth: range };
+    expect(reason(prepareExport(colors, { kind: 'design', format: 'stl', sizes }))).toContain(
+      'only 3MF carries'
+    );
+  });
+
+  it('gives the window its sizes', () => {
+    const prepared = prepareExport(facts, {
+      kind: 'design',
+      sizes: { width: range, depth: range },
+    });
+    if (prepared.kind !== 'ready') throw new Error('refused');
+    expect(openedExport(prepared.export)).toMatchObject({ sizes: { bins: 6, turned: 3 } });
+  });
+});
+
+describe('prepareDesignsExport', () => {
+  const library: DesignsExportFacts = {
+    names: new Map([
+      ['a', 'Pegs'],
+      ['b', 'Whisks'],
+      ['c', 'Toothpicks'],
+    ]),
+    openingFormat: (ids) => (ids.includes('c') ? '3mf' : 'stl'),
+    plan: (ids, format) => ({
+      ready: ids.filter((id) => id !== 'b' || format !== 'step').length,
+      skipped: ids.filter((id) => id === 'b' && format === 'step').length,
+    }),
+  };
+
+  it('opens with the format of the designs, and counts what the window leaves out', () => {
+    expect(prepareDesignsExport(library, { kind: 'designs', designIds: ['a', 'b'] })).toEqual({
+      kind: 'ready',
+      export: {
+        kind: 'designs',
+        name: '',
+        format: 'stl',
+        split: null,
+        designs: 2,
+        skipped: 0,
+        designIds: ['a', 'b'],
+      },
+    });
+    expect(prepareDesignsExport(library, { kind: 'designs', designIds: ['a', 'c'] })).toMatchObject(
+      { export: { format: '3mf' } }
+    );
+    expect(
+      prepareDesignsExport(library, { kind: 'designs', designIds: ['a', 'b'], format: 'step' })
+    ).toMatchObject({ export: { designs: 1, skipped: 1 } });
+  });
+
+  it('refuses an id that the device does not hold, a repeated id and a split', () => {
+    const named = (input: unknown): string => reason(prepareDesignsExport(library, input));
+    expect(named({ kind: 'designs', designIds: ['a', 'gone'] })).toContain(
+      'no saved design with the id "gone"'
+    );
+    expect(named({ kind: 'designs', designIds: ['a', 'a'] })).toContain('more than once');
+    expect(named({ kind: 'designs', designIds: ['a'], split: true })).toContain('takes no split');
+    expect(named({ kind: 'designs' })).toContain('Give designIds');
+    expect(named({ kind: 'design', designIds: ['a'] })).toContain(
+      'designIds is only for kind designs'
+    );
+    expect(named({ kind: 'designs', designIds: [] })).toContain('Give kind');
+  });
+
+  it('refuses a set that the window would leave out whole, and an unread library', () => {
+    expect(
+      reason(prepareDesignsExport(library, { kind: 'designs', designIds: ['b'], format: 'step' }))
+    ).toContain('can export none of these designs as STEP');
+    expect(reason(prepareDesignsExport(null, { kind: 'designs', designIds: ['a'] }))).toContain(
+      'could not read'
+    );
+  });
+
+  it('answers in the other tools that saved designs export from the bin designer', () => {
+    expect(reason(prepareExport(facts, { kind: 'designs', designIds: ['a'] }))).toContain(
+      'Ask the reader to open Bins'
+    );
+    expect(exportElsewhere({ kind: 'designs' })).toMatchObject({
+      reason: expect.stringContaining('export window of saved designs'),
     });
   });
 });
