@@ -2719,7 +2719,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                   },
                   "labelMode": {
                     "const": "socket",
-                    "description": "Given when the label type is socket: the label goes on a plate in a socket beside the pocket, which the bin cuts also for an empty label.",
+                    "description": "Given when the label type is socket: the label goes on a plate in a socket beside the pocket, or one socket beside a whole repeat, which the bin cuts also for an empty label.",
                     "type": "string",
                   },
                   "leanDeg": {
@@ -3684,7 +3684,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                                 },
                                 "labelMode": {
                                   "const": "socket",
-                                  "description": "Given when the label type is socket: the label goes on a plate in a socket beside the pocket, which the bin cuts also for an empty label.",
+                                  "description": "Given when the label type is socket: the label goes on a plate in a socket beside the pocket, or one socket beside a whole repeat, which the bin cuts also for an empty label.",
                                   "type": "string",
                                 },
                                 "leanDeg": {

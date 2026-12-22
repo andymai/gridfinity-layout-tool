@@ -327,6 +327,28 @@ describe('a repeated pocket', () => {
     expect(new Set(data.cutouts?.pockets.map((p) => `${p.x},${p.y}`)).size).toBe(6);
     expect(formatReadMyCutouts(data)).toContain('(copy 2 of 6 of a repeat)');
   });
+
+  it('names one socket for the whole repeat, which all its copies share', () => {
+    const socket = {
+      width: 10,
+      depth: 10,
+      y: 5,
+      array: grid,
+      labelMode: 'socket',
+      engraveLabel: true,
+    };
+    const tall = open([pocket('m1', socket)]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    const pockets = data.cutouts?.pockets ?? [];
+    expect(pockets).toHaveLength(6);
+    expect(pockets.every((p) => p.labelMode === 'socket' && p.socketSkipped === undefined)).toBe(
+      true
+    );
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain('with one socket for a label plate beside the whole repeat');
+    expect(text).not.toContain('with a socket for a label plate');
+  });
 });
 
 describe('the scoop in the read', () => {

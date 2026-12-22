@@ -104,7 +104,7 @@ const pocket = z
       .literal('socket')
       .optional()
       .describe(
-        'Given when the label type is socket: the label goes on a plate in a socket beside the pocket, which the bin cuts also for an empty label.'
+        'Given when the label type is socket: the label goes on a plate in a socket beside the pocket, or one socket beside a whole repeat, which the bin cuts also for an empty label.'
       ),
     socketSkipped: z
       .enum(['centerAnchor', 'noRoom', 'tooShallow', 'capped'])
@@ -322,9 +322,13 @@ const SKIPPED: Record<NonNullable<PocketSummary['socketSkipped']>, string> = {
 
 const socketOf = (p: PocketSummary): string => {
   if (p.uncut !== null) return 'label type socket (labelMode socket)';
-  return p.socketSkipped === undefined
+  if (p.socketSkipped !== undefined) {
+    return `label type socket (labelMode socket), but the bin cuts no socket: ${SKIPPED[p.socketSkipped]}`;
+  }
+  // The plan cuts one socket beside the box of all the copies.
+  return p.repeat === null
     ? 'with a socket for a label plate (labelMode socket)'
-    : `label type socket (labelMode socket), but the bin cuts no socket: ${SKIPPED[p.socketSkipped]}`;
+    : 'with one socket for a label plate beside the whole repeat, which all its copies share (labelMode socket)';
 };
 
 export function formatPocketLine(p: PocketSummary): string {
