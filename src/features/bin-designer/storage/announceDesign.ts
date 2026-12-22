@@ -4,6 +4,7 @@ import { registerDesign } from '@/features/bin-designer/store/customBinRegistry'
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
+import { showErrorToast } from '@/shared/hooks/useResultToast';
 
 export function announceSavedDesign(design: SavedDesign): void {
   if (!isBinDesign(design)) return;
@@ -21,6 +22,9 @@ export async function registeredCopy(
   saving: Promise<Result<SavedDesign, StorageError>>
 ): Promise<Result<SavedDesign, StorageError>> {
   const saved = await saving;
-  if (isOk(saved)) registerDesign(saved.value);
+  if (!isOk(saved)) return saved;
+  // The copy is saved either way; the toast says why Custom Bins does not list it.
+  const registered = registerDesign(saved.value);
+  if (!isOk(registered)) showErrorToast(registered.error);
   return saved;
 }
