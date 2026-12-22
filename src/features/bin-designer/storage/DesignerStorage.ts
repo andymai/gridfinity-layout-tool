@@ -39,6 +39,7 @@ import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import { announceSavedDesign } from './announceDesign';
+import { getActiveDesignId, setActiveDesignId } from './activeDesign';
 import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
   deleteVersionsForDesign,
@@ -53,9 +54,7 @@ export { closeDesignerDb } from './designerDb';
 // splitting the designer database, compression and the mesh store out of it.
 export { maintainMeshFiles } from './designMeshFiles';
 export { refreshMeshFileUse } from '@/shared/generation/meshStore';
-
-/** localStorage key for tracking the active design ID across sessions */
-const ACTIVE_DESIGN_KEY = 'gridfinity-designer-active-v1';
+export { getActiveDesignId, setActiveDesignId } from './activeDesign';
 
 /**
  * Generate a unique design ID.
@@ -519,6 +518,23 @@ export async function updateDesignParams(
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig
 ): Promise<Result<SavedDesign, StorageError>> {
+  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig);
+  if (isErr(written)) return written;
+  // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
+  for (const variant of written.value.variants) announceSavedDesign(variant);
+  return ok(written.value.saved);
+}
+
+/**
+ * {@link updateDesignParams} without the variants' announcements, for a caller that can still
+ * take the write back: it announces the variants once it keeps the write.
+ */
+export async function writeDesignParams(
+  id: DesignId,
+  params: BinParams,
+  thumbnail?: string | null,
+  exportFileNameConfig?: ExportFileNameConfig
+): Promise<Result<ReplacedParams, StorageError>> {
   const saved = await updateInSaveOrder(id, (current) => ({
     ...current,
     params,
@@ -532,8 +548,8 @@ export async function updateDesignParams(
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
-  await propagateToVariants(id, params).catch(() => []);
-  return saved;
+  const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
+  return ok({ saved: saved.value, variants });
 }
 
 export interface ReplacedParams {
@@ -596,8 +612,6 @@ async function propagateToVariants(
     });
     if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
-  // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
-  for (const variant of rewritten) announceSavedDesign(variant);
   return rewritten;
 }
 
@@ -725,36 +739,6 @@ export function updateDesignThumbnail(
     thumbnailState: 'fresh',
   }));
 }
-/**
- * Get the active design ID from localStorage.
- * Returns null if no active design is set.
- */
-export function getActiveDesignId(): DesignId | null {
-  try {
-    const raw = localStorage.getItem(ACTIVE_DESIGN_KEY);
-    return raw !== null ? designId(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Save the active design ID to localStorage.
- * Pass null to clear the active design.
- */
-export function setActiveDesignId(id: DesignId | null): void {
-  if (id !== null && isAppDataCleared()) return;
-  try {
-    if (id === null) {
-      localStorage.removeItem(ACTIVE_DESIGN_KEY);
-    } else {
-      localStorage.setItem(ACTIVE_DESIGN_KEY, id);
-    }
-  } catch {
-    // Storage unavailable - silently fail
-  }
-}
-
 /**
  * Create a new design with default parameters and save it to IndexedDB.
  * Returns the saved design.

@@ -61,7 +61,9 @@ function editorIsAhead(design: BinDesign): boolean {
   return isDesignPreviewActive() || !sameJson(migrateParams(params), design.params);
 }
 
-const announce = ({ saved }: ReplacedParams): void => announceSavedDesign(saved);
+function announce({ saved, variants }: ReplacedParams): void {
+  for (const design of [saved, ...variants]) announceSavedDesign(design);
+}
 
 /** The open design, when it is a variant of `parentId`: a write to the parent rewrites it. */
 async function openVariantOf(parentId: DesignId): Promise<BinDesign | null> {

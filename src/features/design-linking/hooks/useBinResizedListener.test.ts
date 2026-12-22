@@ -16,7 +16,7 @@ import { ok } from '@/core/result';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
-import { loadDesign, saveDesign, updateDesignParams } from '@/features/bin-designer/storage';
+import { loadDesign, saveDesign, writeDesignParams } from '@/features/bin-designer/storage';
 import { err } from '@/core/result';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import type * as StorageModule from '@/features/bin-designer/storage';
@@ -33,7 +33,7 @@ vi.mock('@/features/bin-designer/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof StorageModule>()),
   loadDesign: vi.fn(),
   saveDesign: vi.fn(),
-  updateDesignParams: vi.fn(),
+  writeDesignParams: vi.fn(),
 }));
 
 vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({
@@ -123,7 +123,7 @@ describe('useBinResizedListener', () => {
       });
 
       await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
-      expect(updateDesignParams).not.toHaveBeenCalled();
+      expect(writeDesignParams).not.toHaveBeenCalled();
       expect(setParams).not.toHaveBeenCalled();
       registerLinkedSlantResolver(null);
       unmount();
@@ -165,7 +165,7 @@ describe('useBinResizedListener', () => {
 
       await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
       expect(updateBin).toHaveBeenCalledWith('bin-7', { width: 16, depth: 16 });
-      expect(updateDesignParams).not.toHaveBeenCalled();
+      expect(writeDesignParams).not.toHaveBeenCalled();
       expect(setParams).not.toHaveBeenCalled();
       unmount();
     }
@@ -266,9 +266,17 @@ describe('useBinResizedListener', () => {
     vi.mocked(loadDesign).mockResolvedValue(
       ok({ id: DESIGN, name: 'Long', params: { ...DEFAULT_BIN_PARAMS } }) as never
     );
-    vi.mocked(updateDesignParams).mockResolvedValue(
-      ok({ id: DESIGN, name: 'Long', updatedAt: '' }) as never
+    const variant = {
+      id: 'variant',
+      name: 'Long short',
+      updatedAt: '',
+      params: DEFAULT_BIN_PARAMS,
+    };
+    vi.mocked(writeDesignParams).mockResolvedValue(
+      ok({ saved: { id: DESIGN, name: 'Long', updatedAt: '' }, variants: [variant] }) as never
     );
+    const seen: DesignSavedEvent[] = [];
+    const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
     const { unmount } = renderHook(() => useBinResizedListener());
 
     emitSyncEvent({
@@ -279,8 +287,10 @@ describe('useBinResizedListener', () => {
       previousDimensions: { width: 16, depth: 16, height: 4 },
     });
 
-    await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalled());
-    expect(vi.mocked(updateDesignParams).mock.calls[0][1]).toMatchObject({ width: 50, depth: 20 });
+    await vi.waitFor(() => expect(writeDesignParams).toHaveBeenCalled());
+    expect(vi.mocked(writeDesignParams).mock.calls[0][1]).toMatchObject({ width: 50, depth: 20 });
+    await vi.waitFor(() => expect(seen.map((event) => event.designId)).toContain('variant'));
+    off();
     unmount();
   });
 
@@ -312,7 +322,7 @@ describe('useBinResizedListener', () => {
         ok({ id: DESIGN, name: 'Pens', updatedAt: 'then', params }) as never
       );
       let finishSave: (result: unknown) => void = () => undefined;
-      vi.mocked(updateDesignParams)
+      vi.mocked(writeDesignParams)
         .mockReturnValueOnce(
           new Promise((resolve) => {
             finishSave = resolve;
@@ -320,7 +330,7 @@ describe('useBinResizedListener', () => {
         )
         .mockResolvedValue(
           (restores
-            ? ok({ id: DESIGN, name: 'Pens', updatedAt: 'now' })
+            ? ok({ saved: { id: DESIGN, name: 'Pens', updatedAt: 'now' }, variants: [] })
             : err({ code: 'STORAGE_WRITE_FAILED', message: 'full' })) as never
         );
       const resizedBin = createTestBin({
@@ -340,15 +350,21 @@ describe('useBinResizedListener', () => {
         previousDimensions: { width: 2, depth: 2, height: 4 },
       });
 
-      await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(writeDesignParams).toHaveBeenCalledTimes(1));
       const late = createTestBin({ id: binId('late'), y: gridUnits(2), width: gridUnits(2) });
       useLayoutStore.setState({ layout: createTestLayout({ bins: [resizedBin, late] }) });
+      const seen: DesignSavedEvent[] = [];
+      const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
+      const tall = { ...params, height: 12 };
       finishSave(
-        ok({ id: DESIGN, name: 'Pens', updatedAt: 'now', params: { ...params, height: 12 } })
+        ok({
+          saved: { id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall },
+          variants: [{ id: 'variant', name: 'Pens short', updatedAt: 'now', params: tall }],
+        })
       );
 
-      await vi.waitFor(() => expect(updateDesignParams).toHaveBeenCalledTimes(2));
-      expect(vi.mocked(updateDesignParams).mock.calls[1][1]).toBe(params);
+      await vi.waitFor(() => expect(writeDesignParams).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(writeDesignParams).mock.calls[1][1]).toBe(params);
       await vi.waitFor(() =>
         expect(loadRegistry()[0]).toMatchObject(
           restores ? { height: 6, updatedAt: 'then' } : { height: 12, updatedAt: 'now' }
@@ -357,6 +373,8 @@ describe('useBinResizedListener', () => {
       await vi.waitFor(() =>
         expect(useToastStore.getState().toasts).toHaveLength(restores ? 1 : 2)
       );
+      off();
+      expect(seen.map((event) => event.designId)).toEqual(restores ? [] : ['variant']);
       registerLinkedSlantResolver(null);
       unmount();
     }
@@ -393,9 +411,9 @@ describe('useBinResizedListener', () => {
           params: { ...DEFAULT_BIN_PARAMS },
         }) as never
       );
-      vi.mocked(updateDesignParams).mockImplementation(async () => {
+      vi.mocked(writeDesignParams).mockImplementation(async () => {
         facts = { config: BACK, width: 1, depth: 3, height: 6 };
-        return ok({ id: DESIGN, name: 'Pens', updatedAt: 'now' }) as never;
+        return ok({ saved: { id: DESIGN, name: 'Pens', updatedAt: 'now' }, variants: [] }) as never;
       });
       useLayoutStore.setState({
         layout: createTestLayout({
@@ -511,7 +529,7 @@ describe('useBinResizedListener', () => {
         envelope: { ...envelope, width: 3, depth: 2 },
         structure: { ...structure, heightUnits: 5 },
       });
-      expect(updateDesignParams).not.toHaveBeenCalled();
+      expect(writeDesignParams).not.toHaveBeenCalled();
       expect(loadRegistry().find((r) => r.id === IMPORTED)).toMatchObject({
         width: 3,
         depth: 2,

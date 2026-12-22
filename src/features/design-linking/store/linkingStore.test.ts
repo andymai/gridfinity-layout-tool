@@ -8,6 +8,7 @@ describe('linkingStore', () => {
     // Reset store state before each test
     useLinkingStore.setState({
       pendingSync: null,
+      queuedSyncs: [],
       pendingDeleteWarning: null,
       pendingLinkDesign: null,
       declinedSyncs: {},
@@ -292,6 +293,53 @@ describe('linkingStore', () => {
       useLinkingStore.getState().declineSyncDialog();
       expect(useLinkingStore.getState().declinedSyncs).toEqual({});
       expect(useLinkingStore.getState().pendingSync).toBeNull();
+    });
+  });
+
+  describe('prompts for several designs', () => {
+    const comparison = (width: number): DimensionComparison => ({
+      matched: false,
+      design: { width, depth: 3, height: 4 },
+      bin: { width: 2, depth: 2, height: 4 },
+      differences: { width: true, depth: true, height: false },
+    });
+    const ask = (design: string, width = 3): void =>
+      useLinkingStore
+        .getState()
+        .showSyncDialog(
+          [binId(`${design}-bin`)],
+          designId(design),
+          design,
+          comparison(width),
+          [],
+          false
+        );
+    const shown = (): string | undefined => useLinkingStore.getState().pendingSync?.designId;
+
+    it('shows each prompt in turn when one save asks for several designs', () => {
+      ask('parent');
+      ask('variant-a');
+      ask('variant-b');
+      expect(shown()).toBe('parent');
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBe('variant-a');
+      useLinkingStore.getState().declineSyncDialog();
+      expect(shown()).toBe('variant-b');
+      expect(useLinkingStore.getState().declinedSyncs).toEqual({ 'variant-a': '3x3x4' });
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBeUndefined();
+    });
+
+    it('keeps one prompt for a design, at its newest size', () => {
+      ask('parent');
+      ask('variant', 3);
+      ask('variant', 5);
+      ask('parent', 7);
+      expect(useLinkingStore.getState().pendingSync?.comparison.design.width).toBe(7);
+      useLinkingStore.getState().hideSyncDialog();
+      expect(useLinkingStore.getState().pendingSync?.comparison.design.width).toBe(5);
+      useLinkingStore.getState().hideSyncDialog();
+      expect(shown()).toBeUndefined();
     });
   });
 });

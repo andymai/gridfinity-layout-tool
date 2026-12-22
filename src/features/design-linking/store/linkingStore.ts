@@ -23,6 +23,12 @@ import { syncDeclineKey } from '../domain/linkingRules';
 interface LinkingStoreState {
   // Dialog states
   pendingSync: PendingSyncState | null;
+  /**
+   * Prompts that wait behind the open one. One save can ask for several
+   * designs (a parent and its variants), and closing one prompt must not drop
+   * the others: their bins would keep the old size with nothing to say so.
+   */
+  queuedSyncs: PendingSyncState[];
   pendingDeleteWarning: PendingDeleteWarningState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
   pendingBlockedResize: PendingBlockedResizeState | null;
@@ -79,9 +85,16 @@ interface LinkingStoreState {
   hideDesignerUpdatedDialog: () => void;
 }
 
+function nextSync({
+  queuedSyncs,
+}: LinkingStoreState): Pick<LinkingStoreState, 'pendingSync' | 'queuedSyncs'> {
+  return { pendingSync: queuedSyncs.at(0) ?? null, queuedSyncs: queuedSyncs.slice(1) };
+}
+
 export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   // Initial states
   pendingSync: null,
+  queuedSyncs: [],
   pendingDeleteWarning: null,
   pendingLinkDesign: null,
   pendingBlockedResize: null,
@@ -96,28 +109,32 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     eligibility,
     binsHaveVaryingDimensions
   ) =>
-    set({
-      pendingSync: {
+    set((state) => {
+      const prompt = {
         binIds,
         designId,
         designName,
         comparison,
         eligibility,
         binsHaveVaryingDimensions,
-      },
+      };
+      const others = state.queuedSyncs.filter((queued) => queued.designId !== designId);
+      return state.pendingSync === null || state.pendingSync.designId === designId
+        ? { pendingSync: prompt, queuedSyncs: others }
+        : { queuedSyncs: [...others, prompt] };
     }),
-  hideSyncDialog: () => set({ pendingSync: null }),
+  hideSyncDialog: () => set(nextSync),
   declineSyncDialog: () =>
     set((state) =>
       state.pendingSync
         ? {
-            pendingSync: null,
+            ...nextSync(state),
             declinedSyncs: {
               ...state.declinedSyncs,
               [state.pendingSync.designId]: syncDeclineKey(state.pendingSync.comparison.design),
             },
           }
-        : { pendingSync: null }
+        : nextSync(state)
     ),
 
   showDeleteWarning: (designId, designName, linkedBinIds, onConfirm, onCancel) =>

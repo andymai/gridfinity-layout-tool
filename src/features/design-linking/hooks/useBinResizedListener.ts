@@ -18,12 +18,13 @@ import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import type { BinParams } from '@/features/bin-designer';
 import {
+  announceSavedDesign,
   registerDesign,
   DESIGNER_CONSTRAINTS,
   useCustomBins,
   useDesignerStore,
   loadDesign,
-  updateDesignParams,
+  writeDesignParams,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
@@ -257,7 +258,7 @@ export function useBinResizedListener(): void {
         };
 
         if (refusedBySupport()) return;
-        const updateResult = await updateDesignParams(linkedDesignId, newParams);
+        const updateResult = await writeDesignParams(linkedDesignId, newParams);
         if (isErr(updateResult)) {
           addToastRef.current({
             message: tRef.current('designLinking.toast.designUpdateFailed'),
@@ -272,12 +273,13 @@ export function useBinResizedListener(): void {
         // Checked again in the same step as the registry write, nothing can
         // slip between them.
         if (refusedBySupport()) {
-          const restored = await updateDesignParams(linkedDesignId, design.params);
+          const restored = await writeDesignParams(linkedDesignId, design.params);
           if (isErr(restored)) {
             // The new size is what is stored, so the registry has to say so:
             // the layout then reserves the support the export will print, and
             // flags the bin it now covers.
-            registerDesign(updateResult.value);
+            registerDesign(updateResult.value.saved);
+            for (const variant of updateResult.value.variants) announceSavedDesign(variant);
             addToastRef.current({
               message: tRef.current('designLinking.toast.designUpdateFailed'),
               type: 'error',
@@ -286,7 +288,8 @@ export function useBinResizedListener(): void {
           }
           return;
         }
-        registerDesign(updateResult.value);
+        registerDesign(updateResult.value.saved);
+        for (const variant of updateResult.value.variants) announceSavedDesign(variant);
 
         // Cascade to sibling bins (other bins linked to the same design)
         const layout = layoutRef.current;

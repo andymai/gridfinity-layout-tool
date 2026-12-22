@@ -51,7 +51,15 @@ export {
 // `saveDesign` is exposed for design-linking's layout→single-bin merge, which
 // must persist a full BinParams (compartment cells, texts) before navigating.
 // The `createFrom=bin` query-string handoff cannot carry that payload.
-export { loadDesign, deleteDesign, listDesigns, updateDesignParams, saveDesign } from './storage';
+export {
+  announceSavedDesign,
+  loadDesign,
+  deleteDesign,
+  listDesigns,
+  updateDesignParams,
+  writeDesignParams,
+  saveDesign,
+} from './storage';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
 // Concrete DesignStorePort. Exposed for `shared/storage/` to register with the
