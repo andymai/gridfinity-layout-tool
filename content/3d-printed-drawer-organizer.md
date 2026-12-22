@@ -28,6 +28,8 @@ howTo:
       text: Divide the width and depth by 42 and round down. A 515 × 430 mm drawer holds a 12 × 10 grid.
     - name: Lay out the bins
       text: Draw a bin on the grid for each group of things in the drawer, and label it.
+    - name: Give every bin a design
+      text: Select each bin and click Design this bin. Add compartments, label tabs, or scoops where you want them. The export skips bins that have no design.
     - name: Download the files
       text: Export the baseplate and the bins as STL, STEP, or 3MF.
     - name: Print a test, then the rest
@@ -126,7 +128,7 @@ This tool makes the first type. For a small drawer, you can also make one large 
 
 1. **Measure the drawer.** Take the inside width, depth, and height. If the drawer gets narrower toward the back, use the smaller number.
 2. **Lay out the bins.** Open the [planner](/?tool=layout) and draw a bin for each group of things. Label the bins, and check the drawer in 3D.
-3. **Design the special ones.** Add compartments, label tabs, or scoops to a bin. You can also cut [a pocket in the shape of a tool](/gridfinity-cutout-generator).
+3. **Give every bin a design.** Select a bin and click **Design this bin**. The export skips bins that have no design, so do this for plain bins too. Add compartments, label tabs, or scoops where you want them. You can also cut [a pocket in the shape of a tool](/gridfinity-cutout-generator).
 4. **Download the files.** Export the bins and the [baseplate](/gridfinity-baseplate-generator) as STL, STEP, or 3MF. A baseplate that is larger than your print bed splits into pieces.
 5. **Print a test first.** Print one small bin and a piece of the baseplate. When they fit together and in the drawer, print the rest.
 
