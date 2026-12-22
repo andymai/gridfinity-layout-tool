@@ -1,5 +1,5 @@
 import type { AskCommand, FeedbackDetail, OnScreen, PlanView } from '@/agent/contract';
-import type { Conversation, Decided } from './history';
+import type { Conversation, Decided, RenameTally } from './history';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -14,6 +14,7 @@ export interface Step {
   readonly vars?: Readonly<Record<string, string>>;
   /** For a change set of a stored turn: what the reader did with it, as the turn tells. */
   readonly decided?: Decided;
+  readonly rename?: RenameTally;
 }
 
 /**

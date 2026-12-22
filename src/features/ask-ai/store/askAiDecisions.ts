@@ -34,6 +34,8 @@ export interface Decision {
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
   readonly rows?: DecisionRows;
+  /** The old names of the items that a rename card did not change, after a save failed or Stop. */
+  readonly unsaved?: readonly string[];
 }
 
 // Kept per tab like the chat, so the rows stay after a reload. Each call id is unique.

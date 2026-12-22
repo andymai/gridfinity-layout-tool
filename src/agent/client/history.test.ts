@@ -379,6 +379,71 @@ describe('the change sets of a stored turn', () => {
     ]);
   });
 
+  it('counts the items of a rename card, and keeps the old names that Apply left', () => {
+    const more = [
+      { kind: 'design', id: 'vice', name: 'Vice Grips 5' },
+      { kind: 'layout', id: 'garage', name: 'Shed' },
+    ];
+    const messages = [
+      [
+        {
+          type: 'tool_use',
+          id: 'toolu_all',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+        {
+          type: 'tool_use',
+          id: 'toolu_part',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+        {
+          type: 'tool_use',
+          id: 'toolu_no',
+          name: contract.RENAME_ITEM,
+          input: { kind: 'layout', id: 'desk', name: 'Garage drawer', more },
+        },
+      ],
+    ];
+    const first = { outcome: 'applied', kind: 'layout', from: 'Desk', to: 'Garage drawer' };
+    const results = [
+      {
+        callId: 'toolu_all',
+        status: 'shared',
+        data: {
+          ...first,
+          more: [
+            { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+            { kind: 'layout', from: 'Garage', to: 'Shed' },
+          ],
+        },
+      },
+      {
+        callId: 'toolu_part',
+        status: 'shared',
+        data: {
+          ...first,
+          unsaved: [
+            { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+            { kind: 'layout', from: 'Garage', to: 'Shed' },
+          ],
+        },
+      },
+      { callId: 'toolu_no', status: 'declined' },
+    ];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'toolu_all', summary: 'Garage drawer', decided: 'applied', rename: { items: 3 } },
+      {
+        id: 'toolu_part',
+        summary: 'Garage drawer',
+        decided: 'applied',
+        rename: { items: 3, unsaved: ['Vice Grips', 'Garage'] },
+      },
+      { id: 'toolu_no', summary: 'Garage drawer', decided: 'declined', rename: { items: 3 } },
+    ]);
+  });
+
   it('lists an export, named by its design, as opened or not', () => {
     const messages = [
       [
