@@ -36,6 +36,9 @@ interface BatchExportOptionsProps {
   /** Some of the models have colors, which only 3MF can hold. */
   readonly colored: boolean;
   readonly disabled: boolean;
+  readonly filesLabel?: string;
+  /** Leaves out the design files, which only a saved design has. */
+  readonly printOnly?: boolean;
   readonly onFormatChange: (format: BatchFormat) => void;
   readonly onOutputChange: (output: BatchOutput) => void;
 }
@@ -45,6 +48,8 @@ export function BatchExportOptions({
   output,
   colored,
   disabled,
+  filesLabel,
+  printOnly = false,
   onFormatChange,
   onOutputChange,
 }: BatchExportOptionsProps) {
@@ -61,7 +66,10 @@ export function BatchExportOptions({
       <OptionRow label={t('export.format')}>
         <SegmentedControl
           aria-label={t('export.format')}
-          options={FORMATS.map((option) => ({ ...option, disabled }))}
+          options={FORMATS.filter(({ value }) => !printOnly || value !== 'json').map((option) => ({
+            ...option,
+            disabled,
+          }))}
           value={format}
           onChange={onFormatChange}
         />
@@ -70,7 +78,11 @@ export function BatchExportOptions({
         <SegmentedControl
           aria-label={t('binDesigner.batchExport.output')}
           options={[
-            { value: 'files', label: t('binDesigner.batchExport.outputFiles'), disabled },
+            {
+              value: 'files',
+              label: filesLabel ?? t('binDesigner.batchExport.outputFiles'),
+              disabled,
+            },
             {
               value: 'project',
               label: t('binDesigner.batchExport.outputProject'),

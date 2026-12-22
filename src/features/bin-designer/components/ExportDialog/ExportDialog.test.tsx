@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -118,6 +118,7 @@ function setupStore(overrides: Record<string, unknown> = {}) {
   useDesignerStore.setState({
     params: { ...DEFAULT_BIN_PARAMS },
     designName: 'Untitled Bin',
+    itemKind: 'bin',
     exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG },
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -518,7 +519,7 @@ describe('ExportDialog', () => {
     const radiogroup = screen.getByRole('radiogroup', { name: 'Format' });
     expect(radiogroup).toBeInTheDocument();
 
-    const radios = screen.getAllByRole('radio');
+    const radios = within(radiogroup).getAllByRole('radio');
     expect(radios).toHaveLength(3);
 
     // Active radio (STL, second) has tabIndex 0, others have -1
@@ -529,7 +530,7 @@ describe('ExportDialog', () => {
 
   it('format selector supports arrow key navigation', () => {
     render(<ExportDialog />);
-    const radios = screen.getAllByRole('radio');
+    const radios = within(screen.getByRole('radiogroup', { name: 'Format' })).getAllByRole('radio');
 
     // Active format starts as STL (index 1). ArrowRight → STEP
     radios[1].focus();
@@ -1066,5 +1067,64 @@ describe('ExportDialog — design JSON', () => {
     expect(downloadDesignAsFile).toHaveBeenCalledTimes(1);
     // Still open: the source file is usually taken alongside a 3D export.
     expect(screen.getByText('Export')).toBeInTheDocument();
+  });
+
+  describe('keeps the chosen sizes', () => {
+    beforeEach(() => {
+      useDesignerStore.setState({ currentDesignId: null });
+    });
+    const widthTo = (): string =>
+      (screen.getAllByRole('spinbutton', { name: 'To' })[0] as HTMLInputElement).value;
+    const chooseWidthTo = (value: string): void => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      const input = screen.getAllByRole('spinbutton', { name: 'To' })[0];
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    };
+
+    it('through the first save of a new design', () => {
+      render(<ExportDialog />);
+      chooseWidthTo('5');
+      act(() => {
+        useDesignerStore.setState({ currentDesignId: 'first-save' });
+      });
+      expect(widthTo()).toBe('5');
+    });
+
+    it('for that design only, so the next new design starts from its own', () => {
+      render(<ExportDialog />);
+      chooseWidthTo('5');
+      act(() => {
+        useDesignerStore.getState().newDesign();
+        setupStore();
+      });
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      expect(widthTo()).toBe('3');
+    });
+  });
+
+  it('offers several sizes only for a bin', () => {
+    setupStore({ itemKind: 'importedMesh' });
+    render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Several sizes' })).not.toBeInTheDocument();
+  });
+
+  it('offers the design at several sizes, and opens again at this size', () => {
+    const { unmount } = render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+    expect(screen.getByText('Width × depth')).toBeInTheDocument();
+    expect(screen.queryByText('File name')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    unmount();
+    setupStore();
+    render(<ExportDialog />);
+    expect(screen.getByRole('radio', { name: 'This size' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 });

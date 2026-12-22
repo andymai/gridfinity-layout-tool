@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'export-several-sizes',
+    date: '2026-12-21',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Export one bin design at every size you need' },
+    body: {
+      en: 'In the Export dialog, click Several sizes and set a range for width, depth and height. You get each size of your design in one download, with the same base, magnets and features. Click a size in the grid to add or remove it. A bin that is the same after a turn comes once.',
+    },
+    action: { kind: 'openTool', tool: 'designer' },
+  },
+  {
     id: 'copy-settings',
     date: '2026-12-21',
     kind: 'new',

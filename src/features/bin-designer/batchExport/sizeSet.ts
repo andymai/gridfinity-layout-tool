@@ -57,8 +57,16 @@ export interface SizeSet {
   readonly footprints: readonly Footprint[];
   /** The design at each size that is on. */
   readonly sizes: readonly BinParams[];
-  /** The sizes that the design cannot be built at. */
-  readonly unbuildable: number;
+  readonly unbuildable: readonly Unbuilt[];
+}
+
+export type UnbuiltReason = 'size' | 'room' | 'setting';
+
+export interface Unbuilt {
+  readonly width: number;
+  readonly depth: number;
+  readonly height: number;
+  readonly reason: UnbuiltReason;
 }
 
 /** Sizes land on 0.01 units, so a smaller step only repeats them. */
@@ -82,8 +90,8 @@ const values = (range: SizeRange): number[] => {
 export const footprintKey = (width: number, depth: number): string => `${width}x${depth}`;
 
 /** Counts without the lists, so a caller can refuse a huge set before it plans one. */
-export function sizeCount({ width, depth, height }: SizeRanges): number {
-  return countOf(width) * countOf(depth) * countOf(height);
+export function sizeCount(params: BinParams, { width, depth, height }: SizeRanges): number {
+  return countOf(width) * countOf(depth) * (isEffectiveTile(params.base) ? 1 : countOf(height));
 }
 
 /** Whether a quarter turn can show in the setting while a bin uses it. In doubt, yes: a spare bin beats a missing one. */
@@ -242,20 +250,27 @@ interface Drawn {
 /** The planner reads only whether a setting has a reason, never its words. */
 const keyOnly: TFunction = (key) => key;
 
-/**
- * Whether the size still holds the design: its custom shape, its pockets, its compartments and
- * each setting that it builds.
- */
-function canBuild(params: BinParams, design: BinParams, drawn: Drawn, ctx: SyncContext): boolean {
-  return (
-    isPartialMask(params.cellMask) === isPartialMask(design.cellMask) &&
-    !isErr(validateBinParams(params)) &&
-    placedBuildProblem(params) === null &&
-    !reachesFurther(pocketReach(params), drawn.reach) &&
-    heldDepths(params).every((depth, i) => depth >= (drawn.depths[i] ?? 0) - DEPTH_MM) &&
-    skipsInserts(params).every((skips, i) => !skips || drawn.skipped[i]) &&
-    brokenSettings(params, ctx).every((id) => drawn.broken.has(id))
-  );
+function unbuiltReason(
+  params: BinParams,
+  design: BinParams,
+  drawn: Drawn,
+  ctx: SyncContext
+): UnbuiltReason | null {
+  if (
+    isPartialMask(params.cellMask) !== isPartialMask(design.cellMask) ||
+    isErr(validateBinParams(params)) ||
+    placedBuildProblem(params) !== null
+  ) {
+    return 'size';
+  }
+  if (
+    reachesFurther(pocketReach(params), drawn.reach) ||
+    heldDepths(params).some((depth, i) => depth < (drawn.depths[i] ?? 0) - DEPTH_MM) ||
+    skipsInserts(params).some((skips, i) => skips && !drawn.skipped[i])
+  ) {
+    return 'room';
+  }
+  return brokenSettings(params, ctx).every((id) => drawn.broken.has(id)) ? null : 'setting';
 }
 
 /**
@@ -280,36 +295,44 @@ export function planSizeSet(
     broken: new Set(brokenSettings(params, ctx)),
   };
   const sameTurned = looksSameTurned(params);
-  const builtAt = new Map(
+  const sized = (size: Pick<BinParams, 'width' | 'depth' | 'height'>): BinParams | Unbuilt => {
+    if (!inLimits(size)) return { ...size, reason: 'size' };
+    const at = atSize(params, size);
+    const reason = unbuiltReason(at, params, drawn, ctx);
+    return reason === null ? at : { ...size, reason };
+  };
+  const triedAt = new Map(
     depths.flatMap((depth) =>
-      widths.map((width): [string, BinParams[]] => [
+      widths.map((width): [string, (BinParams | Unbuilt)[]] => [
         footprintKey(width, depth),
-        heights.flatMap((height) => {
-          const size = { width, depth, height };
-          if (!inLimits(size)) return [];
-          const sized = atSize(params, size);
-          return canBuild(sized, params, drawn, ctx) ? [sized] : [];
-        }),
+        heights.map((height) => sized({ width, depth, height })),
       ])
     )
   );
+  const builtAt = (key: string): BinParams[] =>
+    (triedAt.get(key) ?? []).filter((size): size is BinParams => !('reason' in size));
   // A footprint starts off only where its twin builds each height that it builds.
   const twinBuilds = (built: readonly BinParams[], width: number, depth: number): boolean => {
-    const twin = builtAt.get(footprintKey(depth, width));
-    return twin !== undefined && built.every(({ height }) => twin.some((t) => t.height === height));
+    const twin = builtAt(footprintKey(depth, width));
+    return built.every(({ height }) => twin.some((t) => t.height === height));
   };
   const sizes: BinParams[] = [];
-  let unbuildable = 0;
+  const unbuildable: Unbuilt[] = [];
   const footprints = depths.flatMap((depth) =>
     widths.map((width): Footprint => {
       const key = footprintKey(width, depth);
-      const built = builtAt.get(key) ?? [];
+      const built = builtAt(key);
       const turned =
         sameTurned &&
+        triedAt.has(footprintKey(depth, width)) &&
         width > depth &&
         twinBuilds(built, width, depth) &&
         !turnsItsFeet(params, width, depth);
-      if (!turned) unbuildable += heights.length - built.length;
+      if (!turned) {
+        unbuildable.push(
+          ...(triedAt.get(key) ?? []).filter((size): size is Unbuilt => 'reason' in size)
+        );
+      }
       if (built.length === 0) return { key, width, depth, turned, state: 'blocked' };
       const on = turned === flipped.has(key);
       if (on) sizes.push(...built);

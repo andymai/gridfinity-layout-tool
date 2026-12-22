@@ -68,7 +68,7 @@ describe('planSizeSet', () => {
     const half = range(0.5, 6, 0.5);
     const design = bin(base({ halfSockets: true, lightweight: true }));
     const all = ranges(half, half, range(2, 6));
-    expect(sizeCount(all)).toBe(720);
+    expect(sizeCount(bin(), all)).toBe(720);
     expect(plan(design, all).sizes).toHaveLength(78 * 5);
   });
 
@@ -122,7 +122,7 @@ describe('planSizeSet', () => {
     const set = plan(design, ranges(range(2), range(2), range(3, 5)));
     expect(set.heights).toEqual([3, 4, 5]);
     expect(named(set)).toEqual(['2x2x4', '2x2x5']);
-    expect(set.unbuildable).toBe(1);
+    expect(set.unbuildable).toEqual([{ width: 2, depth: 2, height: 3, reason: 'room' }]);
   });
 
   it('blocks a height that would cut side B of a split pocket short', () => {
@@ -314,6 +314,9 @@ describe('planSizeSet', () => {
     const sizes = ranges(range(2), range(2), range(2, 3));
     expect(named(plan(bin({ height: 6 }), sizes))).toEqual(['2x2x2', '2x2x3']);
     expect(named(plan(slots, sizes))).toEqual(['2x2x3']);
+    expect(plan(slots, sizes).unbuildable).toEqual([
+      { width: 2, depth: 2, height: 2, reason: 'setting' },
+    ]);
   });
 
   it('blocks a footprint that the design cannot be built at, and counts its sizes', () => {
@@ -326,7 +329,7 @@ describe('planSizeSet', () => {
     });
     const set = plan(divided, ranges(range(1, 4, 3), range(1), range(3, 4)));
     expect(set.footprints.map(({ state }) => state)).toEqual(['blocked', 'on']);
-    expect(set.unbuildable).toBe(2);
+    expect(set.unbuildable.map(({ reason }) => reason)).toEqual(['size', 'size']);
   });
 
   describe('of a custom shape', () => {
@@ -362,16 +365,16 @@ describe('planSizeSet', () => {
 
   it('takes a step under 0.01 as 0.01, and counts a huge range without listing it', () => {
     const fine = ranges(range(1), range(1), range(2, 2.02, 0.005));
-    expect(sizeCount(fine)).toBe(3);
+    expect(sizeCount(bin(), fine)).toBe(3);
     expect(plan(bin(), fine).heights).toEqual([2, 2.01, 2.02]);
-    expect(sizeCount(ranges(range(0.5, 1e9, 1e-12), range(1)))).toBeGreaterThan(1e10);
+    expect(sizeCount(bin(), ranges(range(0.5, 1e9, 1e-12), range(1)))).toBeGreaterThan(1e10);
   });
 
   it('counts a size past the limits as one the design cannot be built at', () => {
     const corner: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
     const set = plan(bin({ cellMask: corner }), ranges(range(-0.5, 1, 1.5), range(1)));
     expect(states(set)).toEqual(['blocked', 'on']);
-    expect(set.unbuildable).toBe(1);
+    expect(set.unbuildable.map(({ width, reason }) => [width, reason])).toEqual([[-0.5, 'size']]);
   });
 });
 

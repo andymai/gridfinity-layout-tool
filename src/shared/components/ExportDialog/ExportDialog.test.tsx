@@ -272,4 +272,33 @@ describe('ExportDialog — source download', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByText('The editable design')).toBeInTheDocument();
   });
+
+  describe('with a scope', () => {
+    const control = <button type="button">Several sizes</button>;
+
+    it('shows the choice above the form', () => {
+      render(<ExportDialog {...defaultProps} scope={{ control }} />);
+      expect(screen.getByRole('button', { name: 'Several sizes' })).toBeInTheDocument();
+      expect(screen.getByRole('radiogroup', { name: 'Format' })).toBeInTheDocument();
+    });
+
+    it('puts its content in place of the form', () => {
+      render(<ExportDialog {...defaultProps} scope={{ control, content: <p>Sizes</p> }} />);
+      expect(screen.getByText('Sizes')).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: 'Format' })).not.toBeInTheDocument();
+    });
+
+    it('stays open at Escape while its export runs', () => {
+      const onClose = vi.fn();
+      render(
+        <ExportDialog
+          {...defaultProps}
+          onClose={onClose}
+          scope={{ control, content: <p>Sizes</p>, busy: true }}
+        />
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
 });

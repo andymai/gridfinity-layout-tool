@@ -1,5 +1,5 @@
 import { getItemDescriptor } from '@/shared/items/registry';
-import type { SavedDesign } from '../types';
+import type { BinParams, ExportFileNameConfig, SavedDesign } from '../types';
 import { isBinDesign } from '../utils/designKind';
 import {
   DEFAULT_EXPORT_FILE_NAME_CONFIG,
@@ -42,4 +42,26 @@ export function designEntry(design: SavedDesign): BatchEntry {
     fileStem: fileStemOf(design),
     source: sourceOf(design),
   };
+}
+
+export const sizeLabel = ({
+  width,
+  depth,
+  height,
+}: Pick<BinParams, 'width' | 'depth' | 'height'>): string => `${width}×${depth}×${height}u`;
+
+export function sizeEntries(
+  sizes: readonly BinParams[],
+  designName: string,
+  config: ExportFileNameConfig
+): BatchEntry[] {
+  const typed = config.style === 'custom';
+  const naming: ExportFileNameConfig = typed ? { ...config, style: 'compact' } : config;
+  const name = typed ? config.customName : designName;
+  return sizes.map((params) => ({
+    id: sizeLabel(params),
+    name: sizeLabel(params),
+    fileStem: generateFileName(params, 'stl', naming, name).slice(0, -'.stl'.length),
+    source: { kind: 'bin', params },
+  }));
 }
