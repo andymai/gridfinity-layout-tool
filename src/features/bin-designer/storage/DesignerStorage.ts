@@ -38,7 +38,7 @@ import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
-import { announceSavedDesign } from './announceDesign';
+import { announceSavedDesign, registeredCopy } from './announceDesign';
 import { getActiveDesignId, setActiveDesignId } from './activeDesign';
 import { getDb, runOnDb, DESIGNS_STORE, DESIGN_VERSIONS_STORE } from './designerDb';
 import {
@@ -337,23 +337,25 @@ export async function duplicateDesign(id: DesignId): Promise<Result<SavedDesign,
   const original = loadResult.value;
   const newName = `Copy of ${original.name}`;
 
-  return saveDesign({
-    name: newName,
-    kind: original.kind,
-    params: original.params ? { ...original.params } : undefined,
-    envelope: original.envelope,
-    structure: original.structure,
-    thumbnail: original.thumbnail,
-    exportFileNameConfig: original.exportFileNameConfig
-      ? { ...original.exportFileNameConfig }
-      : null,
-    tags: original.tags,
-    // publishedId intentionally not carried: it identifies a specific
-    // published community record, and the copy is a new, unpublished design.
-    // Lineage describes where the content came from, which is still true of
-    // the copy, so it carries forward like tags.
-    lineage: original.lineage,
-  });
+  return registeredCopy(
+    saveDesign({
+      name: newName,
+      kind: original.kind,
+      params: original.params ? { ...original.params } : undefined,
+      envelope: original.envelope,
+      structure: original.structure,
+      thumbnail: original.thumbnail,
+      exportFileNameConfig: original.exportFileNameConfig
+        ? { ...original.exportFileNameConfig }
+        : null,
+      tags: original.tags,
+      // publishedId intentionally not carried: it identifies a specific
+      // published community record, and the copy is a new, unpublished design.
+      // Lineage describes where the content came from, which is still true of
+      // the copy, so it carries forward like tags.
+      lineage: original.lineage,
+    })
+  );
 }
 
 /**
@@ -393,26 +395,28 @@ export async function branchFromVersion(
   const content = versionResult.value;
 
   const kind = (content.kind as SavedDesign['kind']) ?? 'bin';
-  return saveDesign({
-    name,
-    // Content comes from the VERSION, not the parent's current state.
-    ...(kind === 'bin'
-      ? { params: (content.params ?? parent.params) as BinParams }
-      : {
-          kind,
-          envelope: content.envelope as SavedDesign['envelope'],
-          structure: content.structure as SavedDesign['structure'],
-        }),
-    // The parent's thumbnail renders the state the branch was taken away from,
-    // so the regenerator draws the branch's own geometry instead.
-    thumbnail: null,
-    exportFileNameConfig: parent.exportFileNameConfig ? { ...parent.exportFileNameConfig } : null,
-    tags: parent.tags,
-    lineage: parent.lineage,
-    parentDesignId: designId,
-    parentVersionId: versionId,
-    ...(versionName ? { parentVersionName: versionName } : {}),
-  });
+  return registeredCopy(
+    saveDesign({
+      name,
+      // Content comes from the VERSION, not the parent's current state.
+      ...(kind === 'bin'
+        ? { params: (content.params ?? parent.params) as BinParams }
+        : {
+            kind,
+            envelope: content.envelope as SavedDesign['envelope'],
+            structure: content.structure as SavedDesign['structure'],
+          }),
+      // The parent's thumbnail renders the state the branch was taken away from,
+      // so the regenerator draws the branch's own geometry instead.
+      thumbnail: null,
+      exportFileNameConfig: parent.exportFileNameConfig ? { ...parent.exportFileNameConfig } : null,
+      tags: parent.tags,
+      lineage: parent.lineage,
+      parentDesignId: designId,
+      parentVersionId: versionId,
+      ...(versionName ? { parentVersionName: versionName } : {}),
+    })
+  );
 }
 
 /**
