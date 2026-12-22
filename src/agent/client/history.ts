@@ -337,11 +337,34 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
  */
 export type Decided = 'applied' | 'created' | 'declined' | 'opened' | 'notOpened';
 
+/** A rename card of several items, or one whose Apply stopped: the items on it, and the old names that kept them. */
+export interface RenameTally {
+  readonly items: number;
+  readonly unsaved?: readonly string[];
+}
+
 export interface StoredChange {
   readonly id: string;
   readonly summary: string;
   /** Absent for a set that the app refused, or that the docs handed to the app. */
   readonly decided?: Decided;
+  readonly rename?: RenameTally;
+}
+
+function renameTally(
+  input: Record<string, unknown> | undefined,
+  result: Record<string, unknown> | undefined
+): RenameTally | undefined {
+  const items = 1 + (Array.isArray(input?.more) ? input.more.length : 0);
+  const data = result?.status === 'shared' && isRecord(result.data) ? result.data : undefined;
+  const unsaved =
+    data?.outcome === 'applied' && Array.isArray(data.unsaved)
+      ? data.unsaved.flatMap((one) =>
+          isRecord(one) && typeof one.from === 'string' ? [one.from] : []
+        )
+      : [];
+  if (items === 1 && unsaved.length === 0) return undefined;
+  return { items: Math.max(items, unsaved.length + 1), ...(unsaved.length > 0 ? { unsaved } : {}) };
 }
 
 function decidedOf(
@@ -375,11 +398,13 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
           ? input?.name
           : input?.summary;
       const decided = decidedOf(result, exported);
+      const rename = block.name === 'rename_item' ? renameTally(input, result) : undefined;
       return [
         {
           id,
           summary: typeof summary === 'string' ? summary : '',
           ...(decided === undefined ? {} : { decided }),
+          ...(rename === undefined ? {} : { rename }),
         },
       ];
     })

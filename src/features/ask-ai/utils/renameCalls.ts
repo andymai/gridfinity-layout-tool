@@ -1,18 +1,21 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { RENAME_NAME_MAX } from '@/agent/contract';
 import type { RenameItemData, RenameKind, Renamed } from '@/agent/contract';
 import { prepareRename } from '@/agent/reader/renameItem';
 import type { NamedItem, NamedItems, PlannedRename } from '@/agent/reader/renameItem';
 import { err, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
-import { useLibraryStore } from '@/core/store';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { layoutId } from '@/core/types';
 import { getStaticTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
-import { renameLibraryLayout } from '@/shared/hooks/renameLayout';
+import { currentLayoutName, renameLibraryLayout } from '@/shared/hooks/renameLayout';
 import { loadDesignRenamer, registerChangeOwner } from '../adapter';
+import { renameSummary } from './renameSummary';
+import type { RenameSummary } from './renameSummary';
 import type { DesignRenamer } from '../adapter';
 
 export interface RenameCallData {
@@ -27,7 +30,9 @@ export const isRenameCall = (call: PreparedCall): boolean =>
   (call.data as { tool?: unknown } | null)?.tool === 'rename';
 
 const layoutNames = (): NamedItem[] =>
-  useLibraryStore.getState().library.entries.map(({ id, name }) => ({ id, name }));
+  useLibraryStore
+    .getState()
+    .library.entries.map(({ id, name }) => ({ id, name: currentLayoutName(id) ?? name }));
 
 const namesDesign = (input: unknown): boolean => {
   const first = input as { kind?: unknown; more?: unknown } | null;
@@ -79,10 +84,7 @@ async function write(
   name: string,
   mutations: NameWriter
 ): Promise<Result<boolean, StorageError>> {
-  if (kind === 'layout') {
-    const written = await renameLibraryLayout(layoutId(id), name, mutations);
-    return isOk(written) ? ok(true) : written;
-  }
+  if (kind === 'layout') return renameLibraryLayout(layoutId(id), name, mutations, from);
   if (renamer === null) return err(storageUnavailable('indexedDB'));
   return renamer.rename(id, name, from);
 }
@@ -91,7 +93,7 @@ const failedWrite = (): Result<boolean, StorageError> => err(storageUnavailable(
 
 function currentName(kind: RenameKind, id: string): string | null {
   if (kind === 'design') return renamer?.nameOf(id) ?? null;
-  return layoutNames().find((one) => one.id === id)?.name ?? null;
+  return currentLayoutName(layoutId(id));
 }
 
 interface Step {
@@ -109,7 +111,26 @@ function setStep(callId: string, step: Step | null): void {
   for (const listener of stepListeners) listener();
 }
 
-const renamedOf = ({ kind, from, to }: PlannedRename): Renamed => ({ kind, from, to });
+// Twenty old names of any length must fit in one browser result; the Undo step keeps them whole.
+function clip(name: string): string {
+  const max = RENAME_NAME_MAX.design;
+  if (name.length <= max) return name;
+  const end = /[\uD800-\uDBFF]/.test(name.charAt(max - 2)) ? max - 2 : max - 1;
+  return `${name.slice(0, end)}…`;
+}
+
+const renamedOf = ({ kind, from, to }: PlannedRename): Renamed => ({ kind, from: clip(from), to });
+
+export const renameDecision = (
+  title: string,
+  { more = [], unsaved = [] }: Extract<RenameItemData, { outcome: 'applied' }>,
+  t: TFunction
+): RenameSummary =>
+  renameSummary(
+    title,
+    { items: 1 + more.length + unsaved.length, unsaved: unsaved.map(({ from }) => from) },
+    t
+  );
 const undoing = new Set<string>();
 
 const NOTHING_RENAMED = {
@@ -133,10 +154,12 @@ export async function applyRenameCall(
   }
   const prepared = prepareRename(items, data.input);
   if (prepared.kind === 'refused') return prepared.data;
+  // The reader approved the old names on the card: a name that moved since then is a hand edit, which stops the batch.
+  const planned = data.renames ?? prepared.renames;
   // In order, and no further after a name that does not save: the result names the rest.
   const saved: PlannedRename[] = [];
   let stop: keyof typeof NOTHING_RENAMED = 'failed';
-  for (const rename of prepared.renames) {
+  for (const rename of planned) {
     if (signal?.aborted === true) {
       stop = 'stopped';
       break;
@@ -155,7 +178,7 @@ export async function applyRenameCall(
   const [first, ...rest] = saved;
   if (saved.length === 0) return { outcome: 'refused', reason: NOTHING_RENAMED[stop] };
   setStep(call.id, { renames: saved, mutations });
-  const unsaved = prepared.renames.slice(saved.length);
+  const unsaved = planned.slice(saved.length);
   return {
     outcome: 'applied',
     ...renamedOf(first),
@@ -170,10 +193,12 @@ const isCurrent = (rename: PlannedRename): boolean =>
 registerChangeOwner('rename', {
   subscribe: (listener) => {
     const stopLibrary = useLibraryStore.subscribe(listener);
+    const stopLayout = useLayoutStore.subscribe(listener);
     const stopDesigns = renamer?.subscribe(listener);
     stepListeners.add(listener);
     return () => {
       stopLibrary();
+      stopLayout();
       stopDesigns?.();
       stepListeners.delete(listener);
     };

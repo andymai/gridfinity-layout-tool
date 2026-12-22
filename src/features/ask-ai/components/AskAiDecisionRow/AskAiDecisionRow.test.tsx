@@ -126,6 +126,34 @@ describe('AskAiDecisionRow', () => {
     expect(screen.getByRole('region', { name: 'Not applied' })).toHaveTextContent('Spice bins');
   });
 
+  it('names the old names that a rename card left, live and restored', () => {
+    useAskAiDecisions.getState().record('toolu_r', {
+      outcome: 'applied',
+      summary: 'Renamed 1 of 3 items',
+      tool: 'rename',
+      unsaved: ['Vice Grips', 'Garage'],
+    });
+    const { unmount } = render(<AskAiDecisionRow callId="toolu_r" />);
+    expect(screen.getByText('Renamed 1 of 3 items')).toBeInTheDocument();
+    // Each name that stayed must be readable, so the line wraps and never cuts.
+    const notRenamed = screen.getByText('Not renamed: Vice Grips and Garage');
+    expect(notRenamed).toHaveClass('[overflow-wrap:anywhere]');
+    expect(notRenamed).not.toHaveClass('truncate');
+    unmount();
+    const stored = { decided: 'applied' as const, summary: 'Garage drawer' };
+    const { rerender } = render(
+      <AskAiDecisionRow
+        callId="toolu_s"
+        stored={{ ...stored, rename: { items: 3, unsaved: ['Vice Grips', 'Garage'] } }}
+      />
+    );
+    expect(screen.getByText('Renamed 1 of 3 items')).toBeInTheDocument();
+    expect(screen.getByText('Not renamed: Vice Grips and Garage')).toBeInTheDocument();
+    rerender(<AskAiDecisionRow callId="toolu_s" stored={{ ...stored, rename: { items: 3 } }} />);
+    expect(screen.getByText('Rename 3 items')).toBeInTheDocument();
+    expect(screen.queryByText(/Not renamed/)).not.toBeInTheDocument();
+  });
+
   it('names an export window that opened or did not, with no Undo', () => {
     const { rerender } = render(
       <AskAiDecisionRow callId="toolu_e" stored={{ decided: 'opened', summary: 'Screw bin' }} />

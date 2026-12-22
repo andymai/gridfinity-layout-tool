@@ -2,13 +2,14 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
-import type { Decided } from '@/agent/client/history';
-import { useTranslation } from '@/i18n';
+import type { Decided, RenameTally } from '@/agent/client/history';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { changeOwnerOf } from '../../adapter';
 import { useDesignShown } from '../../hooks/useDesignShown';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { renameSummary } from '../../utils/renameSummary';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
@@ -20,7 +21,11 @@ export interface AskAiDecisionRowProps {
   /** The tool on screen. A design change's Undo shows only in the bin designer. */
   readonly toolMode?: AskAiMode | null;
   /** What the stored chat tells about the call, for a tab that holds no decision of its own. */
-  readonly stored?: { readonly decided: Decided; readonly summary: string };
+  readonly stored?: {
+    readonly decided: Decided;
+    readonly summary: string;
+    readonly rename?: RenameTally;
+  };
   /** Points a listed setting at its control, while its tool is on screen. */
   readonly links?: ControlLinks;
 }
@@ -41,6 +46,7 @@ export function AskAiDecisionRow({
   links,
 }: AskAiDecisionRowProps) {
   const t = useTranslation();
+  const locale = useCurrentLocale();
   const own = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const storedExport = stored?.decided === 'opened' || stored?.decided === 'notOpened';
   const decision: Decision | undefined =
@@ -51,6 +57,7 @@ export function AskAiDecisionRow({
       ...(storedExport ? { tool: 'export' as const } : {}),
       // A declined export sent no name to the chat, so its stored row has none.
       summary: storedExport && stored.summary === '' ? t('common.export') : stored.summary,
+      ...(stored.rename === undefined ? {} : renameSummary(stored.summary, stored.rename, t)),
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
   const step = undoStepOf(callId);
@@ -128,6 +135,13 @@ export function AskAiDecisionRow({
           {label}
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
+        {decision.unsaved !== undefined && decision.unsaved.length > 0 && (
+          <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">
+            {t('askAi.rename.notRenamed', {
+              names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(decision.unsaved),
+            })}
+          </p>
+        )}
         {rows && (
           <div className="mt-2">
             <AskAiSettingGroups groups={rows.groups} links={rowLinks} />

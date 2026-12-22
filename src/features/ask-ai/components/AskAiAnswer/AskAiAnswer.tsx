@@ -296,7 +296,9 @@ export function AskAiAnswer({
               callId={step.id}
               toolMode={toolMode}
               links={links}
-              stored={step.decided && { decided: step.decided, summary: step.label }}
+              stored={
+                step.decided && { decided: step.decided, summary: step.label, rename: step.rename }
+              }
             />
           ))}
 

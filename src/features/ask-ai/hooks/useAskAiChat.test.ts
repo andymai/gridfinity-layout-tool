@@ -359,6 +359,10 @@ describe('a change for a tool that is not on screen', () => {
     useLibraryStore.setState({
       library: { ...library, entries: [{ ...desk, id: layoutId('desk'), name: 'Desk' }] },
     });
+    useLayoutStore.setState((state) => ({
+      activeLayoutId: layoutId('desk'),
+      layout: { ...state.layout, name: 'Desk' },
+    }));
     const designer = { place: () => 'app/designer', openDesign: () => null };
     const openTool = vi.fn(() => Promise.resolve(layoutAdapter));
     renderHook(() => useChatBridge(designer, 'designer', openTool));

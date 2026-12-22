@@ -21,7 +21,7 @@ import type { AskAiMode } from '../utils/askAiMode';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
-import { applyRenameCall, isRenameCall } from '../utils/renameCalls';
+import { applyRenameCall, isRenameCall, renameDecision } from '../utils/renameCalls';
 import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
@@ -151,9 +151,11 @@ export function useChatBridge(
           const result = await applyRenameCall(call, mutations, signal);
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
-            useAskAiDecisions
-              .getState()
-              .record(call.id, { outcome: 'applied', summary: call.title, tool: 'rename' });
+            useAskAiDecisions.getState().record(call.id, {
+              outcome: 'applied',
+              ...renameDecision(call.title, result, t),
+              tool: 'rename',
+            });
           }
           return result;
         }

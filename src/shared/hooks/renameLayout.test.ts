@@ -139,6 +139,30 @@ describe('renameLibraryLayout', () => {
     expect(synced?.payload.name).toBe('Desk drawer');
   });
 
+  it('keeps a header edit of the open layout that came before a rename from its old name', async () => {
+    const [open] = await seed('Workbench drawer', 'Desk');
+    layoutCommands.setName('Hand edit');
+    expect(
+      expectOk(await renameLibraryLayout(open, 'AI name', layoutCommands, 'Workbench drawer'))
+    ).toBe(false);
+    expect(useLayoutStore.getState().layout.name).toBe('Hand edit');
+    expect(entryName(open)).toBe('Workbench drawer');
+    expect(expectOk(await renameLibraryLayout(open, 'AI name', layoutCommands, 'Hand edit'))).toBe(
+      true
+    );
+    expect(useLayoutStore.getState().layout.name).toBe('AI name');
+  });
+
+  it('keeps a rename of another layout that the queue took first', async () => {
+    const [, other] = await seed('Workbench drawer', 'Desk');
+    const hand = renameLibraryLayout(other, 'Hand edit', { setName: vi.fn() });
+    const late = renameLibraryLayout(other, 'AI name', { setName: vi.fn() }, 'Desk');
+    expect(expectOk(await hand)).toBe(true);
+    expect(expectOk(await late)).toBe(false);
+    expect(entryName(other)).toBe('Hand edit');
+    expect((await loadLayoutAsync(other))?.name).toBe('Hand edit');
+  });
+
   it('fails for a layout that the library does not hold', async () => {
     await seed('Workbench drawer');
     const result = await renameLibraryLayout(toLayoutId('gone'), 'X', { setName: vi.fn() });

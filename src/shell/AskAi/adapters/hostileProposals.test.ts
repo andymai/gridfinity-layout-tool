@@ -140,7 +140,10 @@ function countedMutations(): Mutations {
 }
 
 function openLayout(layout: Layout): void {
-  useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
+  useLayoutStore.setState({
+    layout: { ...layout, name: 'Desk' },
+    activeLayoutId: layoutId('desk'),
+  });
   const library = useLibraryStore.getState().library;
   useLibraryStore.setState({
     library: {

@@ -6243,6 +6243,8 @@
   "askAi.rename.from": "이전 이름",
   "askAi.rename.to": "새 이름",
   "askAi.rename.undoFailed": "이전 이름을 복원하지 못했습니다. 실행 취소를 다시 누르세요.",
+  "askAi.rename.partial_other": "{count}개 중 {done}개 항목의 이름을 바꿨습니다",
+  "askAi.rename.notRenamed": "이름을 바꾸지 못한 항목: {names}",
   "askAi.appearance.squareBed": "너비와 같음",
   "askAi.change.previewingLayout": "선택하기 전까지 그리드에 이 변경 사항이 표시됩니다.",
   "askAi.change.previewingLayers": "그리드에는 이 변경 사항이 한 번에 한 레이어씩 표시됩니다. 모두 보려면 레이어를 전환하세요.",

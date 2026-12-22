@@ -7948,6 +7948,9 @@ const en: Record<string, string> = {
   'askAi.rename.from': 'Old name',
   'askAi.rename.to': 'New name',
   'askAi.rename.undoFailed': 'Could not restore the old name. Try Undo again.',
+  'askAi.rename.partial_one': 'Renamed {done} of {count} item',
+  'askAi.rename.partial_other': 'Renamed {done} of {count} items',
+  'askAi.rename.notRenamed': 'Not renamed: {names}',
   'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
   'askAi.change.previewingLayers':
     'The grid shows these changes one layer at a time. Switch layers to see them all.',

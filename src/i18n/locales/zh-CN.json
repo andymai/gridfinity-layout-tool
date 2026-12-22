@@ -6243,6 +6243,8 @@
   "askAi.rename.from": "旧名称",
   "askAi.rename.to": "新名称",
   "askAi.rename.undoFailed": "无法恢复旧名称。请再次点击撤销。",
+  "askAi.rename.partial_other": "已重命名 {count} 项中的 {done} 项",
+  "askAi.rename.notRenamed": "未重命名：{names}",
   "askAi.appearance.squareBed": "与宽度相同",
   "askAi.change.previewingLayout": "在你选择之前，网格会显示这些更改。",
   "askAi.change.previewingLayers": "网格每次只显示一个图层的更改。切换图层即可查看全部更改。",
