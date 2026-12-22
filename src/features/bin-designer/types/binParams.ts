@@ -219,9 +219,9 @@ export interface Insert {
   readonly id: string;
   readonly templateId: string | null;
   readonly shape: InsertShape;
-  /** X position in mm from bin interior left edge */
+  /** mm from the interior's left edge to the pocket's left edge */
   readonly x: number;
-  /** Y position in mm from bin interior front edge */
+  /** mm from the interior's front edge to the pocket's front edge */
   readonly y: number;
   /** Width in mm (or diameter for circle/hexagon) */
   readonly width: number;
@@ -229,7 +229,7 @@ export interface Insert {
   readonly depth: number;
   /** Cavity depth in mm (how deep the cut goes) */
   readonly cutDepth: number;
-  /** Rotation in degrees (0, 90, 180, 270) */
+  /** Quarter turns. 90 and 270 swap width and depth; x and y still place the turned pocket's edges. */
   readonly rotation: 0 | 90 | 180 | 270;
   /** Corner radius for rounded-rect shape (mm) */
   readonly cornerRadius: number;

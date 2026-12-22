@@ -12,7 +12,12 @@ import { describe, beforeAll } from 'vitest';
 import { benchCase } from './__kernel-tests__/benchCase';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { buildParams as params, makeInsert, makeCutout } from './__kernel-tests__/scenarioTypes';
+import {
+  buildParams as params,
+  centredInserts,
+  makeInsert,
+  makeCutout,
+} from './__kernel-tests__/scenarioTypes';
 import { buildBaseSocket } from './socketBuilder';
 import { clearAllCaches } from './shapeCache';
 
@@ -93,12 +98,14 @@ describe('hollow + features', () => {
     '2×2 with insert',
     () => {
       getGenerateBin()(
-        params({
-          width: 2,
-          depth: 2,
-          height: 3,
-          inserts: [makeInsert({ shape: 'circle', width: 30, depth: 30, cutDepth: 5 })],
-        })
+        params(
+          centredInserts({
+            width: 2,
+            depth: 2,
+            height: 3,
+            inserts: [makeInsert({ shape: 'circle', width: 30, depth: 30, cutDepth: 5 })],
+          })
+        )
       );
     },
     { iterations: 5, warmupIterations: 1 }
@@ -318,13 +325,15 @@ describe('export (forExport=true)', () => {
     '2×2 export + scoop + insert',
     () => {
       getGenerateBin()(
-        params({
-          width: 2,
-          depth: 2,
-          height: 3,
-          scoop: { enabled: true, radius: 'auto' },
-          inserts: [makeInsert({ shape: 'circle', width: 25, depth: 25, cutDepth: 5 })],
-        }),
+        params(
+          centredInserts({
+            width: 2,
+            depth: 2,
+            height: 3,
+            scoop: { enabled: true, radius: 'auto' },
+            inserts: [makeInsert({ shape: 'circle', width: 25, depth: 25, cutDepth: 5 })],
+          })
+        ),
         undefined,
         true
       );

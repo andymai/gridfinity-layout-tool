@@ -25,6 +25,7 @@ import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { WorldKeepOut } from './dividerPatterns';
 import { pinKeepOuts, standingFeatureKeepOuts } from './floorPatterns';
 import { resolveFloorRaises } from '@/shared/utils/floorRaisePlan';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
 import { BOX_CORNER_RADIUS } from './generatorConstants';
 import { hasOverhang, overhangExpansion, taperInsetAt } from './overhang';
 import {
@@ -196,18 +197,12 @@ function labelSlotBossRects(params: BinParams, dim: BinDimensions): WallRect[] {
   });
 }
 
-/** Square around each insert pocket, wide enough for either orientation. */
-function insertRects(params: BinParams): WallRect[] {
+function insertRects(params: BinParams, dim: BinDimensions): WallRect[] {
   return params.inserts
     .filter((insert) => insert.cutDepth > 0 && insert.width > 0 && insert.depth > 0)
     .map((insert) => {
-      const half = Math.max(insert.width, insert.depth) / 2;
-      return {
-        minU: insert.x - half,
-        maxU: insert.x + half,
-        minZ: insert.y - half,
-        maxZ: insert.y + half,
-      };
+      const { x, y, width, depth } = insertFootprint(insert, dim.innerW, dim.innerD);
+      return { minU: x, maxU: x + width, minZ: y, maxZ: y + depth };
     });
 }
 
@@ -311,7 +306,7 @@ function floorTextStretches(params: BinParams, dim: BinDimensions): FloorTextStr
     ...lidPadRects(params, dim),
     ...labelTabRects(params, dim),
     ...labelSlotBossRects(params, dim),
-    ...insertRects(params),
+    ...insertRects(params, dim),
     ...raisedFloorRects(params, dim),
   ];
 

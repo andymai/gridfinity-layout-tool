@@ -3,6 +3,7 @@ import { isErr } from '@/core/result';
 import type { TFunction } from '@/i18n';
 import { isRaisedShapeKind } from '@/shared/types/bin';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { insertFootprint } from '@/shared/utils/insertPlacement';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   cutoutDepthFrame,
@@ -216,13 +217,13 @@ function skipsInserts(params: BinParams): boolean[] {
     return params.inserts.map(() => false);
   }
   const { innerW, innerD } = cutoutInterior(params);
-  return params.inserts.map(({ x, y, width, depth }) =>
-    rectStraddlesTiltedDivider(params.compartments, innerW, innerD, {
-      x: x - width / 2,
-      y: y - depth / 2,
-      width,
-      depth,
-    })
+  return params.inserts.map((insert) =>
+    rectStraddlesTiltedDivider(
+      params.compartments,
+      innerW,
+      innerD,
+      insertFootprint(insert, innerW, innerD)
+    )
   );
 }
 

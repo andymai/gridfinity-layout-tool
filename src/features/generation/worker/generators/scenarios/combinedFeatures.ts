@@ -3,7 +3,7 @@ import {
   DEFAULT_HANDLE_SIDE,
   DISABLED_WALL_CUTOUT,
 } from '@/shared/constants/bin';
-import { defineScenario, makeInsert } from '../__kernel-tests__/scenarioTypes';
+import { defineScenario, centredInserts, makeInsert } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
 const ENABLED_SIDE = { ...DEFAULT_HANDLE_SIDE, enabled: true } as const;
@@ -39,10 +39,10 @@ export const combinedFeatures: ScenarioCase[] = [
     },
   }),
   defineScenario('combined features', '2\u00d72 compartments + insert (overlap interaction)', {
-    params: {
+    params: centredInserts({
       compartments: { cols: 2, rows: 1, cells: [0, 1], thickness: 0.8 },
       inserts: [makeInsert({ shape: 'circle', width: 15, depth: 15, x: 0, y: 0 })],
-    },
+    }),
   }),
   defineScenario('combined features', '2\u00d72 label tabs with merged compartments', {
     params: {

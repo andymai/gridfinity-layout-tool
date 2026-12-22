@@ -226,8 +226,6 @@ async function capturePlanner(
 // Designer renders (dev thumbnail route)
 // ---------------------------------------------------------------------------
 
-// Insert x/y are center-origin millimeters (binGenerator translates from the
-// bin center), so the hex grid is laid out symmetrically around (0, 0).
 const BIT_ORGANIZER_PARAMS = {
   width: 3,
   depth: 2,
@@ -239,8 +237,8 @@ const BIT_ORGANIZER_PARAMS = {
       id: `seo-hex-${i}`,
       templateId: null,
       shape: 'hexagon',
-      x: -40 + col * 16,
-      y: -19 + row * 19,
+      x: 17.05 + col * 16,
+      y: 17.05 + row * 19,
       width: 9,
       depth: 9,
       cutDepth: 10,

@@ -17,7 +17,7 @@ type BuildCompartmentWallsFn = (
   innerD: number,
   wallHeight: number
 ) => Shape3D | null;
-type BuildInsertCutsFn = (params: BinParams) => Shape3D | null;
+type BuildInsertCutsFn = (params: BinParams, innerW: number, innerD: number) => Shape3D | null;
 type BuildCutoutCutsFn = (
   params: BinParams,
   innerW: number,
@@ -57,7 +57,14 @@ let buildScoopRamps: BuildScoopRampsFn;
 let buildWallCutoutCuts: BuildWallCutoutCutsFn;
 
 let meshShape: (shape: unknown) => { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
-let shapeBounds: (shape: unknown) => { zMin: number; zMax: number };
+let shapeBounds: (shape: unknown) => {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  zMin: number;
+  zMax: number;
+};
 let shapeVolume: (shape: unknown) => number;
 
 beforeAll(async () => {
@@ -268,7 +275,7 @@ describe('buildCompartmentWalls', () => {
 describe('buildInsertCuts', () => {
   it('returns null for empty inserts', () => {
     const params: BinParams = { ...DEFAULT_BIN_PARAMS, inserts: [] };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80);
     expect(result).toBeNull();
   });
 
@@ -287,7 +294,7 @@ describe('buildInsertCuts', () => {
         }),
       ],
     };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80);
     expect(result).not.toBeNull();
     const meshed = meshShape(result);
     expect(meshed.vertices.length).toBeGreaterThan(0);
@@ -308,10 +315,29 @@ describe('buildInsertCuts', () => {
         }),
       ],
     };
-    const result = buildInsertCuts(params);
+    const result = buildInsertCuts(params, 80, 80);
     expect(result).not.toBeNull();
     const meshed = meshShape(result);
     expect(meshed.vertices.length).toBeGreaterThan(0);
+  });
+});
+
+describe('buildInsertCuts placement', () => {
+  const pocket = (rotation: 0 | 90): { xMin: number; xMax: number; yMin: number; yMax: number } => {
+    const insert = makeInsert({ shape: 'rectangle', x: 5, y: 7, width: 20, depth: 10, rotation });
+    const result = buildInsertCuts({ ...DEFAULT_BIN_PARAMS, inserts: [insert] }, 80, 60);
+    if (result === null) throw new Error('no insert cut');
+    return shapeBounds(result);
+  };
+
+  it('places a pocket by its left and front edges in the interior', () => {
+    const { xMin, xMax, yMin, yMax } = pocket(0);
+    expect([xMin, xMax, yMin, yMax].map((v) => +v.toFixed(3))).toEqual([-35, -15, -23, -13]);
+  });
+
+  it('turns a pocket a quarter and keeps its left and front edges', () => {
+    const { xMin, xMax, yMin, yMax } = pocket(90);
+    expect([xMin, xMax, yMin, yMax].map((v) => +v.toFixed(3))).toEqual([-35, -25, -23, -3]);
   });
 });
 

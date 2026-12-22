@@ -689,8 +689,9 @@ Blade dimensions driving a `knifeSlot` cutout.
 
 ## Inserts
 
-Cavities cut into the bin floor. Positions are in millimetres from the interior
-left and front edges, like cutouts.
+Cavities cut into the bin floor. `x` and `y` are in millimetres from the interior's
+left and front edges to the pocket's own. A `rotation` of 90 or 270 swaps `width`
+and `depth` and keeps that corner.
 
 <!-- schema:Insert indexed -->
 
