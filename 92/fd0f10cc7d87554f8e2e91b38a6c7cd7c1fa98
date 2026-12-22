@@ -1,0 +1,21 @@
+src/shell/AskAi/adapters/designRename.ts
+  s_dceabde8cd345f::t_f4b6296ad6d18a 8,16-17
+src/shell/AskAi/adapters/designRename.test.ts
+  s_dceabde8cd345f::t_f4b6296ad6d18a 61-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92fd0f10cc7d87554f8e2e91b38a6c7cd7c1fa98",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

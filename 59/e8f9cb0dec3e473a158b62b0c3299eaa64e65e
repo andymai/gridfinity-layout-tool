@@ -1,0 +1,98 @@
+src/features/ask-ai/components/AskAiRenameItem/AskAiRenameItem.tsx
+  s_dceabde8cd345f::t_64b1d725655c73 2,4,7-9,12,14-44,48
+  s_dceabde8cd345f::t_2da6b9a898ef5f 13
+src/i18n/locales/pl.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6833-6836
+src/agent/reader/renameItem.test.ts
+  s_dceabde8cd345f::t_82ad6e013ca3da 2,14,18,65-146
+  s_dceabde8cd345f::t_d8ed5654e84ad9 147
+src/i18n/locales/fr.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/it.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/nb.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/pt-BR.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/en.ts
+  s_dceabde8cd345f::t_77c8d8ec38489c 7907-7908
+src/i18n/locales/uk.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6833-6836
+api/_lib/agent/index.ts
+  s_dceabde8cd345f::t_a906cbe5036f40 21-22
+src/agent/server.ts
+  s_dceabde8cd345f::t_a82245ca677499 120-121
+src/i18n/locales/ka.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/ko.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6239
+src/features/ask-ai/utils/renameCalls.test.ts
+  s_dceabde8cd345f::t_95f9f9fbe3fab8 102-105,200-310
+  s_dceabde8cd345f::t_8380c5b468ebb9 311
+scripts/docs-ask-eval/run.ts
+  s_dceabde8cd345f::t_45b179d55c077e 453-459
+src/features/ask-ai/utils/renameCalls.ts
+  s_dceabde8cd345f::t_40418a91256dfa 2,21,32-37,39,49,62-63,66,68-70,92-99,107,116-125,129-136,139-141,155,160,162-178
+  s_dceabde8cd345f::t_03520c786c1c4f 67
+  s_dceabde8cd345f::t_0d7d0015735b74 126
+src/agent/contract/renameItem.test.ts
+  s_dceabde8cd345f::t_7298b857afbf8a 48
+  s_dceabde8cd345f::t_9d8901d272f0b1 5,9,21-47,49
+  s_dceabde8cd345f::t_3d3ade9798fd92 50
+src/agent/contract/index.ts
+  s_dceabde8cd345f::t_eeb7f1311e57d2 260
+  s_dceabde8cd345f::t_a906cbe5036f40 257-258
+src/features/ask-ai/components/AskAiRenameItem/AskAiRenameItem.test.tsx
+  s_dceabde8cd345f::t_64b1d725655c73 7-9,14,17,44-60
+  s_dceabde8cd345f::t_f5943249458b29 61
+scripts/docs-ask-eval/appFixtures.ts
+  s_dceabde8cd345f::t_45b179d55c077e 97
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_dceabde8cd345f::t_5e875b367c7d2a 999
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_dceabde8cd345f::t_0d7d0015735b74 379
+api/_lib/docsAsk/tools.ts
+  s_dceabde8cd345f::t_ac99172f552151 225
+  s_dceabde8cd345f::t_4ed7c539afd186 29-30
+  s_dceabde8cd345f::t_45b179d55c077e 224
+src/i18n/locales/sv.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/agent/contract/renameItem.ts
+  s_dceabde8cd345f::t_d99d4aafabe35a 2,4,12-37,42-50,64-66,71-74
+  s_dceabde8cd345f::t_7298b857afbf8a 75
+  s_dceabde8cd345f::t_a906cbe5036f40 76-77
+src/i18n/locales/cs.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6637-6639
+src/i18n/locales/ja.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6239
+scripts/docs-ask-eval/appFixtures.test.ts
+  s_dceabde8cd345f::t_0d7d0015735b74 83
+src/i18n/locales/de.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/i18n/locales/es.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/agent/reader/renameItem.ts
+  s_dceabde8cd345f::t_869a25e5b6007e 1,22,25-30,39-51,53,56-60,62,65,68-77,79
+src/i18n/locales/nl.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6437-6438
+src/features/ask-ai/utils/changeRefusals.ts
+  s_dceabde8cd345f::t_249c99689a833d 73
+src/i18n/locales/zh-CN.json
+  s_dceabde8cd345f::t_77c8d8ec38489c 6239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59e8f9cb0dec3e473a158b62b0c3299eaa64e65e",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
