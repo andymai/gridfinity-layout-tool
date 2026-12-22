@@ -1,0 +1,40 @@
+src/features/bin-designer/storage/index.ts
+  s_dceabde8cd345f::t_9fe6cd88a0a626 9,11
+src/features/design-linking/hooks/useBinResizedListener.ts
+  s_dceabde8cd345f::t_8141f15e4f0b3e 21,27,261,276,281-282,291-292
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_dceabde8cd345f::t_151156629d8c50 42,57
+  s_dceabde8cd345f::t_6826d3372746c9 521-537,551-552
+src/features/design-linking/store/linkingStore.ts
+  s_dceabde8cd345f::t_2949055eb2340d 26-31,88-93,97,112-113,120-124,126,131,137
+src/features/design-linking/hooks/useBinResizedListener.test.ts
+  s_dceabde8cd345f::t_45dc15eecfc0b1 19,36,126,168,275,290-291,325,333,353,360,363,366-367,414,416,532
+  s_dceabde8cd345f::t_496d505b47da32 269-274,276,278-279,292-293,356-358,361-362,376-377
+src/features/bin-designer/utils/settingsSyncWrite.test.ts
+  s_dceabde8cd345f::t_17a450a123c7be 209-228
+src/features/bin-designer/storage/activeDesign.ts
+  s_dceabde8cd345f::t_151156629d8c50 1-36
+src/features/bin-designer/utils/settingsSyncWrite.ts
+  s_dceabde8cd345f::t_9fe6cd88a0a626 64-66
+src/features/design-linking/store/linkingStore.test.ts
+  s_dceabde8cd345f::t_be0cd46a6e6afb 11,298-343
+  s_dceabde8cd345f::t_82243c5ebc9403 344
+src/features/bin-designer/index.ts
+  s_dceabde8cd345f::t_8141f15e4f0b3e 54-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d6c92f4c05d35764633d01c1afa0e40327f20de",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
