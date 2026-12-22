@@ -129,6 +129,15 @@ export {
 } from './contract/openExport';
 export type { OpenExportData } from './contract/openExport';
 export {
+  OPEN_COPY_SETTINGS,
+  OPEN_COPY_SETTINGS_DECLINED,
+  OPEN_COPY_SETTINGS_UNAVAILABLE,
+  formatOpenCopySettings,
+  openCopySettingsData,
+  openCopySettingsInput,
+} from './contract/openCopySettings';
+export type { OpenCopySettingsData } from './contract/openCopySettings';
+export {
   PICTURE_MAX_BYTES,
   PICTURE_MAX_EDGE_PX,
   PICTURES_PER_QUESTION,

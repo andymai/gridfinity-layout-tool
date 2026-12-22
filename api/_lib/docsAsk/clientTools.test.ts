@@ -226,7 +226,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-15)).toEqual([
+    expect(names('app').slice(-16)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -240,6 +240,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_appearance_changes',
       'rename_item',
       'open_export',
+      'open_copy_settings',
       'see_preview',
       'see_layout',
     ]);
@@ -808,5 +809,46 @@ describe('open_export, the export window of the open design', () => {
     expect(opened).toContain('1 size cannot hold the design.');
     expect(opened).not.toContain('split to fit');
     expect(text({ ...designs, designs: 201 })).toBe('');
+  });
+});
+
+describe('open_copy_settings, the Copy settings window of the bin designer', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const input = { toIds: ['b', 'c'] };
+
+  it('is a change of the app door only', () => {
+    const listed = toolDefinitions(corpus, true, 'app').find(
+      (tool) => 'name' in tool && tool.name === 'open_copy_settings'
+    );
+    expect(listed && 'input_schema' in listed ? listed.input_schema.required : null).toEqual([
+      'toIds',
+    ]);
+    expect(clientToolsFor('app').get('open_copy_settings')?.kind).toBe('change');
+    expect(clientToolsFor('docs').has('open_copy_settings')).toBe(false);
+    const names = toolDefinitions(corpus, true, 'docs').map((t) => ('name' in t ? t.name : ''));
+    expect(names).not.toContain('open_copy_settings');
+  });
+
+  it('says what the window copies and that nothing changed, and refuses a result past its schema', () => {
+    const tool = APP_CLIENT_TOOLS.get('open_copy_settings');
+    if (!tool) throw new Error('no open_copy_settings');
+    const text = (data: Record<string, unknown>): string =>
+      clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content ?? '';
+    const opened = { outcome: 'opened', name: 'Whisks', settings: ['wallThickness', 'magnets'] };
+    expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
+      'to copy wallThickness, magnets from the design "Whisks". It changes 2 of the designs in toIds.'
+    );
+    expect(text({ ...opened, designs: 2, skips: 0 })).toContain(
+      'Do not say that the settings changed.'
+    );
+    // A design that takes no setting is skipped and does not change, so skips can pass designs.
+    const skipped = text({ ...opened, designs: 1, skips: 2 });
+    expect(skipped).toContain('It changes 1 of the designs in toIds.');
+    expect(skipped).toContain('2 of the designs in toIds cannot take every setting');
+    expect(skipped).not.toContain('of them');
+    expect(text({ ...opened, settings: ['walls'], designs: 2, skips: 0 })).toBe('');
+    expect(text({ outcome: 'refused', reason: 'No design changes.' })).toContain(
+      'The app refused to open the Copy settings window: "No design changes."'
+    );
   });
 });

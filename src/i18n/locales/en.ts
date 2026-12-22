@@ -5223,6 +5223,8 @@ const en: Record<string, string> = {
   'binDesigner.settingsSync.follows': 'Follows {name}',
   'binDesigner.settingsSync.addParent': 'Add parent',
   'binDesigner.settingsSync.noOthers': 'No other bin designs here',
+  'binDesigner.settingsSync.askedGone':
+    'The design to copy from is no longer saved. Close this window and ask again.',
   'binDesigner.settingsSync.pickDesigns': 'Pick the designs to change.',
   'binDesigner.settingsSync.keepsVersion': 'Each design keeps its old settings as a version.',
   'binDesigner.settingsSync.versionName': 'Before copied settings',
@@ -7812,6 +7814,7 @@ const en: Record<string, string> = {
   'askAi.step.notShared': 'Not shared',
   'askAi.step.notApplied': 'Not applied',
   'askAi.step.openExport': 'Preparing the export',
+  'askAi.step.openCopySettings': 'Preparing the copy',
   'askAi.step.notOpened': 'Not opened',
   'askAi.read.layouts': 'Your saved layouts ({count})',
   'askAi.read.layout': 'Your layout “{name}”',
@@ -7902,6 +7905,17 @@ const en: Record<string, string> = {
   'askAi.export.sizeBins': 'Bins',
   'askAi.export.range': '{from} to {to}, step {step}',
   'askAi.export.leftOut': 'Left out',
+  'askAi.copySettings.title': 'Copy settings from {name}',
+  'askAi.copySettings.open': 'Open the copy window',
+  'askAi.copySettings.designerOnly':
+    'The copy window is in the bin designer. Switch to {tool} to open it.',
+  'askAi.copySettings.unavailable': 'This browser could not prepare the copy.',
+  'askAi.copySettings.settings': 'Settings',
+  'askAi.copySettings.note':
+    'Nothing changes until you press Copy in the window. Each design that changes keeps its old settings as a version.',
+  'askAi.copySettings.skips_one': "{count} design can't take every setting. The window says why.",
+  'askAi.copySettings.skips_other':
+    "{count} designs can't take every setting. The window says why.",
   'askAi.export.pieces': 'Pieces',
   'askAi.export.whole': 'One piece',
   'askAi.export.note': 'Nothing downloads until you press a Download button in the export window.',

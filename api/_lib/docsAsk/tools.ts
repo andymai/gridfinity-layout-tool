@@ -28,6 +28,7 @@ import {
   readMySettingsInput,
   renameItemInput,
   openExportInput,
+  openCopySettingsInput,
   seePreviewInput,
   seeLayoutInput,
   runBinSizeFor,
@@ -228,6 +229,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Open an export window, with the file format and the split set from this chat. kind design gives the print file of the bin design that is open in the bin designer, and labelPlates the design's swappable label plates. kind layout gives one ZIP of the open layout, and baseplate the baseplate of the open layout; the app opens the layout planner or the baseplate page for them. kind designs gives one download with the print files of several saved designs: give their ids from list_my_designs in designIds, and the app opens the bin designer for it. kind design with sizes exports the open design at each size of the ranges, as the Several sizes view of the export window does: each size keeps every setting of the design, a size that is the same bin as another size after a quarter turn starts off, and a size that cannot hold the design is left out. The card shows what it exports, the format and the split, and the reader opens the window from it. Nothing downloads until the reader presses the download button in the window. The app refuses a format that the design cannot export: a design in more than one color takes 3MF only, and pockets from mesh files rule out STEP. It also refuses a split when the bin or the plate fits the reader's print bed, labelPlates when the design has no label plates, a layout with no bin that links to a saved design, a range past the designer's limits, ranges of more than 5000 sizes, and an id that the device does not hold. Use it when the reader asks to export, download or print the open design, the design in several sizes, several saved designs, the layout or the baseplate.",
     input_schema: inputSchema(openExportInput),
+  },
+  {
+    name: 'open_copy_settings',
+    description:
+      'Open the Copy settings window of the bin designer, with the design to copy from, the designs to copy to and the ticked settings set from this chat. It copies settings such as the walls, the base, magnets, a scoop or the colors from one saved bin design to others: each design keeps its own size and contents unless the settings name them. The card shows the design to copy from, how many designs change and which settings, and the reader opens the window from it. Nothing changes until the reader presses Copy in the window. The window then keeps the old settings of each design as a version, and its message has an Undo for all of them. The app refuses an id that the device does not hold or that is not a bin design, a linked variant (copy to its parent), the design to copy from among the designs to copy to, and a copy that changes no design. Use it when the reader asks to give several saved designs the same settings as one design.',
+    input_schema: inputSchema(openCopySettingsInput),
   },
   {
     name: 'see_preview',

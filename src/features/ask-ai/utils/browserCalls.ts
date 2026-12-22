@@ -1,5 +1,6 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  OPEN_COPY_SETTINGS,
   OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
   PROPOSE_BASEPLATE_CHANGES,
@@ -41,6 +42,7 @@ import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
+import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
 import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
 import { exportElsewhere } from '@/agent/reader/openExport';
 import { preparePhotoRead } from './photoRead';
@@ -302,6 +304,7 @@ function designFailed(call: BrowserCall, error: unknown): PreparedCall {
 function toolOfChange(call: BrowserCall): AskAiMode | null {
   if (call.name === PROPOSE_CHANGES) return 'layout';
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return 'baseplate';
+  if (call.name === OPEN_COPY_SETTINGS) return 'designer';
   if (call.name === OPEN_EXPORT) {
     // A design's export needs that design open, which the reader chooses.
     const kind = (call.input as { kind?: unknown } | null)?.kind;
@@ -367,6 +370,11 @@ async function prepareCall(
     }
     const prepared = (await prepareChange(call).catch(() => null)) ?? exportUnavailable(call);
     return { ...prepared, title: exportTitle(prepared, t) };
+  }
+  if (call.name === OPEN_COPY_SETTINGS) {
+    const prepared =
+      (await prepareChange?.(call).catch(() => null)) ?? copySettingsUnavailable(call);
+    return { ...prepared, title: copySettingsTitle(prepared, t) };
   }
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {

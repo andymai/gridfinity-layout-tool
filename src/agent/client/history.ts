@@ -328,6 +328,7 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_cutout_changes',
   'rename_item',
   'open_export',
+  'open_copy_settings',
 ]);
 
 /**
@@ -364,8 +365,8 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       if (typeof id !== 'string') return [];
       const input = isRecord(block.input) ? block.input : undefined;
       const result = results.find((one) => one.callId === id);
-      const exported = block.name === 'open_export';
-      // An export names no change: its row names the design whose window opened.
+      const exported = block.name === 'open_export' || block.name === 'open_copy_settings';
+      // A window names no change: its row names the design whose window opened.
       const summary = exported
         ? isRecord(result?.data)
           ? result.data.name
