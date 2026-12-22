@@ -136,7 +136,7 @@ export function AskAiDecisionRow({
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
         {decision.unsaved !== undefined && decision.unsaved.length > 0 && (
-          <p className="mt-0.5 truncate text-xs text-content-secondary">
+          <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">
             {t('askAi.rename.notRenamed', {
               names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(decision.unsaved),
             })}

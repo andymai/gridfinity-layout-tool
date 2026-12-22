@@ -135,7 +135,10 @@ describe('AskAiDecisionRow', () => {
     });
     const { unmount } = render(<AskAiDecisionRow callId="toolu_r" />);
     expect(screen.getByText('Renamed 1 of 3 items')).toBeInTheDocument();
-    expect(screen.getByText('Not renamed: Vice Grips and Garage')).toBeInTheDocument();
+    // Each name that stayed must be readable, so the line wraps and never cuts.
+    const notRenamed = screen.getByText('Not renamed: Vice Grips and Garage');
+    expect(notRenamed).toHaveClass('[overflow-wrap:anywhere]');
+    expect(notRenamed).not.toHaveClass('truncate');
     unmount();
     const stored = { decided: 'applied' as const, summary: 'Garage drawer' };
     const { rerender } = render(
