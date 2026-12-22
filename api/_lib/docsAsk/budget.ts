@@ -1,8 +1,7 @@
-import { logger } from '../logger.js';
 import { getRedis } from '../rateLimit.js';
 import type { RoundBudget } from './agent.js';
 import type { Held } from './pace.js';
-import { addAskSpend, askRests, releaseAskSpend, reserveAskSpend } from './pace.js';
+import { addAskSpend, askRests, logSpendError, releaseAskSpend, reserveAskSpend } from './pace.js';
 import { roundReserveUsd } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -15,10 +14,6 @@ export async function resting(door: Door, paced: boolean): Promise<boolean> {
   const redis = getRedis();
   if (!redis) return process.env.VERCEL_ENV === 'production';
   return askRests(redis, door, paced);
-}
-
-function logSpendError(caught: unknown): void {
-  logger.error('Docs ask spend write failed', { error: String(caught) });
 }
 
 // Once a round has run, a failed spend write must not fail it, or a retry would

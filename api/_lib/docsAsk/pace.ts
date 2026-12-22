@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis';
 import { capFromEnv } from '../dailyCount.js';
+import { logger } from '../logger.js';
 import { appAskSpendKey, askAiMonthSpendKey, docsAskSpendKey } from '../redisKeys.js';
 import { SPEND_TTL_SECONDS, dailyCapUsd, spendDay } from './spend.js';
 import type { Door } from './tools.js';
@@ -16,7 +17,6 @@ export const monthlyBudgetUsd = (): number =>
 
 export const spendMonth = (now: Date = new Date()): string => now.toISOString().slice(0, 7);
 
-/** The UTC days left in the month, today included. */
 export function daysLeftInMonth(now: Date = new Date()): number {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
@@ -33,7 +33,6 @@ export function dayShareUsd(budget: number, spentBeforeToday: number, daysLeft: 
   return Math.min(left, (BUSY_DAY_SHARES * left) / Math.max(1, daysLeft));
 }
 
-/** The spend that a reserve or a read sees: the door's day, both doors' day, and the month. */
 interface Spent {
   readonly door: number;
   readonly both: number;
@@ -113,7 +112,7 @@ export async function reserveAskSpend(
   if (Number.isFinite(ownTotal) && Number.isFinite(monthTotal)) {
     if (!overCap(before, door, paced, now)) return held;
   }
-  await releaseAskSpend(redis, held, door);
+  await releaseAskSpend(redis, held, door).catch(logSpendError);
   return null;
 }
 
@@ -126,22 +125,33 @@ export async function addAskSpend(
   if (!(usd > 0)) return;
   const own = dayKey(door, spendDay(now));
   const month = askAiMonthSpendKey(spendMonth(now));
-  const results = await redis
-    .multi()
-    .incrbyfloat(own, usd)
-    .expire(own, SPEND_TTL_SECONDS)
-    .incrbyfloat(month, usd)
-    .expire(month, MONTH_TTL_SECONDS)
-    .exec();
+  written(
+    await redis
+      .multi()
+      .incrbyfloat(own, usd)
+      .expire(own, SPEND_TTL_SECONDS)
+      .incrbyfloat(month, usd)
+      .expire(month, MONTH_TTL_SECONDS)
+      .exec()
+  );
+}
+
+export async function releaseAskSpend(redis: Redis, held: Held, door: Door): Promise<void> {
+  written(
+    await redis
+      .multi()
+      .incrbyfloat(dayKey(door, held.day), -held.usd)
+      .incrbyfloat(askAiMonthSpendKey(held.month), -held.usd)
+      .exec()
+  );
+}
+
+function written(results: [Error | null, unknown][] | null): void {
   const failed =
     results === null ? new Error('Spend write aborted') : results.find(([error]) => error)?.[0];
   if (failed) throw failed;
 }
 
-export async function releaseAskSpend(redis: Redis, held: Held, door: Door): Promise<void> {
-  await redis
-    .multi()
-    .incrbyfloat(dayKey(door, held.day), -held.usd)
-    .incrbyfloat(askAiMonthSpendKey(held.month), -held.usd)
-    .exec();
+export function logSpendError(caught: unknown): void {
+  logger.error('Docs ask spend write failed', { error: String(caught) });
 }

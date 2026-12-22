@@ -141,4 +141,38 @@ describe('the paced spend of Ask AI', () => {
     expect(day.value('docsAsk:spend:2027-01-01')).toBeCloseTo(0.25);
     expect(day.value('askAi:spend:2027-01')).toBeCloseTo(0.25);
   });
+
+  it('throws when a charge or a release does not write, so the caller logs it', async () => {
+    const failing = (reply: [Error | null, unknown][] | null): Redis => {
+      const chain = {
+        incrbyfloat: () => chain,
+        expire: () => chain,
+        get: () => chain,
+        exec: () => Promise.resolve(reply),
+      };
+      return { multi: () => chain } as unknown as Redis;
+    };
+    const held = { day: DAY, month: '2026-12', usd: 0.5 };
+    await expect(releaseAskSpend(failing(null), held, 'app')).rejects.toThrow('aborted');
+    const readonly: [Error | null, unknown][] = [
+      [null, '1'],
+      [new Error('READONLY'), null],
+    ];
+    await expect(releaseAskSpend(failing(readonly), held, 'app')).rejects.toThrow('READONLY');
+    await expect(addAskSpend(failing(readonly), 0.5, 'app', NOW)).rejects.toThrow('READONLY');
+  });
+
+  it('still refuses when the release of a refused hold fails', async () => {
+    const day = fakeRedis({ [`appAsk:spend:${DAY}`]: 20, [MONTH]: 20 });
+    const multi = day.redis.multi.bind(day.redis);
+    let calls = 0;
+    vi.spyOn(day.redis, 'multi').mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return multi();
+      const chain = { incrbyfloat: () => chain, exec: () => Promise.resolve(null) };
+      return chain as unknown as ReturnType<Redis['multi']>;
+    });
+    expect(await reserveAskSpend(day.redis, 0.5, 'app', false, NOW)).toBeNull();
+    expect(calls).toBe(2);
+  });
 });
