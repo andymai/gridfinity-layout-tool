@@ -512,20 +512,25 @@ describe('cut facts in the read', () => {
   });
 
   it('names a socket for a label plate, also on a pocket with no label, and no other mode', () => {
-    const data = readCutouts(
-      open([
-        pocket('s', { labelMode: 'socket', engraveLabel: true }),
-        pocket('b', { labelMode: 'socket', engraveLabel: true, label: '', x: 40 }),
-        pocket('e', { labelMode: 'engrave', engraveLabel: true, y: 32 }),
-      ])
-    );
+    // Two units deep, so a plate fits under each socket pocket.
+    const tall = open([
+      pocket('s', { labelMode: 'socket', engraveLabel: true, y: 45 }),
+      pocket('b', { labelMode: 'socket', engraveLabel: true, label: '', x: 40, y: 45 }),
+      pocket('e', { labelMode: 'engrave', engraveLabel: true, y: 5 }),
+      pocket('c', { labelMode: 'socket', engraveLabel: true, textAnchor: 'center', x: 40, y: 5 }),
+    ]);
+    const data = readCutouts({ ...tall, params: { ...tall.params, depth: 2 } });
     expect(readMyCutoutsData.safeParse(data).success).toBe(true);
-    const [socket, blank, engraved] = data.cutouts?.pockets ?? [];
+    const [socket, blank, engraved, centered] = data.cutouts?.pockets ?? [];
     expect(socket).toMatchObject({ labelMode: 'socket' });
+    expect(socket).not.toHaveProperty('socketSkipped');
     expect(blank).toMatchObject({ labelMode: 'socket' });
     expect(engraved).not.toHaveProperty('labelMode');
-    expect(formatReadMyCutouts(data)).toContain(
-      'with a socket for a label plate (labelMode socket)'
+    expect(centered).toMatchObject({ labelMode: 'socket', socketSkipped: 'centerAnchor' });
+    const text = formatReadMyCutouts(data);
+    expect(text).toContain('with a socket for a label plate (labelMode socket)');
+    expect(text).toContain(
+      'label type socket (labelMode socket), but the bin cuts no socket: the label sits on the pocket'
     );
   });
 

@@ -114,10 +114,11 @@ const modeOf = (pocket: Pocket, t: TFunction): string =>
   );
 
 // As the plan of the sockets reads it: a text pocket is its own caption, with no plate.
+const isSocket = (pocket: Pocket): boolean =>
+  pocket.labelMode === 'socket' && pocket.shape !== 'text';
+
 const labelModeOf = (pocket: Pocket, t: TFunction): string =>
-  t(
-    `binDesigner.cutoutLabelMode.${pocket.labelMode === 'socket' && pocket.shape !== 'text' ? 'socket' : 'engrave'}`
-  );
+  t(`binDesigner.cutoutLabelMode.${isSocket(pocket) ? 'socket' : 'engrave'}`);
 
 const line = (t: TFunction, key: string, from: string, to: string): string =>
   t('askAi.pockets.field', { field: t(key), from, to });
@@ -215,6 +216,9 @@ function addedDetails(pocket: Pocket, t: TFunction, raised: boolean): string[] {
       return ends ? [`${t(key)}: ${valueOf(ends[end], ' mm')}`] : [];
     }),
     ...repeatOf(pocket, t),
+    ...(!raised && isSocket(pocket)
+      ? [`${t('binDesigner.cutoutLabelMode')}: ${labelModeOf(pocket, t)}`]
+      : []),
   ];
 }
 

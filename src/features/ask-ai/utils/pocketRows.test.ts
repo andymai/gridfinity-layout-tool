@@ -56,6 +56,8 @@ describe('pocketRows', () => {
         { path: 'cutouts.s1', from: socket, to: { ...socket, labelMode: 'engrave' } },
         { path: 'cutouts.e1', from: pocket, to: socket },
         { path: 'cutouts.e2', from: pocket, to: { ...pocket, labelMode: 'engrave' } },
+        { path: 'cutouts.n1', from: null, to: socket },
+        { path: 'cutouts.n2', from: null, to: { ...pocket, labelMode: 'engrave' } },
       ],
       t
     );
@@ -63,6 +65,8 @@ describe('pocketRows', () => {
       ['Label type: Socket → Engrave'],
       ['Label type: Engrave → Socket'],
       [],
+      ['Cut depth: 5 mm', 'Label type: Socket'],
+      ['Cut depth: 5 mm'],
     ]);
   });
 

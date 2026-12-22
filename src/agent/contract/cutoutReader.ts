@@ -104,7 +104,13 @@ const pocket = z
       .literal('socket')
       .optional()
       .describe(
-        'Given for a pocket with a socket for a label plate beside it, which it cuts also with an empty label.'
+        'Given when the label type is socket: the label goes on a plate in a socket beside the pocket, which the bin cuts also for an empty label.'
+      ),
+    socketSkipped: z
+      .enum(['centerAnchor', 'noRoom', 'tooShallow', 'capped'])
+      .optional()
+      .describe(
+        'Given with labelMode socket when the bin cuts no socket: centerAnchor (the label sits on the pocket), noRoom (no plate width fits beside it), tooShallow (too little plastic under the top) or capped (past the most sockets in a bin).'
       ),
     cradle: z
       .literal(true)
@@ -307,6 +313,20 @@ function trapezoidSize(p: PocketSummary, taper: number): string {
   return `${n(top)} mm wide at its top end (toward +y before any turn) and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
 }
 
+const SKIPPED: Record<NonNullable<PocketSummary['socketSkipped']>, string> = {
+  centerAnchor: 'the label sits on the pocket',
+  noRoom: 'no plate width fits beside it',
+  tooShallow: 'too little plastic under the top',
+  capped: 'past the most sockets in a bin',
+};
+
+const socketOf = (p: PocketSummary): string => {
+  if (p.uncut !== null) return 'label type socket (labelMode socket)';
+  return p.socketSkipped === undefined
+    ? 'with a socket for a label plate (labelMode socket)'
+    : `label type socket (labelMode socket), but the bin cuts no socket: ${SKIPPED[p.socketSkipped]}`;
+};
+
 export function formatPocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
@@ -329,7 +349,7 @@ export function formatPocketLine(p: PocketSummary): string {
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
-    p.labelMode === 'socket' ? 'with a socket for a label plate (labelMode socket)' : '',
+    p.labelMode === 'socket' ? socketOf(p) : '',
     p.cradle ? 'a cradle, with an arc for a floor' : '',
     p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
     ...(p.openSides ?? []).map(

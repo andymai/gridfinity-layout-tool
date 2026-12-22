@@ -8,7 +8,7 @@ import {
   isCradle,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
-import { binDimensions } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -29,7 +29,10 @@ import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { knifeExitSide } from '@/shared/utils/lipGapPlan';
 import { resolveOverhang } from '@/shared/utils/overhang';
-import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
+import {
+  isCutoutSocketMode,
+  planCutoutSocketsForParams,
+} from '@/shared/utils/cutoutLabelSocketPlan';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 import { readRaisedShapes } from './raisedShapes';
@@ -293,6 +296,18 @@ function pocketsOf(
   });
 }
 
+/** Each pocket in socket mode with the reason when the worker's socket plan cuts it no socket. */
+function withSockets(pockets: PocketSummary[], params: BinParams): PocketSummary[] {
+  if (!pockets.some((p) => p.labelMode === 'socket')) return pockets;
+  const { innerW, innerD } = cutoutInterior(params);
+  const plan = planCutoutSocketsForParams(params, innerW, innerD, binDimensions(params).wallHeight);
+  const skipped = new Map(plan.skipped.map((skip) => [skip.cutoutId, skip.reason]));
+  return pockets.map((p) => {
+    const reason = p.labelMode === 'socket' ? skipped.get(p.id) : undefined;
+    return reason === undefined ? p : { ...p, socketSkipped: reason };
+  });
+}
+
 /**
  * Each pocket with the walls that the builder's own channel plan opens for it.
  * A channel names its pocket and not the copy, and a repeat can turn each copy,
@@ -380,7 +395,10 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   const tapered = taperedWalls(params);
   try {
     fillMm = cutoutDepthFrame(params).fillDepthMm;
-    pockets = withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params);
+    pockets = withSockets(
+      withOpenSides(pocketsOf(params, cutouts, fillMm, tapered), params),
+      params
+    );
   } catch {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null, tapered)));
