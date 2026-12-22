@@ -62,6 +62,13 @@ describe('SampleExportButton', () => {
     expect(screen.getByText('Sample title')).toBeInTheDocument();
   });
 
+  it('shows the extension the caller downloads under', () => {
+    renderButton({ extensionFor: () => '.zip' });
+    fireEvent.click(screen.getByRole('button', { name: 'Print sample' }));
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    expect(screen.queryByText('.stl')).toBeNull();
+  });
+
   it('disables the trigger when nothing can export', () => {
     renderButton({ canExport: false });
     expect(screen.getByRole('button', { name: 'Print sample' })).toBeDisabled();
