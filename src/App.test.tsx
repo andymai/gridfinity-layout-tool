@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
@@ -95,5 +95,20 @@ describe('App conflict dialog', () => {
     });
 
     expect(await screen.findByText('This layout changed in another window')).toBeInTheDocument();
+  }, 30_000);
+});
+
+describe('App command palette', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('opens from the keyboard in the bin designer', async () => {
+    window.history.replaceState(null, '', '/designer');
+    render(<App />);
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    expect(
+      await screen.findByPlaceholderText(en['commandPalette.placeholder'])
+    ).toBeInTheDocument();
   }, 30_000);
 });

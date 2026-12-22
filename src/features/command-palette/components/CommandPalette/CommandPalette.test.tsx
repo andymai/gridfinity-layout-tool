@@ -4,6 +4,7 @@ import { Command } from 'cmdk';
 import { Button } from '@/design-system';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PRE_RANKED_VALUE_PREFIX } from '@/shared/utils/commandPaletteFilter';
+import en from '@/i18n/locales/en';
 import { CommandPalette } from './CommandPalette';
 import {
   useLayoutStore,
@@ -85,6 +86,18 @@ describe('CommandPalette', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('offers no layout command in the bin designer', () => {
+    window.history.replaceState(null, '', '/designer');
+    try {
+      const { queryByText } = render(<CommandPalette open onOpenChange={mockOnOpenChange} />);
+      expect(queryByText(en['binDesigner.settingsSync.titleFrom'])).toBeInTheDocument();
+      expect(queryByText(en['commandPalette.clearLayer'])).toBeNull();
+      expect(queryByText(en['commandPalette.newLayout'])).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   describe('rendering', () => {

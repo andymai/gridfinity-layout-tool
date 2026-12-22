@@ -13,7 +13,13 @@ import { Command } from 'cmdk';
 import { Kbd } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
-import { COMMAND_DEFINITIONS, CATEGORY_LABELS, CATEGORY_ORDER } from '../../commands';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import {
+  COMMAND_DEFINITIONS,
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+  DESIGNER_COMMAND_IDS,
+} from '../../commands';
 import { useRecentCommandsStore } from '../../store/recentStore';
 import { CommandPaletteFooter } from '../CommandPaletteFooter';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
@@ -64,26 +70,30 @@ export function CommandPalette({
   // Contextual boost multipliers based on current app state
   const contextBoosts = useContextBoosts();
 
+  const { isDesignerRoute } = useDesignerRouting();
+
   // Build commands with availability and boosted scores
   const commands = useMemo(() => {
     const { getFrecencyScore } = useRecentCommandsStore.getState();
 
-    return COMMAND_DEFINITIONS.map((def) => {
-      const frecency = getFrecencyScore(def.id);
-      const boost = contextBoosts[def.id] ?? 1.0;
-      const action = getAction(def.id);
-      return {
-        ...def,
-        action,
-        isAvailable: action !== null,
-        effectiveScore: frecency * boost,
-      };
-    }).filter((command) => command.isAvailable || !command.hideWhenUnavailable);
-  }, [getAction, contextBoosts]);
+    return COMMAND_DEFINITIONS.filter((def) => !isDesignerRoute || DESIGNER_COMMAND_IDS.has(def.id))
+      .map((def) => {
+        const frecency = getFrecencyScore(def.id);
+        const boost = contextBoosts[def.id] ?? 1.0;
+        const action = getAction(def.id);
+        return {
+          ...def,
+          action,
+          isAvailable: action !== null,
+          effectiveScore: frecency * boost,
+        };
+      })
+      .filter((command) => command.isAvailable || !command.hideWhenUnavailable);
+  }, [getAction, contextBoosts, isDesignerRoute]);
 
   // Group commands by category
   const groupedCommands = useMemo(() => {
-    const groups: Record<string, typeof commands> = {};
+    const groups: Partial<Record<string, typeof commands>> = {};
     for (const cmd of commands) {
       const cat = cmd.category;
       (groups[cat] ??= []).push(cmd);
@@ -278,7 +288,7 @@ export function CommandPalette({
 
             {/* Grouped commands (excluding ones already in Recent) */}
             {CATEGORY_ORDER.map((category) => {
-              const categoryCommands = groupedCommands[category].filter(
+              const categoryCommands = (groupedCommands[category] ?? []).filter(
                 (cmd) => !recentCommandIds.has(cmd.id)
               );
               if (!categoryCommands.length) return null;

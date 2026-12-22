@@ -454,3 +454,19 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     keywords: ['unstash', 'bring back', 'recover'],
   },
 ];
+
+/** The commands the bin designer offers. The others edit the layout, which it does not show. */
+export const DESIGNER_COMMAND_IDS: ReadonlySet<string> = new Set([
+  'set-bin-default',
+  'reset-bin-default',
+  'copy-settings-to',
+  'copy-settings-from',
+  'scan-tool',
+  'open-bin-examples',
+  'open-settings',
+  'open-help',
+  'open-whats-new',
+  'ask-ai',
+  'send-feedback',
+  'view-supporters',
+]);

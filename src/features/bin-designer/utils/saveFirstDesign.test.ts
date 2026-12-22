@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
 import { getStaticTranslation } from '@/i18n';
+import { err, storageUnavailable } from '@/core/result';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { listDesigns } from '../storage/DesignerStorage';
+import { _resetDesignSaveGate, takeUnsavedEdit } from '../hooks/designSaveGate';
+import * as DesignerStorage from '../storage/DesignerStorage';
 import { useDesignerStore } from '../store/designer';
 import { saveFirstDesign } from './saveFirstDesign';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 
 beforeEach(() => {
+  vi.restoreAllMocks();
+  _resetDesignSaveGate();
   resetAllStores();
   useDesignerStore.setState({
     itemKind: 'bin',
@@ -19,13 +23,38 @@ beforeEach(() => {
 });
 
 it('stores an edit made while the first save runs, in the same design', async () => {
-  const before = expectOk(await listDesigns()).length;
+  const before = expectOk(await DesignerStorage.listDesigns()).length;
   const saving = saveFirstDesign('New bin', getStaticTranslation);
   useDesignerStore.getState().setParam('wallThickness', 1.6);
   const saved = expectOk(await saving);
   expect(saved.params?.wallThickness).toBe(1.6);
   expect(useDesignerStore.getState().currentDesignId).toBe(saved.id);
-  const designs = expectOk(await listDesigns());
+  const designs = expectOk(await DesignerStorage.listDesigns());
   expect(designs).toHaveLength(before + 1);
   expect(designs.find(({ id }) => id === saved.id)?.params?.wallThickness).toBe(1.6);
+});
+
+it('stores one design when two first saves overlap, under the later name', async () => {
+  const before = expectOk(await DesignerStorage.listDesigns()).length;
+  const [first, second] = await Promise.all([
+    saveFirstDesign('Untitled Bin', getStaticTranslation),
+    saveFirstDesign('Screws', getStaticTranslation),
+  ]);
+  expect(expectOk(second).id).toBe(expectOk(first).id);
+  const designs = expectOk(await DesignerStorage.listDesigns());
+  expect(designs).toHaveLength(before + 1);
+  expect(designs.find(({ id }) => id === expectOk(first).id)?.name).toBe('Screws');
+  expect(useDesignerStore.getState().designName).toBe('Screws');
+});
+
+it('hands the autosave an edit that could not be written after the first save', async () => {
+  const failure = err(storageUnavailable('indexedDB'));
+  vi.spyOn(DesignerStorage, 'updateDesignParams').mockResolvedValueOnce(failure);
+  const saving = saveFirstDesign('New bin', getStaticTranslation);
+  useDesignerStore.getState().setParam('wallThickness', 1.6);
+  expect(await saving).toEqual(failure);
+  const { currentDesignId, params, saveStatus } = useDesignerStore.getState();
+  expect(currentDesignId).not.toBeNull();
+  expect(saveStatus).toBe('error');
+  expect(takeUnsavedEdit()).toMatchObject({ designId: currentDesignId, params });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
-import { _resetDesignSaveGate, settleDesignSaves } from './designSaveGate';
+import { _resetDesignSaveGate, holdUnsavedEdit, settleDesignSaves } from './designSaveGate';
 import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
@@ -872,6 +872,27 @@ describe('useAutoSave', () => {
           expect.anything()
         );
         expect(settled).toBe(true);
+      });
+
+      it('saves an edit held for a design that just got its id', async () => {
+        mockUpdateDesignParams();
+        renderHook(() => useAutoSave());
+        act(() => {
+          useDesignerStore.getState().setParam('width', 4);
+        });
+        act(() => {
+          const { params, exportFileNameConfig } = useDesignerStore.getState();
+          holdUnsavedEdit({ designId: 'existing-id', params, config: exportFileNameConfig });
+          useDesignerStore.getState().setCurrentDesignId('existing-id');
+        });
+        await advanceThroughSave();
+
+        expect(DesignerStorage.updateDesignParams).toHaveBeenCalledExactlyOnceWith(
+          'existing-id',
+          expect.objectContaining({ width: 4 }),
+          null,
+          expect.anything()
+        );
       });
 
       it('saves a recovered edit on reopening, without waiting for a switch', async () => {

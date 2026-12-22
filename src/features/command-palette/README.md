@@ -46,7 +46,8 @@ graph TB
 - Actions wired at runtime in CommandPalette component (access to stores/mutations)
 - **Route/context gating**: a command is unavailable when its action resolves to
   `null` in `useActionHandlers` — e.g. `set-bin-default`/`reset-bin-default` are
-  gated to the `/designer` route via `useDesignerRouting`
+  gated to the `/designer` route via `useDesignerRouting`. That route lists only
+  `DESIGNER_COMMAND_IDS`, since the rest edit the layout, which it does not show
 - **Cross-feature actions**: this feature must not import other features
   (boundary rule), so commands reach them via `dispatchWindowEvent` — host
   features listen (e.g. the designer's `useBinDefaultCommandBridge` handles
