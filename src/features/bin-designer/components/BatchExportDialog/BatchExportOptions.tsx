@@ -36,7 +36,6 @@ interface BatchExportOptionsProps {
   /** Some of the models have colors, which only 3MF can hold. */
   readonly colored: boolean;
   readonly disabled: boolean;
-  /** What gets a file of its own. Absent: each design. */
   readonly filesLabel?: string;
   /** Leaves out the design files, which only a saved design has. */
   readonly printOnly?: boolean;

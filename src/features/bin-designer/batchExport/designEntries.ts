@@ -50,7 +50,6 @@ export const sizeLabel = ({
   height,
 }: Pick<BinParams, 'width' | 'depth' | 'height'>): string => `${width}×${depth}×${height}u`;
 
-/** One design at many sizes. Each file name holds its size, also where the user typed the name. */
 export function sizeEntries(
   sizes: readonly BinParams[],
   designName: string,

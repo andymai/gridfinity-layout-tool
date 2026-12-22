@@ -4,7 +4,6 @@ import type { SizeRange, SizeRanges } from '@/features/bin-designer/batchExport/
 
 export interface SizeChoice {
   readonly ranges: SizeRanges;
-  /** The footprints that the maker clicked. */
   readonly flipped: ReadonlySet<string>;
 }
 

@@ -57,11 +57,9 @@ export interface SizeSet {
   readonly footprints: readonly Footprint[];
   /** The design at each size that is on. */
   readonly sizes: readonly BinParams[];
-  /** The sizes that the design cannot be built at, in the order of the footprints. */
   readonly unbuildable: readonly Unbuilt[];
 }
 
-/** `size` stands for a size past the designer's limits, or one that the designer refuses. */
 export type UnbuiltReason = 'size' | 'room' | 'setting';
 
 export interface Unbuilt {
@@ -252,10 +250,6 @@ interface Drawn {
 /** The planner reads only whether a setting has a reason, never its words. */
 const keyOnly: TFunction = (key) => key;
 
-/**
- * Why the size does not hold the design: its custom shape, its pockets, its compartments or a
- * setting that it builds. Null where it holds all of them.
- */
 function unbuiltReason(
   params: BinParams,
   design: BinParams,

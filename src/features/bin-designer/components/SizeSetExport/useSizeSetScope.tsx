@@ -14,9 +14,7 @@ interface SizeSetScopeOptions extends Omit<
   ComponentProps<typeof SizeSetExport>,
   'choice' | 'run' | 'onChoiceChange'
 > {
-  /** The designer's editing session, which a new design or a load starts. */
   readonly session: number;
-  /** An export of the one size runs. */
   readonly locked: boolean;
   readonly several: boolean;
   readonly onSeveralChange: (several: boolean) => void;

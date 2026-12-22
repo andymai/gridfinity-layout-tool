@@ -54,7 +54,6 @@ interface SizeSetExportProps {
   readonly naming: ExportFileNameConfig;
   readonly choice: SizeChoice;
   readonly run: ReturnType<typeof useBatchExport>;
-  /** A proposal is on the canvas in place of the design. */
   readonly previewActive: boolean;
   readonly onChoiceChange: (choice: SizeChoice) => void;
   readonly onClose: () => void;

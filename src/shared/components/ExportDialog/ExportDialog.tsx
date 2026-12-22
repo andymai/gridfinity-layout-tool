@@ -135,7 +135,6 @@ export interface ExportDialogProps {
   /** Post-export success view (e.g. a support prompt). */
   successContent?: ReactNode;
 
-  /** A choice of what to export, at the top. Its `content` takes the place of the form and the download. */
   scope?: {
     readonly control: ReactNode;
     readonly content?: ReactNode;

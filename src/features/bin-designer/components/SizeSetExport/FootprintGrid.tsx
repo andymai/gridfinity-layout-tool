@@ -16,7 +16,6 @@ interface FootprintGridProps {
   readonly onFlip: (key: string) => void;
 }
 
-/** Width by depth, one cell for each footprint. One tab stop: the arrow keys move in it. */
 export function FootprintGrid({ set, disabled, onFlip }: FootprintGridProps) {
   const t = useTranslation();
   const grid = useRef<HTMLDivElement>(null);

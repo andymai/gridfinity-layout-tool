@@ -25,7 +25,6 @@ function withEnd(range: SizeRange, end: 'from' | 'to', value: number): SizeRange
 interface SizeRangeFieldsProps {
   readonly ranges: SizeRanges;
   readonly minHeight: number;
-  /** The design has no wall, so it has one height. */
   readonly flat: boolean;
   readonly disabled: boolean;
   readonly onChange: (ranges: SizeRanges) => void;
