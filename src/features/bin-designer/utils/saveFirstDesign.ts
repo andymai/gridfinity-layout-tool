@@ -4,7 +4,7 @@ import type { Result, StorageError } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
 import { binId } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { saveDesign, setActiveDesignId } from '../storage/DesignerStorage';
+import { saveDesign, setActiveDesignId, updateDesignParams } from '../storage/DesignerStorage';
 import { registerDesign } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
 import type { SavedDesign } from '../types';
@@ -28,13 +28,43 @@ export async function saveFirstDesign(
   } = useDesignerStore.getState();
   setDesignName(name);
   setSaveStatus('saving');
-  const result = await saveDesign({
+  let result = await saveDesign({
     name,
     params,
     thumbnail: captureThumbnail(),
     exportFileNameConfig,
   });
-  const designer = useDesignerStore.getState();
+  let designer = useDesignerStore.getState();
+  // The autosave takes what the editor holds when the id arrives for stored, so
+  // an edit made during the save is written before the id is set.
+  let written = { params, exportFileNameConfig };
+  while (
+    isOk(result) &&
+    designer.designSession === designSession &&
+    (designer.params !== written.params ||
+      designer.exportFileNameConfig !== written.exportFileNameConfig)
+  ) {
+    written = { params: designer.params, exportFileNameConfig: designer.exportFileNameConfig };
+    const { id } = result.value;
+    const updated = await updateDesignParams(
+      id,
+      written.params,
+      undefined,
+      written.exportFileNameConfig
+    );
+    designer = useDesignerStore.getState();
+    if (!isOk(updated)) {
+      // The record exists, so the editor takes it: a retry must not save a second one.
+      if (designer.designSession === designSession) {
+        designer.setCurrentDesignId(id);
+        setActiveDesignId(id);
+        designer.setSaveStatus('error');
+      }
+      registerDesign(result.value);
+      return updated;
+    }
+    result = updated;
+  }
   // Another design can open while this one saves: the record stays, but the editor is not its.
   const open = designer.designSession === designSession;
   if (!isOk(result)) {

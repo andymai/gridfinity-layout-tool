@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { err, ok, storageUnavailable } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
+import { resetAllStores } from '@/test/testUtils';
 import { useDesignPreviewStore } from '../store/designPreview';
 import { useDesignerStore } from '../store/designer';
 import { useCopySettings, useCopySettingsCommandBridge } from './useCopySettings';
@@ -13,6 +14,7 @@ const ui = () => useDesignerStore.getState().ui;
 
 describe('useCopySettings', () => {
   beforeEach(() => {
+    resetAllStores();
     saveFirst.mockReset();
     useToastStore.setState({ toasts: [] });
     useDesignPreviewStore.setState(useDesignPreviewStore.getInitialState());
