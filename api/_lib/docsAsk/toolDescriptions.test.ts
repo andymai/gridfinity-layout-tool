@@ -6,6 +6,7 @@ import {
   OWN_CALL_HEADS,
   POCKET_HEADS,
   POCKET_OPTIONS,
+  RENAMES_MAX,
   newPathPocket,
   newPocket,
 } from '../agent/index.js';
@@ -99,6 +100,14 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain(`up to ${DESIGN_BINS_MAX - 1} more designs`);
     expect(design).toContain('after Apply, link placed bins');
     expect(design).toContain('later propose_changes call');
+  });
+
+  it('renames several items in one call, each in more with its own kind, id and name', () => {
+    const rename = toolText(appTool('rename_item'));
+    expect(names(rename, 'more')).toBe(true);
+    expect(rename).toContain('rename them in one call');
+    expect(rename).toContain(`up to ${RENAMES_MAX - 1} more items`);
+    expect(rename).toContain('one Undo restores each old name');
   });
 
   it('opens one side of a bin with the largest U cutout, and sets each side so no other wall opens', () => {

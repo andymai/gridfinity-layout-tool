@@ -285,6 +285,46 @@ describe('rename calls', () => {
       expect(owner().canUndo(card.id)).toBe(false);
     });
 
+    it('stops before an item whose name changed during an earlier write, and names it as unsaved', async () => {
+      const card = await call(several);
+      setName.mockImplementationOnce(() => designNames.set('vice', 'Renamed by hand'));
+      const applied = await applyRenameCall(card, { setName });
+      expect(applied).toMatchObject({
+        outcome: 'applied',
+        to: 'Garage drawer',
+        unsaved: [
+          { kind: 'design', from: 'Vice Grips', to: 'Vice Grips 5' },
+          { kind: 'layout', from: 'Garage', to: 'Shed' },
+        ],
+      });
+      expect([designNames.get('vice'), entryName('garage')]).toEqual(['Renamed by hand', 'Garage']);
+    });
+
+    it('keeps a name changed by hand during an earlier restore', async () => {
+      const card = await call(several);
+      await applyRenameCall(card, { setName });
+      // Undo restores in reverse, so the design restores before the first layout.
+      const rename = vi.spyOn(renamer, 'rename').mockImplementationOnce((id, name) => {
+        designNames.set(id, name);
+        useLibraryStore.setState((state) => ({
+          library: {
+            ...state.library,
+            entries: state.library.entries.map((one) =>
+              one.id === 'desk' ? { ...one, name: 'Desk by hand' } : one
+            ),
+          },
+        }));
+        return Promise.resolve(OK);
+      });
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(designNames.get('vice')).toBe('Vice Grips'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      rename.mockRestore();
+      expect([entryName('desk'), entryName('garage')]).toEqual(['Desk by hand', 'Garage']);
+      expect(useToastStore.getState().toasts).toEqual([]);
+      expect(owner().canUndo(card.id)).toBe(false);
+    });
+
     it('keeps only the name that failed to restore, so Undo again restores it', async () => {
       const card = await call(several);
       await applyRenameCall(card, { setName });

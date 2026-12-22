@@ -114,8 +114,11 @@ export async function applyRenameCall(
   const prepared = prepareRename(items, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   // In order, and no further after a name that does not save: the result names the rest.
+  // A name that moved during an earlier write stops it too; an unknown name is left to the write.
   const saved: PlannedRename[] = [];
   for (const rename of prepared.renames) {
+    const now = currentName(rename.kind, rename.id);
+    if (now !== null && now !== rename.from) break;
     const written = await write(rename.kind, rename.id, rename.to, mutations).catch(
       (): Result<Unit, StorageError> => err(storageUnavailable('indexedDB'))
     );
@@ -161,8 +164,10 @@ registerChangeOwner('rename', {
     undoing.add(callId);
     void (async () => {
       // A name that does not restore stays in the step, so Undo again tries only those.
+      // A name changed by hand during an earlier restore keeps the hand edit.
       const left: PlannedRename[] = [];
       for (const rename of [...step.renames].reverse()) {
+        if (!isCurrent(rename)) continue;
         const written = await write(rename.kind, rename.id, rename.from, step.mutations).catch(
           (): Result<Unit, StorageError> => err(storageUnavailable('indexedDB'))
         );

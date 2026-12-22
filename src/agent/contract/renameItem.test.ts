@@ -45,7 +45,9 @@ describe('rename_item in the app', () => {
       'renamed the bin design "Bin 1" to "Screws"; the layout "Desk" to "Garage".'
     );
     expect(text).toContain('restores each old name');
-    expect(text).toContain('keep their old names: the bin design "Bin 2" (not saved: "Nuts").');
+    expect(text).toContain(
+      'changed during the renames: the bin design "Bin 2" (not renamed to "Nuts").'
+    );
   });
 
   it('names the limit for each kind', () => {
