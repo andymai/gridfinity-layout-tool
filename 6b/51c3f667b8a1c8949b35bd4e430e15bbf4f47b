@@ -1,0 +1,21 @@
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_dceabde8cd345f::t_b5e7f93075cf95 139
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_dceabde8cd345f::t_b5e7f93075cf95 138-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6b51c3f667b8a1c8949b35bd4e430e15bbf4f47b",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
