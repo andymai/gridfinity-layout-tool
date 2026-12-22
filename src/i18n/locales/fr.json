@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Suit {name}",
   "binDesigner.settingsSync.addParent": "Ajouter le parent",
   "binDesigner.settingsSync.noOthers": "Aucun autre design de bac",
+  "binDesigner.settingsSync.askedGone": "Le design à copier n'est plus enregistré. Fermez cette fenêtre et redemandez.",
   "binDesigner.settingsSync.pickDesigns": "Choisissez les designs à changer.",
   "binDesigner.settingsSync.keepsVersion": "Chaque design garde ses anciens réglages comme version.",
   "binDesigner.settingsSync.versionName": "Avant la copie des réglages",

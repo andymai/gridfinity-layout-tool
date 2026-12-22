@@ -7134,6 +7134,7 @@
   "binDesigner.settingsSync.follows": "Слідує за «{name}»",
   "binDesigner.settingsSync.addParent": "Додати батьківський",
   "binDesigner.settingsSync.noOthers": "Інших дизайнів бінів немає",
+  "binDesigner.settingsSync.askedGone": "Дизайн, з якого треба копіювати, більше не збережено. Закрийте це вікно й запитайте ще раз.",
   "binDesigner.settingsSync.pickDesigns": "Виберіть дизайни, які треба змінити.",
   "binDesigner.settingsSync.keepsVersion": "Кожен дизайн зберігає старі налаштування як версію.",
   "binDesigner.settingsSync.versionName": "Перед копіюванням налаштувань",

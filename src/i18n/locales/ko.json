@@ -6510,6 +6510,7 @@
   "binDesigner.settingsSync.follows": "{name}을(를) 따름",
   "binDesigner.settingsSync.addParent": "상위 추가",
   "binDesigner.settingsSync.noOthers": "다른 수납통 디자인이 없습니다",
+  "binDesigner.settingsSync.askedGone": "복사할 원본 디자인이 더 이상 저장되어 있지 않습니다. 이 창을 닫고 다시 요청하세요.",
   "binDesigner.settingsSync.pickDesigns": "바꿀 디자인을 선택하세요.",
   "binDesigner.settingsSync.keepsVersion": "각 디자인의 이전 설정은 버전으로 남습니다.",
   "binDesigner.settingsSync.versionName": "설정 복사 전",

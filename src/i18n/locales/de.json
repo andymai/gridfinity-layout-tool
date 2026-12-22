@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Folgt {name}",
   "binDesigner.settingsSync.addParent": "Original hinzufügen",
   "binDesigner.settingsSync.noOthers": "Keine weiteren Behälter-Designs",
+  "binDesigner.settingsSync.askedGone": "Das Design, aus dem kopiert werden soll, ist nicht mehr gespeichert. Schließen Sie dieses Fenster und fragen Sie erneut.",
   "binDesigner.settingsSync.pickDesigns": "Wähle die Designs aus, die sich ändern sollen.",
   "binDesigner.settingsSync.keepsVersion": "Jedes Design behält seine alten Einstellungen als Version.",
   "binDesigner.settingsSync.versionName": "Vor dem Kopieren der Einstellungen",

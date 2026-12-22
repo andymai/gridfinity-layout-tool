@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Segue {name}",
   "binDesigner.settingsSync.addParent": "Aggiungi il genitore",
   "binDesigner.settingsSync.noOthers": "Nessun altro design di bin",
+  "binDesigner.settingsSync.askedGone": "Il design da cui copiare non è più salvato. Chiudi questa finestra e chiedi di nuovo.",
   "binDesigner.settingsSync.pickDesigns": "Scegli i design da cambiare.",
   "binDesigner.settingsSync.keepsVersion": "Ogni design conserva le vecchie impostazioni come versione.",
   "binDesigner.settingsSync.versionName": "Prima di copiare le impostazioni",

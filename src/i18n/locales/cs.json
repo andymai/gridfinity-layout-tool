@@ -6928,6 +6928,7 @@
   "binDesigner.settingsSync.follows": "Řídí se návrhem {name}",
   "binDesigner.settingsSync.addParent": "Přidat rodiče",
   "binDesigner.settingsSync.noOthers": "Žádné další návrhy binů",
+  "binDesigner.settingsSync.askedGone": "Návrh, ze kterého se má kopírovat, už není uložený. Zavřete toto okno a zeptejte se znovu.",
   "binDesigner.settingsSync.pickDesigns": "Vyberte návrhy, které se mají změnit.",
   "binDesigner.settingsSync.keepsVersion": "Každý návrh si uchová stará nastavení jako verzi.",
   "binDesigner.settingsSync.versionName": "Před zkopírováním nastavení",

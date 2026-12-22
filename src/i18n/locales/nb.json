@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Følger {name}",
   "binDesigner.settingsSync.addParent": "Legg til opphavet",
   "binDesigner.settingsSync.noOthers": "Ingen andre beholderdesign",
+  "binDesigner.settingsSync.askedGone": "Designet det skal kopieres fra, er ikke lenger lagret. Lukk dette vinduet og spør på nytt.",
   "binDesigner.settingsSync.pickDesigns": "Velg designene som skal endres.",
   "binDesigner.settingsSync.keepsVersion": "Hvert design beholder de gamle innstillingene som en versjon.",
   "binDesigner.settingsSync.versionName": "Før kopierte innstillinger",

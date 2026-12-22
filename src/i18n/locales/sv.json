@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Följer {name}",
   "binDesigner.settingsSync.addParent": "Lägg till förlagan",
   "binDesigner.settingsSync.noOthers": "Inga andra låddesigner",
+  "binDesigner.settingsSync.askedGone": "Designen som ska kopieras från är inte längre sparad. Stäng det här fönstret och fråga igen.",
   "binDesigner.settingsSync.pickDesigns": "Välj designerna som ska ändras.",
   "binDesigner.settingsSync.keepsVersion": "Varje design behåller sina gamla inställningar som en version.",
   "binDesigner.settingsSync.versionName": "Före kopierade inställningar",

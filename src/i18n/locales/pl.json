@@ -7134,6 +7134,7 @@
   "binDesigner.settingsSync.follows": "Podąża za „{name}”",
   "binDesigner.settingsSync.addParent": "Dodaj rodzica",
   "binDesigner.settingsSync.noOthers": "Brak innych projektów binów",
+  "binDesigner.settingsSync.askedGone": "Projekt, z którego ma być kopiowane, nie jest już zapisany. Zamknij to okno i zapytaj ponownie.",
   "binDesigner.settingsSync.pickDesigns": "Wybierz projekty do zmiany.",
   "binDesigner.settingsSync.keepsVersion": "Każdy projekt zachowuje stare ustawienia jako wersję.",
   "binDesigner.settingsSync.versionName": "Przed skopiowaniem ustawień",

@@ -5223,6 +5223,8 @@ const en: Record<string, string> = {
   'binDesigner.settingsSync.follows': 'Follows {name}',
   'binDesigner.settingsSync.addParent': 'Add parent',
   'binDesigner.settingsSync.noOthers': 'No other bin designs here',
+  'binDesigner.settingsSync.askedGone':
+    'The design to copy from is no longer saved. Close this window and ask again.',
   'binDesigner.settingsSync.pickDesigns': 'Pick the designs to change.',
   'binDesigner.settingsSync.keepsVersion': 'Each design keeps its old settings as a version.',
   'binDesigner.settingsSync.versionName': 'Before copied settings',

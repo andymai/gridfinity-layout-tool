@@ -6510,6 +6510,7 @@
   "binDesigner.settingsSync.follows": "{name}に従います",
   "binDesigner.settingsSync.addParent": "親を追加",
   "binDesigner.settingsSync.noOthers": "他のビンデザインはありません",
+  "binDesigner.settingsSync.askedGone": "コピー元のデザインはもう保存されていません。このウィンドウを閉じて、もう一度質問してください。",
   "binDesigner.settingsSync.pickDesigns": "変更するデザインを選んでください。",
   "binDesigner.settingsSync.keepsVersion": "各デザインの以前の設定はバージョンとして残ります。",
   "binDesigner.settingsSync.versionName": "設定のコピー前",

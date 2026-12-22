@@ -163,6 +163,9 @@ function OpenSettingsSync({
     useToastStore.getState().addToast({ message: t('header.saveFailed'), type: 'error' });
     onClose();
   });
+  // The card checked its source, but another tab can delete it before this read.
+  const gone =
+    read !== null && asked !== null && !read.bins.some((bin) => bin.id === asked.sourceId);
   return (
     <Dialog.Root
       open
@@ -177,10 +180,16 @@ function OpenSettingsSync({
         density="compact"
         closeAriaLabel={t('common.closeDialog')}
       />
-      {read === null || read.bins.length === 0 ? (
+      {read === null || read.bins.length === 0 || gone ? (
         <Dialog.Body>
           <div className="flex justify-center py-12 text-sm text-content-tertiary">
-            {read === null ? <Spinner /> : t('binDesigner.settingsSync.noOthers')}
+            {read === null ? (
+              <Spinner />
+            ) : gone ? (
+              t('binDesigner.settingsSync.askedGone')
+            ) : (
+              t('binDesigner.settingsSync.noOthers')
+            )}
           </div>
         </Dialog.Body>
       ) : (

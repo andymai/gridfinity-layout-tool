@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "მიჰყვება: {name}",
   "binDesigner.settingsSync.addParent": "მშობლის დამატება",
   "binDesigner.settingsSync.noOthers": "ყუთის სხვა დიზაინები არ არის",
+  "binDesigner.settingsSync.askedGone": "დიზაინი, საიდანაც უნდა დაკოპირდეს, აღარ არის შენახული. დახურეთ ეს ფანჯარა და კვლავ იკითხეთ.",
   "binDesigner.settingsSync.pickDesigns": "აირჩიეთ შესაცვლელი დიზაინები.",
   "binDesigner.settingsSync.keepsVersion": "თითოეული დიზაინი ძველ პარამეტრებს ვერსიად ინახავს.",
   "binDesigner.settingsSync.versionName": "პარამეტრების კოპირებამდე",

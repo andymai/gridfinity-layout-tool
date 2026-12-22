@@ -6510,6 +6510,7 @@
   "binDesigner.settingsSync.follows": "跟随“{name}”",
   "binDesigner.settingsSync.addParent": "添加父设计",
   "binDesigner.settingsSync.noOthers": "没有其他收纳盒设计",
+  "binDesigner.settingsSync.askedGone": "要复制的源设计已不再保存。请关闭此窗口并重新提问。",
   "binDesigner.settingsSync.pickDesigns": "请选择要更改的设计。",
   "binDesigner.settingsSync.keepsVersion": "每个设计都会将旧设置保存为一个版本。",
   "binDesigner.settingsSync.versionName": "复制设置前",

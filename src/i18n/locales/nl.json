@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Volgt {name}",
   "binDesigner.settingsSync.addParent": "Origineel toevoegen",
   "binDesigner.settingsSync.noOthers": "Geen andere bakontwerpen",
+  "binDesigner.settingsSync.askedGone": "Het ontwerp om van te kopiëren is niet meer opgeslagen. Sluit dit venster en vraag het opnieuw.",
   "binDesigner.settingsSync.pickDesigns": "Kies de ontwerpen die moeten veranderen.",
   "binDesigner.settingsSync.keepsVersion": "Elk ontwerp bewaart zijn oude instellingen als versie.",
   "binDesigner.settingsSync.versionName": "Voor het kopiëren van instellingen",

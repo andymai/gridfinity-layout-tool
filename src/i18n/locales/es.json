@@ -6718,6 +6718,7 @@
   "binDesigner.settingsSync.follows": "Sigue a {name}",
   "binDesigner.settingsSync.addParent": "Añadir el original",
   "binDesigner.settingsSync.noOthers": "No hay más diseños de contenedor",
+  "binDesigner.settingsSync.askedGone": "El diseño del que copiar ya no está guardado. Cierra esta ventana y vuelve a preguntar.",
   "binDesigner.settingsSync.pickDesigns": "Elige los diseños que quieres cambiar.",
   "binDesigner.settingsSync.keepsVersion": "Cada diseño guarda sus ajustes anteriores como versión.",
   "binDesigner.settingsSync.versionName": "Antes de copiar ajustes",
