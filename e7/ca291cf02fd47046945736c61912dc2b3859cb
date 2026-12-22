@@ -1,0 +1,33 @@
+src/agent/contract/cutoutReader.ts
+  s_dceabde8cd345f::t_ee66868694163d 107-113,316-322,326-327,352
+  s_dceabde8cd345f::t_5d4ac74d682fcf 323-325,328
+  s_dceabde8cd345f::t_7b1c089911386d 329
+src/agent/reader/cutouts.ts
+  s_dceabde8cd345f::t_ee66868694163d 11,32-35,299-310,398-401
+src/agent/reader/cutouts.test.ts
+  s_dceabde8cd345f::t_a450abbb77d91d 515-522
+  s_dceabde8cd345f::t_f20afd7cca8782 524,526,529-533
+src/features/ask-ai/utils/pocketRows.ts
+  s_dceabde8cd345f::t_a6e9ee952be3cd 220-221
+  s_dceabde8cd345f::t_515061e5a7162d 117-119,121,219
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_dceabde8cd345f::t_9531e671d2107f 59-60,68-69
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_dceabde8cd345f::t_aed3610e4ab0be 2722,2826-2835,3687,3791-3800
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7ca291cf02fd47046945736c61912dc2b3859cb",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
