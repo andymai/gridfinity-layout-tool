@@ -328,12 +328,13 @@ describe('a repeated pocket', () => {
     expect(formatReadMyCutouts(data)).toContain('(copy 2 of 6 of a repeat)');
   });
 
-  it('names one socket for the whole repeat, which all its copies share', () => {
+  it('names one socket for the whole repeat, which all its copies share, with the text of its plate', () => {
     const socket = {
       width: 10,
       depth: 10,
       y: 5,
-      array: grid,
+      label: 'Bits',
+      array: { ...grid, labels: ['M3', 'M4', 'M5', 'M6', 'M8', 'M10'] },
       labelMode: 'socket',
       engraveLabel: true,
     };
@@ -345,8 +346,12 @@ describe('a repeated pocket', () => {
     expect(pockets.every((p) => p.labelMode === 'socket' && p.socketSkipped === undefined)).toBe(
       true
     );
+    expect(new Set(pockets.map((p) => p.label)).size).toBe(6);
+    expect(pockets.every((p) => p.plateText === 'Bits')).toBe(true);
     const text = formatReadMyCutouts(data);
-    expect(text).toContain('with one socket for a label plate beside the whole repeat');
+    expect(text).toContain(
+      'with one socket for a label plate beside the whole repeat, which all its copies share, and the plate shows "Bits"'
+    );
     expect(text).not.toContain('with a socket for a label plate');
   });
 });

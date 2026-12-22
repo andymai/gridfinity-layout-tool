@@ -296,15 +296,22 @@ function pocketsOf(
   });
 }
 
-/** Each pocket in socket mode with the reason when the worker's socket plan cuts it no socket. */
+/**
+ * Each pocket in socket mode with what the worker's socket plan cuts for it: the reason when it
+ * cuts no socket, and the text of a repeat's one shared plate.
+ */
 function withSockets(pockets: PocketSummary[], params: BinParams): PocketSummary[] {
   if (!pockets.some((p) => p.labelMode === 'socket')) return pockets;
   const { innerW, innerD } = cutoutInterior(params);
   const plan = planCutoutSocketsForParams(params, innerW, innerD, binDimensions(params).wallHeight);
   const skipped = new Map(plan.skipped.map((skip) => [skip.cutoutId, skip.reason]));
+  const plates = new Map(plan.sockets.map((socket) => [socket.cutoutId, socket.text]));
   return pockets.map((p) => {
-    const reason = p.labelMode === 'socket' ? skipped.get(p.id) : undefined;
-    return reason === undefined ? p : { ...p, socketSkipped: reason };
+    if (p.labelMode !== 'socket') return p;
+    const reason = skipped.get(p.id);
+    if (reason !== undefined) return { ...p, socketSkipped: reason };
+    const text = p.repeat === null ? undefined : plates.get(p.id);
+    return text === undefined ? p : { ...p, plateText: text.slice(0, CUTOUT_READER_LIMITS.LABEL) };
   });
 }
 

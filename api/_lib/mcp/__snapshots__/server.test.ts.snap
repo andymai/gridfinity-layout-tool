@@ -2763,6 +2763,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                     "maxItems": 4,
                     "type": "array",
                   },
+                  "plateText": {
+                    "description": "Given on each copy of a repeat with a socket: the text of the one shared plate, which is the repeat's own label and not the label of a copy.",
+                    "maxLength": 64,
+                    "type": "string",
+                  },
                   "repeat": {
                     "anyOf": [
                       {
@@ -3727,6 +3732,11 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                                   },
                                   "maxItems": 4,
                                   "type": "array",
+                                },
+                                "plateText": {
+                                  "description": "Given on each copy of a repeat with a socket: the text of the one shared plate, which is the repeat's own label and not the label of a copy.",
+                                  "maxLength": 64,
+                                  "type": "string",
                                 },
                                 "repeat": {
                                   "anyOf": [
