@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   DESIGN_BINS_MAX,
+  DESIGN_TEXT_PATHS,
   OWN_CALL_HEADS,
   POCKET_HEADS,
   POCKET_OPTIONS,
@@ -84,6 +85,12 @@ describe('the setting tool text that the model reads', () => {
     expect(REFUSED_DESIGN_PATHS).toEqual(expect.arrayContaining(['cutouts', 'cellMask']));
     expect(REFUSED_DESIGN_PATHS.filter((path) => !design.includes(path))).toEqual([]);
     expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
+  });
+
+  it('names each text setting, which a design with no text leaves out of its read', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(unnamed(design, DESIGN_TEXT_PATHS)).toEqual([]);
+    expect(design).toContain('one call can set the grid and its captions');
   });
 
   it('makes more designs in one call, and links bins in a later propose_changes call', () => {

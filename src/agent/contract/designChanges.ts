@@ -18,6 +18,21 @@ export { MAX_SETTING_CHANGES };
  */
 export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
 
+/**
+ * The text settings that the design tool names. A design with no text stores
+ * none of them, so its read shows no path for the model to copy.
+ */
+export const DESIGN_TEXT_PATHS = [
+  'compartments.compartmentTexts',
+  'label.rowTexts',
+  'surfaceText.walls.front',
+  'surfaceText.walls.back',
+  'surfaceText.walls.left',
+  'surfaceText.walls.right',
+  'surfaceText.lidText',
+  'surfaceText.floorText',
+] as const;
+
 const designSetting = settingChange.extend({
   path: settingChange.shape.path.describe(
     'The setting, as read_my_design names it: a key such as height, or a dotted path into an object such as walls.left.depth.'
