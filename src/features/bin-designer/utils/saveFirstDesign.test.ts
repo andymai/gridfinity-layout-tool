@@ -58,3 +58,12 @@ it('hands the autosave an edit that could not be written after the first save', 
   expect(saveStatus).toBe('error');
   expect(takeUnsavedEdit()).toMatchObject({ designId: currentDesignId, params });
 });
+
+it('stores the last name asked for when it matches the first', async () => {
+  const saves = await Promise.all(
+    ['Screws', 'Bolts', 'Screws'].map((name) => saveFirstDesign(name, getStaticTranslation))
+  );
+  const { id } = expectOk(saves[2]);
+  const designs = expectOk(await DesignerStorage.listDesigns());
+  expect(designs.find((design) => design.id === id)?.name).toBe('Screws');
+});

@@ -19,7 +19,7 @@ import { captureThumbnail } from './thumbnail';
 type FirstSave = Promise<Result<SavedDesign, StorageError>>;
 
 /** The editor has no id until its first save lands, so a second one would store the bin twice. */
-let running: { readonly session: number; readonly save: FirstSave } | null = null;
+let running: { readonly session: number; save: FirstSave } | null = null;
 
 /**
  * Saves the open bin, which has no record yet, under `name`. A bin opened from
@@ -30,11 +30,9 @@ export async function saveFirstDesign(name: string, t: TFunction): FirstSave {
   const { designSession, setDesignName } = useDesignerStore.getState();
   if (running?.session === designSession) {
     setDesignName(name);
-    const first = await running.save;
-    if (!isOk(first) || first.value.name === name) return first;
-    const renamed = await updateDesignName(first.value.id, name);
-    if (isOk(renamed)) registerDesign(renamed.value);
-    return renamed;
+    // Each rename waits for the one before it, so the last name asked for is stored last.
+    running.save = renameAfter(running.save, name);
+    return running.save;
   }
   const save = createRecord(name, t);
   const mine = { session: designSession, save };
@@ -44,6 +42,14 @@ export async function saveFirstDesign(name: string, t: TFunction): FirstSave {
   } finally {
     if (running === mine) running = null;
   }
+}
+
+async function renameAfter(save: FirstSave, name: string): FirstSave {
+  const saved = await save;
+  if (!isOk(saved) || saved.value.name === name) return saved;
+  const renamed = await updateDesignName(saved.value.id, name);
+  if (isOk(renamed)) registerDesign(renamed.value);
+  return renamed;
 }
 
 async function createRecord(
