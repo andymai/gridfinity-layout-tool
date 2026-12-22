@@ -31,6 +31,7 @@ import { StackPrintSection } from './StackPrintSection';
 import { DimensionsSection } from './DimensionsSection';
 import { BaseSection } from './BaseSection';
 import { PhysicalUnitsSection } from './PhysicalUnitsSection';
+import { FitCheckButton } from './FitCheckButton';
 import type { SplitOverride, StackPrintParams } from '@/core/types';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { useHelpJumpReady } from '@/shared/help/useHelpJumpReady';
@@ -113,6 +114,8 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
             onChangeSplit={setSplitOverride}
           />
         )}
+
+        <FitCheckButton />
 
         <HelpTargetMarker id="bp-reset" className="px-3 pt-2">
           <Button

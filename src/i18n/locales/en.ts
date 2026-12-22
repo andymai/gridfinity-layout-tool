@@ -5818,6 +5818,12 @@ const en: Record<string, string> = {
   'baseplate.connectorSample.tip4': 'Found the right fit? Set {fitLabel} to that offset.',
   'baseplate.connectorSample.exportComplete': 'Fit sample exported',
   'baseplate.connectorSample.exportFailed': 'Connector fit sample export failed',
+  'baseplate.fitCheck.button': 'Download fit check',
+  'baseplate.fitCheck.dialogTitle': 'Drawer fit check',
+  'baseplate.fitCheck.dialogDescription':
+    'Two thin strips, one cell wide: one as long as the drawer and one as wide. They keep the padding, connectors and split lines of the full baseplate. Print both and lay them in the drawer to check the fit before you print every plate.',
+  'baseplate.fitCheck.exportComplete': 'Fit check exported',
+  'baseplate.fitCheck.exportFailed': 'Fit check export failed',
   'baseplate.cornerRadius': 'Corner radius',
   'baseplate.cornerRadiusDetail':
     'Outer corner radius for fitting in rounded enclosures. Large radii trim or remove the corner sockets they pass through.',
