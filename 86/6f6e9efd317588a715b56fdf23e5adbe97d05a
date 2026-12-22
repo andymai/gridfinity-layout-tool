@@ -1,0 +1,48 @@
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_dceabde8cd345f::t_b7c08a805265eb 113,1890,1900,1902,1907
+  s_dceabde8cd345f::t_0b05e6e130bc61 112,1889,1906
+docs/schemas/bin-design.md
+  s_dceabde8cd345f::t_0b05e6e130bc61 694-696
+src/features/generation/worker/generators/interiorTaper.ts
+  s_dceabde8cd345f::t_b7c08a805265eb 3-14
+src/features/bin-designer/README.md
+  s_dceabde8cd345f::t_102f000679957d 724
+src/shared/generation/meshPersistence.ts
+  s_dceabde8cd345f::t_0c58b5ccaba5d5 103-104,209
+src/features/generation/worker/generators/featureBuilder.test.ts
+  s_dceabde8cd345f::t_ab5977b915fa3f 378-379
+  s_dceabde8cd345f::t_4db60992bbf128 285,304,325,335
+  s_dceabde8cd345f::t_df7d3fee487360 5-6,349,357-364,367-377,383
+  s_dceabde8cd345f::t_cb199361fdd259 22-27
+  s_dceabde8cd345f::t_3f6103504c6bbf 350-356,365-366,380-382
+src/features/generation/worker/generators/raisedShapeBuilder.ts
+  s_dceabde8cd345f::t_0b05e6e130bc61 46,170
+  s_dceabde8cd345f::t_4db60992bbf128 47,171
+src/features/generation/worker/generators/binGenerator.scenario.pocketWalls.test.ts
+  s_dceabde8cd345f::t_0b05e6e130bc61 4,33,38
+  s_dceabde8cd345f::t_d0d2f3d0439625 1-3,5-32,34-37,39-64
+src/features/generation/worker/generators/insertBuilder.ts
+  s_dceabde8cd345f::t_9c2bdf5fb242ce 95
+  s_dceabde8cd345f::t_0b05e6e130bc61 23,94
+  s_dceabde8cd345f::t_4db60992bbf128 24-25,54-59,92-93,126-128
+src/features/generation/worker/generators/interiorClip.ts
+  s_dceabde8cd345f::t_2ef5d35f1b9926 1-10,51
+  s_dceabde8cd345f::t_0b05e6e130bc61 26,33-44
+  s_dceabde8cd345f::t_b7c08a805265eb 11-25,27-32,45-50,52-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "866f6e9efd317588a715b56fdf23e5adbe97d05a",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
