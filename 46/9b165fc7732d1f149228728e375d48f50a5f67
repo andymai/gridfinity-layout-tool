@@ -1,0 +1,62 @@
+docs/schemas/bin-design.md
+  s_dceabde8cd345f::t_a1c32ab4658a35 692-694
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_dceabde8cd345f::t_2c5ed5770749a0 6,226-232
+src/features/generation/worker/generators/featureBuilder.test.ts
+  s_dceabde8cd345f::t_7a8957306df606 342-343
+  s_dceabde8cd345f::t_d06e1ae840882b 20,60-67,278,297,318,325-341
+src/features/generation/worker/generators/scenarios/inserts.ts
+  s_dceabde8cd345f::t_007804fafbad0c 1,6,9,11,14,17,20,26,31
+src/shared/generation/meshPersistence.ts
+  s_dceabde8cd345f::t_d40910194a36da 103-104,207
+src/features/generation/worker/generators/binGenerator.bench.ts
+  s_dceabde8cd345f::t_1ba8595e797b51 101-108,328-336
+  s_dceabde8cd345f::t_f704d9cf7def13 15-20
+src/features/bin-designer/utils/settingsSyncPockets.ts
+  s_dceabde8cd345f::t_f5e59d556a98ed 16,105-106,108
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_dceabde8cd345f::t_320ee79d16cec4 175-176,180,183-184,190-191
+src/shared/utils/insertPlacement.test.ts
+  s_dceabde8cd345f::t_8e6c22ad1eb725 1-48
+scripts/gen-seo-images.ts
+  s_dceabde8cd345f::t_1ba8595e797b51 229-230,242-243
+src/shared/utils/insertPlacement.ts
+  s_dceabde8cd345f::t_a72e26c2aa350f 1-26
+src/features/generation/worker/generators/floorTextLayout.ts
+  s_dceabde8cd345f::t_09b5ac5f19d559 200,204-205,309
+  s_dceabde8cd345f::t_f5e59d556a98ed 28
+src/features/generation/worker/generators/scenarios/permutationMatrix.ts
+  s_dceabde8cd345f::t_1ba8595e797b51 10-15
+  s_dceabde8cd345f::t_007804fafbad0c 86,99,118,127,343,347
+src/features/generation/worker/generators/__kernel-tests__/scenarioTypes.ts
+  s_dceabde8cd345f::t_007804fafbad0c 11-12,84-97
+  s_dceabde8cd345f::t_f337315c5fb10d 98-99
+src/features/generation/worker/generators/scenarios/combinedFeatures.ts
+  s_dceabde8cd345f::t_007804fafbad0c 6,42,45
+src/features/generation/worker/generators/insertBuilder.ts
+  s_dceabde8cd345f::t_09b5ac5f19d559 22,50-51,62-65,70,73,75-76
+  s_dceabde8cd345f::t_1ba8595e797b51 66-69
+src/features/bin-designer/types/binParams.ts
+  s_dceabde8cd345f::t_ca5204ad843a5b 222,224,232
+src/features/generation/worker/generators/floorTextLayout.test.ts
+  s_dceabde8cd345f::t_07668e2bdb9801 1-27
+src/features/generation/worker/generators/scenarios/edgeCases.ts
+  s_dceabde8cd345f::t_007804fafbad0c 59,73,77,91,131,148,192,198,378,392,396,400
+  s_dceabde8cd345f::t_1ba8595e797b51 2-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "469b165fc7732d1f149228728e375d48f50a5f67",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
