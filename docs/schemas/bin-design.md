@@ -691,7 +691,9 @@ Blade dimensions driving a `knifeSlot` cutout.
 
 Cavities cut into the bin floor. `x` and `y` are in millimetres from the interior's
 left and front edges to the pocket's own. A `rotation` of 90 or 270 swaps `width`
-and `depth` and keeps that corner.
+and `depth` and keeps that corner. The generator trims each pocket to the interior:
+a pocket in a corner takes the corner's curve, and a wall that leans in toward the
+floor trims the pocket under it.
 
 <!-- schema:Insert indexed -->
 

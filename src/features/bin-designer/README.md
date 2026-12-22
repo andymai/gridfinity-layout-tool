@@ -721,7 +721,7 @@ estimates), and the source file name.
     shared `DimensionsSection`), so the bin can be resized mid-edit. Cutouts are
     stored in **absolute interior-mm and are never auto-rescaled**, so shrinking
     the footprint can leave a cutout past the new edge; the mesh builder then
-    silently clips the overhang (`cutoutBuilder.clipToInterior`). `offBoardCutouts`
+    silently clips the overhang (`interiorClip.clipToInterior`). `offBoardCutouts`
     treats a cutout as its set of **expanded array instances** (`expandCutoutArray`,
     just the cutout itself when there's no array) and flags it if **any** instance
     falls outside, measuring each footprint with `getRotatedBounds` from `geometryCore`
