@@ -58,6 +58,20 @@ describe('designRenamer', () => {
     expect(listener).toHaveBeenCalled();
   });
 
+  it('adds a design that the registry does not hold, so its new name reads back', async () => {
+    const saved = await saveDesign({
+      name: 'Copy of Vice Grips',
+      params: useDesignerStore.getState().params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(saved)) throw new Error('no design');
+    const id = saved.value.id;
+    expect(designRenamer.nameOf(id)).toBeNull();
+    expect(isOk(await designRenamer.rename(id, 'Hex keys'))).toBe(true);
+    expect(designRenamer.nameOf(id)).toBe('Hex keys');
+  });
+
   it('leaves the open designer alone when it shows another design', async () => {
     const id = await savedDesign('Vice Grips');
     useDesignerStore.setState({ currentDesignId: designId('other'), designName: 'Other' });

@@ -5,7 +5,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
 import {
   loadRegistry,
-  renameRegistryEntry,
+  registerDesign,
   subscribeToRegistry,
 } from '@/features/bin-designer/store/customBinRegistry';
 
@@ -13,7 +13,8 @@ export const designRenamer: DesignRenamer = {
   rename: async (id, name) => {
     const saved = await updateDesignName(designId(id), name);
     if (!isOk(saved)) return saved;
-    renameRegistryEntry(id, name);
+    // Undo reads the name back from the registry, so a design that it does not hold yet joins it.
+    registerDesign(saved.value);
     const designer = useDesignerStore.getState();
     if (designer.currentDesignId === id) designer.setDesignName(name);
     return OK;
