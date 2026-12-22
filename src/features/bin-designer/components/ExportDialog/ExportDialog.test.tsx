@@ -118,6 +118,7 @@ function setupStore(overrides: Record<string, unknown> = {}) {
   useDesignerStore.setState({
     params: { ...DEFAULT_BIN_PARAMS },
     designName: 'Untitled Bin',
+    itemKind: 'bin',
     exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG },
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -1101,6 +1102,13 @@ describe('ExportDialog — design JSON', () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
       expect(widthTo()).toBe('3');
     });
+  });
+
+  it('offers several sizes only for a bin', () => {
+    setupStore({ itemKind: 'importedMesh' });
+    render(<ExportDialog />);
+    expect(screen.getByText('File name')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Several sizes' })).not.toBeInTheDocument();
   });
 
   it('offers the design at several sizes, and opens again at this size', () => {

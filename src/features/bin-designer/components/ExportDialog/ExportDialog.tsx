@@ -79,6 +79,7 @@ export function ExportDialog() {
     designName,
     designSession,
     exportFileNameConfig,
+    isBin,
   } = useDesignerStore(
     useShallow((state) => ({
       exportDialogOpen: state.ui.exportDialogOpen,
@@ -89,6 +90,7 @@ export function ExportDialog() {
       designName: state.designName,
       designSession: state.designSession,
       exportFileNameConfig: state.exportFileNameConfig,
+      isBin: state.itemKind === 'bin',
     }))
   );
   const { canPublish, openPublish } = useCommunityPublishEntry();
@@ -500,7 +502,7 @@ export function ExportDialog() {
       }}
       sectionTitle={t('binDesigner.threeDModel')}
       sectionDescription={t('binDesigner.threeDModelDescription')}
-      scope={sizeSetScope}
+      scope={isBin ? sizeSetScope : null}
       exported={justExported}
       successContent={
         <ExportSupportPrompt
