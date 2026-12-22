@@ -114,7 +114,7 @@ describe('AskAiCostLine', () => {
   it('thanks a maker after an applied change, on any question of the day', async () => {
     supporterFetch(false);
     const AskAiCostLine = await load();
-    render(<AskAiCostLine exchange={exchange(1, 1, { applied: true })} />);
+    render(<AskAiCostLine exchange={exchange(1, 1, { applied: true, appliedHere: true })} />);
     const link = await screen.findByRole('link', { name: 'Support on Ko-fi' });
     expect(link.parentElement).toHaveTextContent(
       'Glad that worked. One person builds this tool, and supporters on Ko-fi pay for Ask AI.'
@@ -130,7 +130,7 @@ describe('AskAiCostLine', () => {
     render(
       <>
         <AskAiCostLine exchange={exchange(1, 3)} />
-        <AskAiCostLine exchange={exchange(2, 4, { applied: true })} />
+        <AskAiCostLine exchange={exchange(2, 4, { applied: true, appliedHere: true })} />
       </>
     );
     await screen.findByText(LINE, { exact: false });

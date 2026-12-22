@@ -468,6 +468,11 @@ export function changedLayout(data: unknown): boolean {
   return data.outcome === 'applied' || (data.outcome === 'opened' && data.kind === undefined);
 }
 
+/** Apply wrote the change. A result that only opened a window or the app wrote nothing yet. */
+export function wroteChange(data: unknown): boolean {
+  return isRecord(data) && data.outcome === 'applied';
+}
+
 /** The turn changed the reader's layout, so its question asked again could change it twice. */
 export function appliedChanges(turn: Pick<StoredTurn, 'results'>): boolean {
   return (turn.results ?? []).some(

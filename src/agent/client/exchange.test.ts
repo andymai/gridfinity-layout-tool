@@ -3,10 +3,13 @@ import {
   COST_LINE_FROM,
   costLineDue,
   isNetworkFailure,
+  markAnswered,
   markBroken,
+  restoredExchanges,
   thanksLineDue,
 } from '@/agent/client/exchange';
-import type { Exchange } from '@/agent/client/sessionTypes';
+import type { StoredTurn } from '@/agent/client/history';
+import type { Exchange, PreparedCall } from '@/agent/client/sessionTypes';
 
 const NETWORK_MESSAGES = [
   'Load failed',
@@ -126,6 +129,7 @@ describe('thanksLineDue', () => {
     ...exchange(),
     status: 'done',
     applied: true,
+    appliedHere: true,
     ...extra,
   });
 
@@ -135,9 +139,50 @@ describe('thanksLineDue', () => {
   });
 
   it('never follows an answer that applied nothing, or one that did not finish', () => {
-    expect(thanksLineDue(answered({ applied: false }))).toBe(false);
+    expect(thanksLineDue({ ...exchange(), status: 'done', applied: true })).toBe(false);
     expect(thanksLineDue(answered({ status: 'streaming' }))).toBe(false);
     expect(thanksLineDue(answered({ status: 'error' }))).toBe(false);
     expect(thanksLineDue(answered({ notice: 'appliedRetry' }))).toBe(false);
+  });
+
+  const change: PreparedCall = {
+    id: 'toolu_c',
+    kind: 'change',
+    title: 'Add a bin',
+    preview: null,
+    data: null,
+    unavailable: false,
+  };
+  const afterApply = (data: unknown): Exchange => {
+    const target: Exchange = { ...exchange(), status: 'done' };
+    markAnswered(target, [change], [{ callId: 'toolu_c', status: 'shared', data }], () => 'No');
+    return target;
+  };
+
+  it('follows an Apply that wrote the change', () => {
+    const target = afterApply({ outcome: 'applied' });
+    expect(target.applied).toBe(true);
+    expect(thanksLineDue(target)).toBe(true);
+  });
+
+  it('does not follow a card that only opened a window, such as Copy settings', () => {
+    const target = afterApply({ outcome: 'opened' });
+    expect(target.applied).toBe(true);
+    expect(thanksLineDue(target)).toBe(false);
+  });
+
+  it('does not follow a restored answer, so a reload thanks nothing again', () => {
+    const turn: StoredTurn = {
+      question: 'Add a bin',
+      page: 'app/layout',
+      locale: 'en',
+      signature: 'a'.repeat(64),
+      messages: [],
+      results: [{ callId: 'toolu_c', status: 'shared', data: { outcome: 'applied' } }],
+    };
+    let id = 0;
+    const [restored] = restoredExchanges({ sessionId: 's1', turns: [turn] }, () => ++id).exchanges;
+    expect(restored?.applied).toBe(true);
+    expect(restored !== undefined && thanksLineDue(restored)).toBe(false);
   });
 });

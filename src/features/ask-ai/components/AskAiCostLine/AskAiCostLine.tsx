@@ -11,10 +11,7 @@ import { createSupportAsks } from '@/shared/support/kofiAsk';
 // One for the page, so the panel's remount shows the line again and asks nothing again.
 const supportAsks = createSupportAsks(() => claimAppSupportAsk());
 
-/**
- * The quiet line after an answer that says who pays for Ask AI, at most once a
- * week: a thanks after an applied change, or the cost from the third question of the day.
- */
+/** One Ko-fi ask a week, shared with the docs panel and the export prompt. */
 export function AskAiCostLine({ exchange }: { readonly exchange: Exchange }): JSX.Element | null {
   const t = useTranslation();
   const thanks = thanksLineDue(exchange);
