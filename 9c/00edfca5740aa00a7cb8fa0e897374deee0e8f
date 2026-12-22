@@ -1,0 +1,41 @@
+src/agent/contract/renameItem.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 74
+src/features/ask-ai/utils/renameCalls.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 5-6,77-78,81-85,87,90-91,115-120,123-124,138,140-143,145-152,156,198-199
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 151
+src/features/ask-ai/utils/changeRefusals.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 73
+src/features/ask-ai/adapter.ts
+  s_dceabde8cd345f::t_edd05937ff1537 15
+  s_dceabde8cd345f::t_9c521a74e9481f 167-168
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 480,485-486,488-490
+src/shell/AskAi/adapters/designRename.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 1,9,14-15,17-21,24
+scripts/docs-ask-eval/run.ts
+  s_dceabde8cd345f::t_9c521a74e9481f 447-448,453-455,457-460
+src/features/ask-ai/utils/renameCalls.test.ts
+  s_dceabde8cd345f::t_e01af9cdb8fdbb 3,37,40-41,44,46,80,280-323,363
+src/shell/AskAi/adapters/designRename.test.ts
+  s_dceabde8cd345f::t_c974a3f585e6da 6
+  s_dceabde8cd345f::t_e01af9cdb8fdbb 33,51,53,71,78,82-99,101
+src/agent/contract/renameItem.test.ts
+  s_dceabde8cd345f::t_2950e84446d3a3 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c00edfca5740aa00a7cb8fa0e897374deee0e8f",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
