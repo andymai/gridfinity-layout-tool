@@ -1,0 +1,23 @@
+src/features/ask-ai/utils/renameCalls.test.ts
+  s_dceabde8cd345f::t_65fbbc430387f2 328-344
+src/features/ask-ai/utils/renameCalls.ts
+  s_dceabde8cd345f::t_65fbbc430387f2 98-105,140,157,161,188,191
+src/agent/contract/renameItem.ts
+  s_dceabde8cd345f::t_65fbbc430387f2 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3d22687597601d10943856a26d4c01525fac26d",
+  "prompts": {},
+  "sessions": {
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
