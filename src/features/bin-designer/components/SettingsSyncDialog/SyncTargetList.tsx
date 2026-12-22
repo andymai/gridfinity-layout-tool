@@ -103,8 +103,11 @@ function familyOrder(bins: readonly SyncBin[]): SyncBin[] {
 
 interface SyncTargetListProps {
   readonly bins: readonly SyncBin[];
-  readonly sourceId: string;
+  /** Null until the maker picks the design to copy from. */
+  readonly sourceId: string | null;
   readonly selected: ReadonlySet<string>;
+  /** The selected designs that can take a copy: the ticked rows. */
+  readonly targetIds: ReadonlySet<string>;
   readonly results: ReadonlyMap<string, SyncResult>;
   readonly onChange: (selected: ReadonlySet<string>) => void;
 }
@@ -114,6 +117,7 @@ export function SyncTargetList({
   bins,
   sourceId,
   selected,
+  targetIds,
   results,
   onChange,
 }: SyncTargetListProps) {
@@ -123,7 +127,7 @@ export function SyncTargetList({
   const wanted = query.trim().toLowerCase();
   const shown = others.filter((bin) => bin.name.toLowerCase().includes(wanted));
   const free = shown.filter((bin) => bin.parent === undefined);
-  const allOn = free.length > 0 && free.every((bin) => results.has(bin.id));
+  const allOn = free.length > 0 && free.every((bin) => targetIds.has(bin.id));
 
   const setAll = (on: boolean): void => {
     const next = new Set(selected);
@@ -189,7 +193,7 @@ export function SyncTargetList({
                     { name: parent.name }
                   )}
                 />
-                {parentResult === undefined && parent.id !== sourceId && (
+                {!targetIds.has(parent.id) && parent.id !== sourceId && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -209,7 +213,7 @@ export function SyncTargetList({
               <TickRow
                 label={bin.name}
                 describedBy={`settings-sync-result-${bin.id}`}
-                checked={result !== undefined}
+                checked={targetIds.has(bin.id)}
                 onToggle={() => toggle(bin.id)}
                 className="items-start py-1.5"
                 boxClassName="h-9"

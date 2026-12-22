@@ -31,7 +31,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'Copy settings from one design to all the others' },
     body: {
-      en: 'Give a whole drawer of bins the same wall thickness, rim or magnets in one go. Open a design in the bin designer and click Copy settings to other designs in the header. Tick the settings and the designs, and see what changes in each bin before you copy. One click takes it all back, and each design keeps its old settings as a version.',
+      en: 'Give a whole drawer of bins the same wall thickness, rim or magnets in one go. Open a design in the bin designer, click Copy settings at the top of the settings panel, and choose To other designs. Tick the settings and the designs, and see what changes in each bin before you copy. To give the open design the settings of another one, choose From another design. One click takes it all back, and each design keeps its old settings as a version.',
     },
     action: { kind: 'openTool', tool: 'designer' },
   },

@@ -131,7 +131,7 @@ export default function App() {
   useRecordLastTool({ isDesignerRoute, isBaseplateRoute, isNonLayoutRoute });
   useProposalReviewRoute(isNonLayoutRoute);
   const { open: commandPaletteOpen, setOpen: setCommandPaletteOpen } = useCommandPalette({
-    disabled: isNonLayoutRoute,
+    disabled: isNonLayoutRoute && !isDesignerRoute,
   });
   const binExampleGalleryOpen = useBinExampleGalleryStore((s) => s.isOpen);
   const closeBinExampleGallery = useBinExampleGalleryStore((s) => s.close);

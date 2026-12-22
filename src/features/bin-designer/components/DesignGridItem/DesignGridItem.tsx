@@ -17,6 +17,7 @@ interface DesignGridItemProps {
   onEditTags: () => void;
   onDuplicate: () => void;
   onCreateVariant?: () => void;
+  onCopySettings?: () => void;
   onDelete: () => void;
   onFocus: () => void;
   itemRef: (el: HTMLDivElement | null) => void;
@@ -48,6 +49,7 @@ export function DesignGridItem({
   onEditTags,
   onDuplicate,
   onCreateVariant,
+  onCopySettings,
   onDelete,
   onFocus,
   itemRef,
@@ -219,6 +221,7 @@ export function DesignGridItem({
               onEditTags={onEditTags}
               onDuplicate={onDuplicate}
               onCreateVariant={onCreateVariant}
+              onCopySettings={onCopySettings}
               onDelete={onDelete}
             />
           </div>

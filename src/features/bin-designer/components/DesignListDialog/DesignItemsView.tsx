@@ -1,6 +1,6 @@
 import { DesignGridItem } from '../DesignGridItem';
 import { DesignListItem } from '../DesignListItem';
-import { isLayoutPlaceableDesign } from '@/features/bin-designer/utils/designKind';
+import { isBinDesign, isLayoutPlaceableDesign } from '@/features/bin-designer/utils/designKind';
 import type { SavedDesign } from '../../types';
 import type { LineageRow } from './designLineage';
 
@@ -21,6 +21,7 @@ interface DesignItemsViewProps {
   onEditTags: (design: SavedDesign) => void;
   onDuplicate: (design: SavedDesign) => void;
   onCreateVariant: (design: SavedDesign) => void;
+  onCopySettings: (design: SavedDesign) => void;
   onDelete: (design: SavedDesign) => void;
   onFocus: (index: number) => void;
   onToggleSelect: (id: string) => void;
@@ -48,6 +49,7 @@ export function DesignItemsView({
   onEditTags,
   onDuplicate,
   onCreateVariant,
+  onCopySettings,
   onDelete,
   onFocus,
   onToggleSelect,
@@ -74,6 +76,7 @@ export function DesignItemsView({
     // Only a bin design that is not already a variant: a variant of a variant
     // would need a propagation chain, and a non-bin has no overridable params.
     onCreateVariant: design.params && !design.variantOf ? () => onCreateVariant(design) : undefined,
+    onCopySettings: isBinDesign(design) ? () => onCopySettings(design) : undefined,
     onDelete: () => onDelete(design),
     onFocus: () => onFocus(index),
     selectionActive,

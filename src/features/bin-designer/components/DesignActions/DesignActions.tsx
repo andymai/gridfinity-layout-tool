@@ -4,6 +4,7 @@ import { useAnchoredMenu } from '@/shared/hooks/useAnchoredMenu';
 import { Button, IconButton } from '@/design-system';
 import { useTwoClickDelete } from '@/shared/components';
 import type { SavedDesign } from '../../types';
+import { CopySettingsIcon } from '../CopySettingsMenu';
 
 interface DesignActionsProps {
   design: SavedDesign;
@@ -17,6 +18,8 @@ interface DesignActionsProps {
   onDuplicate: () => void;
   /** Absent for a design that cannot have variants (no params, or already one). */
   onCreateVariant?: () => void;
+  /** Absent for a design with no bin settings. */
+  onCopySettings?: () => void;
   onDelete: () => void;
 }
 
@@ -34,6 +37,7 @@ export function DesignActions({
   onEditTags,
   onDuplicate,
   onCreateVariant,
+  onCopySettings,
   onDelete,
 }: DesignActionsProps) {
   const t = useTranslation();
@@ -278,6 +282,19 @@ export function DesignActions({
                   />
                 </svg>
                 {t('binDesigner.variants.create')}
+              </Button>
+            )}
+
+            {onCopySettings && (
+              <Button
+                variant="ghost"
+                fullWidth
+                role="menuitem"
+                onClick={handleAction(onCopySettings)}
+                className="w-full px-3 py-2.5 justify-start text-left text-sm text-content hover:bg-surface flex items-center gap-2"
+              >
+                <CopySettingsIcon className="text-content-secondary" />
+                {t('binDesigner.settingsSync.action')}
               </Button>
             )}
 

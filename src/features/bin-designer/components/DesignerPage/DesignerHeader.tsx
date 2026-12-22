@@ -21,6 +21,8 @@ import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LayoutDesignSwitch } from '../LayoutDesignSwitch';
 import { AddToLayoutButton } from '../AddToLayoutButton';
 import { BackToLayoutButton } from '../BackToLayoutButton';
+import { CopySettingsMenu } from '../CopySettingsMenu';
+import { useCopySettings } from '../../hooks/useCopySettings';
 import type { DesignNameEditor } from './useDesignNameEditor';
 
 /** Platform modifier key for keyboard shortcut hints */
@@ -52,19 +54,6 @@ function VersionsIcon() {
   );
 }
 
-function CopySettingsIcon() {
-  return (
-    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M4 6h5m4 0h7M4 12h9m-9 6h5M9 4v4m4 9h8m0 0l-3-3m3 3l-3 3"
-      />
-    </svg>
-  );
-}
-
 export function DesignerHeader({
   isDesktop,
   isMobile,
@@ -77,7 +66,7 @@ export function DesignerHeader({
   const designName = useDesignerStore((s) => s.designName);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
-  const setSettingsSyncTargets = useDesignerStore((s) => s.setSettingsSyncTargets);
+  const copySettings = useCopySettings();
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const canExport = useDesignerStore(
@@ -122,13 +111,22 @@ export function DesignerHeader({
       </Menu.Item>
       <Menu.Item onClick={() => setVersionsOpen(true)}>{t('binDesigner.versions.open')}</Menu.Item>
       {isBin && (
-        <Menu.Item
-          onClick={() => setSettingsSyncTargets([])}
-          disabled={previewActive}
-          title={previewActive ? previewBlocked : undefined}
-        >
-          {t('binDesigner.settingsSync.title')}
-        </Menu.Item>
+        <>
+          <Menu.Item
+            onClick={() => copySettings.toOthers('header')}
+            disabled={previewActive}
+            title={previewActive ? previewBlocked : undefined}
+          >
+            {t('binDesigner.settingsSync.title')}
+          </Menu.Item>
+          <Menu.Item
+            onClick={() => void copySettings.fromAnother('header')}
+            disabled={previewActive}
+            title={previewActive ? previewBlocked : undefined}
+          >
+            {t('binDesigner.settingsSync.titleFrom')}
+          </Menu.Item>
+        </>
       )}
     </>
   );
@@ -231,6 +229,8 @@ export function DesignerHeader({
               <span className="hidden 2xl:inline">{t('common.export')}</span>
             </Button>
 
+            {isBin && <CopySettingsMenu variant="header" />}
+
             <AddToLayoutButton />
 
             {/* Publish button (community showcase) */}
@@ -310,18 +310,6 @@ export function DesignerHeader({
               >
                 <VersionsIcon />
               </IconButton>
-              {isBin && (
-                <IconButton
-                  variant="ghost"
-                  touchTarget={false}
-                  onClick={() => setSettingsSyncTargets([])}
-                  disabled={previewActive}
-                  title={previewActive ? previewBlocked : t('binDesigner.settingsSync.title')}
-                  aria-label={t('binDesigner.settingsSync.title')}
-                >
-                  <CopySettingsIcon />
-                </IconButton>
-              )}
             </div>
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
             <HeaderSupportLinks
@@ -503,16 +491,7 @@ export function DesignerHeader({
                 <VersionsIcon />
               </IconButton>
             )}
-            {!isMobile && isBin && (
-              <IconButton
-                variant="ghost"
-                onClick={() => setSettingsSyncTargets([])}
-                disabled={previewActive}
-                aria-label={t('binDesigner.settingsSync.title')}
-              >
-                <CopySettingsIcon />
-              </IconButton>
-            )}
+            {!isMobile && isBin && <CopySettingsMenu variant="icon" />}
             {AskAiButton && <AskAiButton iconOnly={isMobile} />}
             <HeaderSupportLinks
               compact

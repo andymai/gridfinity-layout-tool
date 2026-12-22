@@ -462,6 +462,21 @@ describe('DesignListDialog', () => {
     useDesignerStore.getState().setSettingsSyncTargets(null);
   });
 
+  it('copies the settings of the design whose menu is open', async () => {
+    render(<DesignListDialog open={true} onClose={onClose} />);
+    await screen.findByText('Screw Bin');
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Screw Bin' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy settings' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    const { ui, setSettingsSyncTargets } = useDesignerStore.getState();
+    expect(ui.settingsSyncTargets).toEqual([]);
+    expect(ui.settingsSyncAsked).toEqual({
+      sourceId: mockDesigns.find((design) => design.name === 'Screw Bin')?.id,
+      ticked: null,
+    });
+    setSettingsSyncTargets(null);
+  });
+
   it('closes only the tag dialog on the first Escape', async () => {
     render(<DesignListDialog open={true} onClose={onClose} />);
     await screen.findByText('Screw Bin');

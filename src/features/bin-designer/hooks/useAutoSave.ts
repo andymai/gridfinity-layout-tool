@@ -306,9 +306,13 @@ export function useAutoSave(): void {
     // The loaded design's params are already persisted in IndexedDB.
     if (currentDesignId !== lastDesignId.current) {
       lastDesignId.current = currentDesignId;
-      lastSavedParams.current = params;
       lastSavedConfig.current = exportFileNameConfig;
-      return;
+      // A first save can store the record and then fail to write a later edit.
+      if (!currentDesignId || !takesHeldEdit(currentDesignId, params, exportFileNameConfig)) {
+        lastSavedParams.current = params;
+        return;
+      }
+      lastSavedParams.current = null;
     }
 
     // Only auto-save existing designs — new designs require explicit save

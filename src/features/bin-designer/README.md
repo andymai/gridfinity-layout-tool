@@ -857,6 +857,10 @@ A variant is a design kept in step with another except for values it claims
   old settings as a `pre-restore` version, and writes only while storage holds
   what it read. A variant moves with its parent.
 - **Undo skips a design that changed after the copy.**
+- **`useCopySettings` holds both directions.** `fromAnother` saves an unsaved bin
+  first, because a copy writes only to saved designs, and starts with no source.
+- **Every way in opens the one dialog**, so its mount records the way and retires
+  the one-time hint.
 
 ## Thumbnail Pipeline
 

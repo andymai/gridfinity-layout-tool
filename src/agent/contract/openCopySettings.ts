@@ -86,7 +86,7 @@ export type OpenCopySettingsData = z.infer<typeof openCopySettingsData>;
 export const OPEN_COPY_SETTINGS_DECLINED =
   'The reader chose not to open the Copy settings window, so nothing opened. Do not propose it again in this answer.';
 export const OPEN_COPY_SETTINGS_UNAVAILABLE =
-  'The app could not prepare the copy in this browser. Nothing opened. Tell the reader to click Copy settings to other designs in the header of the bin designer.';
+  'The app could not prepare the copy in this browser. Nothing opened. Tell the reader to click Copy settings in the header or at the top of the settings panel of the bin designer, then To other designs or From another design.';
 
 export function formatOpenCopySettings(data: OpenCopySettingsData): string {
   if (data.outcome === 'refused') {

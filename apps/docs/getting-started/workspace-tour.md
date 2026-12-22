@@ -88,7 +88,7 @@ To hide the right panel, click <Ui k="rightPanel.collapseRightPanel" />.
 
 ## The command palette
 
-Prefer the keyboard? The command palette finds and runs any command in the layout editor. Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac), then type a part of the command name. The palette works in the layout editor on desktop and tablet screens. [Keyboard and command palette](../settings/keyboard-and-command-palette) explains what it finds.
+Prefer the keyboard? The command palette finds and runs any command in the layout editor. Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac), then type a part of the command name. The palette works on desktop and tablet screens. In the bin designer, it lists only the commands that work there. [Keyboard and command palette](../settings/keyboard-and-command-palette) explains what it finds.
 
 <Screenshot id="getting-started-workspace-tour-command-palette" alt="Ctrl+K opens the command palette over the layout editor. Typing layer lists the matching commands." spec="Layout editor. Press Ctrl+K, then type layer. Crop to the palette." />
 
@@ -108,15 +108,16 @@ The other two tools follow the same plan: a header, a settings panel on the left
 
 The bin designer header starts with the tool switcher and the design name. Then come these controls:
 
-| Control                              | What it does                                   |
-| ------------------------------------ | ---------------------------------------------- |
-| <Ui k="binDesigner.designs" />       | Opens your library of saved designs.           |
-| <Ui k="common.export" />             | Downloads a print file of the bin.             |
-| <Ui k="community.publishButton" />   | Publishes the design to the community gallery. |
-| Undo and redo                        | Undo or redo your last change.                 |
-| <Ui k="binDesigner.versions.open" /> | Shows the saved versions of the design.        |
+| Control                                    | What it does                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| <Ui k="binDesigner.designs" />             | Opens your library of saved designs.                                                                         |
+| <Ui k="common.export" />                   | Downloads a print file of the bin.                                                                           |
+| <Ui k="binDesigner.settingsSync.action" /> | Copies settings [between this design and others](../designer/save-and-reuse#copy-settings-to-other-designs). |
+| <Ui k="community.publishButton" />         | Publishes the design to the community gallery.                                                               |
+| Undo and redo                              | Undo or redo your last change.                                                                               |
+| <Ui k="binDesigner.versions.open" />       | Shows the saved versions of the design.                                                                      |
 
-The bin designer panel puts its settings in six groups. Click a group to open it or close it.
+The panel also starts with a <Ui k="binDesigner.settingsSync.action" /> button. The bin designer panel puts its settings in six groups. Click a group to open it or close it.
 
 | Group                                   | What you set there                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |

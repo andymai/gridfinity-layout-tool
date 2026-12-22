@@ -83,6 +83,8 @@ import type {
   DividerTiltPreview,
   ExportFileNameConfig,
   DesignerSelection,
+  SettingsSyncAsked,
+  SettingsSyncOpened,
 } from './uiState';
 import type { SavedDesign } from './savedDesign';
 import type { CommunityDesignLineage } from '@/shared/types/community';
@@ -492,10 +494,11 @@ export interface DesignerState {
   setDesignListOpen: (open: boolean) => void;
   setVersionsOpen: (open: boolean) => void;
   /** Opens the copy-settings dialog with these designs selected, or closes it with null. */
-  setSettingsSyncTargets: (ids: readonly string[] | null) => void;
+  setSettingsSyncTargets: (ids: readonly string[] | null, opened?: SettingsSyncOpened) => void;
   openSettingsSync: (
     targets: readonly string[],
-    asked: { readonly sourceId: string; readonly ticked: readonly string[] }
+    asked: SettingsSyncAsked,
+    way?: SettingsSyncOpened['way']
   ) => void;
   setWireframeMode: (enabled: boolean) => void;
   /**

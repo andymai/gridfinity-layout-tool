@@ -27,6 +27,7 @@ import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { CONSTRAINTS } from '@/core/constants';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { useBinDefaultEntry } from '@/shared/utils/binDefaultEntry';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -73,6 +74,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   // The cut editor that scanning opens only renders on desktop.
   const { isDesktop } = useResponsive();
   const ask = useAskAiEntry((s) => s.ask);
+  const canSetBinDefault = useBinDefaultEntry((s) => s.canSet);
 
   const layout = useLayoutStore((s) => s.layout);
   const { undo, redo, canUndo, canRedo } = useHistoryStore(
@@ -398,11 +400,17 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       // so these are unavailable elsewhere. The action map can't import the
       // bin-designer feature (cross-feature boundary), so it bridges via a
       // window event that `DesignerPage` listens for.
-      'set-bin-default': isDesignerRoute
+      'set-bin-default': canSetBinDefault
         ? () => dispatchWindowEvent('bin-designer:set-default')
         : null,
       'reset-bin-default': isDesignerRoute
         ? () => dispatchWindowEvent('bin-designer:reset-default')
+        : null,
+      'copy-settings-to': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-to')
+        : null,
+      'copy-settings-from': isDesignerRoute
+        ? () => dispatchWindowEvent('bin-designer:copy-settings-from')
         : null,
       'move-to-stash': hasBinsSelected
         ? () => {
@@ -526,6 +534,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     addToast,
     t,
     isDesignerRoute,
+    canSetBinDefault,
     isDesktop,
     launchScan,
     ask,
