@@ -9,10 +9,9 @@ export const RENAME_NAME_MAX = { layout: 64, design: 100 } as const;
 
 export type RenameKind = keyof typeof RENAME_NAME_MAX;
 
-/** The renames that one card holds. */
 export const RENAMES_MAX = 20;
 
-/** The app's form of the tool, which renames several items on one card. The MCP tool takes one. */
+/** The app's tool only: the MCP rename_item keeps `renameItemInput`. */
 export const renameItemsInput = renameItemInput
   .extend({
     more: z

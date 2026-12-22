@@ -325,6 +325,23 @@ describe('rename calls', () => {
       expect(owner().canUndo(card.id)).toBe(false);
     });
 
+    it('tells the card when a failed restore brings Undo back', async () => {
+      const card = await call(several);
+      await applyRenameCall(card, { setName });
+      const seen: boolean[] = [];
+      const stop = owner().subscribe(() => seen.push(owner().canUndo(card.id)));
+      // Undo restores in reverse: the second layout restores, the design fails, the first layout restores.
+      const rename = vi
+        .spyOn(renamer, 'rename')
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+      owner().undo(card.id);
+      await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+      rename.mockRestore();
+      stop();
+      expect(owner().canUndo(card.id)).toBe(true);
+      expect(seen.at(-1)).toBe(true);
+    });
+
     it('keeps only the name that failed to restore, so Undo again restores it', async () => {
       const card = await call(several);
       await applyRenameCall(card, { setName });

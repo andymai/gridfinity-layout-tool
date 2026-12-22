@@ -95,6 +95,14 @@ interface Step {
 }
 
 const steps = new Map<string, Step>();
+// A failed write changes no store, so a step that comes back must say so itself.
+const stepListeners = new Set<() => void>();
+
+function setStep(callId: string, step: Step | null): void {
+  if (step === null) steps.delete(callId);
+  else steps.set(callId, step);
+  for (const listener of stepListeners) listener();
+}
 
 const renamedOf = ({ kind, from, to }: PlannedRename): Renamed => ({ kind, from, to });
 const undoing = new Set<string>();
@@ -129,7 +137,7 @@ export async function applyRenameCall(
   if (saved.length === 0) {
     return { outcome: 'refused', reason: 'The app could not save the new name on this device.' };
   }
-  steps.set(call.id, { renames: saved, mutations });
+  setStep(call.id, { renames: saved, mutations });
   const unsaved = prepared.renames.slice(saved.length);
   return {
     outcome: 'applied',
@@ -146,9 +154,11 @@ registerChangeOwner('rename', {
   subscribe: (listener) => {
     const stopLibrary = useLibraryStore.subscribe(listener);
     const stopDesigns = renamer?.subscribe(listener);
+    stepListeners.add(listener);
     return () => {
       stopLibrary();
       stopDesigns?.();
+      stepListeners.delete(listener);
     };
   },
   build: () => null,
@@ -175,10 +185,10 @@ registerChangeOwner('rename', {
       }
       undoing.delete(callId);
       if (left.length === 0) {
-        steps.delete(callId);
+        setStep(callId, null);
         return;
       }
-      steps.set(callId, { ...step, renames: left });
+      setStep(callId, { ...step, renames: left });
       useToastStore.getState().addToast(getStaticTranslation('askAi.rename.undoFailed'), 'error');
     })();
   },
