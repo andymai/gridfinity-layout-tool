@@ -899,7 +899,6 @@ onBeforeUnmount(() => {
 .meter-popover button:disabled {
   color: var(--vp-c-text-3);
 }
-.condensed,
 .cost-line {
   margin: -8px 0 16px;
   font-size: 12px;
@@ -913,6 +912,7 @@ onBeforeUnmount(() => {
 .cost-line a:hover {
   color: var(--vp-c-brand-1);
 }
+.condensed,
 .condensing {
   display: flex;
   align-items: center;

@@ -18,11 +18,12 @@ function read(key: string): Record<string, unknown> {
   }
 }
 
-function write(key: string, value: Record<string, unknown>): void {
+function write(key: string, value: Record<string, unknown>): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Without storage, each page counts on its own.
+    return false;
   }
 }
 
@@ -51,8 +52,8 @@ export function kofiAskFree(now: Date = new Date()): boolean {
 /** Takes this week's ask when it is free. Call it only at the moment an ask would show. */
 export function claimKofiAsk(now: Date = new Date()): boolean {
   if (!kofiAskFree(now)) return false;
-  write(ASK_KEY, { lastAsk: now.getTime() });
-  return true;
+  // A claim that storage refused cannot hold the week, so it shows no ask.
+  return write(ASK_KEY, { lastAsk: now.getTime() });
 }
 
 /** Signed out, offline or on any error: not a supporter. */

@@ -119,6 +119,27 @@ describe('AskAiCostLine', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('waits while the sign-in loads, and then asks a supporter nothing', async () => {
+    const fetchMock = supporterFetch(true);
+    const AskAiCostLine = await load();
+    const { useSessionStore } = await import('@/core/sync/session/useSession');
+    useSessionStore.setState({ status: 'unknown', user: null });
+    render(<AskAiCostLine exchange={exchange(3, 3)} />);
+    await settle();
+    expect(localStorage.getItem('gridfinity-kofi-ask-v1')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => {
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { userId: 'u1', provider: 'github', email: 'maker@example.com' },
+      });
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(screen.queryByText(LINE, { exact: false })).toBeNull();
+  });
+
   it('shows nothing to a signed-in supporter', async () => {
     const fetchMock = supporterFetch(true);
     const AskAiCostLine = await load(true);

@@ -39,7 +39,7 @@ describe('countAskAiQuestion', () => {
   });
 
   it('still counts when storage refuses the write', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     expect(countAskAiQuestion(at('2026-12-22T10:00:00Z'))).toBe(1);
@@ -53,6 +53,19 @@ describe('the weekly ask', () => {
     expect(claimKofiAsk(at('2026-12-28T10:00:00Z'))).toBe(false);
     expect(kofiAskFree(new Date(first.getTime() + KOFI_ASK_EVERY_MS - 1))).toBe(false);
     expect(claimKofiAsk(new Date(first.getTime() + KOFI_ASK_EVERY_MS))).toBe(true);
+  });
+
+  it('gives no ask when storage refuses the claim, also on a day that is due', () => {
+    localStorage.setItem(
+      'gridfinity-ask-ai-questions-v1',
+      JSON.stringify({ day: '2026-12-22', count: 5 })
+    );
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(countAskAiQuestion(at('2026-12-22T10:00:00Z'))).toBe(6);
+    expect(claimKofiAsk(at('2026-12-22T10:00:00Z'))).toBe(false);
+    expect(claimKofiAsk(at('2026-12-22T10:05:00Z'))).toBe(false);
   });
 
   it('frees the ask when the clock went back past the last one', () => {
