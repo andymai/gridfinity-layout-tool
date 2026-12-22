@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Drawer Sizes and Planner
 description: Find Gridfinity drawer layouts for common drawer units, or measure any drawer to size the planner and baseplate generator.
-lastmod: 2026-10-15
+lastmod: 2026-12-22
 keywords: gridfinity drawers, gridfinity drawer sizes, gridfinity drawer organizer, gridfinity ikea, gridfinity ikea drawer, gridfinity tool chest, gridfinity toolbox, gridfinity drawer planner
 schema: Article
 breadcrumbs:
@@ -107,6 +107,7 @@ Measure the drawer's inside surfaces, not its front panel. Add the inside height
 
 ## More Gridfinity guides
 
+- [Make a 3D printed drawer organizer](/3d-printed-drawer-organizer)
 - [Plan Gridfinity for kitchen drawers](/gridfinity-kitchen-drawer)
 - [Plan Gridfinity for tool drawers](/gridfinity-tool-drawer)
 - [Use the full Gridfinity calculator and see the math](/gridfinity-calculator)

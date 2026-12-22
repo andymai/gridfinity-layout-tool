@@ -697,6 +697,13 @@ const OG_CARDS: OgCard[] = [
     inset: 'tool-drawer-layout.png',
   },
   {
+    slug: '3d-printed-drawer-organizer',
+    title: '3D Printed Drawer Organizer',
+    subtitle: 'Plan the bins for your own drawer, then print them',
+    style: 'light',
+    inset: 'kitchen-drawer-layout.png',
+  },
+  {
     slug: 'gridfinity-kitchen-drawer',
     title: 'Gridfinity Kitchen Drawer Organizer',
     subtitle: 'Utensils, cutlery, and the junk drawer — organized for good',

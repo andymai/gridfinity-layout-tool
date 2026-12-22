@@ -556,6 +556,7 @@ const en: Record<string, string> = {
   'sidebar.learn.community': 'Community designs',
   'sidebar.learn.cutoutGenerator': 'Cutout generator',
   'sidebar.learn.sizes': 'Sizes reference',
+  'sidebar.learn.drawerOrganizer': '3D printed drawer organizer',
   'sidebar.learn.toolDrawer': 'Tool drawer organizer',
   'sidebar.learn.kitchenDrawer': 'Kitchen drawer organizer',
   'sidebar.learn.software': 'Software comparison',

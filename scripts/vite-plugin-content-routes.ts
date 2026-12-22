@@ -31,6 +31,7 @@ const SLUGS = [
   'gridfinity-ikea-kallax',
   'gridfinity-ikea-malm',
   'gridfinity-ikea-helmer',
+  '3d-printed-drawer-organizer',
 ];
 
 // Localized variants exist only for the original content set. privacy/terms are

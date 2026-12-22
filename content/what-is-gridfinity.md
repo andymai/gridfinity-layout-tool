@@ -1,7 +1,7 @@
 ---
 title: 'What Is Gridfinity? Free Guide and Drawer Planner'
 description: Learn how the pieces fit and what to print first, then use the free planner to size a layout to your drawer.
-lastmod: 2026-11-30
+lastmod: 2026-12-22
 keywords: gridfinity, what is gridfinity, gridfinity system, gridfinity storage, gridfinity bins, gridfinity explained, drawer organizer, 3D printing, modular storage, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -107,7 +107,7 @@ Divide by 42 and round down. A 396mm width gives 9 full grid units (378mm) with 
 
 This is the step that saves filament. Decide what goes in the drawer, then which bin sizes hold those things, then where they sit. Doing it on screen takes minutes; doing it by reprinting takes days.
 
-The [layout planner](/?tool=layout) is built for this: set the drawer size, draw bins onto the grid, label them, and export a print list of exactly what to make. If you'd rather follow a worked example, the [planning guide](/guide) walks through a full drawer start to finish, and there are step-by-step builds for a [tool drawer](/gridfinity-tool-drawer) and a [kitchen drawer](/gridfinity-kitchen-drawer).
+The [layout planner](/?tool=layout) is built for this: set the drawer size, draw bins onto the grid, label them, and export a print list of exactly what to make. If you'd rather follow a worked example, the [planning guide](/guide) walks through a full drawer start to finish, and there are step-by-step builds for a [tool drawer](/gridfinity-tool-drawer) and a [kitchen drawer](/gridfinity-kitchen-drawer). To size a grid and estimate the filament first, see [how to make a 3D printed drawer organizer](/3d-printed-drawer-organizer).
 
 ### 4. Print the baseplates
 
