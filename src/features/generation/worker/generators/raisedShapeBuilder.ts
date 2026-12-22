@@ -42,9 +42,9 @@ import {
   buildArrayUngroupedCutouts,
   buildGroupedCutouts,
   buildUngroupedCutout,
-  clipToInterior,
 } from './cutoutBuilder';
-import type { InteriorTaper } from './cutoutBuilder';
+import { clipToInterior, sharpInterior } from './interiorClip';
+import type { InteriorTaper } from './interiorTaper';
 import { interiorTaperOf } from './interiorTaper';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -167,15 +167,8 @@ export function buildRaisedShapes(
     const bottomZ = rootZ - RAISED_ROOT_OVERLAP_MM;
     const topZ = frame.ceilingZ + RAISED_ROOT_OVERLAP_MM;
     if (frame.mask) return clipToMask(scope, fused, frame.mask, bottomZ, topZ);
-    const clipped = clipToInterior(
-      [unwrap(clone(fused))],
-      frame.innerW,
-      frame.innerD,
-      topZ,
-      undefined,
-      frame.taper,
-      bottomZ
-    );
+    const interior = sharpInterior(frame.innerW, frame.innerD, frame.taper);
+    const clipped = clipToInterior([unwrap(clone(fused))], interior, topZ, undefined, bottomZ);
     return clipped.at(0) ?? null;
   });
 }

@@ -31,7 +31,6 @@ import {
   composeTransforms,
   transformCopy,
   setShapeOrigin,
-  getFaceOrigins,
   fuse,
   isValid,
   getSolids,
@@ -110,8 +109,8 @@ import {
 import { effectiveSplit, onSideB, shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { buildSplitTool, splitSidePrism } from './cutoutSplitTool';
 import type { FloorTrim, NestedOpening, SunkMouth } from '@/shared/utils/nestedCutoutOpenings';
-import { buildTaperedInnerEnvelope } from './taperedOuter';
-import type { ResolvedTaper } from './overhang';
+import { clipToInterior, sharpInterior } from './interiorClip';
+import type { InteriorTaper } from './interiorTaper';
 import { FeatureTag } from './featureTags';
 import {
   enumerateCutoutColorUnits,
@@ -1648,22 +1647,6 @@ export interface CutoutTools {
   readonly throughTools?: Shape3D[];
 }
 
-/**
- * Everything the interior clip needs to follow a tapered outer wall.
- *
- * Passed only when a taper actually applies; absent, the clip stays the plain
- * rim-sized prism it has always been.
- */
-export interface InteriorTaper {
-  /** Overhang-expanded outer footprint at the rim, in mm. */
-  readonly outerW: number;
-  readonly outerD: number;
-  /** Wall height the band is clamped against — must match the box builder's. */
-  readonly wallHeight: number;
-  readonly wallThickness: number;
-  readonly taper: ResolvedTaper;
-}
-
 /** Lift the emboss clip ceiling a hair above the raised text so it isn't grazed. */
 const CUTOUT_BOOLEAN_EPSILON = 0.1;
 
@@ -1903,15 +1886,8 @@ export function buildCutoutCuts(
   // so a box spanning the fill height contains them. Embossed text rises ABOVE
   // the top, so its clip box must be tall enough to keep the raised geometry —
   // an interior-height box would shear it off.
-  const cutTools = clipToInterior(
-    rawShapes,
-    innerW,
-    innerD,
-    solidSurfaceZ,
-    rawTags,
-    interiorTaper,
-    pocketFloorZ
-  );
+  const interior = sharpInterior(innerW, innerD, interiorTaper);
+  const cutTools = clipToInterior(rawShapes, interior, solidSurfaceZ, rawTags, pocketFloorZ);
   if (!interiorTaper) {
     const frame = { innerW, innerD, solidSurfaceZ, pocketFloorZ, wallHeight, originX, originY };
     cutTools.push(...buildKnifeBreachChannels(params, frame, cavityTag));
@@ -1921,15 +1897,14 @@ export function buildCutoutCuts(
     rawFuseShapes.length > 0
       ? clipToInterior(
           rawFuseShapes,
-          innerW,
-          innerD,
+          interior,
           solidSurfaceZ + params.textDefaults.depth + CUTOUT_BOOLEAN_EPSILON,
-          rawFuseShapes.map(() => FeatureTag.TEXT),
-          interiorTaper
+          rawFuseShapes.map(() => FeatureTag.TEXT)
         )
       : [];
   if (throughRaw.length === 0) return { cutTools, fuseTools };
-  const throughTools = clipToInterior(throughRaw, innerW, innerD, throughSurfaceZ, throughTags).map(
+  const straight = sharpInterior(innerW, innerD, undefined);
+  const throughTools = clipToInterior(throughRaw, straight, throughSurfaceZ, throughTags).map(
     (tool) => {
       const lowered = translate(tool, [0, 0, -belowMm]);
       tool.delete();
@@ -2133,98 +2108,6 @@ function buildKnifeBreachChannels(
     }
   }
   return channels;
-}
-
-/** Stamps `tag` on every face except the glyph faces a flat label imprinted. */
-function tagKeepingText(shape: Shape3D, tag: number): void {
-  const before = getFaceOrigins(shape);
-  const text = before ? [...before].filter(([, o]) => o === FeatureTag.TEXT).map(([h]) => h) : [];
-  setShapeOrigin(shape, tag);
-  const after = getFaceOrigins(shape);
-  if (!after) return;
-  for (const hash of text) if (after.has(hash)) after.set(hash, FeatureTag.TEXT);
-}
-
-/**
- * Intersect each shape with an interior box from `floorZ` up to `boxHeight`,
- * consuming the inputs. Tools that fail to clip are dropped rather than
- * poisoning the whole set.
- *
- * `tags` (aligned 1:1 with `shapes`) is stamped onto each clipped result via
- * `setShapeOrigin`. It MUST be applied here, after the intersect — the boolean
- * regenerates the tool's faces, so an origin set on the input shape is lost.
- */
-export function clipToInterior(
-  shapes: Shape3D[],
-  innerW: number,
-  innerD: number,
-  boxHeight: number,
-  tags?: readonly number[],
-  taper?: InteriorTaper,
-  floorZ = 0
-): Shape3D[] {
-  if (shapes.length === 0) return [];
-  // A fill thinner than the floor every pocket keeps has no room for one.
-  if (boxHeight - floorZ <= 1e-6) {
-    for (const s of shapes) s.delete();
-    return [];
-  }
-  let clipBoundary: Shape3D;
-  try {
-    // A tapered bin's wall narrows toward the floor, so the prism below is the
-    // wrong boundary: `innerW`/`innerD` are rim-anchored, leaving a pocket
-    // flush with the interior edge only `wallThickness - flare` of material at
-    // the base — negative for any flare wider than the wall. The lofted
-    // envelope holds `wallThickness` at EVERY height instead, and is identical
-    // to the prism above the band, so untapered bins are unaffected.
-    //
-    // Built at the origin because featuresStage translates the finished tools
-    // by the asymmetric-overhang offset afterwards — baking the offset in here
-    // too would shift the clip twice.
-    clipBoundary = taper
-      ? buildTaperedInnerEnvelope(
-          taper.outerW,
-          taper.outerD,
-          taper.wallHeight,
-          taper.wallThickness,
-          taper.taper,
-          boxHeight,
-          0,
-          0
-        )
-      : box(innerW, innerD, boxHeight - floorZ, { at: [0, 0, (boxHeight + floorZ) / 2] });
-    if (taper && floorZ > 0) {
-      const span = Math.max(taper.outerW, taper.outerD) * 2;
-      const below = box(span, span, floorZ + 1, { at: [0, 0, (floorZ - 1) / 2] });
-      const trimmed = unwrap(cut(clipBoundary, below));
-      clipBoundary.delete();
-      below.delete();
-      clipBoundary = trimmed;
-    }
-  } catch (e) {
-    for (const s of shapes) s.delete();
-    throw e;
-  }
-
-  const clipped: Shape3D[] = [];
-  try {
-    for (let i = 0; i < shapes.length; i++) {
-      const shape = shapes[i];
-      try {
-        const result = unwrap(intersect(shape, clipBoundary));
-        const tag = tags?.[i];
-        if (tag !== undefined) tagKeepingText(result, tag);
-        clipped.push(result);
-      } catch {
-        // Individual clip failure: drop this tool but keep the rest.
-      } finally {
-        shape.delete();
-      }
-    }
-  } finally {
-    clipBoundary.delete();
-  }
-  return clipped;
 }
 
 /** How far above the fill a split caption's clip reaches, past any raised glyph (mm). */

@@ -20,6 +20,9 @@ import type { Shape3D, ValidSolid, Drawing, DisposalScope } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import { rectStraddlesTiltedDivider } from '@/shared/types/bin';
 import { insertFootprint } from '@/shared/utils/insertPlacement';
+import { clipToInterior, roundedInterior } from './interiorClip';
+import { interiorTaperOf } from './interiorTaper';
+import type { InteriorTaper } from './interiorTaper';
 import { sketch } from './meshUtils';
 /**
  * Build the 2D insert profile (Drawing) for a given insert shape.
@@ -48,7 +51,12 @@ function makeInsertProfile(
   }
 }
 /** Build insert cavity cuts, in the frame centered on the interior. */
-export function buildInsertCuts(params: BinParams, innerW: number, innerD: number): Shape3D | null {
+export function buildInsertCuts(
+  params: BinParams,
+  innerW: number,
+  innerD: number,
+  taper: InteriorTaper | undefined
+): Shape3D | null {
   if (params.inserts.length === 0) return null;
   const hasTiltedDividers = (params.compartments.dividerOverrides?.length ?? 0) > 0;
 
@@ -81,7 +89,12 @@ export function buildInsertCuts(params: BinParams, innerW: number, innerD: numbe
       insertShapes.length === 1
         ? insertShapes[0]
         : scope.register(unwrap(fuseAll(insertShapes as ValidSolid[])));
-    return unwrap(clone(fused));
+    // The clip reaches past the pockets, so it shares no face with them. Under a leaning wall it ends
+    // at the shell's top: a loft section at any other height stands off the wall's chords.
+    const deepest = Math.max(...params.inserts.map((insert) => insert.cutDepth));
+    const top = Math.max(deepest + 1, taper?.wallHeight ?? 0);
+    const interior = roundedInterior(innerW, innerD, params.wallThickness, taper);
+    return clipToInterior([unwrap(clone(fused))], interior, top, undefined, -1).at(0) ?? null;
   });
 }
 
@@ -112,7 +125,9 @@ export const insertCutsFeature: FeatureBuilder = {
       )
     ),
   build: (ctx) => {
-    const result = buildInsertCuts(ctx.params, ctx.dimensions.innerW, ctx.dimensions.innerD);
+    const { innerW, innerD } = ctx.dimensions;
+    const taper = interiorTaperOf(ctx.params, ctx.dimensions);
+    const result = buildInsertCuts(ctx.params, innerW, innerD, taper);
     return result ? [result] : null;
   },
 };
