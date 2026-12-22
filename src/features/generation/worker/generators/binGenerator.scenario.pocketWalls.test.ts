@@ -11,7 +11,7 @@ import {
 import { floorTop } from './__kernel-tests__/raisedShapeProbes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import type { BinParams, Cutout } from '@/shared/types/bin';
+import type { BinParams, Cutout, PathPoint } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { SOCKET_HEIGHT } from './generatorConstants';
 
@@ -134,6 +134,87 @@ describe('a cutout and a raised shape keep a thin corner', () => {
     const middle = plain - volume([makeCutout({ ...pocket, x: 30, y: 30 })]);
     expect(corner).toBeGreaterThan(0);
     expect(corner).toBeLessThanOrEqual(middle);
+  });
+
+  const square = (at: number): PathPoint[] =>
+    [
+      [at, at],
+      [at + 22, at],
+      [at + 22, at + 16],
+      [at, at + 16],
+    ].map(([x, y]) => ({ x, y, handleIn: null, handleOut: null, symmetric: true }));
+
+  const scooped = { width: 22, depth: 16, cutDepth: 10, scoopRadius: 5 };
+  it.each([
+    ['rectangle', (at: number) => makeCutout({ ...scooped, x: at, y: at })],
+    [
+      'path',
+      (at: number) => makeCutout({ ...scooped, shape: 'path', path: square(at), x: at, y: at }),
+    ],
+  ])(
+    'keeps the whole scoop of a %s in a corner, where the scoop is wider than the curve',
+    (_, place) => {
+      const volume = (cutouts: Cutout[]): number =>
+        meshVolume(build({ ...solid, width: 2, depth: 2, wallThickness: 1.2, cutouts }));
+      const plain = volume([]);
+      const corner = plain - volume([place(0)]);
+      const middle = plain - volume([place(30)]);
+      expect(corner).toBeGreaterThan(0);
+      expect(corner).toBeLessThanOrEqual(middle);
+    }
+  );
+
+  it('keeps a flat floor up to a straight wall that a scooped pocket crosses away from the corners', () => {
+    const plain = build({ ...solid, wallThickness: 1.2 });
+    const cut = build({
+      ...solid,
+      wallThickness: 1.2,
+      cutouts: [makeCutout({ x: -10, y: 8, width: 40, depth: 8, cutDepth: 5, scoopRadius: 3 })],
+    });
+    const floor = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to)) - 5;
+    const y = -HALF + 1.2 + 12;
+    for (const dx of [0.3, 0.6, 1]) {
+      expect(isSolidThrough(cut, -HALF + 1.2 + dx, y, floor + 0.2, floor + 0.6)).toBe(false);
+    }
+  });
+
+  // The scoop runs on along each edge that meets its edge tangent, and the trimmed corner meets both walls so.
+  describe('a scoop on the side walls alone, in a corner', () => {
+    const sides = {
+      x: 0,
+      y: 0,
+      width: 25,
+      depth: 10,
+      cutDepth: 5,
+      scoopRadiusW: 3,
+      scoopRadiusD: 0,
+    };
+    const scoopedBeside = (cutouts: Cutout[]) => {
+      const plain = build({ ...solid, wallThickness: 1.2 });
+      const floor = Math.max(...verticalSolidSpans(plain, 0, 0).map(([, to]) => to)) - 5;
+      const cut = build({ ...solid, wallThickness: 1.2, cutouts });
+      const at = -HALF + 1.2;
+      return (x: number, y: number): boolean =>
+        isSolidThrough(cut, at + x, at + y, floor + 0.2, floor + 0.6);
+    };
+
+    it('keeps the front wall of the pocket flat', () => {
+      const scooped = scoopedBeside([makeCutout(sides)]);
+      expect(scooped(0.3, 6)).toBe(true);
+      expect(scooped(5, 0.3)).toBe(false);
+      expect(scooped(12.5, 0.3)).toBe(false);
+    });
+
+    it('keeps the front wall of a group member flat', () => {
+      const member = { groupId: 'g', groupOp: 'union' as const };
+      const scooped = scoopedBeside([
+        makeCutout({ ...sides, ...member, id: 'a' }),
+        makeCutout({ ...member, id: 'b', x: 30, y: 28, width: 6, depth: 6, cutDepth: 5 }),
+      ]);
+      expect(scooped(0.3, 6)).toBe(true);
+      expect(scooped(5, 0.3)).toBe(false);
+      expect(scooped(12.5, 0.3)).toBe(false);
+    });
   });
 
   it('keeps both thin corners beside a scooped group and its copy', () => {

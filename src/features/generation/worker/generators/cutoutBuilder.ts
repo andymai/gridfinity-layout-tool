@@ -26,6 +26,7 @@ import {
   getBounds,
   isOk,
   curveLength,
+  getCurveType,
   clone,
   withScope,
   composeTransforms,
@@ -147,7 +148,7 @@ interface CornerTrim {
   readonly at: ToolPlacement;
 }
 
-/** How far past its width and depth a tool can reach: a clearance on a path. */
+/** Slack past the outline of a tool, which the reach test adds on each side. */
 const CORNER_REACH_MARGIN = 1;
 const ORIGIN: ToolPlacement = { x: 0, y: 0, rotation: 0 };
 
@@ -164,19 +165,25 @@ function cornerTrimAt(
   cutout: Cutout
 ): CornerTrim | undefined {
   if (!interior) return undefined;
-  const grow = 2 * (entryChamferWidth(cutout) + CORNER_REACH_MARGIN);
+  const { clearance, w, d } = clearedProfile(cutout);
+  // A path's offset grows each side by the whole clearance, which clearedProfile counts once across.
+  const sides = cutout.shape === 'path' ? clearance : 0;
+  const grow = 2 * (entryChamferWidth(cutout) + CORNER_REACH_MARGIN) + sides;
   const leanDeg = resolveCutoutLeanDeg(cutout);
   // A leaned tool reaches past its mouth: below it along the lean, and above it against the lean.
   const deepest = Math.max(cutout.cutDepth, effectiveSplit(cutout)?.cutDepth ?? 0);
   const length = deepest + leanTopExtension(leanDeg, cutout.depth);
   const lean = 2 * length * Math.abs(Math.tan((leanDeg * Math.PI) / 180));
-  const footprint = computeRotationSafeAABB(
-    at.x,
-    at.y,
-    cutout.width + grow,
-    cutout.depth + grow + lean
-  );
+  const footprint = turnedFootprint(at, w + grow, d + grow + lean);
   return reachesCorner(interior, footprint) ? { interior, at } : undefined;
+}
+
+function turnedFootprint(at: ToolPlacement, width: number, depth: number): AABB {
+  const turn = (at.rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  const halfX = (width * cos + depth * sin) / 2;
+  const halfY = (width * sin + depth * cos) / 2;
+  return { minX: at.x - halfX, minY: at.y - halfY, maxX: at.x + halfX, maxY: at.y + halfY };
 }
 
 /**
@@ -1161,12 +1168,15 @@ function buildLocalTool(
       if (!shape) return null;
       const scoop = resolveScoop(c, cutDepth);
       const leanDeg = resolveCutoutLeanDeg(c);
-      // Trimmed before its scoop, so the scoop follows the corner: a trim after the scoop cuts
-      // its corner patch, and the export mesh drops a strip of that patch.
-      if (corners) {
-        const lean = { deg: leanDeg, mouthZ: cutDepth };
-        shape = trimToCorners(shape, { ...corners, at: { ...corners.at, lean } });
-      }
+      // Trimmed before a scoop that is the same on every wall, so the scoop follows the corner: a
+      // trim after it cuts its corner patch, and the export mesh drops a strip of that patch. A
+      // scoop runs on along each edge that meets its own edge tangent, so a trim before a scoop
+      // that differs between walls carries one wall's scoop along the next wall.
+      const lean = { deg: leanDeg, mouthZ: cutDepth };
+      const trim = (tool: Shape3D): Shape3D =>
+        corners ? trimToCorners(tool, { ...corners, at: { ...corners.at, lean } }) : tool;
+      const trimFirst = sameScoopOnEveryWall(scoop);
+      if (trimFirst) shape = trim(shape);
       if (scoop.w > 0 || scoop.d > 0) {
         const filleted = applyAxisAwareScoop(shape, c, scoop);
         if (filleted !== shape) {
@@ -1174,6 +1184,7 @@ function buildLocalTool(
           shape = filleted;
         }
       }
+      if (!trimFirst) shape = trim(shape);
       return applyCutoutLean(shape, leanDeg, cutDepth);
     };
   const depthA = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
@@ -1185,6 +1196,12 @@ function buildLocalTool(
   const chamferWidth = entryChamferWidth({ ...cutout, cutDepth: Math.min(depthA, depthB) });
   const shared = { ...cutout, chamferWidth };
   return buildSplitTool(shared, split, depthA, depthB, atDepth(shared));
+}
+
+function sameScoopOnEveryWall(scoop: ResolvedScoop): boolean {
+  const { edges, w, d } = scoop;
+  const walls = [edges.left ? w : 0, edges.right ? w : 0, edges.front ? d : 0, edges.back ? d : 0];
+  return walls.every((r) => r === walls[0]);
 }
 
 /**
@@ -1274,7 +1291,8 @@ function applyCallbackFilletWithFallback(
       if (len < MIN_EDGE_LENGTH) return null;
       const r = pickRadius(edge) * factor;
       if (r < MIN_FILLET_RADIUS) return null;
-      if (len < 2 * r) {
+      // An arc meets its neighbours tangent, so a smaller radius on it breaks the blend.
+      if (len < 2 * r && getCurveType(edge) === 'LINE') {
         const short = (len / 2) * SHORT_EDGE_MARGIN;
         return short < MIN_FILLET_RADIUS ? null : short;
       }
@@ -1413,10 +1431,15 @@ function buildGroupSolid(
   const joined = combineGroupSolids(memberShapes, builtMembers, op);
   for (const s of memberShapes) s.delete();
   if (!joined) return null;
-  // Before the scoop, as for one cutout: see `buildLocalTool`.
-  const combined = interior
-    ? trimToCorners(joined, { interior, at: { x: 0, y: 0, rotation: 0 } })
-    : joined;
+  // Per-member axis radii, clamped to each member's geometric limits.
+  // Group-level max is used only as an envelope (skip fillet entirely if all are zero).
+  const memberScoops: ResolvedScoop[] = builtMembers.map((m, i) => resolveScoop(m, builtDepths[i]));
+  // As for one cutout: see `buildLocalTool`. A group does not honour the per-wall gates.
+  const radius = memberScoops[0].w;
+  const trimFirst = op !== 'union' || memberScoops.every((s) => s.w === radius && s.d === radius);
+  const trim = (shape: Shape3D): Shape3D =>
+    interior ? trimToCorners(shape, { interior, at: ORIGIN }) : shape;
+  const combined = trimFirst ? trim(joined) : joined;
 
   // Scoop fillets only apply to union groups — Subtract/Intersect/Exclude can
   // produce holes or disjoint topologies where "bottom edge" is ambiguous.
@@ -1424,10 +1447,7 @@ function buildGroupSolid(
 
   let fused: Shape3D = combined;
 
-  // Per-member axis radii, clamped to each member's geometric limits.
-  // Group-level max is used only as an envelope (skip fillet entirely if all are zero).
   const groupCutDepth = Math.min(...builtDepths);
-  const memberScoops: ResolvedScoop[] = builtMembers.map((m, i) => resolveScoop(m, builtDepths[i]));
   const groupMaxR = Math.max(0, ...memberScoops.flatMap((s) => [s.w, s.d]));
 
   if (groupMaxR > 0) {
@@ -1467,7 +1487,7 @@ function buildGroupSolid(
     }
   }
 
-  return fused;
+  return trimFirst ? fused : trim(fused);
 }
 /**
  * Build all positioned instances of an array cutout using transformCopy.

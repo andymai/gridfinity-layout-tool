@@ -95,4 +95,34 @@ export const cutoutCorners: ScenarioCase[] = [
     },
     compareWith: mustCut,
   }),
+  // The front wall stays flat in the corner, as it does in the middle of the bin.
+  defineScenario('cutout corners', 'W-only scoop in a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      cutouts: [
+        makeCutout({ shape: 'rectangle', width: 22, depth: 16, scoopRadiusW: 3, scoopRadiusD: 0 }),
+      ],
+    },
+    compareWith: mustCut,
+  }),
+  defineScenario('cutout corners', 'scoop with its front wall off in a 0.8mm corner', {
+    params: {
+      style: 'solid',
+      base: SOLID_BASE,
+      wallThickness: 0.8,
+      cutouts: [
+        makeCutout({
+          shape: 'rectangle',
+          width: 22,
+          depth: 16,
+          scoopRadiusW: 2,
+          scoopRadiusD: 2,
+          scoopEdges: { left: true, right: true, front: false, back: true },
+        }),
+      ],
+    },
+    compareWith: mustCut,
+  }),
 ];

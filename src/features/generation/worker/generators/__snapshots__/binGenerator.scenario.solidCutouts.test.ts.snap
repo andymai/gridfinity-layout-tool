@@ -40,9 +40,9 @@ exports[`solid cutouts > 2×2 solid with rectangle cutout 1`] = `2272`;
 
 exports[`solid cutouts > 2×2 solid with rectangle with scoop cutout 1`] = `2551`;
 
-exports[`solid cutouts > 2×2 solid with rectangle, edge gate disables a single wall 1`] = `2448`;
+exports[`solid cutouts > 2×2 solid with rectangle, edge gate disables a single wall 1`] = `2328`;
 
-exports[`solid cutouts > 2×2 solid with rectangle, split scoop (W only) cuts only left/right walls 1`] = `2454`;
+exports[`solid cutouts > 2×2 solid with rectangle, split scoop (W only) cuts only left/right walls 1`] = `2328`;
 
 exports[`solid cutouts > 2×2 solid with rotated 45° cutout 1`] = `2252`;
 

@@ -79,23 +79,24 @@ const TOOL_FRAME_REACH = 1000;
  * then stays sharp.
  */
 export function clipToCorners(shape: Shape3D, interior: InteriorClip, at: ToolPlacement): Shape3D {
-  const prism = straightInterior(interior, -TOOL_FRAME_REACH, TOOL_FRAME_REACH);
-  const moved = translate(prism, [-at.x, -at.y, 0]);
-  prism.delete();
-  const turned = at.rotation === 0 ? moved : rotate(moved, at.rotation, { axis: [0, 0, 1] });
-  if (turned !== moved) moved.delete();
-  const lean = at.lean;
-  const local =
-    lean === undefined || lean.deg === 0
-      ? turned
-      : rotate(turned, -lean.deg, { at: [0, 0, lean.mouthZ], axis: [1, 0, 0] });
-  if (local !== turned) turned.delete();
+  const made: Shape3D[] = [];
+  const keep = (next: Shape3D): Shape3D => {
+    made.push(next);
+    return next;
+  };
   try {
+    const prism = keep(straightInterior(interior, -TOOL_FRAME_REACH, TOOL_FRAME_REACH));
+    let local = keep(translate(prism, [-at.x, -at.y, 0]));
+    if (at.rotation !== 0) local = keep(rotate(local, at.rotation, { axis: [0, 0, 1] }));
+    const lean = at.lean;
+    if (lean !== undefined && lean.deg !== 0) {
+      local = keep(rotate(local, -lean.deg, { at: [0, 0, lean.mouthZ], axis: [1, 0, 0] }));
+    }
     return unwrap(intersect(shape, local));
   } catch {
     return shape;
   } finally {
-    local.delete();
+    for (const part of made) part.delete();
   }
 }
 
