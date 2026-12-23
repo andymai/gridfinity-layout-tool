@@ -36,7 +36,6 @@ export {
   compareDimensions,
   checkSyncEligibility,
   checkBatchSyncEligibility,
-  generateDefaultDesignName,
   // Sync operations
   extractBinDimensions,
   extractDesignDimensions,

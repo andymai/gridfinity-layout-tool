@@ -13,7 +13,6 @@ export {
   checkSyncEligibility,
   checkBatchSyncEligibility,
   planSiblingCascade,
-  generateDefaultDesignName,
 } from './linkingRules';
 
 // Sync operations and transformations

@@ -28,6 +28,7 @@ import { hasHalfBinDetail, isPartialMask } from '@/shared/utils/cellMask';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
 import { normalizeSlant } from '@/shared/utils/slantPlan';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
@@ -85,6 +86,13 @@ export function syncSlantLip(state: Draft<DesignerState>): void {
 export function syncWallDraft(state: Draft<DesignerState>): void {
   const synced = withSyncedWallDraft(state.params);
   if (synced !== state.params) state.params.overhang = castDraft(synced.overhang);
+}
+
+/** The open design's name follows its size by the rule that storage applies when it saves. */
+export function syncSizeName(state: Draft<DesignerState>, before: DesignerState): void {
+  if (state.itemKind !== 'bin' || state.designSession !== before.designSession) return;
+  if (state.designName !== before.designName) return;
+  state.designName = nameAfterResize(state.designName, before.params, state.params);
 }
 
 /**

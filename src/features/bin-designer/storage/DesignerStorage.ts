@@ -34,6 +34,7 @@ import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designer
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
@@ -157,6 +158,13 @@ function updateInSaveOrder(
     const next = change(loadResult.value);
     return next === null ? loadResult : writeDesign(next);
   });
+}
+
+function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, params: BinParams) {
+  const name = current.params
+    ? nameAfterResize(current.name, current.params, params)
+    : current.name;
+  return { ...current, name, params };
 }
 
 async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
@@ -552,8 +560,7 @@ export async function writeDesignParams(
   exportFileNameConfig?: ExportFileNameConfig
 ): Promise<Result<ReplacedParams, StorageError>> {
   const saved = await updateInSaveOrder(id, (current) => ({
-    ...current,
-    params,
+    ...withParams(current, params),
     ...(thumbnail !== undefined
       ? { thumbnail, thumbnailState: 'fresh' as const }
       : { thumbnailState: 'outdated' as const }),
@@ -588,7 +595,7 @@ export async function replaceDesignParams(
       check.moved = true;
       return null;
     }
-    return { ...current, params, thumbnailState: 'outdated' };
+    return { ...withParams(current, params), thumbnailState: 'outdated' };
   });
   if (isErr(saved)) return saved;
   if (check.moved) return ok(null);
@@ -624,7 +631,7 @@ async function propagateToVariants(
     const result = await updateInSaveOrder(variant.id, (current) => {
       if (current.variantOf !== parentId) return null;
       const { params: resolved } = applyOverrides(nextParams, current.overrides);
-      return { ...current, params: resolved, thumbnailState: 'outdated' };
+      return { ...withParams(current, resolved), thumbnailState: 'outdated' };
     });
     if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
@@ -695,7 +702,7 @@ export async function updateVariantOverrides(
     }
 
     const { params } = applyOverrides(parentParams, overrides);
-    return writeDesign({ ...variant, params, overrides });
+    return writeDesign({ ...withParams(variant, params), overrides });
   });
 }
 

@@ -3,7 +3,6 @@ import {
   compareDimensions,
   checkSyncEligibility,
   checkBatchSyncEligibility,
-  generateDefaultDesignName,
   dimensionsFitAllowingRotation,
   footprintFitsAllowingRotation,
   syncDeclineKey,
@@ -256,28 +255,6 @@ describe('linkingRules', () => {
       expect(results[0].canSync).toBe(true);
       expect(results[1].canSync).toBe(false);
       expect(results[1].blockReason).toBe('out_of_bounds');
-    });
-  });
-
-  describe('generateDefaultDesignName', () => {
-    it('generates name with integer dimensions', () => {
-      const dims: SyncableDimensions = { width: 2, depth: 3, height: 4 };
-      expect(generateDefaultDesignName(dims)).toBe('2×3×4 Bin');
-    });
-
-    it('generates name with fractional dimensions', () => {
-      const dims: SyncableDimensions = { width: 2.5, depth: 3.5, height: 4 };
-      expect(generateDefaultDesignName(dims)).toBe('2.5×3.5×4 Bin');
-    });
-
-    it('handles mixed integer and fractional dimensions', () => {
-      const dims: SyncableDimensions = { width: 2, depth: 3.5, height: 4 };
-      expect(generateDefaultDesignName(dims)).toBe('2×3.5×4 Bin');
-    });
-
-    it('handles 1×1×1 dimensions', () => {
-      const dims: SyncableDimensions = { width: 1, depth: 1, height: 1 };
-      expect(generateDefaultDesignName(dims)).toBe('1×1×1 Bin');
     });
   });
 });

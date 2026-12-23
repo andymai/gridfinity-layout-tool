@@ -846,6 +846,24 @@ describe('DesignerStorage', () => {
     });
   });
 
+  describe('the size in a name', () => {
+    const at = async (name: string, width: number): Promise<string> => {
+      const id = designId('size-name');
+      const params = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
+      await saveDesign({ id, name, params, thumbnail: null, exportFileNameConfig: null });
+      expectOk(await updateDesignParams(id, { ...params, width }));
+      return expectOk(await loadDesign(id)).name;
+    };
+
+    it('follows a resize when the name states the old size', async () => {
+      expect(await at('2×2×3 Bin', 4)).toBe('4×2×3 Bin');
+    });
+
+    it('leaves a name that the user typed', async () => {
+      expect(await at('Screws', 4)).toBe('Screws');
+    });
+  });
+
   describe('activeDesignId', () => {
     const ACTIVE_DESIGN_KEY = 'gridfinity-designer-active-v1';
 

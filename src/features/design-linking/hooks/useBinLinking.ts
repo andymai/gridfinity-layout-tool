@@ -30,10 +30,10 @@ import {
   extractDesignDimensions,
   checkBatchSyncEligibility,
   createBinSyncUpdate,
-  generateDefaultDesignName,
 } from '../domain';
 import type { BinId, DesignId, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
+import { sizeName } from '@/shared/utils/sizeName';
 import { useTranslation } from '@/i18n';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 
@@ -277,7 +277,7 @@ export function useBinLinking(): UseBinLinkingReturn {
       const params = new URLSearchParams({
         createFrom: 'bin',
         linkBin: binId,
-        name: bin.label.trim() || generateDefaultDesignName({ width, depth, height }),
+        name: bin.label.trim() || sizeName({ width, depth, height }),
         width: String(width),
         depth: String(depth),
         height: String(height),

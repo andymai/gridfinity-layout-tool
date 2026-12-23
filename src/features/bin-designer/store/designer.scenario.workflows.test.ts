@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { designId } from '@/core/types';
 import type { Cutout, Insert } from '@/features/bin-designer/types';
 
 const cutout = (overrides: Partial<Cutout> = {}): Cutout => ({
@@ -41,6 +42,47 @@ const insert = (overrides: Partial<Insert> = {}): Insert => ({
 describe('DesignerStore - multi-action workflows', () => {
   beforeEach(() => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  describe('a name that states the size', () => {
+    const open = (designName: string): void =>
+      useDesignerStore.setState((s) => ({
+        designName,
+        currentDesignId: 'd1',
+        params: { ...s.params, width: 2, depth: 2, height: 3 },
+      }));
+    const name = (): string => useDesignerStore.getState().designName;
+
+    it('follows a resize, and its undo and redo', () => {
+      open('2×2×3 Bin');
+      useDesignerStore.getState().setParams({ width: 4 });
+      expect(name()).toBe('4×2×3 Bin');
+      useDesignerStore.getState().undo();
+      expect(name()).toBe('2×2×3 Bin');
+      useDesignerStore.getState().redo();
+      expect(name()).toBe('4×2×3 Bin');
+    });
+
+    it('stays when the user typed it', () => {
+      open('Screws');
+      useDesignerStore.getState().setParams({ width: 4 });
+      expect(name()).toBe('Screws');
+    });
+
+    it('takes the stored name of a design that opens', () => {
+      open('2×2×3 Bin');
+      const { params } = useDesignerStore.getState();
+      useDesignerStore.getState().loadDesign({
+        id: designId('d2'),
+        name: '2×2×3 Bin',
+        params: { ...params, width: 5 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+      expect(name()).toBe('2×2×3 Bin');
+    });
   });
 
   describe('cutout lifecycle', () => {

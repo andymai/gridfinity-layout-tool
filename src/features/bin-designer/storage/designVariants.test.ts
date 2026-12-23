@@ -69,6 +69,14 @@ describe('design variants', () => {
     });
   });
 
+  it('renames a variant named after its size when the parent resizes', async () => {
+    await seedParent();
+    const variant = expectOk(await createVariant(PARENT, '2×2×6 Bin', {}));
+    expectOk(await updateDesignParams(PARENT, parentParams({ width: 3 })));
+    expect(expectOk(await loadDesign(variant.id)).name).toBe('3×2×6 Bin');
+    expect(expectOk(await loadDesign(PARENT)).name).toBe('Router Bit Holder');
+  });
+
   describe('createVariant', () => {
     it('materializes params so every existing consumer reads a complete design', async () => {
       await seedParent();

@@ -13,6 +13,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useToastStore } from '@/core/store';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
@@ -212,8 +213,10 @@ export function useBinResizedListener(): void {
           height: newDimensions.height,
         });
 
-        const designName =
-          registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? linkedDesignId;
+        const listed = registryRef.current.find((r) => r.id === linkedDesignId);
+        const designName = listed
+          ? nameAfterResize(listed.name, listed, newDimensions)
+          : linkedDesignId;
         showDesignerUpdatedDialogRef.current(binId, linkedDesignId, designName);
         return;
       }
@@ -311,7 +314,9 @@ export function useBinResizedListener(): void {
                 ? tRef.current('designLinking.toast.syncSkippedLocked', {
                     count: lockedSiblings.length,
                   })
-                : tRef.current('designLinking.toast.designUpdated', { name: designName }),
+                : tRef.current('designLinking.toast.designUpdated', {
+                    name: updateResult.value.saved.name,
+                  }),
             type: lockedSiblings.length > 0 ? 'info' : 'success',
             duration: lockedSiblings.length > 0 ? 3000 : 2000,
           });
