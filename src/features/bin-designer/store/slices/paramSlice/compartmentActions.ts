@@ -25,11 +25,7 @@ import {
 } from '@/features/bin-designer/utils/compartments';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
-import {
-  carrySlotFields,
-  regridCompartments,
-  withSlot,
-} from '@/shared/utils/compartmentRemap';
+import { carrySlotFields, regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
 import { sameJson } from '@/shared/utils/stableJson';
 import { hasMovedWalls } from '@/features/bin-designer/types/interior';
 import {
@@ -88,13 +84,27 @@ export function createCompartmentActions(set: Set, get: Get) {
       });
       const next = carrySlotFields(params.compartments, plan.value, remap);
       if (sameJson(next, params.compartments)) return ok(0);
-      const dropped = (params.compartments.compartmentTexts ?? []).filter(
-        (text, id) => text !== '' && !remap.has(id)
-      ).length;
+
+      // Full-width captions count by grid row, so they follow only while each
+      // compartment is one row deep on both grids.
+      const { rowTexts, span } = params.label;
+      const rowsMatch =
+        old?.rows.length === params.compartments.rows && next.rows === sources.rows.length;
+      const nextRowTexts =
+        rowTexts && rowsMatch
+          ? sources.rows.map((from) => (from === null ? '' : (rowTexts[from] ?? '')))
+          : rowTexts;
+      const filled = (texts: readonly string[] | undefined): number =>
+        (texts ?? []).filter((text) => text.trim() !== '').length;
+      const dropped =
+        span === true
+          ? filled(rowTexts) - filled(nextRowTexts)
+          : filled(params.compartments.compartmentTexts) - filled(next.compartmentTexts);
 
       set((state) => {
         pushHistoryEntry(state);
         state.params.compartments = castDraft(next);
+        if (nextRowTexts !== rowTexts) state.params.label.rowTexts = nextRowTexts?.slice();
         // Grid dividers keeps every wall on a grid line; only Bento can show a moved one.
         if (hasMovedWalls(next)) state.ui.interiorCard = 'bento';
       });

@@ -7367,7 +7367,8 @@ const en: Record<string, string> = {
   'binDesigner.compartmentEditor.maxGridReached': 'Max {max} per side',
   'binDesigner.exactSizes.title': 'Exact sizes',
   'binDesigner.exactSizes.hint': 'Inside sizes in mm, from the front left.',
-  'binDesigner.exactSizes.hintDetail': 'Type the width of a column or the depth of a row. The one marked Rest takes the space that is left. A divider can leave the grid, and the bin then moves to Bento.',
+  'binDesigner.exactSizes.hintDetail':
+    'Type the width of a column or the depth of a row. The one marked Rest takes the space that is left. A divider can leave the grid, and the bin then moves to Bento.',
   'binDesigner.exactSizes.columnWidths': 'Column widths',
   'binDesigner.exactSizes.rowDepths': 'Row depths',
   'binDesigner.exactSizes.columnField': 'Column {n} width (mm)',
@@ -7382,12 +7383,17 @@ const en: Record<string, string> = {
   'binDesigner.exactSizes.tooLarge': 'Too large. This size can be at most {max} mm.',
   'binDesigner.exactSizes.tooSmall': 'A compartment is at least {min} mm.',
   'binDesigner.exactSizes.noRoom': 'No room for another compartment of {min} mm.',
-  'binDesigner.exactSizes.gridLimit': 'These sizes are too uneven for this bin. Use fewer or larger compartments.',
-  'binDesigner.exactSizes.labelTabs': 'Label tabs need even rows. Turn off label tabs to set exact depths.',
-  'binDesigner.exactSizes.spanCaptions': 'Full-width labels need even rows. Clear their text to set exact depths.',
-  'binDesigner.exactSizes.tapered': 'Tapered walls give a compartment no single size. Use straight walls.',
+  'binDesigner.exactSizes.gridLimit':
+    'These sizes are too uneven for this bin. Use fewer or larger compartments.',
+  'binDesigner.exactSizes.labelTabs':
+    'Label tabs need even rows. Turn off label tabs to set exact depths.',
+  'binDesigner.exactSizes.spanCaptions':
+    'Full-width labels need even rows. Clear their text to set exact depths.',
+  'binDesigner.exactSizes.tapered':
+    'Tapered walls give a compartment no single size. Use straight walls.',
   'binDesigner.exactSizes.noInside': 'This base has no inside to divide.',
-  'binDesigner.exactSizes.notColumns': 'Merged or tilted compartments have no single column and row sizes.',
+  'binDesigner.exactSizes.notColumns':
+    'Merged or tilted compartments have no single column and row sizes.',
   'binDesigner.exactSizes.notBuilt': 'The dividers cannot stand at these sizes.',
 
   // Handles aria-labels

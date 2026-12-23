@@ -239,7 +239,8 @@ export function compartmentSizeBlocker(params: BinParams): CompartmentSizeProble
   if (params.base.tile === true) {
     return {
       path,
-      reason: 'This design is only a base, so it has no inside to divide. Turn base.tile off first.',
+      reason:
+        'This design is only a base, so it has no inside to divide. Turn base.tile off first.',
       refusal: { kind: 'noInside' },
     };
   }
@@ -403,8 +404,13 @@ function readSizeTable(
 const sizeText = (mm: number, digits: 1 | 2): string =>
   digits === 1 ? formatCompactMm(mm) : String(Number(mm.toFixed(digits)));
 
-export const compartmentSizeTable = (params: BinParams): CompartmentSizeTable | null =>
-  readSizeTable(params, (mm) => sizeText(mm, 2));
+/** The sizes to edit. An angled divider has none, because a typed size would straighten it. */
+export function compartmentSizeTable(params: BinParams): CompartmentSizeTable | null {
+  const angled = params.compartments.dividerOverrides?.some(
+    ({ offsetStart, offsetEnd }) => offsetStart !== offsetEnd
+  );
+  return angled ? null : readSizeTable(params, (mm) => sizeText(mm, 2));
+}
 
 /** The inside widths and depths of a full grid, as a card lists them. */
 export function compartmentSizeText(

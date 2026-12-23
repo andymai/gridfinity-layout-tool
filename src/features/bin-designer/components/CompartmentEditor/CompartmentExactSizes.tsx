@@ -18,6 +18,7 @@ import {
 } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { CompartmentSizeRefusal } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
+import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -228,7 +229,8 @@ export function CompartmentExactSizes() {
     };
     const remove = (index: number): void => {
       const without = <T,>(items: readonly T[]): T[] => items.filter((_, i) => i !== index);
-      const chosen = chosenRest[axis];
+      // An undo can leave the choice past the end, where the last one takes the rest.
+      const chosen = chosenRest[axis] === rest ? rest : null;
       const nextChosen =
         chosen === null || index === rest ? null : index < chosen ? chosen - 1 : chosen;
       const nextRest = nextChosen ?? list.length - 2;
@@ -277,7 +279,10 @@ export function CompartmentExactSizes() {
                       touchTarget={!isDesktop}
                       aria-pressed={i === rest}
                       aria-label={t(keys.takesRest, { n })}
-                      onClick={() => setChosenRest((prev) => ({ ...prev, [axis]: i }))}
+                      onClick={() => {
+                        setChosenRest((prev) => ({ ...prev, [axis]: i }));
+                        setProblem(null);
+                      }}
                     >
                       {t('binDesigner.exactSizes.rest')}
                     </Button>
@@ -320,22 +325,24 @@ export function CompartmentExactSizes() {
   };
 
   return (
-    <MoreDisclosure label={t('binDesigner.exactSizes.title')}>
-      {table ? (
-        <div className="space-y-3">
-          <Hint info={t('binDesigner.exactSizes.hintDetail')}>
-            {t('binDesigner.exactSizes.hint')}
+    <div data-help-target={EXACT_SIZES_TARGET}>
+      <MoreDisclosure label={t('binDesigner.exactSizes.title')}>
+        {table ? (
+          <div className="space-y-3">
+            <Hint info={t('binDesigner.exactSizes.hintDetail')}>
+              {t('binDesigner.exactSizes.hint')}
+            </Hint>
+            {renderAxis('columns', table.columns)}
+            {renderAxis('rows', table.rows)}
+          </div>
+        ) : (
+          <Hint>
+            {blocker
+              ? refusalText(blocker.refusal, null, t)
+              : t('binDesigner.exactSizes.notColumns')}
           </Hint>
-          {renderAxis('columns', table.columns)}
-          {renderAxis('rows', table.rows)}
-        </div>
-      ) : (
-        <Hint>
-          {blocker
-            ? refusalText(blocker.refusal, null, t)
-            : t('binDesigner.exactSizes.notColumns')}
-        </Hint>
-      )}
-    </MoreDisclosure>
+        )}
+      </MoreDisclosure>
+    </div>
   );
 }

@@ -15,6 +15,7 @@
  */
 
 import {
+  EXACT_SIZES_TARGET,
   NOZZLE_TARGET,
   PRINT_BED_TARGET,
   SCAN_TOOL_TARGET,
@@ -430,6 +431,7 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     id: 'opt-exact-sizes',
     labelKey: 'binDesigner.exactSizes.title',
     section: 'bd-interior',
+    target: EXACT_SIZES_TARGET,
     keywords: ['compartment width', 'compartment depth', 'column width', 'row depth', 'uneven'],
   },
   // Label tabs

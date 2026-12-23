@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
@@ -8,7 +8,11 @@ import { compartmentSizeTable } from '@/features/bin-designer/utils/compartmentS
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import { CompartmentExactSizes } from './CompartmentExactSizes';
 
-const grid = (cols: number, rows = 1, extra: Partial<CompartmentConfig> = {}): CompartmentConfig => ({
+const grid = (
+  cols: number,
+  rows = 1,
+  extra: Partial<CompartmentConfig> = {}
+): CompartmentConfig => ({
   ...DEFAULT_BIN_PARAMS.compartments,
   cols,
   rows,
@@ -129,6 +133,43 @@ describe('CompartmentExactSizes', () => {
     expect(compartments().compartmentColors).toEqual([null, '#ff0000']);
     expect(compartments().floorRaises).toEqual([4, null]);
     expect(useToastStore.getState().toasts).toHaveLength(1);
+  });
+
+  it('removes a column after an undo took away the one that had the rest', () => {
+    open({ compartments: grid(2) });
+    click('Add column');
+    click('Column 3 takes the rest');
+    act(() => useDesignerStore.getState().undo());
+    click('Remove column 1');
+    expect(widths()).toHaveLength(1);
+  });
+
+  it('clears the reason when the refused column takes the rest', () => {
+    open({ compartments: grid(2) });
+    type(column(1), '2');
+    click('Column 1 takes the rest');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('moves full-width captions with their rows, in the same undo step', () => {
+    const label = {
+      ...DEFAULT_BIN_PARAMS.label,
+      enabled: true,
+      span: true,
+      rowTexts: ['Front', 'Back'],
+    };
+    open({ compartments: grid(1, 2), label });
+    click('Remove row 1');
+    expect(useDesignerStore.getState().params.label.rowTexts).toEqual(['Back']);
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+    useDesignerStore.getState().undo();
+    expect(useDesignerStore.getState().params.label.rowTexts).toEqual(['Front', 'Back']);
+  });
+
+  it('offers no sizes for an angled divider, which a size would straighten', () => {
+    const angled = { compartmentA: 0, compartmentB: 1, offsetStart: -5, offsetEnd: 5 };
+    open({ compartments: grid(2, 1, { dividerOverrides: [angled] }) });
+    expect(screen.getByText(/^Merged or tilted compartments/)).toBeInTheDocument();
   });
 
   it('sets the depth of a row and keeps the columns', () => {

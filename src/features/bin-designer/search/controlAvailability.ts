@@ -3,6 +3,8 @@ import type { BinParams } from '@/features/bin-designer/types';
 /** Mark every visible "Scan a tool" and "Add a tool set" entry in the panel. */
 export const SCAN_TOOL_TARGET = 'bd-scan-tool';
 export const TOOL_SET_TARGET = 'bd-tool-set';
+/** Marks the exact sizes fold, which only fixed dividers have. */
+export const EXACT_SIZES_TARGET = 'bd-exact-sizes';
 /** Markers inside Dimensions (the units fold) and Print fit (the bed and nozzle rows). */
 export const UNITS_TARGET = 'bd-units';
 export const PRINT_BED_TARGET = 'bd-print-bed';
@@ -60,6 +62,7 @@ export function isDesignerControlAvailable(
 ): boolean {
   switch (controlId) {
     case 'bd-label-tabs':
+    case EXACT_SIZES_TARGET:
       return ctx.style === 'standard';
     case 'bd-type':
       return ctx.hasText;
