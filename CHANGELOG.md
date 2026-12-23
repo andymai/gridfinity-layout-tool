@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.595.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.594.0...gridfinity-layout-tool-v4.595.0) (2026-12-23)
+
+
+### Features
+
+* **content:** add a 3D printed drawer organizer page ([#6407](https://github.com/andymai/gridfinity-layout-tool/issues/6407)) ([3554bd6](https://github.com/andymai/gridfinity-layout-tool/commit/3554bd62132b3e31ef7ab4e261309073f126c818))
+* **content:** add a magnet size section to the Gridfinity sizes page ([#6406](https://github.com/andymai/gridfinity-layout-tool/issues/6406)) ([58f6625](https://github.com/andymai/gridfinity-layout-tool/commit/58f66252594005d2507e35d1e678c195e709e69b))
+* **content:** add example layouts, toolbox and silverware sections to the drawer pages ([#6408](https://github.com/andymai/gridfinity-layout-tool/issues/6408)) ([7e4020c](https://github.com/andymai/gridfinity-layout-tool/commit/7e4020c8098a80328fc5a22dde963db05614e3dc))
+
+
+### Bug Fixes
+
+* **content:** correct fit, magnet and privacy facts on the generator page ([#6409](https://github.com/andymai/gridfinity-layout-tool/issues/6409)) ([d86fbfc](https://github.com/andymai/gridfinity-layout-tool/commit/d86fbfceec10a0706be2a0efbd792b42c92d0142))
+
 ## [4.594.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.593.0...gridfinity-layout-tool-v4.594.0) (2026-12-22)
 
 
