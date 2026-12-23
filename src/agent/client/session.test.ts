@@ -1853,17 +1853,26 @@ describe('the app door', () => {
 
   it('sends a decline without applying, with the host label for a change', async () => {
     const apply = vi.fn(() => Promise.resolve({}));
+    const answered = vi.fn();
     prepareCalls = () => Promise.resolve(preview());
-    session = start({ door: 'app', apply });
+    session = start({ door: 'app', apply, answered });
     fetchMock.mockResolvedValueOnce(proposal());
     await session.ask('Add a bin', 'app/layout');
     await asking();
     fetchMock.mockResolvedValueOnce(answer());
     const current = state.exchanges[0];
-    if (current) await session.answerRequest(current, { changes: false });
+    if (current) {
+      current.traceId = '00000000-0000-4000-8000-000000000002';
+      await session.answerRequest(current, { changes: false });
+    }
     expect(apply).not.toHaveBeenCalled();
     expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'declined' }]);
     expect(state.exchanges[0]?.steps[0]).toMatchObject({ state: 'done', label: 'Not applied' });
+    expect(answered).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ id: 'toolu_c' })],
+      [{ callId: 'toolu_c', status: 'declined' }],
+      '00000000-0000-4000-8000-000000000002'
+    );
     // The step's translation key would still read as "Preparing changes".
     expect(state.exchanges[0]?.steps[0]).not.toHaveProperty('key');
     expect(state.exchanges[0]?.steps[0]).not.toHaveProperty('vars');

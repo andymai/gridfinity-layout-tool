@@ -150,6 +150,22 @@ export function trackAskAiHistoryDropped(dropped: number): void {
   trackEvent('ask_ai_history_dropped', { dropped });
 }
 
+export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' | 'stale';
+
+/**
+ * What became of a change that Ask AI proposed. `shown` counts each card, so a
+ * card that the reader left unanswered still counts. `reason` goes with `refused` only.
+ */
+export function trackAskAiChange(change: {
+  readonly tool: string;
+  readonly outcome: 'shown' | 'applied' | 'declined' | 'refused' | 'unavailable' | 'undone';
+  readonly reason: AskAiChangeReason | null;
+  readonly traceId: string | null;
+}): void {
+  const { tool, outcome, reason, traceId } = change;
+  trackEvent('ask_ai_change', { tool, outcome, reason, trace_id: traceId });
+}
+
 // HELP MODAL TRACKING
 
 /**

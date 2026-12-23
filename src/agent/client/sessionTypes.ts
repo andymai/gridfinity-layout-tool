@@ -205,6 +205,12 @@ export interface SessionHost {
    * chat, which ends any wait for that data.
    */
   readonly apply?: (call: PreparedCall, signal: AbortSignal) => Promise<unknown>;
+  /** Called once for each answered request, with what each call sends back. */
+  readonly answered?: (
+    calls: readonly PreparedCall[],
+    results: readonly CallResult[],
+    traceId: string | null
+  ) => void;
   /** The step label of a call that the reader did not allow. */
   readonly declinedLabel: (call: PreparedCall) => string;
   readonly newId: () => string;

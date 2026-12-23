@@ -3,6 +3,7 @@ import { createSession } from '@/agent/client/session';
 import type {
   AskPhoto,
   BrowserCall,
+  CallResult,
   Exchange,
   PreparedCall,
   Session,
@@ -29,6 +30,11 @@ export interface ChatBridge {
   onScreen?(): OnScreen | undefined;
   prepareCalls(calls: readonly BrowserCall[], signal: AbortSignal): Promise<PreparedCall[]>;
   apply(call: PreparedCall, signal: AbortSignal): Promise<unknown>;
+  answered?(
+    calls: readonly PreparedCall[],
+    results: readonly CallResult[],
+    traceId: string | null
+  ): void;
   declinedLabel(call: PreparedCall): string;
 }
 
@@ -169,6 +175,7 @@ export function chatSession(): Session {
       bridge ? bridge.prepareCalls(calls, signal) : Promise.resolve(calls.map(unavailable)),
     apply: (call, signal) =>
       bridge ? bridge.apply(call, signal) : Promise.reject(new Error('Ask AI is not open')),
+    answered: (calls, results, traceId) => bridge?.answered?.(calls, results, traceId),
     declinedLabel: (call) => bridge?.declinedLabel(call) ?? '',
     newId: generateUUID,
   });
