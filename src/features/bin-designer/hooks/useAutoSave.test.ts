@@ -140,6 +140,30 @@ describe('useAutoSave', () => {
       expect(await save('2×2×3 Bin', '4×2×3 Bin', undefined, true)).toBe('4×2×3 Bin');
     });
 
+    it('shows the newest size when a second save starts before the first lands', async () => {
+      const saved = mockUpdateDesignParams();
+      const lands: (() => void)[] = [];
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
+        (_id, params) =>
+          new Promise((resolve) => {
+            lands.push(() => resolve(ok({ ...saved, name: `${params.width}×2×3 Bin`, params })));
+          })
+      );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        designName: '2×2×3 Bin',
+      });
+      const { unmount } = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await advanceThroughSave();
+      act(() => useDesignerStore.getState().setParam('width', 5));
+      unmount();
+      expect(lands).toHaveLength(2);
+      for (const land of lands) await act(async () => land());
+      expect(useDesignerStore.getState().designName).toBe('5×2×3 Bin');
+    });
+
     it('stays out when storage kept the name', async () => {
       expect(await save('2×2×3 Bin', '2×2×3 Bin')).toBe('2×2×3 Bin');
     });

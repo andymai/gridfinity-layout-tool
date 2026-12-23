@@ -96,6 +96,8 @@ export function useAutoSave(): void {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFirstRender = useRef(true);
   const lastSavedParams = useRef<BinParams | null>(null);
+  /** The name a save put in the editor, so an overlapping save does not take it for the user's. */
+  const nameFromSave = useRef<string | null>(null);
   const lastSavedConfig = useRef<ExportFileNameConfig | null>(null);
   const lastDesignId = useRef<string | null>(null);
   // Bumped whenever another design opens, even the same one reopened: a write
@@ -185,11 +187,12 @@ export function useAutoSave(): void {
         const { name } = result.value;
         if (
           editor.currentDesignId === designId &&
-          editor.designName === shown &&
-          name !== shown &&
+          (editor.designName === shown || editor.designName === nameFromSave.current) &&
+          name !== editor.designName &&
           from &&
           name === nameAfterResize(shown, from, paramsToSave)
         ) {
+          nameFromSave.current = name;
           editor.setDesignName(name);
         }
 
