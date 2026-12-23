@@ -12,6 +12,7 @@ const VERBATIM: ReadonlySet<string> = new Set([
   'split_plan',
   'bin_size_for',
   'print_estimate',
+  'printer_bed',
 ]);
 const PAGE_CHARS = 1500;
 const SEARCH_CHARS = 1500;

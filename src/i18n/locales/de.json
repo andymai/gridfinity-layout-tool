@@ -6370,6 +6370,7 @@
   "askAi.step.splitPlate": "Teilt eine Grundplatte auf",
   "askAi.step.splitGrid": "Teilt eine Grundplatte mit {width} × {depth} auf",
   "askAi.step.binSizes": "Schlägt Bin-Größen nach",
+  "askAi.step.printerBeds": "Schlägt Druckbettgrößen nach",
   "askAi.step.printEstimate": "Schätzt einen Druck",
   "askAi.step.useTool": "Nutzt ein Werkzeug",
   "askAi.step.listLayouts": "Listet deine Layouts auf",

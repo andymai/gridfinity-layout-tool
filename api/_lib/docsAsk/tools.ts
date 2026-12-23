@@ -17,6 +17,7 @@ import {
   planLayoutInput,
   publicPlanLayoutInput,
   printEstimateInput,
+  printerBedInput,
   proposeChangesInput,
   publicProposeChangesInput,
   readMyBaseplateInput,
@@ -37,6 +38,7 @@ import {
   runDrawerFit,
   runPlanLayout,
   runPrintEstimate,
+  runPrinterBed,
   runSplitPlan,
   splitPlanInput,
 } from '../agent/index.js';
@@ -51,7 +53,8 @@ export type ToolName =
   | 'plan_layout'
   | 'split_plan'
   | 'bin_size_for'
-  | 'print_estimate';
+  | 'print_estimate'
+  | 'printer_bed';
 export const TOOL_NAMES: readonly ToolName[] = [
   'read_page',
   'search_docs',
@@ -60,6 +63,7 @@ export const TOOL_NAMES: readonly ToolName[] = [
   'split_plan',
   'bin_size_for',
   'print_estimate',
+  'printer_bed',
 ];
 /** Which panel asks: the docs site, or the app, where Ask AI can also change a layout. */
 export type Door = 'docs' | 'app';
@@ -84,6 +88,7 @@ export const STEP_KINDS: Readonly<Record<ToolName, StepKind>> = {
   split_plan: 'check',
   bin_size_for: 'check',
   print_estimate: 'check',
+  printer_bed: 'check',
 };
 
 export const PLACEHOLDER_LABELS: Readonly<Record<StepKind, string>> = {
@@ -338,6 +343,12 @@ function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnio
       input_schema: inputSchema(printEstimateInput),
     },
     {
+      name: 'printer_bed',
+      description:
+        "Look up the print bed size of a 3D printer in the app's own printer list. Use it whenever the reader names their printer and the bed matters, before you say that you do not know its size or ask for it.",
+      input_schema: inputSchema(printerBedInput),
+    },
+    {
       name: 'list_my_layouts',
       description: `List the reader's own saved layouts, most recent first: the name, the id, the grid size, and the bin and layer counts, with the one open in the app marked. Use it to find which layout the reader means. ${ASKS_FIRST}`,
       input_schema: inputSchema(listMyLayoutsInput),
@@ -479,6 +490,13 @@ export function createToolRunner(
         content: `${run.content}\nPlan handle: ${run.plan.handle}.`,
         plan: run.plan,
       };
+    }
+    if (name === 'printer_bed') {
+      const parsed = printerBedInput.safeParse(input);
+      const labeled = { label: 'Looking up print bed sizes', step: { key: 'printerBeds' } };
+      return parsed.success
+        ? { ...runPrinterBed(parsed.data), ...labeled }
+        : { isError: true, content: fieldErrors(parsed.error.issues), ...labeled };
     }
     if (name === 'split_plan' || name === 'bin_size_for' || name === 'print_estimate') {
       return runCalculator(name, input);

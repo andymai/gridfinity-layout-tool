@@ -529,6 +529,7 @@ const CHECKED_TOOLS = new Set([
   'split_plan',
   'bin_size_for',
   'print_estimate',
+  'printer_bed',
 ]);
 
 interface OpenApp {

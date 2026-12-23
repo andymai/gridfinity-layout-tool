@@ -6766,6 +6766,7 @@
   "askAi.step.splitPlate": "Dzieli płytę bazową",
   "askAi.step.splitGrid": "Dzieli płytę bazową {width} × {depth}",
   "askAi.step.binSizes": "Sprawdza rozmiary binów",
+  "askAi.step.printerBeds": "Sprawdza rozmiary stołów drukarek",
   "askAi.step.printEstimate": "Szacuje wydruk",
   "askAi.step.useTool": "Używa narzędzia",
   "askAi.step.listLayouts": "Pobiera listę twoich układów",

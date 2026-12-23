@@ -6370,6 +6370,7 @@
   "askAi.step.splitPlate": "Delar en bottenplatta",
   "askAi.step.splitGrid": "Delar en bottenplatta på {width} × {depth}",
   "askAi.step.binSizes": "Slår upp fackstorlekar",
+  "askAi.step.printerBeds": "Slår upp storlekar på byggplattor",
   "askAi.step.printEstimate": "Uppskattar en utskrift",
   "askAi.step.useTool": "Använder ett verktyg",
   "askAi.step.listLayouts": "Listar dina layouter",

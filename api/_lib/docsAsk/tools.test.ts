@@ -258,6 +258,13 @@ describe('calculators', () => {
     expect(result.content).toContain('It splits into 4 pieces');
   });
 
+  it('looks up a print bed in the printer list of the app', () => {
+    const result = run('printer_bed', { printer: 'X2D' }, 'en');
+    expect(result).toMatchObject({ isError: false, step: { key: 'printerBeds' } });
+    expect(result.content).toContain('Bambu Lab X2D: 256 x 256 mm');
+    expect(run('printer_bed', { printer: '' }, 'en').isError).toBe(true);
+  });
+
   it('names the field that is wrong', () => {
     const result = run('print_estimate', { bins: [{ width: 1, depth: 1, height: 1 }] }, 'en');
     expect(result.isError).toBe(true);

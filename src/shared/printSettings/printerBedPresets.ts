@@ -89,14 +89,31 @@ function normalizeSearchText(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function searchWords(query: string): string[] {
+  return query
+    .split(/\s+/)
+    .map(normalizeSearchText)
+    .filter((word) => word !== '');
+}
+
+/** The printers whose brand and model hold every word, and none for a query without words. */
+export function findPrintersByName(
+  query: string,
+  presets: readonly PrinterBedPreset[]
+): PrinterBedPreset[] {
+  const words = searchWords(query);
+  if (words.length === 0) return [];
+  return presets.filter((preset) => {
+    const name = normalizeSearchText(`${preset.brand} ${preset.model}`);
+    return words.every((word) => name.includes(word));
+  });
+}
+
 export function filterPrinterPresets(
   query: string,
   presets: readonly PrinterBedPreset[]
 ): PrinterBedPreset[] {
-  const words = query
-    .split(/\s+/)
-    .map(normalizeSearchText)
-    .filter((word) => word !== '');
+  const words = searchWords(query);
   if (words.length === 0) return [...presets];
   return presets.filter((preset) => {
     const haystack = normalizeSearchText(

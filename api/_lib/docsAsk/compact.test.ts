@@ -109,6 +109,7 @@ describe('compactServerResult', () => {
       'split_plan',
       'bin_size_for',
       'print_estimate',
+      'printer_bed',
     ])
       expect(compactServerResult(name, long)).toBe(long);
     expect(compactServerResult('search_docs', 'No section matches.')).toBe('No section matches.');

@@ -6172,6 +6172,7 @@
   "askAi.step.splitPlate": "ベースプレートを分割しています",
   "askAi.step.splitGrid": "{width} × {depth} のベースプレートを分割しています",
   "askAi.step.binSizes": "ビンのサイズを調べています",
+  "askAi.step.printerBeds": "プリントベッドのサイズを調べています",
   "askAi.step.printEstimate": "印刷を見積もっています",
   "askAi.step.useTool": "ツールを使用しています",
   "askAi.step.listLayouts": "レイアウトの一覧を取得しています",

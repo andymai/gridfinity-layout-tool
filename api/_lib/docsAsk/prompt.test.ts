@@ -209,6 +209,12 @@ describe('contextMessage', () => {
     expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')).not.toContain(rule);
   });
 
+  it('tells the app door to propose the change when the reader is stuck on its steps', () => {
+    const rule = 'propose that change in the same answer';
+    expect(contextMessage(corpus, 'app/designer/cutouts', 'en', 'app')).toContain(rule);
+    expect(contextMessage(corpus, '/cutouts/basics', 'en', 'docs')).not.toContain(rule);
+  });
+
   it('puts no per-question rule in the system prompt', () => {
     expect(SYSTEM_PROMPT).not.toContain('Reply language:');
   });
