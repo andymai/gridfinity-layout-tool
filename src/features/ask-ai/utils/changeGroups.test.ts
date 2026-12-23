@@ -169,6 +169,28 @@ describe('changeGroups', () => {
     expect(moved).toEqual([{ kind: 'stash', count: 2, names: ['Glue × 2'] }]);
   });
 
+  it('shows the net change of a size lock', () => {
+    const lockedLayout: Layout = {
+      ...layout,
+      bins: layout.bins.map((bin) => (bin.id === 'b' ? { ...bin, locked: true } : bin)),
+    };
+    const update = (fields: { height?: number; locked?: boolean }) =>
+      ({ op: 'updateBin', bin: { id: 'b' }, set: fields }) as const;
+    const values = (ops: ReturnType<typeof update>[], locked: boolean): string | undefined => {
+      const after: Layout = {
+        ...lockedLayout,
+        bins: lockedLayout.bins.map((bin) => (bin.id === 'b' ? { ...bin, locked } : bin)),
+      };
+      const groups = changeGroups({ summary: 'Lock', ops }, lockedLayout, after, english, 'en');
+      const group = groups.find(({ kind }) => kind === 'update');
+      return group?.kind === 'update' ? group.items[0].values : undefined;
+    };
+    const unlocked = update({ height: 4, locked: false });
+    expect(values([unlocked], false)).toBe('height 4u, Lock size: Off');
+    expect(values([unlocked, update({ locked: true })], true)).toBe('height 4u');
+    expect(values([update({ locked: true })], true)).toBe('Lock size: On');
+  });
+
   it('counts each bin once, by where it ends, however many ops name it', () => {
     const groups = changeGroups(
       {
