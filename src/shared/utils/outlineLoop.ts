@@ -45,6 +45,16 @@ export function bulgeThroughPoint(
   x: number,
   y: number
 ): number {
+  return Math.min(Math.max(uncappedBulgeThroughPoint(vertices, index, x, y), -1), 1);
+}
+
+/** The bulge before the half-circle cap: past ±1, the arc through the point is longer than that. */
+export function uncappedBulgeThroughPoint(
+  vertices: readonly OutlineVertex[],
+  index: number,
+  x: number,
+  y: number
+): number {
   const a = vertices[index];
   const b = vertices[(index + 1) % vertices.length];
   // Circumcentre of a, p, b. The determinant is twice the signed triangle area,
@@ -69,5 +79,5 @@ export function bulgeThroughPoint(
   // the intended sweep is the clockwise one instead.
   const ccw = norm(angB - angA);
   const sweep = norm(angP - angA) <= ccw ? ccw : ccw - TAU;
-  return Math.min(Math.max(Math.tan(sweep / 4), -1), 1);
+  return Math.tan(sweep / 4);
 }

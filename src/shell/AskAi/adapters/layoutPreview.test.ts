@@ -210,6 +210,27 @@ describe('the layout preview on the grid', () => {
     });
   });
 
+  it('says that a change takes the drawer shape off', () => {
+    const layout = createTestLayout({ bins: [] });
+    const vertices = [
+      { x: 0, y: 0 },
+      { x: 252, y: 0 },
+      { x: 252, y: 84 },
+      { x: 0, y: 168 },
+    ];
+    open({
+      ...layout,
+      drawer: {
+        ...layout.drawer,
+        width: gridUnits(6),
+        depth: gridUnits(4),
+        outline: { vertices },
+      },
+    });
+    showLayoutPreview(call([{ op: 'setDrawerOutline', points: null }]));
+    expect(shown()).toMatchObject({ grid: { width: 6, depth: 4 }, outline: null });
+  });
+
   it('shows no ghost bins for a set that only sets Low-profile base', () => {
     showLayoutPreview(call([{ op: 'setLowProfileBase', enabled: true }]));
     expect(shown()).toBeNull();

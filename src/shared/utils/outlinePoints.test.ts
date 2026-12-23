@@ -62,7 +62,48 @@ describe('outlineFromPoints', () => {
   });
 });
 
+describe('a through point that names no arc up to half a circle', () => {
+  const edge = (through: { x: number; y: number }): OutlinePointSpec[] =>
+    square.map((p, i) => (i === 1 ? { ...p, through } : p));
+
+  it('refuses a long arc whose point is close to a corner', () => {
+    expect(refused(edge({ x: 200.01, y: 100.01 }))).toContain('more than half a circle');
+  });
+
+  it('takes a half circle in rounded mm', () => {
+    expect(drawn(edge({ x: 249.99, y: 50.3 })).vertices).toHaveLength(4);
+  });
+
+  it('refuses a point in line with the edge but past it, and takes one on the edge', () => {
+    expect(refused(edge({ x: 200, y: 150 }))).toContain('not between them');
+    expect(outlineSignedArea(drawn(edge({ x: 200, y: 50 })))).toBeCloseTo(20_000, 3);
+  });
+});
+
 describe('pointsOfOutline', () => {
+  it('reads a corner rounder than a point takes as an arc, which draws the same shape', () => {
+    const [r, k] = [60, Math.tan(Math.PI / 8)];
+    const imported: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 200, y: 0 },
+        { x: 200, y: 100 - r, bulge: k },
+        { x: 200 - r, y: 100 },
+        { x: 0, y: 100 },
+      ],
+    };
+    const points = pointsOfOutline(imported) ?? [];
+    expect(points.some(({ through }) => through !== undefined)).toBe(true);
+    expect(points.every(({ radius }) => radius === undefined)).toBe(true);
+    expect(outlineSignedArea(drawn(points))).toBeCloseTo(outlineSignedArea(imported), 0);
+  });
+
+  it('gives points that draw again when each corner is as round as the shape editor allows', () => {
+    const largest = drawn(square.map((p) => ({ ...p, radius: 49 })));
+    const points = pointsOfOutline(largest) ?? [];
+    expect(outlineSignedArea(drawn(points))).toBeCloseTo(outlineSignedArea(largest), 0);
+  });
+
   it('gives points that draw the same shape again', () => {
     const points = square.map((p, i) =>
       i === 0 ? { ...p, radius: 20 } : i === 1 ? { ...p, through: { x: 215, y: 50 } } : p

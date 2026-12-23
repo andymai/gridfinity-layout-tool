@@ -1,7 +1,7 @@
 import { isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { effectiveGridUnitMmY } from '@/core/types';
-import type { DrawerOutline, Layout, MeasuredDrawerMm } from '@/core/types';
+import type { DrawerOutline, Layout, MeasuredDrawerMm, OutlineVertex } from '@/core/types';
 import { OUTLINE_SNAP_EPS, outlineExtentMm } from '@/shared/utils/drawerOutline';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
 import { outlineFromPoints } from '@/shared/utils/outlinePoints';
@@ -45,9 +45,17 @@ export function planOutline(
   });
 }
 
-const cornersOf = (layout: Layout): string =>
-  JSON.stringify(layout.drawer.outline?.vertices ?? null);
+const NO_VERTICES: readonly OutlineVertex[] = [];
 
+/** Whether two drawers have the same shape. A closed loop can start at any of its corners. */
 export function sameOutline(a: Layout, b: Layout): boolean {
-  return cornersOf(a) === cornersOf(b);
+  const one = a.drawer.outline?.vertices ?? NO_VERTICES;
+  const other = b.drawer.outline?.vertices ?? NO_VERTICES;
+  if (one.length !== other.length) return false;
+  if (one.length === 0) return true;
+  const same = (p: OutlineVertex, q: OutlineVertex): boolean =>
+    p.x === q.x && p.y === q.y && (p.bulge ?? 0) === (q.bulge ?? 0);
+  return other.some((_, start) =>
+    one.every((vertex, i) => same(vertex, other[(start + i) % other.length]))
+  );
 }

@@ -304,6 +304,11 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
       `Drawer shape, its corners in mm from the front left of the drawer, in order around it: ${JSON.stringify(data.outline)}.`
     );
   }
+  if (data.shaped && !data.outline) {
+    lines.push(
+      `This read does not hold the corners of the drawer shape. The usual reason is a shape with more than ${OUTLINE_POINTS_MAX} corners. Do not guess them: a new shape replaces the whole outline, so ask the reader for every corner first.`
+    );
+  }
   if (data.halfUnits) lines.push(...formatHalfUnits(data.halfUnits, data.grid));
   if (data.gridShift) lines.push(formatGridShift(data.gridShift));
   if (data.lowProfileBase) lines.push(formatLowProfileBase());

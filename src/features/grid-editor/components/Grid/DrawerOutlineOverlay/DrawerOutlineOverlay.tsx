@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import { drawerFrameOutline } from '@/shared/utils/outlineFrame';
@@ -33,6 +34,7 @@ export function DrawerOutlineOverlay({ cellSize, gap }: DrawerOutlineOverlayProp
   const patternId = useId();
   const drawer = useShownDrawer();
   const { width, depth } = drawer;
+  const reshaping = useProposedBins((s) => s.proposal?.outline !== undefined);
   const {
     baseplateParams,
     gridUnitMm,
@@ -180,7 +182,7 @@ export function DrawerOutlineOverlay({ cellSize, gap }: DrawerOutlineOverlayProp
     gridD,
   ]);
 
-  if (geometry === null) return null;
+  if (geometry === null || reshaping) return null;
 
   return (
     <svg

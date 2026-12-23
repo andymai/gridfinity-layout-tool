@@ -21,8 +21,8 @@ export interface ProposedBins {
   readonly leaving: readonly BinId[];
   /** The grid size after the change, when the change sets it or the drawer shape. */
   readonly grid?: { readonly width: GridUnits; readonly depth: GridUnits };
-  /** The drawer shape that the change sets, in grid units from the front left. It comes with `grid`. */
-  readonly outline?: readonly { readonly x: number; readonly y: number }[];
+  /** The drawer shape that the change sets, in grid units from the front left. It comes with `grid`. Null for a rectangle. */
+  readonly outline?: readonly { readonly x: number; readonly y: number }[] | null;
 }
 
 interface ProposedBinsState {

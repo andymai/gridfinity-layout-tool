@@ -1203,6 +1203,30 @@ describe('a drawer shape', () => {
     drawer: { ...layout.drawer, width: gridUnits(4), depth: gridUnits(4) },
   };
 
+  it('refuses the shape that the drawer has, also when the points start at another corner', () => {
+    const base = createTestLayout();
+    const on = done(
+      { ...base, drawer: { ...base.drawer, width: gridUnits(4), depth: gridUnits(4) } },
+      [shape(lShape)]
+    ).layout;
+    const turned = [...lShape.slice(1), lShape[0]];
+    expect(refusal(on, [shape(turned)])).toContain('already');
+  });
+
+  it('refuses a grid under the shape with advice that works in one set', () => {
+    const base = createTestLayout();
+    const on = done(
+      { ...base, drawer: { ...base.drawer, width: gridUnits(6), depth: gridUnits(6) } },
+      [shape(lShape.map(({ x, y }) => ({ x: x * 1.5, y: y * 1.5 })))]
+    ).layout;
+    const smaller: ChangeOp = { op: 'setGridSize', width: 4, depth: 4 };
+    const refused = run(on, [smaller]);
+    expect(isErr(refused) && refused.error.reason).toContain('points null first');
+    const { drawer } = done(on, [shape(null), smaller, shape(lShape)]).layout;
+    expect(drawer).toMatchObject({ width: 4, depth: 4 });
+    expect(drawer.outline?.vertices).toHaveLength(lShape.length);
+  });
+
   it('draws a drawer with two indents at its real size, around the largest whole grid', () => {
     const { layout: after, events } = done(layout, [
       { op: 'setGridSize', width: 28, depth: 7 },

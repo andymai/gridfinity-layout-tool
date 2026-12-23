@@ -33,7 +33,7 @@ function proposalOf(data: ChangeCallData): ProposedBins | null {
     after.drawer.width !== layout.drawer.width || after.drawer.depth !== layout.drawer.depth;
   const reshaped = !sameOutline(layout, after);
   if (bins.length === 0 && leaving.length === 0 && !resized && !reshaped) return null;
-  const outline = reshaped ? outlineOnGrid(after) : undefined;
+  const outline = reshaped ? (outlineOnGrid(after) ?? null) : undefined;
   return {
     ...(resized || reshaped
       ? { grid: { width: after.drawer.width, depth: after.drawer.depth } }
