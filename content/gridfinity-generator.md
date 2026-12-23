@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Generator — Free Online Bin & Baseplate Generator
 description: Free Gridfinity generator for bins and baseplates. Set the size, preview in 3D, and export STL, STEP, or 3MF. No install, no account, works offline.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin generator, gridfinity baseplate generator, gridfinity STL generator, online gridfinity generator, free gridfinity generator, custom gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Half-bin mode for 0.5 unit precision
     - Automatic baseplate splitting to fit any print bed
     - Configurable per-side baseplate edge padding
-    - Magnet holes (6mm x 2mm) at every grid intersection
+    - Holes for 6mm x 2mm magnets, four per grid unit
     - Filament usage estimate
     - Works offline as a Progressive Web App
     - No account, no installation, no ads
@@ -80,7 +80,7 @@ faqs:
   - q: Will bins from the generator fit my existing Gridfinity baseplates?
     a: Yes. The generator follows the standard Gridfinity 42mm grid and the standard socket profile, so bins fit any official or community-made Gridfinity baseplate. The same applies in reverse — baseplates from the generator accept any standard Gridfinity bin.
   - q: Can the Gridfinity Generator make baseplates with magnet holes?
-    a: Yes. The baseplate generator can add 6mm by 2mm magnet holes at each grid intersection. The holes are off by default — turn them on to include them, then glue magnets into the holes for a stronger hold, or leave them empty for a friction fit.
+    a: Yes. The baseplate generator can add holes for 6mm by 2mm magnets, four in each grid unit. The holes are off by default — turn them on to include them, then glue in the magnets, or turn on crush ribs to hold them without glue. The bins need magnets in the same places.
   - q: Are there size limits in the Gridfinity Generator?
     a: Bins can be up to 50 grid units (2100mm) on a side, and at most 1024 square units in all, such as 32 × 32 or 50 × 20, and 50 height units (350mm) tall. Baseplates can be larger and are automatically split into pieces that fit your printer bed when needed.
   - q: Does the Gridfinity Generator support half-bin sizes?
@@ -98,13 +98,13 @@ faqs:
   - q: Does the Gridfinity Generator estimate filament usage?
     a: Yes. The print modal shows an estimated filament length and weight per bin. Useful for budgeting filament when planning a full drawer of bins.
   - q: Is my data private when I use the Gridfinity Generator?
-    a: All bin and baseplate generation runs locally in your browser. Designs persist in your browser's local storage and are never uploaded unless you explicitly create a shareable link. Anonymous usage analytics help us improve the tool, with no personal data attached.
+    a: All bin and baseplate generation runs locally in your browser. Designs persist in your browser's local storage and aren't uploaded unless you create a share link, publish a design, or sign in to sync across devices. Sign-in is optional. Anonymous usage analytics help us improve the tool, with no personal data attached.
   - q: Does the Gridfinity Generator support multi-color or multi-material printing?
     a: Yes. The 3MF export carries per-feature color metadata, so slicers like Bambu Studio and OrcaSlicer can paint different parts of the bin in different filaments. Useful for color-coded label tabs or two-tone bins on multi-material printers.
   - q: Which slicers work with the Gridfinity Generator output?
     a: All major slicers — PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, SuperSlicer, IdeaMaker, and Simplify3D. The STL output is standard and slicer-agnostic. The 3MF output is best with slicers that read multi-material metadata.
   - q: What is the best Gridfinity generator?
-    a: It depends on what you're making. For a single one-off bin, any parametric generator with a real-time 3D preview does the job, and OpenSCAD-based scripts offer the deepest configurability if you're comfortable editing code. For organizing a whole drawer, this generator is the strongest choice — it's built into a drawer layout planner, so bins, baseplates, and the drawer plan share one set of measurements and export together as a print list, a combination standalone bin generators don't offer.
+    a: Pick one by what you're making. For a one-off bin, look for the sizes and features you need, a 3D preview, and a file format your slicer opens. For a whole drawer, look for baseplates, half sizes, and a way to plan the layout too. This generator is part of a drawer layout planner, so bins, baseplates, and the drawer plan share one set of measurements and export together as a print list.
 navCta:
   label: Open Generator
   href: /designer
@@ -124,7 +124,7 @@ A free online Gridfinity generator for bins and baseplates, built into a [drawer
 
 **Bins** are the open-top containers that hold your stuff. The bin generator lets you pick a size, choose a base attachment style (plain, magnet, screw, weighted, or flat), then layer on features — compartments to subdivide the interior, scoop ramps for easy access, label tabs for the back wall, wall cutouts for sliding things out sideways, floor inserts shaped to specific items (circles for batteries, hexagons for bits), and decorative wall patterns.
 
-**Baseplates** are the grid that bins clip into. The baseplate generator lets you set the grid size, configure 6mm by 2mm magnet holes at every intersection, add per-side edge padding so the baseplate fits your drawer exactly, and split large baseplates into pieces that fit your printer bed automatically.
+**Baseplates** are the grid that bins clip into. The baseplate generator lets you set the grid size, add holes for 6mm by 2mm magnets (four per grid unit), add per-side edge padding so the baseplate fits your drawer exactly, and split large baseplates into pieces that fit your printer bed automatically.
 
 You can also use the generator's [layout planner](/?tool=layout) to lay bins out on a baseplate, drag them around, and export a print list of every bin you need. That's the third tool in the suite, but the bin and baseplate generators are the parametric workhorses.
 
@@ -137,7 +137,7 @@ You can also use the generator's [layout planner](/?tool=layout) to lay bins out
 5. **Export.** Download as STL, STEP, or 3MF. Large baseplates split into multiple files automatically.
 6. **Slice and print.** Open the file in your slicer of choice. Standard Gridfinity prints fine at 0.2mm layers with 15–20% infill.
 
-> Everything runs locally. Nothing is uploaded unless you explicitly create a shareable link.
+> Bins and baseplates are generated in your browser. Your designs stay there unless you create a share link, publish a design, or sign in to sync.
 
 ## Bin Generator: What You Can Configure
 
@@ -153,7 +153,7 @@ Six options for how the bin sits on a baseplate:
 
 - **Standard** — the default Gridfinity socket. Works with all baseplates.
 - **Magnet** — cavities for 6mm by 2mm magnets. Glue magnets in to keep bins from sliding.
-- **Screw** — threaded holes for M3 inserts. Good for heavy bins or in vehicles.
+- **Screw** — holes for M3 screws. Good for heavy bins or in vehicles.
 - **Magnet & Screw** — both. Maximum hold for things you don't want moving.
 - **Weighted** — thicker base for ballast without hardware.
 - **Flat** — no socket at all. For when you want a bin shape but no Gridfinity attachment.
@@ -196,7 +196,7 @@ Width and depth in grid units. The generator scales seamlessly from 1 by 1 up to
 
 ### Magnet Holes
 
-Standard Gridfinity uses 6mm by 2mm round magnets at each grid intersection. The baseplate generator leaves them off by default; enable them if you want magnets. Magnets keep bins from sliding when the drawer opens or closes, which matters if you're carrying the drawer or running a tool truck.
+Standard Gridfinity uses 6mm by 2mm round magnets, four in each grid unit, one near each corner. The baseplate generator leaves them off by default; enable them if you want magnets. Magnets keep bins from sliding when the drawer opens or closes, which matters if you're carrying the drawer or running a tool truck.
 
 ### Edge Padding
 
@@ -220,18 +220,18 @@ All three formats are produced from the same source geometry, so dimensions and 
 
 ## How It Compares
 
-### vs. Other Online Generators
+### What to look for in an online generator
 
-Several browser-based Gridfinity generators exist, and the good ones share the same core: parametric bins, a live preview, an STL download, no install. If you're comparing them, the details that actually separate them are:
+A drawer needs more than one bin, so these are the features that matter once you start filling it, and how this generator handles each one:
 
-- **Export formats.** Every generator exports STL. Fewer export STEP (for continuing in CAD) and 3MF with color metadata (for multi-material printers). This one exports all three from the same geometry.
-- **Baseplates, not just bins.** Drawers rarely measure a clean multiple of 42mm. Look for per-side edge padding and automatic print-bed splitting with alignment connectors — the features that turn a baseplate from a demo into something that actually fills your drawer.
-- **Half sizes.** 0.5-unit increments matter more than they sound; they're how you fill the awkward last 21mm of a drawer.
-- **Offline and account requirements.** Some generators are server-rendered, so they need a connection and can queue. This one generates locally in your browser and works offline as a PWA, with no account and no upload.
+- **Export formats.** STL is enough for slicing. STEP lets you continue in CAD, and 3MF carries color for multi-material printers. This generator exports all three from the same geometry.
+- **Baseplates as well as bins.** Drawers rarely measure a clean multiple of 42mm. Per-side edge padding fills the leftover space, and large baseplates split into pieces that fit your print bed, with optional connectors.
+- **Half sizes.** 0.5-unit steps fill the last 21mm of a drawer.
+- **Offline use.** Bins and baseplates are generated in your browser. No account is needed, and it works offline once loaded.
 
-The structural difference is what surrounds the generator. Standalone generators make one bin at a time, and the drawer plan lives in your head or a spreadsheet. Here the bin and baseplate generators are built into a drawer layout planner: you measure the drawer once, lay out every bin visually, and each bin you generate already has the right footprint. When the layout is done, you export a print list covering every file in the drawer — no copying dimensions between tools.
+The bin and baseplate generators are also part of a drawer layout planner. You measure the drawer once, lay out every bin, and each bin you design already has the right footprint. When the layout is done, you export a print list covering the whole drawer, with no copying dimensions between tools.
 
-### vs. OpenSCAD scripts (kennethjiang, vector76, others)
+### vs. OpenSCAD scripts
 
 OpenSCAD scripts have been the workhorse of the Gridfinity community since the project started. They are powerful and free. They are also code — to change a bin's height, you edit a parameter in a text file and re-run the renderer. The render takes seconds for simple bins, minutes for complex ones.
 
@@ -247,7 +247,7 @@ This generator is single-purpose. It knows what a Gridfinity bin is and what fea
 
 MakerWorld and Printables host thousands of Gridfinity bins designed for specific items — socket holders for specific brands, multi-tool inserts, screwdriver organizers. If someone has already designed exactly the holder you need, downloading it is faster than re-designing it.
 
-The generator wins for generic bins (you need a 2x3 with a scoop), exact sizes (your drawer is 296mm so you need a 3.5x2.5 with edge padding), and combinations no one else has uploaded (you want a 1x4 with magnets, two compartments, a label tab, and a circular floor insert for a battery). The two approaches complement each other — a typical drawer mixes generated generic bins with one or two community-designed specialized holders.
+The generator wins for generic bins (you need a 2x3 with a scoop), exact sizes (your drawer is 315mm wide, or 7.5 grid units, so you need a half-size bin to fill it), and combinations no one else has uploaded (you want a 1x4 with magnets, two compartments, a label tab, and a circular floor insert for a battery). The two approaches complement each other — a typical drawer mixes generated generic bins with one or two community-designed specialized holders.
 
 ## Common Use Cases
 
@@ -285,7 +285,7 @@ Most Gridfinity bins from the generator print with default slicer settings, but 
 
 **Print orientation.** Bins print bottom-down, the default orientation when the slicer reads the file. Baseplates also print bottom-down. Don't rotate before slicing — the file is already oriented for ideal layer adhesion.
 
-**Tolerances.** The generator builds in standard Gridfinity tolerance (~0.25mm clearance on socket fits). If your printer is dimensionally accurate, bins drop into baseplates with a satisfying click. If they're loose, your printer's flow is over-extruding; if they don't fit, your printer's flow is under-extruding. Calibrating flow is the fix — not adjusting the generator.
+**Tolerances.** The generator builds in standard Gridfinity tolerance (~0.25mm clearance on socket fits). If your printer is dimensionally accurate, bins drop into baseplates with a satisfying click. If they're loose, your printer may be under-extruding; if they don't fit, it may be over-extruding. Calibrating flow is the fix — not adjusting the generator.
 
 ## Open the Generator
 

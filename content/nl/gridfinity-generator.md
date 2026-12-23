@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins en bodemplaten online'
 description: Gratis Gridfinity-generator. Maak eigen bins en bodemplaten in je browser, bekijk in 3D en exporteer als STL, STEP of 3MF. Zonder account.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin generator, gridfinity bodemplaat generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Half-bin-modus met 0,5 eenheid precisie
     - Automatisch opdelen van bodemplaten voor elk printbed
     - Configureerbare randpadding per zijde van bodemplaat
-    - Magneetgaten (6 mm × 2 mm) op elk rasterkruispunt
+    - Magneetgaten (6 mm × 2 mm), vier per rastereenheid
     - Filamentverbruikschatting
     - Werkt offline als Progressive Web App
     - Geen account, geen installatie, geen advertenties
@@ -80,7 +80,7 @@ faqs:
   - q: Passen bins van de generator op mijn bestaande Gridfinity-bodemplaten?
     a: Ja. De generator volgt het standaard 42-mm-raster en het standaard-socketprofiel, dus bins passen op elke officiële of community-gemaakte Gridfinity-bodemplaat. Andersom geldt hetzelfde — bodemplaten van de generator passen elke standaard Gridfinity-bin.
   - q: Kan de Gridfinity-generator bodemplaten met magneetgaten maken?
-    a: Ja. De bodemplaat-generator kan 6 mm × 2 mm magneetgaten op elk rasterkruispunt toevoegen. Ze staan standaard uit — schakel ze in als je magneten wilt, of laat ze aan staan en laat de magneten gewoon weg bij het printen.
+    a: Ja. De bodemplaat-generator kan 6 mm × 2 mm magneetgaten (vier per rastereenheid) toevoegen. Ze staan standaard uit — schakel ze in als je magneten wilt, of laat ze aan staan en laat de magneten gewoon weg bij het printen.
   - q: Zijn er groottelimieten in de Gridfinity-generator?
     a: Bins kunnen tot 50 rastereenheden (2100 mm) per zijde en in totaal hooguit 1024 vierkante eenheden groot zijn, zoals 32 × 32 of 50 × 20, en 50 hoogte-eenheden (350 mm) hoog. Bodemplaten kunnen groter zijn en worden automatisch opgedeeld in stukken die op je printbed passen wanneer nodig.
   - q: Ondersteunt de Gridfinity-generator half-bin-formaten?
@@ -98,7 +98,7 @@ faqs:
   - q: Schat de Gridfinity-generator het filamentverbruik?
     a: Ja. De print-modal toont een geschatte filamentlengte en -gewicht per bin. Handig om filament te budgetteren bij het plannen van een hele lade.
   - q: Zijn mijn gegevens privé bij de Gridfinity-generator?
-    a: Alle bin- en bodemplaat-generatie draait lokaal in je browser. Ontwerpen blijven in de local storage van de browser en worden nooit geüpload tenzij je expliciet een deelbare link maakt. Anonieme gebruiksanalyse helpt ons de tool te verbeteren — zonder persoonsgegevens.
+    a: Alle bin- en bodemplaat-generatie draait lokaal in je browser. Ontwerpen blijven in de local storage van de browser en worden nooit geüpload tenzij je expliciet een deelbare link maakt, een ontwerp publiceert of inlogt om te synchroniseren. Anonieme gebruiksanalyse helpt ons de tool te verbeteren — zonder persoonsgegevens.
   - q: Ondersteunt de Gridfinity-generator multi-color of multi-material printen?
     a: Ja. De 3MF-export bevat per-feature kleurmetadata — slicers als Bambu Studio en OrcaSlicer kunnen verschillende delen van de bin in verschillende filamenten printen. Handig voor kleurgecodeerde etiketten of tweekleurige bins op multi-materiaal printers.
   - q: Welke slicers werken met de Gridfinity-generator-output?
@@ -122,7 +122,7 @@ Gridfinity is een modulair opbergsysteem ontworpen door Zack Freedman. Het defin
 
 **Bins** zijn de bakken die je spullen vasthouden. De bin-generator laat je een maat kiezen, een basisstijl (standaard, magneet, schroef, verzwaard of plat) en functies stapelen — vakken om het interieur op te delen, scheppen voor makkelijke toegang, etiketten op de achterwand, wanduitsparingen om dingen zijdelings eruit te schuiven, bodem-inserts gevormd naar specifieke items (cirkels voor batterijen, zeshoeken voor bits) en decoratieve wandpatronen.
 
-**Bodemplaten** zijn het raster waarin bins klikken. De bodemplaat-generator laat je de rastergrootte instellen, 6 mm × 2 mm magneetgaten op elk kruispunt configureren, per-zijde randpadding toevoegen zodat de bodemplaat exact in je lade past en grote bodemplaten automatisch opdelen in stukken die op je printbed passen.
+**Bodemplaten** zijn het raster waarin bins klikken. De bodemplaat-generator laat je de rastergrootte instellen, 6 mm × 2 mm magneetgaten (vier per rastereenheid) configureren, per-zijde randpadding toevoegen zodat de bodemplaat exact in je lade past en grote bodemplaten automatisch opdelen in stukken die op je printbed passen.
 
 Je kunt ook de [layout-planner](/) gebruiken om bins op een bodemplaat te leggen, ze te slepen en een printlijst van alle benodigde bins te exporteren. Dat is de derde tool in de suite — de parametrische werkpaarden zijn de bin- en bodemplaat-generator.
 
@@ -135,7 +135,7 @@ Je kunt ook de [layout-planner](/) gebruiken om bins op een bodemplaat te leggen
 5. **Exporteer.** Download als STL, STEP of 3MF. Grote bodemplaten worden automatisch in meerdere bestanden gesplitst.
 6. **Slice en print.** Open het bestand in je slicer naar keuze. Standaard Gridfinity print goed met laagjes van 0,2 mm en 15-20 % infill.
 
-> Alles draait lokaal. Niets wordt geüpload tenzij je expliciet een deelbare link maakt.
+> Alles draait lokaal. Niets wordt geüpload tenzij je expliciet een deelbare link maakt, een ontwerp publiceert of inlogt om te synchroniseren.
 
 ## Bin-generator — wat je kunt configureren
 
@@ -190,7 +190,7 @@ Breedte en diepte in rastereenheden. De generator schaalt naadloos van 1 × 1 to
 
 ### Magneetgaten
 
-Standaard Gridfinity gebruikt ronde 6 mm × 2 mm magneten op elk rasterkruispunt. De bodemplaat-generator laat ze standaard uit staan; schakel ze in als je magneten wilt. Magneten houden bins op hun plek wanneer de lade open- of dichtgaat — belangrijk als je de lade draagt of een gereedschapswagen schuift.
+Standaard Gridfinity gebruikt ronde 6 mm × 2 mm magneten, vier per rastereenheid. De bodemplaat-generator laat ze standaard uit staan; schakel ze in als je magneten wilt. Magneten houden bins op hun plek wanneer de lade open- of dichtgaat — belangrijk als je de lade draagt of een gereedschapswagen schuift.
 
 ### Randpadding
 
@@ -241,7 +241,7 @@ Deze generator is doelgericht. Hij weet wat een Gridfinity-bin is en welke funct
 
 MakerWorld en Printables hosten duizenden Gridfinity-bins ontworpen voor specifieke items — dopsleutelhouders voor specifieke merken, multitool-inserts, schroevendraaier-organizers. Heeft iemand al precies de houder ontworpen die je nodig hebt, dan is downloaden sneller dan opnieuw ontwerpen.
 
-De generator wint bij generieke bins (je hebt een 2×3 met schep nodig), exacte maten (je lade is 296 mm dus heb je een 3,5×2,5 met randpadding nodig) en combinaties die niemand heeft geüpload (je wilt een 1×4 met magneten, twee vakken, een etiket en een cirkelvormige bodem-insert voor een batterij). De twee benaderingen vullen elkaar aan — een typische lade mengt gegenereerde generieke bins met één of twee community-ontworpen specialistische houders.
+De generator wint bij generieke bins (je hebt een 2×3 met schep nodig), exacte maten (je lade is 315 mm breed, oftewel 7,5 rastereenheden, dus heb je een bin van halve grootte nodig om hem te vullen) en combinaties die niemand heeft geüpload (je wilt een 1×4 met magneten, twee vakken, een etiket en een cirkelvormige bodem-insert voor een batterij). De twee benaderingen vullen elkaar aan — een typische lade mengt gegenereerde generieke bins met één of twee community-ontworpen specialistische houders.
 
 ## Veelvoorkomende toepassingen
 
@@ -279,7 +279,7 @@ De meeste Gridfinity-bins van de generator printen met standaard slicer-instelli
 
 **Print-oriëntatie.** Bins printen met de bodem naar beneden — de standaardoriëntatie wanneer de slicer het bestand laadt. Bodemplaten ook. Niet draaien voor het slicen — het bestand is al georiënteerd voor ideale laagaanhechting.
 
-**Toleranties.** De generator bouwt de standaard Gridfinity-tolerantie in (~0,25 mm speling op socket-passingen). Als je printer dimensioneel accuraat is, klikken bins met een bevredigende klik in bodemplaten. Zitten ze los, dan over-extrudeert je printer; passen ze niet, dan onder-extrudeert hij. Flow kalibreren is de oplossing — niet de generator aanpassen.
+**Toleranties.** De generator bouwt de standaard Gridfinity-tolerantie in (~0,25 mm speling op socket-passingen). Als je printer dimensioneel accuraat is, klikken bins met een bevredigende klik in bodemplaten. Zitten ze los, dan onder-extrudeert je printer; passen ze niet, dan over-extrudeert hij. Flow kalibreren is de oplossing — niet de generator aanpassen.
 
 ## Open de generator
 

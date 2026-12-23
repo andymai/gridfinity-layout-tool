@@ -1,7 +1,7 @@
 ---
 title: Générateur Gridfinity — Bins et plaques de base en ligne gratuit
 description: Générateur Gridfinity gratuit. Créez bins et plaques de base dans votre navigateur, prévisualisez en 3D et exportez en STL, STEP ou 3MF. Sans compte.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity générateur, gridfinity bin generator, générateur plaque gridfinity, gridfinity STL, gridfinity en ligne, gridfinity gratuit
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Mode demi-bin pour précision 0,5 unité
     - Division automatique de la plaque pour tous les plateaux
     - Marges configurables par côté de plaque
-    - Trous d’aimants (6 mm × 2 mm) à chaque intersection de grille
+    - Trous d’aimants (6 mm × 2 mm), quatre par unité de grille
     - Estimation de la consommation de filament
     - Fonctionne hors ligne en Progressive Web App
     - Aucun compte, aucune installation, aucune publicité
@@ -80,7 +80,7 @@ faqs:
   - q: Les bins du générateur s’adapteront-ils à mes plaques Gridfinity existantes ?
     a: Oui. Le générateur suit la grille standard de 42 mm et le profil de socket standard, donc les bins s’adaptent à toute plaque Gridfinity officielle ou communautaire. L’inverse marche aussi — les plaques du générateur accueillent tout bin Gridfinity standard.
   - q: Le générateur Gridfinity peut-il créer des plaques avec trous d’aimants ?
-    a: Oui. Le générateur de plaques peut ajouter des trous de 6 mm × 2 mm à chaque intersection. Ils sont désactivés par défaut — activez-les si vous voulez des aimants, ou gardez-les et ne mettez simplement pas d’aimants lors de l’impression.
+    a: Oui. Le générateur de plaques peut ajouter des trous de 6 mm × 2 mm, quatre par unité de grille. Ils sont désactivés par défaut — activez-les si vous voulez des aimants, ou gardez-les et ne mettez simplement pas d’aimants lors de l’impression.
   - q: Y a-t-il des limites de taille dans le générateur Gridfinity ?
     a: Les bins vont jusqu’à 50 unités de grille (2100 mm) de côté, avec au plus 1024 unités carrées au total, par exemple 32 × 32 ou 50 × 20, et 50 unités de hauteur (350 mm). Les plaques peuvent être plus grandes et sont divisées automatiquement en pièces qui rentrent sur votre plateau au besoin.
   - q: Le générateur Gridfinity gère-t-il les demi-bins ?
@@ -98,7 +98,7 @@ faqs:
   - q: Le générateur Gridfinity estime-t-il la consommation de filament ?
     a: Oui. La fenêtre d’impression affiche une estimation de longueur et de poids de filament par bin. Pratique pour budgétiser le filament quand vous planifiez un tiroir complet.
   - q: Mes données sont-elles privées avec le générateur Gridfinity ?
-    a: Toute la génération de bins et plaques tourne localement dans votre navigateur. Les designs restent dans le local storage du navigateur et ne sont jamais uploadés sauf si vous créez explicitement un lien partageable. Des analytics anonymes nous aident à améliorer l’outil — sans données personnelles.
+    a: Toute la génération de bins et plaques tourne localement dans votre navigateur. Les designs restent dans le local storage du navigateur et ne sont jamais uploadés sauf si vous créez explicitement un lien partageable, publiez un design ou vous connectez pour synchroniser. Des analytics anonymes nous aident à améliorer l’outil — sans données personnelles.
   - q: Le générateur Gridfinity gère-t-il le multi-couleur ou multi-matière ?
     a: Oui. L’export 3MF porte des métadonnées de couleur par fonctionnalité — des slicers comme Bambu Studio et OrcaSlicer peuvent peindre différentes parties du bin avec différents filaments. Pratique pour des étiquettes colorées ou des bins bicolores sur imprimantes multi-matière.
   - q: Quels slicers fonctionnent avec la sortie du générateur Gridfinity ?
@@ -122,7 +122,7 @@ Gridfinity est un système de rangement modulaire conçu par Zack Freedman. Il d
 
 **Les bins** sont les contenants ouverts qui reçoivent vos affaires. Le générateur de bins permet de choisir une taille, un style de base (standard, aimant, vis, lestée ou plate), puis d’ajouter des fonctionnalités — compartiments pour subdiviser l’intérieur, rampes pour faciliter l’accès, étiquettes pour le mur arrière, découpes murales pour sortir des choses sur le côté, inserts au sol adaptés à des objets précis (cercles pour piles, hexagones pour embouts) et motifs muraux décoratifs.
 
-**Les plaques** sont la grille dans laquelle les bins s’encastrent. Le générateur de plaques permet de régler la taille, configurer des trous d’aimants de 6 mm × 2 mm à chaque intersection, ajouter des marges par côté pour ajuster la plaque à votre tiroir exactement et diviser les grandes plaques automatiquement en pièces qui rentrent sur votre plateau d’impression.
+**Les plaques** sont la grille dans laquelle les bins s’encastrent. Le générateur de plaques permet de régler la taille, configurer des trous d’aimants de 6 mm × 2 mm, quatre par unité de grille, ajouter des marges par côté pour ajuster la plaque à votre tiroir exactement et diviser les grandes plaques automatiquement en pièces qui rentrent sur votre plateau d’impression.
 
 Vous pouvez aussi utiliser le [planificateur de layout](/) pour disposer les bins sur une plaque, les déplacer et exporter une liste d’impression de tous les bins nécessaires. C’est le troisième outil de la suite, mais les générateurs de bins et de plaques sont les chevaux de trait paramétriques.
 
@@ -135,7 +135,7 @@ Vous pouvez aussi utiliser le [planificateur de layout](/) pour disposer les bin
 5. **Exportez.** Téléchargez en STL, STEP ou 3MF. Les grandes plaques sont divisées automatiquement en plusieurs fichiers.
 6. **Slicer et imprimer.** Ouvrez le fichier dans votre slicer. Gridfinity standard s’imprime bien en couches de 0,2 mm avec 15-20 % de remplissage.
 
-> Tout tourne localement. Rien n’est uploadé sauf si vous créez explicitement un lien partageable.
+> Tout tourne localement. Rien n’est uploadé sauf si vous créez explicitement un lien partageable, publiez un design ou vous connectez pour synchroniser.
 
 ## Générateur de bins — ce que vous pouvez configurer
 
@@ -190,7 +190,7 @@ Largeur et profondeur en unités de grille. Le générateur passe sans souci de 
 
 ### Trous d’aimants
 
-Gridfinity standard utilise des aimants ronds de 6 mm × 2 mm à chaque intersection. Le générateur les laisse désactivés par défaut ; activez-les si vous voulez des aimants. Les aimants empêchent les bins de glisser quand le tiroir s’ouvre ou se ferme — important si vous portez le tiroir ou utilisez un servante d’atelier.
+Gridfinity standard utilise des aimants ronds de 6 mm × 2 mm, quatre par unité de grille. Le générateur les laisse désactivés par défaut ; activez-les si vous voulez des aimants. Les aimants empêchent les bins de glisser quand le tiroir s’ouvre ou se ferme — important si vous portez le tiroir ou utilisez un servante d’atelier.
 
 ### Marges
 
@@ -241,7 +241,7 @@ Ce générateur a un but unique. Il sait ce qu’est un bin Gridfinity et les fo
 
 MakerWorld et Printables hébergent des milliers de bins Gridfinity conçus pour des objets précis — porte-douilles pour marques précises, inserts pour multitools, organiseurs de tournevis. Si quelqu’un a déjà conçu exactement le porte-outil qu’il vous faut, le télécharger est plus rapide que de le re-concevoir.
 
-Le générateur gagne pour les bins génériques (vous voulez un 2×3 avec rampe), les tailles exactes (votre tiroir fait 296 mm donc 3,5×2,5 avec marges), et les combinaisons que personne n’a uploadées (vous voulez un 1×4 avec aimants, deux compartiments, étiquette et insert circulaire pour pile). Les deux approches se complètent — un tiroir typique mélange bins génériques générés et un ou deux porte-outils communautaires spécialisés.
+Le générateur gagne pour les bins génériques (vous voulez un 2×3 avec rampe), les tailles exactes (votre tiroir fait 315 mm de large, soit 7,5 unités de grille, donc il faut un bin de demi-taille pour le remplir), et les combinaisons que personne n’a uploadées (vous voulez un 1×4 avec aimants, deux compartiments, étiquette et insert circulaire pour pile). Les deux approches se complètent — un tiroir typique mélange bins génériques générés et un ou deux porte-outils communautaires spécialisés.
 
 ## Cas d’usage courants
 
@@ -279,7 +279,7 @@ La plupart des bins Gridfinity du générateur s’impriment bien avec les régl
 
 **Orientation d’impression.** Les bins s’impriment fond en bas — l’orientation par défaut quand le slicer lit le fichier. Les plaques aussi. Ne tournez pas avant de slicer — le fichier est déjà orienté pour l’adhérence inter-couches idéale.
 
-**Tolérances.** Le générateur intègre la tolérance Gridfinity standard (~0,25 mm de jeu sur les sockets). Si votre imprimante est précise, les bins s’encastrent avec un clic satisfaisant. Si c’est lâche, votre imprimante sur-extrude ; si ça ne rentre pas, elle sous-extrude. Calibrer le flow est la solution — pas ajuster le générateur.
+**Tolérances.** Le générateur intègre la tolérance Gridfinity standard (~0,25 mm de jeu sur les sockets). Si votre imprimante est précise, les bins s’encastrent avec un clic satisfaisant. Si c’est lâche, votre imprimante sous-extrude ; si ça ne rentre pas, elle sur-extrude. Calibrer le flow est la solution — pas ajuster le générateur.
 
 ## Ouvrir le générateur
 

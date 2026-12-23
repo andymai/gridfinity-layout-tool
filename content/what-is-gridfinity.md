@@ -77,7 +77,7 @@ Three pieces of geometry do the actual work:
 
 **The stacking lip.** The top rim of a bin mirrors the base profile, so bins stack on each other exactly the way they sit on a baseplate. The lip adds roughly 4.4mm above the bin body. Worth remembering when you're checking whether a drawer closes.
 
-**Magnet and screw holes (optional).** Baseplates can carry 6mm × 2mm magnets at each grid intersection, or M3 screw holes to fix them down. Neither is required. The profile alone holds bins fine for a drawer that opens and closes normally.
+**Magnet and screw holes (optional).** Baseplates can carry 6mm × 2mm magnets, four in each grid unit, or M3 screw holes to fix them down. Neither is required. The profile alone holds bins fine for a drawer that opens and closes normally.
 
 ## Why People Use It
 

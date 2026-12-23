@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins och bottenplattor online'
 description: Gratis Gridfinity-generator. Skapa bins och bottenplattor i din webbläsare, förhandsgranska i 3D och exportera som STL, STEP eller 3MF. Utan konto.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity bottenplatta-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Halv-bin-läge med 0,5-enhetsprecision
     - Automatisk delning av bottenplattor för alla bäddar
     - Konfigurerbar kantmarginal per sida på bottenplattan
-    - Magnethål (6 mm × 2 mm) vid varje rutnätskorsning
+    - Magnethål (6 mm × 2 mm), fyra per rutnätsenhet
     - Filamentåtgångsuppskattning
     - Fungerar offline som Progressive Web App
     - Inget konto, ingen installation, inga annonser
@@ -80,7 +80,7 @@ faqs:
   - q: Passar bins från generatorn mina befintliga Gridfinity-bottenplattor?
     a: Ja. Generatorn följer Gridfinitys standardrutnät på 42 mm och standard-socketprofilen, så bins passar alla officiella eller community-byggda Gridfinity-bottenplattor. Samma gäller omvänt — bottenplattor från generatorn tar emot alla standard-Gridfinity-bins.
   - q: Kan Gridfinity-generatorn skapa bottenplattor med magnethål?
-    a: Ja. Bottenplatta-generatorn kan lägga till 6 mm × 2 mm magnethål vid varje rutnätskorsning. De är avstängda som standard — slå på dem om du vill ha magneter, eller behåll dem och hoppa över magneterna vid utskrift.
+    a: Ja. Bottenplatta-generatorn kan lägga till 6 mm × 2 mm magnethål, fyra per rutnätsenhet. De är avstängda som standard — slå på dem om du vill ha magneter, eller behåll dem och hoppa över magneterna vid utskrift.
   - q: Finns storleksgränser i Gridfinity-generatorn?
     a: Bins kan vara upp till 50 rutnätsenheter (2100 mm) per sida och högst 1024 kvadratenheter totalt, till exempel 32 × 32 eller 50 × 20, och 50 höjdenheter (350 mm) höga. Bottenplattor kan vara större och delas automatiskt i bitar som passar din skrivarbädd när det behövs.
   - q: Stöder Gridfinity-generatorn halv-bin-storlekar?
@@ -98,7 +98,7 @@ faqs:
   - q: Uppskattar Gridfinity-generatorn filamentåtgång?
     a: Ja. Utskriftsmodal visar uppskattad filamentlängd och vikt per bin. Praktiskt för att budgetera filament när du planerar en hel låda full med bins.
   - q: Är mina data privata med Gridfinity-generatorn?
-    a: All bin- och bottenplatta-generering körs lokalt i webbläsaren. Designerna ligger i webbläsarens local storage och laddas aldrig upp om du inte explicit skapar en delbar länk. Anonym användningsanalys hjälper oss förbättra verktyget — utan personliga uppgifter.
+    a: All bin- och bottenplatta-generering körs lokalt i webbläsaren. Designerna ligger i webbläsarens local storage och laddas aldrig upp om du inte explicit skapar en delbar länk, publicerar en design eller loggar in för att synkronisera. Anonym användningsanalys hjälper oss förbättra verktyget — utan personliga uppgifter.
   - q: Stöder Gridfinity-generatorn flerfärgs- eller multimaterial-utskrift?
     a: Ja. 3MF-exporten bär färgmetadata per funktion — slicers som Bambu Studio och OrcaSlicer kan måla olika delar av bin i olika filament. Bra för färgkodade etiketter eller tvåfärgade bins på multimaterial-skrivare.
   - q: Vilka slicers fungerar med Gridfinity-generatorns output?
@@ -122,7 +122,7 @@ Gridfinity är ett modulärt förvaringssystem designat av Zack Freedman. Det de
 
 **Bins** är de öppna behållare som rymmer dina prylar. Bin-generatorn låter dig välja storlek, basstil (standard, magnet, skruv, viktad eller platt) och lägga på funktioner — fack för att dela upp interiören, skopor för enklare åtkomst, etiketter på bakväggen, urtag för att dra ut saker åt sidan, golvinsatser formade efter specifika föremål (cirklar för batterier, hexagoner för bits) och dekorativa väggmönster.
 
-**Bottenplattor** är rutnätet där bins klickar in. Bottenplatta-generatorn låter dig ställa in rutnätsstorlek, konfigurera 6 mm × 2 mm magnethål vid varje korsning, lägga till kantmarginal per sida så att bottenplattan passar din låda exakt och dela stora bottenplattor i bitar som passar din skrivarbädd automatiskt.
+**Bottenplattor** är rutnätet där bins klickar in. Bottenplatta-generatorn låter dig ställa in rutnätsstorlek, konfigurera 6 mm × 2 mm magnethål (fyra per rutnätsenhet), lägga till kantmarginal per sida så att bottenplattan passar din låda exakt och dela stora bottenplattor i bitar som passar din skrivarbädd automatiskt.
 
 Du kan också använda [layout-planeraren](/) för att lägga ut bins på en bottenplatta, dra runt dem och exportera en utskriftslista över varje bin du behöver. Det är det tredje verktyget i sviten — de parametriska arbetshästarna är bin- och bottenplatta-generatorn.
 
@@ -135,7 +135,7 @@ Du kan också använda [layout-planeraren](/) för att lägga ut bins på en bot
 5. **Exportera.** Ladda ned som STL, STEP eller 3MF. Stora bottenplattor delas automatiskt i flera filer.
 6. **Slica och skriv ut.** Öppna filen i din slicer. Standard Gridfinity skrivs ut bra med 0,2 mm lager och 15-20 % fyllning.
 
-> Allt körs lokalt. Inget laddas upp om du inte explicit skapar en delbar länk.
+> Allt körs lokalt. Inget laddas upp om du inte explicit skapar en delbar länk, publicerar en design eller loggar in för att synkronisera.
 
 ## Bin-generator — vad du kan konfigurera
 
@@ -190,7 +190,7 @@ Bredd och djup i rutnätsenheter. Generatorn skalar sömlöst från 1 × 1 upp t
 
 ### Magnethål
 
-Standard Gridfinity använder runda 6 mm × 2 mm magneter vid varje rutnätskorsning. Bottenplatta-generatorn lämnar dem avstängda som standard; slå på dem om du vill ha magneter. Magneter håller bins från att glida när lådan öppnas eller stängs, vilket spelar roll om du bär lådan eller kör en verktygsvagn.
+Standard Gridfinity använder runda 6 mm × 2 mm magneter, fyra per rutnätsenhet. Bottenplatta-generatorn lämnar dem avstängda som standard; slå på dem om du vill ha magneter. Magneter håller bins från att glida när lådan öppnas eller stängs, vilket spelar roll om du bär lådan eller kör en verktygsvagn.
 
 ### Kantmarginal
 
@@ -241,7 +241,7 @@ Den här generatorn är specialbyggd. Den vet vad en Gridfinity-bin är och vilk
 
 MakerWorld och Printables har tusentals Gridfinity-bins designade för specifika föremål — hylsnyckelhållare för specifika märken, multiverktygsinsatser, skruvmejselorganisatörer. Har någon redan designat exakt den hållare du behöver är nedladdning snabbare än att designa om.
 
-Generatorn vinner för generiska bins (du behöver en 2×3 med skopa), exakta storlekar (din låda är 296 mm så du behöver en 3,5×2,5 med kantmarginal) och kombinationer ingen har laddat upp (du vill ha en 1×4 med magneter, två fack, en etikett och en cirkulär golvinsats för ett batteri). De två tillvägagångssätten kompletterar varandra — en typisk låda blandar genererade generiska bins med en eller två community-designade specialhållare.
+Generatorn vinner för generiska bins (du behöver en 2×3 med skopa), exakta storlekar (din låda är 315 mm bred, alltså 7,5 rutnätsenheter, så du behöver en bin i halv storlek för att fylla den) och kombinationer ingen har laddat upp (du vill ha en 1×4 med magneter, två fack, en etikett och en cirkulär golvinsats för ett batteri). De två tillvägagångssätten kompletterar varandra — en typisk låda blandar genererade generiska bins med en eller två community-designade specialhållare.
 
 ## Vanliga användningsfall
 
@@ -279,7 +279,7 @@ De flesta Gridfinity-bins från generatorn skrivs ut bra med standardinställnin
 
 **Utskriftsorientering.** Bins skrivs ut bottnen-ner — standardorienteringen när slicern läser filen. Bottenplattor likaså. Rotera inte före slicing — filen är redan orienterad för optimal lageradhesion.
 
-**Toleranser.** Generatorn bygger in standard Gridfinity-tolerans (~0,25 mm spel på socket-passningar). Är din skrivare dimensionellt noggrann klickar bins i bottenplattor med ett tillfredsställande klick. Sitter de löst överextruderar din skrivare; passar de inte underextruderar den. Att kalibrera flow är lösningen — inte att justera generatorn.
+**Toleranser.** Generatorn bygger in standard Gridfinity-tolerans (~0,25 mm spel på socket-passningar). Är din skrivare dimensionellt noggrann klickar bins i bottenplattor med ett tillfredsställande klick. Sitter de löst underextruderar din skrivare; passar de inte överextruderar den. Att kalibrera flow är lösningen — inte att justera generatorn.
 
 ## Öppna generatorn
 
