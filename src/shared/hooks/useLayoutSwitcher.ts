@@ -56,14 +56,9 @@ type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLib
 // A layout that changes through each round of a switch stays open.
 const SWITCH_ROUNDS = 3;
 
-/** `library` with the entry that the open layout's copy starts from, and that layout still active. */
-const withEntry = (
-  library: LayoutLibrary,
-  base: LayoutEntry | undefined,
-  openId: LayoutId
-): LayoutLibrary => ({
+/** `library` with `base`, the entry that the open layout's copy starts from. */
+const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): LayoutLibrary => ({
   ...library,
-  activeLayoutId: openId,
   entries: library.entries.map((entry) => (entry.id === base?.id ? base : entry)),
 });
 
@@ -170,7 +165,7 @@ export function useLayoutSwitcher() {
             // An edit landed while storage worked. Its save starts from the entry
             // that the editor's copy has, so a save from another tab still stops it.
             const base = savedEntry ?? current.entries.find((entry) => entry.id === open.id);
-            current = withEntry(next, base, open.id);
+            current = { ...withEntry(next, base), activeLayoutId: open.id };
             setLibrary(current);
           }
           return err(storageNotSaved());
@@ -229,19 +224,13 @@ export function useLayoutSwitcher() {
           if (isErr(created)) return created;
           const { layout: opened, layoutId: openedId } = created.value;
           const openId = useLayoutStore.getState().activeLayoutId;
-          const base = library.entries.find((entry) => entry.id === openId);
           // A late edit saves from the entry that the editor's copy has, so a save
           // from another tab still stops it.
-          const start =
-            openId === null || !base
-              ? created.value.library
-              : withEntry(created.value.library, base, openId);
+          const base = library.entries.find((entry) => entry.id === openId);
+          const start = withEntry(created.value.library, base);
           const left = await leaveWithinWrite(start, (written) => {
             clearSharedLayoutPreview();
-            setLibrary({
-              ...(written === start ? created.value.library : written),
-              activeLayoutId: layoutId(openedId),
-            });
+            setLibrary(written === start ? created.value.library : written);
             activateLayout(opened, layoutId(openedId));
           });
           if (!isErr(left)) return created;
