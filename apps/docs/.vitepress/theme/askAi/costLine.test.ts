@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Exchange } from '@/agent/client/session';
 import type * as CostLine from './costLine';
+import { captureDocsEvent } from '@/shared/analytics/posthog/docsPageViews';
+
+vi.mock('@/shared/analytics/posthog/docsPageViews', () => ({ captureDocsEvent: vi.fn() }));
 
 const exchange = (
   id: number,
@@ -43,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.mocked(captureDocsEvent).mockClear();
 });
 
 describe('noteCostLines', () => {
@@ -59,6 +63,9 @@ describe('noteCostLines', () => {
     noteCostLines([exchange(1, 2), exchange(2, 3), exchange(3, 4)]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect([...costLines]).toEqual([2]);
+    expect(vi.mocked(captureDocsEvent).mock.calls).toEqual([
+      ['ask_ai_support_shown', { source: 'docs_ask_cost_line' }],
+    ]);
   });
 
   it('shows nothing to a signed-in supporter', async () => {
@@ -68,5 +75,6 @@ describe('noteCostLines', () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect([...costLines]).toEqual([]);
+    expect(captureDocsEvent).not.toHaveBeenCalled();
   });
 });

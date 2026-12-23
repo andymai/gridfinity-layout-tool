@@ -136,7 +136,7 @@ Each email has a link to a page where you can stop one kind of email or all of t
 
 ### Page view counts
 
-When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open. The only other event is a click on the Ko-fi link under an Ask AI answer. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
+When <Ui k="settings.helpImprove" /> is on, these docs send a page view to the analytics service (PostHog) for each page you open. The only other events tell that the Ko-fi line showed under an Ask AI answer, and that you clicked its link. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
 
 The docs use the same anonymous ID as the Layout Tool, so your docs pages and your use of the Layout Tool count as one visitor. When the switch is off, the docs send no page views. A self-hosted copy of the docs doesn't send them.
 

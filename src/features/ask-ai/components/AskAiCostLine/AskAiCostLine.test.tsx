@@ -52,6 +52,9 @@ async function load(signedIn = false): Promise<typeof CostLine> {
   return (await import('./AskAiCostLine')).AskAiCostLine;
 }
 
+const shownEvents = (): unknown[] =>
+  vi.mocked(trackEvent).mock.calls.filter(([event]) => event === 'ask_ai_support_shown');
+
 const settle = (): Promise<void> =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
@@ -109,6 +112,7 @@ describe('AskAiCostLine', () => {
     );
     await settle();
     expect(screen.getAllByText(LINE, { exact: false })).toHaveLength(1);
+    expect(shownEvents()).toEqual([['ask_ai_support_shown', { source: 'ask_ai_cost_line' }]]);
   });
 
   it('thanks a maker after an applied change, on any question of the day', async () => {
@@ -120,6 +124,7 @@ describe('AskAiCostLine', () => {
       'Glad that worked. One person builds this tool, and supporters on Ko-fi pay for Ask AI.'
     );
     expect(link.parentElement).not.toHaveTextContent('fixed monthly budget');
+    expect(shownEvents()).toEqual([['ask_ai_support_shown', { source: 'ask_ai_apply_thanks' }]]);
     fireEvent.click(link);
     expect(trackEvent).toHaveBeenCalledWith('kofi_clicked', { source: 'ask_ai_apply_thanks' });
   });
@@ -175,5 +180,6 @@ describe('AskAiCostLine', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await settle();
     expect(screen.queryByText(LINE, { exact: false })).toBeNull();
+    expect(shownEvents()).toEqual([]);
   });
 });
