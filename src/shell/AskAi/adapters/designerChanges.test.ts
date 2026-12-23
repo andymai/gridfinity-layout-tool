@@ -951,6 +951,53 @@ describe('compartments of exact sizes', () => {
     });
   });
 
+  it('takes the captions off for null, and moves them when no change names them', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({
+      compartments: {
+        ...params.compartments,
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        compartmentTexts: ['Bits', 'Nuts'],
+      },
+    });
+    const texts = async (set: { path: string; value: unknown }[]) => {
+      const card = await prepared(sized([54, null], [null], set));
+      const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+      expect(applied).toMatchObject({ outcome: 'applied' });
+      const { compartmentTexts } = useDesignerStore.getState().params.compartments;
+      designOwner.undo(card.id);
+      return compartmentTexts;
+    };
+    expect(await texts([])).toEqual(['Bits', 'Nuts']);
+    expect(await texts([{ path: 'compartments.compartmentTexts', value: null }])).toBeUndefined();
+  });
+
+  it('refuses a floor raise that the new grid would drop', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({
+      compartments: { ...params.compartments, cols: 2, rows: 1, cells: [0, 1] },
+    });
+    const card = await prepared(
+      sized([54, null], [null], [{ path: 'compartments.floorRaises', value: [3, null] }])
+    );
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'compartments.floorRaises',
+      reason: expect.stringContaining('second call'),
+    });
+    const mutations = createCqrsMutations(commandBus);
+    const first = await prepared(sized([54, null]));
+    await applyDesignCall(first, mutations);
+    const second = await prepared(call([{ path: 'compartments.floorRaises', value: [3, null] }]));
+    expect(await applyDesignCall(second, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(useDesignerStore.getState().params.compartments.floorRaises?.[0]).toBe(3);
+    expect(widths()[0]).toBeCloseTo(54, 2);
+    designOwner.undo(second.id);
+    designOwner.undo(first.id);
+  });
+
   it('shows the sizes, writes them as one step and opens the Bento card', async () => {
     const before = useDesignerStore.getState().params;
     const card = await prepared(sized([54, null]));

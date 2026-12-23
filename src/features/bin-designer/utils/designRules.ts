@@ -361,8 +361,8 @@ const interiorCardOf = (params: BinParams): string =>
 const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, sizes, texts) => {
   const params = asParams(settings);
   const plan = planCompartmentSizes(params, sizes, texts);
-  if (!plan.ok) return { ok: false, path: plan.path, reason: plan.reason };
-  const next: BinParams = { ...params, compartments: plan.compartments };
+  if (isErr(plan)) return { ok: false, ...plan.error };
+  const next: BinParams = { ...params, compartments: plan.value };
   const [from, to] = [compartmentSizeText(asParams(before)), compartmentSizeText(next)];
   return {
     ok: true,

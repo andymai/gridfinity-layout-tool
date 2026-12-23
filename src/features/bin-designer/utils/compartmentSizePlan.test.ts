@@ -20,8 +20,8 @@ const bin = (patch: Partial<BinParams> = {}): BinParams => ({
 
 function planned(params: BinParams, sizes: CompartmentSizes): BinParams {
   const plan = planCompartmentSizes(params, sizes);
-  if (!plan.ok) throw new Error(plan.reason);
-  return { ...params, compartments: plan.compartments };
+  if (!isOk(plan)) throw new Error(plan.error.reason);
+  return { ...params, compartments: plan.value };
 }
 
 /** The inside sizes that the generator gives each compartment, by id. */
@@ -35,7 +35,7 @@ function measured(params: BinParams): { width: number; depth: number }[] {
 
 const refusal = (params: BinParams, sizes: CompartmentSizes) => {
   const plan = planCompartmentSizes(params, sizes);
-  return plan.ok ? null : plan;
+  return isOk(plan) ? null : plan.error;
 };
 
 describe('planCompartmentSizes', () => {
@@ -141,6 +141,15 @@ describe('planCompartmentSizes', () => {
   it('refuses narrow compartments that the finest grid cannot hold', () => {
     const found = refusal(bin(), { columns: [5, 5, 5, null], rows: [null] });
     expect(found?.reason).toContain('at most 12');
+  });
+
+  it('takes the rounding from the largest compartment, and keeps the smallest at the minimum', () => {
+    const two = bin({ width: 2 });
+    const { innerW } = dividedInterior(two);
+    const room = innerW - two.compartments.thickness;
+    const [large, small] = measured(planned(two, { columns: [room - 5 + 0.05, 5], rows: [null] }));
+    expect(small.width).toBeCloseTo(5, 2);
+    expect(large.width).toBeCloseTo(room - 5, 2);
   });
 
   it('refuses a bin with no fixed dividers', () => {

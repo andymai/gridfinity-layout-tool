@@ -416,7 +416,9 @@ function prepare(
   // for the new ones go to the sizes, not through the write.
   const isCaptions = (change: { readonly path: string }): boolean =>
     compartmentSizes !== undefined && change.path === TEXTS_PATH;
-  const captions = parsed.data.set.findLast(isCaptions)?.value ?? undefined;
+  const captionChange = parsed.data.set.findLast(isCaptions);
+  // null takes every caption off, and no change of them moves the old ones.
+  const captions = captionChange === undefined ? undefined : (captionChange.value ?? []);
   const set = parsed.data.set.filter((change) => !isCaptions(change));
   if (captions !== undefined && !isTextList(captions)) {
     return refused(TEXTS_PATH, 'This is a list of texts, one for each compartment.');
@@ -524,8 +526,18 @@ function prepare(
       const cause = settingProblem(rules, after);
       return cause ?? refused(result.path, result.reason);
     }
+    const written = after;
     after = result.params;
     sized = result.changes;
+    const dropped = paths.find(
+      (path) => !sameJson(valueAt(written, path), valueAt(result.params, path))
+    );
+    if (dropped !== undefined) {
+      return refused(
+        dropped,
+        'compartmentSizes makes a new grid, and this setting belongs to the compartments of the old one. Set it in a second call, after the reader applies the sizes, with the new compartment ids.'
+      );
+    }
   }
   let problem: ReturnType<DesignRules['check']>;
   try {

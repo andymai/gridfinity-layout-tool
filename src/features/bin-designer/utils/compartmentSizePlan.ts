@@ -6,6 +6,8 @@
 
 import type { BinParams, CompartmentConfig, DividerOverride } from '../types';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
+import { err, isErr, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentBounds, getCompartmentIds } from '@/shared/utils/compartmentGrid';
@@ -20,9 +22,11 @@ export interface CompartmentSizes {
   readonly rows: readonly (number | null)[];
 }
 
-export type CompartmentSizePlan =
-  | { readonly ok: true; readonly compartments: CompartmentConfig }
-  | { readonly ok: false; readonly path: string; readonly reason: string };
+/** The size list that cannot be built, and why. */
+export interface CompartmentSizeProblem {
+  readonly path: string;
+  readonly reason: string;
+}
 
 const { MIN_COMPARTMENT_SIZE, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
 
@@ -31,6 +35,7 @@ const FILL_TOLERANCE_MM = 0.1;
 /** Below this a line stands on the grid, so no wall moves. */
 const ON_GRID_MM = 0.005;
 const SIZE_ERROR_MM = 0.01;
+const TOO_SMALL = `A compartment is at least ${MIN_COMPARTMENT_SIZE} mm.`;
 
 interface AxisGrid {
   readonly count: number;
@@ -45,22 +50,30 @@ function resolveSizes(
   sizes: readonly (number | null)[],
   innerMm: number,
   thickness: number
-): readonly number[] | string {
+): Result<readonly number[], string> {
   const room = innerMm - (sizes.length - 1) * thickness;
   const set = sizes.reduce<number>((sum, mm) => sum + (mm ?? 0), 0);
   const open = sizes.filter((mm) => mm === null).length;
   const fits = `The compartments have ${room.toFixed(1)} mm together here, without the dividers between them`;
   if (open === 0) {
     if (Math.abs(room - set) > FILL_TOLERANCE_MM) {
-      return `${fits}, and these sizes add up to ${set.toFixed(1)} mm. Give null for the compartment that takes the rest.`;
+      return err(
+        `${fits}, and these sizes add up to ${set.toFixed(1)} mm. Give null for the compartment that takes the rest.`
+      );
     }
-    return sizes.map((mm, i) => (mm ?? 0) + (i === sizes.length - 1 ? room - set : 0));
+    const filled = sizes.map((mm) => mm ?? 0);
+    // The largest one takes the rounding, so that none falls under the minimum for it.
+    const largest = filled.indexOf(Math.max(...filled));
+    filled[largest] += room - set;
+    return filled[largest] < MIN_COMPARTMENT_SIZE ? err(TOO_SMALL) : ok(filled);
   }
   const share = (room - set) / open;
   if (share < MIN_COMPARTMENT_SIZE) {
-    return `${fits}, and these sizes leave ${Math.max(0, share).toFixed(1)} mm for each null one. A compartment is at least ${MIN_COMPARTMENT_SIZE} mm.`;
+    return err(
+      `${fits}, and these sizes leave ${Math.max(0, share).toFixed(1)} mm for each null one. ${TOO_SMALL}`
+    );
   }
-  return sizes.map((mm) => mm ?? share);
+  return ok(sizes.map((mm) => mm ?? share));
 }
 
 function gridOf(count: number, walls: readonly number[], innerMm: number): AxisGrid | null {
@@ -151,7 +164,7 @@ function sizedGrid(
   return {
     ...fresh,
     cells,
-    ...(kept ? { compartmentTexts: [...kept] } : {}),
+    ...(kept?.some((text) => text.length > 0) ? { compartmentTexts: [...kept] } : {}),
     ...(overrides.length > 0
       ? {
           dividerOverrides: overrides,
@@ -170,12 +183,9 @@ export function planCompartmentSizes(
   params: BinParams,
   sizes: CompartmentSizes,
   texts?: readonly string[]
-): CompartmentSizePlan {
-  const refuse = (path: string, reason: string): CompartmentSizePlan => ({
-    ok: false,
-    path,
-    reason,
-  });
+): Result<CompartmentConfig, CompartmentSizeProblem> {
+  const refuse = (path: string, reason: string): Result<never, CompartmentSizeProblem> =>
+    err({ path, reason });
   if (params.style !== 'standard' || isPartialMask(params.cellMask)) {
     return refuse(
       'compartmentSizes',
@@ -197,10 +207,11 @@ export function planCompartmentSizes(
     const path = `compartmentSizes.${axis}`;
     const small = sizes[axis].find((mm) => mm !== null && !(mm >= MIN_COMPARTMENT_SIZE));
     if (small !== undefined || sizes[axis].length === 0) {
-      return refuse(path, `A compartment is at least ${MIN_COMPARTMENT_SIZE} mm.`);
+      return refuse(path, TOO_SMALL);
     }
-    const mm = resolveSizes(sizes[axis], axes[axis], thickness);
-    if (typeof mm === 'string') return refuse(path, mm);
+    const resolved = resolveSizes(sizes[axis], axes[axis], thickness);
+    if (isErr(resolved)) return refuse(path, resolved.error);
+    const mm = resolved.value;
     const grid = axisGrid(mm, axes[axis], thickness);
     if (!grid) {
       return refuse(
@@ -225,7 +236,7 @@ export function planCompartmentSizes(
     );
   });
   return exact
-    ? { ok: true, compartments }
+    ? ok(compartments)
     : refuse('compartmentSizes', 'The bin designer cannot build dividers at these sizes.');
 }
 

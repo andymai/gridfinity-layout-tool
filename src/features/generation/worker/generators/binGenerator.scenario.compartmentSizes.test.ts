@@ -5,6 +5,7 @@ import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 import { assertWatertight } from './__kernel-tests__/meshAssertions';
 import type { MeshData } from '@/features/generation/bridge/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { isOk } from '@/core/result';
 import { planCompartmentSizes } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams } from '@/shared/types/bin';
 
@@ -52,9 +53,9 @@ describe.each([
       compartments: { ...DEFAULT_BIN_PARAMS.compartments, dividerHeight },
     };
     const plan = planCompartmentSizes(bin, { columns: [20, 31.5, null], rows: [27, null] });
-    if (!plan.ok) throw new Error(plan.reason);
-    expect(plan.compartments.dividerOverrides?.length).toBeGreaterThan(0);
-    const mesh = getGenerateBin()({ ...bin, compartments: plan.compartments });
+    if (!isOk(plan)) throw new Error(plan.error.reason);
+    expect(plan.value.dividerOverrides?.length).toBeGreaterThan(0);
+    const mesh = getGenerateBin()({ ...bin, compartments: plan.value });
     assertWatertight(mesh, `compartment sizes, ${String(dividerHeight)}`);
     // A line through the middle of each row and each column, above the floor and under the dividers.
     for (const y of [-25.3, 15.7]) {
