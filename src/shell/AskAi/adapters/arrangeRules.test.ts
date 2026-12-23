@@ -846,6 +846,18 @@ describe('a flip', () => {
     });
   });
 
+  it('refuses a drawn outline that is its own mirror image', () => {
+    const tee = {
+      ...hook('t', 10, 10),
+      path: [corner(10, 30), corner(20, 10), corner(30, 30)],
+    };
+    expect(flip([tee], ['t'])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('own mirror image') },
+    });
+    expect(flip([tee], ['t'], 'vertical')).toMatchObject({ kind: 'preview' });
+  });
+
   it('takes a half turn as a change where one side of the pocket differs', () => {
     const split = { a: { x: 0, y: -5 }, b: { x: 0, y: 5 }, cutDepth: 4 };
     expect(flip([pocket('s', 10, 10, { split })], ['s'])).toMatchObject({ kind: 'preview' });

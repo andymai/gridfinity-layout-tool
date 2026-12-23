@@ -7,7 +7,7 @@ import type {
   RoomChange,
   SmoothOp,
 } from '@/agent/contract';
-import type { Cutout } from '@/shared/types/bin';
+import type { Cutout, PathPoint } from '@/shared/types/bin';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { sameJson } from '@/shared/utils/stableJson';
 
@@ -163,12 +163,28 @@ function turnsOntoItself(c: Cutout): boolean {
   return even && sided.every((part) => part === undefined || part === 0);
 }
 
+const micrometres = (mm: number): number => Math.round(mm * 1000) + 0;
+
+/** The edges of an outline, the same for any first point and either direction. */
+function edgesOf(ring: readonly PathPoint[]): readonly string[] {
+  const end = (p: PathPoint, handle: PathPoint['handleIn']): string =>
+    [p.x, p.y, handle?.dx ?? 0, handle?.dy ?? 0].map(micrometres).join(',');
+  return ring
+    .map((p, i) => {
+      const next = ring[(i + 1) % ring.length];
+      return [end(p, p.handleOut), end(next, next.handleIn)].sort().join(' ');
+    })
+    .sort();
+}
+
 /** The cut that each pocket makes, the same for two turns that give the same shape. */
 const cutsOf = (cutouts: readonly Cutout[]): unknown =>
   cutouts.map((c) => ({
     ...c,
-    x: Math.round(c.x * 1000),
-    y: Math.round(c.y * 1000),
+    x: micrometres(c.x),
+    y: micrometres(c.y),
+    path: c.path && edgesOf(c.path),
+    holes: c.holes?.map(edgesOf),
     rotation: turnsOntoItself(c) ? c.rotation % 180 : c.rotation,
   }));
 
