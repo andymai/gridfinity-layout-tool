@@ -337,6 +337,7 @@ const placeOf = (bin: Bin): string =>
     bin.extendToMargin === true,
     taperOf(bin),
     slantOf(bin),
+    bin.locked === true,
   ]);
 
 const footprintOf = (bin: Bin): string =>
