@@ -372,7 +372,7 @@ export function useBinResizedListener(): void {
           showSyncDialogRef.current(
             siblingIds,
             linkedDesignId,
-            designName,
+            updateResult.value.saved.name,
             comparison,
             eligibility,
             false
