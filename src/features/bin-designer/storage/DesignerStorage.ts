@@ -100,6 +100,10 @@ function thumbnailVersionFor(
 
 const pendingSaves = new Map<DesignId, Promise<unknown>>();
 
+export async function settleSavesOf(id: DesignId): Promise<void> {
+  await pendingSaves.get(id);
+}
+
 /**
  * Save a design to IndexedDB.
  *

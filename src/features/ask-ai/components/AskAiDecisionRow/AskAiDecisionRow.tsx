@@ -83,15 +83,16 @@ export function AskAiDecisionRow({
     kept?.tool === 'designer' ? designOnScreen : kept?.layoutId === activeLayoutId;
   const design = decision?.tool === 'design';
   const appearance = decision?.tool === 'appearance';
+  const deleted = decision?.tool === 'delete';
   const onTop = design
     ? ownerOnTop && toolMode === 'designer' && decision.created !== true
-    : appearance || decision?.tool === 'rename'
+    : appearance || deleted || decision?.tool === 'rename'
       ? ownerOnTop
       : layoutOnTop;
   // In a shared live room a restore can drop the others' edits, which skip the
-  // command bus, so the row offers no Undo there. Appearance is this device's own.
+  // command bus, so the row offers no Undo there. Settings and deleted items are not in the room.
   const { isCollaborative } = useCollabMode();
-  const sharedRoom = isCollaborative && !appearance;
+  const sharedRoom = isCollaborative && !appearance && !deleted;
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   const exported = decision.tool === 'export';
@@ -143,7 +144,7 @@ export function AskAiDecisionRow({
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
         {decision.unsaved !== undefined && decision.unsaved.length > 0 && (
           <p className="mt-0.5 text-xs text-content-secondary [overflow-wrap:anywhere]">
-            {t('askAi.rename.notRenamed', {
+            {t(deleted ? 'askAi.delete.notDeleted' : 'askAi.rename.notRenamed', {
               names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(decision.unsaved),
             })}
           </p>

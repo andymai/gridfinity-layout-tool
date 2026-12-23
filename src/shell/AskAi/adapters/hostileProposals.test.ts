@@ -26,6 +26,7 @@ import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/cont
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { OK, isOk, ok } from '@/core/result';
+import { createLayoutEntry, saveLayoutAsync, saveLibraryOverStored } from '@/core/storage';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
@@ -46,6 +47,7 @@ import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
 import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
 import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
+import { applyDeleteCall } from '@/features/ask-ai/utils/deleteCalls';
 import { applyManageCall } from '@/features/ask-ai/utils/manageCalls';
 import {
   isPreviewShowing,
@@ -1165,6 +1167,54 @@ const manageSubject: HostileSubject = {
   previews: () => counts.previews,
 };
 
+const deleteSubject: HostileSubject = {
+  ...manageSubject,
+  name: 'manage_item, delete',
+  valid: [{ path: 'id', value: 'garage' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      action: 'delete',
+      kind: 'layout',
+      id: 'garage',
+    }) as object),
+    ...extra,
+  }),
+  lists: [{ path: 'more', item: { kind: 'layout', id: 'garage' }, indexed: false }],
+  scalars: ['action', 'kind', 'id'],
+  texts: ['id'],
+  reset: async () => {
+    resetAllStores();
+    const { layout } = useLayoutStore.getState();
+    const { library } = useLibraryStore.getState();
+    const desk = await createLayoutEntry(layout, { ...library, entries: [] }, { activate: true });
+    if (!isOk(desk)) throw new Error('no open layout');
+    const { library: listed, entry } = desk.value;
+    const garage = { ...entry, id: layoutId('garage') };
+    const both = { ...listed, entries: [...listed.entries, garage] };
+    if (
+      !isOk(await saveLayoutAsync('garage', layout)) ||
+      !isOk(await saveLibraryOverStored(both))
+    ) {
+      throw new Error('no saved layout');
+    }
+    useLayoutStore.setState({ activeLayoutId: layoutId(desk.value.layoutId) });
+    useLibraryStore.setState({ library: both });
+    resetCounts();
+    renameWrites = 0;
+    stopRenameWatch?.();
+    stopRenameWatch = useLibraryStore.subscribe((state, before) => {
+      if (state.library.entries.length !== before.library.entries.length) renameWrites += 1;
+    });
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      { preview: () => undefined, apply: (one) => applyDeleteCall(one) },
+      beforeApply
+    ),
+  writes: () => counts.writes + renameWrites,
+};
+
 let exportOpens = 0;
 let stopExportWatch: (() => void) | null = null;
 
@@ -1649,6 +1699,7 @@ describeHostileProposals(layoutExportSubject);
 describeHostileProposals(baseplateExportSubject);
 describeHostileProposals(renameSubject);
 describeHostileProposals(manageSubject);
+describeHostileProposals(deleteSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);

@@ -53,6 +53,7 @@ import {
   renameDesignVersion,
   setDesignVersionPinned,
 } from './DesignVersionService';
+import { deleteDesignToRestore } from './deletedDesign';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
 import {
   maintainMeshFiles,
@@ -363,6 +364,24 @@ describe('a design that was deleted', () => {
 
     expect(await hasMeshFile(goneHash)).toBe(false);
     expect(await hasMeshFile(keptHash)).toBe(true);
+  });
+
+  it('keeps a file last used long ago while an Undo can bring the design back', async () => {
+    const saved = unwrap(
+      await saveDesign({
+        name: 'gone',
+        params: meshParams(await makeAsset('b', 20)),
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    const [hash] = holderMeshHashes(saved);
+    // A later page: its memory names no file that it used.
+    __resetMeshStoreForTests();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MESH_SWEEP_GRACE_MS + 60_000);
+    expect(unwrap(await deleteDesignToRestore(saved.id, () => true))).not.toBeNull();
+    await maintainMeshFiles();
+    expect(await hasMeshFile(hash)).toBe(true);
   });
 
   it('loses its file at once in a wipe', async () => {

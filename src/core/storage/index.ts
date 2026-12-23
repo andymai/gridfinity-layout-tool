@@ -119,6 +119,9 @@ export {
   updateSnapshotLabel,
 } from './SnapshotService';
 
+export { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
+export type { LayoutCopy } from './deletedLayout';
+
 export { runLocalStorageMigrations } from './localStorageMigrations';
 
 export {

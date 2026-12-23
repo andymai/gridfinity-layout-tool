@@ -25,6 +25,7 @@ import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall, renameDecision } from '../utils/renameCalls';
+import { applyDeleteCall, deleteDecision, isDeleteCall } from '../utils/deleteCalls';
 import { applyManageCall, isManageCall, manageUndoes } from '../utils/manageCalls';
 import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
@@ -162,6 +163,18 @@ export function useChatBridge(
               outcome: 'applied',
               ...renameDecision(call.title, result, t),
               tool: 'rename',
+            });
+          }
+          return result;
+        }
+        if (isDeleteCall(call)) {
+          const result = await applyDeleteCall(call, signal);
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions.getState().record(call.id, {
+              outcome: 'applied',
+              ...deleteDecision(call.title, result, t),
+              tool: 'delete',
             });
           }
           return result;

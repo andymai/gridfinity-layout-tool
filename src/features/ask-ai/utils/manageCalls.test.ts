@@ -28,6 +28,9 @@ const manager = {
   duplicateBaseplate: vi.fn<ItemManager['duplicateBaseplate']>(),
   openDesign: vi.fn<ItemManager['openDesign']>(),
   chooseBaseplate: vi.fn<ItemManager['chooseBaseplate']>(),
+  heldDesign: () => null,
+  deletableDesigns: vi.fn<ItemManager['deletableDesigns']>(),
+  deleteDesign: vi.fn<ItemManager['deleteDesign']>(),
 } satisfies ItemManager;
 
 const layouts = {

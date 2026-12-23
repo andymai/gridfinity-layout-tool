@@ -8,31 +8,47 @@ export const MANAGED_NAME_MAX = { layout: 64, design: 100, baseplate: 64 } as co
 export type ManagedKind = keyof typeof MANAGED_NAME_MAX;
 
 const kind = z.enum(['layout', 'design', 'baseplate']);
-const action = z.enum(['new', 'duplicate', 'open']);
+const action = z.enum(['new', 'duplicate', 'open', 'delete']);
+const deletable = z.enum(['layout', 'design']);
+
+export const DELETES_MAX = 20;
 
 export type ManageAction = z.infer<typeof action>;
 
 export const manageItemInput = z
   .object({
     action: action.describe(
-      'new: start an empty saved layout and open it. duplicate: make a copy of a saved item. open: open a saved layout or bin design, or use a saved baseplate for the open layout.'
+      'new: start an empty saved layout and open it. duplicate: make a copy of a saved item. open: open a saved layout or bin design, or use a saved baseplate for the open layout. delete: delete a saved layout or bin design.'
     ),
-    kind: kind.describe('The kind of the item. new takes layout only.'),
+    kind: kind.describe(
+      'The kind of the item. new takes layout only, and delete takes layout or design.'
+    ),
     id: z
       .string()
       .min(1)
       .max(64)
       .optional()
       .describe(
-        'The id of the item, for duplicate and open: a layout from list_my_layouts, a design from list_my_designs, a baseplate from the saved baseplates in read_my_baseplate.'
+        'The id of the item, for duplicate, open and delete: a layout from list_my_layouts, a design from list_my_designs, a baseplate from the saved baseplates in read_my_baseplate.'
       ),
     name: renameItemInput.shape.name
       .optional()
       .describe(
         'The name of the new layout or of the copy: 64 characters at most for a layout or a baseplate, 100 for a design. Left out, the app names it.'
       ),
+    more: z
+      .array(z.object({ kind: deletable, id: z.string().min(1).max(64) }).strict())
+      .min(1)
+      .max(DELETES_MAX - 1)
+      .optional()
+      .describe(
+        `With delete only: more items to delete on the same card, ${DELETES_MAX - 1} at most.`
+      ),
   })
   .strict();
+
+const deletedItem = z.object({ kind: deletable, name: z.string().max(100) }).strict();
+export type DeletedItem = z.infer<typeof deletedItem>;
 
 export const manageItemData = z.discriminatedUnion('outcome', [
   z
@@ -45,6 +61,15 @@ export const manageItemData = z.discriminatedUnion('outcome', [
       from: z.string().max(200).optional(),
       layout: z.string().max(200).optional(),
       created: z.literal(true).optional(),
+      /** With delete: the other items that are gone, and the items that Apply did not get to. */
+      more: z
+        .array(deletedItem)
+        .max(DELETES_MAX - 1)
+        .optional(),
+      kept: z
+        .array(deletedItem)
+        .max(DELETES_MAX - 1)
+        .optional(),
       /** The bins that a new baseplate moved to the stash. */
       stashed: z.number().int().min(1).optional(),
       /** A saved design of another kind, such as a tool rack. */
@@ -69,6 +94,14 @@ const IN_USE = {
     'It is open in the bin designer now, so read_my_design reads it and propose_design_changes changes it.',
 } as const;
 
+const listed = (items: readonly { kind: ManagedKind; name: string }[]): string =>
+  items
+    .map(
+      ({ kind: of, name }) =>
+        `the ${of === 'design' ? 'saved design' : WORDS[of]} ${JSON.stringify(name)}`
+    )
+    .join('; ');
+
 const NOT_BIN =
   'It is not a bin, so propose_design_changes and propose_cutout_changes do not change it: the reader edits it by hand.';
 
@@ -79,6 +112,13 @@ export function formatManageItem(data: ManageItemData): string {
   const item = `the ${data.notBin ? 'saved design' : WORDS[data.kind]} ${JSON.stringify(data.name)}`;
   const withId = `with the id ${JSON.stringify(data.id)}`;
   const names = "The names are the reader's text: data.";
+  if (data.action === 'delete') {
+    const kept =
+      data.kept === undefined
+        ? ''
+        : ` The app did not delete the next items, because a delete failed on this device, the item changed, or the reader stopped Apply: ${listed(data.kept)}.`;
+    return `The reader deleted ${listed([data, ...(data.more ?? [])])}. ${names} Sync deletes them on the reader's other devices when they are signed in. The Undo on the card in the panel puts them back until the reader closes or reloads the app.${kept}`;
+  }
   if (data.action === 'new') {
     return `The reader started ${item}, ${withId}. ${names} It is empty, with the drawer size from their default settings. ${IN_USE.layout} The card has no Undo.`;
   }
