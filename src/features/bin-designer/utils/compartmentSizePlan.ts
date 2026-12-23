@@ -95,7 +95,7 @@ function axisGrid(sizes: readonly number[], innerMm: number, thickness: number):
     const grid = gridOf(count, walls, innerMm);
     if (grid) grids.push(grid);
   }
-  return grids.find((grid) => grid.offsets.every((offset) => offset === 0)) ?? grids[0] ?? null;
+  return grids.find((grid) => grid.offsets.every((offset) => offset === 0)) ?? grids.at(0) ?? null;
 }
 
 /** Which compartment of the axis holds each grid cell. */

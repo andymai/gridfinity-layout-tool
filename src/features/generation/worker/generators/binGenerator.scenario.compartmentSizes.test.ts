@@ -1,0 +1,72 @@
+/** Compartments sized in mm come out of the real kernel at those sizes, whichever way it makes the dividers. */
+// @vitest-environment node
+import { beforeAll, describe, expect, it } from 'vitest';
+import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import { assertWatertight } from './__kernel-tests__/meshAssertions';
+import type { MeshData } from '@/features/generation/bridge/types';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { planCompartmentSizes } from '@/features/bin-designer/utils/compartmentSizePlan';
+import type { BinParams } from '@/shared/types/bin';
+
+beforeAll(async () => {
+  await initBrepjs();
+}, 30_000);
+
+/** Where a line along `axis` crosses the mesh, in order. The other two coordinates are fixed. */
+function crossings(mesh: MeshData, axis: 0 | 1, across: number, z: number): number[] {
+  const { vertices, indices } = mesh;
+  const other = axis === 0 ? 1 : 0;
+  const hits: number[] = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => indices[i + k] * 3);
+    const at = (p: number): [number, number] => [vertices[p + other] - across, vertices[p + 2] - z];
+    const [[ax, ay], [bx, by], [cx, cy]] = [at(a), at(b), at(c)];
+    const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(area) < 1e-9) continue;
+    const u = (bx * cy - cx * by) / area;
+    const v = (cx * ay - ax * cy) / area;
+    const w = 1 - u - v;
+    if (u < 0 || v < 0 || w < 0) continue;
+    hits.push(u * vertices[a + axis] + v * vertices[b + axis] + w * vertices[c + axis]);
+  }
+  return hits.sort((p, q) => p - q).filter((x, i, all) => i === 0 || x - all[i - 1] > 1e-3);
+}
+
+/** The air between the walls along a line: it enters the first wall, so each second gap is air. */
+function openings(mesh: MeshData, axis: 0 | 1, across: number, z: number): number[] {
+  const at = crossings(mesh, axis, across, z);
+  expect(at.length % 2).toBe(0);
+  return at.slice(1, -1).flatMap((x, i, inner) => (i % 2 === 0 ? [inner[i + 1] - x] : []));
+}
+
+describe.each([
+  ['cut from the body', 'auto'],
+  ['built as walls', 12],
+] as const)('compartments of exact sizes, %s', (_name, dividerHeight) => {
+  it('stand at the sizes asked for on both axes', () => {
+    const bin: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: 3,
+      depth: 2,
+      height: 5,
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, dividerHeight },
+    };
+    const plan = planCompartmentSizes(bin, { columns: [20, 31.5, null], rows: [27, null] });
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan.compartments.dividerOverrides?.length).toBeGreaterThan(0);
+    const mesh = getGenerateBin()({ ...bin, compartments: plan.compartments });
+    assertWatertight(mesh, `compartment sizes, ${String(dividerHeight)}`);
+    // A line through the middle of each row and each column, above the floor and under the dividers.
+    for (const y of [-25.3, 15.7]) {
+      const widths = openings(mesh, 0, y, 14.3);
+      expect(widths).toHaveLength(3);
+      expect(widths[0]).toBeCloseTo(20, 1);
+      expect(widths[1]).toBeCloseTo(31.5, 1);
+    }
+    for (const x of [-50.3, -24.7, 30.9]) {
+      const depths = openings(mesh, 1, x, 14.3);
+      expect(depths).toHaveLength(2);
+      expect(depths[0]).toBeCloseTo(27, 1);
+    }
+  }, 60_000);
+});
