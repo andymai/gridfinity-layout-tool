@@ -43,18 +43,43 @@ export function fitCheckTagSize(text: string, nozzleSizeMm: number | undefined):
   };
 }
 
+export interface FitCheckTagRoom {
+  /** Length of the piece, and its size across. */
+  readonly alongMm: number;
+  readonly crossMm: number;
+  /** Free space beside the piece, up to the far wall of the drawer. */
+  readonly intoDrawerMm: number;
+  readonly bed?: FitCheckBed;
+}
+
+export interface FitCheckBed {
+  readonly widthMm: number;
+  readonly depthMm: number;
+}
+
+const BED_EPSILON_MM = 1e-6;
+
+/** As the piece is exported: neither the split planner nor the plate packing turns one. */
+function fitsBed(tag: FitCheckTag, { alongMm, bed }: FitCheckTagRoom, crossMm: number): boolean {
+  if (bed === undefined) return true;
+  const [bedAlong, bedCross] =
+    tag.side === 'back' ? [bed.widthMm, bed.depthMm] : [bed.depthMm, bed.widthMm];
+  return alongMm <= bedAlong + BED_EPSILON_MM && crossMm <= bedCross + BED_EPSILON_MM;
+}
+
 /**
- * The tag for a strip piece, or undefined where it would touch a drawer wall or
- * run past the ends of the piece.
+ * The tag for a strip piece, or undefined where it would touch a drawer wall,
+ * run past the ends of the piece, or take a piece that fits the bed off it.
  */
 export function planFitCheckTag(
   tag: FitCheckTag,
-  room: { readonly alongMm: number; readonly intoDrawerMm: number },
+  room: FitCheckTagRoom,
   nozzleSizeMm: number | undefined
 ): FitCheckTag | undefined {
   const size = fitCheckTagSize(tag.text, nozzleSizeMm);
   const fits =
     size.bodyMm + size.pointMm <= room.alongMm - 2 * MARGIN_MM &&
-    size.reachMm <= room.intoDrawerMm - MARGIN_MM;
+    size.reachMm <= room.intoDrawerMm - MARGIN_MM &&
+    (fitsBed(tag, room, room.crossMm + size.reachMm) || !fitsBed(tag, room, room.crossMm));
   return fits ? tag : undefined;
 }

@@ -147,7 +147,9 @@ export function packOntoPlates(
       continue;
     }
 
-    let shelf = shelves.find((s) => s.cursorX + item.widthMm <= usableW && item.depthMm <= s.depth);
+    // In input order, an item beside an earlier shelf would sit before its neighbours.
+    const open = options.keepOrder === true ? shelves.slice(-1) : shelves;
+    let shelf = open.find((s) => s.cursorX + item.widthMm <= usableW && item.depthMm <= s.depth);
 
     if (!shelf) {
       const shelfY = plateUsedDepth === 0 ? 0 : plateUsedDepth + spacingMm;

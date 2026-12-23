@@ -156,4 +156,15 @@ describe('keepOrder', () => {
     const packed = packOntoPlates(items, BED).placements;
     expect(packed[2].x).toBeLessThan(packed[1].x);
   });
+
+  it('never puts a later part on an earlier row', () => {
+    const items = [unit(3, 1), unit(1, 1), unit(1, 4), unit(1, 1)];
+    const { placements } = packOntoPlates(items, { ...BED, keepOrder: true });
+    const front = placements.map((p, i) => p.y - items[i].depthMm / 2);
+    for (let i = 1; i < items.length; i++) {
+      const same = placements[i].plate === placements[i - 1].plate;
+      expect(same ? front[i] : Infinity).toBeGreaterThanOrEqual(front[i - 1]);
+    }
+    expect(front[3]).toBeCloseTo(front[2]);
+  });
 });

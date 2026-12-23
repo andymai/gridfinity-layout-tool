@@ -67,7 +67,10 @@ export async function buildFitCheckExport(
     splitEnabled
   );
   const split = splitEnabled && tiling.isSplit;
-  const parts = buildFitCheckParts(full, split ? tiling : undefined);
+  const parts = buildFitCheckParts(full, split ? tiling : undefined, {
+    widthMm: preview.bedWidthMm,
+    depthMm: preview.bedDepthMm,
+  });
 
   const bridgeFormat: ExportFormat = format === 'step' ? 'step' : 'stl';
   const files: { name: string; data: ArrayBuffer }[] = [];

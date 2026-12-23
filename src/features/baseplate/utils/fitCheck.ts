@@ -1,6 +1,7 @@
 import { gridUnits } from '@/core/types';
 import type { FitCheckTag, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { planFitCheckTag } from '@/shared/generation/fitCheckTag';
+import type { FitCheckBed } from '@/shared/generation/fitCheckTag';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { plainRoundingLimit } from '@/features/baseplate/utils/buildFullParams';
@@ -59,22 +60,23 @@ function tagged(
   params: ResolvedBaseplateParams,
   axis: FitCheckAxis,
   text: string,
-  intoDrawerMm: number
+  room: { readonly intoDrawerMm: number; readonly bed?: FitCheckBed }
 ): ResolvedBaseplateParams {
   const along = axis === 'width';
   const pitchY = params.gridUnitMmY ?? params.gridUnitMm;
   const tag: FitCheckTag = { text, side: along ? 'back' : 'right' };
-  const alongMm = along
-    ? params.width * params.gridUnitMm + params.paddingLeft + params.paddingRight
-    : params.depth * pitchY + params.paddingFront + params.paddingBack;
-  const planned = planFitCheckTag(tag, { alongMm, intoDrawerMm }, params.nozzleSizeMm);
+  const widthMm = params.width * params.gridUnitMm + params.paddingLeft + params.paddingRight;
+  const depthMm = params.depth * pitchY + params.paddingFront + params.paddingBack;
+  const [alongMm, crossMm] = along ? [widthMm, depthMm] : [depthMm, widthMm];
+  const planned = planFitCheckTag(tag, { ...room, alongMm, crossMm }, params.nozzleSizeMm);
   return planned === undefined ? params : { ...params, fitCheckTag: planned };
 }
 
 function buildStrip(
   full: ResolvedBaseplateParams,
   axis: FitCheckAxis,
-  fullTiling: BaseplateTiling | undefined
+  fullTiling: BaseplateTiling | undefined,
+  bed: FitCheckBed | undefined
 ): FitCheckStrip {
   const along = axis === 'width';
   const cross = Math.min(1, along ? full.depth : full.width);
@@ -107,7 +109,9 @@ function buildStrip(
     return {
       axis,
       params,
-      pieces: [{ label: '', mark: letter, params: tagged(params, axis, letter, intoDrawerMm) }],
+      pieces: [
+        { label: '', mark: letter, params: tagged(params, axis, letter, { intoDrawerMm, bed }) },
+      ],
     };
   }
 
@@ -134,7 +138,7 @@ function buildStrip(
         return {
           label: piece.label,
           mark,
-          params: tagged(pieceParams, axis, mark, intoDrawerMm),
+          params: tagged(pieceParams, axis, mark, { intoDrawerMm, bed }),
         };
       }),
   };
@@ -142,10 +146,11 @@ function buildStrip(
 
 export function buildFitCheckParts(
   full: ResolvedBaseplateParams,
-  fullTiling?: BaseplateTiling
+  fullTiling?: BaseplateTiling,
+  bed?: FitCheckBed
 ): FitCheckParts {
   return {
-    width: buildStrip(full, 'width', fullTiling),
-    length: buildStrip(full, 'length', fullTiling),
+    width: buildStrip(full, 'width', fullTiling, bed),
+    length: buildStrip(full, 'length', fullTiling, bed),
   };
 }

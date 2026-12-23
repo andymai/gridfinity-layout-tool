@@ -132,6 +132,17 @@ describe('fit check tags', () => {
     expect(pieces.at(-1)?.params.paddingRight).toBe(5);
   });
 
+  it('leaves the tag off a piece that it would take off the print bed', () => {
+    const bare = { ...STORED, connectorNubs: false, paddingLeft: mm(0), paddingFront: mm(0) };
+    const full = resolve(2, 2, { ...bare, paddingRight: mm(0), paddingBack: mm(0) });
+    const tiling = computeBaseplateTiling(full, 42, 42);
+    const tight = buildFitCheckParts(full, tiling, { widthMm: 42, depthMm: 42 });
+    expect(tagsOf(tight.width).every((tag) => tag === undefined)).toBe(true);
+    expect(tight.width.pieces.map((p) => p.mark)).toEqual(['W1', 'W2']);
+    const roomy = buildFitCheckParts(full, tiling, { widthMm: 42, depthMm: 60 });
+    expect(tagsOf(roomy.width).every((tag) => tag !== undefined)).toBe(true);
+  });
+
   it('leaves the tag off where it would touch the far wall of the drawer', () => {
     const { width, length } = buildFitCheckParts(resolve(6, 1));
     expect(tagsOf(width)).toEqual([undefined]);
