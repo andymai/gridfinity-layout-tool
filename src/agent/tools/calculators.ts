@@ -13,10 +13,7 @@ import type {
   SplitPlanInput,
   ToolOutput,
 } from '@/agent/contract';
-import {
-  PRINTER_BED_PRESETS,
-  filterPrinterPresets,
-} from '@/shared/printSettings/printerBedPresets';
+import { PRINTER_BED_PRESETS, findPrintersByName } from '@/shared/printSettings/printerBedPresets';
 import type { PrinterBedPreset } from '@/shared/printSettings/printerBedPresets';
 import { typicalCostPerKg } from '@/shared/printSettings/currency';
 
@@ -116,7 +113,7 @@ const bedLine = (one: PrinterBedPreset): string =>
 
 export function runPrinterBed(input: PrinterBedInput): { isError: boolean; content: string } {
   const words = input.printer.replace(/\b(3d|printer)\b/gi, ' ').trim();
-  const found = !/[a-z0-9]/i.test(words) ? [] : filterPrinterPresets(words, PRINTER_BED_PRESETS);
+  const found = findPrintersByName(words, PRINTER_BED_PRESETS);
   if (found.length > 0) {
     return {
       isError: false,

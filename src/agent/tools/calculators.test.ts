@@ -100,6 +100,11 @@ describe('printer_bed', () => {
     expect(ask(printer)).not.toContain('- ');
   });
 
+  it('matches the name of a printer, never the digits of its bed size', () => {
+    for (const printer of ['Bambu Lab X3', '256', 'Prusa 250x210'])
+      expect(ask(printer)).toContain(`has no "${printer}"`);
+  });
+
   it('names the change that sets the bed, and leaves a bed that is right alone', () => {
     expect(ask('X2D')).toContain('call propose_changes with setPrintBed');
     expect(ask('X2D')).toContain('the bed is set correctly');
