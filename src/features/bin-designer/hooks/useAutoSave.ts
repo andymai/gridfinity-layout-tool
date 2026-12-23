@@ -15,7 +15,6 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
-import { nameAfterResize } from '@/shared/utils/sizeName';
 import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
@@ -96,8 +95,6 @@ export function useAutoSave(): void {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFirstRender = useRef(true);
   const lastSavedParams = useRef<BinParams | null>(null);
-  /** The name a save put in the editor, so an overlapping save does not take it for the user's. */
-  const nameFromSave = useRef<string | null>(null);
   const lastSavedConfig = useRef<ExportFileNameConfig | null>(null);
   const lastDesignId = useRef<string | null>(null);
   // Bumped whenever another design opens, even the same one reopened: a write
@@ -153,8 +150,6 @@ export function useAutoSave(): void {
       writeSession: number
     ): Promise<WriteOutcome> => {
       const write = (async (): Promise<WriteOutcome> => {
-        const { designName: shown } = useDesignerStore.getState();
-        const from = lastSavedParams.current;
         inFlight.current = { params: paramsToSave, config: configToSave };
         let result;
         try {
@@ -184,15 +179,8 @@ export function useAutoSave(): void {
         // Not tied to the session: a design that reopens after the designer closed
         // during this write is not loaded again, so it would keep the old name.
         const editor = useDesignerStore.getState();
-        const { name } = result.value;
-        if (
-          editor.currentDesignId === designId &&
-          (editor.designName === shown || editor.designName === nameFromSave.current) &&
-          name !== editor.designName &&
-          from &&
-          name === nameAfterResize(shown, from, paramsToSave)
-        ) {
-          nameFromSave.current = name;
+        const { name, renamedFrom } = result.value;
+        if (editor.currentDesignId === designId && editor.designName === renamedFrom) {
           editor.setDesignName(name);
         }
 

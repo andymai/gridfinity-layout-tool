@@ -851,8 +851,11 @@ describe('DesignerStorage', () => {
       const id = designId('size-name');
       const params = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
       await saveDesign({ id, name, params, thumbnail: null, exportFileNameConfig: null });
-      expectOk(await updateDesignParams(id, { ...params, width }));
-      return expectOk(await loadDesign(id)).name;
+      const { renamedFrom } = expectOk(await updateDesignParams(id, { ...params, width }));
+      const stored = expectOk(await loadDesign(id));
+      expect(renamedFrom).toBe(stored.name === name ? undefined : name);
+      expect(stored).not.toHaveProperty('renamedFrom');
+      return stored.name;
     };
 
     it('follows a resize when the name states the old size', async () => {

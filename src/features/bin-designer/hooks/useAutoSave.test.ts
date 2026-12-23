@@ -114,7 +114,8 @@ describe('useAutoSave', () => {
       vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
         (_id, params) =>
           new Promise((resolve) => {
-            land = () => resolve(ok({ ...saved, name: stored, params }));
+            const renamedFrom = stored === '2×2×3 Bin' ? undefined : '2×2×3 Bin';
+            land = () => resolve(ok({ ...saved, name: stored, params, renamedFrom }));
           })
       );
       useDesignerStore.setState({
@@ -146,7 +147,9 @@ describe('useAutoSave', () => {
       vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
         (_id, params) =>
           new Promise((resolve) => {
-            lands.push(() => resolve(ok({ ...saved, name: `${params.width}×2×3 Bin`, params })));
+            const renamedFrom = `${lands.length === 0 ? 2 : 4}×2×3 Bin`;
+            const name = `${params.width}×2×3 Bin`;
+            lands.push(() => resolve(ok({ ...saved, name, params, renamedFrom })));
           })
       );
       useDesignerStore.setState({
@@ -162,6 +165,30 @@ describe('useAutoSave', () => {
       expect(lands).toHaveLength(2);
       for (const land of lands) await act(async () => land());
       expect(useDesignerStore.getState().designName).toBe('5×2×3 Bin');
+    });
+
+    it('shows when a failed closing save succeeds on a later try', async () => {
+      const saved = mockUpdateDesignParams();
+      vi.mocked(DesignerStorage.updateDesignParams)
+        .mockResolvedValueOnce(err(storageUnavailable('indexedDB')))
+        .mockImplementationOnce(async (_id, params) =>
+          ok({ ...saved, name: '4×2×3 Bin', params, renamedFrom: '2×2×3 Bin' })
+        );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        designName: '2×2×3 Bin',
+      });
+      const closing = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      closing.unmount();
+      await act(async () => {});
+      const reopened = renderHook(() => useAutoSave());
+      await advanceThroughSave();
+      reopened.unmount();
+      await act(async () => {});
+      expect(DesignerStorage.updateDesignParams).toHaveBeenCalledTimes(2);
+      expect(useDesignerStore.getState().designName).toBe('4×2×3 Bin');
     });
 
     it('stays out when storage kept the name', async () => {
