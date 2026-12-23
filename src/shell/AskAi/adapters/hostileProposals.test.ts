@@ -782,6 +782,17 @@ const designSubject: HostileSubject = {
 };
 
 // A new design starts from the defaults, so it meets the same attack on another base.
+const sizedDesignSubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (compartment sizes)`,
+  // The sizes make the grid, so a grid setting beside them is refused as a rule, not for its value.
+  numbers: designSubject.numbers.filter((field) => !field.path.startsWith('compartments.')),
+  input: settingsInput({
+    target: 'open',
+    compartmentSizes: { columns: [15, null], rows: [null] },
+  }),
+};
+
 const newDesignSubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (new design)`,
@@ -1582,6 +1593,7 @@ describeHostileProposals(printBedSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(appearanceSubject);
 describeHostileProposals(designSubject);
+describeHostileProposals(sizedDesignSubject);
 describeHostileProposals(newDesignSubject);
 describeHostileProposals(moreDesignsSubject);
 describeHostileProposals(copySubject);

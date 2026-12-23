@@ -39,6 +39,7 @@ import {
   paramsNeedHalfGridMode,
 } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
+import { deriveInteriorCard, hasMovedWalls } from '@/features/bin-designer/types/interior';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
@@ -53,6 +54,7 @@ import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
+import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
 import * as Pockets from './designPockets';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
@@ -275,6 +277,7 @@ export async function prepareDesignCall(
     name: prepared.name,
     ...(target === 'copy' ? { source: state.designName } : {}),
     changes: prepared.changes,
+    sizes: sizesOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
     ...(prepared.more
@@ -284,6 +287,13 @@ export async function prepareDesignCall(
     ...checks,
   };
   return { ...base, data, unavailable: false };
+}
+
+/** The final sizes that a sized grid has, also where they are those of the open bin, which no row shows. */
+function sizesOf(input: unknown, params: Settings): DesignCallData['sizes'] {
+  const asked = proposeDesignChangesInput.safeParse(input);
+  if (!asked.success || asked.data.compartmentSizes === undefined) return undefined;
+  return compartmentSizeText(params as unknown as BinParams);
 }
 
 const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
@@ -363,6 +373,12 @@ export async function applyDesignCall(
     return refusal(
       'pockets',
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+    );
+  }
+  if (!sameJson(data.sizes ?? null, sizesOf(data.input, prepared.params) ?? null)) {
+    return refusal(
+      'compartmentSizes',
+      'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
     );
   }
   const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
@@ -456,6 +472,8 @@ async function writeOpen(
 ): Promise<ProposeDesignChangesData> {
   const before = useDesignerStore.getState().params;
   const shownParams = shown as unknown as BinParams;
+  const asked = proposeDesignChangesInput.safeParse((call.data as DesignCallData).input);
+  const sized = asked.success && asked.data.compartmentSizes !== undefined;
   const write = (): void => {
     const store = useDesignerStore.getState();
     if (store.itemKind !== 'bin' || !sameDesign(openBin(), design)) return;
@@ -471,6 +489,14 @@ async function writeOpen(
       now.cutoutConfig.topOffset !== shownParams.cutoutConfig.topOffset
     ) {
       store.updateCutoutConfig({ topOffset: shownParams.cutoutConfig.topOffset });
+    }
+    const moved = hasMovedWalls(useDesignerStore.getState().params.compartments);
+    const wasMoved = hasMovedWalls(before.compartments);
+    // The card of a sized grid names the interior that it opens.
+    if (moved ? sized || !wasMoved : sized && wasMoved) {
+      useDesignerStore.setState((state) => {
+        state.ui.interiorCard = deriveInteriorCard(state.params.style, state.params.compartments);
+      });
     }
     if (result.replaced === true) {
       // Another design takes the open one's place, so the designer resets its view as a load does.

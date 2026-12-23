@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCutoutDrop, resolveCutoutSpan } from '@/shared/utils/wallCutoutPosition';
 import { renderHook } from '@testing-library/react';
 import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { formatProposeDesignChanges } from '@/agent/contract';
+import { formatProposeDesignChanges, proposeDesignChangesInput } from '@/agent/contract';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
@@ -921,6 +925,225 @@ describe('the design that a card is for', () => {
     });
     const card = await prepared(call([{ path: 'label.enabled', value: true }]));
     expect((card.data as DesignCallData).plan).toMatchObject({ variantBins: 1, resize: 0 });
+  });
+});
+
+describe('compartments of exact sizes', () => {
+  const sized = (
+    columns: unknown[],
+    rows: unknown[] = [null],
+    set: { path: string; value: unknown }[] = []
+  ): BrowserCall => {
+    const base = call(set);
+    return { ...base, input: { ...(base.input as object), compartmentSizes: { columns, rows } } };
+  };
+  const widths = (): number[] => {
+    const { params } = useDesignerStore.getState();
+    const interior = dividedInterior(params);
+    return [...new Set(params.compartments.cells)].map(
+      (id) => compartmentCavityExact(params.compartments, id, interior)?.width ?? NaN
+    );
+  };
+
+  beforeEach(() => {
+    useDesignerStore
+      .getState()
+      .setParams({ width: 2, compartments: DEFAULT_BIN_PARAMS.compartments });
+    useDesignerStore.setState((state) => {
+      state.ui.interiorCard = 'standard';
+      state.history = { past: [], future: [] };
+    });
+  });
+
+  it('takes the captions off for null, and moves them when no change names them', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({
+      compartments: {
+        ...params.compartments,
+        cols: 2,
+        rows: 1,
+        cells: [0, 1],
+        compartmentTexts: ['Bits', 'Nuts'],
+      },
+    });
+    const texts = async (set: { path: string; value: unknown }[]) => {
+      const card = await prepared(sized([54, null], [null], set));
+      const applied = await applyDesignCall(card, createCqrsMutations(commandBus));
+      expect(applied).toMatchObject({ outcome: 'applied' });
+      const { compartmentTexts } = useDesignerStore.getState().params.compartments;
+      designOwner.undo(card.id);
+      return compartmentTexts;
+    };
+    expect(await texts([])).toEqual(['Bits', 'Nuts']);
+    expect(await texts([{ path: 'compartments.compartmentTexts', value: null }])).toBeUndefined();
+  });
+
+  it('takes as many columns as the designer has', () => {
+    const lines = (count: number) =>
+      proposeDesignChangesInput.safeParse({
+        ...(call([]).input as object),
+        compartmentSizes: { columns: new Array(count).fill(null), rows: [null] },
+      }).success;
+    expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID)).toBe(true);
+    expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID + 1)).toBe(false);
+  });
+
+  it('takes a change under 0.1 mm, and shows it', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    await applyDesignCall(await prepared(sized([54, null])), mutations);
+    const card = await prepared(sized([54.04, null]));
+    expect(card.settled).toBeUndefined();
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(widths()[0]).toBeCloseTo(54.04, 2);
+  });
+
+  it('refuses Apply when the bin changed so that the sizes would not be those of the card', async () => {
+    const card = await prepared(sized([54, null]));
+    useDesignerStore.getState().setParams({ width: 3 });
+    const before = useDesignerStore.getState().params;
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('other sizes'),
+    });
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('applies the rest when the bin took the sizes of the card before Apply', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    const input = sized([54, null], [null], [{ path: 'height', value: 9 }]);
+    const card = await prepared(input);
+    const early = await prepared(sized([54, null]));
+    expect(await applyDesignCall(early, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(useDesignerStore.getState().params.height).toBe(9);
+    designOwner.undo(card.id);
+    designOwner.undo(early.id);
+  });
+
+  it('opens the interior that the card names, both ways', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    const interior = () => useDesignerStore.getState().ui.interiorCard;
+    const choose = (card: 'standard' | 'bento') =>
+      useDesignerStore.setState((state) => {
+        state.ui.interiorCard = card;
+      });
+    const first = await prepared(sized([54, null]));
+    await applyDesignCall(first, mutations);
+    choose('standard');
+    const second = await prepared(sized([50, null]));
+    await applyDesignCall(second, mutations);
+    expect(interior()).toBe('bento');
+    const even = await prepared(sized([null, null]));
+    expect((even.data as DesignCallData).changes).toContainEqual({
+      path: 'compartments.interiorCard',
+      from: 'bento',
+      to: 'standard',
+    });
+    await applyDesignCall(even, mutations);
+    expect(interior()).toBe('standard');
+    for (const { id } of [even, second, first]) designOwner.undo(id);
+  });
+
+  it('refuses a floor raise that the new grid would drop', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    setParams({
+      compartments: { ...params.compartments, cols: 2, rows: 1, cells: [0, 1] },
+    });
+    const card = await prepared(
+      sized([54, null], [null], [{ path: 'compartments.floorRaises', value: [3, null] }])
+    );
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'compartments.floorRaises',
+      reason: expect.stringContaining('second call'),
+    });
+    const mutations = createCqrsMutations(commandBus);
+    const first = await prepared(sized([54, null]));
+    await applyDesignCall(first, mutations);
+    const second = await prepared(call([{ path: 'compartments.floorRaises', value: [3, null] }]));
+    expect(await applyDesignCall(second, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(useDesignerStore.getState().params.compartments.floorRaises?.[0]).toBe(3);
+    expect(widths()[0]).toBeCloseTo(54, 2);
+    designOwner.undo(second.id);
+    designOwner.undo(first.id);
+  });
+
+  it('shows the sizes, writes them as one step and opens the Bento card', async () => {
+    const before = useDesignerStore.getState().params;
+    const card = await prepared(sized([54, null]));
+    expect(card.settled).toBeUndefined();
+    const { changes } = card.data as DesignCallData;
+    expect(changes.map(({ path }) => path)).toEqual([
+      'compartments.columnSizes',
+      'compartments.interiorCard',
+    ]);
+    expect(changes[0].to).toMatch(/^54 \| \d+(\.\d)?$/);
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(widths()[0]).toBeCloseTo(54, 2);
+    expect(useDesignerStore.getState().ui.interiorCard).toBe('bento');
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    designOwner.undo(card.id);
+    expect(useDesignerStore.getState().params).toEqual(before);
+  });
+
+  it('sizes the bin that set leaves, with captions for the new compartments', async () => {
+    const texts = ['M3', 'M4', 'M5', 'M6'];
+    const card = await prepared(
+      sized(
+        [20, 30, 40, null],
+        [null],
+        [
+          { path: 'width', value: 4 },
+          { path: 'compartments.compartmentTexts', value: texts },
+        ]
+      )
+    );
+    expect(card.settled).toBeUndefined();
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(widths().slice(0, 3).map(Math.round)).toEqual([20, 30, 40]);
+    expect(useDesignerStore.getState().params.compartments.compartmentTexts).toEqual(texts);
+  });
+
+  it('changes nothing for sizes that the design has already', async () => {
+    await applyDesignCall(await prepared(sized([54, null])), createCqrsMutations(commandBus));
+    expect((await prepared(sized([54, null]))).settled).toMatchObject({ outcome: 'refused' });
+  });
+
+  it.each([
+    ['too wide', sized([500, null])],
+    ['not filling', sized([10, 10])],
+    ['negative', sized([-5, null])],
+    ['a text', sized(['54', null])],
+    ['empty', sized([], [null])],
+    ['too many', sized(Array.from({ length: 5000 }, () => null))],
+    [
+      'with too many captions',
+      sized(
+        [54, null],
+        [null],
+        [{ path: 'compartments.compartmentTexts', value: ['a', 'b', 'c'] }]
+      ),
+    ],
+    [
+      'with captions that are no texts',
+      sized([54, null], [null], [{ path: 'compartments.compartmentTexts', value: [1, 2] }]),
+    ],
+    [
+      'with a caption that is too long',
+      sized(
+        [54, null],
+        [null],
+        [{ path: 'compartments.compartmentTexts', value: ['x'.repeat(60)] }]
+      ),
+    ],
+    ['a grid in set too', sized([54, null], [null], [{ path: 'compartments.cols', value: 3 }])],
+    ['a solid bin', sized([54, null], [null], [{ path: 'style', value: 'solid' }])],
+  ])('refuses sizes that are %s', async (_name, browser) => {
+    const before = useDesignerStore.getState().params;
+    expect((await prepared(browser)).settled).toMatchObject({ outcome: 'refused' });
+    expect(useDesignerStore.getState().params).toBe(before);
   });
 });
 
