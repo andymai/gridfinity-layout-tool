@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { STAGING_ID } from '@/core/constants';
 import type { Bin, DrawerOutline, Layout } from '@/core/types';
 import { binId, gridUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
@@ -358,4 +359,23 @@ describe('summarizeLayout custom shapes', () => {
     );
     expect(text).not.toContain('Other bins can stand in the rest of its rectangle');
   });
+});
+
+it('marks each bin with a locked size, in the drawer and in the stash', () => {
+  const layout = createTestLayout({
+    bins: [
+      createTestBin({ id: binId('a'), label: 'Pliers', locked: true }),
+      createTestBin({ id: binId('b'), label: 'Glue', x: gridUnits(3), locked: false }),
+      createTestBin({ id: binId('c'), label: 'Case', layerId: STAGING_ID, locked: true }),
+    ],
+  });
+  const data = myLayoutData.parse(summarizeLayout(layout));
+  expect(data.bins.map(({ label, locked }) => [label, locked])).toEqual([
+    ['Pliers', true],
+    ['Glue', undefined],
+  ]);
+  const text = formatMyLayout(data);
+  expect(text).toMatch(/"Pliers".*u, size locked, layer 1/);
+  expect(text).toMatch(/In the stash: "Case" \(.*, size locked\)/);
+  expect(text.match(/size locked/g)).toHaveLength(2);
 });

@@ -96,6 +96,8 @@ const layoutBin = z
     category: z.string().max(24),
     items: z.array(z.string().max(48)).max(READER_LIMITS.ITEMS_PER_BIN),
     moreItems: count,
+    /** The bin inspector's Lock size: the bin moves, but keeps its size. */
+    locked: z.literal(true).optional(),
     /** The id of the saved design that the bin links to. */
     design: entityId.optional(),
     /** The rectangles of a custom shape, in drawer units. Other bins can use the rest of the bin's rectangle. */
@@ -183,6 +185,7 @@ export const myLayoutData = z
             width: units,
             depth: units,
             height: units,
+            locked: z.literal(true).optional(),
           })
           .strict()
       )
@@ -316,14 +319,14 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
             ? ` Holds ${bin.moreItems} items, not listed here.`
             : '';
       lines.push(
-        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}${marginText(bin.margin)}.${shapeText(bin.shape, bin.moreShape)}${items}`
+        `- ${quote(bin.label)}${withId(bin.id)}: ${size(bin.width, bin.depth)} at ${bin.x},${bin.y}, ${bin.height}u${bin.locked ? ', size locked' : ''}, layer ${bin.layer}, category ${quote(bin.category)}${bin.design === undefined ? '' : `, linked to design ${quote(bin.design)}`}${marginText(bin.margin)}.${shapeText(bin.shape, bin.moreShape)}${items}`
       );
     }
     if (data.moreBins > 0) lines.push(`- and ${data.moreBins} more bins.`);
   }
   if (data.stashed.length > 0) {
     lines.push(
-      `In the stash: ${data.stashed.map((bin) => `${quote(bin.label)} (${bin.id === undefined ? '' : `id ${quote(bin.id)}, `}${size(bin.width, bin.depth)}, ${bin.height}u)`).join('; ')}${data.moreStashed > 0 ? `; and ${data.moreStashed} more` : ''}.`
+      `In the stash: ${data.stashed.map((bin) => `${quote(bin.label)} (${bin.id === undefined ? '' : `id ${quote(bin.id)}, `}${size(bin.width, bin.depth)}, ${bin.height}u${bin.locked ? ', size locked' : ''})`).join('; ')}${data.moreStashed > 0 ? `; and ${data.moreStashed} more` : ''}.`
     );
   }
   if (data.selected) lines.push(formatSelected(data.selected));

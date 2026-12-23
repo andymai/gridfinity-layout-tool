@@ -124,7 +124,13 @@ const slant = z
     "The bin inspector's Slant: the walls lean toward one side, and the base stays flat on the grid. Name each field: the set replaces the bin's slant. null removes the bin's own slant, and a bin whose linked design leans then leans as its design. A slanted bin stands on the plate: no bin on another layer can stand over or under it."
   );
 
-const updateFields = { ...size, label, category: categoryRef, items };
+const locked = z
+  .boolean()
+  .describe(
+    "The bin inspector's Lock size: a locked bin can move, but it keeps its size. To resize a locked bin that the reader wants resized, give locked: false in the same set as the new size. To lock a bin at a new size, resize it first, then lock it with a later updateBin."
+  );
+
+const updateFields = { ...size, label, category: categoryRef, items, locked };
 const ONLY_CHANGED = 'Only the fields to change.';
 
 const gridSize = halfUnits.min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX);

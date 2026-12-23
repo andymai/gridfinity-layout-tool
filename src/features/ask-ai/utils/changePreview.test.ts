@@ -201,6 +201,25 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('names the size lock as the inspector does', () => {
+    const { lines } = previewChanges(
+      open,
+      {
+        summary: 'Lock',
+        ops: [
+          { op: 'updateBin', bin: { id: 'a' }, set: { locked: true } },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4, locked: false } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(lines).toEqual([
+      'Change “Pliers”: Lock size: On',
+      'Change “Glue”: height 4u, Lock size: Off',
+    ]);
+  });
+
   it('names the design that an update links a bin to, by the name that the card carries', () => {
     const lines = (designs?: Record<string, string>): readonly string[] =>
       previewChanges(

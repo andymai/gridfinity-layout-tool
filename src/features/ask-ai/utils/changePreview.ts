@@ -54,6 +54,12 @@ const keyOf = (target: Target): string =>
 
 type ChangeOp = ProposeChangesInput['ops'][number];
 
+export const lockValue = (locked: boolean, t: TFunction): string =>
+  t('askAi.change.setting', {
+    setting: t('inspector.lockSize'),
+    value: t(locked ? 'askAi.setting.on' : 'askAi.setting.off'),
+  });
+
 export function slantOpValues(
   slant: SlantConfig | null | undefined,
   t: TFunction,
@@ -161,6 +167,7 @@ export function opNames(
         const name = Object.hasOwn(designs, set.design) ? designs[set.design] : set.design;
         changes.push(t('askAi.change.design', { name }));
       }
+      if (set.locked !== undefined) changes.push(lockValue(set.locked, t));
       changes.push(...marginOpValues(set, t));
       const link = set.design === undefined ? links.get(key) : (set.design ?? undefined);
       const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];

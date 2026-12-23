@@ -14,7 +14,7 @@ import { addBin } from '../v2/domain/bin/addBin';
 import { deleteBin } from '../v2/domain/bin/deleteBin';
 import { moveBinFromStaging } from '../v2/domain/bin/moveBinFromStaging';
 import { moveBinToStaging } from '../v2/domain/bin/moveBinToStaging';
-import { updateBin } from '../v2/domain/bin/updateBin';
+import { updateBin, violatesLock } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
@@ -58,6 +58,11 @@ export interface SimulatedChangeSet {
 }
 
 type RefKind = 'bin' | 'layer' | 'category';
+
+const SIZE_LOCKED =
+  'The size of this bin is locked. If the reader wants it resized, give locked: false in the same set as the new size.';
+const LOCK_AFTER_RESIZE =
+  'A bin that locks in this op keeps its size. Resize it with locked: false, then lock it with a later updateBin.';
 
 const round = (mm: number): number => Math.round(mm * 100) / 100;
 
@@ -300,6 +305,10 @@ export function simulateChangeSet(
           current,
           env
         );
+        const stored = current.bins.find((b) => b.id === bin.value);
+        if (isErr(step) && stored !== undefined && violatesLock(stored, updates)) {
+          return fail(fields.locked === true ? LOCK_AFTER_RESIZE : SIZE_LOCKED);
+        }
         const link = design === null ? undefined : (design ?? linked.get(bin.value));
         const after = (next: Layout, before: Layout): string | null => {
           const updated = next.bins.find((b) => b.id === bin.value);

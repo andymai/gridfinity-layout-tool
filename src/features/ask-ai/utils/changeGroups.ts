@@ -2,7 +2,7 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Bin, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { opNames } from './changePreview';
+import { lockValue, opNames } from './changePreview';
 import { marginChangedValues, marginOpValues } from './marginValues';
 import type { DesignNames } from './changePreview';
 
@@ -246,6 +246,14 @@ export function changeGroups(
           : undefined;
       const end = id === undefined ? undefined : ends.get(id);
       if (id === undefined || end === undefined) continue;
+      // A resize of a locked bin unlocks it and can lock it again: only the net change shows.
+      const locks = [lockValue(false, t), lockValue(true, t)];
+      const others = update.values.filter((value) => !locks.includes(value));
+      if (others.length < update.values.length) {
+        const locked = end.locked === true;
+        const moved = locked !== (was.get(id)?.locked === true);
+        update.values = moved || others.length === 0 ? [...others, lockValue(locked, t)] : others;
+      }
       const before = was.get(id) ?? { ...end, extendToMargin: undefined, marginTaper: undefined };
       for (const value of marginChangedValues(before, end, t)) {
         if (!update.values.includes(value)) update.values.push(value);

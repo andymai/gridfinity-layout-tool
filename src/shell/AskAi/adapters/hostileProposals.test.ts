@@ -275,6 +275,7 @@ const layoutSubject: HostileSubject = {
     { path: 'ops.0', value: addBin },
     { path: 'ops.1.set', value: { height: 5, label: 'Big pliers' } },
     { path: 'ops.1.set.design', value: 'tray' },
+    { path: 'ops.1.set.locked', value: false },
   ],
   input: (edits, extra = {}) => ({
     ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
@@ -311,7 +312,14 @@ const layoutSubject: HostileSubject = {
     { path: 'ops', item: addBin, indexed: false },
   ],
   objects: ['ops.0.layer', 'ops.1.bin', 'ops.1.set'],
-  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id', 'ops.1.set.design', 'ops.2.op'],
+  scalars: [
+    'ops.0.label',
+    'ops.0.op',
+    'ops.1.bin.id',
+    'ops.1.set.design',
+    'ops.1.set.locked',
+    'ops.2.op',
+  ],
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0', 'ops.1.set.design'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
   reset: () => {
