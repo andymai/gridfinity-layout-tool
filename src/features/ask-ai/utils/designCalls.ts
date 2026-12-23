@@ -31,6 +31,8 @@ export interface DesignCallData extends ChangeChecks {
   readonly name: string | null;
   readonly source?: string;
   readonly changes: readonly SettingDiff[];
+  /** The compartment sizes that the bin has after the change, for a change that sets them. */
+  readonly sizes?: { readonly columns: string; readonly rows: string } | null;
   /** A design change's own pocket changes, run on the design after its settings. */
   readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
