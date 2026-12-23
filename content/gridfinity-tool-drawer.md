@@ -37,7 +37,7 @@ faqs:
   - q: Can you use Gridfinity in a toolbox?
     a: Yes. Measure the flat area inside each drawer or tray, and print a baseplate for it. For a toolbox that you carry, add magnets to the bins and the baseplate so the bins stay down. Magnet holes make the baseplate 2.5 mm taller.
   - q: How much filament does a tool drawer take?
-    a: The example on this page has 15 bins that fill a 600 × 470 mm drawer at 3U. They take about 2.3 kg of PLA and 52 hours of printing by this tool's estimate, without the baseplate.
+    a: The example on this page has 15 bins that fill a 600 × 470 mm drawer at 3U. They take about 2.3 kg of PLA and 49 hours of printing by this tool's estimate, without the baseplate.
   - q: What size Gridfinity bins fit a tool drawer?
     a: Divide the drawer's interior width and depth in millimeters by 42 to get the grid size. A typical 570 × 420 mm tool chest drawer fits a 13 × 10 grid. The layout planner computes this automatically and shows the leftover space, and half-bin mode handles drawers that don't divide evenly.
   - q: Will Gridfinity bins slide around in a rolling tool chest?
@@ -72,7 +72,7 @@ This is the layout in the picture. It fills a 14 × 11 grid, which fits a 600 ×
 | Squares, odds and ends                       | 4×3  | 2   | 165×123     | 180 g |
 | Sockets, tape                                | 3×3  | 2   | 123×123     | 137 g |
 
-All 15 bins take about 2.3 kg of filament and 52 hours of printing, without the baseplate. Bins up to 6 units long (252 mm) fit a 256 mm print bed. The 7-unit bins need a larger bed, or the tool can split them into pieces.
+All 15 bins take about 2.3 kg of filament and 49 hours of printing, without the baseplate. Bins up to 6 units long (252 mm) fit a 256 mm print bed. The 7-unit bins need a larger bed, or the tool can split them into pieces.
 
 [Open an empty drawer of this size](/?drawer=600x470x75) in the planner, or set your own measurements there.
 

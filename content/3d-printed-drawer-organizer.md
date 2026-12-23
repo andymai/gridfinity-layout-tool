@@ -146,7 +146,7 @@ The layout in the picture fills a 12 × 10 grid with 11 bins, all 3 units (21 mm
 | Batteries                      | 2×2  | 1     | 64 g              |
 | Clips, ties                    | 4×1  | 2     | 67 g              |
 
-In all, that is about 1.8 kg of filament and 40 hours of printing, without the baseplate. Your slicer gives the exact numbers for your printer. You don't have to print it in one go, because each bin works on its own.
+In all, that is about 1.8 kg of filament and 38 hours of printing, without the baseplate. Your slicer gives the exact numbers for your printer. You don't have to print it in one go, because each bin works on its own.
 
 A 7-unit bin is 294 mm long, so it's too long to sit square on a 256 mm bed. Choose a shorter bin, or let the tool split it into pieces.
 

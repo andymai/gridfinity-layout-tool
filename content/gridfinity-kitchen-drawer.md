@@ -43,7 +43,7 @@ faqs:
   - q: My kitchen drawers are shallow. Will bins fit?
     a: Yes. Gridfinity heights come in 7 mm units and the count includes the base, so a 2U bin stands 14 mm tall with about 7 mm inside. Measure the drawer's interior height, subtract about 5 mm for the stacking lip, and divide by 7. A drawer 50 mm high fits bins up to 6U.
   - q: How much filament does a kitchen drawer take?
-    a: The example on this page has 11 bins that fill a 515 × 430 mm drawer at 3U. They take about 1.8 kg of PLA and 40 hours of printing by this tool's estimate, without the baseplate.
+    a: The example on this page has 11 bins that fill a 515 × 430 mm drawer at 3U. They take about 1.8 kg of PLA and 38 hours of printing by this tool's estimate, without the baseplate.
   - q: Can I do a junk drawer with this?
     a: Yes. Use small bins for batteries, clips, pens, tape, and charging cables, and one or two larger bins for scissors and other long items. When the contents change, swap a bin and leave the rest in place.
 ---
@@ -70,7 +70,7 @@ This is the layout in the picture. It fills a 12 × 10 grid in a 515 × 430 mm d
 | Batteries                             | 2×2  | 1   | 81×81       | 64 g  |
 | Clips, ties                           | 4×1  | 2   | 165×39      | 67 g  |
 
-All 11 bins take about 1.8 kg of filament and 40 hours of printing, without the baseplate. Bins up to 6 units long (252 mm) fit a 256 mm print bed. The two 7-unit bins need a larger bed, or the tool can split them into pieces.
+All 11 bins take about 1.8 kg of filament and 38 hours of printing, without the baseplate. Bins up to 6 units long (252 mm) fit a 256 mm print bed. The two 7-unit bins need a larger bed, or the tool can split them into pieces.
 
 [Open an empty drawer of this size](/?drawer=515x430x50) in the planner, or set your own measurements there.
 
