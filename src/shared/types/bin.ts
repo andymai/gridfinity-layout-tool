@@ -584,6 +584,12 @@ export interface MarginPiece {
   readonly overTileHalfGridSolidLeftover: boolean;
 }
 
+/** The mark on a drawer fit check strip, and the side that faces into the drawer. */
+export interface FitCheckTag {
+  readonly text: string;
+  readonly side: 'back' | 'right';
+}
+
 /**
  * Resolved (generation-time) full baseplate parameter set for the generation bridge.
  *
@@ -591,12 +597,6 @@ export interface MarginPiece {
  * (width, depth, gridUnitMm) and resolved per-side padding values computed at
  * generation time. Produced from the stored config via buildFullParams.
  */
-/** The mark on a drawer fit check strip, and the side that faces into the drawer. */
-export interface FitCheckTag {
-  readonly text: string;
-  readonly side: 'back' | 'right';
-}
-
 export interface ResolvedBaseplateParams {
   readonly width: number;
   readonly depth: number;
