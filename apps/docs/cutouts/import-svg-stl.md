@@ -71,6 +71,10 @@ The Layout Tool lays the model flat on one of its faces. Each axis has a rotatio
 
 The model keeps its real size. The Layout Tool never scales it.
 
+### Import the STL as a bin
+
+Is the STL a finished bin, not a tool to cut out? Don't cut it into a bin. Import it as a bin of its own from the design library, and put it in a layout. See [Other bin types](../designer/special-bins#other-bin-types). The mesh keeps its size there too, so you can't change its height.
+
 ### What you get
 
 The imprint lands in the middle of the bin. Its depth is the height of the model, and it starts with 0.4 mm of clearance and an entry chamfer. On the board, the imprint shows as its outline seen from above. You can move it and turn it, but you can't change its width or height.

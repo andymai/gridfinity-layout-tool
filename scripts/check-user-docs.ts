@@ -4,7 +4,8 @@
  *   tsx scripts/check-user-docs.ts            fail on any problem (pre-commit, CI test)
  *   tsx scripts/check-user-docs.ts --staged   warn about docs whose sources are staged
  *   tsx scripts/check-user-docs.ts --stale    list docs whose sources changed after them
- *   tsx scripts/check-user-docs.ts --pr       fail a feat PR that changes no docs (CI; reads
+ *   tsx scripts/check-user-docs.ts --pr       fail a feat PR that changes no docs, and a PR that
+ *                                             adds an undocumented control to the backlog (CI; reads
  *                                             PR_TITLE, PR_BODY, PR_BASE, PR_HEAD_REF)
  */
 import fs from 'node:fs';
@@ -15,11 +16,20 @@ import { CONTENT_LOCALES } from './contentRoutes';
 import { MALFORMED_UI_TAG, UI_TAG, resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
 import { appTools, nav, sidebar } from '../apps/docs/.vitepress/navigation';
 import { DOCS_SECTIONS } from '../src/shared/constants/docsSections';
+import {
+  addedToBacklog,
+  checkControlLabels,
+  controlLabelKeys,
+  undocumentedLabels,
+} from './userDocsLabels';
+import type { LabelAllowlist } from './userDocsLabels';
+import labelAllowlist from './user-docs-label-allowlist.json' with { type: 'json' };
 import coverageAllowlist from './user-docs-coverage-allowlist.json' with { type: 'json' };
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DOCS_DIR = 'apps/docs';
 const FEATURES_DIR = 'src/features';
+const LABEL_ALLOWLIST = 'scripts/user-docs-label-allowlist.json';
 const COVERAGE_ALLOWLIST = 'scripts/user-docs-coverage-allowlist.json';
 const APP_ORIGIN = 'https://gridfinitylayouttool.com';
 const APP_ROUTES = new Set([
@@ -472,6 +482,24 @@ function featureSlices(): string[] {
   return sliceNames(fs.readdirSync(path.join(ROOT, FEATURES_DIR), { withFileTypes: true }));
 }
 
+function appSources(): string[] {
+  return fs
+    .readdirSync(path.join(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
+    .map((file) => file.split(path.sep).join('/'))
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|\.stories\.|^test\/|^i18n\//.test(file));
+}
+
+function undocumentedControls(pages: readonly DocPage[]): string[] {
+  const keys = appSources().flatMap((file) => {
+    const source = fs.readFileSync(path.join(ROOT, 'src', file), 'utf8');
+    return /\bt\(/.test(source) ? controlLabelKeys(file, source) : [];
+  });
+  return undocumentedLabels(
+    keys,
+    pages.map((page) => page.body)
+  );
+}
+
 export function collectProblems(pages: readonly DocPage[] = readDocPages()): string[] {
   const exists = (rel: string): boolean => fs.existsSync(path.join(ROOT, rel));
   const navAppLinks = frontmatterLinks(NAV_LINKS.data)
@@ -496,6 +524,7 @@ export function collectProblems(pages: readonly DocPage[] = readDocPages()): str
     ...checkDocLinks([...pages, NAV_LINKS, APP_HELP_LINKS], exists),
     ...checkMedia(pages, readManifest(), mediaDirFiles()),
     ...checkFeatureCoverage(featureSlices(), pages, coverageAllowlist),
+    ...checkControlLabels(undocumentedControls(pages), labelAllowlist),
   ];
 }
 
@@ -579,6 +608,12 @@ function git(args: string[]): string {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 }
 
+/** The allowlist on the branch that a PR goes into. Null before that branch has one. */
+function allowlistAt(ref: string): LabelAllowlist | null {
+  if (git(['ls-tree', '--name-only', ref, '--', LABEL_ALLOWLIST]) === '') return null;
+  return JSON.parse(git(['show', `${ref}:${LABEL_ALLOWLIST}`])) as LabelAllowlist;
+}
+
 function lastCommitTime(paths: string[]): number {
   const out = git(['log', '-1', '--format=%ct', '--', ...paths]);
   return out ? Number(out) : 0;
@@ -611,6 +646,16 @@ function main(): void {
     }
     // --no-renames for the same reason as --staged: a page that names the old
     // path of a moved file still shows up.
+    const before = allowlistAt(git(['merge-base', PR_BASE, 'HEAD']));
+    const added = before ? addedToBacklog(before, labelAllowlist) : [];
+    if (added.length > 0) {
+      console.error(
+        '\x1b[1;31m✗ user docs:\x1b[0m the backlog of undocumented controls only shrinks.'
+      );
+      for (const key of added)
+        console.error(`  ${key}: name it on a docs page, or move it to "exempt" with a reason`);
+      process.exit(1);
+    }
     const changed = git(['diff', '--name-only', '--no-renames', `${PR_BASE}...HEAD`])
       .split('\n')
       .filter(Boolean);

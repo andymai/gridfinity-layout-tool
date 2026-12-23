@@ -240,8 +240,9 @@ registerChangeOwner('appearance', {
   undo: (callId) => {
     adoptSavedSyncedSettings();
     const step = steps.get(callId);
-    if (step === undefined || !undoable(step)) return;
+    if (step === undefined || !undoable(step)) return false;
     write(step.from);
     steps.delete(callId);
+    return true;
   },
 });

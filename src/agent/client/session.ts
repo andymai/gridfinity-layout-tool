@@ -1,8 +1,8 @@
 import {
   AUTO_COMPACT_FILL,
   AUTO_COMPACT_TURNS,
-  KEEP_TURNS,
   MAX_FOCUS_CHARS,
+  canCondense,
   chatFill,
   reportedSize,
   condensedOf,
@@ -115,12 +115,6 @@ export function createSession(host: SessionHost): Session {
     if (changed) host.kept?.(next);
   }
 
-  // A full chat of a few huge turns condenses too: the server keeps fewer of them.
-  const condensable = (): boolean => {
-    const turns = chat().turns.length;
-    return turns > KEEP_TURNS || (turns > 0 && (state.fill ?? 0) > AUTO_COMPACT_FILL);
-  };
-
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
   function restart(dropped: number): void {
@@ -137,7 +131,7 @@ export function createSession(host: SessionHost): Session {
     stopped = null;
     return passRequests(state.exchanges) ?? held;
   };
-  const canCompact = (): boolean => !busy() && condensable();
+  const canCompact = (): boolean => !busy() && canCondense(chat().turns.length, state.fill);
 
   // Condensing signs the chain again, which moves the head that a waiting
   // request or a saved envelope signed, so neither can go on after it.
@@ -423,6 +417,7 @@ export function createSession(host: SessionHost): Session {
       )
     );
     markAnswered(target, request.calls, results, host.declinedLabel);
+    host.answered?.(request.calls, results);
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);
   }
 

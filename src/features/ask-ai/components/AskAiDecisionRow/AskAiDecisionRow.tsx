@@ -9,6 +9,7 @@ import { changeOwnerOf } from '../../adapter';
 import { useDesignShown } from '../../hooks/useDesignShown';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { changeUndone } from '../../utils/changeOutcomes';
 import { renameSummary } from '../../utils/renameSummary';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -169,7 +170,15 @@ export function AskAiDecisionRow({
               ))}
             </svg>
           }
-          onClick={() => (owner ? owner.undo(callId) : useHistoryStore.getState().undo())}
+          onClick={() => {
+            if (!owner) {
+              useHistoryStore.getState().undo();
+              return;
+            }
+            void Promise.resolve(owner.undo(callId)).then((undone) => {
+              if (undone) changeUndone(callId);
+            });
+          }}
         >
           {t('common.undo')}
         </Button>

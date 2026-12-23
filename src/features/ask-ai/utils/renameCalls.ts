@@ -209,29 +209,28 @@ registerChangeOwner('rename', {
     const step = steps.get(callId);
     return step !== undefined && step.renames.every(isCurrent);
   },
-  undo: (callId) => {
+  undo: async (callId) => {
     const step = steps.get(callId);
-    if (step === undefined || undoing.has(callId)) return;
-    if (!step.renames.every(isCurrent)) return;
+    if (step === undefined || undoing.has(callId)) return false;
+    if (!step.renames.every(isCurrent)) return false;
     undoing.add(callId);
-    void (async () => {
-      // A name that does not restore stays in the step, so Undo again tries only those.
-      // A name changed by hand during an earlier restore keeps the hand edit.
-      const left: PlannedRename[] = [];
-      for (const rename of [...step.renames].reverse()) {
-        if (!isCurrent(rename)) continue;
-        const written = await write(rename, rename.to, rename.from, step.mutations).catch(
-          failedWrite
-        );
-        if (!isOk(written)) left.unshift(rename);
-      }
-      undoing.delete(callId);
-      if (left.length === 0) {
-        setStep(callId, null);
-        return;
-      }
-      setStep(callId, { ...step, renames: left });
-      useToastStore.getState().addToast(getStaticTranslation('askAi.rename.undoFailed'), 'error');
-    })();
+    // A name that does not restore stays in the step, so Undo again tries only those.
+    // A name changed by hand during an earlier restore keeps the hand edit.
+    const left: PlannedRename[] = [];
+    for (const rename of [...step.renames].reverse()) {
+      if (!isCurrent(rename)) continue;
+      const written = await write(rename, rename.to, rename.from, step.mutations).catch(
+        failedWrite
+      );
+      if (!isOk(written)) left.unshift(rename);
+    }
+    undoing.delete(callId);
+    if (left.length === 0) {
+      setStep(callId, null);
+      return true;
+    }
+    setStep(callId, { ...step, renames: left });
+    useToastStore.getState().addToast(getStaticTranslation('askAi.rename.undoFailed'), 'error');
+    return false;
   },
 });

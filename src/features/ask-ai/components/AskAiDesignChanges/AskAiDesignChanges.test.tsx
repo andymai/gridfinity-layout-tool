@@ -25,7 +25,7 @@ registerChangeOwner('design', {
   build: () => owner.build,
   buildError: () => owner.error,
   canUndo: () => false,
-  undo: () => undefined,
+  undo: () => true,
 });
 registerDesignOnScreen({
   subscribe: (listener) => {
