@@ -53,6 +53,10 @@ function mirroredSplit(split: CutoutSplit, axis: 'x' | 'y'): CutoutSplit {
 const withSplit = (cutout: Cutout, axis: 'x' | 'y'): Partial<Cutout> =>
   cutout.split ? { split: mirroredSplit(cutout.split, axis) } : {};
 
+/** Path points are stored before the turn, so a mirror across the bin also turns the other way. */
+const mirroredTurn = (cutout: Cutout): Partial<Cutout> =>
+  cutout.rotation ? { rotation: (360 - cutout.rotation) % 360 } : {};
+
 /**
  * Flip a cutout horizontally (mirror left↔right).
  *
@@ -72,6 +76,7 @@ export function flipCutoutHorizontal(cutout: Cutout): Partial<Cutout> {
       y: newBounds.minY,
       width: newBounds.maxX - newBounds.minX,
       depth: newBounds.maxY - newBounds.minY,
+      ...mirroredTurn(cutout),
       ...withSplit(cutout, 'x'),
     };
   }
@@ -97,6 +102,9 @@ export function flipCutoutVertical(cutout: Cutout): Partial<Cutout> {
       y: newBounds.minY,
       width: newBounds.maxX - newBounds.minX,
       depth: newBounds.maxY - newBounds.minY,
+      ...mirroredTurn(cutout),
+      // The lean runs along the pocket's own depth, which this mirror turns over.
+      ...(cutout.leanDeg ? { leanDeg: -cutout.leanDeg } : {}),
       ...withSplit(cutout, 'y'),
     };
   }

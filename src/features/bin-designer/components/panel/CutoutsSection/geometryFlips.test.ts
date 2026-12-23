@@ -47,6 +47,8 @@ describe.each([
     ['a turned rectangle', pocket({ rotation: 30 })],
     ['a turned round', pocket({ shape: 'circle', rotation: 70 })],
     ['a path', pocket({ shape: 'path', path: L_PATH })],
+    ['a turned path', pocket({ shape: 'path', path: L_PATH, rotation: 30 })],
+    ['a path on its side', pocket({ shape: 'path', path: L_PATH, rotation: 90 })],
   ])('keeps each depth on its mirrored half of %s', (_shape, before) => {
     const after = { ...before, ...flip(before) };
     const cx = before.x + before.width / 2;
@@ -66,6 +68,12 @@ describe.each([
   it('leaves a pocket without a split without one', () => {
     expect('split' in flip(pocket({ split: undefined }))).toBe(false);
   });
+});
+
+it('turns the lean of a path over only front to back', () => {
+  const leaning = pocket({ shape: 'path', path: L_PATH, split: undefined, leanDeg: 20 });
+  expect(flipCutoutVertical(leaning).leanDeg).toBe(-20);
+  expect('leanDeg' in flipCutoutHorizontal(leaning)).toBe(false);
 });
 
 describe('flipping a path with an island', () => {
