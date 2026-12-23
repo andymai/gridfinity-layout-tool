@@ -102,7 +102,12 @@ describe('useAutoSave', () => {
   }
 
   describe('a name that storage changed with the size', () => {
-    const save = async (shown: string, stored: string, renamed?: string): Promise<string> => {
+    const save = async (
+      shown: string,
+      stored: string,
+      renamed?: string,
+      leave = false
+    ): Promise<string> => {
       const start = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
       const saved = mockUpdateDesignParams();
       let land = (): void => {};
@@ -119,7 +124,8 @@ describe('useAutoSave', () => {
       });
       const { unmount } = renderHook(() => useAutoSave());
       act(() => useDesignerStore.getState().setParam('width', 4));
-      await advanceThroughSave();
+      if (leave) unmount();
+      else await advanceThroughSave();
       if (renamed !== undefined) act(() => useDesignerStore.getState().setDesignName(renamed));
       await act(async () => land());
       unmount();
@@ -128,6 +134,10 @@ describe('useAutoSave', () => {
 
     it('shows in the editor', async () => {
       expect(await save('2×2×3 Bin', '4×2×3 Bin')).toBe('4×2×3 Bin');
+    });
+
+    it('shows after the designer closed during the save, which reopening does not load', async () => {
+      expect(await save('2×2×3 Bin', '4×2×3 Bin', undefined, true)).toBe('4×2×3 Bin');
     });
 
     it('stays out when storage kept the name', async () => {

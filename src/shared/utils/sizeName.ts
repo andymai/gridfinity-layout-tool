@@ -11,10 +11,6 @@ export function sizeName({ width, depth, height }: UnitSize): string {
   return `${formatDimension(width)}×${formatDimension(depth)}×${formatDimension(height)} Bin`;
 }
 
-/**
- * The name a design has after its size changes. A name that states the old size
- * follows to the new one, and any other name is the user's own and stays.
- */
 export function nameAfterResize(name: string, from: UnitSize, to: UnitSize): string {
   return name === sizeName(from) ? sizeName(to) : name;
 }

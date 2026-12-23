@@ -151,6 +151,8 @@ export function useAutoSave(): void {
       writeSession: number
     ): Promise<WriteOutcome> => {
       const write = (async (): Promise<WriteOutcome> => {
+        const { designName: shown } = useDesignerStore.getState();
+        const from = lastSavedParams.current;
         inFlight.current = { params: paramsToSave, config: configToSave };
         let result;
         try {
@@ -177,18 +179,23 @@ export function useAutoSave(): void {
           return 'gone';
         }
 
+        // Not tied to the session: a design that reopens after the designer closed
+        // during this write is not loaded again, so it would keep the old name.
+        const editor = useDesignerStore.getState();
+        const { name } = result.value;
+        if (
+          editor.currentDesignId === designId &&
+          editor.designName === shown &&
+          name !== shown &&
+          from &&
+          name === nameAfterResize(shown, from, paramsToSave)
+        ) {
+          editor.setDesignName(name);
+        }
+
         // A write that lands after another design opened, or after this one was
         // reopened from storage, must not vouch for what the editor holds now.
         if (writeSession === session.current.id) {
-          const { designName, setDesignName } = useDesignerStore.getState();
-          const { name } = result.value;
-          const from = lastSavedParams.current;
-          if (
-            name !== designName &&
-            from &&
-            name === nameAfterResize(designName, from, paramsToSave)
-          )
-            setDesignName(name);
           lastSavedParams.current = paramsToSave;
           lastSavedConfig.current = configToSave;
           // Track active design for session restoration
