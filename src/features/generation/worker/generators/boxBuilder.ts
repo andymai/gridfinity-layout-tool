@@ -184,7 +184,8 @@ export function buildBinBox(
   /**
    * Per-side outward expansion (mm) of the outer body. Grows the footprint
    * (and lowers the floor footprint) without touching the base sockets, so the
-   * overhang region ends up with a flat bottom. Suppressed for polygon masks.
+   * overhang region ends up with a flat bottom. Unused for a polygon mask,
+   * whose outline already holds it (see `bodyMask`).
    */
   overhang?: ResolvedOverhang,
   /**

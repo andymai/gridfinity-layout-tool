@@ -11,6 +11,7 @@ import {
   resizeMask,
   validateMask,
 } from '@/shared/utils/cellMask';
+import { withShapeOverhang } from '@/shared/utils/bodyShape';
 import { normalizeSlant } from '@/shared/utils/slantPlan';
 
 /**
@@ -52,9 +53,10 @@ export function paramsAfterSet(params: BinParams, partial: Partial<BinParams>): 
     ? { ...merged, cellMask: reshapeOrClearMask(merged.cellMask, merged.width, merged.depth) }
     : merged;
   const topOffset = reanchorCutoutFill(next, heldFill);
-  return topOffset === undefined
-    ? next
-    : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
+  return withShapeOverhang(
+    params,
+    topOffset === undefined ? next : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } }
+  );
 }
 
 // A Map, so a crafted style such as `constructor` finds no inherited feature.

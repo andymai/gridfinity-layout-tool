@@ -10,6 +10,7 @@
  * This avoids expensive mesh-based volume integration.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
@@ -165,12 +166,9 @@ export function formatFilament(meters: number): string {
  * mask, in the body and lid builders alike.
  */
 function bodyFootprint(params: BinParams, outerW: number, outerD: number): ShellFootprint {
-  if (isPartialMask(params.cellMask)) {
-    return maskFootprint(
-      params.cellMask,
-      params.gridUnitMm,
-      params.gridUnitMmY ?? params.gridUnitMm
-    );
+  const mask = bodyMask(params);
+  if (mask) {
+    return maskFootprint(mask, params.gridUnitMm, params.gridUnitMmY ?? params.gridUnitMm);
   }
   return rectFootprint(outerW, outerD);
 }

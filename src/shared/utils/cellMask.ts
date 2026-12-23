@@ -17,6 +17,14 @@
 
 import { signedArea } from '@/shared/utils/polygon';
 
+/** How far each outer side of a shape's outline moves outward, in grid units. */
+export interface MaskShift {
+  readonly left: number;
+  readonly right: number;
+  readonly front: number;
+  readonly back: number;
+}
+
 /**
  * Always-half-bin-resolution cell mask. `cells` is row-major, origin bottom-left.
  *
@@ -32,6 +40,19 @@ export interface CellMask {
   readonly rows: number;
   /** Row-major occupancy. Length must equal `cols * rows`. Values are 0 or 1. */
   readonly cells: (0 | 1)[];
+}
+
+/**
+ * A mask whose outline stands out past its cells. Only `bodyMask` makes one and
+ * no design stores it. The shift moves the edges on the outermost filled column
+ * or row of each side, and the cells stay where they are.
+ */
+export interface ShiftedMask extends CellMask {
+  readonly shift: MaskShift;
+}
+
+export function maskShift(mask: CellMask): MaskShift | undefined {
+  return 'shift' in mask ? (mask as ShiftedMask).shift : undefined;
 }
 
 /** Half-bin cells per grid unit (matches `HALF_BIN_SCALE` in core). */
@@ -270,6 +291,19 @@ export type MaskLoop = readonly Point2[];
  */
 const maskToPolygonCache = new WeakMap<CellMask, readonly MaskLoop[]>();
 
+/** The outer loop with the edges on its bounding box moved outward. A hole never reaches the box. */
+function shiftOutline(loop: MaskLoop, shift: MaskShift | undefined): MaskLoop {
+  if (!shift) return loop;
+  const xs = loop.map((p) => p.x);
+  const ys = loop.map((p) => p.y);
+  const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+  const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+  return loop.map(({ x, y }) => ({
+    x: x === minX ? x - shift.left : x === maxX ? x + shift.right : x,
+    y: y === minY ? y - shift.front : y === maxY ? y + shift.back : y,
+  }));
+}
+
 /**
  * Convert a cell mask to its polygon loops: one outer (CCW) plus zero or
  * more inner holes (CW). Origin at (0, 0) in grid units (NOT mm — caller
@@ -417,7 +451,7 @@ export function maskToPolygon(mask: CellMask): readonly MaskLoop[] {
     throw new Error('maskToPolygon found no outer (CCW) loop');
   }
   const holes = loops.filter((_, i) => i !== outerIdx);
-  const result: readonly MaskLoop[] = [loops[outerIdx], ...holes];
+  const result: readonly MaskLoop[] = [shiftOutline(loops[outerIdx], maskShift(mask)), ...holes];
   maskToPolygonCache.set(mask, result);
   return result;
 }
@@ -492,5 +526,9 @@ export function hashMask(mask: CellMask): string {
     h = Math.imul(h ^ cells[i], 16777619);
   }
   // Convert to unsigned + base36 for compactness.
-  return (h >>> 0).toString(36);
+  const cellsHash = (h >>> 0).toString(36);
+  const shift = maskShift(mask);
+  if (!shift) return cellsHash;
+  const sides = [shift.left, shift.right, shift.front, shift.back];
+  return `${cellsHash}+${sides.map((side) => side.toFixed(5)).join(',')}`;
 }

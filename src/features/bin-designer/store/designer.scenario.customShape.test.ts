@@ -198,4 +198,25 @@ describe('DesignerStore - custom shape (cellMask) actions', () => {
       expect(params.base.stackingLip).toBe(false);
     });
   });
+
+  describe('overhang', () => {
+    const sides = { left: 5, right: 0, front: 0, back: 0, enabled: true };
+    const store = (): ReturnType<typeof useDesignerStore.getState> => useDesignerStore.getState();
+
+    it('keeps the overhang of a rectangle that becomes a custom shape', () => {
+      store().updateOverhang(sides);
+      expect(store().params.overhang?.customShape).toBeUndefined();
+      store().setCellMask(L_2X2);
+      expect(store().params.overhang).toMatchObject({ left: 5, customShape: true });
+      store().undo();
+      expect(store().params.overhang?.customShape).toBeUndefined();
+    });
+
+    it('leaves the unprinted overhang of an older custom shape alone', () => {
+      store().setCellMask(L_2X2);
+      useDesignerStore.setState((s) => ({ params: { ...s.params, overhang: sides } }));
+      store().setParams({ height: 7 });
+      expect(store().params.overhang?.customShape).toBeUndefined();
+    });
+  });
 });

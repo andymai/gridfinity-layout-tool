@@ -1,7 +1,7 @@
 import { hasDetachableFeet, isEffectiveTile } from '@/features/bin-designer/types/base';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
-import { overhangEnabled } from '@/shared/utils/overhang';
+import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { pullTabUnavailableReason } from '@/shared/utils/pullTabPlan';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import {
@@ -22,7 +22,7 @@ import {
   magnetLock,
   missingSlideTray,
   overhangFeetLock,
-  overhangLock,
+  overhangTaperLock,
   scoopLock,
   screwLock,
   slantUnavailable,
@@ -136,9 +136,12 @@ export const SYNC_SETTING_LIST = [
   setting('overhang', 'shape', 'binDesigner.overhang.title', ['overhang'], {
     perBin: true,
     read: readOverhang,
-    on: (p) => overhangEnabled(p.overhang),
+    on: bodyOverhangEnabled,
     lock: (p, { t }) =>
-      overhangLock(p, t) ?? (p.overhang?.feet === true ? overhangFeetLock(p, t) : undefined),
+      (p.overhang?.feet === true ? overhangFeetLock(p, t) : undefined) ??
+      (p.overhang?.taper !== undefined && p.overhang.taper.enabled !== false
+        ? overhangTaperLock(p, t)
+        : undefined),
   }),
   setting('printFit', 'shape', 'binDesigner.splitToFitBed', [
     'splitConnectors',

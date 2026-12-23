@@ -33,6 +33,7 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import type { BinParams, HandleConfig, KnifeSpec } from '@/shared/types/bin';
 import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { LID_MIN_RAIL_LENGTH, DEFAULT_KNIFE_SPEC } from '@/shared/types/bin';
@@ -498,8 +499,8 @@ export interface PolygonLipGap {
  * every gap on a stepped shape the wrong width and the wrong place.
  */
 export function polygonLipGaps(params: BinParams): readonly PolygonLipGap[] {
-  const mask = params.cellMask;
-  if (!isPartialMask(mask)) return [];
+  const mask = bodyMask(params);
+  if (!mask) return [];
   const dims = labelTabInteriorDims(params);
   if (!dims) return [];
 

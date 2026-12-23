@@ -7,6 +7,7 @@
  * Registry is updated whenever the Bin Designer saves or deletes a design.
  */
 
+import { bodyOverhang } from '@/shared/utils/bodyShape';
 import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
 import { binFootFacts, type SplitFootCellsParams } from '@/shared/utils/splitFootCells';
 import { isSplitMode, type SplitMode } from '@/shared/utils/splitPositions';
@@ -28,7 +29,7 @@ import {
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { migrateSlant, slantBlocker } from '@/shared/utils/slantPlan';
 import type { SeatedLidFacts } from '@/shared/utils/linkedRise';
-import { hasOverhang, resolveOverhang } from '@/shared/utils/overhang';
+import { hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -335,15 +336,11 @@ export function registrySlantFields(params: BinParams): Pick<CustomBinRef, 'slan
   return { slant: Object.keys(facts).length > 0 ? facts : undefined };
 }
 
-/**
- * The design's own overhang. Suppressed for a partial cell mask, matching
- * `deriveDimensions`: a custom shape defines its own footprint and the overhang
- * does not apply.
- */
+/** The design's own overhang, as its body is built with it. */
 export function registryOverhangFields(
   params: Pick<BinParams, 'overhang' | 'cellMask'>
 ): Pick<CustomBinRef, 'overhangMm'> {
-  const o = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  const o = bodyOverhang(params);
   if (!hasOverhang(o)) return { overhangMm: undefined };
   return { overhangMm: { left: o.left, right: o.right, front: o.front, back: o.back } };
 }

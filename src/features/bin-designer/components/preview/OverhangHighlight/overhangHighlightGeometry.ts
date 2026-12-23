@@ -12,6 +12,9 @@
  */
 
 import type { OverhangHighlightSide } from '@/features/bin-designer/types';
+import type { MaskEdgeMm, MaskSideKey } from '@/shared/utils/maskEdgeGeometry';
+import { outermostEdgeForSide } from '@/shared/utils/maskEdgeGeometry';
+import { GRIDFINITY } from '@/shared/constants/bin';
 
 export interface HighlightBox {
   readonly center: readonly [number, number, number];
@@ -34,6 +37,37 @@ export interface OverhangHighlightInput {
     readonly front: number;
     readonly back: number;
   };
+  /** The edges of a custom shape on the grid. Absent for a rectangle. */
+  readonly edges?: readonly MaskEdgeMm[];
+}
+
+/** One wall that a side's overhang moves: its centre and length along the side, and where its face stands. */
+interface WallRun {
+  readonly along: number;
+  readonly length: number;
+  readonly face: number;
+}
+
+/** Every wall on the outermost edge of a custom shape's side: a U has two at its open end. */
+function shapeRuns(side: MaskSideKey, edges: readonly MaskEdgeMm[]): WallRun[] {
+  const outermost = outermostEdgeForSide(edges, side);
+  if (!outermost) return [];
+  const across = side === 'left' || side === 'right' ? 'midX' : 'midY';
+  const along = across === 'midX' ? 'midY' : 'midX';
+  const outward = side === 'right' || side === 'back' ? 1 : -1;
+  return edges
+    .filter(
+      (e) =>
+        e.loop === 0 &&
+        e.dirX === outermost.dirX &&
+        e.dirY === outermost.dirY &&
+        Math.abs(e[across] - outermost[across]) < 1e-6
+    )
+    .map((e) => ({
+      along: e[along],
+      length: e.length - GRIDFINITY.TOLERANCE,
+      face: e[across] - (outward * GRIDFINITY.TOLERANCE) / 2,
+    }));
 }
 
 /** Thin sliver that marks a wall face when its overhang is 0mm. */
@@ -49,7 +83,7 @@ const MIN_FOOT_HEIGHT = 0.6;
  */
 export function computeOverhangHighlightBoxes(
   side: OverhangHighlightSide,
-  { outerW, outerD, wallBottomZ, wallTopZ, overhang }: OverhangHighlightInput
+  { outerW, outerD, wallBottomZ, wallTopZ, overhang, edges }: OverhangHighlightInput
 ): HighlightBox[] {
   const halfW = outerW / 2;
   const halfD = outerD / 2;
@@ -62,32 +96,19 @@ export function computeOverhangHighlightBoxes(
   const midZ = (wallBottomZ + wallTopZ) / 2;
   const boxes: HighlightBox[] = [];
   const value = overhang[side];
+  const alongY = side === 'left' || side === 'right';
+  const outward = side === 'right' || side === 'back' ? 1 : -1;
+  const runs = edges
+    ? shapeRuns(side, edges)
+    : [{ along: 0, length: alongY ? outerD : outerW, face: outward * (alongY ? halfW : halfD) }];
+  const slab = ({ along, length }: WallRun, across: number, thickness: number): HighlightBox =>
+    alongY
+      ? { center: [across, along, midZ], size: [thickness, length, wallH] }
+      : { center: [along, across, midZ], size: [length, thickness, wallH] };
 
-  switch (side) {
-    case 'right':
-      boxes.push({ center: [halfW, 0, midZ], size: [FACE_THICKNESS, outerD, wallH] });
-      if (value > 0) {
-        boxes.push({ center: [halfW + value / 2, 0, midZ], size: [value, outerD, wallH] });
-      }
-      break;
-    case 'left':
-      boxes.push({ center: [-halfW, 0, midZ], size: [FACE_THICKNESS, outerD, wallH] });
-      if (value > 0) {
-        boxes.push({ center: [-halfW - value / 2, 0, midZ], size: [value, outerD, wallH] });
-      }
-      break;
-    case 'back':
-      boxes.push({ center: [0, halfD, midZ], size: [outerW, FACE_THICKNESS, wallH] });
-      if (value > 0) {
-        boxes.push({ center: [0, halfD + value / 2, midZ], size: [outerW, value, wallH] });
-      }
-      break;
-    case 'front':
-      boxes.push({ center: [0, -halfD, midZ], size: [outerW, FACE_THICKNESS, wallH] });
-      if (value > 0) {
-        boxes.push({ center: [0, -halfD - value / 2, midZ], size: [outerW, value, wallH] });
-      }
-      break;
+  for (const run of runs) {
+    boxes.push(slab(run, run.face, FACE_THICKNESS));
+    if (value > 0) boxes.push(slab(run, run.face + (outward * value) / 2, value));
   }
 
   return boxes;

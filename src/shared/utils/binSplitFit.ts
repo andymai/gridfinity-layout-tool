@@ -15,6 +15,7 @@
  * in both cases over-splits every asymmetric overhang.
  */
 
+import { bodyOverhang } from '@/shared/utils/bodyShape';
 import { fitsBedAtAnyAngle } from '@/core/bedFit';
 import {
   calcBedCapacityForBin,
@@ -24,9 +25,7 @@ import {
   type BedCapacity,
 } from '@/core/constants';
 import type { BinParams } from '@/shared/types/bin';
-import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
-import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import type { SlantInputs } from '@/shared/utils/slantPlan';
 
@@ -107,7 +106,7 @@ export function binBedFit(
   const gridUnitMmX = params.gridUnitMm;
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
   const bedDepthMm = printBedDepthMm ?? printBedWidthMm;
-  const o = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  const o = bodyOverhang(params);
   const along = (bedWidth: number, bedDepth: number): ChunkUnits => ({
     width: axisChunkUnits(params.width, gridUnitMmX, bedWidth, o.left, o.right),
     depth: axisChunkUnits(params.depth, gridUnitMmY, bedDepth, o.front, o.back),
@@ -142,9 +141,6 @@ export function binBedFit(
  * `getSplitPieceCount`, and equals the axis's own size when nothing needs
  * cutting, which is what makes every `size > limit` gate read false.
  *
- * Overhang is suppressed for a partial cell mask, matching the geometry
- * pipeline: a custom shape defines its own footprint.
- *
  * The part can lie across the bed at 90°, so both orientations are charged and
  * `pickBedOrientation` chooses; the overhang stays on the bin's own sides, so
  * left/right are charged against whichever bed axis the width lies along. A
@@ -175,7 +171,7 @@ export function placedBinBedCapacity(
   printBedDepthMm?: number
 ): BedCapacity {
   const { width, depth } = params;
-  const o = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  const o = bodyOverhang(params);
   const nominal = calcBedCapacityForBin(
     width,
     depth,

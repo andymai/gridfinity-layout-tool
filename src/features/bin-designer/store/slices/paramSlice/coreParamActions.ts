@@ -26,6 +26,7 @@ import {
   isAllFilled,
   validateMask,
 } from '@/shared/utils/cellMask';
+import { withShapeOverhang } from '@/shared/utils/bodyShape';
 import type { Set, Get } from './types';
 
 export function createCoreParamActions(set: Set, get: Get) {
@@ -119,7 +120,9 @@ export function createCoreParamActions(set: Set, get: Get) {
       }
       set((state) => {
         pushHistoryEntry(state);
+        const { overhang } = withShapeOverhang(get().params, { ...get().params, cellMask: next });
         state.params.cellMask = next;
+        if (overhang) state.params.overhang = castDraft(overhang);
       });
     },
   };

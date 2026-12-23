@@ -19,6 +19,7 @@
  * which cannot import brepjs.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import type { BinParams, Cutout, CutoutOpenSide, CutoutOpenSideSpec } from '@/shared/types/bin';
 import {
   CHAMFER_SHAPES,
@@ -395,7 +396,7 @@ export function openSideChannels(
   const out: OpenSideChannel[] = [];
   // A custom shape's walls are its mask edges, in centred nominal mm (the
   // mask spans the full grid pitch, half a tolerance outside the real face).
-  const mask = isPartialMask(params.cellMask) ? params.cellMask : null;
+  const mask = bodyMask(params) ?? null;
   const unitX = params.gridUnitMm;
   const unitY = params.gridUnitMmY ?? params.gridUnitMm;
   const edges = mask ? maskEdgesMm(mask, unitX, unitY) : [];

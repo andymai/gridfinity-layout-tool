@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { maskEdgesMm } from '@/shared/utils/maskEdgeGeometry';
 import { computeOverhangHighlightBoxes, type HighlightBox } from './overhangHighlightGeometry';
 
 // Wall region [5, 55] → height 50, mid 30 (socket occupies [0, 5]).
@@ -122,5 +123,22 @@ describe('computeOverhangHighlightBoxes', () => {
       }),
     ];
     expect(allFinite(all)).toBe(true);
+  });
+
+  it('marks only the outermost walls of a custom shape', () => {
+    // A 3×2 U, open at the back.
+    const cells = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1].map(
+      (c): 0 | 1 => (c === 1 ? 1 : 0)
+    );
+    const edges = maskEdgesMm({ cols: 6, rows: 4, cells }, 42, 42);
+    const input = { ...BASE, edges, overhang: { ...BASE.overhang, back: 6 } };
+    const back = computeOverhangHighlightBoxes('back', input);
+    expect(back).toHaveLength(4);
+    const bands = back.filter((b) => b.size[1] === 6);
+    expect(bands.map((b) => b.center[0]).sort((a, b) => a - b)).toEqual([-42, 42]);
+    for (const b of bands) {
+      expect(b.size[0]).toBeCloseTo(41.5);
+      expect(b.center[1]).toBeCloseTo(41.75 + 3);
+    }
   });
 });

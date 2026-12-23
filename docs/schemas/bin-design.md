@@ -735,8 +735,8 @@ cannot express: the centring slack a drawer leaves, or the remainder when a span
 is divided into pieces that are not whole grid units.
 
 Expansion is outward only. The base sockets stay at the nominal footprint, so
-the overhang region has a flat bottom unless `feet` is set. Ignored for
-`cellMask` bins.
+the overhang region has a flat bottom unless `feet` is set. On a
+`cellMask` bin it applies only with `customShape: true`, without feet or taper.
 
 <!-- schema:OverhangConfig -->
 
@@ -744,15 +744,16 @@ the overhang region has a flat bottom unless `feet` is set. Ignored for
 
 <!-- generated:start -->
 
-| Field     | Type                                  | Required | Default | Constraint  | Notes                                                                                                           |
-| --------- | ------------------------------------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `enabled` | `boolean`                             |          |         |             | Absent means enabled is inferred from any non-zero side.                                                        |
-| `left`    | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -X in mm.                                                                                  |
-| `right`   | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +X in mm.                                                                                  |
-| `front`   | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -Y in mm.                                                                                  |
-| `back`    | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +Y in mm.                                                                                  |
-| `feet`    | `boolean`                             |          | `false` |             | Add grid-aligned feet under the overhang region. False leaves a flat bottom with feet at the nominal footprint. |
-| `taper`   | [`WallTaperConfig`](#walltaperconfig) |          |         |             |                                                                                                                 |
+| Field         | Type                                  | Required | Default | Constraint  | Notes                                                                                                                                                                     |
+| ------------- | ------------------------------------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | `boolean`                             |          |         |             | Absent means enabled is inferred from any non-zero side.                                                                                                                  |
+| `left`        | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -X in mm.                                                                                                                                            |
+| `right`       | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +X in mm.                                                                                                                                            |
+| `front`       | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on -Y in mm.                                                                                                                                            |
+| `back`        | `number`                              | yes      |         | >= 0, <= 42 | Outward expansion on +Y in mm.                                                                                                                                            |
+| `feet`        | `boolean`                             |          | `false` |             | Add grid-aligned feet under the overhang region. False leaves a flat bottom with feet at the nominal footprint.                                                           |
+| `taper`       | [`WallTaperConfig`](#walltaperconfig) |          |         |             |                                                                                                                                                                           |
+| `customShape` | `boolean`                             |          | `false` |             | Required for an overhang on a cellMask bin, which prints at its grid size without it. The walls on the outermost edge of each side move out; feet and taper do not apply. |
 
 <!-- generated:end -->
 

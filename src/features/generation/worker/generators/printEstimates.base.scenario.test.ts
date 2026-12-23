@@ -153,6 +153,10 @@ describe('print estimate against the exported solid', () => {
       on({}, { width: 4, depth: 4, gridUnitMm: 8, gridUnitMmY: 8 }),
     ],
     ['a custom shape', on({}, { cellMask: L_SHAPE })],
+    [
+      'a custom shape with an overhang',
+      on({}, { cellMask: L_SHAPE, overhang: { ...SPREAD, customShape: true } }),
+    ],
     ['a custom shape with a collar', on({}, { cellMask: L_SHAPE, extraWallHeightMm: 10 })],
     ['a lightweight base', on({ lightweight: true })],
     ['a lightweight base under a 0.6mm wall', on({ lightweight: true }, { wallThickness: 0.6 })],

@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
-import { overhangFeetLock, overhangLock } from '@/features/bin-designer/utils/controlLocks';
+import { overhangFeetLock, overhangTaperLock } from '@/features/bin-designer/utils/controlLocks';
 import { useResponsive } from '@/shared/hooks/useResponsive';
-import { isPartialMask } from '@/shared/utils/cellMask';
-import { overhangEnabled } from '@/shared/utils/overhang';
+import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { DESIGNER_CONSTRAINTS } from '../../../constants';
 import type { OverhangConfig, WallTaperConfig } from '@/features/bin-designer/types';
@@ -47,7 +46,6 @@ export function useOverhangSection() {
   const { isMobile, isTablet, isTouchDevice } = useResponsive();
 
   const overhang = params.overhang ?? ZERO_OVERHANG;
-  const isCustomShape = isPartialMask(params.cellMask);
   const { wallHeight } = binDimensions(params);
 
   const taper = overhang.taper;
@@ -101,17 +99,13 @@ export function useOverhangSection() {
     [setHoveredOverhangSide]
   );
 
-  // Leave/blur handlers can't fire if the section unmounts or gets disabled
-  // (inert custom-shape) mid-hover, which would strand the preview overlay.
-  // Clear the transient highlight on unmount and whenever the section disables.
-  useEffect(() => {
-    if (isCustomShape) setHoveredOverhangSide(null);
-    return () => setHoveredOverhangSide(null);
-  }, [isCustomShape, setHoveredOverhangSide]);
+  // Leave/blur handlers can't fire if the section unmounts mid-hover, which
+  // would strand the preview overlay.
+  useEffect(() => () => setHoveredOverhangSide(null), [setHoveredOverhangSide]);
 
   const baseTotal = total(base);
   const hasOverhang = overhang.left + overhang.right + overhang.front + overhang.back > 0;
-  const enabled = overhangEnabled(overhang);
+  const enabled = bodyOverhangEnabled(params);
   const feet = overhang.feet ?? false;
 
   const toggle = useCallback(() => {
@@ -217,10 +211,6 @@ export function useOverhangSection() {
   );
   const setBandHeight = useCallback((v: number) => updateTaper({ bandHeight: v }), [updateTaper]);
 
-  // Overhang is suppressed for custom-shape (mask) bins in the generator, so
-  // surface that as a disabled state rather than silently ignoring input.
-  const disabledReason = overhangLock(params, t);
-
   // The one-line row shrinks the track to ~84px, below a comfortable touch
   // target; anything touch-driven keeps the stacked full-width slider.
   const stackedSliders = isMobile || isTablet || isTouchDevice;
@@ -229,7 +219,6 @@ export function useOverhangSection() {
     state: {
       overhang,
       base,
-      isCustomShape,
       feet,
       // Overhang feet continue the INTEGRAL foot pattern into the extended
       // region. A detachable-feet bin has none to continue: its underside is
@@ -242,6 +231,7 @@ export function useOverhangSection() {
       enabled,
       taper: {
         enabled: taperEnabled,
+        lock: overhangTaperLock(params, t),
         profile: taper?.profile ?? 'chamfer',
         bandHeight: taper?.bandHeight ?? 0,
         sides: flare,
@@ -262,7 +252,7 @@ export function useOverhangSection() {
       setBandHeight,
       setTaperSide,
     },
-    meta: { disabledReason, stackedSliders },
+    meta: { stackedSliders },
     t,
   };
 }

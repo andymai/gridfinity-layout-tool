@@ -82,7 +82,7 @@ Need an L, T or U-shaped bin, for example one that fits around a post in your dr
 
 The <Ui k="binDesigner.shape.preset.l" /> preset needs at least 2 by 2 units. The <Ui k="binDesigner.shape.preset.t" /> and <Ui k="binDesigner.shape.preset.u" /> presets need at least 3 units of width. The shape must stay one piece, so the grid ignores a click that cuts it in two. <Ui k="common.reset" /> makes the footprint a full rectangle again.
 
-Wall patterns, wall cutouts and handles follow your outline. Compartments, label tabs, the finger scoop, overhang, pull tabs and label slots need a rectangle, and their controls tell you so.
+Wall patterns, wall cutouts and handles follow your outline. Compartments, label tabs, the finger scoop, pull tabs and label slots need a rectangle, and their controls tell you so.
 
 In a layout, a shaped bin takes only its own cells. Other bins can use the cells that you removed, and only the cells of the bin must fit in the drawer. <Ui k="binDesigner.placeInLayout.action" /> turns the shape when it must, to find a free spot for it. When you save a new shape, the linked bins take it. A bin with no room for the new shape keeps its old shape, and a message tells you.
 
@@ -114,6 +114,8 @@ A drawer is rarely an exact number of grid units, so a gap stays at its edges. <
 3. If the overhang is wide, turn on <Ui k="binDesigner.overhang.feet" />.
 
 The feet stay on the grid, so the bottom of the overhang needs supports when you print it. <Ui k="binDesigner.overhang.feet" /> adds feet under the overhang where it is wide enough. On a flat base, the overhang rests on the print bed.
+
+On a custom shape, each slider moves the walls at the outermost edge of that side. The inner walls of an L or a U stay on the grid. A custom shape takes no feet under the overhang and no taper. If you gave an older custom shape an overhang, turn on <Ui k="binDesigner.overhang.title" /> again to print it.
 
 <Screenshot id="designer-size-and-shape-overhang" alt="Overhang turns on and shows a slider for each side. Typing 21 for the right side grows the wall outward on the right. Then Feet under overhang turns on, and a view from below shows feet under the overhang." spec="Bin designer, bin 2 x 2 x 3. In close-up, turn on Overhang and type 21 mm for the right side, then show the bin. Turn on Feet under overhang, then show the bin from below." />
 
@@ -152,7 +154,7 @@ The banner shows when a bin in the active layout uses this design, and that bin 
 
 Read the note at the greyed-out control. It tells you what blocks it. To get the feature back, click <Ui k="common.reset" /> under <Ui k="binDesigner.shape.customShape" />, or turn off the overhang.
 
-Compartments, label tabs, the finger scoop, overhang, pull tabs, label slots and lip notches need a rectangular footprint. Pull tabs, label slots and lip notches also need a bin with no overhang.
+Compartments, label tabs, the finger scoop, feet under overhang, tapered walls, pull tabs, label slots and lip notches need a rectangular footprint. Pull tabs, label slots and lip notches also need a bin with no overhang.
 
 ### The bin is too large for your print bed
 

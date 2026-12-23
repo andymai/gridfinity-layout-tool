@@ -8,6 +8,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { createDefaultLayout } from '@/core/constants';
 import { createTestBin } from '@/test/testUtils';
 import { binId, designId, gridUnits, mm } from '@/core/types';
+import type { BinParams } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { taperWallHeightMm } from '@/shared/utils/wallDraft';
 
@@ -464,18 +465,42 @@ describe('OverhangSection', () => {
     }
   });
 
-  it('disables the controls for custom-shape bins', () => {
-    // 2×2 bin mask with one empty half-cell → partial (custom) shape.
+  describe('on a custom shape', () => {
+    // 2×2 with one half-cell off.
     const mask: CellMask = {
       cols: 4,
       rows: 4,
       cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0] as (0 | 1)[],
     };
-    useDesignerStore.setState({
-      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: mask },
+    const open = (overhang: BinParams['overhang']): void => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, cellMask: mask, overhang },
+      });
+      render(<OverhangSection />);
+    };
+
+    it('turns on, without feet or a taper', () => {
+      open(undefined);
+      fireEvent.click(screen.getByRole('switch', { name: 'Overhang' }));
+      expect(useDesignerStore.getState().params.overhang).toMatchObject({
+        enabled: true,
+        customShape: true,
+      });
+      expect(screen.getByRole('switch', { name: 'Feet under overhang' })).toBeDisabled();
+      expect(screen.getByRole('switch', { name: 'Taper walls' })).toBeDisabled();
     });
-    render(<OverhangSection />);
-    expect(screen.getByRole('switch')).toBeDisabled();
+
+    it('reads as off for an older design that holds an unprinted overhang', () => {
+      open({ enabled: true, left: 5, right: 0, front: 0, back: 0 });
+      const toggle = screen.getByRole('switch', { name: 'Overhang' });
+      expect(toggle).not.toBeChecked();
+      fireEvent.click(toggle);
+      expect(useDesignerStore.getState().params.overhang).toMatchObject({
+        enabled: true,
+        left: 5,
+        customShape: true,
+      });
+    });
   });
 
   it('plays a clip of the feature from the dot beside its toggle', () => {
