@@ -30,6 +30,8 @@ async function plate(name: string, paddingLeft = 0, syncWithLayout = true): Prom
   return saved.id;
 }
 
+const stays = (): boolean => true;
+
 describe('itemManager', () => {
   beforeEach(() => {
     resetAllStores();
@@ -138,18 +140,55 @@ describe('itemManager', () => {
 
   it('gives the open layout a baseplate, and null once the reader opened another layout', async () => {
     const id = await plate('Thin', 3);
-    expect(valueOf(await itemManager.chooseBaseplate(id, createCqrsMutations(commandBus)))).toEqual(
-      { id, name: 'Thin' }
-    );
+    expect(
+      valueOf(await itemManager.chooseBaseplate(id, createCqrsMutations(commandBus), stays))
+    ).toEqual({ id, name: 'Thin' });
     expect(useLayoutStore.getState().layout).toMatchObject({
       activeBaseplateId: id,
       baseplateParams: { paddingLeft: 3 },
     });
     const other = await plate('Other');
-    const choosing = itemManager.chooseBaseplate(other, createCqrsMutations(commandBus));
+    const choosing = itemManager.chooseBaseplate(other, createCqrsMutations(commandBus), stays);
     useLayoutStore.setState({ activeLayoutId: layoutId('garage'), layout: createTestLayout() });
     expect(valueOf(await choosing)).toBeNull();
     expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+
+  it('writes no baseplate once the caller says that the layout moved on', async () => {
+    const id = await plate('Thin', 3);
+    const { layout } = useLayoutStore.getState();
+    const mutations = createCqrsMutations(commandBus);
+    expect(valueOf(await itemManager.chooseBaseplate(id, mutations, () => false))).toBeNull();
+    expect(useLayoutStore.getState().layout).toBe(layout);
+  });
+
+  it('saves the last edit of the plate on screen before the layout takes another', async () => {
+    const [own, next] = [await plate('Own'), await plate('Next', 3)];
+    window.history.replaceState(null, '', '/baseplate');
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        activeBaseplateId: baseplateDesignId(own),
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(9) },
+      },
+    });
+    const mutations = createCqrsMutations(commandBus);
+    expect(valueOf(await itemManager.chooseBaseplate(next, mutations, stays))).toMatchObject({
+      name: 'Next',
+    });
+    expect(valueOf(await loadPlate(baseplateDesignId(own))).params.paddingLeft).toBe(9);
+  });
+
+  it('opens and copies no design after Stop', async () => {
+    const { params } = useDesignerStore.getState();
+    const { id } = valueOf(
+      await saveDesign({ name: 'Vice', params, thumbnail: null, exportFileNameConfig: null })
+    );
+    const stopped = AbortSignal.abort();
+    expect(valueOf(await itemManager.openDesign(id, stopped))).toBe('stopped');
+    expect(window.location.pathname).toBe('/');
+    expect(valueOf(await itemManager.duplicateDesign(id, 'Two', stopped))).toBeNull();
   });
 
   it('counts the bins that a baseplate moves to the stash, as its choice does', async () => {
@@ -187,7 +226,7 @@ describe('itemManager', () => {
     expect(await itemManager.baseplateUse(apart)).toEqual({ shared: false, stashed: 0 });
     const synced = await plate('Synced');
     const use = await itemManager.baseplateUse(synced);
-    await itemManager.chooseBaseplate(synced, createCqrsMutations(commandBus));
+    await itemManager.chooseBaseplate(synced, createCqrsMutations(commandBus), stays);
     const stashed = useLayoutStore.getState().layout.bins.filter((b) => b.layerId === STAGING_ID);
     expect(stashed).toHaveLength(1);
     expect(use).toEqual({ shared: false, stashed: 1 });

@@ -210,7 +210,7 @@ describe('manage_item calls', () => {
       outcome: 'applied',
       name: 'Vice Grips',
     });
-    for (const stayed of ['unsaved', 'draft', 'left'] as const) {
+    for (const stayed of ['unsaved', 'draft', 'left', 'stopped'] as const) {
       manager.openDesign.mockResolvedValue(ok(stayed));
       expect(await run({ action: 'open', kind: 'design', id: 'vice' })).toMatchObject({
         outcome: 'refused',
@@ -219,7 +219,7 @@ describe('manage_item calls', () => {
     manager.duplicateDesign.mockResolvedValue(ok({ id: 'vice2', name: 'Vice Grips 5' }));
     const input = { action: 'duplicate', kind: 'design', id: 'vice', name: 'Vice Grips 5' };
     expect(await run(input)).toMatchObject({ id: 'vice2', from: 'Vice Grips', created: true });
-    expect(manager.duplicateDesign).toHaveBeenCalledWith('vice', 'Vice Grips 5');
+    expect(manager.duplicateDesign).toHaveBeenCalledWith('vice', 'Vice Grips 5', undefined);
   });
 
   it('says that a design of another kind is not a bin', async () => {
@@ -251,6 +251,30 @@ describe('manage_item calls', () => {
     });
     manager.chooseBaseplate.mockResolvedValue(ok(null));
     expect(await run(input)).toMatchObject({ outcome: 'refused' });
+  });
+
+  it('lets the write see an edit or a stop that came after the card was checked', async () => {
+    const input = { action: 'open', kind: 'baseplate', id: 'thin' };
+    const stop = new AbortController();
+    const seen: boolean[] = [];
+    manager.chooseBaseplate.mockImplementation((_id, _mutations, stays) => {
+      seen.push(stays());
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({ layout: { ...layout, bins: [] } });
+      seen.push(stays());
+      return Promise.resolve(ok(null));
+    });
+    expect(await run(input)).toMatchObject({ outcome: 'refused' });
+    expect(seen).toEqual([true, false]);
+    manager.chooseBaseplate.mockImplementation((_id, _mutations, stays) => {
+      stop.abort();
+      return Promise.resolve(ok(stays() ? { id: 'thin', name: 'Thin' } : null));
+    });
+    expect(await run(input, undefined, stop.signal)).toMatchObject({
+      reason: expect.stringContaining('stopped'),
+    });
+    manager.chooseBaseplate.mockResolvedValue(ok('unsaved'));
+    expect(await run(input)).toMatchObject({ reason: expect.stringContaining('did not save') });
   });
 
   it('stays in the designer while the open design does not save, or after Stop', async () => {

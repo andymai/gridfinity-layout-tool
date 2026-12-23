@@ -4,6 +4,7 @@ import type { Result, StorageError } from '@/core/result';
 import type { BaseplateDesignId } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import {
+  deleteDesign,
   loadDesign,
   saveDesign,
   setActiveDesignId,
@@ -17,18 +18,21 @@ import { claimSelection } from './selectionClaim';
 /**
  * Makes the open layout use a saved baseplate. A newer selection or another
  * layout ends it with no write and still resolves `ok`, so a caller that
- * reports the outcome reads the layout's own link.
+ * reports the outcome reads the layout's own link. `stays` ends it in the same
+ * way, for a caller that showed what the choice does to the layout.
  */
 export async function selectBaseplate(
   id: BaseplateDesignId,
-  mutations: Pick<Mutations, 'setActiveBaseplate'>
+  mutations: Pick<Mutations, 'setActiveBaseplate'>,
+  stays: () => boolean = () => true
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
   // Materialize the design's params into the layout via the CQRS command,
   // which sets both `activeBaseplateId` and `baseplateParams` and captures
   // the previous state for undo. Synced fields resolve live downstream in
   // `buildFullParams`, so the design still adapts to this layout's drawer.
   const { activeLayoutId } = useLayoutStore.getState();
-  const superseded = claimSelection();
+  const claimed = claimSelection();
+  const superseded = (): boolean => claimed() || !stays();
   const result = await loadDesign(id);
   if (superseded()) return result;
   if (isErr(result)) {
@@ -46,6 +50,7 @@ export async function selectBaseplate(
     return result;
   }
   const copyId = await ownedCopyTarget(activeLayoutId, id);
+  const isNew = copyId === undefined || isErr(await loadDesign(copyId));
   if (superseded()) return result;
   const copy = await saveDesign({
     ...(copyId !== undefined ? { id: copyId } : {}),
@@ -54,11 +59,16 @@ export async function selectBaseplate(
     thumbnail: result.value.thumbnail,
   });
   if (superseded() || isErr(copy)) return copy;
-  upsertRegistryEntry({
+  const listed = upsertRegistryEntry({
     id: copy.value.id,
     name: copy.value.name,
     updatedAt: copy.value.updatedAt,
   });
+  if (isErr(listed)) {
+    // No list shows a baseplate that the registry lacks, so a new copy goes too.
+    if (isNew) await deleteDesign(copy.value.id);
+    return listed;
+  }
   mutations.setActiveBaseplate(copy.value.id, copy.value.params);
   setActiveDesignId(copy.value.id);
   return copy;

@@ -195,20 +195,32 @@ export interface ItemManager {
   baseplateUse(id: string): Promise<{ readonly shared: boolean; readonly stashed: number } | null>;
   /** False when the open design's last edit did not save. */
   settleDesign(): Promise<boolean>;
-  /** Null when the open design's last edit did not save. */
-  duplicateDesign(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
+  /** Null when the open design's last edit did not save, or after a stop. */
+  duplicateDesign(
+    id: string,
+    name: string,
+    signal?: AbortSignal
+  ): Promise<Result<SavedItem | null, StorageError>>;
   duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
   /**
    * Resolves once the designer holds the design. `unsaved` keeps the open one, whose last edit
    * did not save, `draft` keeps an edited bin that has no saved design, and `left` means that
    * the designer did not get to it.
    */
-  openDesign(id: string): Promise<Result<'open' | 'unsaved' | 'draft' | 'left', StorageError>>;
-  /** The baseplate that the open layout uses after it, or null when the reader moved on first. */
+  openDesign(
+    id: string,
+    signal?: AbortSignal
+  ): Promise<Result<'open' | 'unsaved' | 'draft' | 'left' | 'stopped', StorageError>>;
+  /**
+   * The baseplate that the open layout uses after it. Null when the reader moved on first, or when
+   * `stays` was false right before the write. `unsaved` keeps the earlier baseplate, whose last
+   * edit did not save.
+   */
   chooseBaseplate(
     id: string,
-    mutations: Pick<Mutations, 'setActiveBaseplate'>
-  ): Promise<Result<SavedItem | null, StorageError>>;
+    mutations: Pick<Mutations, 'setActiveBaseplate'>,
+    stays: () => boolean
+  ): Promise<Result<SavedItem | 'unsaved' | null, StorageError>>;
 }
 
 let itemManager: (() => Promise<ItemManager>) | null = null;
