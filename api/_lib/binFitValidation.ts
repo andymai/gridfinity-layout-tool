@@ -43,6 +43,7 @@ export interface BinOverhangShape {
   back: number;
   feet?: boolean;
   taper?: WallTaperShape;
+  customShape?: boolean;
 }
 
 export interface BinFitFields {
@@ -133,6 +134,7 @@ function sanitizeOverhang(value: unknown): BinOverhangShape | undefined {
     ...(isBoolean(value.enabled) ? { enabled: value.enabled } : {}),
     ...overhangSides,
     ...(isBoolean(value.feet) ? { feet: value.feet } : {}),
+    ...(value.customShape === true ? { customShape: true } : {}),
     ...(taper ? { taper } : {}),
   };
 }

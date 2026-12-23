@@ -5,6 +5,7 @@
  * directly instead of pushing history.
  */
 
+import { isPartialMask } from '@/shared/utils/cellMask';
 import type {
   BaseConfig,
   LabelTabConfig,
@@ -130,7 +131,11 @@ export function createScopedUpdaters(set: Set) {
           back: 0,
           feet: false,
         };
-        const next = { ...current, ...partial };
+        const next = {
+          ...current,
+          ...partial,
+          ...(isPartialMask(state.params.cellMask) ? { customShape: true } : {}),
+        };
         // Carry the optional wall taper through, clamped outward-only.
         // Per-side inset is clamped against overhang at generation time.
         const taper = next.taper
@@ -151,6 +156,7 @@ export function createScopedUpdaters(set: Set) {
           feet: next.feet ?? false,
           ...(next.enabled !== undefined ? { enabled: next.enabled } : {}),
           ...(taper ? { taper } : {}),
+          ...(next.customShape === true ? { customShape: true } : {}),
         };
       });
     },

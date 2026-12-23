@@ -299,7 +299,7 @@ export function resolveBinOverhang(
   linkedKind?: ItemKind,
   wall?: DraftWallInputs
 ): OverhangConfig | null {
-  // The generator builds no overhang on a custom shape, so none is drawn for one.
+  // The layout sets no overhang on a custom shape, which keeps its design's own.
   if (isShapedFootprint(bin)) return null;
   const explicit = explicitBinOverhang(bin);
   if (!explicit) return resolveBinMarginOverhang(bin, layout, linkedKind, wall);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { CellMask } from '@/shared/utils/cellMask';
+import type { CellMask, ShiftedMask } from '@/shared/utils/cellMask';
 import { maskCutFaces } from './splitMaskCutFaces';
 import type { CutFace } from './splitConnectorFrame';
 
@@ -85,5 +85,16 @@ describe('maskCutFaces', () => {
     expect(run.binEdgeMin).toBe(Number.NEGATIVE_INFINITY);
     expect(run.binEdgeMax).toBeCloseTo(20.75);
     expect(run.pieceCenterOffset - run.pieceEdgeLength / 2).toBeCloseTo(0);
+  });
+
+  it('reaches the overhung wall on the outermost cells, and no further on an inner one', () => {
+    const shift = { left: 4 / 42, right: 9 / 42, front: 0, back: 0 };
+    const mask: ShiftedMask = { ...T_MASK, shift };
+    const [bar] = maskCutFaces([{ ...yCut(42, 3), pieceEdgeLength: 200 }], mask, PITCH);
+    expect(bar.binEdgeMin).toBeCloseTo(-62.75 - 4);
+    expect(bar.binEdgeMax).toBeCloseTo(62.75 + 9);
+    const [stem] = maskCutFaces([yCut(-30, 3)], mask, PITCH);
+    expect(stem.binEdgeMin).toBeCloseTo(-20.75);
+    expect(stem.binEdgeMax).toBeCloseTo(20.75);
   });
 });

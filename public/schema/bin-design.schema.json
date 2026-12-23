@@ -2495,6 +2495,11 @@
         },
         "taper": {
           "$ref": "#/$defs/WallTaperConfig"
+        },
+        "customShape": {
+          "type": "boolean",
+          "default": false,
+          "description": "Required for an overhang on a cellMask bin, which prints at its grid size without it. The walls on the outermost edge of each side move out; feet and taper do not apply."
         }
       }
     },

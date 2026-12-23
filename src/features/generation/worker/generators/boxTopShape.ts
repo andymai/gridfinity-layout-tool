@@ -569,7 +569,7 @@ export function buildTopShape(
   supportDepth: number = LIP_TAPER_WIDTH
 ): Shape3D {
   const polygon = isPartialMask(cellMask);
-  // Overhang is suppressed for polygon masks (the mask defines the footprint).
+  // A polygon's overhang is already in its outline (see `bodyMask`).
   const ov = polygon ? undefined : overhang;
   const exp = ov && hasOverhang(ov) ? overhangExpansion(ov) : null;
   const pitch = resolvePitch(gridUnitMm);

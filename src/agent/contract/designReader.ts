@@ -376,7 +376,7 @@ const KUMIKO: readonly string[] = KUMIKO_PATTERN_TYPES;
 const WALL_PATTERNS = `wallPattern.pattern is one of ${WALL_PATTERN_TYPES.filter((pattern) => !KUMIKO.includes(pattern)).join(', ')}, or a Kumiko lattice: ${KUMIKO.join(', ')}. wallPattern.enabled turns it on. A Kumiko lattice runs around all four walls, so it needs a rectangular bin with no divider slots and no label slots.`;
 
 const OVERHANG =
-  'overhang.left, right, front and back are the mm that each wall grows outward past the grid footprint, and overhang.feet true adds feet under that growth where they fit. The overhang is on when a side is above 0, unless overhang.enabled is false. A custom shape takes no overhang.';
+  'overhang.left, right, front and back are the mm that each wall grows outward past the grid footprint, and overhang.feet true adds feet under that growth where they fit. The overhang is on when a side is above 0, unless overhang.enabled is false. On a custom shape the walls at the outermost edge of each side grow, with no feet and no taper, and only when overhang.customShape is true.';
 
 const linked = (n: number): string =>
   n === 0

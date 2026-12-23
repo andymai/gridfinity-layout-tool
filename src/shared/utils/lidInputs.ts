@@ -6,6 +6,7 @@
  * and the conversions (clearance, corner radius, anchor Z) happen once.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import type {
   BinParams,
   Cutout,
@@ -31,7 +32,7 @@ import {
 } from '@/shared/types/bin';
 import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
+import { type CellMask } from '@/shared/utils/cellMask';
 import { railFoulingLabelFootprints } from '@/shared/utils/labelTabPlan';
 import type { LabelTabFootprint } from '@/shared/utils/labelTabPlan';
 import { dividerRailBlocks } from '@/shared/utils/dividerRailPlan';
@@ -360,8 +361,8 @@ export interface LidInputs {
    * translate by this amount so they wrap the bin's overhang-shifted outer
    * body, while the stack grid and its magnet holes stay on the nominal socket
    * grid (origin) to keep mating with the bin's base sockets. Zero for
-   * symmetric/absent overhang and for polygon bins (which suppress overhang,
-   * mirroring the box builder).
+   * symmetric/absent overhang and for polygon bins, whose outline already
+   * holds the shift.
    *
    * The split is about what each feature mates with: retention magnets hug this
    * lid's own lip, so they follow it; stack sockets mate with a
@@ -463,7 +464,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
 
   // Polygon path activates when the mask is partially filled. A fully-filled
   // mask is treated as rectangular (matches the bin generator's convention).
-  const cellMask = isPartialMask(params.cellMask) ? params.cellMask : undefined;
+  const cellMask = bodyMask(params);
 
   // Retention mode. Magnetic retention needs the rectangular corner
   // geometry, so polygon bins fall back to friction (the mating shell still
@@ -523,7 +524,9 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   const cavityExtra = resolveLidCavityExtraMm(params);
   const gripActive = hasLidGrip(params);
 
-  const outer = lidOuterFootprint(params);
+  const footprint = lidOuterFootprint(params);
+  // The outline of a custom shape already stands where its overhang puts it.
+  const outer = cellMask ? { ...footprint, addW: 0, addD: 0, offsetX: 0, offsetY: 0 } : footprint;
   // The lid uses its OWN corner radius (`LID_CORNER_RADIUS = 4mm`), NOT the
   // bin's `BOX_CORNER_RADIUS` (3.75mm) — using the bin value shifts rails,
   // shrinks walls, and breaks lip fit.

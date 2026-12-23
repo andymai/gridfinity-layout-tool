@@ -8,6 +8,9 @@
  */
 
 import { useEffect, useMemo } from 'react';
+import { bodyOverhang } from '@/shared/utils/bodyShape';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { maskEdgesMm } from '@/shared/utils/maskEdgeGeometry';
 import { baseFloorZ } from '@/shared/utils/binDimensions';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
@@ -83,12 +86,10 @@ export function OverhangHighlight() {
       outerD,
       wallBottomZ,
       wallTopZ,
-      overhang: {
-        left: overhang.left,
-        right: overhang.right,
-        front: overhang.front,
-        back: overhang.back,
-      },
+      overhang: bodyOverhang({ overhang, cellMask }),
+      ...(isPartialMask(cellMask)
+        ? { edges: maskEdgesMm(cellMask, gridUnitMm, gridUnitMmYEff) }
+        : {}),
     });
   }, [
     side,

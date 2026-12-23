@@ -47,7 +47,7 @@ describe('controlLocks', () => {
     });
   });
 
-  it('locks every rectangular part, the overhang and the shaped text on a custom shape', () => {
+  it('locks every rectangular part and the shaped text on a custom shape', () => {
     const locks = locked(bin(L_SHAPE));
     for (const card of ['standard', 'bento', 'slotted']) {
       expect(locks[`interior.${card}`]).toBe('binDesigner.shape.custom.unavailable');
@@ -55,7 +55,7 @@ describe('controlLocks', () => {
     expect(locks['interior.solid']).toBeUndefined();
     expect(locks['label.enabled']).toBe('binDesigner.shape.custom.unavailable');
     expect(locks['scoop.enabled']).toBe('binDesigner.shape.custom.unavailable');
-    expect(locks['overhang.enabled']).toBe('binDesigner.shape.custom.unavailable');
+    expect(locks['overhang.feet']).toBeUndefined();
     expect(locks['surfaceText.walls']).toBe('binDesigner.walls.text.disabledPolygon');
     // The lid text section mounts only with a lid.
     expect(locks['surfaceText.lidText']).toBeUndefined();
@@ -163,9 +163,15 @@ describe('controlLocks', () => {
     expect(locked(legacy)['overhang.feet']).toBe('binDesigner.detachableFeet.supersedes');
     const off = bin({ base: feet, overhang: { ...sides, left: 5, enabled: false } });
     expect(locked(off)['overhang.feet']).toBeUndefined();
-    const shaped = locked(bin({ ...L_SHAPE, base: feet, overhang: { ...sides, enabled: true } }));
-    expect(shaped['overhang.enabled']).toBe('binDesigner.shape.custom.unavailable');
-    expect(shaped['overhang.feet']).toBeUndefined();
+  });
+
+  it('locks the feet and the taper of an overhang on a custom shape', () => {
+    const sides = { left: 5, right: 0, front: 0, back: 0 };
+    const on = locked(bin({ ...L_SHAPE, overhang: { ...sides, customShape: true } }));
+    expect(on['overhang.feet']).toBe('binDesigner.shape.custom.unavailable');
+    expect(on['overhang.taper']).toBe('binDesigner.shape.custom.unavailable');
+    const dormant = locked(bin({ ...L_SHAPE, overhang: sides }));
+    expect(dormant['overhang.feet']).toBeUndefined();
   });
 
   it('locks the lid cutout editor where the lid has no face to cut', () => {

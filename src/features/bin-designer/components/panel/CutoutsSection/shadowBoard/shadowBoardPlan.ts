@@ -12,6 +12,7 @@
  * depths and leans have no outline of their own.
  */
 
+import { bodyMask } from '@/shared/utils/bodyShape';
 import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from 'polygon-clipping';
 import { err, ok, type Result } from '@/core/result';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
@@ -21,7 +22,7 @@ import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { capSectionRadius } from '@/shared/generation/generatorConstants';
-import { isPartialMask, MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
+import { MASK_CELL_SIZE, maskToPolygon } from '@/shared/utils/cellMask';
 import { openSideChannelOutline, openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import {
   cutoutOutlineRing,
@@ -296,8 +297,8 @@ function insetRectilinear(loop: readonly Pt[], d: number): Pt[] {
 /** The bin's footprint in the model frame. */
 function footprint(params: BinParams): Pt[][] {
   const clearance = GRIDFINITY.TOLERANCE / 2;
-  if (isPartialMask(params.cellMask)) {
-    const mask = params.cellMask;
+  const mask = bodyMask(params);
+  if (mask) {
     // Loops come back in grid units, the mask spanning the whole footprint.
     const unitX = params.gridUnitMm;
     const unitY = params.gridUnitMmY ?? params.gridUnitMm;

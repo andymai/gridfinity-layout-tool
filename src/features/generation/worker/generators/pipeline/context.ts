@@ -22,6 +22,7 @@ import {
   resolveTileFloorThickness,
 } from '@/shared/types/bin';
 import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
+import { bodyMask, withBodyMask } from '@/shared/utils/bodyShape';
 import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
 import {
@@ -199,7 +200,8 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   // scoops, label tabs, etc.) see the actual available space. The box shell
   // expands in lockstep with the overhang, so innerW/innerD must include the
   // per-side addW/addD expansion.
-  // Overhang is suppressed for polygon masks (the mask defines its own footprint).
+  // A custom shape carries its overhang in the body mask, so its interior frame
+  // stays on the grid.
   const { cellMask } = params;
   const overhang = resolveOverhang(isPartialMask(cellMask) ? undefined : params.overhang);
   const ovhExp = hasOverhang(overhang) ? overhangExpansion(overhang) : null;
@@ -273,7 +275,8 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
   // rectangular bins continue to share the existing cache bucket. The
   // compartments segment is "none" unless the bin uses the multi-cavity
   // cut path, so single-compartment bins keep their existing cache bucket.
-  const maskKeySegment = isPartialMask(cellMask) ? hashMask(cellMask) : 'rect';
+  const outline = bodyMask(params);
+  const maskKeySegment = outline ? hashMask(outline) : 'rect';
   // A floor-open lite bin also depends on the compartment layout: the body
   // floor openings are clipped away from divider walls, so two of them
   // differing only in dividers must not share a cached body. The underside
@@ -537,7 +540,7 @@ export function createInitialContext(
   // The store keeps floored and through depths current, but a params object can
   // reach the worker without passing through it; resolving here makes the mode,
   // not the stored number, decide what gets cut.
-  const resolved = withResolvedCutoutDepths(params);
+  const resolved = withBodyMask(withResolvedCutoutDepths(params));
   return {
     params: resolved,
     dimensions: deriveDimensions(resolved, forExport),

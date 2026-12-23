@@ -38,6 +38,7 @@ import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { maskHasHoles } from '../../maskPolygon';
 import { buildSpanningDividerClipTools, planSpanningDividerClips } from '../../labelTabBuilder';
 import { hasOverhang, overhangKey } from '../../overhang';
+import { bodyOverhang } from '@/shared/utils/bodyShape';
 import { dividerFootings } from '../../dividerFootings';
 import {
   buildCompartmentCavityDrawings,
@@ -441,7 +442,7 @@ export const shellStage: PipelineStage = {
           pitch,
           dim.socketCellPlan,
           { x: params.fractionalEdgeX, y: params.fractionalEdgeY },
-          dim.overhang
+          bodyOverhang(params)
         );
         if (relief) {
           try {

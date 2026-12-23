@@ -9,7 +9,7 @@
  * on both sides, so both halves carry that wall for the tongue and its groove.
  */
 
-import { MASK_CELL_SIZE } from '@/shared/utils/cellMask';
+import { MASK_CELL_SIZE, maskShift } from '@/shared/utils/cellMask';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { CLEARANCE } from './generatorConstants';
 import type { GridPitch } from './gridPitch';
@@ -51,6 +51,16 @@ function runFaces(face: CutFace, mask: CellMask, pitch: GridPitch): CutFace[] {
     return mask.cells[row * mask.cols + col] === 1;
   };
 
+  const alongUsed = Array.from({ length: alongCount }, (_, i) => i).filter((i) =>
+    Array.from({ length: acrossCount }, (_, j) => j).some((j) => filled(i, j))
+  );
+  const [firstUsed, lastUsed] = [alongUsed[0], alongUsed[alongUsed.length - 1]];
+  const shift = maskShift(mask);
+  // A wall on the outermost cells stands out by the shape's overhang there.
+  const minOverhang = (xCut ? shift?.front : shift?.left) ?? 0;
+  const maxOverhang = (xCut ? shift?.back : shift?.right) ?? 0;
+  const unitMm = xCut ? pitch.y : pitch.x;
+
   // The cell lines either side of the cut: its two neighbours when it lies on
   // a cell boundary, the one cell it runs through otherwise.
   const t = (face.position - acrossOrigin) / acrossCellMm;
@@ -73,12 +83,14 @@ function runFaces(face: CutFace, mask: CellMask, pitch: GridPitch): CutFace[] {
 
     // A wall's outer face stands a tolerance gap in from its cell edge, the
     // same inset the masked body is built with.
-    const minWall = walledBeyond(i - 1) ? alongOrigin + i * alongCellMm + CLEARANCE / 2 : null;
-    const maxWall = walledBeyond(j) ? alongOrigin + j * alongCellMm - CLEARANCE / 2 : null;
+    const minEdge = alongOrigin + i * alongCellMm - (i === firstUsed ? minOverhang * unitMm : 0);
+    const maxEdge = alongOrigin + j * alongCellMm + (j - 1 === lastUsed ? maxOverhang * unitMm : 0);
+    const minWall = walledBeyond(i - 1) ? minEdge + CLEARANCE / 2 : null;
+    const maxWall = walledBeyond(j) ? maxEdge - CLEARANCE / 2 : null;
     const minInPiece = minWall !== null && minWall >= pieceMin - EPSILON;
     const maxInPiece = maxWall !== null && maxWall <= pieceMax + EPSILON;
-    const lo = minInPiece ? minWall : Math.max(pieceMin, alongOrigin + i * alongCellMm);
-    const hi = maxInPiece ? maxWall : Math.min(pieceMax, alongOrigin + j * alongCellMm);
+    const lo = minInPiece ? minWall : Math.max(pieceMin, minEdge);
+    const hi = maxInPiece ? maxWall : Math.min(pieceMax, maxEdge);
     if (hi - lo > EPSILON) {
       out.push({
         ...face,

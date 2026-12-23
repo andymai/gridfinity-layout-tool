@@ -160,4 +160,9 @@ describe('sanitizeBinFitFields', () => {
     );
     expect(result.overhang).not.toHaveProperty('extra');
   });
+
+  it('keeps the marker that lets an overhang grow a custom shape', () => {
+    const marked = { ...overhang, customShape: true };
+    expect(sanitizeBinFitFields({ overhang: marked })).toEqual({ overhang: marked });
+  });
 });

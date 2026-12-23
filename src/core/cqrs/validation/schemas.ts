@@ -147,6 +147,7 @@ const binFields = {
         angleDeg: z.object(sidesOf(draftAngle)).optional(),
       } satisfies Record<keyof WallTaperConfig, z.ZodType>)
       .optional(),
+    customShape: z.boolean().optional(),
   } satisfies Record<keyof OverhangConfig, z.ZodType>),
   locked: z.boolean(),
   pairId: z.string().min(1),

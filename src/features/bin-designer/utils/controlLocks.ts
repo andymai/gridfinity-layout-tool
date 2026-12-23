@@ -8,7 +8,7 @@ import {
   effectiveLabelSocketClearance,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { overhangEnabled } from '@/shared/utils/overhang';
+import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import type { KnifeRestPlan } from '@/shared/utils/knifeRestPlan';
@@ -433,10 +433,10 @@ export function slideTrayLock(params: BinParams, t: TFunction, probed?: SlideGeo
 export const missingSlideTray = (params: BinParams, t: TFunction): Lock =>
   params.slide.enabled ? slideTrayLockFrom(slideTrayProbe(params), t) : undefined;
 
-export const overhangLock = customShapeGate;
-
 export const overhangFeetLock = (params: BinParams, t: TFunction): Lock =>
-  hasDetachableFeet(params.base) ? t(FEET_SUPERSEDE) : undefined;
+  customShapeGate(params, t) ?? (hasDetachableFeet(params.base) ? t(FEET_SUPERSEDE) : undefined);
+
+export const overhangTaperLock = customShapeGate;
 
 const SLANT_BLOCKER_LABEL: Record<Exclude<SlantBlocker, 'openFloor'>, string> = {
   overhang: 'binDesigner.overhang.title',
@@ -597,10 +597,9 @@ export function controlLocks(params: BinParams, t: TFunction, facts: LockFacts):
   add('pullTab.enabled', pullTabLock(params, t));
   add('cellMask', customShapeLock(params, t, facts.shapeEditorOpen));
   add('slide.enabled', slideTrayLock(params, t));
-  const overhang = overhangLock(params, t);
-  add('overhang.enabled', overhang);
-  if (overhangEnabled(params.overhang) && overhang === undefined) {
+  if (bodyOverhangEnabled(params)) {
     add('overhang.feet', overhangFeetLock(params, t));
+    add('overhang.taper', overhangTaperLock(params, t));
   }
   add('slant', slantLock(params, t));
 

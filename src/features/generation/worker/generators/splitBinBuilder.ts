@@ -5,6 +5,7 @@
  * intersection, with split connectors.
  */
 
+import { bodyMask, bodyOverhang } from '@/shared/utils/bodyShape';
 import { box, unwrap, intersect, getBounds } from 'brepjs';
 import type { BinParams, Cutout, SplitConnectorConfig } from '@/shared/types/bin';
 import type { ExportFormat } from '../../bridge/types';
@@ -16,7 +17,6 @@ import { getLastSolid, setLastSolid } from './shapeCache';
 import { applySplitConnectors, computeCutFaces } from './splitConnectorBuilder';
 import { maskCutFaces } from './splitMaskCutFaces';
 import type { BinGeometryContext } from './splitConnectorBuilder';
-import { resolveOverhang } from './overhang';
 import { isPartialMask, regionHasFilledCell } from '@/shared/utils/cellMask';
 import { deriveDimensions } from './pipeline/context';
 import { splitConnectorsSuppressedByBase } from '@/shared/generation/splitUtils';
@@ -219,9 +219,8 @@ function splitSolidIntoPieces(
   const openings = wallOpenings(params, splitDims);
 
   // An overhang grows the outer body past the nominal grid footprint, and the
-  // outermost cutting boxes must track it. Suppressed for partial masks,
-  // matching the geometry pipeline.
-  const overhang = resolveOverhang(isPartialMask(params.cellMask) ? undefined : params.overhang);
+  // outermost cutting boxes must track it.
+  const overhang = bodyOverhang(params);
 
   // A cut plane on a socket-cell boundary (depth=10 split 5+5 cuts at y=0, the
   // wall shared by two cells) puts a cut face within 0.01mm of that wall, where
@@ -258,7 +257,7 @@ function splitSolidIntoPieces(
   // concave corner's rounding, a sliver nobody could print alone. The body
   // stands CLEARANCE / 2 inside every cell edge and the cut planes sit 0.1mm off
   // cell boundaries, so reaching a cell by less than that reaches none of it.
-  const footprint = isPartialMask(params.cellMask) ? params.cellMask : null;
+  const footprint = bodyMask(params) ?? null;
   const halfSpanX = (params.width * gridUnitMmX) / 2;
   const halfSpanY = (params.depth * gridUnitMmY) / 2;
   const reachesFootprint = (xMin: number, xMax: number, yMin: number, yMax: number): boolean =>
@@ -378,7 +377,10 @@ function splitSolidIntoPieces(
             centerY
           );
           const planeFaces = isPartialMask(params.cellMask)
-            ? maskCutFaces(rectFaces, params.cellMask, { x: gridUnitMmX, y: gridUnitMmY })
+            ? maskCutFaces(rectFaces, bodyMask(params) ?? params.cellMask, {
+                x: gridUnitMmX,
+                y: gridUnitMmY,
+              })
             : rectFaces;
           // A male face is the piece's max side, so it stood back toward min.
           // Moving each connector with its face keeps the assembled fit unchanged.

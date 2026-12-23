@@ -26,6 +26,8 @@ import {
   isAllFilled,
   validateMask,
 } from '@/shared/utils/cellMask';
+import { withShapeOverhang } from '@/shared/utils/bodyShape';
+import type { SetParamsOptions } from '@/features/bin-designer/types/designerState';
 import type { Set, Get } from './types';
 
 export function createCoreParamActions(set: Set, get: Get) {
@@ -62,18 +64,18 @@ export function createCoreParamActions(set: Set, get: Get) {
       });
     },
 
-    setParams: (partial: Partial<BinParams>) => {
+    setParams: (partial: Partial<BinParams>, options?: SetParamsOptions) => {
       // Guard compartment configuration changes against degenerate cell sizes
       if (partial.compartments) {
         const { params } = get();
-        const written = withStoreSyncs(paramsAfterSet(params, partial));
+        const written = withStoreSyncs(paramsAfterSet(params, partial, options));
         const result = validateParamsCompartments(written);
         if (isErr(result)) return;
       }
 
       set((state) => {
         pushHistoryEntry(state);
-        state.params = castDraft(paramsAfterSet(current(state.params), partial));
+        state.params = castDraft(paramsAfterSet(current(state.params), partial, options));
       });
     },
 
@@ -119,7 +121,9 @@ export function createCoreParamActions(set: Set, get: Get) {
       }
       set((state) => {
         pushHistoryEntry(state);
+        const { overhang } = withShapeOverhang(get().params, { ...get().params, cellMask: next });
         state.params.cellMask = next;
+        if (overhang) state.params.overhang = castDraft(overhang);
       });
     },
   };

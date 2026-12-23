@@ -40,7 +40,7 @@ export function useShareLoading(): boolean {
     // Load shared design
     void fetchDesignerShare(shareId).then((result) => {
       if (isOk(result)) {
-        setParams(migrateParams(result.value));
+        setParams(migrateParams(result.value), { loaded: true });
         addToast({
           message: t('binDesigner.toast.sharedDesignLoaded'),
           type: 'success',

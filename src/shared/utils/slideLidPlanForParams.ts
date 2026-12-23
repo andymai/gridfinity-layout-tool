@@ -49,9 +49,7 @@ export function slideLidPlanForParams(params: BinParams): SlideLidPlan {
   const base = binDimensions(params);
   const cavity = cutoutInterior(params);
   const polygon = isPartialMask(params.cellMask);
-  // Polygon footprints suppress overhang, mirroring the box builder — and the
-  // plan refuses them anyway, but the expansion has to be right for the
-  // rejection to be reported against the shape the user actually has.
+  // The plan refuses a polygon, whatever its overhang.
   const overhang = resolveOverhang(params.overhang);
   const expansion = polygon ? { addW: 0, addD: 0 } : overhangExpansion(overhang);
 
