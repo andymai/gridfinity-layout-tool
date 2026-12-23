@@ -38,8 +38,8 @@ import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement'
 import { trackDrawerShapeApplied } from '@/shared/analytics/posthog';
 import { validateOutline } from '@/shared/utils/drawerOutline';
 import { filletOutline, unfilletOutline } from '@/shared/utils/filletOutline';
+import { bulgeThroughPoint } from '@/shared/utils/outlineLoop';
 import {
-  bulgeThroughPoint,
   clampToDrawer,
   alignmentGuides,
   hitSegmentMidpoint,

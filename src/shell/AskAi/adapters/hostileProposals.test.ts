@@ -385,6 +385,50 @@ const gridShiftSubject: HostileSubject = {
   },
 };
 
+const setDrawerOutline = {
+  op: 'setDrawerOutline',
+  points: [
+    { x: 0, y: 0 },
+    { x: 420, y: 0 },
+    { x: 420, y: 168, radius: 20 },
+    { x: 210, y: 168 },
+    { x: 210, y: 336, through: { x: 105, y: 320 } },
+    { x: 0, y: 336 },
+  ],
+};
+
+const drawerShapeSubject: HostileSubject = {
+  ...layoutSubject,
+  name: `${PROPOSE_CHANGES} (drawer shape)`,
+  valid: [{ path: 'ops.0', value: setDrawerOutline }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Shape the drawer',
+      ops: [setDrawerOutline],
+    }) as object),
+    ...extra,
+  }),
+  numbers: [
+    { path: 'ops.0.points.1.x' },
+    { path: 'ops.0.points.2.radius' },
+    { path: 'ops.0.points.4.through.y' },
+  ],
+  lists: [
+    { path: 'ops', item: setDrawerOutline, indexed: false },
+    { path: 'ops.0.points', item: { x: 1, y: 1 }, indexed: false },
+  ],
+  objects: ['ops.0', 'ops.0.points.2', 'ops.0.points.4.through'],
+  scalars: ['ops.0.op', 'ops.0.points.1.x'],
+  texts: ['ops.0.op'],
+  reset: () => {
+    endLayoutPreview();
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+};
+
 const setPrintBed = { op: 'setPrintBed', width: 180, depth: 200 };
 
 const printBedSubject: HostileSubject = {
@@ -1543,6 +1587,7 @@ describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);
 describeHostileProposals(copySettingsSubject);
 describeHostileProposals(gridShiftSubject);
+describeHostileProposals(drawerShapeSubject);
 describeHostileProposals(lowProfileSubject);
 describeHostileProposals(printBedSubject);
 describeHostileProposals(baseplateSubject);

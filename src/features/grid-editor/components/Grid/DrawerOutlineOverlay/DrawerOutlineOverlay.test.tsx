@@ -1,11 +1,12 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
 import { gridUnits } from '@/core/types';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 import type { DrawerOutline } from '@/core/types';
+import { clearProposedBins, showProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { DrawerOutlineOverlay } from './DrawerOutlineOverlay';
 
 const U = 42;
@@ -58,6 +59,23 @@ describe('DrawerOutlineOverlay', () => {
     const svg = screen.getByRole('img');
     // gap 2, cell 40 → 42px/unit; the 6-unit grid is ~250px but the shape needs 7u.
     expect(Number(svg.getAttribute('width'))).toBeCloseTo(7 * (40 + 2), 0);
+  });
+
+  it('hides the current shape while a proposal takes it off or replaces it', () => {
+    useLayoutStore.setState((s) => ({
+      layout: {
+        ...s.layout,
+        drawer: { ...s.layout.drawer, width: gridUnits(6), depth: gridUnits(4), outline: L_SHAPE },
+      },
+    }));
+    renderOverlay();
+    const grid = { width: gridUnits(6), depth: gridUnits(4) };
+    act(() => showProposedBins({ bins: [], leaving: [], grid, outline: null }));
+    expect(screen.queryByRole('img')).toBeNull();
+    act(() => showProposedBins({ bins: [], leaving: [], grid }));
+    expect(screen.getByRole('img')).toBeInTheDocument();
+    act(() => clearProposedBins());
+    expect(screen.getByRole('img')).toBeInTheDocument();
   });
 
   it('renders the hatch and boundary for a shaped drawer', () => {
