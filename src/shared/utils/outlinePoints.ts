@@ -104,7 +104,6 @@ interface Corner {
 
 const rounded = ({ x, y }: OutlineVertex): OutlineVertex => ({ x: round(x), y: round(y) });
 
-/** The two ends of a round corner, joined by its arc. */
 function arcEnds(prev: OutlineVertex, corner: Corner, next: OutlineVertex): Corner[] {
   const { vertex, radius } = corner;
   const into = { x: vertex.x - prev.x, y: vertex.y - prev.y };
