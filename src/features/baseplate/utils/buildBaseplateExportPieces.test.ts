@@ -293,6 +293,24 @@ describe('buildBaseplateExportPieces', () => {
     expect(joined.pieces.map((p) => p.label)).toContain('key');
   });
 
+  it('keeps the print count of the strips for a stack of plates', async () => {
+    const { bridge } = makeBridge();
+    const result = await buildBaseplateExportPieces(
+      bridge,
+      null,
+      input({
+        marginsOnly: true,
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          paddingLeft: mm(10),
+          detachMargins: true,
+          stackPrint: { enabled: true, gapMm: mm(0.2), copies: 3 },
+        },
+      })
+    );
+    expect(result.guideText).toContain('Print each rail file 3 times');
+  });
+
   it('refuses a strips-only export of a plate that detaches nothing', async () => {
     const { bridge } = makeBridge();
     await expect(

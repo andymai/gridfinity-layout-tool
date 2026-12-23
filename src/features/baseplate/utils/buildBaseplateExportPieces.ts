@@ -329,7 +329,7 @@ export async function buildBaseplateExportPieces(
     if (railMargins.length === 0) throw new Error('This baseplate has no detached margins');
     return {
       pieces: [...(await exportConnectorKeyPiece()), ...(await exportRailPieces())],
-      guideText: generateMarginGuide(marginGuideInfo, keyNote),
+      guideText: generateMarginGuide(marginGuideInfo, keyNote, stackEnabled ? copies : 1),
       baseNameNoExt,
       archiveNameNoExt: `${baseNameNoExt}_margins`,
       extension,

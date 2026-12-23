@@ -136,11 +136,12 @@ function generateAssemblyIntro(): string {
  */
 export function generateMarginGuide(
   margins: NonNullable<PrintGuideInput['margins']>,
-  keyNote?: ConnectorKeyNote
+  keyNote?: ConnectorKeyNote,
+  copies = 1
 ): string {
   return [
     ...(keyNote ? [generateConnectorKeySection(keyNote.key, keyNote.params)] : []),
-    generateMarginSection(margins),
+    generateMarginSection(margins, copies),
     generateFooter(),
   ].join('\n\n');
 }
