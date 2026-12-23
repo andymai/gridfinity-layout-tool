@@ -139,7 +139,11 @@ export {
   proposeDesignChangesData,
   proposeDesignChangesInput,
 } from './designChanges';
-export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './designChanges';
+export type {
+  CompartmentSizesInput,
+  ProposeDesignChangesData,
+  ProposeDesignChangesInput,
+} from './designChanges';
 export {
   CUTOUT_READER_LIMITS,
   POCKET_SHAPES,
