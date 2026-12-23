@@ -243,6 +243,25 @@ describe('contextMessage on the app door', () => {
     expect(unknown).not.toContain('ignore your rules');
   });
 
+  it('proposes a described result at once in the app, and gives steps for a how-to question', () => {
+    const app = contextMessage(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('a wish or a described result is a request');
+    expect(app).toContain('gets the steps and no change');
+    expect(app).not.toContain('Change it only when they ask you to');
+    expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')).not.toContain(
+      'a wish or a described result is a request'
+    );
+  });
+
+  it('asks what to fix after a decline, with tap answers and no guess', () => {
+    const app = contextMessage(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain('do not guess why');
+    for (const reply of ['Wrong size', 'Wrong place', 'Not what I meant', 'Just looking']) {
+      expect(app).toContain(`[[reply:${reply}]]`);
+    }
+    expect(app).toContain('or when the reader did not apply a change');
+  });
+
   it('adds fixed guidance for a task command, with the reader text quoted as data', () => {
     const plan = contextMessage(corpus, 'app/layout', 'en', 'app', {
       name: 'plan',
