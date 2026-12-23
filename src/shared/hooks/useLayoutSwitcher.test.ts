@@ -182,6 +182,9 @@ vi.mock('@/core/storage', () => {
           });
         }
       ),
+    saveLibraryOverStored: vi
+      .fn()
+      .mockImplementation((library: unknown) => Promise.resolve({ ok: true, value: library })),
     renameLayoutEntry: vi
       .fn()
       .mockImplementation(
@@ -463,6 +466,8 @@ describe('useLayoutSwitcher', () => {
       });
       expect(useLibraryStore.getState().library.activeLayoutId).toBe(TEST_LAYOUT_ID);
       expect(clear).not.toHaveBeenCalled();
+      const [stored] = vi.mocked(storage.saveLibraryOverStored).mock.lastCall ?? [];
+      expect(stored?.activeLayoutId).toBe(TEST_LAYOUT_ID);
     });
 
     it('clears selection on switch', async () => {
@@ -646,6 +651,7 @@ describe('useLayoutSwitcher', () => {
     });
 
     it('lists the new layout, and stays, when a late edit does not save', async () => {
+      const own = useLibraryStore.getState().library.entries[0].modifiedAt;
       const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
       vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
         const created = await create?.(...args);
@@ -655,7 +661,11 @@ describe('useLayoutSwitcher', () => {
           err(storageUnavailable('indexedDB'))
         );
         if (!created) throw new Error('no stub');
-        return created;
+        const { library } = expectOk(created);
+        const entries = library.entries.map((entry) =>
+          entry.id === TEST_LAYOUT_ID ? { ...entry, modifiedAt: own + 900 } : entry
+        );
+        return ok({ ...expectOk(created), library: { ...library, entries } });
       });
       const { result } = renderHook(() => useLayoutSwitcher());
       await act(async () => {
@@ -665,6 +675,10 @@ describe('useLayoutSwitcher', () => {
       const { activeLayoutId, entries } = useLibraryStore.getState().library;
       expect(activeLayoutId).toBe(TEST_LAYOUT_ID);
       expect(entries.map(({ name }) => name)).toContain('New');
+      // Another tab's entry here would let the next save go over that tab's work.
+      expect(entries.find(({ id }) => id === TEST_LAYOUT_ID)?.modifiedAt).toBe(own);
+      const [stored] = vi.mocked(storage.saveLibraryOverStored).mock.lastCall ?? [];
+      expect(stored?.activeLayoutId).toBe(TEST_LAYOUT_ID);
     });
 
     function previewShare(permission: 'view' | 'edit'): void {

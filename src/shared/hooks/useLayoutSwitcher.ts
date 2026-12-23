@@ -23,6 +23,7 @@ import {
   createLayoutEntry,
   deleteLayoutWithEntry,
   duplicateLayoutEntry as duplicateLayoutStorage,
+  saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
 import { setLayoutURL } from '@/shared/utils/url';
@@ -61,6 +62,13 @@ const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): Layou
   ...library,
   entries: library.entries.map((entry) => (entry.id === base?.id ? base : entry)),
 });
+
+/**
+ * Names the layout that stays open as the active one in storage again, after a
+ * switch or a creation wrote the other. A failure here only changes what a
+ * reload opens, and the caller reports the first one.
+ */
+const keepActive = (library: LayoutLibrary): Promise<unknown> => saveLibraryOverStored(library);
 
 // Module scope, not a ref: the keyboard, the header, the layout manager and the
 // mobile panel each own a hook instance, and a second request from any of them
@@ -146,7 +154,10 @@ export function useLayoutSwitcher() {
                 : null;
             if (unsaved) noteOpenLayoutWrite(open);
             const switched = await switchActiveLayout(unsaved, targetId, current);
-            if (isErr(switched)) return switched;
+            if (isErr(switched)) {
+              if (round > 0) await keepActive(current);
+              return switched;
+            }
             if (unsaved) noteOpenLayoutSaved(open);
             const { library: next, targetLayout, savedEntry } = switched.value;
             const now = useLayoutStore.getState();
@@ -168,6 +179,7 @@ export function useLayoutSwitcher() {
             current = { ...withEntry(next, base), activeLayoutId: open.id };
             setLibrary(current);
           }
+          await keepActive(current);
           return err(storageNotSaved());
         });
 
@@ -237,9 +249,9 @@ export function useLayoutSwitcher() {
           // Storage holds the new layout, so the list shows it although it did not open.
           const { library: shown } = useLibraryStore.getState();
           if (!shown.entries.some((entry) => entry.id === openedId)) {
-            const { activeLayoutId: kept } = library;
-            setLibrary({ ...created.value.library, activeLayoutId: kept });
+            setLibrary({ ...start, activeLayoutId: library.activeLayoutId });
           }
+          await keepActive(useLibraryStore.getState().library);
           return left;
         });
 
