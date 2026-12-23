@@ -19,8 +19,10 @@ export interface ProposedBin {
 export interface ProposedBins {
   readonly bins: readonly ProposedBin[];
   readonly leaving: readonly BinId[];
-  /** The grid size that the change sets, when it differs from the layout's. */
+  /** The grid size after the change, when the change sets it or the drawer shape. */
   readonly grid?: { readonly width: GridUnits; readonly depth: GridUnits };
+  /** The drawer shape that the change sets, in grid units from the front left. It comes with `grid`. */
+  readonly outline?: readonly { readonly x: number; readonly y: number }[];
 }
 
 interface ProposedBinsState {

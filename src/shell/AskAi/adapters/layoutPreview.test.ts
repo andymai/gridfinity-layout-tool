@@ -186,6 +186,30 @@ describe('the layout preview on the grid', () => {
     expect(shown()).toEqual({ bins: [], leaving: ['edge'] });
   });
 
+  it('shows a drawer shape on its grid, with the bins that it stashes', () => {
+    const corner = createTestBin({ id: binId('corner'), x: gridUnits(4), y: gridUnits(2) });
+    const layout = createTestLayout({ bins: [pliers, corner] });
+    open({
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(6), depth: gridUnits(4) },
+    });
+    const points = [
+      { x: 0, y: 0 },
+      { x: 252, y: 0 },
+      { x: 252, y: 84 },
+      { x: 168, y: 84 },
+      { x: 168, y: 168 },
+      { x: 0, y: 168 },
+    ];
+    showLayoutPreview(call([{ op: 'setDrawerOutline', points }]));
+    expect(shown()).toEqual({
+      grid: { width: 6, depth: 4 },
+      outline: points.map(({ x, y }) => ({ x: x / 42, y: y / 42 })),
+      bins: [],
+      leaving: ['corner'],
+    });
+  });
+
   it('shows no ghost bins for a set that only sets Low-profile base', () => {
     showLayoutPreview(call([{ op: 'setLowProfileBase', enabled: true }]));
     expect(shown()).toBeNull();

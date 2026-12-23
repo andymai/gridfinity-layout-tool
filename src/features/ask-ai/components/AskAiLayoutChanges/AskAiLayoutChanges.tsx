@@ -29,6 +29,10 @@ const KIND_GLYPHS: Record<ChangeGroup['kind'], { paths: string[]; tone: string }
     paths: ['M3 3h10v10H3zM3 8h10M8 3v10'],
     tone: 'bg-surface-elevated text-content-secondary',
   },
+  shape: {
+    paths: ['M3 13V3h5v4h5v6z'],
+    tone: 'bg-surface-elevated text-content-secondary',
+  },
   lowProfile: {
     paths: ['M3 11h10M5 8h6'],
     tone: 'bg-surface-elevated text-content-secondary',
@@ -177,6 +181,21 @@ function GroupRow({
       );
       break;
     }
+    case 'shape':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">{t('drawerShape.toggle')}</strong>{' '}
+          <span className="font-mono text-xs text-content-secondary">{group.value}</span>
+        </>
+      );
+      detail =
+        group.measured === undefined
+          ? null
+          : t('askAi.change.group.measured', {
+              width: String(group.measured.width),
+              depth: String(group.measured.depth),
+            });
+      break;
     case 'printBed':
       heading = (
         <>
@@ -318,6 +337,7 @@ export function AskAiLayoutChanges({
           <AskAiDrawerMap
             grid={preview.grid}
             bins={preview.bins}
+            outline={preview.outline}
             label={t('askAi.change.mapLabel')}
             tone="change"
             className="max-w-[300px]"

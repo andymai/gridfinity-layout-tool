@@ -7,6 +7,8 @@ import type { ChangeCallData } from '@/features/ask-ai/utils/browserCalls';
 import { placeChanges } from '@/features/ask-ai/utils/changePreview';
 import { clearProposedBins, showProposedBins } from '@/features/grid-editor';
 import type { ProposedBins } from '@/features/grid-editor';
+import { sameOutline } from '@/core/cqrs/changeSet';
+import { outlineOnGrid } from '@/shared/utils/outlineOnGrid';
 
 let stop: (() => void) | null = null;
 
@@ -29,9 +31,14 @@ function proposalOf(data: ChangeCallData): ProposedBins | null {
   const { bins, leaving } = placeChanges(layout, after);
   const resized =
     after.drawer.width !== layout.drawer.width || after.drawer.depth !== layout.drawer.depth;
-  if (bins.length === 0 && leaving.length === 0 && !resized) return null;
+  const reshaped = !sameOutline(layout, after);
+  if (bins.length === 0 && leaving.length === 0 && !resized && !reshaped) return null;
+  const outline = reshaped ? outlineOnGrid(after) : undefined;
   return {
-    ...(resized ? { grid: { width: after.drawer.width, depth: after.drawer.depth } } : {}),
+    ...(resized || reshaped
+      ? { grid: { width: after.drawer.width, depth: after.drawer.depth } }
+      : {}),
+    ...(outline === undefined ? {} : { outline }),
     bins: bins.map((bin) => ({
       id: bin.id,
       layerId: bin.layerId,

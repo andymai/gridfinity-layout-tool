@@ -7,7 +7,12 @@ import {
   keptWholeDesigns,
   registerKeptWholeDesigns,
 } from '@/shared/hooks/useLinkedDesignsKeptWhole';
-import { createShapedTestLayout, createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  createShapedTestLayout,
+  createTestBin,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 import type { LayoutChangeCheck } from '../../adapter';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
@@ -181,6 +186,39 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.getByText('Grid shift Y: 0 mm')).toBeInTheDocument();
     expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
     expect(screen.getByText('Glue')).toBeInTheDocument();
+  });
+
+  it('shows a drawer shape with its size, the drawer that it records and the bins that it stashes', () => {
+    const layout = createTestLayout({
+      bins: [createTestBin({ id: binId('glue'), x: gridUnits(4), y: gridUnits(2), label: 'Glue' })],
+    });
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        drawer: { ...layout.drawer, width: gridUnits(6), depth: gridUnits(4) },
+      },
+    });
+    const points = [
+      { x: 0, y: 0 },
+      { x: 260, y: 0 },
+      { x: 260, y: 84 },
+      { x: 160, y: 84 },
+      { x: 160, y: 170 },
+      { x: 0, y: 170 },
+    ];
+    const shape = {
+      ...addBin('desk'),
+      data: {
+        input: { summary: 'Shape the drawer', ops: [{ op: 'setDrawerOutline', points }] },
+        layoutId: 'desk',
+      },
+    };
+    const { container } = render(<AskAiLayoutChanges call={shape} previewing />);
+    expect(screen.getByText('Custom drawer shape')).toBeInTheDocument();
+    expect(screen.getByText('260 × 170 mm')).toBeInTheDocument();
+    expect(screen.getByText('Records the measured drawer as 260 × 170 mm')).toBeInTheDocument();
+    expect(screen.getByText('1 bin to the stash')).toBeInTheDocument();
+    expect(container.querySelector('[data-drawer-shape]')).not.toBeNull();
   });
 
   it('shows a move of the half column and the half row with the sidebar button titles', () => {

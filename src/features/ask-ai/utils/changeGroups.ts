@@ -1,8 +1,9 @@
 import type { ProposeChangesInput } from '@/agent/contract';
 import { STAGING_ID, isFractional } from '@/core/constants';
+import { sameOutline } from '@/core/cqrs/changeSet';
 import type { Bin, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { opNames } from './changePreview';
+import { opNames, outlineValue } from './changePreview';
 import { marginChangedValues, marginOpValues } from './marginValues';
 import type { DesignNames } from './changePreview';
 
@@ -38,6 +39,13 @@ export type ChangeGroup =
       /** The grid shift in mm after the set, when the set shifts the grid. */
       readonly shift?: { readonly x: number; readonly y: number };
       readonly halfUnits?: HalfUnits;
+    }
+  | {
+      readonly kind: 'shape';
+      /** The size of the shape in mm, or Off for a rectangle. */
+      readonly value: string;
+      /** The measured drawer in mm that the shape records. */
+      readonly measured?: { readonly width: number; readonly depth: number };
     }
   | { readonly kind: 'lowProfile'; readonly enabled: boolean }
   | { readonly kind: 'printBed'; readonly width: number; readonly depth: number }
@@ -138,6 +146,7 @@ export function changeGroups(
   let shift: { x: number; y: number } | null = null;
   let half: HalfUnits | null = null;
   let lowProfile: boolean | null = null;
+  let shaped = false;
   let bed: { width: number; depth: number } | null = null;
   const known = new Set(layout.categories.map((category) => category.id));
   const colorOf = (name: string): string | null =>
@@ -181,6 +190,9 @@ export function changeGroups(
         break;
       case 'setGridSize':
         grid = { width: op.width, depth: op.depth };
+        break;
+      case 'setDrawerOutline':
+        shaped = true;
         break;
       case 'setGridShift':
         shift = on.shifted(op);
@@ -253,14 +265,14 @@ export function changeGroups(
     }
   }
 
-  // A resize, a shift or a half-unit move stashes the bins that no longer fit with no op of their
+  // A resize, a drawer shape, a shift or a half-unit move stashes the bins that no longer fit with no op of their
   // own, so the layout after the set names them, by their last label. An earlier op on the same bin
   // does not hide where it ends, and a later move back does not take a bin out of the stash.
   const halfUnits =
     half === null
       ? null
       : movedHalfUnits(half, layout, after, after?.drawer ?? grid ?? layout.drawer);
-  if ((grid !== null || shift !== null || half !== null) && after !== null) {
+  if ((grid !== null || shift !== null || half !== null || shaped) && after !== null) {
     const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
     for (const bin of layout.bins) {
       const end = ends.get(bin.id);
@@ -278,6 +290,17 @@ export function changeGroups(
         : {}),
       ...(shift !== null ? { shift } : {}),
       ...(halfUnits !== null ? { halfUnits } : {}),
+    });
+  }
+  if (shaped && after !== null && !sameOutline(layout, after)) {
+    const was = layout.drawer.measuredMm;
+    const now = after.drawer.measuredMm;
+    groups.push({
+      kind: 'shape',
+      value: outlineValue(after.drawer.outline, t),
+      ...(now !== undefined && (was?.width !== now.width || was.depth !== now.depth)
+        ? { measured: { width: now.width, depth: now.depth } }
+        : {}),
     });
   }
   if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {

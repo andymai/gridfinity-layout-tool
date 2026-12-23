@@ -6592,6 +6592,7 @@
   "askAi.change.group.grid": "Rastergrootte gewijzigd",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
   "askAi.change.group.gridShift": "{axis}: {value} mm",
+  "askAi.change.group.measured": "Slaat de gemeten lade op als {width} × {depth} mm",
   "askAi.change.setting": "{setting}: {value}",
   "askAi.change.settingMm": "{setting}: {value} mm",
   "askAi.change.settingDegrees": "{setting}: {value}°",

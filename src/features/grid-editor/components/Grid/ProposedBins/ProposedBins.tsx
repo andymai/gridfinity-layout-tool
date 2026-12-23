@@ -121,6 +121,12 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
 
   const size = gridPixels(grid.width, grid.depth, cellSize, cellSizeY, gap);
   const frame: Frame = { drawer: proposed, cellSize, cellSizeY, gap };
+  const shape = proposal.outline
+    ?.map(
+      ({ x, y }) =>
+        `${(gap + x * (cellSize + gap)).toFixed(2)},${(size.height - gap - y * (cellSizeY + gap)).toFixed(2)}`
+    )
+    .join(' ');
   return (
     <div
       data-proposed-grid={`${grid.width}x${grid.depth}`}
@@ -143,6 +149,22 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
         zIndex: 46,
       }}
     >
+      {shape !== undefined && (
+        <svg
+          data-proposed-shape=""
+          className="absolute inset-0 overflow-visible"
+          width={size.width}
+          height={size.height}
+        >
+          <polygon
+            points={shape}
+            className="fill-accent/10 stroke-accent"
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
       {proposal.bins
         .filter((bin) => bin.layerId === activeLayerId)
         .map((bin) => (

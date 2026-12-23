@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
 import { SLANT_MAX_DEG, SLANT_SIDES, WALL_TAPER_PROFILES } from '@/core/types';
+import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
 
 export const CHANGE_SET_LIMITS = {
   OPS_MAX: 100,
@@ -192,6 +193,46 @@ const laterOps = [
     ),
 ] as const;
 
+// The outline schema of the command stops there too.
+const outlineMm = z.number().min(0).max(2600);
+
+const setDrawerOutlineOp = z
+  .object({
+    op: z.literal('setDrawerOutline'),
+    points: z
+      .array(
+        z
+          .object({
+            x: outlineMm.describe('mm from the left side of the drawer.'),
+            y: outlineMm.describe('mm from the front of the drawer.'),
+            radius: z
+              .number()
+              .min(0.1)
+              .max(2600)
+              .optional()
+              .describe(
+                'Rounds this corner, in mm. The edges on both sides of it must be straight.'
+              ),
+            through: z
+              .object({ x: outlineMm, y: outlineMm })
+              .strict()
+              .optional()
+              .describe(
+                'Bows the edge from this corner to the next one into an arc through this point, at most half a circle.'
+              ),
+          })
+          .strict()
+      )
+      .min(3)
+      .max(OUTLINE_POINTS_MAX)
+      .nullable()
+      .describe('Each corner of the drawer, in order around it. null makes it a rectangle again.'),
+  })
+  .strict()
+  .describe(
+    'Set the inside shape of the drawer, as its Draw shape editor does, for a drawer with a notch, an indent, a post at a wall, a cut corner or a curved wall. Everything is in real mm, not grid units, and it replaces the shape that the drawer has: read_my_layout gives that shape. One closed line goes around the usable floor, so a post in the middle of the drawer cannot be drawn. Give the real sizes of the drawer: a shape past the grid records the size of the drawer, and the grid keeps its size. So put setGridSize first, with the largest grid that the drawer holds. The bins that no longer fit go to the stash, so put this op before the ops that place bins. Ask the reader for each size that you do not have; do not guess one.'
+  );
+
 export const changeOpSchema = z.discriminatedUnion('op', [
   addBinOp,
   z
@@ -206,6 +247,7 @@ export const changeOpSchema = z.discriminatedUnion('op', [
         .describe(ONLY_CHANGED),
     })
     .strict(),
+  setDrawerOutlineOp,
   ...laterOps,
 ]);
 
@@ -252,3 +294,4 @@ export const plainChangeSetSchema = z
 export type EntityRef = z.infer<typeof entityRef>;
 export type ChangeOp = z.infer<typeof changeOpSchema>;
 export type ChangeSet = z.infer<typeof changeSetSchema>;
+export type PlainChangeSet = z.infer<typeof plainChangeSetSchema>;

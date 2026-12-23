@@ -172,7 +172,7 @@ The app has Ask AI too, beside your work in each tool. [Ask AI in the app](../ge
 
 When the app opens, it asks the Layout Tool's server whether Ask AI is on. That request holds no question and none of your work. With <Ui k="settings.askAi.show" /> off in Settings, Ask AI hides, and the app sends that request only when you open Settings.
 
-Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow for this chat** or **Not now**. After **Allow for this chat**, later reads in the same chat go without asking, until **New chat**. A read takes the layout's names, sizes, bins and items, not its notes. A read of the layout open in the layout editor also sends the editor's warnings.
+Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow for this chat** or **Not now**. After **Allow for this chat**, later reads in the same chat go without asking, until **New chat**. A read takes the layout's names, sizes, drawer shape, bins and items, not its notes. A read of the layout open in the layout editor also sends the editor's warnings.
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
