@@ -175,8 +175,9 @@ export function AskAiDecisionRow({
               useHistoryStore.getState().undo();
               return;
             }
-            owner.undo(callId);
-            changeUndone(callId);
+            void Promise.resolve(owner.undo(callId)).then((undone) => {
+              if (undone) changeUndone(callId);
+            });
           }}
         >
           {t('common.undo')}

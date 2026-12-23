@@ -1,5 +1,7 @@
 import type { BrowserCall, CallResult, PreparedCall } from '@/agent/client/sessionTypes';
+import { OPEN_COPY_SETTINGS, OPEN_EXPORT } from '@/agent/contract';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { Layout } from '@/core/types';
 import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import type { AskAiChangeReason } from '@/shared/analytics/posthog/events';
 import { undoStepOf } from '../store/askAiDecisions';
@@ -11,9 +13,12 @@ const isChangeTool = (name: string): name is ChangeTool =>
   (CHANGE_TOOLS as readonly string[]).includes(name);
 
 /** The change calls that wait for an answer. */
-const waiting = new Map<string, ChangeTool>();
-/** The applied changes that an Undo can still revert. */
-const applied = new Map<string, ChangeTool>();
+const waiting = new Map<string, { readonly tool: ChangeTool; shown: boolean }>();
+/**
+ * The applied changes that an Undo can still revert, each with the layout that
+ * its step restores. The decision rows drop theirs long before the history does.
+ */
+const applied = new Map<string, { readonly tool: ChangeTool; readonly step?: Layout }>();
 // A design's Apply answers only after its build, and its row offers Undo before that.
 const undoneEarly = new Set<string>();
 
@@ -33,15 +38,21 @@ export function callsPrepared(
   calls: readonly BrowserCall[],
   prepared: readonly PreparedCall[]
 ): void {
+  // One request waits at a time, so an older call that still waits lost its reader.
+  waiting.clear();
+  undoneEarly.clear();
   const byId = new Map(prepared.map((call) => [call.id, call]));
   for (const { id, name } of calls) {
-    const call = byId.get(id);
-    if (call === undefined || !isChangeTool(name)) continue;
-    waiting.set(id, name);
-    if (call.settled === undefined && !call.unavailable) {
-      trackAskAiChange({ tool: name, outcome: 'shown', reason: null });
-    }
+    if (byId.has(id) && isChangeTool(name)) waiting.set(id, { tool: name, shown: false });
   }
+}
+
+/** Counts a card once, when it is on screen: a closed panel still prepares its calls. */
+export function changeShown(callId: string): void {
+  const call = waiting.get(callId);
+  if (call === undefined || call.shown) return;
+  call.shown = true;
+  trackAskAiChange({ tool: call.tool, outcome: 'shown', reason: null });
 }
 
 export function callsAnswered(
@@ -50,7 +61,7 @@ export function callsAnswered(
 ): void {
   const asked = new Map(calls.map((call) => [call.id, call]));
   for (const result of results) {
-    const tool = waiting.get(result.callId);
+    const tool = waiting.get(result.callId)?.tool;
     const call = asked.get(result.callId);
     if (tool === undefined || call === undefined) continue;
     waiting.delete(result.callId);
@@ -61,7 +72,9 @@ export function callsAnswered(
       trackAskAiChange({ tool, outcome: 'refused', reason });
     } else {
       trackAskAiChange({ tool, outcome: 'applied', reason: null });
-      applied.set(result.callId, tool);
+      // These open a window, which no Undo takes back.
+      if (tool === OPEN_EXPORT || tool === OPEN_COPY_SETTINGS) continue;
+      applied.set(result.callId, { tool, step: undoStepOf(result.callId) });
     }
     if (undoneEarly.delete(result.callId)) changeUndone(result.callId);
   }
@@ -73,10 +86,10 @@ export function changeUndone(callId: string): void {
     undoneEarly.add(callId);
     return;
   }
-  const tool = applied.get(callId);
-  if (tool === undefined) return;
+  const change = applied.get(callId);
+  if (change === undefined) return;
   applied.delete(callId);
-  trackAskAiChange({ tool, outcome: 'undone', reason: null });
+  trackAskAiChange({ tool: change.tool, outcome: 'undone', reason: null });
 }
 
 // A layout change can go back through the row's Undo, the toolbar or the keyboard.
@@ -85,8 +98,14 @@ useHistoryStore.subscribe((now, before) => {
     now.past.length === before.past.length - 1 && now.future.length === before.future.length + 1
       ? before.past.at(-1)?.layout
       : undefined;
-  if (reverted === undefined) return;
-  for (const callId of [...applied.keys(), ...waiting.keys()]) {
-    if (undoStepOf(callId) === reverted) changeUndone(callId);
+  if (reverted !== undefined) {
+    for (const [callId, { step }] of applied) if (step === reverted) changeUndone(callId);
+    for (const callId of waiting.keys()) if (undoStepOf(callId) === reverted) changeUndone(callId);
+  }
+  // Each kept step holds a whole layout, so it goes when the history lets go of it.
+  for (const [callId, { step }] of applied) {
+    if (step !== undefined && !now.past.some((entry) => entry.layout === step)) {
+      applied.delete(callId);
+    }
   }
 });

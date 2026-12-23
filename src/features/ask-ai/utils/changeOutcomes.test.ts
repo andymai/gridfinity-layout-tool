@@ -8,7 +8,7 @@ import type { Layout } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { CHANGE_REFUSALS, PREPARE_FAILED } from './changeRefusals';
-import { callsAnswered, callsPrepared, changeUndone } from './changeOutcomes';
+import { callsAnswered, callsPrepared, changeShown, changeUndone } from './changeOutcomes';
 
 vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
   trackEvent: vi.fn(),
@@ -30,6 +30,7 @@ const prepared = (id: string, extra: Partial<PreparedCall> = {}): PreparedCall =
 function propose(name: string, extra: Partial<PreparedCall> = {}): PreparedCall {
   const call = prepared(`call-${++next}`, extra);
   callsPrepared([{ id: call.id, name, input: {} }], [call]);
+  if (call.settled === undefined) changeShown(call.id);
   return call;
 }
 
@@ -53,11 +54,24 @@ describe('change outcomes', () => {
     callsAnswered([call], [shared(call, { outcome: 'applied' })]);
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
       ['ask_ai_change', { tool: PROPOSE_CHANGES, outcome: 'shown', reason: null }],
-      [
-        'ask_ai_change',
-        { tool: PROPOSE_CHANGES, outcome: 'applied', reason: null },
-      ],
+      ['ask_ai_change', { tool: PROPOSE_CHANGES, outcome: 'applied', reason: null }],
     ]);
+  });
+
+  it('counts a card once, and only when it is on screen', () => {
+    const call = prepared('closed-panel');
+    callsPrepared([{ id: call.id, name: PROPOSE_CHANGES, input: {} }], [call]);
+    expect(sent()).toEqual([]);
+    changeShown(call.id);
+    changeShown(call.id);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('forgets a card that the reader left when the next request comes', () => {
+    const left = propose(PROPOSE_CHANGES);
+    propose(PROPOSE_DESIGN_CHANGES);
+    callsAnswered([left], [{ callId: left.id, status: 'declined' }]);
+    expect(sent()).toHaveLength(2);
   });
 
   it.each(['declined', 'unavailable'] as const)('sends %s as it is', (status) => {
@@ -80,9 +94,7 @@ describe('change outcomes', () => {
   ])('gives the reason %s, never the text, and no shown event for it', (reason, settled) => {
     const call = propose(PROPOSE_CHANGES, { settled });
     callsAnswered([call], [shared(call, settled)]);
-    expect(sent()).toEqual([
-      { tool: PROPOSE_CHANGES, outcome: 'refused', reason },
-    ]);
+    expect(sent()).toEqual([{ tool: PROPOSE_CHANGES, outcome: 'refused', reason }]);
     expect(JSON.stringify(sent())).not.toContain('Secret');
   });
 
@@ -127,6 +139,16 @@ describe('change outcomes', () => {
       expect(sent().filter((p) => (p as { outcome: string }).outcome === 'undone')).toEqual([
         { tool: PROPOSE_CHANGES, outcome: 'undone', reason: null },
       ]);
+    });
+
+    it('counts an Undo after the decision rows dropped the change', () => {
+      const { call } = applyLayout();
+      for (let i = 0; i < 40; i++) {
+        useAskAiDecisions.getState().record(`later-${i}`, { outcome: 'declined', summary: 'x' });
+      }
+      expect(call.id in useAskAiDecisions.getState().decisions).toBe(false);
+      undoTop();
+      expect(sent().at(-1)).toMatchObject({ outcome: 'undone' });
     });
 
     it('does not count an edit on top, its own Undo, or a cleared history', () => {

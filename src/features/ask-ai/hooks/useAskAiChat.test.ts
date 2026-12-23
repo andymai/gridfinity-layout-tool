@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 describe('the chat bridge', () => {
-  it('counts a change that shows, applies and goes back through an Undo outside its row', async () => {
+  it('counts a change that applies and goes back through an Undo outside its row', async () => {
     vi.mocked(trackEvent).mockClear();
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
     const bridge = held.bridge as ChatBridge;
@@ -85,7 +85,7 @@ describe('the chat bridge', () => {
     const outcomes = vi
       .mocked(trackEvent)
       .mock.calls.flatMap(([name, props]) => (name === 'ask_ai_change' ? [props?.outcome] : []));
-    expect(outcomes).toEqual(['shown', 'applied', 'undone']);
+    expect(outcomes).toEqual(['applied', 'undone']);
   });
 
   it('ends the grid preview of a layout change before Apply writes it', async () => {

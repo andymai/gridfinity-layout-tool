@@ -30,10 +30,7 @@ export interface ChatBridge {
   onScreen?(): OnScreen | undefined;
   prepareCalls(calls: readonly BrowserCall[], signal: AbortSignal): Promise<PreparedCall[]>;
   apply(call: PreparedCall, signal: AbortSignal): Promise<unknown>;
-  answered?(
-    calls: readonly PreparedCall[],
-    results: readonly CallResult[]
-  ): void;
+  answered?(calls: readonly PreparedCall[], results: readonly CallResult[]): void;
   declinedLabel(call: PreparedCall): string;
 }
 
