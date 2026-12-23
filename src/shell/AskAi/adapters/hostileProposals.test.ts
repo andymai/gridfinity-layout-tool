@@ -26,7 +26,7 @@ import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/cont
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { OK, isOk, ok } from '@/core/result';
-import { createLayoutEntry, saveLayoutAsync, saveLibraryAsync } from '@/core/storage';
+import { createLayoutEntry, saveLayoutAsync, saveLibraryOverStored } from '@/core/storage';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
@@ -1191,7 +1191,10 @@ const deleteSubject: HostileSubject = {
     const { library: listed, entry } = desk.value;
     const garage = { ...entry, id: layoutId('garage') };
     const both = { ...listed, entries: [...listed.entries, garage] };
-    if (!isOk(await saveLayoutAsync('garage', layout)) || !isOk(await saveLibraryAsync(both))) {
+    if (
+      !isOk(await saveLayoutAsync('garage', layout)) ||
+      !isOk(await saveLibraryOverStored(both))
+    ) {
       throw new Error('no saved layout');
     }
     useLayoutStore.setState({ activeLayoutId: layoutId(desk.value.layoutId) });
