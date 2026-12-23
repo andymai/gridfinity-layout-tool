@@ -156,6 +156,7 @@
   "baseplate.errorRetryHint": "Probeer de pagina te vernieuwen. Als het probleem aanhoudt, probeer een andere browser.",
   "baseplate.export.dedupSuccess": "Basisplaat geëxporteerd ({unique} unieke onderdelen, {total} totaal)",
   "baseplate.export.enableSplit": "Opsplitsen in onderdelen",
+  "baseplate.export.marginsOnly": "Alleen margestroken downloaden",
   "baseplate.export.splitBanner": "Basisplaat overschrijdt {size}mm printbed — wordt geëxporteerd als {count} onderdelen in een ZIP met printgids.",
   "baseplate.export.bedLoads_one": "Print in {count} bedlading.",
   "baseplate.export.bedLoads_other": "Print in {count} bedladingen.",

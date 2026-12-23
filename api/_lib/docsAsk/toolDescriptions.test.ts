@@ -189,6 +189,7 @@ describe('the pocket tool text that the model reads', () => {
       'distribute',
       'center',
       'fit',
+      'flip',
       'applyFix',
       'smooth',
     ]);

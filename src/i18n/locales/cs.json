@@ -159,6 +159,7 @@
   "baseplate.errorRetryHint": "Zkus obnovit stránku. Pokud problém přetrvává, zkus jiný prohlížeč.",
   "baseplate.export.dedupSuccess": "Základní deska exportována ({unique} unikátních dílů, {total} celkem)",
   "baseplate.export.enableSplit": "Rozdělit na díly",
+  "baseplate.export.marginsOnly": "Stáhnout jen pásky okrajů",
   "baseplate.export.splitBanner": "Základní deska přesahuje podložku tiskárny {size} mm — bude exportována jako {count} dílů v ZIPu s návodem k tisku.",
   "baseplate.export.bedLoads_one": "Tiskne se v {count} osazení podložky.",
   "baseplate.export.bedLoads_few": "Tiskne se v {count} osazeních podložky.",
