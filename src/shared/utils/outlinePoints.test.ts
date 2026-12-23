@@ -70,6 +70,17 @@ describe('a through point that names no arc up to half a circle', () => {
     expect(refused(edge({ x: 200.01, y: 100.01 }))).toContain('more than half a circle');
   });
 
+  it('refuses a point that a half circle on a long edge misses by some mm', () => {
+    const room = (y: number): OutlinePointSpec[] => [
+      { x: 0, y: 0 },
+      { x: 2000, y: 0 },
+      { x: 2000, y: 1050, through: { x: 1000, y } },
+      { x: 0, y: 1050 },
+    ];
+    expect(refused(room(41))).toContain('more than half a circle');
+    expect(isOk(outlineFromPoints(room(49.7)))).toBe(true);
+  });
+
   it('takes a half circle in rounded mm', () => {
     expect(drawn(edge({ x: 249.99, y: 50.3 })).vertices).toHaveLength(4);
   });
@@ -102,6 +113,34 @@ describe('pointsOfOutline', () => {
     const largest = drawn(square.map((p) => ({ ...p, radius: 49 })));
     const points = pointsOfOutline(largest) ?? [];
     expect(outlineSignedArea(drawn(points))).toBeCloseTo(outlineSignedArea(largest), 0);
+  });
+
+  it('keeps the ends of an arc that is only about tangent to its edges', () => {
+    const vertices = [
+      { x: 0, y: 0 },
+      { x: 120, y: 0, bulge: 0.414214 },
+      { x: 220, y: 99 },
+      { x: 220, y: 300 },
+      { x: 0, y: 300 },
+    ];
+    for (let shift = 0; shift < vertices.length; shift += 1) {
+      const turned = [...vertices.slice(shift), ...vertices.slice(0, shift)];
+      const points = pointsOfOutline({ vertices: turned }) ?? [];
+      expect(new Set(points.map(({ x, y }) => `${x},${y}`))).toEqual(
+        new Set(turned.map(({ x, y }) => `${x},${y}`))
+      );
+      expect(points).toHaveLength(turned.length);
+      expect(points.every(({ radius }) => radius === undefined)).toBe(true);
+    }
+  });
+
+  it('reads a round corner from any start of the loop', () => {
+    const { vertices } = drawn(square.map((p, i) => (i === 2 ? { ...p, radius: 40 } : p)));
+    for (let shift = 0; shift < vertices.length; shift += 1) {
+      const turned = [...vertices.slice(shift), ...vertices.slice(0, shift)];
+      expect(pointsOfOutline({ vertices: turned })).toHaveLength(4);
+      expect(pointsOfOutline({ vertices: turned })).toContainEqual({ x: 200, y: 100, radius: 40 });
+    }
   });
 
   it('gives points that draw the same shape again', () => {

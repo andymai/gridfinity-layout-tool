@@ -52,7 +52,10 @@ export interface ChangeSetFailure {
 }
 
 /** What the bus gives a command beside the layout. */
-export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'>;
+export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'> & {
+  /** The caller can send setDrawerOutline, which MCP edits and change links cannot. */
+  readonly drawerShapes?: boolean;
+};
 
 export interface SimulatedChangeSet {
   readonly layout: Layout;
@@ -397,7 +400,7 @@ export function simulateChangeSet(
         const landed = isOk(step) ? step.value.layout.drawer : null;
         if (landed !== null && (landed.width !== op.width || landed.depth !== op.depth)) {
           return fail(
-            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size. To replace the shape too, use setDrawerOutline with points null first, then setGridSize, then setDrawerOutline with the new shape, all in one set.`
+            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape in the app first, or give a grid at least that size.${env.drawerShapes === true ? ' To replace the shape too, use setDrawerOutline with points null first, then setGridSize, then setDrawerOutline with the new shape, all in one set.' : ''}`
           );
         }
         const pushed = pushedOut(step);

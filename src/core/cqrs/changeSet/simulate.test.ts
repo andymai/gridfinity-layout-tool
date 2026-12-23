@@ -207,14 +207,17 @@ describe('a grid resize', () => {
         },
       },
     };
-    const result = simulateChangeSet(shaped, {
+    const resize = {
       ...set([{ op: 'setGridSize', width: 5, depth: 4 }]),
       baseRev: layoutRevision(shaped),
-    });
+    };
+    const result = simulateChangeSet(shaped, resize);
     expect(isErr(result)).toBe(true);
     if (!isErr(result)) return;
     expect(result.error).toMatchObject({ opIndex: 0, op: 'setGridSize' });
     expect(result.error.reason).toContain('at least 6 x 4');
+    // MCP edits and change links take no setDrawerOutline, so only the app hears of it.
+    expect(result.error.reason).not.toContain('setDrawerOutline');
   });
 
   it('refuses a resize that leaves out a bin that the set added, moved or grew, and names it', () => {
@@ -1162,7 +1165,7 @@ describe('a drawer shape', () => {
   type ShapeOp = Extract<ChangeOp, { op: 'setDrawerOutline' }>;
   const shape = (points: ShapeOp['points']): ShapeOp => ({ op: 'setDrawerOutline', points });
   const run = (on: Layout, ops: ChangeOp[]) =>
-    simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) });
+    simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) }, { drawerShapes: true });
   const done = (on: Layout, ops: ChangeOp[]) => {
     const result = run(on, ops);
     if (!isOk(result)) throw new Error(JSON.stringify(result.error));
