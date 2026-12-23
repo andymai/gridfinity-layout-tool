@@ -315,7 +315,7 @@ function copiesChange(before: Pocket, after: Pocket, t: TFunction): string[] {
 }
 
 const SET_PATH = 'cutoutToolSets.';
-const OP_PATH = /^(arrange|align|distribute|center|fit)\.[1-9][0-9]?$/;
+const OP_PATH = /^(arrange|align|distribute|center|fit|flip)\.[1-9][0-9]?$/;
 const FIX_PATH = /^applyFix\.[1-9][0-9]?$/;
 const SMOOTH_PATH = /^smooth\.[1-9][0-9]?$/;
 
@@ -362,6 +362,8 @@ const OP_LABELS: Readonly<Partial<Record<string, string>>> = {
   'align.bottom': 'binDesigner.cutouts.alignBottom',
   'distribute.horizontal': 'binDesigner.cutouts.distributeH',
   'distribute.vertical': 'binDesigner.cutouts.distributeV',
+  'flip.horizontal': 'binDesigner.cutouts.flipHorizontal',
+  'flip.vertical': 'binDesigner.cutouts.flipVertical',
   'center.both': 'binDesigner.cutouts.centerInBin',
   'center.x': 'binDesigner.cutouts.centerH',
   'center.y': 'binDesigner.cutouts.centerV',

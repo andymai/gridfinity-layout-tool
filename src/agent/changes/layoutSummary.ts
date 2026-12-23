@@ -5,6 +5,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import { marginShows } from '@/shared/utils/marginEdit';
 import { createFootprintCellSet } from '@/shared/utils/fill';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
+import { pointsOfOutline } from '@/shared/utils/outlinePoints';
 import { drawerFrameOutline, drawerGridShift } from '@/shared/utils/outlineFrame';
 import type { GridShiftData } from '../contract/gridShift';
 import { READER_LIMITS } from '../contract/reader';
@@ -25,6 +26,12 @@ function freeCellsOnFirstLayer(layout: Layout): number {
   const cells = Math.round(layout.drawer.width * 2) * Math.round(layout.drawer.depth * 2);
   const taken = createFootprintCellSet(layout.bins, first.id, layout, 0.5).size;
   return Math.max(0, cells - taken) / 4;
+}
+
+function outlineOf(layout: Layout): Pick<MyLayoutData, 'outline'> {
+  const { outline } = layout.drawer;
+  const points = outline === undefined ? null : pointsOfOutline(outline);
+  return points === null ? {} : { outline: points };
 }
 
 function shapeOf(bin: Bin): Pick<MyLayoutData['bins'][number], 'shape' | 'moreShape'> {
@@ -200,6 +207,7 @@ export function summarizeLayout(
         layout.gridUnitMm,
         effectiveGridUnitMmY(layout)
       ) !== undefined,
+    ...outlineOf(layout),
     ...gridShiftOf(layout, layout.baseplateParams),
     ...halfUnitsOf(layout.drawer),
     ...(layout.lowProfileBase === true ? { lowProfileBase: true as const } : {}),

@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { mm, gridUnits } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { resetAllStores, createTestLayout } from '@/test/testUtils';
+import { clearProposedBins, showProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { useOutlineOverhangInsets } from './useOutlineOverhangInsets';
 
 // cellSize + gap = 42px per grid unit → px maps 1:1 onto the 42mm grid unit.
@@ -69,6 +70,27 @@ describe('useOutlineOverhangInsets', () => {
     const { result } = renderHook(() => useOutlineOverhangInsets(CELL, GAP));
     expect(result.current.top).toBe(6);
     expect(result.current.left).toBe(0);
+  });
+
+  it('reserves the gutters of a proposed shape that goes past the grid, until the preview ends', () => {
+    setShape(FULL_EXTENT, 6, 0);
+    const { result } = renderHook(() => useOutlineOverhangInsets(CELL, GAP));
+    act(() =>
+      showProposedBins({
+        bins: [],
+        leaving: [],
+        grid: { width: gridUnits(4), depth: gridUnits(4) },
+        outline: [
+          { x: -2, y: -1 },
+          { x: 6, y: -1 },
+          { x: 6, y: 5.5 },
+          { x: -2, y: 5.5 },
+        ],
+      })
+    );
+    expect(result.current).toEqual({ left: 84, top: 63 });
+    act(() => clearProposedBins());
+    expect(result.current).toEqual({ left: 6, top: 0 });
   });
 
   it('reserves nothing for shifts that move the shape inward', () => {

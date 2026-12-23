@@ -507,6 +507,33 @@ describe('changeGroups', () => {
     ]);
   });
 
+  it('shows the drawer size that a set leaves behind when it takes its own shape off again', () => {
+    const plain = createTestLayout({ bins: [] });
+    const points = [
+      { x: 0, y: 0 },
+      { x: 1200, y: 0 },
+      { x: 1200, y: 900 },
+      { x: 0, y: 700 },
+    ];
+    const ops: ChangeOp[] = [
+      { op: 'setDrawerOutline', points },
+      { op: 'setDrawerOutline', points: null },
+    ];
+    const simulated = simulateChangeSet(plain, {
+      v: 1,
+      layoutId: 'layout-1',
+      baseRev: layoutRevision(plain),
+      summary: 'Shape',
+      ops,
+    });
+    if (!isOk(simulated)) throw new Error(JSON.stringify(simulated.error));
+    const after = simulated.value.layout;
+    expect(after.drawer.measuredMm).toMatchObject({ width: 1200, depth: 900 });
+    expect(changeGroups({ summary: 'Shape', ops }, plain, after, english, 'en')).toEqual([
+      expect.objectContaining({ kind: 'shape', measured: { width: 1200, depth: 900 } }),
+    ]);
+  });
+
   describe('a grid shift', () => {
     const shaped = createShapedTestLayout({
       bins: [bin('a', 0, 'Pliers'), { ...bin('b', 5, 'Glue'), x: gridUnits(5) }],

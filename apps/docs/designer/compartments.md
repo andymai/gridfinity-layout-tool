@@ -52,6 +52,8 @@ With two or more compartments, two more controls appear:
 
 A compartment cannot be smaller than 5 mm. When you change the grid, the bin designer moves compartment labels by position, and tells you if it clears some.
 
+Need compartments of different sizes? [Ask AI](../getting-started/ask-ai) can set them in millimeters, for example "put the divider so one side is 54 mm wide". Its card lists the inside width of each column and the inside depth of each row. If a divider has to leave the grid, the card also shows that the bin moves to <Ui k="binDesigner.interior.bento.title" />.
+
 ## See the size of a compartment
 
 Point at a cell in the grid, or at a compartment in the 3D preview, to see its inside width, depth and height. To keep the size on screen, click the compartment in the 3D preview. To let it go, click it again or press <kbd>Esc</kbd>. <Ui k="binDesigner.compartmentSizes.short" /> in the preview toolbar shows the size of every compartment at once.

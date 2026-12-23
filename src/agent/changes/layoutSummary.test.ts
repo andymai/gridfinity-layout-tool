@@ -5,6 +5,7 @@ import type { Bin, DrawerOutline, Layout } from '@/core/types';
 import { binId, gridUnits, mm } from '@/core/types';
 import { LOW_PROFILE_BAND_CUT_MM } from '@/shared/printSettings/gridfinityGeometry';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
+import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { formatGridShift, gridShiftData } from '../contract/gridShift';
 import { formatMyLayout, myLayoutData } from '../contract/reader';
@@ -34,6 +35,42 @@ const shaped = (shift: { gridShiftX?: number; gridShiftY?: number } = {}): Layou
       ...(shift.gridShiftY === undefined ? {} : { gridShiftY: mm(shift.gridShiftY) }),
     },
   });
+
+describe('summarizeLayout drawer shape', () => {
+  const shapeLine = 'Drawer shape, its corners in mm';
+  const missingLine = 'This read does not hold the corners';
+
+  it('gives the corners of a shaped drawer', () => {
+    const data = myLayoutData.parse(summarizeLayout(shaped()));
+    expect(data.outline).toEqual(OVERSIZE_L.vertices);
+    const text = formatMyLayout(data);
+    expect(text).toContain(`${shapeLine} from the front left`);
+    expect(text).toContain('{"x":217,"y":63}');
+    expect(text).not.toContain(missingLine);
+  });
+
+  it('says that corners are missing when the shape has more than a read carries', () => {
+    const sides = OUTLINE_POINTS_MAX + 1;
+    const vertices = Array.from({ length: sides }, (_, i) => ({
+      x: 80 + 60 * Math.cos((2 * Math.PI * i) / sides),
+      y: 62 + 60 * Math.sin((2 * Math.PI * i) / sides),
+    }));
+    const layout = shaped();
+    const data = summarizeLayout({
+      ...layout,
+      drawer: { ...layout.drawer, outline: { vertices } },
+    });
+    expect(myLayoutData.parse(data).outline).toBeUndefined();
+    expect(formatMyLayout(data)).toContain(missingLine);
+    expect(formatMyLayout(data)).not.toContain(shapeLine);
+  });
+
+  it('says nothing about the shape of a rectangle', () => {
+    const text = formatMyLayout(summarizeLayout(createTestLayout()));
+    expect(text).not.toContain(shapeLine);
+    expect(text).not.toContain(missingLine);
+  });
+});
 
 describe('summarizeLayout grid shift', () => {
   it('reports the shift of a shaped drawer, its range from the frame, and its sign', () => {

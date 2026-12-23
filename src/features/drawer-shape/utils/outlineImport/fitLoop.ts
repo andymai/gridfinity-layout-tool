@@ -11,7 +11,7 @@
 import type { OutlineVertex } from '@/core/types';
 import { ceilHalfUnits } from '@/shared/utils/drawerOutline';
 import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
-import { isClockwise, reverseWinding } from '../penShape';
+import { isClockwise, reverseWinding } from '@/shared/utils/outlineLoop';
 import type { ImportedLoop } from './types';
 import { polygonArea } from '@/shared/utils/polygon';
 

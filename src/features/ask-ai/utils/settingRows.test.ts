@@ -337,6 +337,22 @@ describe('designRows', () => {
     );
   });
 
+  it('shows compartment sizes in mm, and the interior by its card name', () => {
+    const [group] = designRows(
+      [
+        { path: 'compartments.columnSizes', from: '40.6 | 40.6', to: '54 | 27.1' },
+        { path: 'compartments.rowSizes', from: '39.8', to: '20 | 18.6' },
+        { path: 'compartments.interiorCard', from: 'standard', to: 'bento' },
+      ],
+      t
+    );
+    expect(group.rows.map(({ label, from, to }) => [label, from, to])).toEqual([
+      ['Columns › Width (mm)', '40.6 | 40.6', '54 | 27.1'],
+      ['Rows › Depth (mm)', '39.8', '20 | 18.6'],
+      ['Interior', 'Grid dividers', 'Bento'],
+    ]);
+  });
+
   it("groups a design's settings by the panel group that holds them, in the panel order", () => {
     const groups = designRows(
       [

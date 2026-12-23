@@ -17,12 +17,14 @@ import { moveBinToStaging } from '../v2/domain/bin/moveBinToStaging';
 import { updateBin, violatesLock } from '../v2/domain/bin/updateBin';
 import { addCategory } from '../v2/domain/category/addCategory';
 import { addLayer } from '../v2/domain/layer/addLayer';
+import { setDrawerOutline } from '../v2/domain/drawer/setDrawerOutline';
 import { updateDrawer } from '../v2/domain/drawer/updateDrawer';
 import { setLowProfileBase } from '@/core/cqrs/v2/domain/layout/setLowProfileBase';
 import { setPrintBedSize } from '@/core/cqrs/v2/domain/layout/setPrintBedSize';
 import { changeSetSchema } from './schema';
 import { linkProblem } from './linkStep';
 import { marginEditOf, marginShapeProblem, marginUpdates } from './marginStep';
+import { planOutline, sameOutline } from './outlineStep';
 import { heldUpright, slantRefusal, type SlantRun } from './slantStep';
 import type { ChangeOp, ChangeSet, EntityRef } from './schema';
 
@@ -38,6 +40,7 @@ export type ChangeSetEvent =
   | EventOf<typeof addCategory>
   | EventOf<typeof addLayer>
   | EventOf<typeof updateDrawer>
+  | EventOf<typeof setDrawerOutline>
   | EventOf<typeof setLowProfileBase>
   | EventOf<typeof setPrintBedSize>;
 
@@ -49,7 +52,10 @@ export interface ChangeSetFailure {
 }
 
 /** What the bus gives a command beside the layout. */
-export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'>;
+export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'> & {
+  /** The caller can send setDrawerOutline, which MCP edits and change links cannot. */
+  readonly drawerShapes?: boolean;
+};
 
 export interface SimulatedChangeSet {
   readonly layout: Layout;
@@ -142,6 +148,9 @@ export function applyChangeSetEvents(
       case 'drawer.updated':
         updateDrawer.apply(event, draft);
         break;
+      case 'drawer.outlineSet':
+        setDrawerOutline.apply(event, draft);
+        break;
       case 'layout.lowProfileBaseSet':
         setLowProfileBase.apply(event, draft);
         break;
@@ -226,7 +235,9 @@ export function simulateChangeSet(
 
     const pushedOut = (drawerStep: Step): string | null => {
       const pushed =
-        isOk(drawerStep) && drawerStep.value.event.type === 'drawer.updated'
+        isOk(drawerStep) &&
+        (drawerStep.value.event.type === 'drawer.updated' ||
+          drawerStep.value.event.type === 'drawer.outlineSet')
           ? drawerStep.value.event.payload.displacedBinIds.filter((id) => placed.has(id))
           : [];
       if (pushed.length === 0) return null;
@@ -398,13 +409,39 @@ export function simulateChangeSet(
         const landed = isOk(step) ? step.value.layout.drawer : null;
         if (landed !== null && (landed.width !== op.width || landed.depth !== op.depth)) {
           return fail(
-            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape first, or give a grid at least that size.`
+            `The drawer has a custom shape that needs a grid of at least ${landed.width} x ${landed.depth}. Ask the reader to edit the shape in the app first, or give a grid at least that size.${env.drawerShapes === true ? ' To replace the shape too, use setDrawerOutline with points null first, then setGridSize, then setDrawerOutline with the new shape, all in one set.' : ''}`
           );
         }
         const pushed = pushedOut(step);
         if (pushed !== null) {
           return fail(
             `The new grid leaves out ${pushed}, which an earlier op in this set placed or sized. Put setGridSize before the ops that place or size bins, so that each bin lands inside the new grid.`
+          );
+        }
+        break;
+      }
+      case 'setDrawerOutline': {
+        const plan = planOutline(current, op.points);
+        if (isErr(plan)) return fail(plan.error);
+        const { outline, measuredMm } = plan.value;
+        if (measuredMm !== undefined) {
+          const measured = runStep(updateDrawer, { measuredMm }, current, env);
+          if (isErr(measured)) return fail(measured.error);
+          current = measured.value.layout;
+          events.push(measured.value.event);
+        }
+        step = runStep(setDrawerOutline, { outline }, current, env);
+        if (isOk(step) && sameOutline(step.value.layout, current)) {
+          return fail(
+            current.drawer.outline === undefined
+              ? 'The drawer is this rectangle already. Leave this op out.'
+              : 'The drawer has this shape already. Leave this op out.'
+          );
+        }
+        const pushed = pushedOut(step);
+        if (pushed !== null) {
+          return fail(
+            `The drawer shape leaves out ${pushed}, which an earlier op in this set placed or sized. Put setDrawerOutline before the ops that place or size bins, so that each bin lands inside the shape.`
           );
         }
         break;

@@ -7,6 +7,11 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartments';
+import {
+  compartmentSizeText,
+  planCompartmentSizes,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
+import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import {
@@ -22,6 +27,7 @@ import {
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
+import { sameJson } from '@/shared/utils/stableJson';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
@@ -350,6 +356,35 @@ function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
     : paramsWithStyle({ ...after, style: before.style }, after.style);
 }
 
+const interiorCardOf = (params: BinParams): string =>
+  deriveInteriorCard(params.style, params.compartments);
+
+const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, sizes, texts) => {
+  const params = asParams(settings);
+  const plan = planCompartmentSizes(params, sizes, texts);
+  if (isErr(plan)) return { ok: false, ...plan.error };
+  const next: BinParams = { ...params, compartments: plan.value };
+  const rows = (digits: 1 | 2) =>
+    [compartmentSizeText(asParams(before), digits), compartmentSizeText(next, digits)] as const;
+  const coarse = rows(1);
+  // A move under 0.1 mm must still count as a change.
+  const [from, to] = sameJson(coarse[0], coarse[1]) ? rows(2) : coarse;
+  return {
+    ok: true,
+    params: next as unknown as Settings,
+    changes: [
+      // A grid with merged compartments has no one list of sizes.
+      { path: 'compartments.columnSizes', from: from?.columns ?? '–', to: to?.columns ?? '–' },
+      { path: 'compartments.rowSizes', from: from?.rows ?? '–', to: to?.rows ?? '–' },
+      {
+        path: 'compartments.interiorCard',
+        from: interiorCardOf(asParams(before)),
+        to: interiorCardOf(next),
+      },
+    ],
+  };
+};
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -369,6 +404,7 @@ export function designRules(options: {
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
+    compartments: withSizes,
     write: (params, patch, named = []) => {
       const base = asParams(params);
       const merged = paramsAfterSet(base, withGrid(base, patch, named));

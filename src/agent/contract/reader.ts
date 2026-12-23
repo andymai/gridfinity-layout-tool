@@ -1,3 +1,4 @@
+import { OUTLINE_POINTS_MAX } from '@/shared/utils/outlinePoints';
 import { z } from 'zod';
 import { WALL_TAPER_PROFILES } from '@/core/types';
 import { folderRef, formatFolderPath } from './folders';
@@ -132,6 +133,20 @@ export const myLayoutData = z
     pitchMm: z.object({ x: mm, y: mm, height: mm }).strict(),
     drawerMm: z.object({ width: mm, depth: mm, height: mm.optional() }).strict().optional(),
     shaped: z.boolean(),
+    /** The corners of a shaped drawer in mm, in the form that setDrawerOutline takes. */
+    outline: z
+      .array(
+        z
+          .object({
+            x: z.number(),
+            y: z.number(),
+            radius: z.number().optional(),
+            through: z.object({ x: z.number(), y: z.number() }).strict().optional(),
+          })
+          .strict()
+      )
+      .max(OUTLINE_POINTS_MAX)
+      .optional(),
     gridShift: gridShiftData.optional(),
     halfUnits: z
       .object({
@@ -285,6 +300,16 @@ export function formatMyLayout(data: MyLayoutData, frame = FRAME): string {
   if (data.drawerMm) {
     lines.push(
       `Measured drawer: ${size(data.drawerMm.width, data.drawerMm.depth)}${data.drawerMm.height === undefined ? '' : ` x ${data.drawerMm.height}`} mm.`
+    );
+  }
+  if (data.outline) {
+    lines.push(
+      `Drawer shape, its corners in mm from the front left of the drawer, in order around it: ${JSON.stringify(data.outline)}.`
+    );
+  }
+  if (data.shaped && !data.outline) {
+    lines.push(
+      `This read does not hold the corners of the drawer shape. The usual reason is a shape with more than ${OUTLINE_POINTS_MAX} corners. Do not guess them: a new shape replaces the whole outline, so ask the reader for every corner first.`
     );
   }
   if (data.halfUnits) lines.push(...formatHalfUnits(data.halfUnits, data.grid));

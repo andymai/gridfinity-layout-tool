@@ -42,7 +42,27 @@ const designSetting = settingChange.extend({
   ),
 });
 
+/** The most columns or rows of the designer's compartment grid. */
+const COMPARTMENT_LINES_MAX = 12;
+
 const designName = z.string().trim().min(1).max(64);
+
+const sizeList = z
+  .array(z.number().positive().max(2000).nullable())
+  .min(1)
+  .max(COMPARTMENT_LINES_MAX);
+
+const compartmentSizesInput = z
+  .object({
+    columns: sizeList.describe(
+      'The inside width of each column in mm, from the left. null takes an equal share of what is left. [null] is one column.'
+    ),
+    rows: sizeList.describe(
+      'The inside depth of each row in mm, from the front, in the same form. [null] is one row.'
+    ),
+  })
+  .strict();
+export type CompartmentSizesInput = z.infer<typeof compartmentSizesInput>;
 
 const moreDesign = z
   .object({
@@ -78,7 +98,12 @@ export const proposeDesignChangesInput = z
       .array(designSetting)
       .max(MAX_SETTING_CHANGES)
       .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Empty only with target copy, for a copy as it is.'
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, or with target copy for a copy as it is.'
+      ),
+    compartmentSizes: compartmentSizesInput
+      .optional()
+      .describe(
+        'Compartments of exact inside sizes, such as a divider that leaves 54 mm on one side: columns [54, null] with rows [null]. Each divider runs across the whole bin. It replaces the compartments of the design, and runs after set, so set can resize the bin first. Leave compartments.cols and compartments.rows out of set. With more, it goes to the first design only.'
       ),
     pockets: z
       .array(cutoutChange)
@@ -102,7 +127,7 @@ export const proposeDesignChangesInput = z
     if (input.target === 'copy' && input.name === undefined) {
       ctx.addIssue({ code: 'custom', path: ['name'], message: 'A copy needs a name.' });
     }
-    if (input.target !== 'copy' && input.set.length === 0) {
+    if (input.target !== 'copy' && input.set.length === 0 && input.compartmentSizes === undefined) {
       ctx.addIssue({
         code: 'custom',
         path: ['set'],
