@@ -138,12 +138,14 @@ export interface StoredLayout {
 /**
  * Takes a layout, its history and its index entry out in one transaction, as
  * {@link saveLayoutAndIndex} writes them. `nextIndex` returns null to delete nothing.
+ * `fallback` is the copy that a failed write here left in localStorage.
  *
  * @returns What it deleted and the index it wrote, or null when it deleted nothing
  */
 export async function takeLayoutAndIndex(
   key: string,
   layoutId: string,
+  fallback: Layout | null,
   nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
 ): Promise<{ readonly taken: StoredLayout; readonly index: LayoutLibrary } | null> {
   return layoutDb.run(async (db) => {
@@ -151,11 +153,12 @@ export async function takeLayoutAndIndex(
     const layouts = tx.objectStore(LAYOUTS_STORE);
     const history = tx.objectStore(SNAPSHOTS_STORE);
     const library = tx.objectStore(LIBRARY_STORE);
-    const [stored, data, snapshots] = await Promise.all([
+    const [stored, held, snapshots] = await Promise.all([
       library.get(LIBRARY_KEY) as Promise<LayoutLibrary | undefined>,
       layouts.get(key) as Promise<unknown>,
       history.index('byLayoutId').getAll(layoutId) as Promise<CompressedSnapshot[]>,
     ]);
+    const data = held ?? (fallback === null ? undefined : compressLayout(fallback));
     const index = data === undefined ? null : nextIndex(stored ?? null);
     if (index === null) {
       await tx.done;

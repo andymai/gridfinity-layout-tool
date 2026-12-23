@@ -36,7 +36,7 @@ export async function deleteLayoutToRestore(
   let entry: LayoutEntry | undefined;
   const gone = await tryCatchAsync(
     () =>
-      takeLayoutAndIndex(key, id, (stored) => {
+      takeLayoutAndIndex(key, id, backend.loadSync(key), (stored) => {
         entry = stored?.entries.find((one) => one.id === id);
         if (stored === null || entry === undefined || !stays(entry)) return null;
         const next = withStoredEntries(without(library, id), without(stored, id));
@@ -46,7 +46,7 @@ export async function deleteLayoutToRestore(
   );
   if (isErr(gone)) return gone;
   if (gone.value === null || entry === undefined) return ok(null);
-  // A load falls back to the copy that an older version of the app left here.
+  // A load falls back to a copy in localStorage.
   backend.deleteSync(key);
   notifyLibraryChanged();
   const { taken, index } = gone.value;

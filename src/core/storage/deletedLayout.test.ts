@@ -1,11 +1,19 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONSTRAINTS, createDefaultLayout } from '@/core/constants';
 import type { LayoutLibrary } from '@/core/types';
 import { expectErr, expectOk } from '@/test/testUtils';
-import { clearAllData } from './backends/indexedDB';
+import { clearAllData, deleteLayout } from './backends/indexedDB';
 import { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
 import { createLayoutEntry, saveLayoutWithMetadata } from './LayoutManager';
-import { loadLayoutAsync, loadLibraryAsync, saveLayoutAsync, saveLibrary } from './LayoutService';
+import {
+  getLayoutStorageKey,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutAsync,
+  saveLayoutSync,
+  saveLibrary,
+} from './LayoutService';
 import { createSnapshot, loadSnapshots } from './SnapshotService';
 
 const EMPTY: LayoutLibrary = {
@@ -124,6 +132,17 @@ describe('deleteLayoutToRestore', () => {
     expect(listed).toContain(added);
     expect(listed).not.toContain(id);
     expect((await loadLibraryAsync())?.entries.map((one) => one.id)).toEqual(listed);
+  });
+
+  it('deletes and restores a layout that only localStorage holds, after a failed write', async () => {
+    const { id, garage, library } = await saved();
+    await deleteLayout(getLayoutStorageKey(id));
+    expectOk(saveLayoutSync(id, garage));
+    const gone = expectOk(await deleteLayoutToRestore(id, library, () => true));
+    if (gone === null) throw new Error('kept');
+    expect(await loadLayoutAsync(id)).toBeNull();
+    expectOk(await restoreLayout(gone.copy, gone.library));
+    expect((await loadLayoutAsync(id))?.name).toBe('Garage');
   });
 
   it('gives null for a layout that storage does not hold', async () => {
