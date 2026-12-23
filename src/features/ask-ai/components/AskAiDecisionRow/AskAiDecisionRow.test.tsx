@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as changeOutcomes from '../../utils/changeOutcomes';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
@@ -301,6 +302,17 @@ describe('the Applied row of a design change', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(rename.undo).toHaveBeenCalledWith('toolu_r');
       expect(useHistoryStore.getState().past).toHaveLength(0);
+    });
+
+    it.each([true, false])('counts the Undo only when the names came back: %s', async (undone) => {
+      const counted = vi.spyOn(changeOutcomes, 'changeUndone').mockReturnValue();
+      rename.undo.mockResolvedValue(undone);
+      render(<AskAiDecisionRow callId="toolu_r" toolMode="designer" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(counted).not.toHaveBeenCalled();
+      await act(() => Promise.resolve());
+      expect(counted).toHaveBeenCalledTimes(undone ? 1 : 0);
+      counted.mockRestore();
     });
 
     it('hides Undo once the item has another name', () => {

@@ -552,12 +552,13 @@ export const designOwner: ChangeOwner = {
         useHistoryStore.getState().past.at(-1)?.layout === record.layoutStep)
     );
   },
-  undo(callId: string): void {
+  undo(callId: string): boolean {
     const record = undos.get(callId);
-    if (record === undefined || !designOwner.canUndo(callId)) return;
+    if (record === undefined || !designOwner.canUndo(callId)) return false;
     useDesignerStore.getState().undo();
     // The linked bins resized in the same Apply, so they go back with it.
     if (record.layoutStep !== null) useHistoryStore.getState().undo();
+    return true;
   },
 };
 

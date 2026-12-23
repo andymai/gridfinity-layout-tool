@@ -7,6 +7,7 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
+import * as changeOutcomes from '../../utils/changeOutcomes';
 import { AskAiRequestCard } from './AskAiRequestCard';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
@@ -52,6 +53,24 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
+  });
+
+  it('counts a change card that is on screen, and not a read or an answered change', () => {
+    const shown = vi.spyOn(changeOutcomes, 'changeShown').mockReturnValue();
+    const call = { title: 'x', preview: null, data: null, unavailable: false };
+    render(
+      <AskAiRequestCard
+        request={request([
+          { ...call, id: 'read' },
+          { ...call, id: 'refused', kind: 'change', settled: { outcome: 'refused' } },
+          { ...call, id: 'change', kind: 'change' },
+          { ...call, id: 'blocked', kind: 'change', unavailable: true },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    expect(shown.mock.calls).toEqual([['change'], ['blocked']]);
+    shown.mockRestore();
   });
 
   it('shows the picture that a read shares, beside its text', () => {
