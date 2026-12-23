@@ -44,6 +44,8 @@ A 3MF file holds all the parts of a bin in one file, each with its name. It also
 
 A 3MF part lands at the center of a 256 by 256 mm bed. On a smaller bed the part can sit off center, so move it in your slicer.
 
+The Layout Tool writes 3MF files but doesn't read them. To bring a model in, save it as an STL in your slicer. Then [cut its shape into a bin](../cutouts/import-svg-stl#cut-an-stl-shape-into-a-bin), or [import it as a bin](../designer/special-bins#other-bin-types).
+
 The file also stores the layer height, the infill and the print estimate. It doesn't include a slicer print profile, so your slicer keeps your own profile. See [Slicer setup](./slicers).
 
 ### STEP

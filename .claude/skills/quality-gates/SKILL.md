@@ -68,6 +68,8 @@ The rules sit in an override for files in the repo, so a copy linted from the sc
 
 **"no docs page cites this feature" / "a feat PR must change a file under apps/docs/"**: `scripts/check-user-docs.ts`. Each folder in `src/features/` needs a docs page whose `sources` cites the folder or a file in it. If no page describes it, add the folder name and a one-line reason to `scripts/user-docs-coverage-allowlist.json`. Pre-commit and the CI unit test enforce this. On pull requests, `.github/workflows/user-docs.yml` runs the `--pr` mode: a `feat` PR must change a file under `apps/docs/`, or its body needs a line `Docs: none, <reason>`. A body edit runs the check again.
 
+**"no docs page names this control"**: the same script finds the labels of buttons, menu entries and fields by how components use them (`scripts/userDocsLabels.ts`). Name the control on its docs page with `<Ui k="the.key" />`, because Ask AI denies a control that the docs leave out. A control that needs no page goes under `exempt` in `scripts/user-docs-label-allowlist.json`, with a reason. The `backlog` there only shrinks: `--pr` fails a PR that adds to it.
+
 ## Recipe: fix a failing bundle budget
 
 1. `pnpm run build && pnpm run size` — size-limit reads `dist/assets/*.js`, so a stale or missing `dist/` gives garbage; CI runs `size:check` right after build.
