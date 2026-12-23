@@ -158,7 +158,7 @@ async function saveLayoutInternal(
  *
  * @param savedId - The layout whose entry in `library` is the one to keep
  */
-function withStoredEntries(
+export function withStoredEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
   savedId?: string

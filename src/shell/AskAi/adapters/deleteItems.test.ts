@@ -17,6 +17,7 @@ import type { AdapterChange } from '@/core/sync/adapters/types';
 import { designId, layoutId } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { changeOwnerOf, registerItemManager } from '@/features/ask-ai/adapter';
+import { useAskAiDecisions } from '@/features/ask-ai/store/askAiDecisions';
 import {
   applyDeleteCall,
   deleteData,
@@ -249,6 +250,17 @@ describe('delete from an Ask AI card', () => {
     valueOf(await saveLayoutWithMetadata(garage, { ...saved, name: 'Theirs' }, library));
     expect(await applied(call)).toMatchObject({ outcome: 'refused' });
     expect((await loadLayoutAsync(garage))?.name).toBe('Theirs');
+  });
+
+  it('lets the deleted copies go with the row that has their Undo', async () => {
+    const garage = await layout('Garage');
+    await applied(await card({ kind: 'layout', id: garage }));
+    const { record } = useAskAiDecisions.getState();
+    record('toolu_d', { outcome: 'applied', summary: 'Garage', tool: 'delete' });
+    expect(canUndo()).toBe(true);
+    for (let row = 0; row < 40; row++) record(`later_${row}`, { outcome: 'declined', summary: '' });
+    expect(useAskAiDecisions.getState().decisions).not.toHaveProperty('toolu_d');
+    expect(canUndo()).toBe(false);
   });
 
   it('deletes nothing after Stop', async () => {

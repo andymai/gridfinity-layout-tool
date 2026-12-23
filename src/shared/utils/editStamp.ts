@@ -18,10 +18,10 @@ export function isoStampAfter(previous: string | undefined, now: number = Date.n
 const RESTORE_LEAD_MS = 5 * 60_000;
 
 /**
- * The `modifiedAt` for a deleted item that comes back. The server stamps a
- * delete with its own clock when the request lands, which can be after the
- * restore or ahead of this clock, and it refuses a copy that is not newer.
+ * The `modifiedAt` for a deleted item, last stamped `previous`, that comes back.
+ * The server stamps a delete with its own clock when the request lands, or just
+ * after `previous` when that is later, and it refuses a copy that is not newer.
  */
-export function stampForRestore(now: number = Date.now()): number {
-  return now + RESTORE_LEAD_MS;
+export function stampForRestore(previous: number | undefined, now: number = Date.now()): number {
+  return stampAfter(previous, now) + RESTORE_LEAD_MS;
 }

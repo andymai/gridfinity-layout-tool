@@ -129,6 +129,73 @@ export async function saveLayoutAndIndex(
   });
 }
 
+/** A layout as storage holds it, compressed, with its history. */
+export interface StoredLayout {
+  readonly data: unknown;
+  readonly snapshots: readonly CompressedSnapshot[];
+}
+
+/**
+ * Takes a layout, its history and its index entry out in one transaction, as
+ * {@link saveLayoutAndIndex} writes them. `nextIndex` returns null to delete nothing.
+ *
+ * @returns What it deleted and the index it wrote, or null when it deleted nothing
+ */
+export async function takeLayoutAndIndex(
+  key: string,
+  layoutId: string,
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
+): Promise<{ readonly taken: StoredLayout; readonly index: LayoutLibrary } | null> {
+  return layoutDb.run(async (db) => {
+    const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
+    const layouts = tx.objectStore(LAYOUTS_STORE);
+    const history = tx.objectStore(SNAPSHOTS_STORE);
+    const library = tx.objectStore(LIBRARY_STORE);
+    const [stored, data, snapshots] = await Promise.all([
+      library.get(LIBRARY_KEY) as Promise<LayoutLibrary | undefined>,
+      layouts.get(key) as Promise<unknown>,
+      history.index('byLayoutId').getAll(layoutId) as Promise<CompressedSnapshot[]>,
+    ]);
+    const index = data === undefined ? null : nextIndex(stored ?? null);
+    if (index === null) {
+      await tx.done;
+      return null;
+    }
+    await Promise.all([
+      library.put(index, LIBRARY_KEY),
+      layouts.delete(key),
+      ...snapshots.map(({ id }) => history.delete(id)),
+      tx.done,
+    ]);
+    return { taken: { data, snapshots }, index };
+  });
+}
+
+/** Puts back what {@link takeLayoutAndIndex} took, in one transaction, unless `nextIndex` returns null. */
+export async function putBackLayoutAndIndex(
+  key: string,
+  { data, snapshots }: StoredLayout,
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
+): Promise<LayoutLibrary | null> {
+  return layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return nextIndex(null);
+    const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
+    const library = tx.objectStore(LIBRARY_STORE);
+    const next = nextIndex(((await library.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
+    if (next === null) {
+      await tx.done;
+      return null;
+    }
+    await Promise.all([
+      tx.objectStore(LAYOUTS_STORE).put(data, key),
+      ...snapshots.map((snapshot) => tx.objectStore(SNAPSHOTS_STORE).put(snapshot)),
+      library.put(next, LIBRARY_KEY),
+      tx.done,
+    ]);
+    return next;
+  });
+}
+
 /**
  * Load a layout from IndexedDB.
  * @returns The layout or null if not found

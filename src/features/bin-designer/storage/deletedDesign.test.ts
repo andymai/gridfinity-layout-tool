@@ -5,9 +5,9 @@ import { designId } from '@/core/types';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { subscribe } from '../sync/designerEvents';
-import { copyDesignToRestore, restoreDesign } from './deletedDesign';
+import { deleteDesignToRestore, restoreDesign } from './deletedDesign';
 import { closeDesignerDb } from './designerDb';
-import { deleteDesign, loadDesign, saveDesign } from './DesignerStorage';
+import { loadDesign, saveDesign } from './DesignerStorage';
 import {
   createDesignVersion,
   getDesignVersionRecord,
@@ -32,8 +32,8 @@ async function deleted() {
   );
   const content = { name: 'First', params: DEFAULT_BIN_PARAMS };
   const { version } = expectOk(await createDesignVersion(ID, 'First', content, null));
-  const copy = expectOk(await copyDesignToRestore(ID));
-  expectOk(await deleteDesign(ID));
+  const copy = expectOk(await deleteDesignToRestore(ID, () => true));
+  if (copy === null) throw new Error('kept');
   return { saved, version, copy, serverStamp: Date.now() + 60_000 };
 }
 
@@ -81,6 +81,41 @@ describe('restoreDesign', () => {
   });
 
   it('gives an error for a design that is not there', async () => {
-    expect(expectErr(await copyDesignToRestore(designId('gone'))).code).toBe('STORAGE_NOT_FOUND');
+    const gone = await deleteDesignToRestore(designId('gone'), () => true);
+    expect(expectErr(gone).code).toBe('STORAGE_NOT_FOUND');
+  });
+
+  it('keeps a design and its versions when the stored one moved on', async () => {
+    const base = {
+      id: ID,
+      params: DEFAULT_BIN_PARAMS,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    };
+    expectOk(await saveDesign({ ...base, name: 'Theirs' }));
+    const content = { name: 'First', params: DEFAULT_BIN_PARAMS };
+    expectOk(await createDesignVersion(ID, 'First', content, null));
+    const seen: string[] = [];
+    const kept = await deleteDesignToRestore(ID, ({ name }) => {
+      seen.push(name);
+      return false;
+    });
+    expect(expectOk(kept)).toBeNull();
+    expect(seen).toEqual(['Theirs']);
+    expect(expectOk(await loadDesign(ID)).name).toBe('Theirs');
+    expect(expectOk(await listDesignVersions(ID))).toHaveLength(1);
+  });
+
+  it('stamps the design and its versions past the times of a device with a fast clock', async () => {
+    const { copy, version } = await deleted();
+    const ahead = Date.now() + 3_600_000;
+    const updatedAt = new Date(ahead).toISOString();
+    const versions = copy.versions.map((one) => ({ ...one, updatedAt }));
+    expectOk(await restoreDesign({ design: { ...copy.design, updatedAt }, versions }));
+    // The server stamps a delete 1 ms after the copy that it deletes.
+    const back = expectOk(await loadDesign(ID));
+    expect(Date.parse(back.updatedAt)).toBeGreaterThan(ahead + 1);
+    const record = expectOk(await getDesignVersionRecord(version.id));
+    expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(ahead + 1);
   });
 });

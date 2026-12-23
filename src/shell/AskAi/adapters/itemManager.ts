@@ -14,9 +14,11 @@ import { findDesignUsers } from '@/features/baseplate/utils/designUsers';
 import { selectBaseplate } from '@/features/baseplate/utils/selectBaseplate';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignerStore } from '@/features/bin-designer';
-import { copyDesignToRestore, restoreDesign } from '@/features/bin-designer/storage/deletedDesign';
 import {
-  deleteDesign,
+  deleteDesignToRestore,
+  restoreDesign,
+} from '@/features/bin-designer/storage/deletedDesign';
+import {
   duplicateDesign,
   listDesigns,
   loadDesign,
@@ -152,15 +154,17 @@ export const itemManager: ItemManager = {
     );
   },
   deleteDesign: async (id, modified) => {
-    const copy = await copyDesignToRestore(designId(id));
-    if (isErr(copy)) return copy;
-    if (Date.parse(copy.value.design.updatedAt) !== modified) return ok(null);
-    if (useDesignerStore.getState().currentDesignId === id) return ok(null);
-    const deleted = await deleteDesign(designId(id));
+    const deleted = await deleteDesignToRestore(
+      designId(id),
+      ({ updatedAt }) =>
+        Date.parse(updatedAt) === modified && useDesignerStore.getState().currentDesignId !== id
+    );
     if (isErr(deleted)) return deleted;
+    const copy = deleted.value;
+    if (copy === null) return ok(null);
     removeRegistryEntry(designId(id));
     return ok(async () => {
-      const back = await restoreDesign(copy.value);
+      const back = await restoreDesign(copy);
       if (isOk(back)) registerDesign(back.value);
       return back;
     });

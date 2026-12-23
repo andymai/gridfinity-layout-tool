@@ -3,8 +3,8 @@ import { CONSTRAINTS, createDefaultLayout } from '@/core/constants';
 import type { LayoutLibrary } from '@/core/types';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { clearAllData } from './backends/indexedDB';
-import { copyLayoutToRestore, restoreLayout } from './deletedLayout';
-import { createLayoutEntry, deleteLayoutWithEntry } from './LayoutManager';
+import { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
+import { createLayoutEntry, saveLayoutWithMetadata } from './LayoutManager';
 import { loadLayoutAsync, loadLibraryAsync } from './LayoutService';
 import { createSnapshot, loadSnapshots } from './SnapshotService';
 
@@ -15,17 +15,22 @@ const EMPTY: LayoutLibrary = {
   entries: [],
 };
 
-async function deleted() {
+async function saved() {
   const desk = { ...createDefaultLayout(), name: 'Desk' };
   const garage = { ...createDefaultLayout(), name: 'Garage' };
   const first = expectOk(await createLayoutEntry(desk, EMPTY, { activate: true }));
   const second = expectOk(await createLayoutEntry(garage, first.library));
   const id = second.layoutId;
   await createSnapshot(id, garage, 'Before the move');
-  const copy = expectOk(await copyLayoutToRestore(id, second.library));
-  const { library } = expectOk(await deleteLayoutWithEntry(id, second.library));
-  await expect.poll(async () => (await loadSnapshots(id)).length).toBe(0);
-  return { id, copy, library, serverStamp: Date.now() + 60_000 };
+  return { id, garage, library: second.library };
+}
+
+async function deleted() {
+  const { id, garage, library: before } = await saved();
+  const gone = expectOk(await deleteLayoutToRestore(id, before, () => true));
+  if (gone === null) throw new Error('kept');
+  expect(await loadSnapshots(id)).toEqual([]);
+  return { id, garage, ...gone, serverStamp: Date.now() + 60_000 };
 }
 
 describe('restoreLayout', () => {
@@ -46,19 +51,71 @@ describe('restoreLayout', () => {
     expect((await loadSnapshots(id)).map(({ label }) => label)).toEqual(['Before the move']);
   });
 
-  it('leaves a layout that is back already, and stops at the library limit', async () => {
+  it('stops at the library limit, and leaves a layout that is back already', async () => {
     const { copy, library } = await deleted();
-    const back = expectOk(await restoreLayout(copy, library));
-    expect(expectOk(await restoreLayout(copy, back))).toBe(back);
     const full = {
       ...library,
       entries: Array.from({ length: CONSTRAINTS.LAYOUTS_MAX }, () => library.entries[0]),
     };
     expect(expectErr(await restoreLayout(copy, full)).code).toBe('LAYOUT_LIBRARY_LIMIT');
+    const back = expectOk(await restoreLayout(copy, library));
+    expect(expectOk(await restoreLayout(copy, back))).toEqual(back);
   });
 
-  it('gives an error for a layout that is not in the library', async () => {
+  it('stamps past the time of a copy that a device with a fast clock saved', async () => {
+    const { copy, library } = await deleted();
+    const ahead = Date.now() + 3_600_000;
+    const fast = { ...copy, entry: { ...copy.entry, modifiedAt: ahead } };
+    const back = expectOk(await restoreLayout(fast, library));
+    // The server stamps a delete 1 ms after the copy that it deletes.
+    expect(back.entries.find(({ id }) => id === copy.entry.id)?.modifiedAt).toBeGreaterThan(
+      ahead + 1
+    );
+  });
+
+  it('keeps the work of another tab that put the layout back, while this tab does not list it', async () => {
+    const { id, garage, copy, library } = await deleted();
+    const theirs = expectOk(await restoreLayout(copy, library));
+    expectOk(await saveLayoutWithMetadata(id, { ...garage, name: 'Theirs' }, theirs));
+    const back = expectOk(await restoreLayout(copy, library));
+    expect(back.entries.find((one) => one.id === id)?.name).toBe('Theirs');
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+  });
+});
+
+describe('deleteLayoutToRestore', () => {
+  beforeEach(async () => {
+    await clearAllData();
+  });
+
+  it('checks the stored entry, and deletes nothing when it moved on', async () => {
+    const { id, garage, library } = await saved();
+    const { modifiedAt } = library.entries.find((one) => one.id === id) ?? {};
+    const later = { ...garage, name: 'Theirs' };
+    const theirs = expectOk(await saveLayoutWithMetadata(id, later, library)).entry.modifiedAt;
+    const seen: number[] = [];
+    const kept = await deleteLayoutToRestore(id, library, (entry) => {
+      seen.push(entry.modifiedAt);
+      return entry.modifiedAt === modifiedAt && theirs === modifiedAt;
+    });
+    expect(expectOk(kept)).toBeNull();
+    expect(seen).toEqual([theirs]);
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    expect(await loadSnapshots(id)).toHaveLength(1);
+  });
+
+  it('keeps a layout that another tab added, which this tab does not list', async () => {
+    const { id, garage, library } = await saved();
+    const added = expectOk(await createLayoutEntry({ ...garage, name: 'New' }, library)).layoutId;
+    const gone = expectOk(await deleteLayoutToRestore(id, library, () => true));
+    const listed = gone?.library.entries.map((one) => one.id);
+    expect(listed).toContain(added);
+    expect(listed).not.toContain(id);
+    expect((await loadLibraryAsync())?.entries.map((one) => one.id)).toEqual(listed);
+  });
+
+  it('gives null for a layout that storage does not hold', async () => {
     const { id, library } = await deleted();
-    expect(expectErr(await copyLayoutToRestore(id, library)).code).toBe('STORAGE_NOT_FOUND');
+    expect(expectOk(await deleteLayoutToRestore(id, library, () => true))).toBeNull();
   });
 });

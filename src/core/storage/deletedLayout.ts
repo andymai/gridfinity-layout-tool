@@ -1,39 +1,56 @@
 import { CONSTRAINTS } from '@/core/constants';
-import {
-  err,
-  isErr,
-  layoutLibraryLimit,
-  ok,
-  storageNotFound,
-  storageUnavailable,
-} from '@/core/result';
+import { err, isErr, layoutLibraryLimit, ok, tryCatchAsync } from '@/core/result';
 import type { LayoutLibraryLimitError, Result, StorageError } from '@/core/result';
-import type { CompressedSnapshot, Layout, LayoutEntry, LayoutLibrary } from '@/core/types';
+import type { LayoutEntry, LayoutLibrary } from '@/core/types';
 import { stampForRestore } from '@/shared/utils/editStamp';
-import { saveLibraryOverStored } from './LayoutManager';
-import { loadLayoutResult, saveLayoutAsync } from './LayoutService';
-import { getSnapshotsByLayoutId, saveSnapshot } from './backends/indexedDB';
+import * as backend from './backend';
+import { putBackLayoutAndIndex, takeLayoutAndIndex } from './backends/indexedDB';
+import type { StoredLayout } from './backends/indexedDB';
+import { classifyStorageError } from './errorUtils';
+import { withStoredEntries } from './LayoutManager';
+import { getLayoutStorageKey } from './LayoutService';
+import { notifyLibraryChanged } from './librarySync';
 
 /** All that a delete of a layout removes from this device. */
-export interface LayoutCopy {
+export interface LayoutCopy extends StoredLayout {
   readonly entry: LayoutEntry;
-  readonly layout: Layout;
-  readonly snapshots: readonly CompressedSnapshot[];
 }
 
-export async function copyLayoutToRestore(
+const without = (library: LayoutLibrary, id: string): LayoutLibrary => ({
+  ...library,
+  entries: library.entries.filter((entry) => entry.id !== id),
+});
+
+/**
+ * Deletes a layout and keeps the copy that {@link restoreLayout} puts back.
+ * `stays` gets the stored entry in the transaction that deletes, so a save from
+ * another tab lands before the check or finds the layout gone. Resolves to null
+ * when `stays` refuses, or when storage has no such layout.
+ */
+export async function deleteLayoutToRestore(
   id: string,
-  library: LayoutLibrary
-): Promise<Result<LayoutCopy, StorageError>> {
-  const entry = library.entries.find((one) => one.id === id);
-  if (!entry) return err(storageNotFound(id));
-  const layout = await loadLayoutResult(id);
-  if (isErr(layout)) return layout;
-  try {
-    return ok({ entry, layout: layout.value, snapshots: await getSnapshotsByLayoutId(id) });
-  } catch (e) {
-    return err(storageUnavailable('indexedDB', e));
-  }
+  library: LayoutLibrary,
+  stays: (entry: LayoutEntry) => boolean
+): Promise<Result<{ library: LayoutLibrary; copy: LayoutCopy } | null, StorageError>> {
+  const key = getLayoutStorageKey(id);
+  let entry: LayoutEntry | undefined;
+  const gone = await tryCatchAsync(
+    () =>
+      takeLayoutAndIndex(key, id, (stored) => {
+        entry = stored?.entries.find((one) => one.id === id);
+        if (stored === null || entry === undefined || !stays(entry)) return null;
+        const next = withStoredEntries(without(library, id), without(stored, id));
+        return next.entries.length === 0 ? null : next;
+      }),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
+  if (isErr(gone)) return gone;
+  if (gone.value === null || entry === undefined) return ok(null);
+  // A load falls back to the copy that an older version of the app left here.
+  backend.deleteSync(key);
+  notifyLibraryChanged();
+  const { taken, index } = gone.value;
+  return ok({ library: index, copy: { ...taken, entry } });
 }
 
 /**
@@ -41,24 +58,28 @@ export async function copyLayoutToRestore(
  * is back already, from another tab or device, stays as it is.
  */
 export async function restoreLayout(
-  { entry, layout, snapshots }: LayoutCopy,
+  { entry, ...taken }: LayoutCopy,
   library: LayoutLibrary
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
-  if (library.entries.some((one) => one.id === entry.id)) return ok(library);
-  if (library.entries.length >= CONSTRAINTS.LAYOUTS_MAX) {
-    return err(layoutLibraryLimit(library.entries.length, CONSTRAINTS.LAYOUTS_MAX));
-  }
-  const saved = await saveLayoutAsync(entry.id, layout);
-  if (isErr(saved)) return saved;
-  const written = await saveLibraryOverStored({
-    ...library,
-    entries: [...library.entries, { ...entry, modifiedAt: stampForRestore() }],
-  });
+  const found = { library, back: false };
+  const written = await tryCatchAsync(
+    () =>
+      putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (stored) => {
+        const merged = withStoredEntries(library, stored);
+        found.library = merged;
+        found.back = stored?.entries.some((one) => one.id === entry.id) ?? false;
+        if (found.back || merged.entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
+        const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt) };
+        return { ...merged, entries: [...without(merged, entry.id).entries, restored] };
+      }),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
   if (isErr(written)) return written;
-  try {
-    for (const snapshot of snapshots) await saveSnapshot(snapshot);
-  } catch {
-    // The layout is back; its history is the lesser loss, and a failure here would hide that.
+  if (written.value !== null) {
+    notifyLibraryChanged();
+    return ok(written.value);
   }
-  return written;
+  return found.back
+    ? ok(found.library)
+    : err(layoutLibraryLimit(found.library.entries.length, CONSTRAINTS.LAYOUTS_MAX));
 }

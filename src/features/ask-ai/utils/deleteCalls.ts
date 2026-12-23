@@ -5,13 +5,7 @@ import { prepareDelete } from '@/agent/reader/deleteItems';
 import type { DeletableItem, DeletableKind, PlannedDelete } from '@/agent/reader/deleteItems';
 import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
-import {
-  copyLayoutToRestore,
-  deleteLayoutWithEntry,
-  loadLayoutResult,
-  loadLibraryAsync,
-  restoreLayout,
-} from '@/core/storage';
+import { deleteLayoutToRestore, loadLayoutResult, restoreLayout } from '@/core/storage';
 import type { LayoutCopy } from '@/core/storage';
 import { useLayoutStore, useLibraryStore, writeLibrary } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
@@ -22,6 +16,7 @@ import { currentLayoutName } from '@/shared/hooks/renameLayout';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager, registerChangeOwner } from '../adapter';
 import type { DeletableDesign, ItemManager } from '../adapter';
+import { useAskAiDecisions } from '../store/askAiDecisions';
 import type { Decision } from '../store/askAiDecisions';
 
 export interface DeleteCallData {
@@ -158,15 +153,12 @@ async function deleteLayout({
 }: PlannedDelete): Promise<Result<Restore | null, unknown>> {
   const deleted = await writeLibrary<{ library: LayoutLibrary; copy: LayoutCopy | null }, unknown>(
     async (library) => {
-      const entry = library.entries.find((one) => one.id === id);
-      const stored = (await loadLibraryAsync())?.entries.find((one) => one.id === id);
-      const copy = await copyLayoutToRestore(id, library);
-      if (isErr(copy)) return copy;
-      // Another tab can hold a later save, which this copy and the card lack.
-      const moved = entry?.modifiedAt !== modified || stored?.modifiedAt !== modified;
-      if (moved || isOpenLayout(id)) return ok({ library, copy: null });
-      const gone = await deleteLayoutWithEntry(id, library);
-      return isErr(gone) ? gone : ok({ library: gone.value.library, copy: copy.value });
+      const gone = await deleteLayoutToRestore(
+        id,
+        library,
+        (stored) => stored.modifiedAt === modified && !isOpenLayout(id)
+      );
+      return isErr(gone) ? gone : ok(gone.value ?? { library, copy: null });
     }
   );
   if (isErr(deleted)) return deleted;
@@ -193,7 +185,18 @@ const steps = new Map<string, readonly Restore[]>();
 const undoing = new Set<string>();
 const listeners = new Set<() => void>();
 
+let releasing: (() => void) | null = null;
+
+/** Each copy holds a whole item with its history, so it goes with the row that has its Undo. */
+const releaseWithRows = (): (() => void) =>
+  useAskAiDecisions.subscribe(({ decisions }, before) => {
+    for (const id of steps.keys()) {
+      if (id in before.decisions && !(id in decisions)) setStep(id, []);
+    }
+  });
+
 function setStep(callId: string, restores: readonly Restore[]): void {
+  releasing ??= releaseWithRows();
   if (restores.length === 0) steps.delete(callId);
   else steps.set(callId, restores);
   for (const listener of listeners) listener();
