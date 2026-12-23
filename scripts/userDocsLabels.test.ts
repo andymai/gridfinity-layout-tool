@@ -15,6 +15,9 @@ describe('controlLabelKeys', () => {
     ['the text of a button', `<Button><span>{t('a.b')}</span></Button>`],
     ['a menu entry', `items.push({ label: t('a.b'), onClick: () => run() })`],
     ['a local button helper', `btn(() => flip(), t('a.b'), <svg />)`],
+    ['a field label', `<FieldLabel tooltip={t('a.tip')}>{t('a.b')}</FieldLabel>`],
+    ['a choice', `<SegmentedControl options={[{ value: 1, label: t('a.b') }]} />`],
+    ['a choice of a list', `const options = [{ id: 1, name: t('a.b') }];`],
     [
       'a control drawn from a local table',
       `const F = [{ labelKey: 'a.b' }]; F.map((f) => <Stepper label={t(f.labelKey)} />)`,
@@ -49,6 +52,11 @@ describe('undocumentedLabels', () => {
   it('counts a tag and the plain name as documented', () => {
     expect(undocumentedLabels([FLIP], [`<Ui k="${FLIP}" />`])).toEqual([]);
     expect(undocumentedLabels([FLIP], ['Click flip horizontal.'])).toEqual([]);
+  });
+
+  it('does not count the instructions of a screenshot', () => {
+    const page = '<Screenshot id="x" alt="A bin." spec="Click Flip horizontal." />';
+    expect(undocumentedLabels([FLIP], [page])).toEqual([FLIP]);
   });
 
   it('does not take a part of another word for the name', () => {

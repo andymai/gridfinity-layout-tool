@@ -9,15 +9,16 @@ const LABEL_ATTRS = new Set(['label', 'checkboxLabel']);
 /** Only an icon button has no other name: a field shows its label beside it. */
 const ARIA_ATTRS = new Set(['aria-label', 'ariaLabel']);
 const BUTTON = /Button$|^button$/;
-const LABELED_CHILD = /(?:Button|MenuItem|Tab|Option)$|^button$/;
+const LABELED_CHILD = /(?:Button|MenuItem|Tab|Option|FieldLabel)$|^button$/;
 const HTML_CONTROL = /^(?:button|input|select|textarea)$/;
 const NOT_A_CONTROL = /Loading|Spinner|Progress|Badge|Hint|Meter|Dialog|Modal|Preview|Icon$/;
 const LABEL_HELPER = /^(?:btn|button|menuItem)/i;
+const OPTION_LABEL = /^(?:label|name)$/;
 const HANDLER = /^(?:onClick|onSelect|onPress|action|run|handler)$/;
 /** What a button says while it works, such as `Exporting…`. */
 const BUSY = /ing(?:…|\.\.\.)$/;
-/** A question or an instruction that a button sends or shows, not its name. */
-const SENTENCE = /[.?]$/;
+/** An instruction that a button sends or shows, not its name. */
+const SENTENCE = /\.$/;
 /** A longer text is an explanation, not the name of a control. */
 const MAX_LABEL_LENGTH = 50;
 
@@ -67,10 +68,23 @@ function keysIn(node: ts.Node, out: string[] = []): string[] {
   return out;
 }
 
+/** The names of the choices in `options={[{ value, label: t('…') }]}` or `const options = […]`. */
+function optionKeys(node: ts.Node, out: string[] = []): string[] {
+  if (ts.isPropertyAssignment(node) && OPTION_LABEL.test(node.name.getText())) {
+    return keysIn(node.initializer, out);
+  }
+  ts.forEachChild(node, (child) => void optionKeys(child, out));
+  return out;
+}
+
 function labelKeysAt(node: ts.Node): string[] {
+  if (ts.isVariableDeclaration(node) && node.initializer && /options$/i.test(node.name.getText())) {
+    return optionKeys(node.initializer);
+  }
   if (ts.isJsxAttribute(node) && node.initializer) {
     const name = node.name.getText();
     const tag = tagName(node.parent.parent);
+    if (name === 'options') return optionKeys(node.initializer);
     if (!LABEL_ATTRS.has(name) && !(ARIA_ATTRS.has(name) && BUTTON.test(tag))) return [];
     const control = HTML_CONTROL.test(tag) || (/^[A-Z]/.test(tag) && !NOT_A_CONTROL.test(tag));
     return control ? keysIn(node.initializer) : [];
@@ -113,8 +127,10 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 
 /** The control labels that no page names, neither with a `<Ui>` tag nor in its text. */
 export function undocumentedLabels(keys: Iterable<string>, bodies: readonly string[]): string[] {
-  const tagged = new Set(bodies.flatMap((body) => [...body.matchAll(UI_TAG)].map(([, k]) => k)));
-  const text = bodies
+  // A screenshot's `spec` tells how to take it, and no reader sees it.
+  const seen = bodies.map((body) => body.replace(/\sspec="[^"]*"/g, ''));
+  const tagged = new Set(seen.flatMap((body) => [...body.matchAll(UI_TAG)].map(([, k]) => k)));
+  const text = seen
     .join('\n')
     .replace(UI_TAG, (_tag, key: string) => {
       const label = resolveUiLabel(key);
