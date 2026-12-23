@@ -191,7 +191,8 @@ export async function duplicateDesign(
   return saveDesign({
     name: name ?? `Copy of ${original.name}`,
     params: { ...(params ?? original.params) },
-    thumbnail: original.thumbnail,
+    // The picture shows the stored settings. Without one, the library draws it from the copy's own.
+    thumbnail: params === undefined ? original.thumbnail : null,
   });
 }
 

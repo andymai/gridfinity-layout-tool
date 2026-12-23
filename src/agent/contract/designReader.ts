@@ -497,7 +497,7 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   if (data.saved === undefined || data.saved.length === 0) return text;
   const saved = data.saved.map(
     ({ id, name, inUse }) =>
-      `- ${quote(name)}, id ${id}${inUse ? ' (the open layout uses it)' : ''}`
+      `- ${quote(name)}, id ${quote(id)}${inUse ? ' (the open layout uses it)' : ''}`
   );
   const more = data.savedMore === undefined ? [] : [`- and ${data.savedMore} more, not listed`];
   return [text, 'Saved baseplates on this device:', ...saved, ...more].join('\n');

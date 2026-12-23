@@ -122,9 +122,9 @@ function openingFormat(facts: ExportFacts): ExportFormat {
 
 const ELSEWHERE: Record<ExportKind, string> = {
   design:
-    'The reader is not in the bin designer, where the export window is. Ask them to open the design in Bins, and call open_export when they say that it is open.',
+    'The reader is not in the bin designer, where the export window is. Open the design with manage_item, and call open_export after the reader applies that.',
   labelPlates:
-    'The reader is not in the bin designer, where the export window is. Ask them to open the design in Bins, and call open_export when they say that it is open.',
+    'The reader is not in the bin designer, where the export window is. Open the design with manage_item, and call open_export after the reader applies that.',
   layout:
     'The layout planner is not on screen, so the layout export window did not open. Ask the reader to open Layout, and call open_export again.',
   baseplate:
@@ -184,7 +184,7 @@ export function prepareExport(facts: ExportFacts | null, input: unknown): Prepar
   if (!parsed.ok) return parsed.refusal;
   if (facts === null) {
     return refused(
-      'No bin design is open in the bin designer. Ask the reader to open the design in Bins, and propose the export when they say that it is open.'
+      'No bin design is open in the bin designer. Open the design with manage_item, and propose the export after the reader applies that.'
     );
   }
   const { kind, split, sizes } = parsed.input;

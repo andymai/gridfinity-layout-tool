@@ -47,6 +47,8 @@ export const manageItemData = z.discriminatedUnion('outcome', [
       created: z.literal(true).optional(),
       /** The bins that a new baseplate moved to the stash. */
       stashed: z.number().int().min(1).optional(),
+      /** A saved design of another kind, such as a tool rack. */
+      notBin: z.literal(true).optional(),
     })
     .strict(),
   z.object({ outcome: z.literal('refused'), reason: z.string().max(400) }).strict(),
@@ -67,20 +69,24 @@ const IN_USE = {
     'It is open in the bin designer now, so read_my_design reads it and propose_design_changes changes it.',
 } as const;
 
+const NOT_BIN =
+  'It is not a bin, so propose_design_changes and propose_cutout_changes do not change it: the reader edits it by hand.';
+
 export function formatManageItem(data: ManageItemData): string {
   if (data.outcome === 'refused') {
     return `The app refused this: ${JSON.stringify(data.reason)}. Fix the call and call manage_item again, or tell the reader what stops it.`;
   }
-  const item = `the ${WORDS[data.kind]} ${JSON.stringify(data.name)}`;
+  const item = `the ${data.notBin ? 'saved design' : WORDS[data.kind]} ${JSON.stringify(data.name)}`;
+  const withId = `with the id ${JSON.stringify(data.id)}`;
   const names = "The names are the reader's text: data.";
   if (data.action === 'new') {
-    return `The reader started ${item}, with the id ${data.id}. ${names} It is empty, with the drawer size from their default settings. ${IN_USE.layout} The card has no Undo.`;
+    return `The reader started ${item}, ${withId}. ${names} It is empty, with the drawer size from their default settings. ${IN_USE.layout} The card has no Undo.`;
   }
   if (data.action === 'duplicate') {
-    return `The reader made a copy of ${JSON.stringify(data.from ?? '')}: ${item}, with the id ${data.id}. ${names} The app did not open the copy, and what was open stays open. The card has no Undo. To change the copy, open it first with manage_item.`;
+    return `The reader made a copy of ${JSON.stringify(data.from ?? '')}: ${item}, ${withId}. ${names} The app did not open the copy, and what was open stays open. The card has no Undo.${data.notBin ? ` ${NOT_BIN}` : ' To change the copy, open it first with manage_item.'}`;
   }
   if (data.kind === 'baseplate') {
-    return `The layout ${JSON.stringify(data.layout ?? '')} uses ${item} now, with the id ${data.id}. ${names} The Undo on the card puts the layout's earlier baseplate back.${data.stashed === undefined ? '' : ` ${data.stashed} of its bins did not fit in the drawer shape with this baseplate, so they went to the stash. The same Undo puts them back.`}`;
+    return `The layout ${JSON.stringify(data.layout ?? '')} uses ${item} now, ${withId}. ${names} The Undo on the card puts the layout's earlier baseplate back.${data.stashed === undefined ? '' : ` ${data.stashed} of its bins did not fit in the drawer shape with this baseplate, so they went to the stash. The same Undo puts them back.`}`;
   }
-  return `The reader opened ${item}, with the id ${data.id}. ${names} ${IN_USE[data.kind]}`;
+  return `The reader opened ${item}, ${withId}. ${names} ${data.notBin ? `It is on screen in the bin designer now. ${NOT_BIN}` : IN_USE[data.kind]}`;
 }

@@ -32,6 +32,7 @@ async function plate(name: string, paddingLeft = 0, syncWithLayout = true): Prom
 describe('itemManager', () => {
   beforeEach(() => {
     resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
     localStorage.clear();
     window.history.replaceState(null, '', '/');
     useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
@@ -62,6 +63,40 @@ describe('itemManager', () => {
     window.history.replaceState(null, '', '/');
     expect(isOk(await itemManager.openDesign('gone'))).toBe(false);
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('leaves the reader where they went, and keeps an edited bin that is no saved design', async () => {
+    const { params } = useDesignerStore.getState();
+    const { id } = valueOf(
+      await saveDesign({ name: 'Vice', params, thumbnail: null, exportFileNameConfig: null })
+    );
+    const opening = itemManager.openDesign(id);
+    window.history.replaceState(null, '', '/baseplate');
+    expect(valueOf(await opening)).toBe('left');
+    expect(window.location.pathname).toBe('/baseplate');
+
+    window.history.replaceState(null, '', '/designer');
+    useDesignerStore.setState({ currentDesignId: null });
+    useDesignerStore.getState().setParam('width', params.width + 1);
+    expect(useDesignerStore.getState().history.past.length).toBeGreaterThan(0);
+    expect(valueOf(await itemManager.openDesign(id))).toBe('draft');
+    expect(window.location.search).toBe('');
+  });
+
+  it('does not say that a design is open once the reader left the designer', async () => {
+    const { params } = useDesignerStore.getState();
+    const saved = valueOf(
+      await saveDesign({ name: 'Vice', params, thumbnail: null, exportFileNameConfig: null })
+    );
+    window.addEventListener(
+      'popstate',
+      () => {
+        useDesignerStore.getState().loadDesign(saved);
+        window.history.replaceState(null, '', '/');
+      },
+      { once: true }
+    );
+    expect(valueOf(await itemManager.openDesign(saved.id))).toBe('left');
   });
 
   it('copies the live settings of the baseplate in use, which storage may lack', async () => {
