@@ -2,7 +2,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import { saveLayoutWithMetadata } from '@/core/storage';
-import type { Layout, LayoutId } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 import { queueLibraryWrite } from './libraryWrites';
@@ -179,28 +179,39 @@ const LEAVE_SAVES = 3;
  * nothing to save.
  */
 export function leaveOpenLayout(leave: () => void): Promise<Result<Unit, StorageError>> {
-  return queueLibraryWrite(async (library) => {
-    let current = library;
-    for (let save = 0; save < LEAVE_SAVES; save++) {
-      const open = readOpenLayout();
-      if (!isRealLayoutId(open.id) || savedLaterCopy(open) || isStoredCopy(open)) {
-        leave();
-        return OK;
-      }
-      noteOpenLayoutWrite(open);
-      const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
-      if (isErr(saved)) return saved;
-      noteOpenLayoutSaved(open);
-      current = saved.value.library;
-      useLibraryStore.getState().setLibrary(current);
-      const now = useLayoutStore.getState();
-      if (now.activeLayoutId === open.id && now.layout === open.layout) {
-        leave();
-        return OK;
-      }
+  return queueLibraryWrite((library) => leaveWithinWrite(library, leave));
+}
+
+/**
+ * `leaveOpenLayout` for a write that holds the library queue already, where a
+ * second queued write would wait forever. `leave` gets the library with the
+ * saves in it.
+ */
+export async function leaveWithinWrite(
+  library: LayoutLibrary,
+  leave: (library: LayoutLibrary) => void
+): Promise<Result<Unit, StorageError>> {
+  let current = library;
+  for (let save = 0; save < LEAVE_SAVES; save++) {
+    const open = readOpenLayout();
+    if (!isRealLayoutId(open.id) || savedLaterCopy(open) || isStoredCopy(open)) {
+      leave(current);
+      return OK;
     }
-    return err(storageNotSaved());
-  });
+    noteOpenLayoutWrite(open);
+    const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
+    if (isErr(saved)) return saved;
+    noteOpenLayoutSaved(open);
+    current = saved.value.library;
+    // The library names the open layout until `leave` runs, also after a save that is not the last.
+    useLibraryStore.getState().setLibrary({ ...current, activeLayoutId: open.id });
+    const now = useLayoutStore.getState();
+    if (now.activeLayoutId === open.id && now.layout === open.layout) {
+      leave(current);
+      return OK;
+    }
+  }
+  return err(storageNotSaved());
 }
 
 /** @internal Test-only. */
