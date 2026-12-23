@@ -2,7 +2,6 @@ import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement'
 import { err, isErr, isOk, ok } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import { baseplateDesignId, designId, effectiveGridUnitMmY } from '@/core/types';
-import { otherItemOf } from '@/agent/changes/designSummary';
 import type { ItemManager } from '@/features/ask-ai/adapter';
 import {
   deleteDesign as deletePlate,
@@ -26,7 +25,6 @@ import {
   registerDesign,
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
-import type { SavedDesign } from '@/features/bin-designer/types';
 import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
 import {
   buildDesignerUrl,
@@ -71,16 +69,6 @@ function watchPlace(): () => boolean {
     const address = askedDesign() === asked || askedDesign() === now.currentDesignId;
     return window.location.pathname === pathname && now.designSession === designSession && address;
   };
-}
-
-function sizeOf({ kind, params, envelope, structure }: SavedDesign): string | null {
-  if (kind === undefined || kind === 'bin') {
-    return params === undefined ? null : [params.width, params.depth, params.height].join('×');
-  }
-  const item = otherItemOf(kind, envelope, structure);
-  if (item === undefined) return null;
-  const { width, depth, height } = item;
-  return [width, depth, ...(height === undefined ? [] : [height])].join('×');
 }
 
 export const itemManager: ItemManager = {
@@ -149,13 +137,18 @@ export const itemManager: ItemManager = {
     const designs = await listDesigns();
     if (isErr(designs)) return designs;
     return ok(
-      designs.value.map((design) => ({
-        id: design.id,
-        name: design.name,
-        size: sizeOf(design),
-        modified: Date.parse(design.updatedAt),
-        variantOf: design.variantOf ?? null,
-      }))
+      designs.value.map(
+        ({ id, name, updatedAt, variantOf, kind, params, envelope, structure }) => ({
+          id,
+          name,
+          modified: Date.parse(updatedAt),
+          variantOf: variantOf ?? null,
+          kind,
+          params,
+          envelope,
+          structure,
+        })
+      )
     );
   },
   deleteDesign: async (id, modified) => {

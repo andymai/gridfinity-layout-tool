@@ -115,6 +115,28 @@ describe('delete from an Ask AI card', () => {
     expect(loadRegistry().some(({ id }) => id === vice)).toBe(true);
   });
 
+  it('gives the size of a bin from its params, and of an imported item from its stored facts', async () => {
+    const vice = await design('Vice');
+    const { width, depth, height } = useDesignerStore.getState().params;
+    const [bin] = deleteData(await card({ kind: 'design', id: vice }))?.deletes ?? [];
+    expect(bin.size).toBe(`${width}×${depth}×${height}`);
+    vi.spyOn(itemManager, 'deletableDesigns').mockResolvedValue(
+      ok([
+        {
+          id: vice,
+          name: 'Tray',
+          modified: 1,
+          variantOf: null,
+          kind: 'importedMesh',
+          envelope: { width: 2, depth: 3, gridUnitMm: 42, heightUnitMm: 7 },
+          structure: { kind: 'importedMesh', heightUnits: 6, sourceFileName: 'tray.stl' },
+        },
+      ])
+    );
+    const [tray] = deleteData(await card({ kind: 'design', id: vice }))?.deletes ?? [];
+    expect(tray.size).toBe('2×3×6');
+  });
+
   it('gives sync a restore that is newer than a delete stamped by a clock ahead of this one', async () => {
     const garage = await layout('Garage');
     const vice = await design('Vice');

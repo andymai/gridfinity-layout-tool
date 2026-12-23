@@ -186,7 +186,11 @@ export interface SavedItem {
 }
 
 export interface DeletableDesign extends SavedItem {
-  readonly size: string | null;
+  /** What gives the size: the params of a bin, or the envelope and structure of another item. */
+  readonly kind?: unknown;
+  readonly params?: { readonly width: number; readonly depth: number; readonly height: number };
+  readonly envelope?: unknown;
+  readonly structure?: unknown;
   /** Milliseconds, as the design store has it. */
   readonly modified: number;
   /** The design that this variant follows. */

@@ -1,4 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { otherItemOf } from '@/agent/changes/designSummary';
 import type { DeletedItem, ManageItemData } from '@/agent/contract';
 import { prepareDelete } from '@/agent/reader/deleteItems';
 import type { DeletableItem, DeletableKind, PlannedDelete } from '@/agent/reader/deleteItems';
@@ -20,7 +21,7 @@ import type { TFunction } from '@/i18n';
 import { currentLayoutName } from '@/shared/hooks/renameLayout';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager, registerChangeOwner } from '../adapter';
-import type { ItemManager } from '../adapter';
+import type { DeletableDesign, ItemManager } from '../adapter';
 import type { Decision } from '../store/askAiDecisions';
 
 export interface DeleteCallData {
@@ -79,18 +80,29 @@ async function designUses(): Promise<ReadonlyMap<string, readonly string[]> | nu
   return new Map([...uses].map(([id, names]) => [id, [...names]]));
 }
 
+// The shell does not word the size: its import of the summary code would split two more files off.
+function sizeOf({ kind, params, envelope, structure }: DeletableDesign): string | null {
+  if (kind === undefined || kind === 'bin') {
+    return params === undefined ? null : [params.width, params.depth, params.height].join('×');
+  }
+  const item = otherItemOf(kind, envelope, structure);
+  if (item === undefined) return null;
+  const { width, depth, height } = item;
+  return [width, depth, ...(height === undefined ? [] : [height])].join('×');
+}
+
 async function readDesigns(manager: ItemManager): Promise<readonly DeletableItem[] | null> {
   const [designs, uses] = await Promise.all([manager.deletableDesigns(), designUses()]);
   if (isErr(designs) || uses === null) return null;
   const held = manager.heldDesign();
-  return designs.value.map(({ id, name, size, modified }) => ({
-    id,
-    name,
-    size,
-    modified,
-    open: id === held,
-    usedIn: uses.get(id) ?? [],
-    variants: designs.value.flatMap((one) => (one.variantOf === id ? [one.name] : [])),
+  return designs.value.map((design) => ({
+    id: design.id,
+    name: design.name,
+    size: sizeOf(design),
+    modified: design.modified,
+    open: design.id === held,
+    usedIn: uses.get(design.id) ?? [],
+    variants: designs.value.flatMap((one) => (one.variantOf === design.id ? [one.name] : [])),
   }));
 }
 
