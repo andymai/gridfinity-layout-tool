@@ -8,7 +8,7 @@ import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { dividerJogs } from '@/shared/utils/dividerRuns';
 import { compartmentCavityExact } from './compartmentDimensions';
-import { planCompartmentSizes } from './compartmentSizePlan';
+import { compartmentSizeText, planCompartmentSizes } from './compartmentSizePlan';
 import type { CompartmentSizes } from './compartmentSizePlan';
 
 const bin = (patch: Partial<BinParams> = {}): BinParams => ({
@@ -214,9 +214,45 @@ describe('planCompartmentSizes', () => {
     } else expect(plan.error.reason).toContain('thinner dividers');
   });
 
+  it('refuses a spacer, which has no floor to divide', () => {
+    const spacer = bin({ base: { ...bin().base, spacer: true } });
+    expect(refusal(spacer, { columns: [30, null], rows: [null] })?.reason).toContain('base.spacer');
+  });
+
+  it('names the grid limit of this bin, not the one of the designer', () => {
+    const narrow = bin({ width: 1 });
+    const problem = refusal(narrow, { columns: [5, 5, 5, null], rows: [null] });
+    expect(problem?.reason).toMatch(/at most [2-9] columns/);
+  });
+
+  it('refuses rows that would take the captions off full-width tabs, and its advice works', () => {
+    const label = { ...bin().label, enabled: true, span: true, rowTexts: ['Front', 'Back'] };
+    const { innerD } = dividedInterior(bin());
+    // A quarter of the depth stands on a line of four rows, and of no fewer.
+    const quarter = innerD / 4 - bin().compartments.thickness / 2;
+    const sizes = { columns: [null], rows: [quarter, null] };
+    expect(refusal(bin({ label }), sizes)?.reason).toContain('label.rowTexts');
+    expect(refusal(bin({ label: { ...label, rowTexts: [] } }), sizes)).toBeNull();
+    expect(refusal(bin({ label: { ...label, span: false } }), sizes)).toBeNull();
+    expect(refusal(bin({ label }), { columns: [null], rows: [null, null] })).toBeNull();
+  });
+
   it('refuses a bin with no fixed dividers', () => {
     const sizes = { columns: [30, null], rows: [null] };
     expect(refusal(bin({ style: 'slotted' }), sizes)?.reason).toContain('style');
     expect(refusal(bin({ style: 'solid' }), sizes)?.reason).toContain('style');
+  });
+});
+
+describe('compartmentSizeText', () => {
+  it('lists no sizes for a leaning divider, so a card shows that sizing drops the lean', () => {
+    const params = planned(bin(), { columns: [54, null], rows: [null] });
+    expect(compartmentSizeText(params)?.columns).toMatch(/^54 \| /);
+    const [wall] = params.compartments.dividerOverrides ?? [];
+    const leaning = {
+      ...params,
+      compartments: { ...params.compartments, dividerOverrides: [{ ...wall, rakeDeg: 10 }] },
+    };
+    expect(compartmentSizeText(leaning)).toBeNull();
   });
 });

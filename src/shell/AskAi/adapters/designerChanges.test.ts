@@ -7,6 +7,7 @@ import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { formatProposeDesignChanges, proposeDesignChangesInput } from '@/agent/contract';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
@@ -945,7 +946,9 @@ describe('compartments of exact sizes', () => {
   };
 
   beforeEach(() => {
-    useDesignerStore.getState().setParams({ width: 2 });
+    useDesignerStore
+      .getState()
+      .setParams({ width: 2, compartments: DEFAULT_BIN_PARAMS.compartments });
     useDesignerStore.setState((state) => {
       state.ui.interiorCard = 'standard';
       state.history = { past: [], future: [] };
@@ -983,6 +986,15 @@ describe('compartments of exact sizes', () => {
       }).success;
     expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID)).toBe(true);
     expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID + 1)).toBe(false);
+  });
+
+  it('takes a change under 0.1 mm, and shows it', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    await applyDesignCall(await prepared(sized([54, null])), mutations);
+    const card = await prepared(sized([54.04, null]));
+    expect(card.settled).toBeUndefined();
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(widths()[0]).toBeCloseTo(54.04, 2);
   });
 
   it('refuses Apply when the bin changed so that the sizes would not be those of the card', async () => {

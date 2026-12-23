@@ -114,6 +114,15 @@ function gridOf(count: number, walls: readonly number[], innerMm: number): AxisG
   return best;
 }
 
+/** The most cells on one axis whose dividers the generator still builds. */
+function finestGrid(innerMm: number, thickness: number): number {
+  const most = Math.min(MAX_COMPARTMENT_GRID, maxCompartmentsForInner(innerMm, thickness));
+  for (let count = most; count > 1; count--) {
+    if (dividersFit({ cols: count, rows: 1, thickness }, innerMm, Infinity)) return count;
+  }
+  return 1;
+}
+
 /** The coarsest grid whose lines already stand at the walls, or else the coarsest that can reach them. */
 function axisGrid(sizes: readonly number[], innerMm: number, thickness: number): AxisGrid | null {
   let edge = 0;
@@ -122,11 +131,9 @@ function axisGrid(sizes: readonly number[], innerMm: number, thickness: number):
     edge += mm + thickness;
     return at;
   });
-  const most = Math.min(MAX_COMPARTMENT_GRID, maxCompartmentsForInner(innerMm, thickness));
+  const most = finestGrid(innerMm, thickness);
   const grids: AxisGrid[] = [];
   for (let count = sizes.length; count <= most; count++) {
-    // The generator leaves out the dividers of a grid whose cells are too narrow for their thickness.
-    if (!dividersFit({ cols: count, rows: 1, thickness }, innerMm, Infinity)) break;
     const grid = gridOf(count, walls, innerMm);
     if (grid) grids.push(grid);
   }
@@ -221,6 +228,12 @@ export function planCompartmentSizes(
       'This design is only a base, so it has no inside to divide. Turn base.tile off first.'
     );
   }
+  if (params.base.spacer) {
+    return refuse(
+      'compartmentSizes',
+      'A spacer has no floor, so it takes no compartments. Turn base.spacer off first.'
+    );
+  }
   if (hasTaper(resolveOverhang(params.overhang))) {
     return refuse(
       'compartmentSizes',
@@ -251,13 +264,25 @@ export function planCompartmentSizes(
     if (!grid) {
       return refuse(
         path,
-        `Dividers at these sizes need a finer compartment grid than this bin takes, which is at most ${MAX_COMPARTMENT_GRID} ${axis}. Use fewer or larger compartments, or thinner dividers.`
+        `Dividers at these sizes need a finer compartment grid than this bin takes, which is at most ${finestGrid(axes[axis], thickness)} ${axis}. Use fewer or larger compartments, or thinner dividers.`
       );
     }
     if (axis === 'rows' && params.label.enabled && grid.offsets.some((offset) => offset !== 0)) {
       return refuse(
         path,
         'A label tab cannot hang on a divider that stands off the grid, so these rows would lose their label tabs. Use even rows, or turn label.enabled off.'
+      );
+    }
+    if (
+      axis === 'rows' &&
+      params.label.enabled &&
+      params.label.span === true &&
+      grid.count !== mm.length &&
+      params.label.rowTexts?.some((text) => text.trim() !== '') === true
+    ) {
+      return refuse(
+        path,
+        'These depths need more than one grid row for a compartment, and the captions of full-width label tabs count by grid row, so they would leave their tabs. Use even rows, clear label.rowTexts, or turn label.span off.'
       );
     }
     found[axis] = { grid, mm };
@@ -283,12 +308,14 @@ export function planCompartmentSizes(
 
 /**
  * The inside widths and depths of a full grid, as a card lists them. Null for
- * merged or tilted compartments, whose sizes no single list of columns gives.
+ * merged, tilted or leaning compartments, whose sizes no single list of columns gives.
  */
 export function compartmentSizeText(
-  params: BinParams
+  params: BinParams,
+  digits: 1 | 2 = 1
 ): { readonly columns: string; readonly rows: string } | null {
   const { compartments } = params;
+  if (compartments.dividerOverrides?.some(({ rakeDeg }) => (rakeDeg ?? 0) !== 0)) return null;
   const interior = dividedInterior(params);
   const cavities = getCompartmentIds(compartments).map((id) =>
     compartmentCavityExact(compartments, id, interior)
@@ -300,7 +327,8 @@ export function compartmentSizeText(
     const found = new Map<number, string>();
     for (const cavity of cavities) {
       if (!cavity) return null;
-      const text = formatCompactMm(cavity[size]);
+      const text =
+        digits === 1 ? formatCompactMm(cavity[size]) : String(Number(cavity[size].toFixed(digits)));
       if ((found.get(cavity[start]) ?? text) !== text) return null;
       found.set(cavity[start], text);
     }

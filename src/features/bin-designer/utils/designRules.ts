@@ -27,6 +27,7 @@ import {
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
+import { sameJson } from '@/shared/utils/stableJson';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
@@ -363,7 +364,11 @@ const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, s
   const plan = planCompartmentSizes(params, sizes, texts);
   if (isErr(plan)) return { ok: false, ...plan.error };
   const next: BinParams = { ...params, compartments: plan.value };
-  const [from, to] = [compartmentSizeText(asParams(before)), compartmentSizeText(next)];
+  const rows = (digits: 1 | 2) =>
+    [compartmentSizeText(asParams(before), digits), compartmentSizeText(next, digits)] as const;
+  const coarse = rows(1);
+  // A move under 0.1 mm must still count as a change.
+  const [from, to] = sameJson(coarse[0], coarse[1]) ? rows(2) : coarse;
   return {
     ok: true,
     params: next as unknown as Settings,
