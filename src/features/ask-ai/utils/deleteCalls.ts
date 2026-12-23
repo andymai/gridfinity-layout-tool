@@ -8,11 +8,13 @@ import {
   copyLayoutToRestore,
   deleteLayoutWithEntry,
   loadLayoutResult,
+  loadLibraryAsync,
   restoreLayout,
 } from '@/core/storage';
+import type { LayoutCopy } from '@/core/storage';
 import { useLayoutStore, useLibraryStore, writeLibrary } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
-import type { Layout } from '@/core/types';
+import type { Layout, LayoutLibrary } from '@/core/types';
 import { getStaticTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { currentLayoutName } from '@/shared/hooks/renameLayout';
@@ -142,19 +144,25 @@ async function deleteLayout({
   id,
   modified,
 }: PlannedDelete): Promise<Result<Restore | null, unknown>> {
-  const copy = await copyLayoutToRestore(id, useLibraryStore.getState().library);
-  if (isErr(copy)) return copy;
-  const deleted = await writeLibrary(async (library) => {
-    const entry = library.entries.find((one) => one.id === id);
-    if (entry?.modifiedAt !== modified || isOpenLayout(id)) return ok({ library, moved: true });
-    const gone = await deleteLayoutWithEntry(id, library);
-    return isErr(gone) ? gone : ok({ library: gone.value.library, moved: false });
-  });
+  const deleted = await writeLibrary<{ library: LayoutLibrary; copy: LayoutCopy | null }, unknown>(
+    async (library) => {
+      const entry = library.entries.find((one) => one.id === id);
+      const stored = (await loadLibraryAsync())?.entries.find((one) => one.id === id);
+      const copy = await copyLayoutToRestore(id, library);
+      if (isErr(copy)) return copy;
+      // Another tab can hold a later save, which this copy and the card lack.
+      const moved = entry?.modifiedAt !== modified || stored?.modifiedAt !== modified;
+      if (moved || isOpenLayout(id)) return ok({ library, copy: null });
+      const gone = await deleteLayoutWithEntry(id, library);
+      return isErr(gone) ? gone : ok({ library: gone.value.library, copy: copy.value });
+    }
+  );
   if (isErr(deleted)) return deleted;
-  if (deleted.value.moved) return ok(null);
+  const { copy } = deleted.value;
+  if (copy === null) return ok(null);
   return ok(() =>
     writeLibrary(async (library) => {
-      const back = await restoreLayout(copy.value, library);
+      const back = await restoreLayout(copy, library);
       return isErr(back) ? back : ok({ library: back.value });
     })
   );

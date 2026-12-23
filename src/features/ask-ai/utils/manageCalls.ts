@@ -11,6 +11,7 @@ import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutId } from '@/core/types';
+import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
@@ -238,6 +239,7 @@ async function applySaved(
   plan: PlannedItem,
   newName: string,
   mutations: ManageActions['mutations'],
+  layout: Layout,
   signal?: AbortSignal
 ): Promise<Applied | ManageItemData> {
   const manager = await loadItemManager();
@@ -246,24 +248,28 @@ async function applySaved(
   if (plan.action === 'duplicate') {
     const copy =
       plan.kind === 'design'
-        ? await manager.duplicateDesign(plan.id, newName)
+        ? await manager.duplicateDesign(plan.id, newName, signal)
         : await manager.duplicateBaseplate(plan.id, newName);
     if (isErr(copy)) return failed(copy.error);
-    if (copy.value === null) return UNSAVED;
+    if (copy.value === null) return isStopped(signal) ? STOPPED : UNSAVED;
     return { id: copy.value.id, name: clip(copy.value.name), from: plan.from ?? '', created: true };
   }
   if (plan.kind === 'design') {
-    const opened = await manager.openDesign(plan.id);
+    const opened = await manager.openDesign(plan.id, signal);
     if (isErr(opened)) return failed(opened.error);
     if (opened.value === 'unsaved') return UNSAVED;
+    if (opened.value === 'stopped') return STOPPED;
     if (opened.value === 'draft') return DRAFT;
     if (opened.value === 'left') return UNOPENED;
     return { id: plan.id, name: plan.from ?? '' };
   }
   if (useLayoutStore.getState().activeLayoutId !== plan.layout?.id) return MOVED;
-  const chosen = await manager.chooseBaseplate(plan.id, mutations);
+  // The count of stashed bins on the card holds for this copy of the layout only.
+  const stays = (): boolean => !isStopped(signal) && useLayoutStore.getState().layout === layout;
+  const chosen = await manager.chooseBaseplate(plan.id, mutations, stays);
   if (isErr(chosen)) return failed(chosen.error);
-  if (chosen.value === null) return MOVED;
+  if (chosen.value === 'unsaved') return UNSAVED;
+  if (chosen.value === null) return isStopped(signal) ? STOPPED : MOVED;
   return {
     id: chosen.value.id,
     name: clip(chosen.value.name),
@@ -283,6 +289,7 @@ export async function applyManageCall(
   if (prepared.kind === 'refused') return prepared.data;
   if (!sameJson(prepared.plan, data.plan)) return MOVED;
   if (closingOf(prepared.plan) !== data.closing) return MOVED;
+  const { layout } = useLayoutStore.getState();
   const use = await baseplateUse(prepared.plan);
   if (use?.shared !== data.shared || use.stashed !== data.stashed) return MOVED;
   if (isStopped(signal)) return STOPPED;
@@ -291,7 +298,7 @@ export async function applyManageCall(
   const applied =
     plan.kind === 'layout'
       ? await applyLayout(plan, newName, actions, signal)
-      : await applySaved(plan, newName, actions.mutations, signal);
+      : await applySaved(plan, newName, actions.mutations, layout, signal);
   if ('outcome' in applied) return applied;
   return {
     outcome: 'applied',

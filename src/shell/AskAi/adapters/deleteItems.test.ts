@@ -3,7 +3,12 @@ import { manageItemData } from '@/agent/contract';
 import { createDefaultLayout } from '@/core/constants';
 import { isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { createLayoutEntry, loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import * as deletedLayout from '@/core/storage/deletedLayout';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
@@ -211,6 +216,17 @@ describe('delete from an Ask AI card', () => {
     expect(await undo()).toBe(true);
     expect(names()).toEqual(['Desk', 'Garage']);
     expect(isOk(await loadDesign(designId(vice)))).toBe(false);
+  });
+
+  it('keeps a layout that another tab saved after the card', async () => {
+    const garage = await layout('Garage');
+    const call = await card({ kind: 'layout', id: garage });
+    const saved = await loadLayoutAsync(garage);
+    const { library } = useLibraryStore.getState();
+    if (saved === null) throw new Error('no layout');
+    valueOf(await saveLayoutWithMetadata(garage, { ...saved, name: 'Theirs' }, library));
+    expect(await applied(call)).toMatchObject({ outcome: 'refused' });
+    expect((await loadLayoutAsync(garage))?.name).toBe('Theirs');
   });
 
   it('deletes nothing after Stop', async () => {

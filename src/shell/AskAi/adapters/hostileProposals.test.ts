@@ -26,7 +26,7 @@ import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/cont
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { OK, isOk, ok } from '@/core/result';
-import { createLayoutEntry, saveLayoutAsync } from '@/core/storage';
+import { createLayoutEntry, saveLayoutAsync, saveLibraryAsync } from '@/core/storage';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
@@ -1187,19 +1187,15 @@ const deleteSubject: HostileSubject = {
     const { layout } = useLayoutStore.getState();
     const { library } = useLibraryStore.getState();
     const desk = await createLayoutEntry(layout, { ...library, entries: [] }, { activate: true });
-    const other = isOk(desk) ? await createLayoutEntry(layout, desk.value.library) : desk;
-    if (!isOk(desk) || !isOk(other)) throw new Error('no layouts');
-    const saved = await saveLayoutAsync('garage', layout);
-    if (!isOk(saved)) throw new Error('no layout');
+    if (!isOk(desk)) throw new Error('no open layout');
+    const { library: listed, entry } = desk.value;
+    const garage = { ...entry, id: layoutId('garage') };
+    const both = { ...listed, entries: [...listed.entries, garage] };
+    if (!isOk(await saveLayoutAsync('garage', layout)) || !isOk(await saveLibraryAsync(both))) {
+      throw new Error('no saved layout');
+    }
     useLayoutStore.setState({ activeLayoutId: layoutId(desk.value.layoutId) });
-    useLibraryStore.setState({
-      library: {
-        ...other.value.library,
-        entries: other.value.library.entries.map((entry) =>
-          entry.id === other.value.layoutId ? { ...entry, id: layoutId('garage') } : entry
-        ),
-      },
-    });
+    useLibraryStore.setState({ library: both });
     resetCounts();
     renameWrites = 0;
     stopRenameWatch?.();

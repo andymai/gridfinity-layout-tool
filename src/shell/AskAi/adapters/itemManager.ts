@@ -8,6 +8,7 @@ import {
   deleteDesign as deletePlate,
   duplicateDesign as duplicateBaseplate,
   loadDesign as loadPlate,
+  updateDesignParams,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { findDesignUsers } from '@/features/baseplate/utils/designUsers';
@@ -26,6 +27,7 @@ import {
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
 import type { SavedDesign } from '@/features/bin-designer/types';
+import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
 import {
   buildDesignerUrl,
   dispatchSyntheticPopstate,
@@ -102,8 +104,8 @@ export const itemManager: ItemManager = {
     };
   },
   settleDesign: settleDesignSaves,
-  duplicateDesign: async (id, name) => {
-    if (!(await settleDesignSaves())) return ok(null);
+  duplicateDesign: async (id, name, signal) => {
+    if (!(await settleDesignSaves()) || signal?.aborted === true) return ok(null);
     const copy = await duplicateDesign(designId(id), name);
     return isErr(copy) ? copy : ok({ id: copy.value.id, name: copy.value.name });
   },
@@ -122,11 +124,12 @@ export const itemManager: ItemManager = {
     }
     return ok({ id: copyId, name: copy.value.name });
   },
-  openDesign: async (id) => {
+  openDesign: async (id, signal) => {
     const stays = watchPlace();
     if (!(await settleDesignSaves())) return ok('unsaved');
     const saved = await loadDesign(designId(id));
     if (!isOk(saved)) return err(saved.error);
+    if (signal?.aborted === true) return ok('stopped');
     if (!stays()) return ok('left');
     const { currentDesignId, history } = useDesignerStore.getState();
     if (currentDesignId === null && history.past.length > 0) return ok('draft');
@@ -162,9 +165,15 @@ export const itemManager: ItemManager = {
       return back;
     });
   },
-  chooseBaseplate: async (id, mutations) => {
-    const { activeLayoutId } = useLayoutStore.getState();
-    const chosen = await selectBaseplate(baseplateDesignId(id), mutations);
+  chooseBaseplate: async (id, mutations, stays) => {
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    const { activeBaseplateId: usedNow, baseplateParams } = layout;
+    // Only this page has edits of the plate that its autosave still holds.
+    if (isBaseplatePath() && usedNow && baseplateParams) {
+      const kept = await updateDesignParams(usedNow, baseplateParams);
+      if (isErr(kept) && kept.error.code !== 'STORAGE_NOT_FOUND') return ok('unsaved');
+    }
+    const chosen = await selectBaseplate(baseplateDesignId(id), mutations, stays);
     if (isErr(chosen)) return chosen;
     const { id: usedId, name } = chosen.value;
     const after = useLayoutStore.getState();
