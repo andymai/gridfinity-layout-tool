@@ -71,8 +71,23 @@ describe('restoreDesign', () => {
     expect(trackDesignCreated).toHaveBeenCalledOnce();
   });
 
-  it('leaves a design that is back already as it is', async () => {
-    const { copy } = await deleted();
+  it('goes over an old copy that sync pulled before the server got the delete', async () => {
+    const { copy, version } = await deleted();
+    const remoteModifiedAt = Date.parse(copy.design.updatedAt);
+    expectOk(await saveDesign({ ...copy.design, remoteModifiedAt }));
+    const events: string[] = [];
+    const stop = subscribe(({ type }) => events.push(type));
+    const back = expectOk(await restoreDesign(copy));
+    stop();
+    expect(Date.parse(back.updatedAt)).toBeGreaterThan(remoteModifiedAt);
+    expect(events).toEqual(['put']);
+    expect(expectOk(await getDesignVersionRecord(version.id))?.name).toBe('First');
+  });
+
+  it('leaves a later copy that is back already as it is', async () => {
+    const { copy: made } = await deleted();
+    const updatedAt = new Date(Date.parse(made.design.updatedAt) - 1000).toISOString();
+    const copy = { ...made, design: { ...made.design, updatedAt } };
     const params = DEFAULT_BIN_PARAMS;
     const base = { id: ID, params, thumbnail: null, exportFileNameConfig: null };
     expectOk(await saveDesign({ ...base, name: 'From another tab' }));

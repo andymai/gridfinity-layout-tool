@@ -7,6 +7,8 @@ import { emit as announceVersion } from '@/features/bin-designer/sync/designVers
 import type { DesignVersion, SavedDesign } from '@/features/bin-designer/types';
 import { stampForRestore } from '@/shared/utils/editStamp';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
+import { settleSavesOf } from './DesignerStorage';
+import { holdMeshFiles } from './designMeshFiles';
 
 /** All that a delete of a design removes from this device, as storage holds it. */
 export interface DesignCopy {
@@ -25,6 +27,8 @@ export async function deleteDesignToRestore(
   stays: (design: SavedDesign) => boolean
 ): Promise<Result<DesignCopy | null, StorageError>> {
   try {
+    // A queued save that lands after the delete would bring the design back.
+    await settleSavesOf(id);
     const db = await getDb();
     const tx = db.transaction([DESIGNS_STORE, DESIGN_VERSIONS_STORE], 'readwrite');
     const designs = tx.objectStore(DESIGNS_STORE);
@@ -45,6 +49,7 @@ export async function deleteDesignToRestore(
     const deletedAt = Date.now();
     for (const version of versions) announceVersion({ type: 'delete', id: version.id, deletedAt });
     emitDesignerEvent({ type: 'delete', id, deletedAt: new Date(deletedAt).toISOString() });
+    await holdMeshFiles(design, versions);
     return ok({ design, versions });
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
@@ -58,7 +63,8 @@ const restoreStamp = (previous: string | undefined): string =>
 
 /**
  * Puts a deleted design and its versions back under their own ids. `saveDesign`
- * would count it as a new design and lose its creation date. A design that is back already, from another tab or device, stays as it is.
+ * would count it as a new design and lose its creation date. A design that is back already, from another tab or device, stays as it is
+ * when it is later.
  */
 export async function restoreDesign({
   design,
@@ -77,7 +83,8 @@ export async function restoreDesign({
     const tx = db.transaction([DESIGNS_STORE, DESIGN_VERSIONS_STORE], 'readwrite');
     const designs = tx.objectStore(DESIGNS_STORE);
     const held = (await designs.get(design.id)) as SavedDesign | undefined;
-    if (held) {
+    // A copy that is not later is a pull from before the server got the delete.
+    if (held && Date.parse(held.updatedAt) > Date.parse(design.updatedAt)) {
       await tx.done;
       return ok(held);
     }

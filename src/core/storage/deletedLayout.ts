@@ -54,8 +54,10 @@ export async function deleteLayoutToRestore(
 }
 
 /**
- * Puts a deleted layout back under its own id, with its history. A layout that
- * is back already, from another tab or device, stays as it is.
+ * Puts a deleted layout back under its own id, with its history. A later copy
+ * that is there already, from another tab or device, stays as it is. A copy that
+ * is not later is a pull from before the server got the delete, which will take
+ * it again, so the restore goes over it.
  */
 export async function restoreLayout(
   { entry, ...taken }: LayoutCopy,
@@ -67,8 +69,11 @@ export async function restoreLayout(
       putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (stored) => {
         const merged = withStoredEntries(library, stored);
         found.library = merged;
-        found.back = stored?.entries.some((one) => one.id === entry.id) ?? false;
-        if (found.back || merged.entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
+        found.back =
+          stored?.entries.some((one) => one.id === entry.id && one.modifiedAt > entry.modifiedAt) ??
+          false;
+        if (found.back || without(merged, entry.id).entries.length >= CONSTRAINTS.LAYOUTS_MAX)
+          return null;
         const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt) };
         return { ...merged, entries: [...without(merged, entry.id).entries, restored] };
       }),

@@ -24,7 +24,12 @@ import {
   prepareDeleteCall,
 } from '@/features/ask-ai/utils/deleteCalls';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
-import { deleteDesign, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  createVariant,
+  deleteDesign,
+  loadDesign,
+  updateDesignParams,
+} from '@/features/bin-designer/storage/DesignerStorage';
 import { loadRegistry, registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { designAdapter } from '@/features/bin-designer/sync/designAdapter';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
@@ -250,6 +255,78 @@ describe('delete from an Ask AI card', () => {
     valueOf(await saveLayoutWithMetadata(garage, { ...saved, name: 'Theirs' }, library));
     expect(await applied(call)).toMatchObject({ outcome: 'refused' });
     expect((await loadLayoutAsync(garage))?.name).toBe('Theirs');
+  });
+
+  it('stops an Apply that already waits for the delete', async () => {
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    for (const input of [
+      { kind: 'layout', id: garage },
+      { kind: 'design', id: vice },
+    ]) {
+      const call = await card(input);
+      const stop = new AbortController();
+      const manager = vi.spyOn(itemManager, 'deletableDesigns');
+      const pending = applied(call, stop.signal);
+      await Promise.resolve();
+      stop.abort();
+      expect(await pending).toMatchObject({ reason: expect.stringContaining('stopped') });
+      manager.mockRestore();
+    }
+    expect(names()).toEqual(['Desk', 'Garage']);
+    expect(isOk(await loadDesign(designId(vice)))).toBe(true);
+  });
+
+  it('keeps a design that a layout from another tab uses, which this tab does not list', async () => {
+    const vice = await design('Vice');
+    const { library } = useLibraryStore.getState();
+    await layout('Theirs', { bins: [createTestBin({ linkedDesignId: designId(vice) })] });
+    useLibraryStore.setState({ library });
+    expect(await reasonOf({ kind: 'design', id: vice })).toMatchObject({
+      reason: expect.stringContaining('on bins in "Theirs"'),
+    });
+  });
+
+  it('keeps a design that got a variant while the item before it was deleted', async () => {
+    const [vice, clamp] = [await design('Vice'), await design('Clamp')];
+    const call = await card({ kind: 'design', id: vice, more: [{ kind: 'design', id: clamp }] });
+    const { deleteDesign: remove } = itemManager;
+    vi.spyOn(itemManager, 'deleteDesign').mockImplementationOnce(async (...args) => {
+      valueOf(await createVariant(designId(clamp), 'Small clamp', {}));
+      return remove(...args);
+    });
+    expect(await applied(call)).toMatchObject({
+      outcome: 'applied',
+      name: 'Vice',
+      kept: [{ kind: 'design', name: 'Clamp' }],
+    });
+    expect(await reasonOf({ kind: 'design', id: clamp })).toMatchObject({
+      reason: expect.stringContaining('"Small clamp"'),
+    });
+  });
+
+  it('brings a variant back in step with its parent', async () => {
+    const vice = await design('Vice');
+    const small = valueOf(await createVariant(designId(vice), 'Small', {}));
+    await applied(await card({ kind: 'design', id: small.id }));
+    const { params } = valueOf(await loadDesign(designId(vice)));
+    if (params === undefined) throw new Error('no params');
+    const wider = { ...params, width: params.width + 1 };
+    valueOf(await updateDesignParams(designId(vice), wider));
+    expect(await undo()).toBe(true);
+    expect(valueOf(await loadDesign(small.id)).params?.width).toBe(wider.width);
+  });
+
+  it('deletes no design that the designer holds, or that has another time', async () => {
+    const vice = await design('Vice');
+    const modified = Date.parse(valueOf(await loadDesign(designId(vice))).updatedAt);
+    const stays = (): boolean => true;
+    expect(valueOf(await itemManager.deleteDesign(vice, modified - 1, stays))).toBeNull();
+    useDesignerStore.setState({ currentDesignId: vice });
+    expect(valueOf(await itemManager.deleteDesign(vice, modified, stays))).toBeNull();
+    useDesignerStore.setState({ currentDesignId: null });
+    expect(valueOf(await itemManager.deleteDesign(vice, modified, () => false))).toBeNull();
+    expect(isOk(await loadDesign(designId(vice)))).toBe(true);
   });
 
   it('lets the deleted copies go with the row that has their Undo', async () => {

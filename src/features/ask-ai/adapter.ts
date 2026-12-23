@@ -230,12 +230,14 @@ export interface ItemManager {
   heldDesign(): string | null;
   deletableDesigns(): Promise<Result<readonly DeletableDesign[], StorageError>>;
   /**
-   * Deletes a design that still has this time and that the designer does not hold.
+   * Deletes a design that still has this time and that the designer does not hold, while `stays`
+   * is true right before the delete.
    * Resolves to the step that puts it back, or to null when the design moved on.
    */
   deleteDesign(
     id: string,
-    modified: number
+    modified: number,
+    stays: () => boolean
   ): Promise<Result<(() => Promise<Result<unknown, StorageError>>) | null, StorageError>>;
   /**
    * The baseplate that the open layout uses after it. Null when the reader moved on first, or when

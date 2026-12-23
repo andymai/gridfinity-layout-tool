@@ -49,7 +49,9 @@ describe('prepareDelete', () => {
     expect(reasonOf({ kind: 'design', id: 'used' })).toContain(
       'on bins in "Desk", "Garage", "Shed" and 1 more'
     );
-    expect(reasonOf({ kind: 'design', id: 'parent' })).toContain('delete the variants first');
+    expect(reasonOf({ kind: 'design', id: 'parent' })).toContain(
+      'first delete the variants with a card of their own'
+    );
     const more = [{ kind: 'design', id: 'used' }];
     expect(reasonOf({ kind: 'layout', id: 'garage', more })).toMatch(/^more\.0: /);
   });

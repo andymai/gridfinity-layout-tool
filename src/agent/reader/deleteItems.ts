@@ -48,10 +48,10 @@ function problemOf(kind: DeletableKind, item: DeletableItem): string | null {
     return `${it} is open, so the app keeps it. Leave it out, or open another ${WORDS[kind]} first with the action open.`;
   }
   if (item.usedIn.length > 0) {
-    return `${it} is on bins in ${quoted(item.usedIn)}, so the app keeps it. Leave it out, or first take it off those bins or delete those layouts.`;
+    return `${it} is on bins in ${quoted(item.usedIn)}, so the app keeps it. Leave it out. To delete it, first take it off those bins, or delete those layouts with a card of their own, and propose it after the reader applies that.`;
   }
   if (item.variants.length > 0) {
-    return `${it} has the linked variants ${quoted(item.variants)}, which follow it. Leave it out, or delete the variants first.`;
+    return `${it} has the linked variants ${quoted(item.variants)}, which follow it. Leave it out. To delete it, first delete the variants with a card of their own, and propose it after the reader applies that.`;
   }
   return null;
 }

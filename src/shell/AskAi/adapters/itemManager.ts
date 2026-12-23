@@ -22,6 +22,7 @@ import {
   duplicateDesign,
   listDesigns,
   loadDesign,
+  updateVariantOverrides,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import {
   registerDesign,
@@ -153,11 +154,13 @@ export const itemManager: ItemManager = {
       )
     );
   },
-  deleteDesign: async (id, modified) => {
+  deleteDesign: async (id, modified, stays) => {
     const deleted = await deleteDesignToRestore(
       designId(id),
       ({ updatedAt }) =>
-        Date.parse(updatedAt) === modified && useDesignerStore.getState().currentDesignId !== id
+        stays() &&
+        Date.parse(updatedAt) === modified &&
+        useDesignerStore.getState().currentDesignId !== id
     );
     if (isErr(deleted)) return deleted;
     const copy = deleted.value;
@@ -165,7 +168,12 @@ export const itemManager: ItemManager = {
     removeRegistryEntry(designId(id));
     return ok(async () => {
       const back = await restoreDesign(copy);
-      if (isOk(back)) registerDesign(back.value);
+      if (isErr(back)) return back;
+      const { variantOf, overrides = {} } = back.value;
+      // The parent can have changed since. Without a parent, a variant keeps the params that it has.
+      if (variantOf !== undefined) await updateVariantOverrides(designId(id), overrides);
+      const current = await loadDesign(designId(id));
+      if (isOk(current)) registerDesign(current.value);
       return back;
     });
   },

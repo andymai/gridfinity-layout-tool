@@ -5,7 +5,7 @@ import { expectErr, expectOk } from '@/test/testUtils';
 import { clearAllData } from './backends/indexedDB';
 import { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
 import { createLayoutEntry, saveLayoutWithMetadata } from './LayoutManager';
-import { loadLayoutAsync, loadLibraryAsync } from './LayoutService';
+import { loadLayoutAsync, loadLibraryAsync, saveLayoutAsync, saveLibrary } from './LayoutService';
 import { createSnapshot, loadSnapshots } from './SnapshotService';
 
 const EMPTY: LayoutLibrary = {
@@ -60,6 +60,18 @@ describe('restoreLayout', () => {
     expect(expectErr(await restoreLayout(copy, full)).code).toBe('LAYOUT_LIBRARY_LIMIT');
     const back = expectOk(await restoreLayout(copy, library));
     expect(expectOk(await restoreLayout(copy, back))).toEqual(back);
+  });
+
+  it('goes over an old copy that sync pulled before the server got the delete', async () => {
+    const { id, garage, copy, library } = await deleted();
+    const { modifiedAt } = copy.entry;
+    const pulled = { ...library, entries: [...library.entries, copy.entry] };
+    expectOk(await saveLayoutAsync(id, garage));
+    expectOk(await saveLibrary(pulled));
+    const back = expectOk(await restoreLayout(copy, pulled));
+    expect(back.entries.filter((one) => one.id === id)).toHaveLength(1);
+    expect(back.entries.find((one) => one.id === id)?.modifiedAt).toBeGreaterThan(modifiedAt);
+    expect(await loadSnapshots(id)).toHaveLength(1);
   });
 
   it('stamps past the time of a copy that a device with a fast clock saved', async () => {

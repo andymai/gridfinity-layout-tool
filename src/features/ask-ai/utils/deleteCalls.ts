@@ -5,7 +5,12 @@ import { prepareDelete } from '@/agent/reader/deleteItems';
 import type { DeletableItem, DeletableKind, PlannedDelete } from '@/agent/reader/deleteItems';
 import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
-import { deleteLayoutToRestore, loadLayoutResult, restoreLayout } from '@/core/storage';
+import {
+  deleteLayoutToRestore,
+  loadLayoutResult,
+  loadLibraryAsync,
+  restoreLayout,
+} from '@/core/storage';
 import type { LayoutCopy } from '@/core/storage';
 import { useLayoutStore, useLibraryStore, writeLibrary } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
@@ -62,9 +67,12 @@ async function designUses(): Promise<ReadonlyMap<string, readonly string[]> | nu
       uses.set(linkedDesignId, (uses.get(linkedDesignId) ?? new Set()).add(name));
     }
   };
-  const { activeLayoutId } = useLayoutStore.getState();
-  for (const { id, name } of useLibraryStore.getState().library.entries) {
-    if (id === activeLayoutId) continue;
+  const { entries } = useLibraryStore.getState().library;
+  // Another tab can have saved a layout that this tab does not list yet.
+  const stored = (await loadLibraryAsync())?.entries ?? [];
+  const names = new Map([...stored, ...entries].map(({ id, name }) => [id, name]));
+  // The saved copy of the open layout counts too: closing it can drop the edit that took a bin off.
+  for (const [id, name] of names) {
     const saved = await loadLayoutResult(id);
     if (isOk(saved)) add(saved.value, name);
     // An entry with no layout behind it has no bins; any other failure could hide some.
@@ -146,17 +154,20 @@ export async function prepareDeleteCall(call: BrowserCall, t: TFunction): Promis
 
 type Restore = () => Promise<Result<unknown, unknown>>;
 
-/** Null when the item moved on after the card showed it. */
-async function deleteLayout({
-  id,
-  modified,
-}: PlannedDelete): Promise<Result<Restore | null, unknown>> {
+/** Read through a call: an await can flip it, which narrowing cannot see. */
+const isStopped = (signal?: AbortSignal): boolean => signal?.aborted === true;
+
+/** Null when the item moved on after the card showed it, or after Stop. */
+async function deleteLayout(
+  { id, modified }: PlannedDelete,
+  signal?: AbortSignal
+): Promise<Result<Restore | null, unknown>> {
   const deleted = await writeLibrary<{ library: LayoutLibrary; copy: LayoutCopy | null }, unknown>(
     async (library) => {
       const gone = await deleteLayoutToRestore(
         id,
         library,
-        (stored) => stored.modifiedAt === modified && !isOpenLayout(id)
+        (stored) => !isStopped(signal) && stored.modifiedAt === modified && !isOpenLayout(id)
       );
       return isErr(gone) ? gone : ok(gone.value ?? { library, copy: null });
     }
@@ -172,11 +183,26 @@ async function deleteLayout({
   );
 }
 
-async function deleteOne(item: PlannedDelete): Promise<Result<Restore | null, unknown>> {
-  if (item.kind === 'layout') return deleteLayout(item);
+async function deleteOne(
+  item: PlannedDelete,
+  signal?: AbortSignal
+): Promise<Result<Restore | null, unknown>> {
+  if (item.kind === 'layout') return deleteLayout(item, signal);
   const manager = await loadItemManager();
   if (manager === null) return err(storageUnavailable('indexedDB'));
-  return liveUses(item.id) ? ok(null) : manager.deleteDesign(item.id, item.modified);
+  return manager.deleteDesign(
+    item.id,
+    item.modified,
+    () => !isStopped(signal) && !liveUses(item.id)
+  );
+}
+
+/** A bin or a variant can have taken the design up while the items before it were deleted. */
+async function isFree({ kind, id }: PlannedDelete): Promise<boolean> {
+  if (kind === 'layout') return true;
+  const input = { action: 'delete', kind, id };
+  const items = await readItems(input).catch(() => null);
+  return items !== null && prepareDelete(items, input).kind === 'preview';
 }
 
 const failed = (): Result<never, unknown> => err(storageUnavailable('indexedDB'));
@@ -229,13 +255,10 @@ export async function applyDeleteCall(
   const restores: Restore[] = [];
   let stop: keyof typeof NOTHING_DELETED = 'failed';
   for (const item of deletes) {
-    if (signal?.aborted === true) {
-      stop = 'stopped';
-      break;
-    }
-    const deleted = await deleteOne(item).catch(failed);
+    const free = restores.length === 0 || (await isFree(item));
+    const deleted = free ? await deleteOne(item, signal).catch(failed) : ok(null);
     if (isErr(deleted) || deleted.value === null) {
-      stop = isErr(deleted) ? 'failed' : 'moved';
+      stop = isErr(deleted) ? 'failed' : isStopped(signal) ? 'stopped' : 'moved';
       break;
     }
     restores.push(deleted.value);
