@@ -827,6 +827,30 @@ describe('a flip', () => {
     });
   });
 
+  it.each(['radial', 'staggered'] as const)('refuses a %s repeat', (mode) => {
+    const array = {
+      mode,
+      cols: 2,
+      rows: 2,
+      pitchX: 12,
+      pitchY: 12,
+      count: 3,
+      radius: 15,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const round = pocket('c', 30, 30, { shape: 'circle', width: 6, depth: 6, array });
+    expect(flip([round], ['c'])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'flip.1', reason: expect.stringContaining('Flatten to cutouts') },
+    });
+  });
+
+  it('takes a half turn as a change where one side of the pocket differs', () => {
+    const split = { a: { x: 0, y: -5 }, b: { x: 0, y: 5 }, cutDepth: 4 };
+    expect(flip([pocket('s', 10, 10, { split })], ['s'])).toMatchObject({ kind: 'preview' });
+  });
+
   it('refuses a pocket that no flip can mirror, and one that looks the same after it', () => {
     const reason = (text: string) => ({
       kind: 'refused',
@@ -838,6 +862,10 @@ describe('a flip', () => {
     );
     expect(flip([pocket('m', 10, 10, { shape: 'mesh' })], ['m'])).toMatchObject(reason('mesh'));
     expect(flip([pocket('r', 10, 10)], ['r'])).toMatchObject(reason('own mirror image'));
+    expect(flip([pocket('r', 10, 10)], ['r'], 'vertical')).toMatchObject(
+      reason('own mirror image')
+    );
+    expect(flip([pocket('t', 10, 10, { shape: 'text' })], ['t'])).toMatchObject(reason('Text'));
     // The lock of one member holds the whole group.
     const group = [
       hook('g1', 10, 10, { groupId: 'g' }),

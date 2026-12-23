@@ -140,14 +140,47 @@ const key = (issue: PlaceIssue): string =>
 const NO_FLIP: Readonly<Partial<Record<Cutout['shape'], string>>> = {
   knifeSlot:
     'A knife slot takes no flip. Set its rotation, or remove it and add one with another handleSide.',
+  text: 'Text takes no flip, since it would read backwards. Set its rotation to turn it.',
   mesh: 'A pocket from an imported mesh takes no flip, only a rotation. To mirror it, the reader mirrors the file and imports it again.',
 };
+
+/** Whether half a turn leaves the pocket as it is, with no part that belongs to one side. */
+function turnsOntoItself(c: Cutout): boolean {
+  const even =
+    c.shape === 'rectangle' ||
+    c.shape === 'circle' ||
+    c.shape === 'slot' ||
+    (c.shape === 'polygon' && (c.sides ?? 1) % 2 === 0);
+  const sided = [
+    c.split,
+    c.finger,
+    c.openSides,
+    c.scoopEdges,
+    c.scoopRadiusW,
+    c.scoopRadiusD,
+    c.leanDeg,
+  ];
+  return even && sided.every((part) => part === undefined || part === 0);
+}
+
+/** The cut that each pocket makes, the same for two turns that give the same shape. */
+const cutsOf = (cutouts: readonly Cutout[]): unknown =>
+  cutouts.map((c) => ({
+    ...c,
+    x: Math.round(c.x * 1000),
+    y: Math.round(c.y * 1000),
+    rotation: turnsOntoItself(c) ? c.rotation % 180 : c.rotation,
+  }));
 
 /** Why the editor's Flip cannot run on these pockets, or null when it can. */
 function flipProblem(targets: readonly Cutout[]): string | null {
   const locked = targets.find((c) => c.locked);
   if (locked !== undefined) {
     return `Pocket ${JSON.stringify(locked.id)} is locked, so it takes no flip. The reader unlocks it in the cutout editor first.`;
+  }
+  const repeat = targets.find((c) => c.array !== undefined && c.array.mode !== 'grid');
+  if (repeat !== undefined) {
+    return `Pocket ${JSON.stringify(repeat.id)} is a ${repeat.array?.mode} repeat, and a flip does not mirror where its copies stand. The reader clicks Flatten to cutouts in the cutout editor first.`;
   }
   return targets.flatMap((c) => NO_FLIP[c.shape] ?? []).at(0) ?? null;
 }
@@ -212,7 +245,7 @@ export function runArrangeOp(
   }
   const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
-  if (op.kind === 'flip' && sameJson(cutoutsOf(next), list)) {
+  if (op.kind === 'flip' && sameJson(cutsOf(cutoutsOf(next)), cutsOf(list))) {
     return {
       path,
       reason: 'These pockets are their own mirror image on this axis, so the flip changes nothing.',

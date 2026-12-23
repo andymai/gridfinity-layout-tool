@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import { depthAt, fromSplitFrame, toSplitFrame } from '@/shared/utils/cutoutSplit';
-import { flipCutoutHorizontal, flipCutoutVertical } from './geometryFlips';
+import { cutoutPatternBounds } from './cutoutGroups';
+import {
+  flipCutoutHorizontal,
+  flipCutoutVertical,
+  flipSelectionHorizontal,
+  flipSelectionVertical,
+} from './geometryFlips';
 
 const corner = (x: number, y: number): PathPoint => ({
   x,
@@ -91,5 +97,23 @@ describe('flipping a path with an island', () => {
     const flipped = flipCutoutVertical(path);
     // The outline spans 30 to 50, so it mirrors about y = 40.
     expect(flipped.holes?.[0].map((p) => p.y)).toEqual([45, 45, 35]);
+  });
+});
+
+describe.each([
+  ['horizontal', flipSelectionHorizontal, 'minX', 'maxX'],
+  ['vertical', flipSelectionVertical, 'minY', 'maxY'],
+] as const)('a %s flip of a selection', (_name, flip, low, high) => {
+  it('keeps the span and the gap beside a turned path with no symmetry', () => {
+    const turned = pocket({ id: 'p', shape: 'path', path: L_PATH, rotation: 30, split: undefined });
+    const block = pocket({ id: 'r', x: 80, y: 90, width: 10, depth: 12, split: undefined });
+    const before = [turned, block].map((c) => cutoutPatternBounds(c));
+    const updates = flip([turned, block]);
+    const after = [turned, block].map((c) => cutoutPatternBounds({ ...c, ...updates.get(c.id) }));
+    const center = Math.min(...before.map((b) => b[low])) + Math.max(...before.map((b) => b[high]));
+    before.forEach((b, i) => {
+      expect(after[i][low]).toBeCloseTo(center - b[high], 6);
+      expect(after[i][high]).toBeCloseTo(center - b[low], 6);
+    });
   });
 });

@@ -131,7 +131,9 @@ export function flipSelectionHorizontal(
     for (const cutout of cutouts) {
       const patch = flipCutoutHorizontal(cutout);
       const b = cutoutPatternBounds(cutout);
-      const mirroredX = cutout.x + (2 * cx - b.maxX - b.minX);
+      const after = cutoutPatternBounds({ ...cutout, ...patch });
+      // From the box after the flip: a turned path with no symmetry changes its box.
+      const mirroredX = (patch.x ?? cutout.x) + (2 * cx - b.maxX - after.minX);
       if (cutout.shape === 'path' && patch.path) {
         // Path points are absolute — translate them to match the group-mirrored position
         const dx = mirroredX - (patch.x ?? cutout.x);
@@ -169,7 +171,8 @@ export function flipSelectionVertical(
     for (const cutout of cutouts) {
       const patch = flipCutoutVertical(cutout);
       const b = cutoutPatternBounds(cutout);
-      const mirroredY = cutout.y + (2 * cy - b.maxY - b.minY);
+      const after = cutoutPatternBounds({ ...cutout, ...patch });
+      const mirroredY = (patch.y ?? cutout.y) + (2 * cy - b.maxY - after.minY);
       if (cutout.shape === 'path' && patch.path) {
         // Path points are absolute — translate them to match the group-mirrored position
         const dy = mirroredY - (patch.y ?? cutout.y);
