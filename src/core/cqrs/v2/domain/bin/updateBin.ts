@@ -69,7 +69,15 @@ function brandUpdates(updates: z.infer<typeof binUpdateSchema>['updates']): Part
  * bin's current width isn't rejected for a no-op. An update that unlocks in the
  * same call resizes freely — `changes.locked` wins over the stored flag.
  */
-function violatesLock(existing: Bin, changes: Partial<Bin>): boolean {
+export function violatesLock(
+  existing: Pick<Bin, 'width' | 'depth' | 'height' | 'locked'>,
+  changes: {
+    readonly width?: number;
+    readonly depth?: number;
+    readonly height?: number;
+    readonly locked?: boolean;
+  }
+): boolean {
   if (!(changes.locked ?? existing.locked)) return false;
   return (
     (changes.width !== undefined && changes.width !== existing.width) ||

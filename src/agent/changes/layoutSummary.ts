@@ -238,6 +238,7 @@ export function summarizeLayout(
         category: clip(categoryOf.get(bin.category) ?? '', 24),
         items: items.slice(0, READER_LIMITS.ITEMS_PER_BIN).map((item) => clip(item.name, 48)),
         moreItems: Math.max(0, items.length - READER_LIMITS.ITEMS_PER_BIN),
+        ...(bin.locked === true ? { locked: true as const } : {}),
         ...(bin.linkedDesignId === undefined ? {} : { design: clip(bin.linkedDesignId, 64) }),
         ...shapeOf(bin),
         ...marginOf(bin, layout),
@@ -251,6 +252,7 @@ export function summarizeLayout(
       width: bin.width,
       depth: bin.depth,
       height: bin.height,
+      ...(bin.locked === true ? { locked: true as const } : {}),
     })),
     moreStashed: Math.max(0, stashed.length - READER_LIMITS.STASHED),
   };
