@@ -264,6 +264,7 @@ export {
 } from './renameItem';
 export type { RenameItemData, RenameKind, Renamed } from './renameItem';
 export {
+  DELETES_MAX,
   MANAGE_ITEM,
   MANAGE_ITEM_DECLINED,
   MANAGE_ITEM_UNAVAILABLE,
@@ -271,7 +272,7 @@ export {
   manageItemData,
   manageItemInput,
 } from './manageItem';
-export type { ManageAction, ManageItemData, ManagedKind } from './manageItem';
+export type { DeletedItem, ManageAction, ManageItemData, ManagedKind } from './manageItem';
 export {
   EXPORT_FORMATS,
   OPEN_EXPORT,

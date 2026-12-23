@@ -31,11 +31,11 @@ export interface Decision {
    * appearance settings. An export opened a window, and a
    * saved item was made or opened, which no Undo takes back.
    */
-  readonly tool?: 'design' | 'appearance' | 'rename' | 'items' | 'export';
+  readonly tool?: 'design' | 'appearance' | 'rename' | 'items' | 'delete' | 'export';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
   readonly rows?: DecisionRows;
-  /** The old names of the items that a rename card did not change, after a save failed or Stop. */
+  /** The items that a rename or a delete card did not get to, after a write failed or Stop. */
   readonly unsaved?: readonly string[];
 }
 

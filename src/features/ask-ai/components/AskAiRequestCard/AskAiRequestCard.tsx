@@ -15,6 +15,7 @@ import type { DesignCallData } from '../../utils/designCalls';
 import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exportCalls';
 import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
+import { isDeleteCall } from '../../utils/deleteCalls';
 import { isManageCall, manageUndoes } from '../../utils/manageCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -23,6 +24,7 @@ import { AskAiLayoutChanges } from '../AskAiLayoutChanges';
 import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
+import { AskAiDeleteItems } from '../AskAiDeleteItems';
 import { AskAiRenameItem } from '../AskAiRenameItem';
 import { AskAiManageItem } from '../AskAiManageItem';
 import { AskAiExportCard } from '../AskAiExportCard';
@@ -95,7 +97,10 @@ export function AskAiRequestCard({
   // Settings and saved items belong to no tool, so they apply from any of them.
   const anyTool =
     changes.length > 0 &&
-    (isAppearanceCall(changes[0]) || isRenameCall(changes[0]) || isManageCall(changes[0]));
+    (isAppearanceCall(changes[0]) ||
+      isRenameCall(changes[0]) ||
+      isManageCall(changes[0]) ||
+      isDeleteCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
@@ -113,6 +118,7 @@ export function AskAiRequestCard({
           isAppearanceCall(call) ||
           isRenameCall(call) ||
           isManageCall(call) ||
+          isDeleteCall(call) ||
           layoutOf(call) === activeLayoutId)
     );
   const busy = request.state !== 'asking';
@@ -222,6 +228,8 @@ export function AskAiRequestCard({
           />
         ) : isRenameCall(call) ? (
           <AskAiRenameItem key={call.id} call={call} />
+        ) : isDeleteCall(call) ? (
+          <AskAiDeleteItems key={call.id} call={call} />
         ) : isManageCall(call) ? (
           <AskAiManageItem key={call.id} call={call} />
         ) : isCopySettingsCall(call) ? (

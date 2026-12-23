@@ -7969,6 +7969,16 @@ const en: Record<string, string> = {
   'askAi.items.copyNote': 'The copy goes into your library. What is open stays open.',
   'askAi.items.sharedNote':
     'Another layout uses this baseplate, so this layout gets a copy of its own.',
+  'askAi.delete.title': 'Delete “{name}”',
+  'askAi.delete.titleSeveral_one': 'Delete {count} item',
+  'askAi.delete.titleSeveral_other': 'Delete {count} items',
+  'askAi.delete.changed': 'Changed {date}',
+  'askAi.delete.note':
+    'To put back what you delete, click Undo on this card. Undo ends when you close or reload the app.',
+  'askAi.delete.notDeleted': 'Not deleted: {names}',
+  'askAi.delete.partial_one': 'Deleted {done} of {count} item',
+  'askAi.delete.partial_other': 'Deleted {done} of {count} items',
+  'askAi.delete.undoFailed': 'Could not put everything back. Try Undo again.',
   'askAi.rename.kind': 'Item',
   'askAi.rename.layout': 'Layout',
   'askAi.rename.design': 'Bin design',

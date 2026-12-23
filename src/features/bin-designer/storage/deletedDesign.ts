@@ -5,7 +5,7 @@ import type { DesignId } from '@/core/types';
 import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designerEvents';
 import { emit as announceVersion } from '@/features/bin-designer/sync/designVersionEvents';
 import type { DesignVersion, SavedDesign } from '@/features/bin-designer/types';
-import { isoStampAfter } from '@/shared/utils/editStamp';
+import { stampForRestore } from '@/shared/utils/editStamp';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
 
 /** All that a delete of a design removes from this device, as storage holds it. */
@@ -32,18 +32,16 @@ export async function copyDesignToRestore(id: DesignId): Promise<Result<DesignCo
 }
 
 /**
- * Puts a deleted design and its versions back under their own ids, stamped
- * after `deletedAt`: the account refuses a copy that is no newer than the
- * delete. `saveDesign` would count it as a new design and lose its creation
+ * Puts a deleted design and its versions back under their own ids. `saveDesign` would count it as a new design and lose its creation
  * date. A design that is back already, from another tab or device, stays as it is.
  */
-export async function restoreDesign(
-  { design, versions }: DesignCopy,
-  deletedAt: number
-): Promise<Result<SavedDesign, StorageError>> {
+export async function restoreDesign({
+  design,
+  versions,
+}: DesignCopy): Promise<Result<SavedDesign, StorageError>> {
   try {
     const db = await getDb();
-    const updatedAt = isoStampAfter(new Date(deletedAt).toISOString());
+    const updatedAt = new Date(stampForRestore()).toISOString();
     const back: SavedDesign = { ...design, updatedAt };
     await clearHereEnded();
     if (isAppDataCleared()) return ok(back);

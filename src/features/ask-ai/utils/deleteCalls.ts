@@ -1,0 +1,271 @@
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import type { DeletedItem, ManageItemData } from '@/agent/contract';
+import { prepareDelete } from '@/agent/reader/deleteItems';
+import type { DeletableItem, DeletableKind, PlannedDelete } from '@/agent/reader/deleteItems';
+import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
+import type { Result } from '@/core/result';
+import {
+  copyLayoutToRestore,
+  deleteLayoutWithEntry,
+  loadLayoutResult,
+  restoreLayout,
+} from '@/core/storage';
+import { useLayoutStore, useLibraryStore, writeLibrary } from '@/core/store';
+import { useToastStore } from '@/core/store/toast';
+import type { Layout } from '@/core/types';
+import { getStaticTranslation } from '@/i18n';
+import type { TFunction } from '@/i18n';
+import { currentLayoutName } from '@/shared/hooks/renameLayout';
+import { sameJson } from '@/shared/utils/stableJson';
+import { loadItemManager, registerChangeOwner } from '../adapter';
+import type { ItemManager } from '../adapter';
+import type { Decision } from '../store/askAiDecisions';
+
+export interface DeleteCallData {
+  readonly tool: 'delete';
+  readonly input: unknown;
+  readonly deletes: readonly PlannedDelete[] | null;
+}
+
+type Items = Readonly<Record<DeletableKind, readonly DeletableItem[]>>;
+
+export const asksDelete = (input: unknown): boolean =>
+  (input as { action?: unknown } | null)?.action === 'delete';
+
+export const deleteData = (call: PreparedCall): DeleteCallData | null => {
+  const data = call.data as { tool?: unknown } | null;
+  return data?.tool === 'delete' ? (call.data as DeleteCallData) : null;
+};
+
+export const isDeleteCall = (call: PreparedCall): boolean => deleteData(call) !== null;
+
+const namesDesign = (input: unknown): boolean => {
+  const { kind, more } = (input ?? {}) as { kind?: unknown; more?: unknown };
+  const others = Array.isArray(more) ? (more as unknown[]) : [];
+  return (
+    kind === 'design' || others.some((one) => (one as { kind?: unknown } | null)?.kind === 'design')
+  );
+};
+
+const isOpenLayout = (id: string): boolean =>
+  useLayoutStore.getState().activeLayoutId === id ||
+  // A plan or a shared layout can be on screen, and closing it goes back to this one.
+  useLibraryStore.getState().library.activeLayoutId === id;
+
+const liveUses = (id: string): boolean =>
+  useLayoutStore.getState().layout.bins.some((bin) => bin.linkedDesignId === id);
+
+/** The names of the layouts that use each design, or null when a saved layout does not load. */
+async function designUses(): Promise<ReadonlyMap<string, readonly string[]> | null> {
+  const uses = new Map<string, Set<string>>();
+  const add = (layout: Layout, name: string): void => {
+    for (const { linkedDesignId } of layout.bins) {
+      if (linkedDesignId === undefined) continue;
+      uses.set(linkedDesignId, (uses.get(linkedDesignId) ?? new Set()).add(name));
+    }
+  };
+  const { activeLayoutId } = useLayoutStore.getState();
+  for (const { id, name } of useLibraryStore.getState().library.entries) {
+    if (id === activeLayoutId) continue;
+    const saved = await loadLayoutResult(id);
+    if (isOk(saved)) add(saved.value, name);
+    // An entry with no layout behind it has no bins; any other failure could hide some.
+    else if (saved.error.code !== 'STORAGE_NOT_FOUND') return null;
+  }
+  const { layout } = useLayoutStore.getState();
+  add(layout, layout.name);
+  return new Map([...uses].map(([id, names]) => [id, [...names]]));
+}
+
+async function readDesigns(manager: ItemManager): Promise<readonly DeletableItem[] | null> {
+  const [designs, uses] = await Promise.all([manager.deletableDesigns(), designUses()]);
+  if (isErr(designs) || uses === null) return null;
+  const held = manager.heldDesign();
+  return designs.value.map(({ id, name, size, modified }) => ({
+    id,
+    name,
+    size,
+    modified,
+    open: id === held,
+    usedIn: uses.get(id) ?? [],
+    variants: designs.value.flatMap((one) => (one.variantOf === id ? [one.name] : [])),
+  }));
+}
+
+async function readItems(input: unknown): Promise<Items | null> {
+  const manager = namesDesign(input) ? await loadItemManager() : null;
+  const design = manager === null ? [] : await readDesigns(manager);
+  if (design === null || (manager === null && namesDesign(input))) return null;
+  const layout = useLibraryStore
+    .getState()
+    .library.entries.map(({ id, name, modifiedAt, preview }) => ({
+      id,
+      name: currentLayoutName(id) ?? name,
+      size: [preview.drawerWidth, preview.drawerDepth, preview.drawerHeight].join('×'),
+      modified: modifiedAt,
+      open: isOpenLayout(id),
+      usedIn: [],
+      variants: [],
+    }));
+  return { layout, design };
+}
+
+export async function prepareDeleteCall(call: BrowserCall, t: TFunction): Promise<PreparedCall> {
+  const data: DeleteCallData = { tool: 'delete', input: call.input, deletes: null };
+  const base = {
+    id: call.id,
+    kind: 'change' as const,
+    title: t('askAi.change.title'),
+    preview: null,
+    data,
+    unavailable: false,
+  };
+  const items = await readItems(call.input).catch(() => null);
+  if (items === null) return { ...base, unavailable: true };
+  const prepared = prepareDelete(items, call.input);
+  if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
+  const { deletes } = prepared;
+  return {
+    ...base,
+    title:
+      deletes.length === 1
+        ? t('askAi.delete.title', { name: deletes[0].name })
+        : t('askAi.delete.titleSeveral', { count: deletes.length }),
+    data: { ...data, deletes },
+  };
+}
+
+type Restore = () => Promise<Result<unknown, unknown>>;
+
+/** Null when the item moved on after the card showed it. */
+async function deleteLayout({
+  id,
+  modified,
+}: PlannedDelete): Promise<Result<Restore | null, unknown>> {
+  const copy = await copyLayoutToRestore(id, useLibraryStore.getState().library);
+  if (isErr(copy)) return copy;
+  const deleted = await writeLibrary(async (library) => {
+    const entry = library.entries.find((one) => one.id === id);
+    if (entry?.modifiedAt !== modified || isOpenLayout(id)) return ok({ library, moved: true });
+    const gone = await deleteLayoutWithEntry(id, library);
+    return isErr(gone) ? gone : ok({ library: gone.value.library, moved: false });
+  });
+  if (isErr(deleted)) return deleted;
+  if (deleted.value.moved) return ok(null);
+  return ok(() =>
+    writeLibrary(async (library) => {
+      const back = await restoreLayout(copy.value, library);
+      return isErr(back) ? back : ok({ library: back.value });
+    })
+  );
+}
+
+async function deleteOne(item: PlannedDelete): Promise<Result<Restore | null, unknown>> {
+  if (item.kind === 'layout') return deleteLayout(item);
+  const manager = await loadItemManager();
+  if (manager === null) return err(storageUnavailable('indexedDB'));
+  return liveUses(item.id) ? ok(null) : manager.deleteDesign(item.id, item.modified);
+}
+
+const failed = (): Result<never, unknown> => err(storageUnavailable('indexedDB'));
+
+const steps = new Map<string, readonly Restore[]>();
+const undoing = new Set<string>();
+const listeners = new Set<() => void>();
+
+function setStep(callId: string, restores: readonly Restore[]): void {
+  if (restores.length === 0) steps.delete(callId);
+  else steps.set(callId, restores);
+  for (const listener of listeners) listener();
+}
+
+const refused = (reason: string): ManageItemData => ({ outcome: 'refused', reason });
+
+const NOTHING_DELETED = {
+  stopped: 'The reader stopped Apply before the app deleted an item.',
+  moved:
+    'The saved item changed since the card showed it, so the app deleted nothing. Propose it again.',
+  failed: 'The app could not delete the item on this device.',
+} as const;
+
+const itemOf = ({ kind, name }: PlannedDelete): DeletedItem => ({ kind, name: name.slice(0, 100) });
+
+export async function applyDeleteCall(
+  call: PreparedCall,
+  signal?: AbortSignal
+): Promise<ManageItemData> {
+  const data = deleteData(call);
+  const items = await readItems(data?.input).catch(() => null);
+  if (data === null || data.deletes === null || items === null) {
+    return refused('The app could not read the saved items on this device.');
+  }
+  const prepared = prepareDelete(items, data.input);
+  if (prepared.kind === 'refused') return prepared.data;
+  const { deletes } = prepared;
+  if (!sameJson(deletes, data.deletes)) return refused(NOTHING_DELETED.moved);
+  const restores: Restore[] = [];
+  let stop: keyof typeof NOTHING_DELETED = 'failed';
+  for (const item of deletes) {
+    if (signal?.aborted === true) {
+      stop = 'stopped';
+      break;
+    }
+    const deleted = await deleteOne(item).catch(failed);
+    if (isErr(deleted) || deleted.value === null) {
+      stop = isErr(deleted) ? 'failed' : 'moved';
+      break;
+    }
+    restores.push(deleted.value);
+  }
+  if (restores.length === 0) return refused(NOTHING_DELETED[stop]);
+  setStep(call.id, restores);
+  const [first, ...more] = deletes.slice(0, restores.length);
+  const kept = deletes.slice(restores.length);
+  return {
+    outcome: 'applied',
+    action: 'delete',
+    id: first.id,
+    ...itemOf(first),
+    ...(more.length > 0 ? { more: more.map(itemOf) } : {}),
+    ...(kept.length > 0 ? { kept: kept.map(itemOf) } : {}),
+  };
+}
+
+export function deleteDecision(
+  title: string,
+  { more = [], kept = [] }: Extract<ManageItemData, { outcome: 'applied' }>,
+  t: TFunction
+): Pick<Decision, 'summary' | 'unsaved'> {
+  if (kept.length === 0) return { summary: title };
+  const done = 1 + more.length;
+  return {
+    summary: t('askAi.delete.partial', { done, count: done + kept.length }),
+    unsaved: kept.map(({ name }) => name),
+  };
+}
+
+registerChangeOwner('delete', {
+  subscribe: (listener) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  build: () => null,
+  buildError: () => null,
+  canUndo: (callId) => steps.has(callId),
+  undo: async (callId) => {
+    const restores = steps.get(callId);
+    if (restores === undefined || undoing.has(callId)) return false;
+    undoing.add(callId);
+    const left: Restore[] = [];
+    for (const restore of [...restores].reverse()) {
+      if (isErr(await restore().catch(failed))) left.unshift(restore);
+    }
+    undoing.delete(callId);
+    setStep(callId, left);
+    if (left.length === 0) return true;
+    useToastStore.getState().addToast(getStaticTranslation('askAi.delete.undoFailed'), 'error');
+    return false;
+  },
+});

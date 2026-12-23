@@ -18,6 +18,7 @@ import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import { isRenameCall } from '../utils/renameCalls';
 import { isManageCall } from '../utils/manageCalls';
+import { isDeleteCall } from '../utils/deleteCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set(CATALOG_KEYS);
@@ -31,7 +32,7 @@ const toolOf = (call: PreparedCall): ChangeTool =>
     ? 'appearance'
     : isRenameCall(call)
       ? 'rename'
-      : isManageCall(call)
+      : isManageCall(call) || isDeleteCall(call)
         ? 'items'
         : isExportCall(call) || isCopySettingsCall(call)
           ? 'export'

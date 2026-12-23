@@ -185,6 +185,14 @@ export interface SavedItem {
   readonly name: string;
 }
 
+export interface DeletableDesign extends SavedItem {
+  readonly size: string | null;
+  /** Milliseconds, as the design store has it. */
+  readonly modified: number;
+  /** The design that this variant follows. */
+  readonly variantOf: string | null;
+}
+
 /** The saved bin designs and baseplates. Only the shell may import their features. */
 export interface ItemManager {
   baseplates(): readonly SavedItem[];
@@ -198,6 +206,17 @@ export interface ItemManager {
    * did not save, and `left` means that the designer did not get to it.
    */
   openDesign(id: string): Promise<Result<'open' | 'unsaved' | 'left', StorageError>>;
+  /** The design that the bin designer holds, also while another tool is on screen. */
+  heldDesign(): string | null;
+  deletableDesigns(): Promise<Result<readonly DeletableDesign[], StorageError>>;
+  /**
+   * Deletes a design that still has this time and that the designer does not hold.
+   * Resolves to the step that puts it back, or to null when the design moved on.
+   */
+  deleteDesign(
+    id: string,
+    modified: number
+  ): Promise<Result<(() => Promise<Result<unknown, StorageError>>) | null, StorageError>>;
   /** The baseplate that the open layout uses after it, or null when the reader moved on first. */
   chooseBaseplate(
     id: string,

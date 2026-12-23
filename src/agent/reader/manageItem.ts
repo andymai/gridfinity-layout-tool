@@ -16,7 +16,7 @@ export interface ManagedItems {
 }
 
 export interface PlannedItem {
-  readonly action: ManageAction;
+  readonly action: Exclude<ManageAction, 'delete'>;
   readonly kind: ManagedKind;
   /** Null for a new layout, which has no id yet. */
   readonly id: string | null;
@@ -51,10 +51,13 @@ export function prepareManageItem(items: ManagedItems, input: unknown): Prepared
   const parsed = manageItemInput.safeParse(input);
   if (!parsed.success) {
     return refused(
-      `Give only action (new, duplicate or open), kind (layout, design or baseplate), the id of the item for duplicate and open, and a name with one visible character or more if the reader gave one.${problemFields(parsed.error)}`
+      `Give only action (new, duplicate, open or delete), kind (layout, design or baseplate), the id of the item for duplicate, open and delete, and a name with one visible character or more if the reader gave one.${problemFields(parsed.error)}`
     );
   }
-  const { action, kind, id, name = null } = parsed.data;
+  const { action, kind, id, name = null, more } = parsed.data;
+  if (action === 'delete' || more !== undefined) {
+    return refused('more goes with the action delete only. Send one card for each other action.');
+  }
   const word = WORDS[kind];
   const closes = kind === 'layout' && items.unsaved ? { closes: true as const } : {};
   if (name !== null && name.length > MANAGED_NAME_MAX[kind]) {

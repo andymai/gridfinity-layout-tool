@@ -14,3 +14,14 @@ export function isoStampAfter(previous: string | undefined, now: number = Date.n
     stampAfter(previous === undefined ? undefined : Date.parse(previous), now)
   ).toISOString();
 }
+
+const RESTORE_LEAD_MS = 5 * 60_000;
+
+/**
+ * The `modifiedAt` for a deleted item that comes back. The server stamps a
+ * delete with its own clock when the request lands, which can be after the
+ * restore or ahead of this clock, and it refuses a copy that is not newer.
+ */
+export function stampForRestore(now: number = Date.now()): number {
+  return now + RESTORE_LEAD_MS;
+}

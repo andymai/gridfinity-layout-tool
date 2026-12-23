@@ -78,12 +78,12 @@ const SEVERAL_RENAMES: RenameItemData = {
 const MIXED_ITEMS: ManageItemData = {
   outcome: 'refused',
   reason:
-    'A new, copied or opened item takes a card of its own, with no other change in the same request. Propose it now, and the change after the reader applies it.',
+    'A new, copied, opened or deleted item takes a card of its own, with no other change in the same request. Propose it now, and the change after the reader applies it.',
 };
 const SEVERAL_ITEMS: ManageItemData = {
   outcome: 'refused',
   reason:
-    'The app takes one manage_item card at a time. Propose one now, and the next after the reader applies it.',
+    'The app takes one manage_item card at a time. Put every delete in one call, with more for the other items. Propose any other action now, and the next after the reader applies it.',
 };
 
 const MIXED_EXPORTS: OpenExportData = {

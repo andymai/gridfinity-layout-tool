@@ -9,7 +9,7 @@ import {
 } from '@/core/result';
 import type { LayoutLibraryLimitError, Result, StorageError } from '@/core/result';
 import type { CompressedSnapshot, Layout, LayoutEntry, LayoutLibrary } from '@/core/types';
-import { stampAfter } from '@/shared/utils/editStamp';
+import { stampForRestore } from '@/shared/utils/editStamp';
 import { saveLibraryOverStored } from './LayoutManager';
 import { loadLayoutResult, saveLayoutAsync } from './LayoutService';
 import { getSnapshotsByLayoutId, saveSnapshot } from './backends/indexedDB';
@@ -37,12 +37,11 @@ export async function copyLayoutToRestore(
 }
 
 /**
- * Puts a deleted layout back under its own id, stamped after `deletedAt`: the
- * account refuses a copy that is no newer than the delete.
+ * Puts a deleted layout back under its own id, with its history. A layout that
+ * is back already, from another tab or device, stays as it is.
  */
 export async function restoreLayout(
   { entry, layout, snapshots }: LayoutCopy,
-  deletedAt: number,
   library: LayoutLibrary
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
   if (library.entries.some((one) => one.id === entry.id)) return ok(library);
@@ -53,7 +52,7 @@ export async function restoreLayout(
   if (isErr(saved)) return saved;
   const written = await saveLibraryOverStored({
     ...library,
-    entries: [...library.entries, { ...entry, modifiedAt: stampAfter(deletedAt) }],
+    entries: [...library.entries, { ...entry, modifiedAt: stampForRestore() }],
   });
   if (isErr(written)) return written;
   try {

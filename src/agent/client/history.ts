@@ -379,6 +379,14 @@ function decidedOf(
   return result.data.created === true ? 'created' : 'applied';
 }
 
+/** One delete card can name several items. */
+function itemNames({ name, more }: Record<string, unknown>): unknown {
+  if (!Array.isArray(more)) return name;
+  return [name, ...more.map((one) => (isRecord(one) ? one.name : undefined))]
+    .filter((one) => typeof one === 'string')
+    .join(', ');
+}
+
 /** The change sets that a stored turn proposed, so a reload can show what became of each. */
 export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): StoredChange[] {
   const results = (turn.results ?? []).filter(isRecord);
@@ -395,7 +403,7 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       const summary =
         exported || block.name === 'manage_item'
           ? isRecord(result?.data)
-            ? result.data.name
+            ? itemNames(result.data)
             : undefined
           : block.name === 'rename_item'
             ? input?.name

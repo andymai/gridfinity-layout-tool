@@ -1,6 +1,7 @@
 import { err, isErr, isOk, ok } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import { baseplateDesignId, designId } from '@/core/types';
+import { otherItemOf } from '@/agent/changes/designSummary';
 import type { ItemManager } from '@/features/ask-ai/adapter';
 import { duplicateDesign as duplicateBaseplate } from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
@@ -8,7 +9,18 @@ import { findDesignUsers } from '@/features/baseplate/utils/designUsers';
 import { selectBaseplate } from '@/features/baseplate/utils/selectBaseplate';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignerStore } from '@/features/bin-designer';
-import { duplicateDesign, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import { copyDesignToRestore, restoreDesign } from '@/features/bin-designer/storage/deletedDesign';
+import {
+  deleteDesign,
+  duplicateDesign,
+  listDesigns,
+  loadDesign,
+} from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  registerDesign,
+  removeRegistryEntry,
+} from '@/features/bin-designer/store/customBinRegistry';
+import type { SavedDesign } from '@/features/bin-designer/types';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 
 const OPEN_WAIT_MS = 10_000;
@@ -28,6 +40,16 @@ async function designerHolds(id: string): Promise<boolean> {
     });
   }
   return true;
+}
+
+function sizeOf({ kind, params, envelope, structure }: SavedDesign): string | null {
+  if (kind === undefined || kind === 'bin') {
+    return params === undefined ? null : [params.width, params.depth, params.height].join('×');
+  }
+  const item = otherItemOf(kind, envelope, structure);
+  if (item === undefined) return null;
+  const { width, depth, height } = item;
+  return [width, depth, ...(height === undefined ? [] : [height])].join('×');
 }
 
 export const itemManager: ItemManager = {
@@ -58,6 +80,34 @@ export const itemManager: ItemManager = {
     window.history.pushState({ designId: id }, '', buildDesignerUrl(id));
     dispatchSyntheticPopstate();
     return ok((await designerHolds(id)) ? 'open' : 'left');
+  },
+  heldDesign: () => useDesignerStore.getState().currentDesignId,
+  deletableDesigns: async () => {
+    const designs = await listDesigns();
+    if (isErr(designs)) return designs;
+    return ok(
+      designs.value.map((design) => ({
+        id: design.id,
+        name: design.name,
+        size: sizeOf(design),
+        modified: Date.parse(design.updatedAt),
+        variantOf: design.variantOf ?? null,
+      }))
+    );
+  },
+  deleteDesign: async (id, modified) => {
+    const copy = await copyDesignToRestore(designId(id));
+    if (isErr(copy)) return copy;
+    if (Date.parse(copy.value.design.updatedAt) !== modified) return ok(null);
+    if (useDesignerStore.getState().currentDesignId === id) return ok(null);
+    const deleted = await deleteDesign(designId(id));
+    if (isErr(deleted)) return deleted;
+    removeRegistryEntry(designId(id));
+    return ok(async () => {
+      const back = await restoreDesign(copy.value);
+      if (isOk(back)) registerDesign(back.value);
+      return back;
+    });
   },
   chooseBaseplate: async (id, mutations) => {
     const chosen = await selectBaseplate(baseplateDesignId(id), mutations);

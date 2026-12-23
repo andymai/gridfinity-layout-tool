@@ -18,6 +18,7 @@ import { currentLayoutName } from '@/shared/hooks/renameLayout';
 import type { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager } from '../adapter';
+import { asksDelete, prepareDeleteCall } from './deleteCalls';
 
 export interface ManageCallData {
   readonly tool: 'items';
@@ -96,6 +97,7 @@ function titleOf(
 }
 
 export async function prepareManageCall(call: BrowserCall, t: TFunction): Promise<PreparedCall> {
+  if (asksDelete(call.input)) return prepareDeleteCall(call, t);
   const data: ManageCallData = {
     tool: 'items',
     input: call.input,
