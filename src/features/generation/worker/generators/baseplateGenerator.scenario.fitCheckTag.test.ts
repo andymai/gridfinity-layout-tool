@@ -140,6 +140,33 @@ describe('fit check tag', () => {
     TIMEOUT_MS
   );
 
+  it.each([
+    ['2 cells', { width: 2 }],
+    ['4 cells', { width: 4 }],
+    ['1.5 cells', { width: 1.5 }],
+    ['1.5 cells, half cell first', { width: 1.5, fractionalEdgeX: 'start' as const }],
+  ])(
+    'leaves the connector slots open: %s',
+    (_name, overrides) => {
+      const params = strip({
+        ...joined,
+        ...overrides,
+        paddingLeft: 0,
+        connectorStyle: 'dovetailKey',
+        connectorSlotsAllEdges: true,
+      });
+      const plain = buildBaseplateSolid(params, false);
+      const tagged = buildBaseplateSolid({ ...params, fitCheckTag: W1 }, false);
+      const { xMin, xMax, yMin, yMax, zMin, zMax } = getBounds(plain);
+      const inside = (solid: Shape3D): number =>
+        volumeIn(solid, [xMin - 1, yMin - 1, zMin - 1], [xMax + 1, yMax, zMax + 1]);
+      expect(inside(tagged)).toBeCloseTo(inside(plain), 1);
+      plain.delete();
+      tagged.delete();
+    },
+    TIMEOUT_MS
+  );
+
   /**
    * Raised ink under the mark, read in the tag's own frame: `u` runs toward the
    * point and `v` is up. Cells are 0 to 1 across one glyph.
@@ -150,9 +177,8 @@ describe('fit check tag', () => {
     const onBack = tag.side === 'back';
     const { fontMm, bodyMm, pointMm, reachMm } = fitCheckTagSize(tag.text, undefined);
     const wall = onBack ? (params.depth * 42) / 2 : (params.width * 42) / 2;
-    const mid = onBack
-      ? (params.paddingRight - params.paddingLeft) / 2
-      : (params.paddingBack - params.paddingFront) / 2;
+    // Every strip here is three cells long, so the middle cell is at 0.
+    const mid = 0;
     const center = -pointMm / 2;
     const read = (u0: number, u1: number, v0: number, v1: number): number => {
       const z0 = FIT_CHECK_TAG_THICKNESS_MM + 0.1;

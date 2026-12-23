@@ -128,7 +128,7 @@ Each piece has a flat tag on the side that faces into the drawer:
 - **The number** counts the pieces of a split strip, from the left wall for W and from the front for L. A strip in one piece has no number.
 - **The pointed end** of the tag points to the right wall on W pieces and to the back wall on L pieces.
 
-The file names end with the same mark, such as W1. Lay the W pieces along the front of the drawer and the L pieces along the left side, one strip at a time. A piece has no tag when the drawer is only one cell deep or wide, or when the tag would not fit your print bed. Then use the file names.
+The file names end with the same mark, such as W1. Lay the W pieces along the front of the drawer and the L pieces along the left side, one strip at a time. A piece has no tag when the drawer has no room beside it, as in a drawer one cell deep, or when the tag would not fit your print bed. Then use the file names.
 
 ## Reset to defaults
 

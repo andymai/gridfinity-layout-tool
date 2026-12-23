@@ -6,6 +6,7 @@ import {
   FIT_CHECK_TAG_OVERLAP_MM,
   FIT_CHECK_TAG_TEXT_HEIGHT_MM,
   FIT_CHECK_TAG_THICKNESS_MM,
+  fitCheckTagCenterMm,
   fitCheckTagSize,
 } from '@/shared/generation/fitCheckTag';
 import { sketch } from './meshUtils';
@@ -31,12 +32,11 @@ export function fuseFitCheckTag(
   const { fontMm, bodyMm, pointMm, reachMm } = fitCheckTagSize(tag.text, params.nozzleSizeMm);
   const onBack = tag.side === 'back';
   const half = reachMm / 2;
-  const midX = (params.paddingRight - params.paddingLeft) / 2;
-  const midY = (params.paddingBack - params.paddingFront) / 2;
+  const mid = fitCheckTagCenterMm(params, tag);
   const wallX = (params.width * params.gridUnitMm) / 2 + params.paddingRight;
   const wallY = (params.depth * (params.gridUnitMmY ?? params.gridUnitMm)) / 2 + params.paddingBack;
   const place = ([x, y]: Point): [number, number] =>
-    onBack ? [midX + x, wallY + half + y] : [wallX + half - y, midY + x];
+    onBack ? [mid + x, wallY + half + y] : [wallX + half - y, mid + x];
 
   const x0 = -(bodyMm + pointMm) / 2;
   const x1 = x0 + bodyMm;

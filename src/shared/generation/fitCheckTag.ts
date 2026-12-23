@@ -8,7 +8,7 @@
  * for one on its side.
  */
 
-import type { FitCheckTag } from '@/shared/types/bin';
+import type { FitCheckTag, ResolvedBaseplateParams } from '@/shared/types/bin';
 import {
   JBM_ADVANCE_PER_GLYPH,
   JBM_DIGIT_INK_PER_FONT,
@@ -41,6 +41,52 @@ export function fitCheckTagSize(text: string, nozzleSizeMm: number | undefined):
     pointMm: reachMm / 2,
     reachMm,
   };
+}
+
+type TaggedPlate = Pick<
+  ResolvedBaseplateParams,
+  | 'width'
+  | 'depth'
+  | 'gridUnitMm'
+  | 'gridUnitMmY'
+  | 'paddingLeft'
+  | 'paddingRight'
+  | 'paddingFront'
+  | 'paddingBack'
+  | 'fractionalEdgeX'
+  | 'fractionalEdgeY'
+  | 'nozzleSizeMm'
+>;
+
+/**
+ * Where the middle of the tag stands along the strip, from the middle of the
+ * grid. That is the middle of a whole cell, because an outer edge can have a
+ * connector slot on each cell line, and the tag would fill it.
+ */
+export function fitCheckTagCenterMm(plate: TaggedPlate, tag: FitCheckTag): number {
+  const [cells, pitch, edge, before, after] =
+    tag.side === 'back'
+      ? [
+          plate.width,
+          plate.gridUnitMm,
+          plate.fractionalEdgeX,
+          plate.paddingLeft,
+          plate.paddingRight,
+        ]
+      : [
+          plate.depth,
+          plate.gridUnitMmY ?? plate.gridUnitMm,
+          plate.fractionalEdgeY,
+          plate.paddingFront,
+          plate.paddingBack,
+        ];
+  const whole = Math.floor(cells);
+  const lead = edge === 'start' ? cells - whole : 0;
+  const cell = whole === 0 ? cells / 2 : lead + Math.floor((whole - 1) / 2) + 0.5;
+  const { bodyMm, pointMm } = fitCheckTagSize(tag.text, plate.nozzleSizeMm);
+  const reach = (bodyMm + pointMm) / 2 + MARGIN_MM;
+  const half = (cells * pitch) / 2;
+  return Math.min(half + after - reach, Math.max(reach - half - before, cell * pitch - half));
 }
 
 export interface FitCheckTagRoom {
