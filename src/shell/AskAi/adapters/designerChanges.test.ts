@@ -996,6 +996,18 @@ describe('compartments of exact sizes', () => {
     expect(useDesignerStore.getState().params).toBe(before);
   });
 
+  it('applies the rest when the bin took the sizes of the card before Apply', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    const input = sized([54, null], [null], [{ path: 'height', value: 9 }]);
+    const card = await prepared(input);
+    const early = await prepared(sized([54, null]));
+    expect(await applyDesignCall(early, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(await applyDesignCall(card, mutations)).toMatchObject({ outcome: 'applied' });
+    expect(useDesignerStore.getState().params.height).toBe(9);
+    designOwner.undo(card.id);
+    designOwner.undo(early.id);
+  });
+
   it('opens the interior that the card names, both ways', async () => {
     const mutations = createCqrsMutations(commandBus);
     const interior = () => useDesignerStore.getState().ui.interiorCard;

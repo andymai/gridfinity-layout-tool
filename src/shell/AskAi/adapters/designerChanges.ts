@@ -15,7 +15,6 @@ import { markOpening, markWritten } from './appliedBuild';
 import { intoParams, keptUnits, replacePatch } from './designInto';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
-import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -55,6 +54,7 @@ import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
+import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
 import * as Pockets from './designPockets';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
@@ -277,6 +277,7 @@ export async function prepareDesignCall(
     name: prepared.name,
     ...(target === 'copy' ? { source: state.designName } : {}),
     changes: prepared.changes,
+    sizes: sizesOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
     ...(prepared.more
@@ -288,11 +289,12 @@ export async function prepareDesignCall(
   return { ...base, data, unavailable: false };
 }
 
-/** The sizes in mm that a card shows for compartments, where a null size takes what the bin leaves. */
-const sizeRowsOf = (changes: readonly SettingDiff[]): readonly (readonly [string, unknown])[] =>
-  changes
-    .filter(({ path }) => path === 'compartments.columnSizes' || path === 'compartments.rowSizes')
-    .map(({ path, to }) => [path, to]);
+/** The final sizes that a sized grid has, also where they are those of the open bin, which no row shows. */
+function sizesOf(input: unknown, params: Settings): DesignCallData['sizes'] {
+  const asked = proposeDesignChangesInput.safeParse(input);
+  if (!asked.success || asked.data.compartmentSizes === undefined) return undefined;
+  return compartmentSizeText(params as unknown as BinParams);
+}
 
 const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
   a.resize === b.resize && a.locked === b.locked && a.unlink === b.unlink && a.collab === b.collab;
@@ -373,7 +375,7 @@ export async function applyDesignCall(
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
     );
   }
-  if (!sameJson(sizeRowsOf(data.changes), sizeRowsOf(prepared.changes))) {
+  if (!sameJson(data.sizes ?? null, sizesOf(data.input, prepared.params) ?? null)) {
     return refusal(
       'compartmentSizes',
       'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
