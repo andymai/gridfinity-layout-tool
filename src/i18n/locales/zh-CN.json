@@ -153,6 +153,7 @@
   "baseplate.errorRetryHint": "请尝试刷新页面。若问题持续，请尝试其他浏览器。",
   "baseplate.export.dedupSuccess": "底板已导出（{unique} 块不同的，共 {total} 块）",
   "baseplate.export.enableSplit": "拆分成多块",
+  "baseplate.export.marginsOnly": "仅下载留边条",
   "baseplate.export.splitBanner": "底板超出 {size}mm 打印床 — 将作为 {count} 块导出为一个含打印指南的 ZIP。",
   "baseplate.export.bedLoads_other": "{count} 次上板打印完成。",
   "baseplate.export.splitSuccess": "底板已导出（{count} 块）",

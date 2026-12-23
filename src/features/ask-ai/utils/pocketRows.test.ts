@@ -387,6 +387,7 @@ describe('pocketRows', () => {
         { path: 'align.1', from: null, to: { kind: 'align', ids: ['a', 'b'], mode: 'middleY' } },
         { path: 'distribute.1', from: null, to: { kind: 'distribute', ids: [], axis: 'vertical' } },
         { path: 'center.1', from: null, to: { kind: 'center', axis: 'both' } },
+        { path: 'flip.1', from: null, to: { kind: 'flip', ids: ['a'], axis: 'horizontal' } },
         {
           path: 'fit.1',
           from: null,
@@ -413,6 +414,7 @@ describe('pocketRows', () => {
       ['align.1', 'Center vertically', []],
       ['distribute.1', 'Distribute vertically', []],
       ['center.1', 'Center in bin', []],
+      ['flip.1', 'Flip horizontal', []],
       ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
       ['applyFix.1', 'Leave 1.2 mm', []],
       ['applyFix.2', 'Remove thin islands', []],

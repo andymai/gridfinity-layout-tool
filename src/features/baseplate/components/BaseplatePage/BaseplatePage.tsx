@@ -226,6 +226,15 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     });
   }, [downloadBaseplate, activeFormat, useSplitExport, offerPlacingBins, setExportDialogOpen, t]);
 
+  const hasMarginStrips = fullParams.detachMargins === true && (tiling?.margins.length ?? 0) > 0;
+  const handleDownloadMargins = useCallback(() => {
+    void downloadBaseplate(activeFormat, useSplitExport, true).then((succeeded) => {
+      if (!succeeded) return;
+      useToastStore.getState().addToast(t('export.complete'), 'success', 3000);
+      setExportDialogOpen(false);
+    });
+  }, [downloadBaseplate, activeFormat, useSplitExport, setExportDialogOpen, t]);
+
   const closeExportDialog = useCallback(() => {
     setExportSuccess(null);
     setExportDialogOpen(false);
@@ -421,6 +430,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         isExporting={isExporting}
         onDownload={handleDownload}
         exportProgress={exportProgress}
+        secondaryDownload={{
+          label: t('baseplate.export.marginsOnly'),
+          isExporting: false,
+          onClick: handleDownloadMargins,
+          visible: hasMarginStrips && canExport,
+        }}
         splitBanner={
           showSplitBanner
             ? {

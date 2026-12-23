@@ -162,6 +162,7 @@
   "baseplate.errorRetryHint": "Spróbuj odświeżyć stronę. Jeśli problem się utrzymuje, spróbuj innej przeglądarki.",
   "baseplate.export.dedupSuccess": "Płyta bazowa wyeksportowana ({unique} unikalnych części, {total} łącznie)",
   "baseplate.export.enableSplit": "Podziel na części",
+  "baseplate.export.marginsOnly": "Pobierz tylko paski marginesów",
   "baseplate.export.splitBanner": "Płyta bazowa przekracza stół roboczy {size} mm — zostanie wyeksportowana jako {count} części w pliku ZIP z przewodnikiem druku.",
   "baseplate.export.bedLoads_one": "Drukuje się w {count} załadowaniu stołu.",
   "baseplate.export.bedLoads_few": "Drukuje się w {count} załadowaniach stołu.",

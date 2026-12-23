@@ -153,6 +153,7 @@
   "baseplate.errorRetryHint": "페이지를 새로고침해 보세요. 문제가 계속되면 다른 브라우저를 사용해 보세요.",
   "baseplate.export.dedupSuccess": "베이스플레이트를 내보냈습니다(고유 조각 {unique}개, 총 {total}개)",
   "baseplate.export.enableSplit": "조각으로 분할",
+  "baseplate.export.marginsOnly": "여백 스트립만 다운로드",
   "baseplate.export.splitBanner": "베이스플레이트가 {size}mm 프린트 베드를 초과합니다 — 인쇄 가이드와 함께 ZIP으로 {count}개 조각으로 내보냅니다.",
   "baseplate.export.bedLoads_other": "빌드 플레이트 {count}회 적재로 인쇄합니다.",
   "baseplate.export.splitSuccess": "베이스플레이트를 내보냈습니다({count}개 조각)",

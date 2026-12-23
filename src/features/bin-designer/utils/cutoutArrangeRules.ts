@@ -14,6 +14,10 @@ import {
   distributeHorizontally,
   distributeVertically,
 } from '../components/panel/CutoutsSection/geometryAlignment';
+import {
+  flipSelectionHorizontal,
+  flipSelectionVertical,
+} from '../components/panel/CutoutsSection/geometryFlips';
 import { computeGrowToFit } from '../components/panel/CutoutsSection/growBinToFit';
 import {
   PACK_GAP_MM,
@@ -106,7 +110,7 @@ function placements(
   params: BinParams,
   op: ArrangeOp,
   halfGrid: boolean
-): ReadonlyMap<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>> {
+): ReadonlyMap<string, Partial<Cutout>> {
   if (op.kind === 'fit')
     return new Map(Object.entries(smallestPacking(params, op.turn, halfGrid).placements));
   const targets = targetsOf(params, op.ids);
@@ -139,6 +143,10 @@ function placements(
       );
     case 'center':
       return new Map(Object.entries(centerInBin(targets, innerW, innerD, op.axis)));
+    case 'flip':
+      return op.axis === 'horizontal'
+        ? flipSelectionHorizontal(targets)
+        : flipSelectionVertical(targets);
   }
 }
 
@@ -307,6 +315,7 @@ export function arrangeRules(
         ? null
         : smallestPacking(design, op.turn, halfGridMode()).size;
     },
+    members: (params, ids) => targetsOf(params as unknown as BinParams, ids),
     units: (params, ids) =>
       toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,
     offFloor: (params) => {

@@ -149,6 +149,8 @@ const rules: CutoutRules = {
       movable: ids.filter((id) => (list(params).find((p) => p.id === id)?.width ?? 99) <= 30),
     };
   },
+  members: (params, ids) =>
+    list(params).filter((p) => ids.includes(p.id)) as unknown as ReturnType<CutoutRules['members']>,
   units: (_params, ids) => ids.length,
   // The editor offers a fix only for p1: a shallower cut.
   fix: (params, id) =>

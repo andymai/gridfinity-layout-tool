@@ -156,6 +156,7 @@
   "baseplate.errorRetryHint": "Prova ad aggiornare la pagina. Se il problema persiste, prova con un browser diverso.",
   "baseplate.export.dedupSuccess": "Baseplate esportata ({unique} pezzi unici, {total} totali)",
   "baseplate.export.enableSplit": "Dividi in pezzi",
+  "baseplate.export.marginsOnly": "Scarica solo le strisce dei margini",
   "baseplate.export.splitBanner": "La baseplate supera il piano di stampa da {size}mm; verrà esportata in {count} pezzi in uno ZIP con guida di stampa.",
   "baseplate.export.bedLoads_one": "Si stampa in {count} caricamento del piano.",
   "baseplate.export.bedLoads_other": "Si stampa in {count} caricamenti del piano.",

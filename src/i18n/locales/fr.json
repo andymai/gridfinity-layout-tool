@@ -156,6 +156,7 @@
   "baseplate.errorRetryHint": "Essayez de rafraîchir la page. Si le problème persiste, essayez un autre navigateur.",
   "baseplate.export.dedupSuccess": "Plaque de base exportée ({unique} pièces uniques, {total} total)",
   "baseplate.export.enableSplit": "Diviser en pièces",
+  "baseplate.export.marginsOnly": "Télécharger seulement les bandes de marge",
   "baseplate.export.splitBanner": "La plaque de base dépasse le plateau d'impression de {size}mm — sera exportée en {count} pièces dans un ZIP avec guide d'impression.",
   "baseplate.export.bedLoads_one": "Imprimé en {count} plateau.",
   "baseplate.export.bedLoads_other": "Imprimé en {count} plateaux.",

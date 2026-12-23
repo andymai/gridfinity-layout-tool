@@ -156,6 +156,7 @@
   "baseplate.errorRetryHint": "Versuchen Sie, die Seite neu zu laden. Falls das Problem bestehen bleibt, verwenden Sie einen anderen Browser.",
   "baseplate.export.dedupSuccess": "Grundplatte exportiert ({unique} einzigartige Teile, {total} gesamt)",
   "baseplate.export.enableSplit": "In Teile aufteilen",
+  "baseplate.export.marginsOnly": "Nur Randstreifen herunterladen",
   "baseplate.export.splitBanner": "Grundplatte überschreitet {size}mm Druckbett — wird als {count} Teile in einer ZIP mit Druckanleitung exportiert.",
   "baseplate.export.bedLoads_one": "Druckt in {count} Druckbett-Durchgang.",
   "baseplate.export.bedLoads_other": "Druckt in {count} Druckbett-Durchgängen.",

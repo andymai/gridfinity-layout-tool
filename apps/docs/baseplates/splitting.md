@@ -101,6 +101,8 @@ Wide margins make big pieces. Turn on <Ui k="baseplate.detachMargins" /> in <Ui 
 
 Turn on <Ui k="baseplate.detachMarginConnector" /> to join each strip to the plate with the seam connector. This needs a connector on the seams, of any style except <Ui k="baseplate.connectorStyle.snapClip" />. Without it, the strips stay in place by friction. With <Ui k="baseplate.dovetails.invert" /> on, the strips get the tongues and the plate gets the grooves. A plate with a custom drawer shape can't detach its margins.
 
+Want only the strips, because you have the plate already? Click <Ui k="common.export" />, then <Ui k="baseplate.export.marginsOnly" />. The ZIP holds one file for each strip and a print guide. It also holds the connector key if your strips need one.
+
 ## Export a split plate
 
 Click <Ui k="common.export" /> in the header. The export dialog tells you that the plate is bigger than the bed, and it selects the <Ui k="baseplate.export.enableSplit" /> box for you. Click the download button to get a ZIP with these files:

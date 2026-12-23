@@ -153,6 +153,7 @@
   "baseplate.errorRetryHint": "ページを再読み込みしてみてください。問題が続く場合は別のブラウザをお試しください。",
   "baseplate.export.dedupSuccess": "ベースプレートをエクスポートしました({unique}個のユニークパーツ、合計{total}個)",
   "baseplate.export.enableSplit": "パーツに分割",
+  "baseplate.export.marginsOnly": "余白のストリップのみをダウンロード",
   "baseplate.export.splitBanner": "ベースプレートが{size}mmのプリントベッドを超えています。印刷ガイド付きZIPに{count}個のパーツとしてエクスポートされます。",
   "baseplate.export.bedLoads_other": "{count} 回のベッド印刷で完成します。",
   "baseplate.export.splitSuccess": "ベースプレートをエクスポートしました({count}個のパーツ)",
