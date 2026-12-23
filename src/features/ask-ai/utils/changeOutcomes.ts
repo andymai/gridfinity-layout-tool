@@ -43,7 +43,15 @@ export function callsPrepared(
   undoneEarly.clear();
   const byId = new Map(prepared.map((call) => [call.id, call]));
   for (const { id, name } of calls) {
-    if (byId.has(id) && isChangeTool(name)) waiting.set(id, { tool: name, shown: false });
+    const call = byId.get(id);
+    if (call === undefined || !isChangeTool(name)) continue;
+    // Final already, and the reader can leave the read beside it unanswered.
+    if (isRefused(call.settled)) {
+      const reason = reasonOf(name, call, call.settled);
+      trackAskAiChange({ tool: name, outcome: 'refused', reason });
+    } else {
+      waiting.set(id, { tool: name, shown: false });
+    }
   }
 }
 

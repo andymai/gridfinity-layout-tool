@@ -93,6 +93,7 @@ describe('change outcomes', () => {
     ['rejected', { outcome: 'refused', change: 1, reason: 'No bin is named "Secret name".' }],
   ])('gives the reason %s, never the text, and no shown event for it', (reason, settled) => {
     const call = propose(PROPOSE_CHANGES, { settled });
+    expect(sent()).toHaveLength(1);
     callsAnswered([call], [shared(call, settled)]);
     expect(sent()).toEqual([{ tool: PROPOSE_CHANGES, outcome: 'refused', reason }]);
     expect(JSON.stringify(sent())).not.toContain('Secret');
