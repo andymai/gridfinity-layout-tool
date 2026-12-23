@@ -41,9 +41,11 @@ function openings(mesh: MeshData, axis: 0 | 1, across: number, z: number): numbe
 }
 
 describe.each([
-  ['cut from the body', 'auto'],
-  ['built as walls', 12],
-] as const)('compartments of exact sizes, %s', (_name, dividerHeight) => {
+  ['cut from the body', 'auto', false],
+  ['cut from the body, for export', 'auto', true],
+  ['built as walls', 12, false],
+  ['built as walls, for export', 12, true],
+] as const)('compartments of exact sizes, %s', (name, dividerHeight, forExport) => {
   it('stand at the sizes asked for on both axes', () => {
     const bin: BinParams = {
       ...DEFAULT_BIN_PARAMS,
@@ -55,8 +57,8 @@ describe.each([
     const plan = planCompartmentSizes(bin, { columns: [20, 31.5, null], rows: [27, null] });
     if (!isOk(plan)) throw new Error(plan.error.reason);
     expect(plan.value.dividerOverrides?.length).toBeGreaterThan(0);
-    const mesh = getGenerateBin()({ ...bin, compartments: plan.value });
-    assertWatertight(mesh, `compartment sizes, ${String(dividerHeight)}`);
+    const mesh = getGenerateBin()({ ...bin, compartments: plan.value }, undefined, forExport);
+    assertWatertight(mesh, `compartment sizes, ${name}`);
     // A line through the middle of each row and each column, above the floor and under the dividers.
     for (const y of [-25.3, 15.7]) {
       const widths = openings(mesh, 0, y, 14.3);

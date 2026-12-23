@@ -11,7 +11,7 @@ import {
   compartmentSizeText,
   planCompartmentSizes,
 } from '@/features/bin-designer/utils/compartmentSizePlan';
-import { hasMovedWalls } from '@/features/bin-designer/types/interior';
+import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import {
@@ -356,7 +356,7 @@ function withStyleSwitch(before: BinParams, after: BinParams): BinParams {
 }
 
 const interiorCardOf = (params: BinParams): string =>
-  hasMovedWalls(params.compartments) ? 'bento' : 'standard';
+  deriveInteriorCard(params.style, params.compartments);
 
 const withSizes: NonNullable<DesignRules['compartments']> = (before, settings, sizes, texts) => {
   const params = asParams(settings);

@@ -6,7 +6,8 @@ import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmen
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { formatProposeDesignChanges } from '@/agent/contract';
+import { formatProposeDesignChanges, proposeDesignChangesInput } from '@/agent/contract';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
@@ -972,6 +973,51 @@ describe('compartments of exact sizes', () => {
     };
     expect(await texts([])).toEqual(['Bits', 'Nuts']);
     expect(await texts([{ path: 'compartments.compartmentTexts', value: null }])).toBeUndefined();
+  });
+
+  it('takes as many columns as the designer has', () => {
+    const lines = (count: number) =>
+      proposeDesignChangesInput.safeParse({
+        ...(call([]).input as object),
+        compartmentSizes: { columns: new Array(count).fill(null), rows: [null] },
+      }).success;
+    expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID)).toBe(true);
+    expect(lines(DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID + 1)).toBe(false);
+  });
+
+  it('refuses Apply when the bin changed so that the sizes would not be those of the card', async () => {
+    const card = await prepared(sized([54, null]));
+    useDesignerStore.getState().setParams({ width: 3 });
+    const before = useDesignerStore.getState().params;
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('other sizes'),
+    });
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('opens the interior that the card names, both ways', async () => {
+    const mutations = createCqrsMutations(commandBus);
+    const interior = () => useDesignerStore.getState().ui.interiorCard;
+    const choose = (card: 'standard' | 'bento') =>
+      useDesignerStore.setState((state) => {
+        state.ui.interiorCard = card;
+      });
+    const first = await prepared(sized([54, null]));
+    await applyDesignCall(first, mutations);
+    choose('standard');
+    const second = await prepared(sized([50, null]));
+    await applyDesignCall(second, mutations);
+    expect(interior()).toBe('bento');
+    const even = await prepared(sized([null, null]));
+    expect((even.data as DesignCallData).changes).toContainEqual({
+      path: 'compartments.interiorCard',
+      from: 'bento',
+      to: 'standard',
+    });
+    await applyDesignCall(even, mutations);
+    expect(interior()).toBe('standard');
+    for (const { id } of [even, second, first]) designOwner.undo(id);
   });
 
   it('refuses a floor raise that the new grid would drop', async () => {

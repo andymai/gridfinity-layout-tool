@@ -10,7 +10,8 @@ import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
-import { getCompartmentBounds, getCompartmentIds } from '@/shared/utils/compartmentGrid';
+import { dividersFit, getCompartmentIds } from '@/shared/utils/compartmentGrid';
+import { hasTaper, resolveOverhang } from '@/shared/utils/overhang';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import { compartmentCavityExact, formatCompactMm } from './compartmentDimensions';
 import { maxCompartmentsForInner } from './validation';
@@ -76,22 +77,41 @@ function resolveSizes(
   return ok(sizes.map((mm) => mm ?? share));
 }
 
+/** Every way to put `walls` dividing lines on the inner lines of a grid, in order. */
+function* lineChoices(count: number, walls: number, from = 1): Generator<readonly number[]> {
+  if (walls === 0) {
+    yield [];
+    return;
+  }
+  for (let line = from; line <= count - walls; line++) {
+    for (const rest of lineChoices(count, walls - 1, line + 1)) yield [line, ...rest];
+  }
+}
+
+/** The grid of `count` cells whose lines need the smallest moves to reach the walls, if any can. */
 function gridOf(count: number, walls: readonly number[], innerMm: number): AxisGrid | null {
   const pitch = innerMm / count;
-  const inner = walls.map((at) => Math.round(at / pitch));
-  const lines = [0, ...inner, count];
-  if (lines.some((line, i) => i > 0 && line <= lines[i - 1])) return null;
-  const offsets = walls.map((at, i) => {
-    const offset = at - inner[i] * pitch;
-    return Math.abs(offset) < ON_GRID_MM ? 0 : Math.round(offset * 1000) / 1000;
-  });
-  // The same limits as the divider controls, so each wall can still move by hand.
-  const within = offsets.every((offset, i) => {
-    const before = (lines[i + 1] - lines[i]) * pitch - MIN_COMPARTMENT_SIZE;
-    const after = (lines[i + 2] - lines[i + 1]) * pitch - MIN_COMPARTMENT_SIZE;
-    return offset >= -Math.max(0, before) && offset <= Math.max(0, after);
-  });
-  return within ? { count, lines, offsets } : null;
+  let best: AxisGrid | null = null;
+  let least = Infinity;
+  for (const inner of lineChoices(count, walls.length)) {
+    const lines = [0, ...inner, count];
+    const offsets = walls.map((at, i) => {
+      const offset = at - inner[i] * pitch;
+      return Math.abs(offset) < ON_GRID_MM ? 0 : Math.round(offset * 1000) / 1000;
+    });
+    // The same limits as the divider controls, so each wall can still move by hand.
+    const within = offsets.every((offset, i) => {
+      const before = (lines[i + 1] - lines[i]) * pitch - MIN_COMPARTMENT_SIZE;
+      const after = (lines[i + 2] - lines[i + 1]) * pitch - MIN_COMPARTMENT_SIZE;
+      return offset >= -Math.max(0, before) && offset <= Math.max(0, after);
+    });
+    const moves = offsets.reduce((sum, offset) => sum + Math.abs(offset), 0);
+    if (within && moves < least) {
+      least = moves;
+      best = { count, lines, offsets };
+    }
+  }
+  return best;
 }
 
 /** The coarsest grid whose lines already stand at the walls, or else the coarsest that can reach them. */
@@ -105,6 +125,8 @@ function axisGrid(sizes: readonly number[], innerMm: number, thickness: number):
   const most = Math.min(MAX_COMPARTMENT_GRID, maxCompartmentsForInner(innerMm, thickness));
   const grids: AxisGrid[] = [];
   for (let count = sizes.length; count <= most; count++) {
+    // The generator leaves out the dividers of a grid whose cells are too narrow for their thickness.
+    if (!dividersFit({ cols: count, rows: 1, thickness }, innerMm, Infinity)) break;
     const grid = gridOf(count, walls, innerMm);
     if (grid) grids.push(grid);
   }
@@ -117,9 +139,10 @@ const spans = ({ count, lines }: AxisGrid): number[] =>
 
 /** The old captions by the column and row that their compartments start in. */
 function carriedTexts(old: CompartmentConfig, columns: number, rows: number): string[] | undefined {
-  const starts = getCompartmentIds(old).flatMap((id) => {
-    const bounds = getCompartmentBounds(old, id);
-    return bounds ? [{ id, col: bounds.minCol, row: bounds.minRow }] : [];
+  // The first cell that a compartment owns: an L shares the corner of its bounds with a neighbor.
+  const starts = getCompartmentIds(old).map((id) => {
+    const cell = old.cells.indexOf(id);
+    return { id, col: cell % old.cols, row: Math.floor(cell / old.cols) };
   });
   const order = (values: readonly number[]): number[] => [...new Set(values)].sort((a, b) => a - b);
   const cols = order(starts.map(({ col }) => col));
@@ -154,22 +177,22 @@ function sizedGrid(
       if (r + 1 < rows) move(id, id + columns, y.offsets[r]);
     }
   }
-  const {
-    compartmentTexts: _texts,
-    mergeBackground: _merge,
-    ...fresh
-  } = regridCompartments(old, x.count, y.count).compartments;
+  const { compartmentTexts: _texts, ...fresh } = regridCompartments(
+    old,
+    x.count,
+    y.count
+  ).compartments;
   const single = [...new Set(cells)].filter((id) => cells.indexOf(id) === cells.lastIndexOf(id));
   const kept = texts ?? carriedTexts(old, columns, rows);
   return {
     ...fresh,
     cells,
     ...(kept?.some((text) => text.length > 0) ? { compartmentTexts: [...kept] } : {}),
-    ...(overrides.length > 0
-      ? {
-          dividerOverrides: overrides,
-          ...(single.length > 0 ? { drawnUnitCells: single } : {}),
-        }
+    ...(overrides.length > 0 ? { dividerOverrides: overrides } : {}),
+    // Unmarked, a compartment of one cell is leftover space, which Bento merges on a later edit.
+    ...(old.mergeBackground === true ? { mergeBackground: true } : {}),
+    ...(single.length > 0 && (overrides.length > 0 || old.mergeBackground === true)
+      ? { drawnUnitCells: single }
       : {}),
   };
 }
@@ -190,6 +213,18 @@ export function planCompartmentSizes(
     return refuse(
       'compartmentSizes',
       'Only a rectangular bin with style standard has fixed dividers, so this bin takes no compartment sizes.'
+    );
+  }
+  if (params.base.tile === true) {
+    return refuse(
+      'compartmentSizes',
+      'This design is only a base, so it has no inside to divide. Turn base.tile off first.'
+    );
+  }
+  if (hasTaper(resolveOverhang(params.overhang))) {
+    return refuse(
+      'compartmentSizes',
+      'The outside walls of this bin taper, so its compartments get narrower toward the floor and have no one size. Use straight walls, or set compartments.cols and compartments.rows.'
     );
   }
   const total = sizes.columns.length * sizes.rows.length;
@@ -216,7 +251,13 @@ export function planCompartmentSizes(
     if (!grid) {
       return refuse(
         path,
-        `The compartment grid has at most ${MAX_COMPARTMENT_GRID} ${axis}, which is too coarse for dividers at these sizes. Use fewer or larger compartments.`
+        `Dividers at these sizes need a finer compartment grid than this bin takes, which is at most ${MAX_COMPARTMENT_GRID} ${axis}. Use fewer or larger compartments, or thinner dividers.`
+      );
+    }
+    if (axis === 'rows' && params.label.enabled && grid.offsets.some((offset) => offset !== 0)) {
+      return refuse(
+        path,
+        'A label tab cannot hang on a divider that stands off the grid, so these rows would lose their label tabs. Use even rows, or turn label.enabled off.'
       );
     }
     found[axis] = { grid, mm };

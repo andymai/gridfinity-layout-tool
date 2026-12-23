@@ -15,6 +15,7 @@ import { markOpening, markWritten } from './appliedBuild';
 import { intoParams, keptUnits, replacePatch } from './designInto';
 import { changeChecksOf } from './designCheck';
 import type { Settings } from './designCallShared';
+import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -287,6 +288,12 @@ export async function prepareDesignCall(
   return { ...base, data, unavailable: false };
 }
 
+/** The sizes in mm that a card shows for compartments, where a null size takes what the bin leaves. */
+const sizeRowsOf = (changes: readonly SettingDiff[]): readonly (readonly [string, unknown])[] =>
+  changes
+    .filter(({ path }) => path === 'compartments.columnSizes' || path === 'compartments.rowSizes')
+    .map(({ path, to }) => [path, to]);
+
 const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
   a.resize === b.resize && a.locked === b.locked && a.unlink === b.unlink && a.collab === b.collab;
 
@@ -364,6 +371,12 @@ export async function applyDesignCall(
     return refusal(
       'pockets',
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+    );
+  }
+  if (!sameJson(sizeRowsOf(data.changes), sizeRowsOf(prepared.changes))) {
+    return refusal(
+      'compartmentSizes',
+      'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
     );
   }
   const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
@@ -457,6 +470,8 @@ async function writeOpen(
 ): Promise<ProposeDesignChangesData> {
   const before = useDesignerStore.getState().params;
   const shownParams = shown as unknown as BinParams;
+  const asked = proposeDesignChangesInput.safeParse((call.data as DesignCallData).input);
+  const sized = asked.success && asked.data.compartmentSizes !== undefined;
   const write = (): void => {
     const store = useDesignerStore.getState();
     if (store.itemKind !== 'bin' || !sameDesign(openBin(), design)) return;
@@ -473,10 +488,10 @@ async function writeOpen(
     ) {
       store.updateCutoutConfig({ topOffset: shownParams.cutoutConfig.topOffset });
     }
-    if (
-      hasMovedWalls(useDesignerStore.getState().params.compartments) &&
-      !hasMovedWalls(before.compartments)
-    ) {
+    const moved = hasMovedWalls(useDesignerStore.getState().params.compartments);
+    const wasMoved = hasMovedWalls(before.compartments);
+    // The card of a sized grid names the interior that it opens.
+    if (moved ? sized || !wasMoved : sized && wasMoved) {
       useDesignerStore.setState((state) => {
         state.ui.interiorCard = deriveInteriorCard(state.params.style, state.params.compartments);
       });

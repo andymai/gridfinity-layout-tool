@@ -258,6 +258,8 @@ const SIZE_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
 const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
   ['standard', 'binDesigner.interior.standard.title'],
   ['bento', 'binDesigner.interior.bento.title'],
+  ['slotted', 'binDesigner.interior.slotted.title'],
+  ['solid', 'binDesigner.interior.solid.title'],
 ]);
 
 function designValue(path: string, value: unknown, t: TFunction): string {

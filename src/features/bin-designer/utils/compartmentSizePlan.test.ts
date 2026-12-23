@@ -5,6 +5,7 @@ import { hasMovedWalls } from '@/features/bin-designer/types/interior';
 import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { isOk } from '@/core/result';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { dividerJogs } from '@/shared/utils/dividerRuns';
 import { compartmentCavityExact } from './compartmentDimensions';
 import { planCompartmentSizes } from './compartmentSizePlan';
@@ -103,14 +104,12 @@ describe('planCompartmentSizes', () => {
           cells: [0, 1],
           compartmentTexts: ['M3', 'M5'],
           compartmentColors: ['#ff0000', null],
-          mergeBackground: true,
         },
       },
       { columns: [20, 40, null], rows: [null] }
     );
     expect(params.compartments.compartmentTexts?.slice(0, 2)).toEqual(['M3', 'M5']);
     expect(params.compartments.compartmentColors).toBeUndefined();
-    expect(params.compartments.mergeBackground).toBeUndefined();
   });
 
   it('marks single cells as drawn once a wall moves, so Bento can size them', () => {
@@ -150,6 +149,69 @@ describe('planCompartmentSizes', () => {
     const [large, small] = measured(planned(two, { columns: [room - 5 + 0.05, 5], rows: [null] }));
     expect(small.width).toBeCloseTo(5, 2);
     expect(large.width).toBeCloseTo(room - 5, 2);
+  });
+
+  it('reaches sizes whose dividers round to the same grid line', () => {
+    const params = planned(bin({ width: 5 }), { columns: [10, 12, null], rows: [null] });
+    const [first, second] = measured(params);
+    expect(first.width).toBeCloseTo(10, 2);
+    expect(second.width).toBeCloseTo(12, 2);
+    expect(isOk(validateBinParams(params))).toBe(true);
+  });
+
+  it('gives a caption to the compartment that it belongs to, next to an L', () => {
+    const base = bin();
+    const params = bin({
+      compartments: {
+        ...base.compartments,
+        cols: 2,
+        rows: 2,
+        // Compartment 0 is one cell at the front left, and the L wraps round it.
+        cells: [0, 1, 1, 1],
+        compartmentTexts: ['Bits', 'Nuts'],
+      },
+    });
+    const texts = planned(params, { columns: [54, null], rows: [null] }).compartments
+      .compartmentTexts;
+    expect(texts).toEqual(['Bits', 'Nuts']);
+  });
+
+  it('keeps Merge leftover space on, and marks each compartment as drawn', () => {
+    const base = bin();
+    const merging = bin({ compartments: { ...base.compartments, mergeBackground: true } });
+    const { compartments } = planned(merging, { columns: [null, null], rows: [null] });
+    expect(compartments.mergeBackground).toBe(true);
+    expect(compartments.drawnUnitCells).toEqual([0, 1]);
+  });
+
+  it('refuses a bin whose print would not have these sizes', () => {
+    const sizes = { columns: [54, null], rows: [null] };
+    const { base, label } = bin();
+    const tapered = {
+      left: 5,
+      right: 0,
+      front: 0,
+      back: 0,
+      taper: { profile: 'chamfer', bandHeight: 10 },
+    } as BinParams['overhang'];
+    expect(refusal(bin({ base: { ...base, tile: true } }), sizes)?.reason).toContain('base.tile');
+    expect(refusal(bin({ overhang: tapered }), sizes)?.reason).toContain('taper');
+    const tabs = bin({ label: { ...label, enabled: true } });
+    expect(refusal(tabs, { columns: [null], rows: [27, null] })?.reason).toContain('label tabs');
+    expect(refusal(tabs, { columns: [54, null], rows: [null, null] })).toBeNull();
+  });
+
+  it('refuses a grid that the generator would leave without its thick dividers', () => {
+    const thick = bin({
+      width: 2,
+      compartments: { ...bin().compartments, thickness: 2.6 },
+    });
+    const columns = [...new Array<number>(10).fill(5), null];
+    const plan = planCompartmentSizes(thick, { columns, rows: [null] });
+    if (isOk(plan)) {
+      const { innerW, innerD } = dividedInterior(thick);
+      expect(dividersFit(plan.value, innerW, innerD)).toBe(true);
+    } else expect(plan.error.reason).toContain('thinner dividers');
   });
 
   it('refuses a bin with no fixed dividers', () => {

@@ -104,7 +104,6 @@ const SIZED_PATHS: ReadonlySet<string> = new Set([
   'compartments.dividerOverrides',
   'compartments.drawnUnitCells',
   'compartments.backgroundIds',
-  'compartments.mergeBackground',
 ]);
 const TEXTS_PATH = 'compartments.compartmentTexts';
 export const REFUSED_DESIGN_PATHS: readonly string[] = [...LOCKED_PATHS, ...PANEL_PATHS];
