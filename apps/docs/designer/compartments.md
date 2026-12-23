@@ -52,7 +52,19 @@ With two or more compartments, two more controls appear:
 
 A compartment cannot be smaller than 5 mm. When you change the grid, the bin designer moves compartment labels by position, and tells you if it clears some.
 
-Need compartments of different sizes? [Ask AI](../getting-started/ask-ai) can set them in millimeters, for example "put the divider so one side is 54 mm wide". Its card lists the inside width of each column and the inside depth of each row. If a divider has to leave the grid, the card also shows that the bin moves to <Ui k="binDesigner.interior.bento.title" />.
+## Set exact compartment sizes
+
+Need compartments of different sizes? Type them in millimeters:
+
+1. Open <Ui k="binDesigner.exactSizes.title" /> under the grid. <Ui k="binDesigner.interior.bento.title" /> has it too.
+2. Click <Ui k="binDesigner.exactSizes.addColumn" /> or <Ui k="binDesigner.exactSizes.addRow" /> until you have the number you need.
+3. Type the inside width of each column, from left to right, and the inside depth of each row, from front to back.
+
+One column and one row take the space that is left. Click <Ui k="binDesigner.exactSizes.rest" /> next to a different one to choose which. For compartments of 20 mm, 20 mm and the rest, use three columns, and type 20 in the first two.
+
+If a size does not fit, a message under the list tells you why, and the bin stays as it was. When a divider has to leave the grid, the bin moves to <Ui k="binDesigner.interior.bento.title" />. Set the bin size and <Ui k="binDesigner.dividerThickness" /> first, because a change to them moves the dividers. Merged, tilted or leaning dividers have no single column and row sizes, so the list does not show for them.
+
+[Ask AI](../getting-started/ask-ai) can set the sizes too, for example "put the divider so one side is 54 mm wide". Its card lists the inside width of each column and the inside depth of each row.
 
 ## See the size of a compartment
 

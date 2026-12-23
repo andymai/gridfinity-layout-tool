@@ -15,6 +15,7 @@ vi.mock('./icons', () => ({
 // Mock child components
 vi.mock('../../CompartmentEditor', () => ({
   CompartmentEditor: () => <div data-testid="compartment-editor" />,
+  CompartmentExactSizes: () => <input aria-label="exact sizes" />,
 }));
 vi.mock('../../SlotConfigurator/SlotConfigurator', () => ({
   SlotConfigurator: () => <div data-testid="slot-configurator" />,
@@ -100,6 +101,15 @@ describe('InteriorModes', () => {
     render(<InteriorModeContent card="standard" />);
 
     expect(screen.getByTestId('compartment-editor')).toBeInTheDocument();
+  });
+
+  it('keeps the size field mounted when a typed size moves the bin to Bento', () => {
+    const { rerender } = render(<InteriorModeContent card="standard" />);
+    const field = screen.getByLabelText('exact sizes');
+    field.focus();
+    rerender(<InteriorModeContent card="bento" />);
+    expect(screen.getByLabelText('exact sizes')).toBe(field);
+    expect(field).toHaveFocus();
   });
 
   it('opens the bento workspace rather than editing inline', () => {

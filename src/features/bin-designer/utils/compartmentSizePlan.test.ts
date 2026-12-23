@@ -8,7 +8,12 @@ import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { dividerJogs } from '@/shared/utils/dividerRuns';
 import { compartmentCavityExact } from './compartmentDimensions';
-import { compartmentSizeText, planCompartmentSizes } from './compartmentSizePlan';
+import {
+  compartmentSizeBlocker,
+  compartmentSizeTable,
+  compartmentSizeText,
+  planCompartmentSizes,
+} from './compartmentSizePlan';
 import type { CompartmentSizes } from './compartmentSizePlan';
 
 const bin = (patch: Partial<BinParams> = {}): BinParams => ({
@@ -49,6 +54,21 @@ describe('planCompartmentSizes', () => {
     expect(left.depth).toBeCloseTo(innerD, 6);
     expect(hasMovedWalls(params.compartments)).toBe(true);
   });
+
+  it.each([[[15, 7, 20, null]], [[20, 20, null]]])(
+    'stands the dividers for %j far from an even grid',
+    (columns) => {
+      const params = planned(bin({ width: 5 }), { columns, rows: [null] });
+      const widths = measured(params).map(({ width }) => width);
+      columns.forEach((mm, i) => {
+        if (mm !== null) expect(widths[i]).toBeCloseTo(mm, 2);
+      });
+      const { innerW } = dividedInterior(params);
+      const walls = (columns.length - 1) * params.compartments.thickness;
+      expect(widths.reduce((sum, mm) => sum + mm, walls)).toBeCloseTo(innerW, 2);
+      expect(isOk(validateBinParams(params))).toBe(true);
+    }
+  );
 
   it('holds uneven columns and rows at once, with no connecting walls', () => {
     const params = planned(bin(), { columns: [20, 31.5, null], rows: [27, null] });
@@ -254,5 +274,40 @@ describe('compartmentSizeText', () => {
       compartments: { ...params.compartments, dividerOverrides: [{ ...wall, rakeDeg: 10 }] },
     };
     expect(compartmentSizeText(leaning)).toBeNull();
+  });
+});
+
+describe('compartmentSizeTable', () => {
+  it('reads back the sizes that were planned, with ids from the front left', () => {
+    const table = compartmentSizeTable(planned(bin(), { columns: [20, null], rows: [27, null] }));
+    expect(table?.columns[0]).toBeCloseTo(20, 2);
+    expect(table?.rows[0]).toBeCloseTo(27, 2);
+    expect(table?.ids).toEqual([0, 1, 2, 3]);
+  });
+
+  it('has no sizes for merged compartments', () => {
+    const merged = { cols: 2, rows: 2, thickness: 1.2, cells: [0, 0, 1, 2] };
+    expect(compartmentSizeTable(bin({ compartments: merged }))).toBeNull();
+  });
+});
+
+describe('refusals', () => {
+  it('names the kind of a refusal and the room there is', () => {
+    const params = bin();
+    const { innerW } = dividedInterior(params);
+    expect(refusal(params, { columns: [innerW, null], rows: [null] })?.refusal).toEqual({
+      kind: 'noRoom',
+      roomMm: innerW - params.compartments.thickness,
+    });
+    expect(refusal(params, { columns: [2, null], rows: [null] })?.refusal.kind).toBe('tooSmall');
+  });
+
+  it('says which bins take no sizes', () => {
+    const { base } = DEFAULT_BIN_PARAMS;
+    expect(compartmentSizeBlocker(bin())).toBeNull();
+    expect(compartmentSizeBlocker(bin({ style: 'slotted' }))?.refusal.kind).toBe('notDivided');
+    expect(compartmentSizeBlocker(bin({ base: { ...base, spacer: true } }))?.refusal.kind).toBe(
+      'noInside'
+    );
   });
 });
