@@ -297,8 +297,25 @@ export const myBaseplateData = z
   .strict();
 export type MyBaseplateData = z.infer<typeof myBaseplateData>;
 
+export const SAVED_BASEPLATES_MAX = 100;
+
 export const readMyBaseplateData = z
-  .object({ baseplate: myBaseplateData.nullable(), plan: z.literal(true).optional() })
+  .object({
+    baseplate: myBaseplateData.nullable(),
+    plan: z.literal(true).optional(),
+    saved: z
+      .array(
+        z
+          .object({
+            id: z.string().max(64),
+            name: z.string().max(64),
+            inUse: z.literal(true).optional(),
+          })
+          .strict()
+      )
+      .max(SAVED_BASEPLATES_MAX)
+      .optional(),
+  })
   .strict();
 export type ReadMyBaseplateData = z.infer<typeof readMyBaseplateData>;
 
@@ -472,6 +489,16 @@ function formatConnectors(settings: Record<string, unknown>): string {
 }
 
 export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
+  const text = formatOpenBaseplate(data);
+  if (data.saved === undefined || data.saved.length === 0) return text;
+  const saved = data.saved.map(
+    ({ id, name, inUse }) =>
+      `- ${quote(name)}, id ${id}${inUse ? ' (the open layout uses it)' : ''}`
+  );
+  return [text, 'Saved baseplates on this device:', ...saved].join('\n');
+}
+
+function formatOpenBaseplate(data: ReadMyBaseplateData): string {
   const plate = data.baseplate;
   if (plate === null && data.plan === true) {
     return `${FRAME}\nThe open layout is an unsaved plan, and the baseplate tool works only on a saved layout. read_my_layout reads the plan, with its print bed, and propose_changes changes it in place. To read or change its baseplate, the reader first keeps the plan: in the Layout tool, the banner above the editor has a Save to My Layouts button. The baseplate tool shows no such banner.`;

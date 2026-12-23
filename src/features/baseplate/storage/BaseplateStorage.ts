@@ -175,9 +175,11 @@ export async function listDesigns(): Promise<Result<SavedBaseplateDesign[], Stor
 
 /**
  * Duplicate a baseplate design with a new ID and "Copy of {name}" as the name.
+ * `params` are the live settings of a design whose last edit storage may lack.
  */
 export async function duplicateDesign(
-  id: BaseplateDesignId
+  id: BaseplateDesignId,
+  { name, params }: { readonly name?: string; readonly params?: StoredBaseplateParams } = {}
 ): Promise<Result<SavedBaseplateDesign, StorageError>> {
   const loadResult = await loadDesign(id);
   if (isErr(loadResult)) {
@@ -187,8 +189,8 @@ export async function duplicateDesign(
   const original = loadResult.value;
 
   return saveDesign({
-    name: `Copy of ${original.name}`,
-    params: { ...original.params },
+    name: name ?? `Copy of ${original.name}`,
+    params: { ...(params ?? original.params) },
     thumbnail: original.thumbnail,
   });
 }

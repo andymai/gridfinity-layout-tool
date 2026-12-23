@@ -1,0 +1,244 @@
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import type { ManageItemData } from '@/agent/contract';
+import { prepareManageItem } from '@/agent/reader/manageItem';
+import type { ManagedItems, PlannedItem } from '@/agent/reader/manageItem';
+import { DEFAULT_LAYOUT_NAME, SHARED_PREVIEW_ID, isRealLayoutId } from '@/core/constants';
+import { layoutCopyName } from '@/core/layoutNames';
+import { getUserMessage, isErr, isOk } from '@/core/result';
+import type { AppError } from '@/core/result';
+import { getDesignStorePort } from '@/core/storage/designStorePort';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { isPlanPreview } from '@/core/store/sharedPreview';
+import { layoutId } from '@/core/types';
+import type { TFunction } from '@/i18n';
+import type { Mutations } from '@/shared/contexts';
+import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
+import { isDesignerPath } from '@/shared/hooks/useDesignerRouting';
+import { currentLayoutName } from '@/shared/hooks/renameLayout';
+import type { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
+import { sameJson } from '@/shared/utils/stableJson';
+import { loadItemManager } from '../adapter';
+
+export interface ManageCallData {
+  readonly tool: 'items';
+  readonly input: unknown;
+  readonly plan: PlannedItem | null;
+  /** The name that the new item gets, which Apply writes as the card shows it. */
+  readonly newName: string | null;
+  /** Another layout uses the baseplate, so the open layout takes a copy of its own. */
+  readonly shared: boolean;
+}
+
+export const manageData = (call: PreparedCall): ManageCallData | null => {
+  const data = call.data as { tool?: unknown } | null;
+  return data?.tool === 'items' ? (call.data as ManageCallData) : null;
+};
+
+export const isManageCall = (call: PreparedCall): boolean => manageData(call) !== null;
+
+/** Only the change of a baseplate is a step of the layout's history. */
+export const manageUndoes = (call: PreparedCall): boolean => {
+  const plan = manageData(call)?.plan;
+  return plan?.action === 'open' && plan.kind === 'baseplate';
+};
+
+async function readItems(input: unknown): Promise<ManagedItems | null> {
+  const kind = (input as { kind?: unknown } | null)?.kind;
+  const [designs, manager] = await Promise.all([
+    kind === 'design' ? getDesignStorePort()?.listDesignSummaries({ thumbnails: false }) : null,
+    kind === 'baseplate' ? loadItemManager() : null,
+  ]);
+  if (kind === 'design' && (!designs || !isOk(designs))) return null;
+  if (kind === 'baseplate' && manager === null) return null;
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  const saved = isRealLayoutId(activeLayoutId) && !isPlanPreview(activeLayoutId);
+  const shownDesign = isDesignerPath()
+    ? new URLSearchParams(window.location.search).get('id')
+    : null;
+  const shownLayout = saved && !isDesignerPath() && !isBaseplatePath() ? activeLayoutId : null;
+  return {
+    layouts: useLibraryStore
+      .getState()
+      .library.entries.map(({ id, name }) => ({ id, name: currentLayoutName(id) ?? name })),
+    designs: designs && isOk(designs) ? designs.value.map(({ id, name }) => ({ id, name })) : [],
+    baseplates: manager?.baseplates() ?? [],
+    layout: saved
+      ? { id: activeLayoutId, name: layout.name, baseplateId: layout.activeBaseplateId ?? null }
+      : null,
+    unsaved: activeLayoutId === SHARED_PREVIEW_ID || isPlanPreview(activeLayoutId),
+    onScreen:
+      shownDesign !== null
+        ? { kind: 'design', id: shownDesign }
+        : shownLayout !== null
+          ? { kind: 'layout', id: shownLayout }
+          : null,
+  };
+}
+
+function newNameOf({ action, kind, from, name }: PlannedItem): string | null {
+  if (action === 'open') return null;
+  if (name !== null) return name;
+  if (from === null) return DEFAULT_LAYOUT_NAME;
+  return kind === 'layout' ? layoutCopyName(from) : `Copy of ${from}`.slice(0, 100);
+}
+
+function titleOf(
+  { action, kind, from }: PlannedItem,
+  newName: string | null,
+  t: TFunction
+): string {
+  const name = from ?? newName ?? '';
+  if (action === 'new') return t('askAi.items.newTitle', { name });
+  if (action === 'duplicate') return t('askAi.items.copyTitle', { name });
+  return kind === 'baseplate'
+    ? t('askAi.items.plateTitle', { name })
+    : t('askAi.items.openTitle', { name });
+}
+
+export async function prepareManageCall(call: BrowserCall, t: TFunction): Promise<PreparedCall> {
+  const data: ManageCallData = {
+    tool: 'items',
+    input: call.input,
+    plan: null,
+    newName: null,
+    shared: false,
+  };
+  const base = {
+    id: call.id,
+    kind: 'change' as const,
+    title: t('askAi.change.title'),
+    preview: null,
+    data,
+    unavailable: false,
+  };
+  const items = await readItems(call.input).catch(() => null);
+  if (items === null) return { ...base, unavailable: true };
+  const prepared = prepareManageItem(items, call.input);
+  if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
+  const { plan } = prepared;
+  const shared =
+    plan.layout !== undefined && plan.id !== null
+      ? ((await (await loadItemManager())?.baseplateShared(plan.id)) ?? false)
+      : false;
+  const newName = newNameOf(plan);
+  return { ...base, title: titleOf(plan, newName, t), data: { ...data, plan, newName, shared } };
+}
+
+export interface ManageActions {
+  readonly layouts: Pick<
+    ReturnType<typeof useLayoutSwitcher>,
+    'switchLayout' | 'createNewLayout' | 'duplicateLayout' | 'saveCurrentLayout'
+  >;
+  readonly mutations: Pick<Mutations, 'setActiveBaseplate'>;
+  /** Puts the layout editor on screen. */
+  readonly showLayouts: () => Promise<unknown>;
+}
+
+const refused = (reason: string): ManageItemData => ({
+  outcome: 'refused',
+  reason: reason.slice(0, 400),
+});
+const failed = (error: AppError): ManageItemData =>
+  refused(`${getUserMessage(error)} Nothing was made or opened.`);
+
+const UNSAVED = refused(
+  'The last edits to the open item did not save on this device, so the app left it open. Tell the reader to check the save status in the header.'
+);
+const MOVED = refused(
+  'The saved item or the open layout changed since the card showed it, so nothing changed. Propose it again.'
+);
+const UNREAD = refused('The app could not read the saved items on this device.');
+
+const clip = (name: string): string => name.slice(0, 200);
+
+type Applied = Omit<Extract<ManageItemData, { outcome: 'applied' }>, 'outcome' | 'action' | 'kind'>;
+
+async function applyLayout(
+  plan: PlannedItem,
+  newName: string,
+  { layouts, showLayouts }: ManageActions
+): Promise<Applied | ManageItemData> {
+  if (plan.action === 'duplicate' && plan.id !== null) {
+    if (plan.id === useLayoutStore.getState().activeLayoutId) {
+      if (isErr(await layouts.saveCurrentLayout())) return UNSAVED;
+    }
+    const copy = await layouts.duplicateLayout(layoutId(plan.id), newName);
+    if (isErr(copy)) return failed(copy.error);
+    return { id: copy.value, name: newName, from: plan.from ?? '', created: true };
+  }
+  if (isDesignerPath() || isBaseplatePath()) await showLayouts();
+  if (plan.id === null) {
+    const made = await layouts.createNewLayout(newName);
+    if (isErr(made)) return failed(made.error);
+    // A creation that already ran in the app answers this call with its own layout.
+    const name = currentLayoutName(layoutId(made.value)) ?? newName;
+    return { id: made.value, name: clip(name), created: true };
+  }
+  if (plan.id !== useLayoutStore.getState().activeLayoutId) {
+    const opened = await layouts.switchLayout(layoutId(plan.id));
+    if (isErr(opened)) return failed(opened.error);
+  }
+  return { id: plan.id, name: plan.from ?? '' };
+}
+
+async function applySaved(
+  plan: PlannedItem,
+  newName: string,
+  mutations: ManageActions['mutations']
+): Promise<Applied | ManageItemData> {
+  const manager = await loadItemManager();
+  if (manager === null || plan.id === null) return UNREAD;
+  if (plan.action === 'duplicate') {
+    const copy =
+      plan.kind === 'design'
+        ? await manager.duplicateDesign(plan.id, newName)
+        : await manager.duplicateBaseplate(plan.id, newName);
+    if (isErr(copy)) return failed(copy.error);
+    if (copy.value === null) return UNSAVED;
+    return { id: copy.value.id, name: clip(copy.value.name), from: plan.from ?? '', created: true };
+  }
+  if (plan.kind === 'design') {
+    const opened = await manager.openDesign(plan.id);
+    if (isErr(opened)) return failed(opened.error);
+    return opened.value ? { id: plan.id, name: plan.from ?? '' } : UNSAVED;
+  }
+  const chosen = await manager.chooseBaseplate(plan.id, mutations);
+  if (isErr(chosen)) return failed(chosen.error);
+  if (chosen.value === null) return MOVED;
+  return {
+    id: chosen.value.id,
+    name: clip(chosen.value.name),
+    layout: clip(plan.layout?.name ?? ''),
+  };
+}
+
+export async function applyManageCall(
+  call: PreparedCall,
+  actions: ManageActions,
+  signal?: AbortSignal
+): Promise<ManageItemData> {
+  const data = manageData(call);
+  const items = await readItems(data?.input).catch(() => null);
+  if (data === null || data.plan === null || items === null) return UNREAD;
+  const prepared = prepareManageItem(items, data.input);
+  if (prepared.kind === 'refused') return prepared.data;
+  if (!sameJson(prepared.plan, data.plan)) return MOVED;
+  if (signal?.aborted === true) {
+    return refused('The reader stopped Apply before anything changed.');
+  }
+  const { plan } = prepared;
+  const newName = data.newName ?? '';
+  const applied =
+    plan.kind === 'layout'
+      ? await applyLayout(plan, newName, actions)
+      : await applySaved(plan, newName, actions.mutations);
+  if ('outcome' in applied) return applied;
+  return {
+    outcome: 'applied',
+    action: plan.action,
+    kind: plan.kind,
+    ...applied,
+    name: clip(applied.name),
+    ...(applied.from === undefined ? {} : { from: clip(applied.from) }),
+  };
+}

@@ -1,4 +1,5 @@
 import {
+  MANAGE_ITEM,
   OPEN_COPY_SETTINGS,
   OPEN_EXPORT,
   PROPOSE_APPEARANCE_CHANGES,
@@ -9,6 +10,7 @@ import {
   RENAME_ITEM,
 } from '@/agent/contract';
 import type {
+  ManageItemData,
   OpenCopySettingsData,
   OpenExportData,
   ProposeAppearanceChangesData,
@@ -73,6 +75,17 @@ const SEVERAL_RENAMES: RenameItemData = {
     'The app takes one rename card at a time. Put every rename in one rename_item call, with more for the other items. Past the most items in one call, send the first ones now and offer the rest in a later answer.',
 };
 
+const MIXED_ITEMS: ManageItemData = {
+  outcome: 'refused',
+  reason:
+    'A new, copied or opened item takes a card of its own, with no other change in the same request. Propose it now, and the change after the reader applies it.',
+};
+const SEVERAL_ITEMS: ManageItemData = {
+  outcome: 'refused',
+  reason:
+    'The app takes one manage_item card at a time. Propose one now, and the next after the reader applies it.',
+};
+
 const MIXED_EXPORTS: OpenExportData = {
   outcome: 'refused',
   reason:
@@ -105,6 +118,7 @@ export const CHANGE_TOOLS = [
   PROPOSE_DESIGN_CHANGES,
   PROPOSE_CUTOUT_CHANGES,
   RENAME_ITEM,
+  MANAGE_ITEM,
   OPEN_EXPORT,
   OPEN_COPY_SETTINGS,
 ] as const;
@@ -119,6 +133,7 @@ export const CHANGE_REFUSALS: Readonly<
   [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
   [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
   [RENAME_ITEM]: [MIXED_RENAMES, SEVERAL_RENAMES],
+  [MANAGE_ITEM]: [MIXED_ITEMS, SEVERAL_ITEMS],
   [OPEN_EXPORT]: [MIXED_EXPORTS, SEVERAL_EXPORTS],
   [OPEN_COPY_SETTINGS]: [MIXED_COPIES, SEVERAL_COPIES],
 };

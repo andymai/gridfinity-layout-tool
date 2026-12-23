@@ -1,5 +1,6 @@
 import { RENAME_NAME_MAX, RENAMES_MAX, renameItemsInput } from '../contract/renameItem';
 import type { RenameItemData, RenameKind } from '../contract/renameItem';
+import { problemFields } from './problemFields';
 
 export interface NamedItem {
   readonly id: string;
@@ -52,17 +53,8 @@ function planOne(items: NamedItems, { kind, id, name }: RenameEntry): PlannedRen
 export function prepareRename(items: NamedItems, input: unknown): PreparedRename {
   const parsed = renameItemsInput.safeParse(input);
   if (!parsed.success) {
-    const fields = parsed.error.issues
-      .flatMap((issue) =>
-        issue.code === 'unrecognized_keys'
-          ? issue.keys.map((key) => [...issue.path, key].join('.'))
-          : [issue.path.join('.')]
-      )
-      .slice(0, 4)
-      .map((field) => JSON.stringify(field.slice(0, 40)));
-    const named = fields.length === 0 ? '' : ` The input has a problem at ${fields.join(', ')}.`;
     return refused(
-      `Give only kind (layout or design), the id of the item and a new name with one visible character or more, and in more the same for each other item, ${RENAMES_MAX - 1} at most.${named}`
+      `Give only kind (layout or design), the id of the item and a new name with one visible character or more, and in more the same for each other item, ${RENAMES_MAX - 1} at most.${problemFields(parsed.error)}`
     );
   }
   const { more = [], ...first } = parsed.data;

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk, ok } from '@/core/result';
 import type { DesignSummary } from '@/core/storage/designStorePort';
-import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import { baseplateDesignId, binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
@@ -638,6 +638,21 @@ describe('the design reads', () => {
       {}
     );
     expect(isOk(none) && none.value).toEqual({ baseplate: null });
+  });
+
+  it('lists the saved baseplates, the one in use first', async () => {
+    const plates = Array.from({ length: 120 }, (_, at) => ({ id: `p${at}`, name: `Plate ${at}` }));
+    const open = { ...layout, activeBaseplateId: baseplateDesignId('p119') };
+    const run = await runDesignReaderTool(
+      { ...source(null), openLayout: () => open, savedBaseplates: () => Promise.resolve(plates) },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(run)) throw new Error('read failed');
+    const data = readMyBaseplateData.parse(run.value);
+    expect(data.saved).toHaveLength(100);
+    expect(data.saved?.[0]).toEqual({ id: 'p119', name: 'Plate 119', inUse: true });
+    expect(formatReadMyBaseplate(data)).toContain('"Plate 119", id p119 (the open layout uses it)');
   });
 
   it('adds what the baseplate tool shows, only when the source gives it', async () => {

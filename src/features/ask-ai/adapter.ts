@@ -180,6 +180,37 @@ export function registerDesignRenamer(load: (() => Promise<DesignRenamer>) | nul
 export const loadDesignRenamer = (): Promise<DesignRenamer | null> =>
   designRenamer?.() ?? Promise.resolve(null);
 
+export interface SavedItem {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The saved bin designs and baseplates. Only the shell may import their features. */
+export interface ItemManager {
+  baseplates(): readonly SavedItem[];
+  /** Whether a layout other than the open one uses this baseplate. */
+  baseplateShared(id: string): Promise<boolean>;
+  /** Null when the open design's last edit did not save. */
+  duplicateDesign(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
+  duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
+  /** False when the open design's last edit did not save, and it stays open. */
+  openDesign(id: string): Promise<Result<boolean, StorageError>>;
+  /** The baseplate that the open layout uses after it, or null when the reader moved on first. */
+  chooseBaseplate(
+    id: string,
+    mutations: Pick<Mutations, 'setActiveBaseplate'>
+  ): Promise<Result<SavedItem | null, StorageError>>;
+}
+
+let itemManager: (() => Promise<ItemManager>) | null = null;
+
+export function registerItemManager(load: (() => Promise<ItemManager>) | null): void {
+  itemManager = load;
+}
+
+export const loadItemManager = (): Promise<ItemManager | null> =>
+  itemManager?.() ?? Promise.resolve(null);
+
 /** The baseplate page's split of a layout's plate. Only the shell may import the baseplate feature. */
 export type PlateSplitOf = (layout: Layout) => PlateSplit;
 

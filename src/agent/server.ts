@@ -122,6 +122,15 @@ export {
 } from './contract/renameItem';
 export type { RenameItemData } from './contract/renameItem';
 export {
+  MANAGE_ITEM,
+  MANAGE_ITEM_DECLINED,
+  MANAGE_ITEM_UNAVAILABLE,
+  formatManageItem,
+  manageItemData,
+  manageItemInput,
+} from './contract/manageItem';
+export type { ManageItemData } from './contract/manageItem';
+export {
   OPEN_EXPORT,
   OPEN_EXPORT_DECLINED,
   OPEN_EXPORT_UNAVAILABLE,

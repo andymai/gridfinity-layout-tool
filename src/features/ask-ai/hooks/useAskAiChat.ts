@@ -6,6 +6,8 @@ import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
+import { useLatestRef } from '@/shared/hooks/useLatestRef';
+import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
 import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
@@ -23,6 +25,7 @@ import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
 import { applyRenameCall, isRenameCall, renameDecision } from '../utils/renameCalls';
+import { applyManageCall, isManageCall, manageUndoes } from '../utils/manageCalls';
 import { isExportCall } from '../utils/exportCalls';
 import { isCopySettingsCall } from '../utils/copySettingsCalls';
 import type { OpenExportData } from '@/agent/contract/openExport';
@@ -62,6 +65,7 @@ export function useChatBridge(
   const t = useTranslation();
   const locale = useCurrentLocale();
   const mutations = useMutations();
+  const layouts = useLatestRef(useLayoutSwitcher());
   // The hint with each question reads the tool's code, which may load apart.
   useEffect(() => {
     void adapter?.ready?.();
@@ -162,6 +166,33 @@ export function useChatBridge(
           }
           return result;
         }
+        if (isManageCall(call)) {
+          const madeStep = watchUndoStep();
+          const result = await applyManageCall(
+            call,
+            {
+              layouts: layouts.current,
+              mutations,
+              showLayouts: async () => openTool?.('layout'),
+            },
+            signal
+          );
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            const undoes = manageUndoes(call);
+            useAskAiDecisions.getState().record(
+              call.id,
+              {
+                outcome: 'applied',
+                summary: call.title,
+                ...(result.created === true ? { created: true } : {}),
+                ...(undoes ? {} : { tool: 'items' as const }),
+              },
+              undoes ? madeStep() : undefined
+            );
+          }
+          return result;
+        }
         if (isBaseplateCall(call)) {
           await adapter?.ready?.();
           const tool = adapter?.loaded?.() ?? adapter;
@@ -213,5 +244,5 @@ export function useChatBridge(
             ? t('askAi.step.notApplied')
             : t('askAi.step.notShared'),
     });
-  }, [t, locale, mutations, adapter, mode, openTool]);
+  }, [t, locale, mutations, adapter, mode, openTool, layouts]);
 }

@@ -28,9 +28,10 @@ export interface Decision {
   readonly bins?: readonly PreviewBin[];
   /**
    * A change whose Undo its own owner keeps: the open bin design, or the
-   * appearance settings. An export opened a window, which no Undo takes back.
+   * appearance settings. An export opened a window, and a
+   * saved item was made or opened, which no Undo takes back.
    */
-  readonly tool?: 'design' | 'appearance' | 'rename' | 'export';
+  readonly tool?: 'design' | 'appearance' | 'rename' | 'items' | 'export';
   /** The change made a new design, which no Undo takes back. */
   readonly created?: boolean;
   readonly rows?: DecisionRows;

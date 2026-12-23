@@ -831,7 +831,11 @@ describe('useLayoutSwitcher', () => {
       });
 
       // Uses atomic duplicate which handles naming
-      expect(storage.duplicateLayoutEntry).toHaveBeenCalledWith(TEST_LAYOUT_ID, expect.any(Object));
+      expect(storage.duplicateLayoutEntry).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.any(Object),
+        undefined
+      );
     });
   });
 
@@ -1129,7 +1133,8 @@ describe('useLayoutSwitcher', () => {
         TEST_LAYOUT_ID,
         expect.objectContaining({
           settings: { authorName: 'Fresh Author' },
-        })
+        }),
+        undefined
       );
     });
 

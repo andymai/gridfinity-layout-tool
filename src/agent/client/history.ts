@@ -327,6 +327,7 @@ const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
   'propose_design_changes',
   'propose_cutout_changes',
   'rename_item',
+  'manage_item',
   'open_export',
   'open_copy_settings',
 ]);
@@ -390,13 +391,15 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       const result = results.find((one) => one.callId === id);
       const exported = block.name === 'open_export' || block.name === 'open_copy_settings';
       // A window names no change: its row names the design whose window opened.
-      const summary = exported
-        ? isRecord(result?.data)
-          ? result.data.name
-          : undefined
-        : block.name === 'rename_item'
-          ? input?.name
-          : input?.summary;
+      // A saved item's row names the item, which the input of an open gives by id only.
+      const summary =
+        exported || block.name === 'manage_item'
+          ? isRecord(result?.data)
+            ? result.data.name
+            : undefined
+          : block.name === 'rename_item'
+            ? input?.name
+            : input?.summary;
       const decided = decidedOf(result, exported);
       const rename = block.name === 'rename_item' ? renameTally(input, result) : undefined;
       return [

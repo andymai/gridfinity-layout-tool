@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { isOk } from '@/core/result';
+import type { Result } from '@/core/result';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { useLayoutStore } from '@/core/store';
+import { baseplateDesignId, designId, layoutId, mm } from '@/core/types';
+import {
+  loadDesign as loadPlate,
+  saveDesign as savePlate,
+} from '@/features/baseplate/storage/BaseplateStorage';
+import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { itemManager } from './itemManager';
+
+function valueOf<T>(result: Result<T, unknown>): T {
+  if (!isOk(result)) throw new Error('failed');
+  return result.value;
+}
+
+async function plate(name: string, paddingLeft = 0): Promise<string> {
+  const params = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(paddingLeft) };
+  const saved = valueOf(await savePlate({ name, params, thumbnail: null }));
+  upsertRegistryEntry({ id: saved.id, name, updatedAt: saved.updatedAt });
+  return saved.id;
+}
+
+describe('itemManager', () => {
+  beforeEach(() => {
+    resetAllStores();
+    localStorage.clear();
+    window.history.replaceState(null, '', '/');
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+  });
+
+  it('copies a bin design under the given name, and opens a design by its address', async () => {
+    const { id } = valueOf(
+      await saveDesign({
+        name: 'Vice',
+        params: useDesignerStore.getState().params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    const copy = valueOf(await itemManager.duplicateDesign(id, 'Vice 5'));
+    expect(copy?.name).toBe('Vice 5');
+    expect(valueOf(await loadDesign(designId(copy?.id ?? ''))).name).toBe('Vice 5');
+    const moved = vi.fn();
+    window.addEventListener('popstate', moved, { once: true });
+    expect(valueOf(await itemManager.openDesign(id))).toBe(true);
+    expect(moved).toHaveBeenCalledOnce();
+    expect(window.location.search).toBe(`?id=${id}`);
+    window.history.replaceState(null, '', '/');
+    expect(isOk(await itemManager.openDesign('gone'))).toBe(false);
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('copies the live settings of the baseplate in use, which storage may lack', async () => {
+    const id = await plate('Magnets');
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        activeBaseplateId: baseplateDesignId(id),
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(7) },
+      },
+    });
+    const copy = valueOf(await itemManager.duplicateBaseplate(id, 'Magnets 2'));
+    const stored = valueOf(await loadPlate(baseplateDesignId(copy?.id ?? '')));
+    expect(stored).toMatchObject({ name: 'Magnets 2', params: { paddingLeft: 7 } });
+    expect(loadRegistry().map(({ name }) => name)).toContain('Magnets 2');
+  });
+
+  it('gives the open layout a baseplate, and null once the reader opened another layout', async () => {
+    const id = await plate('Thin', 3);
+    expect(valueOf(await itemManager.chooseBaseplate(id, createCqrsMutations(commandBus)))).toEqual(
+      { id, name: 'Thin' }
+    );
+    expect(useLayoutStore.getState().layout).toMatchObject({
+      activeBaseplateId: id,
+      baseplateParams: { paddingLeft: 3 },
+    });
+    const other = await plate('Other');
+    const choosing = itemManager.chooseBaseplate(other, createCqrsMutations(commandBus));
+    useLayoutStore.setState({ activeLayoutId: layoutId('garage'), layout: createTestLayout() });
+    expect(valueOf(await choosing)).toBeNull();
+    expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+});

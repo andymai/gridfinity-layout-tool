@@ -15,6 +15,7 @@ import type { DesignCallData } from '../../utils/designCalls';
 import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exportCalls';
 import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
+import { isManageCall, manageUndoes } from '../../utils/manageCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 import { AskAiDesignChanges } from '../AskAiDesignChanges';
@@ -23,6 +24,7 @@ import { AskAiNote } from '../AskAiNote';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 import { AskAiAppearanceChanges } from '../AskAiAppearanceChanges';
 import { AskAiRenameItem } from '../AskAiRenameItem';
+import { AskAiManageItem } from '../AskAiManageItem';
 import { AskAiExportCard } from '../AskAiExportCard';
 import { AskAiCopySettingsCard } from '../AskAiCopySettingsCard';
 import type { ControlLinks } from '../AskAiSettingChanges';
@@ -90,12 +92,15 @@ export function AskAiRequestCard({
   const readable = reads.some((call) => !call.unavailable);
   const change = changeState(changes);
   const changeTool = changes[0] ? toolOf(changes[0]) : null;
-  // Appearance settings belong to no tool, so they apply from any of them.
-  const anyTool = changes.length > 0 && (isAppearanceCall(changes[0]) || isRenameCall(changes[0]));
+  // Settings and saved items belong to no tool, so they apply from any of them.
+  const anyTool =
+    changes.length > 0 &&
+    (isAppearanceCall(changes[0]) || isRenameCall(changes[0]) || isManageCall(changes[0]));
   const inTool = anyTool || changeTool === toolMode;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
+  const undoes = !exporting && !changes.some((call) => isManageCall(call) && !manageUndoes(call));
   // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
     inTool &&
@@ -107,6 +112,7 @@ export function AskAiRequestCard({
           isCopySettingsCall(call) ||
           isAppearanceCall(call) ||
           isRenameCall(call) ||
+          isManageCall(call) ||
           layoutOf(call) === activeLayoutId)
     );
   const busy = request.state !== 'asking';
@@ -216,6 +222,8 @@ export function AskAiRequestCard({
           />
         ) : isRenameCall(call) ? (
           <AskAiRenameItem key={call.id} call={call} />
+        ) : isManageCall(call) ? (
+          <AskAiManageItem key={call.id} call={call} />
         ) : isCopySettingsCall(call) ? (
           <AskAiCopySettingsCard key={call.id} call={call} />
         ) : isExportCall(call) ? (
@@ -305,7 +313,7 @@ export function AskAiRequestCard({
                     : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
           </p>
         )}
-        {change === 'ok' && !exporting && !appliedOnce && (readsAnswer !== null || !readable) && (
+        {change === 'ok' && undoes && !appliedOnce && (readsAnswer !== null || !readable) && (
           <AskAiNote className="mb-2.5">
             {t(intoOpen ? 'askAi.change.firstTimeChoose' : 'askAi.change.firstTime')}
           </AskAiNote>
@@ -399,7 +407,7 @@ export function AskAiRequestCard({
             </Button>
           )}
         </div>
-        {change === 'ok' && !exporting && appliedOnce && (readsAnswer !== null || !readable) && (
+        {change === 'ok' && undoes && appliedOnce && (readsAnswer !== null || !readable) && (
           <p className="mt-2 text-center text-micro text-content-tertiary">
             {t('askAi.change.undoNote')}
           </p>

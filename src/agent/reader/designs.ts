@@ -4,6 +4,7 @@ import type { DesignSummary } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
 import {
   DESIGN_READER_LIMITS,
+  SAVED_BASEPLATES_MAX,
   listMyDesignsInput,
   readMyBaseplateInput,
   readMyDesignInput,
@@ -26,6 +27,7 @@ import {
 } from '../changes/designSummary';
 import { readCutouts } from './cutouts';
 import { measuredSizesOf } from './sizes';
+import type { NamedItem } from './renameItem';
 import type {
   AppDesignsData,
   AppReadMyDesignData,
@@ -94,6 +96,8 @@ export interface DesignReaderSource {
   plateSplit?(layout: Layout): Promise<PlateSplit | null>;
   /** What the baseplate tool shows for the open layout, or null outside that tool. */
   baseplateScreen?(): BaseplateScreen | null;
+  /** The saved baseplates of this device, or null where the app cannot list them. */
+  savedBaseplates?(): Promise<readonly NamedItem[] | null>;
 }
 
 async function readBaseplate(source: DesignReaderSource, layout: Layout): Promise<MyBaseplateData> {
@@ -246,6 +250,22 @@ async function readDesign(
   });
 }
 
+async function savedBaseplates(
+  source: DesignReaderSource,
+  used: string | null
+): Promise<NonNullable<ReadMyBaseplateData['saved']>> {
+  const listed = (await source.savedBaseplates?.().catch(() => null)) ?? [];
+  // The one in use goes first, so a long list never cuts it.
+  return [...listed]
+    .sort((a, b) => Number(b.id === used) - Number(a.id === used))
+    .slice(0, SAVED_BASEPLATES_MAX)
+    .map(({ id, name }) => ({
+      id,
+      name: name.slice(0, 64),
+      ...(id === used ? { inUse: true as const } : {}),
+    }));
+}
+
 /** Runs one design or baseplate read on the reader's data, for the panel to show and then send once allowed. */
 export async function runDesignReaderTool(
   source: DesignReaderSource,
@@ -273,8 +293,14 @@ export async function runDesignReaderTool(
   if (!readMyBaseplateInput.safeParse(input).success)
     return err(validationImportFailed(['No input.']));
   const layout = source.openLayout();
-  if (layout !== null) return ok({ baseplate: await readBaseplate(source, layout) });
-  return ok(source.openPlan() ? { baseplate: null, plan: true } : { baseplate: null });
+  const plan = source.openPlan();
+  const read = layout === null ? null : await readBaseplate(source, layout);
+  const saved = await savedBaseplates(source, layout?.activeBaseplateId ?? null);
+  return ok({
+    baseplate: read,
+    ...(layout === null && plan ? { plan: true as const } : {}),
+    ...(saved.length === 0 ? {} : { saved }),
+  });
 }
 
 export { summarizeBaseplate };

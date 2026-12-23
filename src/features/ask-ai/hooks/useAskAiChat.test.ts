@@ -4,11 +4,14 @@ import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
-import { layoutId } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { ok } from '@/core/result';
+import { baseplateDesignId, layoutId } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
+import { registerItemManager } from '../adapter';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
@@ -71,7 +74,53 @@ beforeEach(() => {
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
 });
 
+const managed = async (id: string, input: unknown): Promise<unknown> => {
+  renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+  const bridge = held.bridge as ChatBridge;
+  const [card] = await bridge.prepareCalls([{ id, name: 'manage_item', input }], live);
+  return bridge.apply(card, live);
+};
+
 describe('the chat bridge', () => {
+  it('starts a new layout as the app does, with a row that has no Undo', async () => {
+    const before = useLibraryStore.getState().library.entries.length;
+    const data = await managed('toolu_new', { action: 'new', kind: 'layout', name: 'Junk drawer' });
+    expect(data).toMatchObject({ outcome: 'applied', name: 'Junk drawer', created: true });
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    expect(activeLayoutId).toBe((data as { id: string }).id);
+    expect(layout).toMatchObject({ name: 'Junk drawer', bins: [] });
+    expect(useLibraryStore.getState().library.entries).toHaveLength(before + 1);
+    expect(useAskAiDecisions.getState().decisions.toolu_new).toMatchObject({
+      created: true,
+      tool: 'items',
+    });
+    expect(undoStepOf('toolu_new')).toBeUndefined();
+  });
+
+  it('keeps the undo step of a change of baseplate', async () => {
+    const unused = () => Promise.reject(new Error('not used'));
+    registerItemManager(() =>
+      Promise.resolve({
+        baseplates: () => [{ id: 'thin', name: 'Thin' }],
+        baseplateShared: () => Promise.resolve(false),
+        duplicateDesign: unused,
+        duplicateBaseplate: unused,
+        openDesign: unused,
+        chooseBaseplate: (id, mutations) => {
+          mutations.setActiveBaseplate(baseplateDesignId(id), DEFAULT_BASEPLATE_PARAMS);
+          return Promise.resolve(ok({ id, name: 'Thin' }));
+        },
+      })
+    );
+    const data = await managed('toolu_plate', { action: 'open', kind: 'baseplate', id: 'thin' });
+    registerItemManager(null);
+    expect(data).toMatchObject({ outcome: 'applied', kind: 'baseplate' });
+    expect(useLayoutStore.getState().layout.activeBaseplateId).toBe('thin');
+    expect(undoStepOf('toolu_plate')).toBeDefined();
+    useHistoryStore.getState().undo();
+    expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+
   it('counts a change that applies and goes back through an Undo outside its row', async () => {
     vi.mocked(trackEvent).mockClear();
     renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));

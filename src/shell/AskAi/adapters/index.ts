@@ -6,6 +6,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import {
   CheckUnavailable,
   registerDesignRenamer,
+  registerItemManager,
   registerPlateSplit,
 } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
@@ -48,6 +49,7 @@ function layoutScreen(): LayoutScreen | null {
 }
 
 registerDesignRenamer(() => import('./designRename').then((module) => module.designRenamer));
+registerItemManager(() => import('./itemManager').then((module) => module.itemManager));
 // The split loads with the first baseplate read, so the baseplate planner stays out of the startup chunk.
 registerPlateSplit(() => import('./plateSplit').then((module) => module.plateSplit));
 

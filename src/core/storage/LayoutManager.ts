@@ -483,7 +483,8 @@ export async function deleteLayoutWithEntry(
  */
 export async function duplicateLayoutEntry(
   sourceId: string,
-  library: LayoutLibrary
+  library: LayoutLibrary,
+  name?: string
 ): Promise<Result<DuplicateResult, StorageError | LayoutLibraryLimitError>> {
   if (library.entries.length >= CONSTRAINTS.LAYOUTS_MAX) {
     return err(layoutLibraryLimit(library.entries.length, CONSTRAINTS.LAYOUTS_MAX));
@@ -502,7 +503,7 @@ export async function duplicateLayoutEntry(
 
   const newLayout: Layout = {
     ...sourceLayout,
-    name: layoutCopyName(sourceLayout.name),
+    name: name ?? layoutCopyName(sourceLayout.name),
   };
 
   const createResult = await createLayoutEntry(newLayout, library, {

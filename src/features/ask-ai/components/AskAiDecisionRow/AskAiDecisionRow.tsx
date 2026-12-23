@@ -57,7 +57,12 @@ export function AskAiDecisionRow({
         stored.decided === 'declined' || stored.decided === 'notOpened' ? 'declined' : 'applied',
       ...(storedExport ? { tool: 'export' as const } : {}),
       // A declined export sent no name to the chat, so its stored row has none.
-      summary: storedExport && stored.summary === '' ? t('common.export') : stored.summary,
+      summary:
+        stored.summary !== ''
+          ? stored.summary
+          : storedExport
+            ? t('common.export')
+            : t('askAi.change.title'),
       ...(stored.rename === undefined ? {} : renameSummary(stored.summary, stored.rename, t)),
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
