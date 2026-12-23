@@ -60,6 +60,6 @@ export function baseplateDownload(
       guideText ? [{ name: 'print-guide.txt', content: guideText }] : undefined,
       assemblyImage ? [{ path: 'assembly-map.png', data: assemblyImage }] : undefined
     ),
-    fileName: `${baseNameNoExt}.zip`,
+    fileName: `${result.archiveNameNoExt ?? baseNameNoExt}.zip`,
   };
 }

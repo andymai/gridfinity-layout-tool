@@ -81,6 +81,8 @@ export interface BuildBaseplateExportInput {
   readonly format: ExportFileFormat;
   /** Split into print-bed-sized pieces when the plate exceeds the bed. Default true. */
   readonly splitEnabled?: boolean;
+  /** Export the detached margin strips and their seam keys, without the plate. */
+  readonly marginsOnly?: boolean;
   readonly fileNameConfig: ExportFileNameConfig;
   readonly printSettings: BaseplateExportPrintSettings;
   readonly onProgress?: (progress: { current: number; total: number } | null) => void;
@@ -103,6 +105,8 @@ export interface BaseplateExportPieces {
    */
   readonly assemblyImage?: ArrayBuffer;
   readonly baseNameNoExt: string;
+  /** ZIP name when it differs from the plate's, so a partial export can't pass for the full one. */
+  readonly archiveNameNoExt?: string;
   readonly extension: string;
   /** Present only for the split path, so callers can word a dedup/split toast. */
   readonly splitStats?: {
@@ -296,7 +300,10 @@ export async function buildBaseplateExportPieces(
   // Seated connector parts (dovetail key / snap clip). A keyed margin seam adds
   // junctions of its own, so an UNSPLIT plate can need keys too — the
   // single-body paths below have to ship them or the seam grooves are unusable.
-  const keyCount = countConnectorKeys(tiling, fullParams);
+  const keyCount = countConnectorKeys(
+    input.marginsOnly ? { ...tiling, pieces: [] } : tiling,
+    fullParams
+  );
   const exportConnectorKeyPiece = async (): Promise<ExportPiece[]> => {
     if (keyCount === 0) return [];
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;
@@ -317,6 +324,17 @@ export async function buildBaseplateExportPieces(
           params: fullParams,
         }
       : undefined;
+
+  if (input.marginsOnly) {
+    if (railMargins.length === 0) throw new Error('This baseplate has no detached margins');
+    return {
+      pieces: [...(await exportConnectorKeyPiece()), ...(await exportRailPieces())],
+      guideText: generateMarginGuide(marginGuideInfo, keyNote),
+      baseNameNoExt,
+      archiveNameNoExt: `${baseNameNoExt}_margins`,
+      extension,
+    };
+  }
 
   if (tiling.isSplit && splitEnabled) {
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;

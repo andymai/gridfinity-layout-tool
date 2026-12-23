@@ -33,7 +33,8 @@ interface UseBaseplateExportReturn {
   readonly exportProgress: { current: number; total: number } | null;
   readonly downloadBaseplate: (
     format: ExportFileFormat,
-    splitEnabled?: boolean
+    splitEnabled?: boolean,
+    marginsOnly?: boolean
   ) => Promise<boolean>;
 }
 
@@ -97,7 +98,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
     (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0 && !previewShowing;
 
   const downloadBaseplate = useCallback(
-    async (format: ExportFileFormat, splitEnabled = true) => {
+    async (format: ExportFileFormat, splitEnabled = true, marginsOnly = false) => {
       primeExportFolder();
       const bridge = getActiveBridge();
       if (!bridge) {
@@ -126,6 +127,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
           printBedDepthMm: printBedDepth ?? printBedSize,
           format,
           splitEnabled,
+          marginsOnly,
           fileNameConfig: exportFileNameConfig,
           printSettings: {
             nozzleSizeMm: printSettings.nozzleSizeMm,
