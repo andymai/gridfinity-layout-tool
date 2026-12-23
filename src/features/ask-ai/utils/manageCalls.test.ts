@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreparedCall } from '@/agent/client/session';
-import { MANAGE_ITEM, manageItemData } from '@/agent/contract';
+import { MANAGE_ITEM, formatManageItem, manageItemData } from '@/agent/contract';
 import { err, ok, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
@@ -213,7 +213,7 @@ describe('manage_item calls', () => {
       outcome: 'applied',
       name: 'Vice Grips',
     });
-    for (const stayed of ['unsaved', 'left'] as const) {
+    for (const stayed of ['unsaved', 'draft', 'left'] as const) {
       manager.openDesign.mockResolvedValue(ok(stayed));
       expect(await run({ action: 'open', kind: 'design', id: 'vice' })).toMatchObject({
         outcome: 'refused',
@@ -223,6 +223,20 @@ describe('manage_item calls', () => {
     const input = { action: 'duplicate', kind: 'design', id: 'vice', name: 'Vice Grips 5' };
     expect(await run(input)).toMatchObject({ id: 'vice2', from: 'Vice Grips', created: true });
     expect(manager.duplicateDesign).toHaveBeenCalledWith('vice', 'Vice Grips 5');
+  });
+
+  it('says that a design of another kind is not a bin', async () => {
+    registerDesignStorePort({
+      listDesignSummaries: () =>
+        Promise.resolve(ok([{ id: 'rack', name: 'Pliers', kind: 'tool-rack' }])),
+    } as unknown as DesignStorePort);
+    manager.openDesign.mockResolvedValue(ok('open'));
+    const data = await run({ action: 'open', kind: 'design', id: 'rack' });
+    expect(data).toMatchObject({ outcome: 'applied', notBin: true });
+    const text = formatManageItem(manageItemData.parse(data));
+    expect(text).toContain('opened the saved design "Pliers"');
+    expect(text).toContain('not a bin');
+    expect(text).not.toContain('propose_design_changes changes it');
   });
 
   it('says that a shared baseplate is copied, and refuses a choice that another one passed', async () => {

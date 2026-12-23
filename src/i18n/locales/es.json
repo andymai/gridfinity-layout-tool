@@ -6614,6 +6614,7 @@
   "askAi.change.group.grid": "Tamaño de cuadrícula cambiado",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
   "askAi.change.group.gridShift": "{axis}: {value} mm",
+  "askAi.change.group.measured": "Guarda el cajón medido como {width} × {depth} mm",
   "askAi.change.setting": "{setting}: {value}",
   "askAi.change.settingMm": "{setting}: {value} mm",
   "askAi.change.settingDegrees": "{setting}: {value}°",

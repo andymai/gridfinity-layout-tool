@@ -5,7 +5,7 @@ import type { NamedItem } from './renameItem';
 
 export interface ManagedItems {
   readonly layouts: readonly NamedItem[];
-  readonly designs: readonly NamedItem[];
+  readonly designs: readonly (NamedItem & { readonly notBin?: true })[];
   readonly baseplates: readonly NamedItem[];
   /** The saved layout that the app holds, also while another tool is on screen. */
   readonly layout: (NamedItem & { readonly baseplateId: string | null }) | null;
@@ -26,6 +26,8 @@ export interface PlannedItem {
   readonly name: string | null;
   /** The layout that takes the baseplate. */
   readonly layout?: NamedItem & { readonly baseplateId: string | null };
+  /** A design of another kind, such as a tool rack. */
+  readonly notBin?: true;
   /** Apply closes the open plan or shared layout, which nothing saves. */
   readonly closes?: true;
 }
@@ -76,13 +78,15 @@ export function prepareManageItem(items: ManagedItems, input: unknown): Prepared
     return { kind: 'preview', plan: { action, kind, id: null, from: null, name, ...closes } };
   }
   if (id === undefined) return refused(`Give the id of the ${word}, from ${LISTS[kind]}.`);
-  const item = items[GROUPS[kind]].find((one) => one.id === id);
+  const listed: ManagedItems['designs'] = items[GROUPS[kind]];
+  const item = listed.find((one) => one.id === id);
   if (item === undefined) {
     return refused(
       `This device holds no ${word} with the id ${JSON.stringify(id)}. Take the id from ${LISTS[kind]}.`
     );
   }
-  const plan = { action, kind, id, from: item.name, name };
+  const other = item.notBin === true ? { notBin: true as const } : {};
+  const plan = { action, kind, id, from: item.name, name, ...other };
   if (action === 'duplicate') return { kind: 'preview', plan };
   if (name !== null) {
     return refused('open keeps the name of the item. Leave name out, or call rename_item.');

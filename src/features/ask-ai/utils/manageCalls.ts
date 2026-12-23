@@ -66,7 +66,14 @@ async function readItems(input: unknown): Promise<ManagedItems | null> {
     layouts: useLibraryStore
       .getState()
       .library.entries.map(({ id, name }) => ({ id, name: currentLayoutName(id) ?? name })),
-    designs: designs && isOk(designs) ? designs.value.map(({ id, name }) => ({ id, name })) : [],
+    designs:
+      designs && isOk(designs)
+        ? designs.value.map(({ id, name, kind: of = 'bin' }) => ({
+            id,
+            name,
+            ...(of === 'bin' ? {} : { notBin: true as const }),
+          }))
+        : [],
     baseplates: manager?.baseplates() ?? [],
     layout: saved
       ? { id: activeLayoutId, name: layout.name, baseplateId: layout.activeBaseplateId ?? null }
@@ -173,6 +180,9 @@ const MOVED = refused(
 const UNOPENED = refused(
   'The bin designer did not open the design. Read which design is open before you go on, and tell the reader to open it in Saved designs.'
 );
+const DRAFT = refused(
+  'The bin on screen has edits and is not a saved design, so opening another design would lose it. Tell the reader to save it first with Add to layout, then propose this again.'
+);
 // A call, so TypeScript reads the signal again after each wait.
 const isStopped = (signal?: AbortSignal): boolean => signal?.aborted === true;
 const STOPPED = refused('The reader stopped Apply before anything changed.');
@@ -246,6 +256,7 @@ async function applySaved(
     const opened = await manager.openDesign(plan.id);
     if (isErr(opened)) return failed(opened.error);
     if (opened.value === 'unsaved') return UNSAVED;
+    if (opened.value === 'draft') return DRAFT;
     if (opened.value === 'left') return UNOPENED;
     return { id: plan.id, name: plan.from ?? '' };
   }
@@ -290,5 +301,6 @@ export async function applyManageCall(
     name: clip(applied.name),
     ...(applied.from === undefined ? {} : { from: clip(applied.from) }),
     ...(data.stashed > 0 ? { stashed: data.stashed } : {}),
+    ...(plan.notBin ? { notBin: true } : {}),
   };
 }

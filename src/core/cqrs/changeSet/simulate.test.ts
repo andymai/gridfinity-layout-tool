@@ -207,14 +207,17 @@ describe('a grid resize', () => {
         },
       },
     };
-    const result = simulateChangeSet(shaped, {
+    const resize = {
       ...set([{ op: 'setGridSize', width: 5, depth: 4 }]),
       baseRev: layoutRevision(shaped),
-    });
+    };
+    const result = simulateChangeSet(shaped, resize);
     expect(isErr(result)).toBe(true);
     if (!isErr(result)) return;
     expect(result.error).toMatchObject({ opIndex: 0, op: 'setGridSize' });
     expect(result.error.reason).toContain('at least 6 x 4');
+    // MCP edits and change links take no setDrawerOutline, so only the app hears of it.
+    expect(result.error.reason).not.toContain('setDrawerOutline');
   });
 
   it('refuses a resize that leaves out a bin that the set added, moved or grew, and names it', () => {
@@ -1155,5 +1158,170 @@ describe('a slant', () => {
       expect(changeOpSchema.safeParse(op(bad)).success).toBe(false);
     }
     expect(plainChangeOpSchema.safeParse(op({ angleDeg: 30, side: 'left' })).success).toBe(false);
+  });
+});
+
+describe('a drawer shape', () => {
+  type ShapeOp = Extract<ChangeOp, { op: 'setDrawerOutline' }>;
+  const shape = (points: ShapeOp['points']): ShapeOp => ({ op: 'setDrawerOutline', points });
+  const run = (on: Layout, ops: ChangeOp[]) =>
+    simulateChangeSet(on, { ...set(ops), baseRev: layoutRevision(on) }, { drawerShapes: true });
+  const done = (on: Layout, ops: ChangeOp[]) => {
+    const result = run(on, ops);
+    if (!isOk(result)) throw new Error(JSON.stringify(result.error));
+    return result.value;
+  };
+  const refusal = (on: Layout, ops: ChangeOp[]): string => {
+    const result = run(on, ops);
+    if (!isErr(result)) throw new Error('expected a refusal');
+    expect(result.error).toMatchObject({ opIndex: ops.length - 1, op: 'setDrawerOutline' });
+    return result.error.reason;
+  };
+
+  // 95 + 272.5 + 465 + 272.5 + 95 along the back, with indents 170 deep.
+  const twoIndents = [
+    { x: 0, y: 0 },
+    { x: 1200, y: 0 },
+    { x: 1200, y: 320 },
+    { x: 1105, y: 320 },
+    { x: 1105, y: 150 },
+    { x: 832.5, y: 150 },
+    { x: 832.5, y: 320 },
+    { x: 367.5, y: 320 },
+    { x: 367.5, y: 150 },
+    { x: 95, y: 150 },
+    { x: 95, y: 320 },
+    { x: 0, y: 320 },
+  ];
+  const lShape = [
+    { x: 0, y: 0 },
+    { x: 168, y: 0 },
+    { x: 168, y: 84 },
+    { x: 84, y: 84 },
+    { x: 84, y: 168 },
+    { x: 0, y: 168 },
+  ];
+  const small: Layout = {
+    ...layout,
+    drawer: { ...layout.drawer, width: gridUnits(4), depth: gridUnits(4) },
+  };
+
+  it('refuses the shape that the drawer has, also when the points start at another corner', () => {
+    const base = createTestLayout();
+    const on = done(
+      { ...base, drawer: { ...base.drawer, width: gridUnits(4), depth: gridUnits(4) } },
+      [shape(lShape)]
+    ).layout;
+    const turned = [...lShape.slice(1), lShape[0]];
+    expect(refusal(on, [shape(turned)])).toContain('already');
+  });
+
+  it('refuses a grid under the shape with advice that works in one set', () => {
+    const base = createTestLayout();
+    const on = done(
+      { ...base, drawer: { ...base.drawer, width: gridUnits(6), depth: gridUnits(6) } },
+      [shape(lShape.map(({ x, y }) => ({ x: x * 1.5, y: y * 1.5 })))]
+    ).layout;
+    const smaller: ChangeOp = { op: 'setGridSize', width: 4, depth: 4 };
+    const refused = run(on, [smaller]);
+    expect(isErr(refused) && refused.error.reason).toContain('points null first');
+    const { drawer } = done(on, [shape(null), smaller, shape(lShape)]).layout;
+    expect(drawer).toMatchObject({ width: 4, depth: 4 });
+    expect(drawer.outline?.vertices).toHaveLength(lShape.length);
+  });
+
+  it('draws a drawer with two indents at its real size, around the largest whole grid', () => {
+    const { layout: after, events } = done(layout, [
+      { op: 'setGridSize', width: 28, depth: 7 },
+      shape(twoIndents),
+    ]);
+    expect(after.drawer).toMatchObject({
+      width: 28,
+      depth: 7,
+      measuredMm: { width: 1200, depth: 320 },
+      outline: { vertices: twoIndents, authoring: { kind: 'pen' } },
+    });
+    expect(events.map((e) => e.type)).toEqual([
+      'drawer.updated',
+      'drawer.updated',
+      'drawer.outlineSet',
+    ]);
+    const replayed = produce(layout, (draft) => {
+      applyChangeSetEvents(draft, events);
+    });
+    expect(replayed).toEqual(after);
+  });
+
+  it('sets the same shape from corners that go clockwise', () => {
+    const { layout: after } = done(small, [shape([...lShape].reverse())]);
+    const corners = new Set(after.drawer.outline?.vertices.map((v) => `${v.x},${v.y}`));
+    expect(corners).toEqual(new Set(lShape.map((v) => `${v.x},${v.y}`)));
+    expect(after.drawer.measuredMm).toBeUndefined();
+  });
+
+  it('sends the bins outside the shape to the stash', () => {
+    const on: Layout = { ...small, bins: [bin('in', 0, 0), bin('out', 2, 2)] };
+    const { layout: after } = done(on, [shape(lShape)]);
+    expect(after.bins.map((b) => [b.id, b.layerId])).toEqual([
+      ['in', 'layer1'],
+      ['out', STAGING_ID],
+    ]);
+  });
+
+  it('refuses a shape that stashes a bin that the set placed, and names the order', () => {
+    const add: ChangeOp = {
+      op: 'addBin',
+      ref: 'corner',
+      layer: { id: 'layer1' },
+      x: 2,
+      y: 2,
+      width: 2,
+      depth: 2,
+      height: 3,
+    };
+    const empty: Layout = { ...small, bins: [] };
+    const reason = refusal(empty, [add, shape(lShape)]);
+    expect(reason).toContain('{ ref: "corner" }');
+    expect(reason).toContain('Put setDrawerOutline before');
+    const placed = run(empty, [shape(lShape), { ...add, x: 0 }]);
+    expect(isOk(placed)).toBe(true);
+  });
+
+  it('makes a rectangle again from null, and refuses the shape that the drawer has', () => {
+    const shaped = done(small, [shape(lShape)]).layout;
+    expect(done(shaped, [shape(null)]).layout.drawer.outline).toBeUndefined();
+    expect(refusal(small, [shape(null)])).toContain('rectangle already');
+    expect(refusal(shaped, [shape(lShape)])).toContain('this shape already');
+  });
+
+  it('refuses lines that cross and a shape smaller than one cell', () => {
+    const [a, b, c, d] = [
+      { x: 0, y: 0 },
+      { x: 168, y: 168 },
+      { x: 168, y: 0 },
+      { x: 0, y: 100 },
+    ];
+    expect(refusal(small, [shape([a, b, c, d])])).toContain('crosses itself');
+    expect(refusal(small, [shape([a, { x: 20, y: 0 }, { x: 0, y: 20 }])])).toContain(
+      'one grid cell'
+    );
+  });
+
+  it('stays out of the plain ops, which links and accounts carry', () => {
+    expect(changeOpSchema.safeParse(shape(lShape)).success).toBe(true);
+    expect(plainChangeOpSchema.safeParse(shape(lShape)).success).toBe(false);
+  });
+
+  it('applies as one step that one Undo reverts', () => {
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    _resetUndoCaptureState();
+    useLayoutStore.setState({ layout: small, activeLayoutId: 'layout-1' as LayoutId });
+    const mutations = createCqrsMutations(commandBus);
+    const changeSet = { ...set([shape(twoIndents)]), baseRev: layoutRevision(small) };
+    expect(isOk(mutations.applyChangeSet(changeSet))).toBe(true);
+    expect(useLayoutStore.getState().layout.drawer.outline).toBeDefined();
+    useHistoryStore.getState().undo();
+    expect(useLayoutStore.getState().layout.drawer).toEqual(small.drawer);
   });
 });

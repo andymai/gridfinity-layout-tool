@@ -29,7 +29,7 @@ export type PreparedDelete =
   | { readonly kind: 'preview'; readonly deletes: readonly PlannedDelete[] }
   | { readonly kind: 'refused'; readonly data: ManageItemData };
 
-const WORDS = { layout: 'layout', design: 'bin design' } as const;
+const WORDS = { layout: 'layout', design: 'saved design' } as const;
 const LISTS = { layout: 'list_my_layouts', design: 'list_my_designs' } as const;
 
 const refused = (reason: string): PreparedDelete => ({

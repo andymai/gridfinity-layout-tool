@@ -45,7 +45,7 @@ describe('prepareDelete', () => {
 
   it('keeps what is open, in use or followed by a variant, and says how to go on', () => {
     expect(reasonOf({ kind: 'layout', id: 'desk' })).toContain('open another layout first');
-    expect(reasonOf({ kind: 'design', id: 'held' })).toContain('open another bin design first');
+    expect(reasonOf({ kind: 'design', id: 'held' })).toContain('open another saved design first');
     expect(reasonOf({ kind: 'design', id: 'used' })).toContain(
       'on bins in "Desk", "Garage", "Shed" and 1 more'
     );
@@ -75,7 +75,7 @@ describe('prepareDelete', () => {
       more: [{ kind: 'design', name: 'Vice' }],
       kept: [{ kind: 'layout', name: 'Shed' }],
     });
-    expect(text).toContain('deleted the layout "Garage"; the bin design "Vice"');
+    expect(text).toContain('deleted the layout "Garage"; the saved design "Vice"');
     expect(text).toContain('did not delete the next items');
     expect(text).toContain('the layout "Shed"');
     expect(text).toContain('until the reader closes or reloads the app');

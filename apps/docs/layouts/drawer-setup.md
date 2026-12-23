@@ -122,7 +122,7 @@ Does your drawer have a notch, a post or a cut corner? Remove the cells that it 
 
 <Screenshot id="layouts-drawer-setup-shape" alt="Custom drawer shape is turned on, and the Drawer shape editor opens. A drag across the back right corner takes six cells out. After Apply shape, the grid has a notch in that corner." spec="Clip. Layout editor on desktop with the Workbench sample, which leaves the back right corner empty. Close-up: turn on Custom drawer shape. Cut to the editor: drag across the six empty cells at the back right, then click Apply shape. Cut to the grid with its new shape." />
 
-Bins outside the new shape move to the stash. For more shape tools, open the <Ui k="drawerShape.actions" /> menu next to the toggle:
+Bins outside the new shape move to the stash. You can also give the sizes to [Ask AI](../getting-started/ask-ai), such as a drawer of 1200 × 320 mm with a notch at the back, and it draws the shape for you. For more shape tools, open the <Ui k="drawerShape.actions" /> menu next to the toggle:
 
 - <Ui k="drawerShape.corners.open" /> cuts, rounds or notches each corner.
 - <Ui k="drawerShape.penOpen" /> lets you drag corners, curve edges and import an SVG or DXF outline. See [Draw the outline](#draw-the-outline).

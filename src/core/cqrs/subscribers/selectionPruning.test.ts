@@ -99,6 +99,33 @@ describe('selectionPruning subscriber', () => {
       expect(useSelectionStore.getState().focusedBinId).toBe(binId('back'));
     });
 
+    it('drops a bin that a grid resize in the set sent to the stash', () => {
+      const pushed = { ...makeBin('pushed'), layerId: layerId('__staging__') };
+      useLayoutStore.setState({
+        layout: { ...useLayoutStore.getState().layout, bins: [pushed] },
+      });
+      useSelectionStore.setState({ selectedBinIds: [binId('pushed')] });
+
+      bus.publish(
+        makeEvent('layout.changeSetApplied', {
+          summary: 'Smaller grid',
+          events: [
+            {
+              type: 'drawer.updated',
+              payload: {
+                changes: { width: gridUnits(2) },
+                previous: { width: gridUnits(4) },
+                binsDisplacedToStaging: 1,
+                displacedBinIds: [binId('pushed')],
+              },
+            },
+          ],
+        })
+      );
+
+      expect(useSelectionStore.getState().selectedBinIds).toEqual([]);
+    });
+
     it('drops bins that the set deleted or stashed, and keeps the rest', () => {
       useLayoutStore.setState({
         layout: {

@@ -3,11 +3,16 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
+import { isErr } from '@/core/result';
 import type { SimulatedChangeSet } from '@/core/cqrs/changeSet';
 import { designId, gridUnits } from '@/core/types';
-import type { Bin, BinCellMask, BinId, Layout, SlantConfig } from '@/core/types';
+import type { Bin, BinCellMask, BinId, DrawerOutline, Layout, SlantConfig } from '@/core/types';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { placedCellMask } from '@/shared/utils/binShape';
+import { outlineOnGrid } from '@/shared/utils/outlineOnGrid';
+import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
+import type { OutlinePoint } from '@/shared/utils/drawerOutlineGeometry';
+import { outlineFromPoints } from '@/shared/utils/outlinePoints';
 import { linkedDesignSlant, slantHeldUprightBy } from '@/shared/utils/placedSlant';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
@@ -36,6 +41,8 @@ export type ChangePreview =
       readonly lines: readonly string[];
       readonly grid: PlanMapSource['grid'];
       readonly bins: readonly PreviewBin[];
+      /** The drawer shape after the set, in grid units. */
+      readonly outline?: readonly OutlinePoint[];
       readonly stashed: number;
       /** The layout that the set makes. */
       readonly after: Layout;
@@ -53,6 +60,23 @@ const keyOf = (target: Target): string =>
   'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
 
 type ChangeOp = ProposeChangesInput['ops'][number];
+
+export function outlineValue(outline: DrawerOutline | undefined, t: TFunction): string {
+  if (outline === undefined) return t('askAi.setting.off');
+  const { minX, minY, maxX, maxY } = outlineBounds(outline);
+  const mm = (value: number): string => n(Math.round(value * 10) / 10);
+  return `${mm(maxX - minX)} × ${mm(maxY - minY)} mm`;
+}
+
+function outlineLine(op: Extract<ChangeOp, { op: 'setDrawerOutline' }>, t: TFunction): string {
+  const drawn = op.points === null ? null : outlineFromPoints(op.points);
+  // A shape that cannot be drawn refuses the set, but its line still reads.
+  const value =
+    drawn !== null && isErr(drawn)
+      ? '?'
+      : outlineValue(drawn === null ? undefined : drawn.value, t);
+  return t('askAi.change.setting', { setting: t('drawerShape.toggle'), value });
+}
 
 export function slantOpValues(
   slant: SlantConfig | null | undefined,
@@ -279,6 +303,8 @@ function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction):
       return t('askAi.change.addLayer');
     case 'setGridSize':
       return t('askAi.change.setGridSize', { width: n(op.width), depth: n(op.depth) });
+    case 'setDrawerOutline':
+      return outlineLine(op, t);
     case 'setGridShift': {
       const { x, y } = on.shifted(op);
       return t('askAi.change.setGridShift', { x: n(x), y: n(y) });
@@ -403,6 +429,7 @@ export function previewChanges(
   const changed = new Set(
     (open ? placeChanges(open.layout, after).bins : after.bins).map((bin) => bin.id)
   );
+  const outline = outlineOnGrid(after);
   const layerOf = new Map(after.layers.map((layer, i) => [layer.id, i + 1]));
   const colorOf = new Map(after.categories.map((category) => [category.id, category.color]));
   return {
@@ -428,6 +455,7 @@ export function previewChanges(
         ...(bin.cellMask ? { cellMask: bin.cellMask } : {}),
         ...(bin.halfTurned === true ? { halfTurned: true } : {}),
       })),
+    ...(outline === undefined ? {} : { outline }),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
     after,
     refs: prepared.result.refs,

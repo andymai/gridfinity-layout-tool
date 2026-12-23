@@ -26,7 +26,11 @@ import {
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
 import type { SavedDesign } from '@/features/bin-designer/types';
-import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
+import {
+  buildDesignerUrl,
+  dispatchSyntheticPopstate,
+  isDesignerPath,
+} from '@/shared/hooks/useDesignerRouting';
 
 const OPEN_WAIT_MS = 10_000;
 const OPEN_CHECK_MS = 50;
@@ -37,14 +41,23 @@ const OPEN_CHECK_MS = 50;
  */
 async function designerHolds(id: string): Promise<boolean> {
   const until = Date.now() + OPEN_WAIT_MS;
-  while (useDesignerStore.getState().currentDesignId !== id) {
-    const asked = new URLSearchParams(window.location.search).get('id');
-    if (asked !== id || Date.now() >= until) return false;
+  const asked = (): boolean =>
+    isDesignerPath() && new URLSearchParams(window.location.search).get('id') === id;
+  while (asked()) {
+    if (useDesignerStore.getState().currentDesignId === id) return true;
+    if (Date.now() >= until) return false;
     await new Promise((resolve) => {
       setTimeout(resolve, OPEN_CHECK_MS);
     });
   }
-  return true;
+  return false;
+}
+
+/** What the reader has on screen, to see that they stayed there. */
+function placeNow(): string {
+  const { currentDesignId, designSession } = useDesignerStore.getState();
+  const { pathname, search } = window.location;
+  return JSON.stringify([pathname, search, currentDesignId, designSession]);
 }
 
 function sizeOf({ kind, params, envelope, structure }: SavedDesign): string | null {
@@ -104,9 +117,13 @@ export const itemManager: ItemManager = {
     return ok({ id: copyId, name: copy.value.name });
   },
   openDesign: async (id) => {
+    const place = placeNow();
     if (!(await settleDesignSaves())) return ok('unsaved');
     const saved = await loadDesign(designId(id));
     if (!isOk(saved)) return err(saved.error);
+    if (placeNow() !== place) return ok('left');
+    const { currentDesignId, history } = useDesignerStore.getState();
+    if (currentDesignId === null && history.past.length > 0) return ok('draft');
     window.history.pushState({ designId: id }, '', buildDesignerUrl(id));
     dispatchSyntheticPopstate();
     return ok((await designerHolds(id)) ? 'open' : 'left');

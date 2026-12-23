@@ -7030,6 +7030,7 @@
   "askAi.change.group.grid": "Zmieniono rozmiar siatki",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
   "askAi.change.group.gridShift": "{axis}: {value} mm",
+  "askAi.change.group.measured": "Zapisuje zmierzoną szufladę jako {width} × {depth} mm",
   "askAi.change.setting": "{setting}: {value}",
   "askAi.change.settingMm": "{setting}: {value} mm",
   "askAi.change.settingDegrees": "{setting}: {value}°",

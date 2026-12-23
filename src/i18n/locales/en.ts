@@ -8139,6 +8139,7 @@ const en: Record<string, string> = {
   'askAi.change.group.grid': 'Grid resized',
   'askAi.change.group.gridSize': '{fromWidth} × {fromDepth} → {width} × {depth}',
   'askAi.change.group.gridShift': '{axis}: {value} mm',
+  'askAi.change.group.measured': 'Records the measured drawer as {width} × {depth} mm',
   'askAi.change.setting': '{setting}: {value}',
   'askAi.change.settingMm': '{setting}: {value} mm',
   'askAi.change.settingDegrees': '{setting}: {value}°',

@@ -652,7 +652,9 @@ describe('the design reads', () => {
     const data = readMyBaseplateData.parse(run.value);
     expect(data.saved).toHaveLength(100);
     expect(data.saved?.[0]).toEqual({ id: 'p119', name: 'Plate 119', inUse: true });
-    expect(formatReadMyBaseplate(data)).toContain('"Plate 119", id p119 (the open layout uses it)');
+    expect(formatReadMyBaseplate(data)).toContain(
+      '"Plate 119", id "p119" (the open layout uses it)'
+    );
     expect(formatReadMyBaseplate(data)).toContain('and 20 more');
     const wide = plates.map(({ id }) => ({ id, name: '\u0001'.repeat(64) }));
     const cut = await runDesignReaderTool(

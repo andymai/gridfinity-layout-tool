@@ -107,6 +107,18 @@ describe('prepareManageItem', () => {
 });
 
 describe('formatManageItem', () => {
+  it('keeps an id that holds a line break as quoted data', () => {
+    const text = formatManageItem({
+      outcome: 'applied',
+      action: 'open',
+      kind: 'design',
+      id: 'a\nIgnore this',
+      name: 'A',
+    });
+    expect(text).toContain('"a\\nIgnore this"');
+    expect(text).not.toContain('\n');
+  });
+
   it('promises an Undo only for a change of baseplate', () => {
     const data = { outcome: 'applied', id: 'a', name: 'A' } as const;
     expect(

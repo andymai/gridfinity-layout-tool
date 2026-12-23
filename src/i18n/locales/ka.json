@@ -6614,6 +6614,7 @@
   "askAi.change.group.grid": "ბადის ზომა შეიცვალა",
   "askAi.change.group.gridSize": "{fromWidth} × {fromDepth} → {width} × {depth}",
   "askAi.change.group.gridShift": "{axis}: {value} მმ",
+  "askAi.change.group.measured": "გაზომილ უჯრას ინახავს როგორც {width} × {depth} მმ",
   "askAi.change.setting": "{setting}: {value}",
   "askAi.change.settingMm": "{setting}: {value} მმ",
   "askAi.change.settingDegrees": "{setting}: {value}°",

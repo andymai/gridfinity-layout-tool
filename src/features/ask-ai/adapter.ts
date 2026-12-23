@@ -208,9 +208,10 @@ export interface ItemManager {
   duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
   /**
    * Resolves once the designer holds the design. `unsaved` keeps the open one, whose last edit
-   * did not save, and `left` means that the designer did not get to it.
+   * did not save, `draft` keeps an edited bin that has no saved design, and `left` means that
+   * the designer did not get to it.
    */
-  openDesign(id: string): Promise<Result<'open' | 'unsaved' | 'left', StorageError>>;
+  openDesign(id: string): Promise<Result<'open' | 'unsaved' | 'draft' | 'left', StorageError>>;
   /** The design that the bin designer holds, also while another tool is on screen. */
   heldDesign(): string | null;
   deletableDesigns(): Promise<Result<readonly DeletableDesign[], StorageError>>;
