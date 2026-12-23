@@ -201,6 +201,51 @@ describe('previewChanges', () => {
     ]);
   });
 
+  it('marks a bin that only locks or only unlocks as changed', () => {
+    const changed = (from: boolean): (readonly [string, boolean])[] => {
+      const layout: Layout = {
+        ...open.layout,
+        bins: open.layout.bins.map((bin) => (bin.id === 'a' ? { ...bin, locked: from } : bin)),
+      };
+      const preview = previewChanges(
+        { ...open, layout },
+        {
+          summary: 'Lock',
+          ops: [{ op: 'updateBin', bin: { id: 'a' }, set: { locked: !from } }],
+        },
+        english,
+        'en'
+      );
+      if (preview.kind !== 'preview') throw new Error(preview.kind);
+      return preview.bins.map((bin) => [bin.label, bin.changed]);
+    };
+    for (const from of [false, true]) {
+      expect(changed(from)).toEqual([
+        ['Pliers', true],
+        ['Glue', false],
+      ]);
+    }
+  });
+
+  it('names the size lock as the inspector does', () => {
+    const { lines } = previewChanges(
+      open,
+      {
+        summary: 'Lock',
+        ops: [
+          { op: 'updateBin', bin: { id: 'a' }, set: { locked: true } },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4, locked: false } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(lines).toEqual([
+      'Change “Pliers”: Lock size: On',
+      'Change “Glue”: height 4u, Lock size: Off',
+    ]);
+  });
+
   it('names the design that an update links a bin to, by the name that the card carries', () => {
     const lines = (designs?: Record<string, string>): readonly string[] =>
       previewChanges(

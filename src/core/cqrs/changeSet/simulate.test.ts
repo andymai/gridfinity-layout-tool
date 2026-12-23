@@ -1161,6 +1161,55 @@ describe('a slant', () => {
   });
 });
 
+describe('the size lock of a bin', () => {
+  const locked = createTestLayout({ bins: [bin('a', 0, 0, { locked: true }), bin('b', 2, 0)] });
+  const update = (id: string, fields: Extract<ChangeOp, { op: 'updateBin' }>['set']): ChangeOp => ({
+    op: 'updateBin',
+    bin: { id },
+    set: fields,
+  });
+  const run = (ops: ChangeOp[]) => simulateChangeSet(locked, set(ops));
+  const reason = (ops: ChangeOp[]): string => {
+    const result = run(ops);
+    if (isOk(result)) throw new Error('expected a refusal');
+    return result.error.reason;
+  };
+  const binA = (ops: ChangeOp[]): Bin | undefined => {
+    const result = run(ops);
+    if (isErr(result)) throw new Error(result.error.reason);
+    return result.value.layout.bins.find((b) => b.id === 'a');
+  };
+
+  it('refuses a resize of a locked bin, and the call that the reason names works', () => {
+    expect(reason([update('a', { height: 5 })])).toContain('locked: false');
+    expect(binA([update('a', { height: 5, locked: false })])).toMatchObject({
+      height: 5,
+      locked: false,
+    });
+  });
+
+  it('refuses a lock with a new size in one op, and the two ops that the reason names work', () => {
+    expect(reason([update('a', { height: 5, locked: true })])).toContain('later updateBin');
+    expect(reason([update('b', { height: 5, locked: true })])).toContain('later updateBin');
+    expect(
+      binA([update('a', { height: 5, locked: false }), update('a', { locked: true })])
+    ).toMatchObject({ height: 5, locked: true });
+  });
+
+  it('moves and renames a locked bin', () => {
+    expect(
+      binA([
+        update('a', { label: 'Tray', height: 3 }),
+        { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 0 },
+      ])
+    ).toMatchObject({ label: 'Tray', x: 4, locked: true });
+  });
+
+  it('gives the reason of the cells, not of the lock, for an unlocked bin with no room', () => {
+    expect(reason([update('a', { width: 4, locked: false })])).not.toContain('locked');
+  });
+});
+
 describe('a drawer shape', () => {
   type ShapeOp = Extract<ChangeOp, { op: 'setDrawerOutline' }>;
   const shape = (points: ShapeOp['points']): ShapeOp => ({ op: 'setDrawerOutline', points });
