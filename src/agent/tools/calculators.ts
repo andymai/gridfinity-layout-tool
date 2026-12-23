@@ -109,14 +109,14 @@ export function runBinSizeFor(input: BinSizeForInput): ToolOutput<BinSizeForData
 }
 
 const BED_NOTE =
-  'The Printer list under Physical units, in the sidebar of the layout editor and on the baseplate page, sets the print bed of the open layout. When the bed that a read gives already has this size, the bed is set correctly: say so, and do not ask for it again. No tool changes the print bed of the open layout, so do not offer to set it.';
+  'When the bed that a read gives already has this size, the bed is set correctly: say so, change nothing, and do not ask for it again. Otherwise, to set it on the open layout, call propose_changes with setPrintBed when you have that tool. By hand, the reader picks the printer in the Printer list under Physical units, in the sidebar of the layout editor or on the baseplate page.';
 
 const bedLine = (one: PrinterBedPreset): string =>
   `- ${one.brand} ${one.model}: ${size(one.widthMm, one.depthMm)} mm`;
 
 export function runPrinterBed(input: PrinterBedInput): { isError: boolean; content: string } {
   const words = input.printer.replace(/\b(3d|printer)\b/gi, ' ').trim();
-  const found = words === '' ? [] : filterPrinterPresets(words, PRINTER_BED_PRESETS);
+  const found = !/[a-z0-9]/i.test(words) ? [] : filterPrinterPresets(words, PRINTER_BED_PRESETS);
   if (found.length > 0) {
     return {
       isError: false,

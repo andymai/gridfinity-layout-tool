@@ -93,7 +93,16 @@ describe('printer_bed', () => {
     expect(answer).toContain('has no "Prusa i3 MK2"');
     expect(answer).toContain('- Prusa MK4S: 250 x 210 mm');
     expect(answer).not.toContain('Bambu');
-    expect(ask('printer')).toContain('has no "printer"');
+  });
+
+  it.each(['printer', '3D-printer', '3D printer?'])('lists no printer for %s', (printer) => {
+    expect(ask(printer)).toContain(`has no "${printer}"`);
+    expect(ask(printer)).not.toContain('- ');
+  });
+
+  it('names the change that sets the bed, and leaves a bed that is right alone', () => {
+    expect(ask('X2D')).toContain('call propose_changes with setPrintBed');
+    expect(ask('X2D')).toContain('the bed is set correctly');
   });
 });
 
