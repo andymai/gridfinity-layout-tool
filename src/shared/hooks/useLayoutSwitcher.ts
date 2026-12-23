@@ -15,7 +15,7 @@ import {
   writeLibrary,
 } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutId } from '@/core/types';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { isErr } from '@/core/result';
@@ -37,13 +37,35 @@ import type {
   UnknownError,
   LayoutLibraryLimitError,
 } from '@/core/result';
-import { ok, err, OK, layoutLastEntity, layoutInvalidOperation, fromUnknown } from '@/core/result';
+import {
+  ok,
+  err,
+  OK,
+  layoutLastEntity,
+  layoutInvalidOperation,
+  fromUnknown,
+  storageNotSaved,
+} from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
 import { renameLibraryLayout } from './renameLayout';
 
 type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
+
+// A layout that changes through each round of a switch stays open.
+const SWITCH_ROUNDS = 3;
+
+/** `library` with the entry that the open layout's copy starts from, and that layout still active. */
+const withEntry = (
+  library: LayoutLibrary,
+  base: LayoutEntry | undefined,
+  openId: LayoutId
+): LayoutLibrary => ({
+  ...library,
+  activeLayoutId: openId,
+  entries: library.entries.map((entry) => (entry.id === base?.id ? base : entry)),
+});
 
 // Module scope, not a ref: the keyboard, the header, the layout manager and the
 // mobile panel each own a hook instance, and a second request from any of them
@@ -119,30 +141,39 @@ export function useLayoutSwitcher() {
       }
 
       try {
-        clearSharedLayoutPreview();
-
         const result = await queueLibraryWrite(async (library) => {
-          const open = readOpenLayout();
-          const unsaved =
-            isRealLayoutId(open.id) && !isStoredCopy(open)
-              ? { id: open.id, layout: open.layout }
-              : null;
-          if (unsaved) noteOpenLayoutWrite(open);
-          const switched = await switchActiveLayout(unsaved, targetId, library);
-          if (isErr(switched)) return switched;
-          if (unsaved) noteOpenLayoutSaved(open);
-          const { library: next, targetLayout } = switched.value;
-          const activate = (written: LayoutLibrary): void => {
-            setLibrary(written);
-            activateLayout(targetLayout, targetId);
-          };
-          // A deleted layout has no entry, and a save would bring it back.
-          if (!next.entries.some((entry) => entry.id === open.id)) {
-            activate(next);
-            return switched;
+          let current = library;
+          for (let round = 0; round < SWITCH_ROUNDS; round++) {
+            const open = readOpenLayout();
+            const unsaved =
+              isRealLayoutId(open.id) && !isStoredCopy(open)
+                ? { id: open.id, layout: open.layout }
+                : null;
+            if (unsaved) noteOpenLayoutWrite(open);
+            const switched = await switchActiveLayout(unsaved, targetId, current);
+            if (isErr(switched)) return switched;
+            if (unsaved) noteOpenLayoutSaved(open);
+            const { library: next, targetLayout, savedEntry } = switched.value;
+            const now = useLayoutStore.getState();
+            const listed = next.entries.some((entry) => entry.id === open.id);
+            if (
+              open.id === null ||
+              !listed ||
+              now.activeLayoutId !== open.id ||
+              now.layout === open.layout
+            ) {
+              clearSharedLayoutPreview();
+              setLibrary(next);
+              activateLayout(targetLayout, targetId);
+              return switched;
+            }
+            // An edit landed while storage worked. Its save starts from the entry
+            // that the editor's copy has, so a save from another tab still stops it.
+            const base = savedEntry ?? current.entries.find((entry) => entry.id === open.id);
+            current = withEntry(next, base, open.id);
+            setLibrary(current);
           }
-          const left = await leaveWithinWrite(next, activate);
-          return isErr(left) ? left : switched;
+          return err(storageNotSaved());
         });
 
         if (isErr(result)) {
@@ -197,9 +228,20 @@ export function useLayoutSwitcher() {
           });
           if (isErr(created)) return created;
           const { layout: opened, layoutId: openedId } = created.value;
-          const left = await leaveWithinWrite(created.value.library, (written) => {
+          const openId = useLayoutStore.getState().activeLayoutId;
+          const base = library.entries.find((entry) => entry.id === openId);
+          // A late edit saves from the entry that the editor's copy has, so a save
+          // from another tab still stops it.
+          const start =
+            openId === null || !base
+              ? created.value.library
+              : withEntry(created.value.library, base, openId);
+          const left = await leaveWithinWrite(start, (written) => {
             clearSharedLayoutPreview();
-            setLibrary(written);
+            setLibrary({
+              ...(written === start ? created.value.library : written),
+              activeLayoutId: layoutId(openedId),
+            });
             activateLayout(opened, layoutId(openedId));
           });
           if (!isErr(left)) return created;
