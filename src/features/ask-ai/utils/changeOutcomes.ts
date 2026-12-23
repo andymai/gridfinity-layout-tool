@@ -88,7 +88,6 @@ export function callsAnswered(
   }
 }
 
-/** Counts the first Undo of a change. */
 export function changeUndone(callId: string): void {
   if (waiting.has(callId)) {
     undoneEarly.add(callId);
