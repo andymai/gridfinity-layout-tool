@@ -9,7 +9,7 @@ const LABEL_ATTRS = new Set(['label', 'checkboxLabel']);
 /** Only an icon button has no other name: a field shows its label beside it. */
 const ARIA_ATTRS = new Set(['aria-label', 'ariaLabel']);
 const BUTTON = /Button$|^button$/;
-const LABELED_CHILD = /(?:Button|MenuItem|Tab|Option|FieldLabel)$|^button$/;
+const LABELED_CHILD = /(?:Button|MenuItem|Tab|Option|FieldLabel)$|^button$|^Menu\.Item$/;
 const HTML_CONTROL = /^(?:button|input|select|textarea)$/;
 const NOT_A_CONTROL = /Loading|Spinner|Progress|Badge|Hint|Meter|Dialog|Modal|Preview|Icon$/;
 const LABEL_HELPER = /^(?:btn|button|menuItem)/i;

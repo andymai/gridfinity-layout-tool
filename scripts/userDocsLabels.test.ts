@@ -13,6 +13,7 @@ describe('controlLabelKeys', () => {
     ['a label attribute', `<Stepper label={t('a.b')} />`],
     ['an HTML control', `<button aria-label={t('a.b')} />`],
     ['the text of a button', `<Button><span>{t('a.b')}</span></Button>`],
+    ['a menu item', `<Menu.Item onClick={open}>{t('a.b')}</Menu.Item>`],
     ['a menu entry', `items.push({ label: t('a.b'), onClick: () => run() })`],
     ['a local button helper', `btn(() => flip(), t('a.b'), <svg />)`],
     ['a field label', `<FieldLabel tooltip={t('a.tip')}>{t('a.b')}</FieldLabel>`],
