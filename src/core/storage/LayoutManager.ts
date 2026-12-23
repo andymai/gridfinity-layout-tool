@@ -89,6 +89,8 @@ export interface SwitchResult {
   library: LayoutLibrary;
   targetLayout: Layout;
   targetEntry: LayoutEntry;
+  /** The entry of the layout that the switch saved first. `library` can hold a later one from another tab. */
+  savedEntry?: LayoutEntry;
 }
 
 /** Result of deleting a layout */
@@ -552,6 +554,7 @@ export async function switchActiveLayout(
   }
 
   let updatedLibrary = library;
+  let savedEntry: LayoutEntry | undefined;
   if (unsaved && library.entries.some((e) => e.id === unsaved.id)) {
     const saveResult = await saveLayoutWithMetadata(unsaved.id, unsaved.layout, library);
     if (isErr(saveResult)) {
@@ -559,6 +562,7 @@ export async function switchActiveLayout(
       return saveResult;
     }
     updatedLibrary = saveResult.value.library;
+    savedEntry = saveResult.value.entry;
   }
 
   let target = await loadLayoutResult(toId);
@@ -582,6 +586,7 @@ export async function switchActiveLayout(
     library: written.value,
     targetLayout: target.value,
     targetEntry: writtenEntry,
+    ...(savedEntry ? { savedEntry } : {}),
   });
 }
 

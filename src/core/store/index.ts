@@ -5,6 +5,7 @@ export { queueLibraryWrite, withOpenEntry, writeLibrary } from './libraryWrites'
 export {
   isStoredCopy,
   leaveOpenLayout,
+  leaveWithinWrite,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   baseOf,
