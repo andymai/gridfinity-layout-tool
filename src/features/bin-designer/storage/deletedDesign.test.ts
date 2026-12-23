@@ -5,6 +5,7 @@ import { designId } from '@/core/types';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { subscribe } from '../sync/designerEvents';
+import { subscribe as subscribeVersions } from '../sync/designVersionEvents';
 import { deleteDesignToRestore, restoreDesign } from './deletedDesign';
 import { DESIGN_VERSIONS_STORE, closeDesignerDb, getDb } from './designerDb';
 import { createVariant, loadDesign, saveDesign } from './DesignerStorage';
@@ -129,13 +130,23 @@ describe('restoreDesign', () => {
     expect(expectOk(await loadDesign(ID)).name).toBe('Vice Grips');
   });
 
-  it('keeps a version that came back on its own, and adds the missing ones to a later copy', async () => {
+  it('keeps a later version, goes over a pulled old one, and adds the missing ones to a later copy', async () => {
     const { copy, version } = await deleted();
     const [old] = copy.versions;
     const db = await getDb();
-    await db.put(DESIGN_VERSIONS_STORE, { ...old, name: 'Renamed' });
+    const time = Date.parse(old.updatedAt ?? old.createdAt);
+    const updatedAt = new Date(time + 1).toISOString();
+    await db.put(DESIGN_VERSIONS_STORE, { ...old, name: 'Renamed', updatedAt });
     expectOk(await restoreDesign(copy));
     expect(expectOk(await getDesignVersionRecord(version.id))?.name).toBe('Renamed');
+    await db.put(DESIGN_VERSIONS_STORE, old);
+    const announced: string[] = [];
+    const stop = subscribeVersions((event) => announced.push(`${event.type} ${event.id}`));
+    expectOk(await restoreDesign(copy));
+    stop();
+    expect(announced).toEqual([`put ${version.id}`]);
+    const pulled = expectOk(await getDesignVersionRecord(version.id));
+    expect(Date.parse(pulled?.updatedAt ?? '')).toBeGreaterThan(time + 1);
     await db.delete(DESIGN_VERSIONS_STORE, version.id);
     expectOk(await restoreDesign(copy));
     expect(expectOk(await getDesignVersionRecord(version.id))?.name).toBe('First');

@@ -58,6 +58,9 @@ export async function deleteDesignToRestore(
   }
 }
 
+const versionStamp = ({ updatedAt, createdAt }: DesignVersion): string => updatedAt ?? createdAt;
+const versionTime = (version: DesignVersion): number => Date.parse(versionStamp(version));
+
 const restoreStamp = (previous: string | undefined): string =>
   new Date(
     stampForRestore(previous === undefined ? undefined : Date.parse(previous))
@@ -77,7 +80,7 @@ export async function restoreDesign({
     const updatedAt = restoreStamp(design.updatedAt);
     const restored = versions.map((version) => ({
       ...version,
-      updatedAt: restoreStamp(version.updatedAt ?? version.createdAt),
+      updatedAt: restoreStamp(versionStamp(version)),
     }));
     const back: SavedDesign = { ...design, updatedAt };
     await clearHereEnded();
@@ -87,18 +90,23 @@ export async function restoreDesign({
     const history = tx.objectStore(DESIGN_VERSIONS_STORE);
     const [held, kept] = await Promise.all([
       designs.get(design.id) as Promise<SavedDesign | undefined>,
-      history.index('designId').getAllKeys(design.id),
+      history.index('designId').getAll(design.id) as Promise<DesignVersion[]>,
     ]);
-    // A copy that is not later is a pull from before the server got the delete.
+    // A design or version that is not later is a pull from before the server got the delete.
     const later = held !== undefined && Date.parse(held.updatedAt) > Date.parse(design.updatedAt);
-    const missing = restored.filter(({ id }) => !kept.includes(id));
+    const keptAt = new Map(kept.map((version) => [version.id, versionTime(version)]));
+    const due = restored.filter((_, index) => {
+      const taken = versions[index];
+      const at = keptAt.get(taken.id);
+      return at === undefined || at <= versionTime(taken);
+    });
     await Promise.all([
       ...(later ? [] : [designs.put(back)]),
-      ...missing.map((version) => history.put(version)),
+      ...due.map((version) => history.put(version)),
       tx.done,
     ]);
     if (!later) emitDesignerEvent({ type: 'put', id: design.id, updatedAt });
-    for (const version of missing) {
+    for (const version of due) {
       announceVersion({
         type: 'put',
         id: version.id,
