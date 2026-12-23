@@ -326,16 +326,20 @@ export async function listDesigns(): Promise<Result<SavedDesign[], StorageError>
  * Creates a copy with "Copy of {name}" as the name.
  *
  * @param id - The ID of the design to duplicate
+ * @param name - The name of the copy, in place of the default
  * @returns The duplicated design with a new ID
  */
-export async function duplicateDesign(id: DesignId): Promise<Result<SavedDesign, StorageError>> {
+export async function duplicateDesign(
+  id: DesignId,
+  name?: string
+): Promise<Result<SavedDesign, StorageError>> {
   const loadResult = await loadDesign(id);
   if (isErr(loadResult)) {
     return loadResult;
   }
 
   const original = loadResult.value;
-  const newName = `Copy of ${original.name}`;
+  const newName = name ?? `Copy of ${original.name}`;
 
   return registeredCopy(
     saveDesign({

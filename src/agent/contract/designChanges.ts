@@ -196,7 +196,7 @@ export type ProposeDesignChangesData = z.infer<typeof proposeDesignChangesData>;
 export const DESIGN_CHANGES_DECLINED =
   'The reader chose not to apply these design changes, so the design did not change. Do not propose them again in this answer.';
 export const DESIGN_CHANGES_UNAVAILABLE =
-  'The app could not prepare these design changes: no bin design is open in the bin designer. Ask the reader to open the design in Bins, or propose a new design.';
+  'The app could not prepare these design changes: no bin design is open in the bin designer. Open the design with manage_item and propose the changes after the reader applies that, or propose a new design.';
 
 export function formatProposeDesignChanges(
   data: ProposeDesignChangesData,

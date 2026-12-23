@@ -226,7 +226,7 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-16)).toEqual([
+    expect(names('app').slice(-17)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
@@ -239,6 +239,7 @@ describe('the design and baseplate reads, for the app door only', () => {
       'propose_cutout_changes',
       'propose_appearance_changes',
       'rename_item',
+      'manage_item',
       'open_export',
       'open_copy_settings',
       'see_preview',
@@ -697,6 +698,22 @@ describe('rename_item, the rename of a saved item on this device', () => {
     expect(clientRun(tool, input, { callId: 'c', status: 'declined' })?.content).toContain(
       'chose not to rename'
     );
+  });
+});
+
+describe('manage_item, the saved items of this device', () => {
+  it('is a change of the app door only, and says what is open after it', () => {
+    expect(clientToolsFor('docs').has('manage_item')).toBe(false);
+    const tool = clientToolsFor('app').get('manage_item');
+    if (!tool) throw new Error('no manage_item');
+    expect(tool.kind).toBe('change');
+    const input = { action: 'open', kind: 'layout', id: 'garage' };
+    const data = { outcome: 'applied', ...input, name: 'Garage' };
+    expect(clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      'opened the layout "Garage"'
+    );
+    const long = { ...data, name: 'x'.repeat(201) };
+    expect(clientRun(tool, input, { callId: 'c', status: 'shared', data: long })).toBeNull();
   });
 });
 

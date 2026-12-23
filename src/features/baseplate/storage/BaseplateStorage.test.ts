@@ -182,6 +182,16 @@ describe('BaseplateStorage', () => {
       expect(value.thumbnail).toBe('data:image/test');
     });
 
+    it('keeps no picture for a copy of the live settings, which the stored one does not show', async () => {
+      const id = baseplateDesignId('edited');
+      const params = DEFAULT_BASEPLATE_PARAMS;
+      await saveDesign({ id, name: 'Edited', params, thumbnail: 'data:image/test' });
+      const live = { ...params, magnetHoles: !params.magnetHoles };
+      const copy = expectOk(await duplicateDesign(id, { params: live }));
+      expect(copy).toMatchObject({ thumbnail: null, params: { magnetHoles: live.magnetHoles } });
+      expect(copy.thumbnailVersion).toBeUndefined();
+    });
+
     it('returns an error for a non-existent design', async () => {
       expectErr(await duplicateDesign(baseplateDesignId('nonexistent')));
     });

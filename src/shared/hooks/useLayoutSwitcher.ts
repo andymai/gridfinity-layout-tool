@@ -275,14 +275,17 @@ export function useLayoutSwitcher() {
   );
 
   const duplicateLayout = useCallback(
-    async (id: LayoutId): Promise<Result<string, LayoutError | StorageError | UnknownError>> => {
+    async (
+      id: LayoutId,
+      name?: string
+    ): Promise<Result<string, LayoutError | StorageError | UnknownError>> => {
       const sourceEntry = getEntry(id);
       if (!sourceEntry) {
         return err(layoutInvalidOperation('duplicateLayout', 'Layout not found'));
       }
 
       try {
-        const result = await writeLibrary((library) => duplicateLayoutStorage(id, library));
+        const result = await writeLibrary((library) => duplicateLayoutStorage(id, library, name));
 
         if (isErr(result)) {
           addToast(failureMessage(result.error, 'toast.layoutDuplicateFailed'), 'error');

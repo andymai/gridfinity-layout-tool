@@ -415,6 +415,38 @@ describe('AskAiRequestCard', () => {
     }
   });
 
+  it.each(['layout', 'designer', 'baseplate'] as const)(
+    'applies each action on a saved item from the %s tool, and names Undo only for a baseplate',
+    (toolMode) => {
+      const undoNotes = (action: string, kind: string, appliedOnce: boolean): number => {
+        useAskAiPrefs.setState({ appliedOnce });
+        const onAnswer = vi.fn();
+        const call = {
+          id: 'm',
+          kind: 'change' as const,
+          title: 'Item',
+          preview: null,
+          data: { tool: 'items', input: {}, plan: { action, kind }, shared: false, stashed: 0 },
+          unavailable: false,
+        };
+        const { unmount } = render(
+          <AskAiRequestCard request={request([call])} onAnswer={onAnswer} toolMode={toolMode} />
+        );
+        const notes = screen.queryAllByText(/undo/i).length;
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+        unmount();
+        return notes;
+      };
+      for (const appliedOnce of [false, true]) {
+        expect(undoNotes('new', 'layout', appliedOnce)).toBe(0);
+        expect(undoNotes('duplicate', 'design', appliedOnce)).toBe(0);
+        expect(undoNotes('open', 'design', appliedOnce)).toBe(0);
+      }
+      expect(undoNotes('open', 'baseplate', false)).toBeGreaterThan(0);
+    }
+  );
+
   it('opens the export window from the bin designer only, with no Apply or Undo words', () => {
     const exported = request([
       {

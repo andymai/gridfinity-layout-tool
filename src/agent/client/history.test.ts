@@ -345,6 +345,25 @@ describe('the change sets of a stored turn', () => {
     input: { summary: `Set ${id}` },
   });
 
+  it('names the row of a saved item by the item, as an open gives only its id', () => {
+    const call = { type: 'tool_use', id: 'm1', name: 'manage_item' };
+    const messages = [[{ ...call, input: { action: 'open', kind: 'layout', id: 'garage' } }]];
+    const data = {
+      outcome: 'applied',
+      action: 'open',
+      kind: 'layout',
+      id: 'garage',
+      name: 'Garage',
+    };
+    const results = [{ callId: 'm1', status: 'shared', data }];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'm1', summary: 'Garage', decided: 'applied' },
+    ]);
+    expect(changeCalls({ messages, results: [{ callId: 'm1', status: 'declined' }] })).toEqual([
+      { id: 'm1', summary: '', decided: 'declined' },
+    ]);
+  });
+
   it('lists a call of each change tool that the contract names', () => {
     const names = Object.entries(contract)
       .filter(([key]) => key.startsWith('PROPOSE_'))

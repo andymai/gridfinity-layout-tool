@@ -9,6 +9,8 @@ import {
   PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   RENAME_ITEM,
+  MANAGE_ITEM,
+  manageItemData,
   SETTINGS_CATALOG,
   isSpaceMouseSetting,
   openCopySettingsData,
@@ -23,7 +25,7 @@ import {
 import type { SettingsCatalogEntry, SpaceMouseCatalogValues } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
-import { isOk } from '@/core/result';
+import { OK, isOk, ok } from '@/core/result';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
@@ -43,6 +45,8 @@ import {
 import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
 import { applyRenameCall } from '@/features/ask-ai/utils/renameCalls';
+import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
+import { applyManageCall } from '@/features/ask-ai/utils/manageCalls';
 import {
   isPreviewShowing,
   useBaseplatePageStore,
@@ -1107,6 +1111,60 @@ describe('rename_item in the panel', () => {
   });
 });
 
+const manageSubject: HostileSubject = {
+  tool: MANAGE_ITEM,
+  neighbour: PROPOSE_CHANGES,
+  output: manageItemData,
+  valid: [{ path: 'name', value: 'Junk drawer' }],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      action: 'new',
+      kind: 'layout',
+      name: 'Junk drawer',
+    }) as object),
+    ...extra,
+  }),
+  named: () => null,
+  at: () => null,
+  numbers: [],
+  lists: [],
+  objects: [],
+  scalars: ['action', 'kind', 'name'],
+  texts: ['name'],
+  otherTargets: [],
+  reset: () => {
+    resetAllStores();
+    openLayout(createTestLayout());
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: () => undefined,
+        apply: (card, mutations) => {
+          const made = (): ReturnType<ManageActions['layouts']['createNewLayout']> => {
+            counts.writes += 1;
+            return Promise.resolve(ok('made'));
+          };
+          return applyManageCall(card, {
+            mutations,
+            showLayouts: () => Promise.resolve(),
+            layouts: {
+              createNewLayout: made,
+              duplicateLayout: made,
+              switchLayout: () => Promise.resolve(OK),
+              saveCurrentLayout: () => Promise.resolve(OK),
+            },
+          });
+        },
+      },
+      beforeApply
+    ),
+  writes: () => counts.writes,
+  previews: () => counts.previews,
+};
+
 let exportOpens = 0;
 let stopExportWatch: (() => void) | null = null;
 
@@ -1590,6 +1648,7 @@ describeHostileProposals(layoutSubject);
 describeHostileProposals(layoutExportSubject);
 describeHostileProposals(baseplateExportSubject);
 describeHostileProposals(renameSubject);
+describeHostileProposals(manageSubject);
 describeHostileProposals(exportSubject);
 describeHostileProposals(sizesSubject);
 describeHostileProposals(designsSubject);

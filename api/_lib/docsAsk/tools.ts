@@ -27,6 +27,7 @@ import {
   readMyLayoutInput,
   readMySettingsInput,
   renameItemsInput,
+  manageItemInput,
   RENAMES_MAX,
   openExportInput,
   openCopySettingsInput,
@@ -178,7 +179,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'read_my_baseplate',
-    description: `Read the baseplate settings of the reader's open layout: the grid, the measured drawer, the print bed, and every setting as the baseplate generator stores it, such as padding, magnets, connectors and the split. ${ASKS_FIRST}`,
+    description: `Read the baseplate settings of the reader's open layout: the grid, the measured drawer, the print bed, and every setting as the baseplate generator stores it, such as padding, magnets, connectors and the split. It also lists the saved baseplates with their ids. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyBaseplateInput),
   },
   {
@@ -223,6 +224,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'rename_item',
     description: `Rename one of the reader's saved layouts or bin designs on this device. list_my_layouts gives the id of each layout, with the open one marked, and list_my_designs the id of each design. A layout name has 64 characters at most, and a design name 100. The card shows the old and the new name, and the reader applies it from any tool. The new name shows in the library and in the open editor, and sync takes it to their other devices. The Undo on the card restores the old name. The app refuses an id that the device does not hold, and the name that the item has already. It renames no folder, chat or cutout library item. To rename several items, rename them in one call: more lists up to ${RENAMES_MAX - 1} more items, each with its own kind, id and name. The reader sees them on one card, Apply renames them in order, and one Undo restores each old name. Use it only when the reader asks for the new name.`,
     input_schema: inputSchema(renameItemsInput),
+  },
+  {
+    name: 'manage_item',
+    description:
+      "Start, copy or open one of the reader's saved items on this device. action new starts an empty saved layout and opens it. action duplicate copies a saved layout, bin design or baseplate into the library, and opens nothing. action open opens a saved layout in the layout editor or a saved design in the bin designer, or makes the open layout use a saved baseplate. list_my_layouts gives the id of each layout, list_my_designs of each design, and read_my_baseplate of each saved baseplate. The card names the item, and the reader applies it from any tool. The app saves the open item first. Only a change of baseplate has an Undo on its card. For a new bin design, or for a copy of the open design with changes, call propose_design_changes instead, and for a drawer planned from its contents plan_layout. It deletes nothing. Use it only when the reader asks for the new item, the copy or the other item, or when a change that they ask for is for a saved item that is not open.",
+    input_schema: inputSchema(manageItemInput),
   },
   {
     name: 'open_export',

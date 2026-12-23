@@ -10,6 +10,7 @@ import {
   READER_TOOL_NAMES,
   READ_PHOTO_OUTLINES,
   RENAME_ITEM,
+  MANAGE_ITEM,
   formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
@@ -41,6 +42,7 @@ import { prepareBaseplateCall } from './baseplateCalls';
 import type { BaseplateCheck } from './baseplateCalls';
 import { prepareAppearanceCall } from './appearanceCalls';
 import { prepareRenameCall } from './renameCalls';
+import { prepareManageCall } from './manageCalls';
 import { exportTitle, exportUnavailable } from './exportCalls';
 import { copySettingsTitle, copySettingsUnavailable } from './copySettingsCalls';
 import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
@@ -70,7 +72,7 @@ import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { Mutations } from '@/shared/contexts';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
-import { loadPlateSplit } from '../adapter';
+import { loadItemManager, loadPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import type { DesignNames } from './changePreview';
@@ -151,6 +153,7 @@ function designSource(
       return splitOf === null ? null : splitOf(layout);
     },
     baseplateScreen,
+    savedBaseplates: async () => (await loadItemManager())?.baseplates() ?? null,
   };
 }
 
@@ -358,6 +361,7 @@ async function prepareCall(
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call, checkBaseplate);
   if (call.name === PROPOSE_APPEARANCE_CHANGES) return prepareAppearanceCall(call);
   if (call.name === RENAME_ITEM) return prepareRenameCall(call, t).catch(() => unavailable);
+  if (call.name === MANAGE_ITEM) return prepareManageCall(call, t).catch(() => unavailable);
   if (call.name === OPEN_EXPORT) {
     // A tool with no export code answers at once.
     if (prepareChange === undefined) {

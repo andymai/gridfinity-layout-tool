@@ -180,6 +180,61 @@ export function registerDesignRenamer(load: (() => Promise<DesignRenamer>) | nul
 export const loadDesignRenamer = (): Promise<DesignRenamer | null> =>
   designRenamer?.() ?? Promise.resolve(null);
 
+export interface SavedItem {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The saved bin designs and baseplates. Only the shell may import their features. */
+export interface ItemManager {
+  baseplates(): readonly SavedItem[];
+  /**
+   * `shared`: a layout other than the open one uses this baseplate. `stashed`: the bins of the
+   * open layout that it moves to the stash. Null when the baseplate does not load.
+   */
+  baseplateUse(id: string): Promise<{ readonly shared: boolean; readonly stashed: number } | null>;
+  /**
+   * Waits for the open design's saves. `unsaved`: its last edit did not save. `draft`: an edited
+   * bin that has no saved design is open, which leaving the designer can lose.
+   */
+  settleDesign(): Promise<'settled' | 'unsaved' | 'draft'>;
+  /** Null when the open design's last edit did not save, or after a stop. */
+  duplicateDesign(
+    id: string,
+    name: string,
+    signal?: AbortSignal
+  ): Promise<Result<SavedItem | null, StorageError>>;
+  duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
+  /**
+   * Resolves once the designer holds the design. `unsaved` keeps the open one, whose last edit
+   * did not save, `draft` keeps an edited bin that has no saved design, and `left` means that
+   * the designer did not get to it.
+   */
+  openDesign(
+    id: string,
+    signal?: AbortSignal
+  ): Promise<Result<'open' | 'unsaved' | 'draft' | 'left' | 'stopped', StorageError>>;
+  /**
+   * The baseplate that the open layout uses after it. Null when the reader moved on first, or when
+   * `stays` was false right before the write. `unsaved` keeps the earlier baseplate, whose last
+   * edit did not save.
+   */
+  chooseBaseplate(
+    id: string,
+    mutations: Pick<Mutations, 'setActiveBaseplate'>,
+    stays: () => boolean
+  ): Promise<Result<SavedItem | 'unsaved' | null, StorageError>>;
+}
+
+let itemManager: (() => Promise<ItemManager>) | null = null;
+
+export function registerItemManager(load: (() => Promise<ItemManager>) | null): void {
+  itemManager = load;
+}
+
+export const loadItemManager = (): Promise<ItemManager | null> =>
+  itemManager?.() ?? Promise.resolve(null);
+
 /** The baseplate page's split of a layout's plate. Only the shell may import the baseplate feature. */
 export type PlateSplitOf = (layout: Layout) => PlateSplit;
 

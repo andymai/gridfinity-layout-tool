@@ -328,6 +328,13 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('rename_item');
   });
 
+  it('opens a saved design with manage_item before a change to it, in the app only', () => {
+    expect(contextMessage(corpus, 'app/layout', 'en', 'app')).toContain(
+      'when that design is not open, call manage_item to open it'
+    );
+    expect(contextMessage(corpus, 'app/layout', 'en', 'docs')).not.toContain('manage_item');
+  });
+
   it('names open_export for the export of the open design, in the app only', () => {
     const rules = contextMessage(corpus, 'app/designer/size', 'en', 'app');
     expect(rules).toContain(
@@ -497,7 +504,7 @@ describe('contextMessage on the app door', () => {
     expect(app).toContain('never tell the reader to open a tool or to ask again for them');
     // A change to a design that exists is for the design on screen, which the reader opens.
     expect(app).toContain('need that design open in the bin designer');
-    expect(app).toContain('propose the change when they say that it is open');
+    expect(app).toContain('propose the change after the reader applies that');
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('The app opens the tool');
   });
 
