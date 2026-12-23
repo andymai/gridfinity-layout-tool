@@ -188,6 +188,21 @@ describe('ProposedGrid', () => {
     expect(outline(drawGrid())).toBeNull();
   });
 
+  it('draws the new drawer shape on the lines of the new grid', () => {
+    showProposedBins({
+      bins: [],
+      leaving: [],
+      grid: { width: gridUnits(2), depth: gridUnits(2) },
+      outline: [
+        { x: 0, y: 0 },
+        { x: 2, y: 0 },
+        { x: 0, y: 1 },
+      ],
+    });
+    const shape = drawGrid().querySelector('[data-proposed-shape] polygon');
+    expect(shape).toHaveAttribute('points', '1.00,82.00 83.00,82.00 1.00,41.00');
+  });
+
   it('outlines the new grid from the front left corner, at the size of a grid of that many units', () => {
     showProposedBins({
       bins: [],

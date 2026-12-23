@@ -1,5 +1,5 @@
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
-import type { ChangeSet } from '@/core/cqrs/changeSet';
+import type { PlainChangeSet } from '@/core/cqrs/changeSet/schema';
 import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { Layout } from '@/core/types';
@@ -9,7 +9,7 @@ import type { StoredLayout } from './storedLayouts';
 
 export interface LayoutProposal {
   readonly name: string;
-  readonly changeSet: ChangeSet;
+  readonly changeSet: PlainChangeSet;
   readonly bins: number;
   /** The layout after the changes, in the form that the sync store takes. */
   readonly after: Layout;
@@ -41,7 +41,7 @@ export function prepareLayoutProposal(
   }
   try {
     const layout = asLoaded(raw);
-    const changeSet: ChangeSet = {
+    const changeSet: PlainChangeSet = {
       v: 1,
       layoutId: stored.id,
       baseRev: layoutRevision(layout),

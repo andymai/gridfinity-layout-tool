@@ -102,6 +102,7 @@ export function AskAiChangeSetDialog({
                 <AskAiDrawerMap
                   grid={preview.grid}
                   bins={preview.bins}
+                  outline={preview.outline}
                   label={t('askAi.change.mapLabel')}
                   tone="change"
                 />
