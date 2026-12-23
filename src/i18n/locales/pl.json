@@ -121,7 +121,7 @@
   "baseplate.connectorSample.exportFailed": "Eksport próbki dopasowania łącznika nieudany",
   "baseplate.fitCheck.button": "Pobierz test dopasowania",
   "baseplate.fitCheck.dialogTitle": "Test dopasowania do szuflady",
-  "baseplate.fitCheck.dialogDescription": "Dwa wąskie paski o szerokości jednej komórki: jeden tak długi jak szuflada, drugi tak szeroki. Zachowują margines, łączniki i linie podziału pełnej płyty bazowej. Wydrukuj oba i połóż je w szufladzie, aby sprawdzić dopasowanie przed wydrukiem wszystkich płyt.",
+  "baseplate.fitCheck.dialogDescription": "Dwa wąskie paski o szerokości jednej komórki: jeden tak długi jak szuflada, drugi tak szeroki. Zachowują margines, łączniki i linie podziału pełnej płyty bazowej. Wydrukuj oba i połóż je w szufladzie, aby sprawdzić dopasowanie przed wydrukiem wszystkich płyt. Znacznik na każdym pasku pokazuje W dla szerokości lub L dla długości. Gdy pasek jest podzielony, numer liczy jego części od lewej lub od przodu. Znacznik wskazuje prawą lub tylną stronę szuflady.",
   "baseplate.fitCheck.exportComplete": "Test dopasowania wyeksportowany",
   "baseplate.fitCheck.exportFailed": "Eksport testu dopasowania nieudany",
   "baseplate.connectorSample.tip1": "Drukuj płasko bez podpór.",

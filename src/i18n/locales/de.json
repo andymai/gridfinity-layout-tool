@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Export des Verbinder-Passungsmusters fehlgeschlagen",
   "baseplate.fitCheck.button": "Passprobe herunterladen",
   "baseplate.fitCheck.dialogTitle": "Schubladen-Passprobe",
-  "baseplate.fitCheck.dialogDescription": "Zwei schmale Streifen, eine Zelle breit: einer so lang wie die Schublade und einer so breit. Sie behalten den Rand, die Verbinder und die Teilungslinien der ganzen Grundplatte. Drucken Sie beide und legen Sie sie in die Schublade, um die Passung zu prüfen, bevor Sie alle Platten drucken.",
+  "baseplate.fitCheck.dialogDescription": "Zwei schmale Streifen, eine Zelle breit: einer so lang wie die Schublade und einer so breit. Sie behalten den Rand, die Verbinder und die Teilungslinien der ganzen Grundplatte. Drucken Sie beide und legen Sie sie in die Schublade, um die Passung zu prüfen, bevor Sie alle Platten drucken. Ein Schildchen an jedem Streifen zeigt W für die Breite oder L für die Länge. Wird ein Streifen geteilt, zählt eine Nummer seine Teile von links oder von vorn. Das Schildchen zeigt nach rechts oder zur Rückseite der Schublade.",
   "baseplate.fitCheck.exportComplete": "Passprobe exportiert",
   "baseplate.fitCheck.exportFailed": "Export der Passprobe fehlgeschlagen",
   "baseplate.connectorSample.tip1": "Flach und ohne Stützen drucken.",

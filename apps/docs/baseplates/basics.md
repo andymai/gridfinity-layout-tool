@@ -6,6 +6,8 @@ questions:
   - 'A 30 mm gap is left at the back. Should I use grid tiles or padding?'
   - 'I typed a plate size, and Half-grid mode came on. Why?'
 sources:
+  - src/features/baseplate/components/BaseplatePanel/FitCheckButton.tsx
+  - src/features/baseplate/utils/fitCheck.ts
   - src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
   - src/features/baseplate/components/BaseplatePanel/PhysicalUnitsSection.tsx
   - src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
@@ -115,6 +117,18 @@ On a phone, <Ui k="baseplate.library.baseplates" /> and <Ui k="baseplate.library
 Each card shows which layouts use the design. Pick a design that a different layout uses, and the Layout Tool makes a copy for this layout. The copy gets the design name and the layout name, for example "Baseplate 2 (Kitchen)". Every change saves automatically, so you won't find a save button.
 
 <Screenshot id="baseplates-basics-library" alt="The baseplate library with two plate designs and the layouts that use them." spec="Baseplate generator, Baseplates button clicked. Library with two designs, one marked Active and used by a layout named Kitchen, one not used by any layout. Crop to the dialog." />
+
+## Check the fit before you print the plate
+
+Print two thin strips first, to see that the plate fits your drawer. Click <Ui k="baseplate.fitCheck.button" /> at the end of the panel. One strip is as wide as the drawer, and one is as long. Both are one cell wide, and they keep the margins, the connectors and the split lines of your plate. The button doesn't show for a drawer with a custom shape.
+
+Each piece has a flat tag on the side that faces into the drawer:
+
+- **The letter** names the strip: W for the width, L for the length.
+- **The number** counts the pieces of a split strip, from the left wall for W and from the front for L. A strip in one piece has no number.
+- **The pointed end** of the tag points to the right wall on W pieces and to the back wall on L pieces.
+
+The file names end with the same mark, such as W1. Lay the W pieces along the front of the drawer and the L pieces along the left side, one strip at a time. In a drawer one cell deep or wide, a strip can have no room for a tag. Then use the file names.
 
 ## Reset to defaults
 

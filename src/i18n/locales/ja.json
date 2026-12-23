@@ -112,7 +112,7 @@
   "baseplate.connectorSample.exportFailed": "コネクタのフィットサンプルのエクスポートに失敗しました",
   "baseplate.fitCheck.button": "フィットチェックをダウンロード",
   "baseplate.fitCheck.dialogTitle": "引き出しのフィットチェック",
-  "baseplate.fitCheck.dialogDescription": "幅1セルの細いストリップ2本です。1本は引き出しの長さ、もう1本は引き出しの幅に合わせています。ベースプレート全体と同じ余白、コネクタ、分割線を保ちます。両方を印刷して引き出しに置き、すべてのプレートを印刷する前にフィットを確認してください。",
+  "baseplate.fitCheck.dialogDescription": "幅1セルの細いストリップ2本です。1本は引き出しの長さ、もう1本は引き出しの幅に合わせています。ベースプレート全体と同じ余白、コネクタ、分割線を保ちます。両方を印刷して引き出しに置き、すべてのプレートを印刷する前にフィットを確認してください。各ストリップのタグには、幅方向ならW、長さ方向ならLと表示されます。ストリップが分割される場合は、左または手前から数えた番号が付きます。タグの先は引き出しの右または奥を指します。",
   "baseplate.fitCheck.exportComplete": "フィットチェックをエクスポートしました",
   "baseplate.fitCheck.exportFailed": "フィットチェックのエクスポートに失敗しました",
   "baseplate.connectorSample.tip1": "サポートなしで平らに印刷してください。",

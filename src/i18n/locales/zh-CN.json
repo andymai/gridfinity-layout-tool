@@ -112,7 +112,7 @@
   "baseplate.connectorSample.exportFailed": "连接件贴合样件导出失败",
   "baseplate.fitCheck.button": "下载抽屉试装件",
   "baseplate.fitCheck.dialogTitle": "抽屉试装",
-  "baseplate.fitCheck.dialogDescription": "两条一格宽的细长条：一条与抽屉等长，一条与抽屉等宽。它们保留整块底板的边距、连接件和分割线。打印这两条并放进抽屉，在打印所有底板之前先检查是否合适。",
+  "baseplate.fitCheck.dialogDescription": "两条一格宽的细长条：一条与抽屉等长，一条与抽屉等宽。它们保留整块底板的边距、连接件和分割线。打印这两条并放进抽屉，在打印所有底板之前先检查是否合适。每条细长条上都有一个标签，W 表示宽度方向，L 表示长度方向。如果细长条被分割，数字会从左侧或前侧开始为各段编号。标签的尖端指向抽屉的右侧或后侧。",
   "baseplate.fitCheck.exportComplete": "试装件已导出",
   "baseplate.fitCheck.exportFailed": "试装件导出失败",
   "baseplate.connectorSample.tip1": "平放打印，不加支撑。",

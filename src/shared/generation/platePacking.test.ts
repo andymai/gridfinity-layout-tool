@@ -146,3 +146,14 @@ describe('packOntoPlates', () => {
     expect(Math.max(...used)).toBe(plateCount - 1);
   });
 });
+
+describe('keepOrder', () => {
+  it('places parts side by side in input order, whatever their size', () => {
+    const items = [unit(1, 2), unit(1, 1), unit(1, 2)];
+    const kept = packOntoPlates(items, { ...BED, keepOrder: true }).placements;
+    expect(kept[0].x).toBeLessThan(kept[1].x);
+    expect(kept[1].x).toBeLessThan(kept[2].x);
+    const packed = packOntoPlates(items, BED).placements;
+    expect(packed[2].x).toBeLessThan(packed[1].x);
+  });
+});

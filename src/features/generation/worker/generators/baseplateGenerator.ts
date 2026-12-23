@@ -95,6 +95,7 @@ import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
 import { buildConnectors, buildSnapClip } from './baseplateConnectors';
 import { snapClipLevels } from '@/shared/constants/connectors';
 import { creaseEdges } from './utils';
+import { fuseFitCheckTag } from './fitCheckTagBuilder';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { buildOutlineDrawing } from './baseplateOutline';
 import type { DrawerOutline } from '@/core/types';
@@ -815,6 +816,16 @@ export function buildBaseplateSolid(
     baseplate = tagOp('stackSeamTrim', () => cutAboveZ(untrimmed, -seamTrim));
     untrimmed.delete();
     probe?.('stackSeamTrim', baseplate);
+  }
+
+  const fitCheckTag = params.fitCheckTag;
+  if (fitCheckTag !== undefined) {
+    const untagged = baseplate;
+    baseplate = tagOp('fitCheckTag', () =>
+      fuseFitCheckTag(untagged, params, fitCheckTag, totalHeight)
+    );
+    untagged.delete();
+    probe?.('fitCheckTag', baseplate);
   }
 
   onProgress?.(0.8);

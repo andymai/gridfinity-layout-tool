@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Échec de l'export de l'échantillon d'ajustement du connecteur",
   "baseplate.fitCheck.button": "Télécharger le test d’ajustement",
   "baseplate.fitCheck.dialogTitle": "Test d’ajustement du tiroir",
-  "baseplate.fitCheck.dialogDescription": "Deux bandes fines d’une cellule de large : l’une aussi longue que le tiroir, l’autre aussi large. Elles gardent la marge, les connecteurs et les lignes de découpe de la plaque de base complète. Imprimez-les et posez-les dans le tiroir pour vérifier l’ajustement avant d’imprimer toutes les plaques.",
+  "baseplate.fitCheck.dialogDescription": "Deux bandes fines d’une cellule de large : l’une aussi longue que le tiroir, l’autre aussi large. Elles gardent la marge, les connecteurs et les lignes de découpe de la plaque de base complète. Imprimez-les et posez-les dans le tiroir pour vérifier l’ajustement avant d’imprimer toutes les plaques. Une étiquette sur chaque bande indique W pour la largeur ou L pour la longueur. Si une bande est découpée, un numéro compte ses pièces depuis la gauche ou l’avant. L’étiquette pointe vers la droite ou le fond du tiroir.",
   "baseplate.fitCheck.exportComplete": "Test d’ajustement exporté",
   "baseplate.fitCheck.exportFailed": "Échec de l’export du test d’ajustement",
   "baseplate.connectorSample.tip1": "Imprimez à plat, sans supports.",

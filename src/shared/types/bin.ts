@@ -591,6 +591,12 @@ export interface MarginPiece {
  * (width, depth, gridUnitMm) and resolved per-side padding values computed at
  * generation time. Produced from the stored config via buildFullParams.
  */
+/** The mark on a drawer fit check strip, and the side that faces into the drawer. */
+export interface FitCheckTag {
+  readonly text: string;
+  readonly side: 'back' | 'right';
+}
+
 export interface ResolvedBaseplateParams {
   readonly width: number;
   readonly depth: number;
@@ -781,6 +787,8 @@ export interface ResolvedBaseplateParams {
   readonly screwPadThicknessMm?: number;
   /** Underside mount magnets. Omitted ⇒ none. */
   readonly mountMagnets?: MountMagnetParams;
+  /** Set only on drawer fit check strips. Omitted ⇒ no tag. */
+  readonly fitCheckTag?: FitCheckTag;
   /** Uniform outer corner radius in mm. */
   readonly cornerRadius?: number;
   /** Per-corner radius overrides (tl/tr/bl/br in mm). */

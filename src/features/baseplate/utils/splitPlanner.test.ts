@@ -1190,6 +1190,7 @@ describe('pieceToBaseplateParams', () => {
       'detachMarginConnector',
       'stackPrint',
       'splitOverride',
+      'fitCheckTag',
     ]);
     const parent: Required<ResolvedBaseplateParams> = {
       width: 10,
@@ -1247,6 +1248,7 @@ describe('pieceToBaseplateParams', () => {
       detachMarginConnector: true,
       stackPrint: { enabled: false, gapMm: mm(0.2) },
       splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(4), gridUnits(4)] },
+      fitCheckTag: { text: 'W1', side: 'back' },
     };
     const tiling = computeBaseplateTiling(parent, 256);
     expect(tiling.isSplit).toBe(true);

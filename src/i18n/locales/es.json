@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Error al exportar la muestra de ajuste del conector",
   "baseplate.fitCheck.button": "Descargar prueba de encaje",
   "baseplate.fitCheck.dialogTitle": "Prueba de encaje en el cajón",
-  "baseplate.fitCheck.dialogDescription": "Dos tiras finas de una celda de ancho: una tan larga como el cajón y otra tan ancha como él. Conservan el margen, los conectores y las líneas de división de la placa base completa. Imprime las dos y colócalas en el cajón para comprobar el encaje antes de imprimir todas las placas.",
+  "baseplate.fitCheck.dialogDescription": "Dos tiras finas de una celda de ancho: una tan larga como el cajón y otra tan ancha como él. Conservan el margen, los conectores y las líneas de división de la placa base completa. Imprime las dos y colócalas en el cajón para comprobar el encaje antes de imprimir todas las placas. Una etiqueta en cada tira muestra W para el ancho o L para el largo. Si una tira se divide, un número cuenta sus piezas desde la izquierda o desde el frente. La etiqueta apunta a la derecha o al fondo del cajón.",
   "baseplate.fitCheck.exportComplete": "Prueba de encaje exportada",
   "baseplate.fitCheck.exportFailed": "Error al exportar la prueba de encaje",
   "baseplate.connectorSample.tip1": "Imprime en plano y sin soportes.",

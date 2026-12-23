@@ -35,6 +35,11 @@ export interface PlatePackingOptions {
   readonly spacingMm: number;
   /** Keep-out inset from each bed edge, in mm. */
   readonly marginMm: number;
+  /**
+   * Place the items in input order instead of deepest-first, so parts that
+   * belong together stay side by side. It can take more plates.
+   */
+  readonly keepOrder?: boolean;
 }
 
 export interface PlatePackingResult {
@@ -111,9 +116,10 @@ export function packOntoPlates(
   // Deepest-first, tie-broken by width, so shelves start with their tallest
   // member and later parts fill the gap beside it. Index carried through so the
   // result can be returned in input order.
-  const order = items
-    .map((item, index) => ({ item, index }))
-    .sort((a, b) => b.item.depthMm - a.item.depthMm || b.item.widthMm - a.item.widthMm);
+  const order = items.map((item, index) => ({ item, index }));
+  if (options.keepOrder !== true) {
+    order.sort((a, b) => b.item.depthMm - a.item.depthMm || b.item.widthMm - a.item.widthMm);
+  }
 
   let plate = 0;
   let shelves: Shelf[] = [];

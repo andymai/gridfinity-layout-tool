@@ -112,7 +112,7 @@
   "baseplate.connectorSample.exportFailed": "커넥터 맞춤 샘플 내보내기에 실패했습니다",
   "baseplate.fitCheck.button": "맞춤 확인용 모델 다운로드",
   "baseplate.fitCheck.dialogTitle": "서랍 맞춤 확인",
-  "baseplate.fitCheck.dialogDescription": "폭이 한 칸인 얇은 스트립 두 개입니다. 하나는 서랍 길이만큼, 다른 하나는 서랍 너비만큼 깁니다. 전체 베이스플레이트의 여백, 커넥터, 분할선을 그대로 유지합니다. 둘 다 인쇄해 서랍에 놓고, 모든 플레이트를 인쇄하기 전에 맞는지 확인하세요.",
+  "baseplate.fitCheck.dialogDescription": "폭이 한 칸인 얇은 스트립 두 개입니다. 하나는 서랍 길이만큼, 다른 하나는 서랍 너비만큼 깁니다. 전체 베이스플레이트의 여백, 커넥터, 분할선을 그대로 유지합니다. 둘 다 인쇄해 서랍에 놓고, 모든 플레이트를 인쇄하기 전에 맞는지 확인하세요. 각 스트립의 태그에는 너비 방향이면 W, 길이 방향이면 L이 표시됩니다. 스트립이 나뉘면 왼쪽 또는 앞쪽부터 센 번호가 붙습니다. 태그의 뾰족한 끝은 서랍의 오른쪽 또는 뒤쪽을 가리킵니다.",
   "baseplate.fitCheck.exportComplete": "맞춤 확인용 모델을 내보냈습니다",
   "baseplate.fitCheck.exportFailed": "맞춤 확인용 모델 내보내기에 실패했습니다",
   "baseplate.connectorSample.tip1": "지지대 없이 평평하게 인쇄하세요.",

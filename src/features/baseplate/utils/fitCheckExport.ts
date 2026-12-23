@@ -75,9 +75,7 @@ export async function buildFitCheckExport(
     for (const strip of [parts.width, parts.length]) {
       for (const piece of strip.pieces) {
         const result = await bridge.exportBaseplate(piece.params, bridgeFormat);
-        const name = piece.label
-          ? `${baseName}_${strip.axis}_${piece.label}`
-          : `${baseName}_${strip.axis}`;
+        const name = `${baseName}_${strip.axis}_${piece.mark}`;
         files.push({ name, data: result.data });
       }
     }
@@ -94,6 +92,7 @@ export async function buildFitCheckExport(
       bedWidthMm: preview.bedWidthMm,
       bedDepthMm: preview.bedDepthMm,
       printSettings: buildThreeMFPrintSettings(printSettings),
+      keepOrder: true,
     });
     if (project === null) return err({ kind: 'noGeometry' });
     return ok({
