@@ -57,7 +57,7 @@ type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLib
 // A layout that changes through each round of a switch stays open.
 const SWITCH_ROUNDS = 3;
 
-/** `library` with `base`, the entry that the open layout's copy starts from. */
+/** `library` with `base`, the entry that the editor's copy of a layout starts from. */
 const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): LayoutLibrary => ({
   ...library,
   entries: library.entries.map((entry) => (entry.id === base?.id ? base : entry)),
@@ -242,7 +242,10 @@ export function useLayoutSwitcher() {
           const start = withEntry(created.value.library, base);
           const left = await leaveWithinWrite(start, (written) => {
             clearSharedLayoutPreview();
-            setLibrary(written === start ? created.value.library : written);
+            // `opened` is the copy that this tab wrote. A late save can merge a newer
+            // entry for it from another tab, which would hide that tab's edits.
+            const own = created.value.library.entries.find((entry) => entry.id === openedId);
+            setLibrary(written === start ? created.value.library : withEntry(written, own));
             activateLayout(opened, layoutId(openedId));
           });
           if (!isErr(left)) return created;

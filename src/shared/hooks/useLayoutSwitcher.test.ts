@@ -650,6 +650,37 @@ describe('useLayoutSwitcher', () => {
       expect(from?.entries.find(({ id }) => id === TEST_LAYOUT_ID)?.modifiedAt).toBe(own);
     });
 
+    it('opens the new layout with the entry of its own copy, not a later one from another tab', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      const save = vi.mocked(storage.saveLayoutWithMetadata).getMockImplementation();
+      let own: number | undefined;
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        if (!create) throw new Error('no stub');
+        const created = await create(...args);
+        own = expectOk(created).library.entries.find(
+          ({ id }) => id === 'new-layout-id'
+        )?.modifiedAt;
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        vi.mocked(storage.saveLayoutWithMetadata).mockImplementationOnce(async (...saving) => {
+          if (!save) throw new Error('no stub');
+          const saved = expectOk(await save(...saving));
+          const entries = saved.library.entries.map((entry) =>
+            entry.id === 'new-layout-id' ? { ...entry, modifiedAt: entry.modifiedAt + 900 } : entry
+          );
+          return ok({ ...saved, library: { ...saved.library, entries } });
+        });
+        return created;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.createNewLayout('New'));
+      });
+      const { entries } = useLibraryStore.getState().library;
+      expect(own).toBeDefined();
+      expect(entries.find(({ id }) => id === 'new-layout-id')?.modifiedAt).toBe(own);
+    });
+
     it('lists the new layout, and stays, when a late edit does not save', async () => {
       const own = useLibraryStore.getState().library.entries[0].modifiedAt;
       const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
