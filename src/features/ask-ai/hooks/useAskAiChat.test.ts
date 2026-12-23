@@ -127,7 +127,7 @@ describe('the chat bridge', () => {
       Promise.resolve({
         baseplates: () => [{ id: 'thin', name: 'Thin' }],
         baseplateUse: () => Promise.resolve({ shared: false, stashed: 0 }),
-        settleDesign: () => Promise.resolve(true),
+        settleDesign: () => Promise.resolve('settled' as const),
         duplicateDesign: unused,
         duplicateBaseplate: unused,
         openDesign: unused,
