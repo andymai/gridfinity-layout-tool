@@ -8,6 +8,7 @@ import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { chatSnapshot, photoGone, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
+import { callsAnswered, callsPrepared } from '../utils/changeOutcomes';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import {
@@ -82,7 +83,7 @@ export function useChatBridge(
         // and a read of the tool that the reader asked from waits for that tool's code.
         await Promise.all([here?.ready?.(), adapter?.ready?.()]);
         const tool = here?.loaded?.() ?? here;
-        return prepareCalls(
+        const prepared = await prepareCalls(
           calls,
           t,
           // A read in the same request is of the tool that the reader asked from.
@@ -102,6 +103,8 @@ export function useChatBridge(
           signal,
           adapter?.seeLayout?.bind(adapter)
         );
+        if (!signal.aborted) callsPrepared(calls, prepared);
+        return prepared;
       },
       apply: async (call: PreparedCall, signal: AbortSignal) => {
         if (isDesignCall(call)) {
@@ -202,6 +205,7 @@ export function useChatBridge(
         }
         return result;
       },
+      answered: callsAnswered,
       declinedLabel: (call) =>
         isExportCall(call) || isCopySettingsCall(call)
           ? t('askAi.step.notOpened')

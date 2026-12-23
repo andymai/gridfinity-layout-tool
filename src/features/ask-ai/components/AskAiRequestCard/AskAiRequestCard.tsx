@@ -7,6 +7,7 @@ import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import type { ChangeCallData } from '../../utils/browserCalls';
+import { changeShown } from '../../utils/changeOutcomes';
 import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
@@ -131,6 +132,13 @@ export function AskAiRequestCard({
     answered.current = true;
     onAnswer({ reads: true });
   }, [silent, asking, onAnswer]);
+
+  useEffect(() => {
+    if (silent || !asking) return;
+    for (const call of request.calls) {
+      if (call.kind === 'change' && call.settled === undefined) changeShown(call.id);
+    }
+  }, [silent, asking, request.calls]);
 
   function answerReads(allow: boolean, scope?: 'chat' | 'always'): void {
     const prefs = useAskAiPrefs.getState();

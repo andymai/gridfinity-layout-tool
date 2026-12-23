@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AppliedBuild } from '@/agent/contract/designScreen';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSettingsStore } from '@/core/store';
 import { layoutId } from '@/core/types';
+import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
@@ -40,6 +42,11 @@ vi.mock('../utils/photoTrace', () => ({
   readPhotoOutlines: vi.fn(() => Promise.resolve({ photo: null, missing: 'noTool' })),
 }));
 
+vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
+  trackEvent: vi.fn(),
+  getDeviceType: () => 'desktop',
+}));
+
 const live = new AbortController().signal;
 
 const addBin: PreparedCall = {
@@ -65,6 +72,22 @@ beforeEach(() => {
 });
 
 describe('the chat bridge', () => {
+  it('counts a change that applies and goes back through an Undo outside its row', async () => {
+    vi.mocked(trackEvent).mockClear();
+    renderHook(() => useChatBridge({ place: () => 'app/layout', openDesign: () => null }));
+    const bridge = held.bridge as ChatBridge;
+    const { input } = addBin.data as { input: unknown };
+    const calls = [{ id: 'toolu_counted', name: 'propose_changes', input }];
+    const [card] = await bridge.prepareCalls(calls, live);
+    const data = await bridge.apply(card, live);
+    bridge.answered?.([card], [{ callId: card.id, status: 'shared', data }]);
+    useHistoryStore.getState().undo();
+    const outcomes = vi
+      .mocked(trackEvent)
+      .mock.calls.flatMap(([name, props]) => (name === 'ask_ai_change' ? [props?.outcome] : []));
+    expect(outcomes).toEqual(['applied', 'undone']);
+  });
+
   it('ends the grid preview of a layout change before Apply writes it', async () => {
     const binsAtClear: number[] = [];
     const adapter = {

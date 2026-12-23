@@ -66,6 +66,17 @@ A trapezoid has a <Ui k="binDesigner.cutouts.topWidth" /> and a <Ui k="binDesign
 
 To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>.
 
+### Flip a cutout
+
+Need the mirror image of a pocket, such as the other hand of a pair? Select the cutout and click a flip button in the toolbar:
+
+- <Ui k="binDesigner.cutouts.flipHorizontal" /> mirrors it from left to right. You can also press <kbd>Shift</kbd>+<kbd>H</kbd>.
+- <Ui k="binDesigner.cutouts.flipVertical" /> mirrors it from front to back. You can also press <kbd>Shift</kbd>+<kbd>V</kbd>.
+
+A right-click on the cutout shows the same two actions. When you select several cutouts, they flip together as one group. Unlock a locked cutout before you flip it.
+
+A flip only turns an [STL imprint](./import-svg-stl#cut-an-stl-shape-into-a-bin). It can't make the mirror image of one. For a true mirror image, mirror the model in your slicer or CAD program and import it again, or [use its outline](./import-svg-stl#use-the-outline-instead) and flip that.
+
 <Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag or resize them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. When you resize a cutout with no rotation, the edge you drag snaps the same way. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place or size a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
 
 When you drag a cutout along a row, it also snaps to even spacing. It snaps where the spaces on its two sides are equal. It also snaps where a space beside it matches a space between two other cutouts in the row. The bin walls count as neighbors. A bracket with the size in mm marks each space that matches.
