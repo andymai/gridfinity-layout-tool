@@ -74,7 +74,7 @@ describe('manage_item calls', () => {
     vi.resetAllMocks();
     showLayouts.mockResolvedValue(undefined);
     manager.baseplateUse.mockResolvedValue({ shared: false, stashed: 0 });
-    manager.settleDesign.mockResolvedValue(true);
+    manager.settleDesign.mockResolvedValue('settled');
     layouts.saveCurrentLayout.mockResolvedValue(ok(undefined));
     window.history.replaceState(null, '', '/');
     registerItemManager(() => Promise.resolve(manager));
@@ -119,6 +119,17 @@ describe('manage_item calls', () => {
     });
     expect(order).toEqual(['save', 'copy']);
     expect(layouts.duplicateLayout).toHaveBeenCalledWith('desk', shown);
+  });
+
+  it('makes no copy after a Stop during the save of the open layout', async () => {
+    const stop = new AbortController();
+    layouts.saveCurrentLayout.mockImplementation(() => {
+      stop.abort();
+      return Promise.resolve(ok(undefined));
+    });
+    const input = { action: 'duplicate', kind: 'layout', id: 'desk' };
+    expect(await run(input, undefined, stop.signal)).toMatchObject({ outcome: 'refused' });
+    expect(layouts.duplicateLayout).not.toHaveBeenCalled();
   });
 
   it('makes no copy of an open layout whose edits do not save', async () => {
@@ -280,10 +291,18 @@ describe('manage_item calls', () => {
   it('stays in the designer while the open design does not save, or after Stop', async () => {
     window.history.replaceState(null, '', '/designer');
     const input = { action: 'open', kind: 'layout', id: 'garage' };
-    manager.settleDesign.mockResolvedValue(false);
+    for (const kept of ['unsaved', 'draft'] as const) {
+      manager.settleDesign.mockResolvedValue(kept);
+      expect(await run(input)).toMatchObject({ outcome: 'refused' });
+    }
+    manager.settleDesign.mockImplementation(() => {
+      window.history.replaceState(null, '', '/baseplate');
+      return Promise.resolve('settled');
+    });
     expect(await run(input)).toMatchObject({ outcome: 'refused' });
+    window.history.replaceState(null, '', '/designer');
     expect(showLayouts).not.toHaveBeenCalled();
-    manager.settleDesign.mockResolvedValue(true);
+    manager.settleDesign.mockResolvedValue('settled');
     const stop = new AbortController();
     showLayouts.mockImplementation(() => {
       stop.abort();

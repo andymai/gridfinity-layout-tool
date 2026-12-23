@@ -180,7 +180,7 @@ const UNOPENED = refused(
   'The bin designer did not open the design. Read which design is open before you go on, and tell the reader to open it in Saved designs.'
 );
 const DRAFT = refused(
-  'The bin on screen has edits and is not a saved design, so opening another design would lose it. Tell the reader to save it first with Add to layout, then propose this again.'
+  'The bin on screen has edits and is not a saved design, so leaving it would lose it. Tell the reader to save it first with Add to layout, then propose this again.'
 );
 // A call, so TypeScript reads the signal again after each wait.
 const isStopped = (signal?: AbortSignal): boolean => signal?.aborted === true;
@@ -200,6 +200,7 @@ async function applyLayout(
   if (plan.action === 'duplicate' && plan.id !== null) {
     if (plan.id === useLayoutStore.getState().activeLayoutId) {
       if (isErr(await layouts.saveCurrentLayout())) return UNSAVED;
+      if (isStopped(signal)) return STOPPED;
     }
     const copy = await layouts.duplicateLayout(layoutId(plan.id), newName);
     if (isErr(copy)) return failed(copy.error);
@@ -213,7 +214,11 @@ async function applyLayout(
   }
   if (isDesignerPath()) {
     // The designer starts its last save as it closes, too late to stop on a failure.
-    if ((await (await loadItemManager())?.settleDesign()) === false) return UNSAVED;
+    const { pathname } = window.location;
+    const settled = await (await loadItemManager())?.settleDesign();
+    if (settled === 'unsaved') return UNSAVED;
+    if (settled === 'draft') return DRAFT;
+    if (window.location.pathname !== pathname) return MOVED;
   }
   if (isStopped(signal)) return STOPPED;
   if (isDesignerPath() || isBaseplatePath()) await showLayouts();

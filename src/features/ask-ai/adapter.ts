@@ -193,8 +193,11 @@ export interface ItemManager {
    * open layout that it moves to the stash. Null when the baseplate does not load.
    */
   baseplateUse(id: string): Promise<{ readonly shared: boolean; readonly stashed: number } | null>;
-  /** False when the open design's last edit did not save. */
-  settleDesign(): Promise<boolean>;
+  /**
+   * Waits for the open design's saves. `unsaved`: its last edit did not save. `draft`: an edited
+   * bin that has no saved design is open, which leaving the designer can lose.
+   */
+  settleDesign(): Promise<'settled' | 'unsaved' | 'draft'>;
   /** Null when the open design's last edit did not save, or after a stop. */
   duplicateDesign(
     id: string,

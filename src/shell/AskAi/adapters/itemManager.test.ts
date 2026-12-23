@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
-import { isOk } from '@/core/result';
+import { err, isOk, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
 import { STAGING_ID } from '@/core/constants';
 import { baseplateDesignId, designId, gridUnits, layoutId, mm } from '@/core/types';
 import {
+  listDesigns as listPlates,
   loadDesign as loadPlate,
   saveDesign as savePlate,
 } from '@/features/baseplate/storage/BaseplateStorage';
+import * as registry from '@/features/baseplate/store/baseplateRegistry';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { trackDesignWrite } from '@/features/bin-designer/hooks/designSaveGate';
@@ -83,6 +85,7 @@ describe('itemManager', () => {
     useDesignerStore.getState().setParam('width', params.width + 1);
     expect(useDesignerStore.getState().history.past.length).toBeGreaterThan(0);
     expect(valueOf(await itemManager.openDesign(id))).toBe('draft');
+    expect(await itemManager.settleDesign()).toBe('draft');
     expect(window.location.search).toBe('');
   });
 
@@ -152,6 +155,18 @@ describe('itemManager', () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('garage'), layout: createTestLayout() });
     expect(valueOf(await choosing)).toBeNull();
     expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+
+  it('keeps no copy of a baseplate that the library cannot list', async () => {
+    const id = await plate('Thin');
+    const before = valueOf(await listPlates()).length;
+    const listed = loadRegistry();
+    vi.spyOn(registry, 'upsertRegistryEntry').mockReturnValueOnce(
+      err(storageUnavailable('localStorage'))
+    );
+    expect(isOk(await itemManager.duplicateBaseplate(id, 'Two'))).toBe(false);
+    expect(valueOf(await listPlates())).toHaveLength(before);
+    expect(loadRegistry()).toEqual(listed);
   });
 
   it('writes no baseplate once the caller says that the layout moved on', async () => {

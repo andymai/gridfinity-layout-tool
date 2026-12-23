@@ -43,6 +43,11 @@ async function designerHolds(id: string): Promise<boolean> {
   return false;
 }
 
+function holdsDraft(): boolean {
+  const { currentDesignId, history } = useDesignerStore.getState();
+  return currentDesignId === null && history.past.length > 0;
+}
+
 /** Tells whether the reader is still where they were at this call. */
 function watchPlace(): () => boolean {
   const { pathname } = window.location;
@@ -81,7 +86,10 @@ export const itemManager: ItemManager = {
       stashed: stashed.length,
     };
   },
-  settleDesign: settleDesignSaves,
+  settleDesign: async () => {
+    if (!(await settleDesignSaves())) return 'unsaved';
+    return holdsDraft() ? 'draft' : 'settled';
+  },
   duplicateDesign: async (id, name, signal) => {
     if (!(await settleDesignSaves()) || signal?.aborted === true) return ok(null);
     const copy = await duplicateDesign(designId(id), name);
@@ -109,8 +117,7 @@ export const itemManager: ItemManager = {
     if (!isOk(saved)) return err(saved.error);
     if (signal?.aborted === true) return ok('stopped');
     if (!stays()) return ok('left');
-    const { currentDesignId, history } = useDesignerStore.getState();
-    if (currentDesignId === null && history.past.length > 0) return ok('draft');
+    if (holdsDraft()) return ok('draft');
     window.history.pushState({ designId: id }, '', buildDesignerUrl(id));
     dispatchSyntheticPopstate();
     return ok((await designerHolds(id)) ? 'open' : 'left');
