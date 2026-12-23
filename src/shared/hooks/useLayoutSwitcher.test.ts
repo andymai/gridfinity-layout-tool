@@ -619,6 +619,9 @@ describe('useLayoutSwitcher', () => {
       );
       expect(useLayoutStore.getState().layout.name).toBe('New');
       expect(useLibraryStore.getState().library.activeLayoutId).toBe('new-layout-id');
+      // The late save writes the library too, and a reload opens the layout that it names.
+      const [, , written] = vi.mocked(storage.saveLayoutWithMetadata).mock.lastCall ?? [];
+      expect(written?.activeLayoutId).toBe('new-layout-id');
     });
 
     it('saves a late edit from the entry of its own copy, not from another tab', async () => {
