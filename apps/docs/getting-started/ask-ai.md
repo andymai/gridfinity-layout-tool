@@ -31,11 +31,11 @@ Ask AI has a <Ui k="askAi.beta" /> badge, because it can still change. A self-ho
 
 Click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The shortcut also puts the cursor in the question field. To close Ask AI, click **Ask AI** again.
 
-| Screen   | Where Ask AI opens                      |
-| -------- | --------------------------------------- |
-| Computer | A column on the right of the tool       |
-| Tablet   | A panel over the right side of the tool |
-| Phone    | A sheet that fills the screen           |
+| Screen | Where Ask AI opens |
+| --- | --- |
+| Computer | A column on the right of the tool |
+| Tablet | A panel over the right side of the tool |
+| Phone | A sheet that fills the screen |
 
 On a computer, drag the left edge of the column to change its width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
 
@@ -65,12 +65,12 @@ Answers can be wrong. Check each change before you apply it, and check each size
 
 ## What Ask AI can change
 
-| Tool                | Ask AI can                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout editor       | Plan a drawer from its size. Add, move, resize, rename and delete bins. Set what a bin holds. Put bins in the stash. Add categories and layers. Link bins to a design. Turn <Ui k="inspector.extendToMargin" /> and <Ui k="inspector.taper" /> on or off for a linked bin, and set the taper. Lean a bin with <Ui k="binDesigner.slant.title" />, and set its angle, its side and its end support. Resize the grid. Move the half column or the half row to the other side, as <Ui k="sidebar.halfUnitEdgePosition" /> does. Shift the grid in a shaped drawer. Turn <Ui k="baseplate.lowProfileBase" /> on or off, which changes each bin. Set the print bed.                                                                                                                                                                                                                                                                                        |
-| Bin designer        | Change the settings of the open design, or start a new design. Open one side of a bin with the largest <Ui k="binDesigner.wallCutouts.shape.uShape" /> wall cutout. Add, change, hide, arrange and remove pockets. Add, change and remove the <Ui k="binDesigner.raisedShapes.title" /> of a hollow bin. Add a tool set. Cut a pocket for a tool in a photo. Open the export window of the design, of its label plates, of the design at several sizes, or of several saved designs. Open <Ui k="binDesigner.settingsSync.title" /> with the settings and the designs from your question.                                                                                                                                                                                                                                                                                                                                                             |
-| Baseplate generator | Change the baseplate settings of the open layout. Shift the grid in a shaped drawer, such as for even gaps on opposite sides. Turn <Ui k="baseplate.lowProfileBase" /> on or off, which also changes each bin of the layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Any tool            | Change your settings on this device. On <Ui k="settings.tabs.general" />: the tool that the app starts in, the language, the unit of sizes (mm, cm or in), update summaries, and the <Ui k="settings.spacemouse" /> settings: on or off, sensitivity, speeds and inverted axes. On <Ui k="settings.tabs.appearance" />: the theme, the accent color, the UI density and the background behind the 3D preview. On <Ui k="settings.tabs.accessibility" />: reduce motion, high contrast, and patterns for categories. On <Ui k="settings.tabs.labs" />: turn a Labs feature on or off, except the 3D engine, which needs a reload. Turn <Ui k="sidebar.halfBinMode" /> on or off. It stays on while a bin has a half-unit size or place. Rename saved layouts and bin designs, up to 20 on one card. Start an empty layout. Copy a saved layout, bin design or baseplate. Open a saved layout or bin design. Use a saved baseplate for the open layout. |
+| Tool | Ask AI can |
+| --- | --- |
+| Layout editor | Plan a drawer from its size. Add, move, resize, rename and delete bins. Set what a bin holds. Put bins in the stash. Add categories and layers. Link bins to a design. Turn <Ui k="inspector.extendToMargin" /> and <Ui k="inspector.taper" /> on or off for a linked bin, and set the taper. Lean a bin with <Ui k="binDesigner.slant.title" />, and set its angle, its side and its end support. Resize the grid. Move the half column or the half row to the other side, as <Ui k="sidebar.halfUnitEdgePosition" /> does. Shift the grid in a shaped drawer. Turn <Ui k="baseplate.lowProfileBase" /> on or off, which changes each bin. Set the print bed. |
+| Bin designer | Change the settings of the open design, or start a new design. Open one side of a bin with the largest <Ui k="binDesigner.wallCutouts.shape.uShape" /> wall cutout. Add, change, hide, arrange, flip and remove pockets. Add, change and remove the <Ui k="binDesigner.raisedShapes.title" /> of a hollow bin. Add a tool set. Cut a pocket for a tool in a photo. Open the export window of the design, of its label plates, of the design at several sizes, or of several saved designs. Open <Ui k="binDesigner.settingsSync.title" /> with the settings and the designs from your question. |
+| Baseplate generator | Change the baseplate settings of the open layout. Shift the grid in a shaped drawer, such as for even gaps on opposite sides. Turn <Ui k="baseplate.lowProfileBase" /> on or off, which also changes each bin of the layout. |
+| Any tool | Change your settings on this device. On <Ui k="settings.tabs.general" />: the tool that the app starts in, the language, the unit of sizes (mm, cm or in), update summaries, and the <Ui k="settings.spacemouse" /> settings: on or off, sensitivity, speeds and inverted axes. On <Ui k="settings.tabs.appearance" />: the theme, the accent color, the UI density and the background behind the 3D preview. On <Ui k="settings.tabs.accessibility" />: reduce motion, high contrast, and patterns for categories. On <Ui k="settings.tabs.labs" />: turn a Labs feature on or off, except the 3D engine, which needs a reload. Turn <Ui k="sidebar.halfBinMode" /> on or off. It stays on while a bin has a half-unit size or place. Rename saved layouts and bin designs, up to 20 on one card. Start an empty layout. Copy a saved layout, bin design or baseplate. Open a saved layout or bin design. Use a saved baseplate for the open layout. |
 
 You can ask from any tool. When a change is for another tool, the app opens that tool and shows the change there: the layout editor for a layout change, the baseplate generator for a baseplate change, and the bin designer for a new design. A change to your settings opens no tool. For a change to a saved design that is not open, Ask AI asks to open it first.
 
@@ -80,11 +80,11 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 
 <Screenshot id="getting-started-ask-ai-read" alt="A card in Ask AI with the title Ask AI wants to read your saved data. It lists the layout Workbench, and it has the buttons Allow for this chat, Always allow and Not now." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask which bin is the largest. Crop to the Ask AI column, with the card that asks to read the layout." />
 
-| Button                               | What it does                                                     |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| <Ui k="askAi.request.allowChat" />   | Ask AI reads it, and later reads in this chat go without a card. |
-| <Ui k="askAi.request.allowAlways" /> | Ask AI reads without a card in each chat in this browser.        |
-| <Ui k="askAi.request.notNow" />      | Ask AI doesn't read it, and it answers with what it has.         |
+| Button | What it does |
+| --- | --- |
+| <Ui k="askAi.request.allowChat" /> | Ask AI reads it, and later reads in this chat go without a card. |
+| <Ui k="askAi.request.allowAlways" /> | Ask AI reads without a card in each chat in this browser. |
+| <Ui k="askAi.request.notNow" /> | Ask AI doesn't read it, and it answers with what it has. |
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
@@ -155,16 +155,16 @@ Type `/` at the start of a question to see the commands of the tool on screen. Y
 
 <Screenshot id="getting-started-ask-ai-commands" alt="The question field of Ask AI with a slash typed. A menu above it lists the commands new, compact, history, help, plan and check, each with a short description." spec="Layout editor, desktop 1440 px, Ask AI open. Type a slash in the question field. Crop to the lower part of the Ask AI column, with the command menu." />
 
-| Command             | Where         | What it does                                                                |
-| ------------------- | ------------- | --------------------------------------------------------------------------- |
-| `/new`              | Each tool     | Starts a new chat.                                                          |
-| `/compact [focus]`  | Each tool     | Condenses the earlier messages. Add what the summary must keep.             |
-| `/history`          | Each tool     | Shows your saved chats.                                                     |
-| `/help`             | Each tool     | Shows what Ask AI can do in this tool.                                      |
-| `/check`            | Each tool     | Runs the checks of the tool and explains what they find.                    |
-| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview.                                   |
-| `/arrange`          | Bin designer  | Packs and lines up the pockets, and finds the smallest bin that holds them. |
-| `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter.      |
+| Command | Where | What it does |
+| --- | --- | --- |
+| `/new` | Each tool | Starts a new chat. |
+| `/compact [focus]` | Each tool | Condenses the earlier messages. Add what the summary must keep. |
+| `/history` | Each tool | Shows your saved chats. |
+| `/help` | Each tool | Shows what Ask AI can do in this tool. |
+| `/check` | Each tool | Runs the checks of the tool and explains what they find. |
+| `/plan WxD [items]` | Layout editor | Plans a drawer and gives it as a preview. |
+| `/arrange` | Bin designer | Packs and lines up the pockets, and finds the smallest bin that holds them. |
+| `/smooth` | Bin designer | Cleans up traced outlines. The cleanup never makes an outline tighter. |
 
 `/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 
