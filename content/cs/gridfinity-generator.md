@@ -241,7 +241,7 @@ Tento generátor je jednoúčelový. Ví, co je Bin Gridfinity a jaké funkce li
 
 MakerWorld a Printables hostují tisíce Binů Gridfinity navržených na konkrétní předměty — držáky nástrčných hlavic konkrétních značek, vložky na multitooly, organizéry na šroubováky. Pokud už někdo navrhl přesně ten držák, který potřebuješ, stažení je rychlejší než návrh od nuly.
 
-Generátor vítězí u obecných Binů (potřebuješ 2×3 se shrnovací rampou), přesných velikostí (tvoje zásuvka má 315 mm, takže potřebuješ 3,5×2,5 s okrajovou výplní) a kombinací, které nikdo jiný nenahrál (chceš 1×4 s magnety, dvěma přihrádkami, držákem štítku a kulatou vložkou do dna na baterii). Oba přístupy se doplňují — typická zásuvka míchá generované obecné Biny s jedním či dvěma specializovanými držáky navrženými komunitou.
+Generátor vítězí u obecných Binů (potřebuješ 2×3 se shrnovací rampou), přesných velikostí (tvoje zásuvka je široká 315 mm, tedy 7,5 jednotky mřížky, takže k jejímu vyplnění potřebuješ Bin poloviční velikosti) a kombinací, které nikdo jiný nenahrál (chceš 1×4 s magnety, dvěma přihrádkami, držákem štítku a kulatou vložkou do dna na baterii). Oba přístupy se doplňují — typická zásuvka míchá generované obecné Biny s jedním či dvěma specializovanými držáky navrženými komunitou.
 
 ## Časté případy použití
 

@@ -241,7 +241,7 @@ Este generador tiene un único propósito. Sabe qué es un bin Gridfinity y qué
 
 MakerWorld y Printables alojan miles de bins Gridfinity diseñados para objetos concretos — porta-vasos de marcas concretas, insertos para multiherramientas, organizadores de destornilladores. Si alguien ya ha diseñado exactamente el porta-objetos que necesitas, descargarlo es más rápido que rediseñarlo.
 
-El generador gana en bins genéricos (quieres un 2×3 con rampa), tamaños exactos (tu cajón mide 315 mm así que necesitas 3,5×2,5 con margen) y combinaciones que nadie ha subido (quieres un 1×4 con imanes, dos compartimentos, etiqueta y un inserto circular para una pila). Los dos enfoques se complementan — un cajón típico mezcla bins genéricos generados con uno o dos porta-objetos especializados de la comunidad.
+El generador gana en bins genéricos (quieres un 2×3 con rampa), tamaños exactos (tu cajón mide 315 mm de ancho, es decir, 7,5 unidades de cuadrícula, así que necesitas un bin de medio tamaño para llenarlo) y combinaciones que nadie ha subido (quieres un 1×4 con imanes, dos compartimentos, etiqueta y un inserto circular para una pila). Los dos enfoques se complementan — un cajón típico mezcla bins genéricos generados con uno o dos porta-objetos especializados de la comunidad.
 
 ## Casos de uso comunes
 

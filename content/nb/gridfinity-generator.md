@@ -241,7 +241,7 @@ Denne generatoren har ett formål. Den vet hva en Gridfinity-bin er og hvilke fu
 
 MakerWorld og Printables hoster tusenvis av Gridfinity-bins designet for spesifikke gjenstander — pipenøkkelholdere for spesifikke merker, multiverktøy-innsatser, skrutrekker-organiserere. Har noen allerede designet akkurat den holderen du trenger, er nedlasting raskere enn å re-designe den.
 
-Generatoren vinner for generiske bins (du trenger en 2×3 med skrape), eksakte størrelser (skuffen din er 315 mm så du trenger en 3,5×2,5 med kantmargin) og kombinasjoner ingen har lastet opp (du vil ha en 1×4 med magneter, to rom, en etikett og en sirkulær bunninnsats for et batteri). De to tilnærmingene utfyller hverandre — en typisk skuff blander genererte generiske bins med én eller to community-designede spesialholdere.
+Generatoren vinner for generiske bins (du trenger en 2×3 med skrape), eksakte størrelser (skuffen din er 315 mm bred, altså 7,5 rutenettsenheter, så du trenger en bin i halv størrelse for å fylle den) og kombinasjoner ingen har lastet opp (du vil ha en 1×4 med magneter, to rom, en etikett og en sirkulær bunninnsats for et batteri). De to tilnærmingene utfyller hverandre — en typisk skuff blander genererte generiske bins med én eller to community-designede spesialholdere.
 
 ## Vanlige bruksområder
 

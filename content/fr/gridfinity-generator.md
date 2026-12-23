@@ -241,7 +241,7 @@ Ce générateur a un but unique. Il sait ce qu’est un bin Gridfinity et les fo
 
 MakerWorld et Printables hébergent des milliers de bins Gridfinity conçus pour des objets précis — porte-douilles pour marques précises, inserts pour multitools, organiseurs de tournevis. Si quelqu’un a déjà conçu exactement le porte-outil qu’il vous faut, le télécharger est plus rapide que de le re-concevoir.
 
-Le générateur gagne pour les bins génériques (vous voulez un 2×3 avec rampe), les tailles exactes (votre tiroir fait 315 mm donc 3,5×2,5 avec marges), et les combinaisons que personne n’a uploadées (vous voulez un 1×4 avec aimants, deux compartiments, étiquette et insert circulaire pour pile). Les deux approches se complètent — un tiroir typique mélange bins génériques générés et un ou deux porte-outils communautaires spécialisés.
+Le générateur gagne pour les bins génériques (vous voulez un 2×3 avec rampe), les tailles exactes (votre tiroir fait 315 mm de large, soit 7,5 unités de grille, donc il faut un bin de demi-taille pour le remplir), et les combinaisons que personne n’a uploadées (vous voulez un 1×4 avec aimants, deux compartiments, étiquette et insert circulaire pour pile). Les deux approches se complètent — un tiroir typique mélange bins génériques générés et un ou deux porte-outils communautaires spécialisés.
 
 ## Cas d’usage courants
 

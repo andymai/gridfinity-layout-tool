@@ -241,7 +241,7 @@ Dieser Generator ist Spezialwerkzeug. Er kennt Gridfinity und die typischen Feat
 
 MakerWorld und Printables haben Tausende von Gridfinity-Bins für bestimmte Gegenstände — Steckschlüsselhalter für bestimmte Marken, Multitool-Einsätze, Schraubendreher-Organisatoren. Hat schon jemand genau den Halter designt, den du brauchst, ist Herunterladen schneller als Neuentwerfen.
 
-Der Generator gewinnt bei generischen Bins (du brauchst einen 2×3 mit Schaufel), exakten Größen (deine Schublade ist 315 mm, also brauchst du einen 3,5×2,5 mit Randabstand) und Kombinationen, die noch niemand hochgeladen hat (du willst einen 1×4 mit Magneten, zwei Kompartimenten, Beschriftungslasche und kreisförmiger Boden-Einsatz für eine Batterie). Beide Ansätze ergänzen sich — eine typische Schublade mischt generierte Allzweck-Bins mit ein, zwei Community-Spezialhaltern.
+Der Generator gewinnt bei generischen Bins (du brauchst einen 2×3 mit Schaufel), exakten Größen (deine Schublade ist 315 mm breit, also 7,5 Rastereinheiten, und du brauchst einen Bin in halber Größe, um sie zu füllen) und Kombinationen, die noch niemand hochgeladen hat (du willst einen 1×4 mit Magneten, zwei Kompartimenten, Beschriftungslasche und kreisförmiger Boden-Einsatz für eine Batterie). Beide Ansätze ergänzen sich — eine typische Schublade mischt generierte Allzweck-Bins mit ein, zwei Community-Spezialhaltern.
 
 ## Typische Anwendungsfälle
 

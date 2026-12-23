@@ -241,7 +241,7 @@ Deze generator is doelgericht. Hij weet wat een Gridfinity-bin is en welke funct
 
 MakerWorld en Printables hosten duizenden Gridfinity-bins ontworpen voor specifieke items — dopsleutelhouders voor specifieke merken, multitool-inserts, schroevendraaier-organizers. Heeft iemand al precies de houder ontworpen die je nodig hebt, dan is downloaden sneller dan opnieuw ontwerpen.
 
-De generator wint bij generieke bins (je hebt een 2×3 met schep nodig), exacte maten (je lade is 315 mm dus heb je een 3,5×2,5 met randpadding nodig) en combinaties die niemand heeft geüpload (je wilt een 1×4 met magneten, twee vakken, een etiket en een cirkelvormige bodem-insert voor een batterij). De twee benaderingen vullen elkaar aan — een typische lade mengt gegenereerde generieke bins met één of twee community-ontworpen specialistische houders.
+De generator wint bij generieke bins (je hebt een 2×3 met schep nodig), exacte maten (je lade is 315 mm breed, oftewel 7,5 rastereenheden, dus heb je een bin van halve grootte nodig om hem te vullen) en combinaties die niemand heeft geüpload (je wilt een 1×4 met magneten, twee vakken, een etiket en een cirkelvormige bodem-insert voor een batterij). De twee benaderingen vullen elkaar aan — een typische lade mengt gegenereerde generieke bins met één of twee community-ontworpen specialistische houders.
 
 ## Veelvoorkomende toepassingen
 

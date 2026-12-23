@@ -241,7 +241,7 @@ Den här generatorn är specialbyggd. Den vet vad en Gridfinity-bin är och vilk
 
 MakerWorld och Printables har tusentals Gridfinity-bins designade för specifika föremål — hylsnyckelhållare för specifika märken, multiverktygsinsatser, skruvmejselorganisatörer. Har någon redan designat exakt den hållare du behöver är nedladdning snabbare än att designa om.
 
-Generatorn vinner för generiska bins (du behöver en 2×3 med skopa), exakta storlekar (din låda är 315 mm så du behöver en 3,5×2,5 med kantmarginal) och kombinationer ingen har laddat upp (du vill ha en 1×4 med magneter, två fack, en etikett och en cirkulär golvinsats för ett batteri). De två tillvägagångssätten kompletterar varandra — en typisk låda blandar genererade generiska bins med en eller två community-designade specialhållare.
+Generatorn vinner för generiska bins (du behöver en 2×3 med skopa), exakta storlekar (din låda är 315 mm bred, alltså 7,5 rutnätsenheter, så du behöver en bin i halv storlek för att fylla den) och kombinationer ingen har laddat upp (du vill ha en 1×4 med magneter, två fack, en etikett och en cirkulär golvinsats för ett batteri). De två tillvägagångssätten kompletterar varandra — en typisk låda blandar genererade generiska bins med en eller två community-designade specialhållare.
 
 ## Vanliga användningsfall
 

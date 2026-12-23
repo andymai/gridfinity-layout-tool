@@ -241,7 +241,7 @@ Ten generator jest jednozadaniowy. Wie, czym jest Bin Gridfinity i jakie funkcje
 
 MakerWorld i Printables hostują tysiące Binów Gridfinity zaprojektowanych pod konkretne przedmioty — uchwyty na nasadki konkretnych marek, wkłady na multitoole, organizery na wkrętaki. Jeśli ktoś już zaprojektował dokładnie taki uchwyt, jakiego potrzebujesz, pobranie go jest szybsze niż projektowanie od nowa.
 
-Generator wygrywa przy Binach generycznych (potrzebujesz 2×3 ze zgarniakiem), dokładnych rozmiarach (twoja szuflada ma 315 mm, więc potrzebujesz 3,5×2,5 z marginesem krawędziowym) i kombinacjach, których nikt inny nie wgrał (chcesz 1×4 z magnesami, dwiema przegródkami, zakładką na etykietę i okrągłym wkładem dennym na baterię). Oba podejścia się uzupełniają — typowa szuflada miesza generowane Biny ogólnego przeznaczenia z jednym czy dwoma wyspecjalizowanymi uchwytami zaprojektowanymi przez społeczność.
+Generator wygrywa przy Binach generycznych (potrzebujesz 2×3 ze zgarniakiem), dokładnych rozmiarach (twoja szuflada ma 315 mm szerokości, czyli 7,5 jednostki siatki, więc do jej wypełnienia potrzebujesz Bina o połówkowym rozmiarze) i kombinacjach, których nikt inny nie wgrał (chcesz 1×4 z magnesami, dwiema przegródkami, zakładką na etykietę i okrągłym wkładem dennym na baterię). Oba podejścia się uzupełniają — typowa szuflada miesza generowane Biny ogólnego przeznaczenia z jednym czy dwoma wyspecjalizowanymi uchwytami zaprojektowanymi przez społeczność.
 
 ## Typowe zastosowania
 

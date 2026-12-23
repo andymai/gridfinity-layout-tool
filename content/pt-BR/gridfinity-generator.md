@@ -241,7 +241,7 @@ Este gerador tem propósito único. Sabe o que é um bin Gridfinity e os recurso
 
 MakerWorld e Printables hospedam milhares de bins Gridfinity projetados para itens específicos — porta-soquetes de marcas específicas, insertos para multiferramentas, organizadores de chaves. Se alguém já projetou exatamente o porta-objeto que você precisa, baixá-lo é mais rápido que reprojetá-lo.
 
-O gerador ganha em bins genéricos (você precisa de um 2×3 com rampa), tamanhos exatos (sua gaveta tem 315 mm, então 3,5×2,5 com folga) e combinações que ninguém publicou (você quer um 1×4 com ímãs, dois compartimentos, etiqueta e um inserto circular para uma pilha). As duas abordagens se complementam — uma gaveta típica mistura bins genéricos gerados com um ou dois porta-objetos especializados da comunidade.
+O gerador ganha em bins genéricos (você precisa de um 2×3 com rampa), tamanhos exatos (sua gaveta tem 315 mm de largura, ou seja, 7,5 unidades de grade, então você precisa de um bin de meio tamanho para preenchê-la) e combinações que ninguém publicou (você quer um 1×4 com ímãs, dois compartimentos, etiqueta e um inserto circular para uma pilha). As duas abordagens se complementam — uma gaveta típica mistura bins genéricos gerados com um ou dois porta-objetos especializados da comunidade.
 
 ## Casos de uso comuns
 
