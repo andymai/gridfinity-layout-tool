@@ -18,7 +18,13 @@ import {
 import { DOCS_COMMANDS, menuCommands, nextOption, typedCommand } from '../askAi/commands';
 import type { DocsCommand } from '../askAi/commands';
 import { KOFI_URL } from '@/shared/constants/links';
-import { COST_LINE, costLineClicked, costLines, noteCostLines } from '../askAi/costLine';
+import {
+  COST_LINE,
+  costLineClicked,
+  costLines,
+  countCostLines,
+  noteCostLines,
+} from '../askAi/costLine';
 import AskAiAnswer from './AskAiAnswer.vue';
 
 const { page, frontmatter } = useData();
@@ -37,6 +43,8 @@ const starters = computed<string[]>(() => {
 });
 const working = computed(() => askAi.exchanges.some(isWorking));
 watchEffect(() => noteCostLines(askAi.exchanges));
+const panelShown = computed(() => askAi.docked || askAi.open);
+watchEffect(() => countCostLines(askAi.exchanges, panelShown.value));
 const plans = computed(() =>
   Object.assign({}, ...[...askAi.earlier, ...askAi.exchanges].map((exchange) => exchange.plans))
 );
@@ -317,7 +325,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <aside
-      v-show="askAi.docked || askAi.open"
+      v-show="panelShown"
       id="ask-ai-panel"
       ref="panel"
       class="ask-ai-panel"

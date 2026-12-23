@@ -20,10 +20,20 @@ export function noteCostLines(exchanges: readonly Exchange[]): void {
     if (!costLineDue(exchange)) continue;
     const { id } = exchange;
     void supportAsks(id).then((show) => {
-      if (!show || costLines.has(id)) return;
-      costLines.add(id);
-      captureDocsEvent('ask_ai_support_shown', { source: SOURCE });
+      if (show) costLines.add(id);
     });
+  }
+}
+
+const counted = new Set<number>();
+
+/** Counts each line once, when the reader can see it: a closed panel stays mounted. */
+export function countCostLines(exchanges: readonly Exchange[], panelShown: boolean): void {
+  if (!panelShown) return;
+  for (const { id } of exchanges) {
+    if (!costLines.has(id) || counted.has(id)) continue;
+    counted.add(id);
+    captureDocsEvent('ask_ai_support_shown', { source: SOURCE });
   }
 }
 
