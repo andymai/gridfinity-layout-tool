@@ -71,8 +71,8 @@ describe('buildFitCheckExport', () => {
     expect(Object.keys(files)).toContain('3D/3dmodel.model');
     const model = strFromU8(files['3D/3dmodel.model']);
     expect(model.match(/<object /g)).toHaveLength(2);
-    expect(model).toContain('name="fit-check_width"');
-    expect(model).toContain('name="fit-check_length"');
+    expect(model).toContain('name="fit-check_width_W"');
+    expect(model).toContain('name="fit-check_length_L"');
 
     const [widthCall, lengthCall] = exportBaseplate.mock.calls;
     expect(widthCall[0].width).toBe(6);
@@ -95,7 +95,7 @@ describe('buildFitCheckExport', () => {
 
     expect(result.fileName).toBe('fit-check.zip');
     const files = await unzipBlob(result.blob);
-    expect(Object.keys(files).sort()).toEqual(['fit-check_length.stl', 'fit-check_width.stl']);
+    expect(Object.keys(files).sort()).toEqual(['fit-check_length_L.stl', 'fit-check_width_W.stl']);
   });
 
   it('asks the worker for STEP and ships it as a ZIP', async () => {
@@ -110,11 +110,14 @@ describe('buildFitCheckExport', () => {
     );
     expect(exportBaseplate.mock.calls.every((c) => c[1] === 'step')).toBe(true);
     const files = await unzipBlob(result.blob);
-    expect(Object.keys(files).sort()).toEqual(['fit-check_length.step', 'fit-check_width.step']);
+    expect(Object.keys(files).sort()).toEqual([
+      'fit-check_length_L.step',
+      'fit-check_width_W.step',
+    ]);
   });
 
   it('splits both strips on the split lines of a plate larger than the bed', async () => {
-    const { bridge } = makeBridge();
+    const { bridge, exportBaseplate } = makeBridge();
     const result = expectOk(
       await buildFitCheckExport(bridge, {
         layout: layout({
@@ -129,9 +132,16 @@ describe('buildFitCheckExport', () => {
 
     expect(result.split).toBe(true);
     const names = Object.keys(await unzipBlob(result.blob));
-    expect(names.some((n) => n.startsWith('fit-check_width_A1'))).toBe(true);
-    expect(names.some((n) => n.startsWith('fit-check_width_B1'))).toBe(true);
-    expect(names.some((n) => n.startsWith('fit-check_length_A2'))).toBe(true);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'fit-check_width_W1.stl',
+        'fit-check_width_W2.stl',
+        'fit-check_length_L1.stl',
+        'fit-check_length_L2.stl',
+      ])
+    );
+    const tags = exportBaseplate.mock.calls.map(([params]) => params.fitCheckTag?.text);
+    expect(names.map((n) => n.replace(/^.*_(.*)\.stl$/, '$1')).sort()).toEqual([...tags].sort());
     expect(result.pieceCount).toBe(names.length);
   });
 

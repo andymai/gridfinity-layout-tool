@@ -584,6 +584,12 @@ export interface MarginPiece {
   readonly overTileHalfGridSolidLeftover: boolean;
 }
 
+/** The mark on a drawer fit check strip, and the side that faces into the drawer. */
+export interface FitCheckTag {
+  readonly text: string;
+  readonly side: 'back' | 'right';
+}
+
 /**
  * Resolved (generation-time) full baseplate parameter set for the generation bridge.
  *
@@ -781,6 +787,8 @@ export interface ResolvedBaseplateParams {
   readonly screwPadThicknessMm?: number;
   /** Underside mount magnets. Omitted ⇒ none. */
   readonly mountMagnets?: MountMagnetParams;
+  /** Set only on drawer fit check strips. Omitted ⇒ no tag. */
+  readonly fitCheckTag?: FitCheckTag;
   /** Uniform outer corner radius in mm. */
   readonly cornerRadius?: number;
   /** Per-corner radius overrides (tl/tr/bl/br in mm). */

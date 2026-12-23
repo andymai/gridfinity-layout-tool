@@ -146,3 +146,25 @@ describe('packOntoPlates', () => {
     expect(Math.max(...used)).toBe(plateCount - 1);
   });
 });
+
+describe('keepOrder', () => {
+  it('places parts side by side in input order, whatever their size', () => {
+    const items = [unit(1, 2), unit(1, 1), unit(1, 2)];
+    const kept = packOntoPlates(items, { ...BED, keepOrder: true }).placements;
+    expect(kept[0].x).toBeLessThan(kept[1].x);
+    expect(kept[1].x).toBeLessThan(kept[2].x);
+    const packed = packOntoPlates(items, BED).placements;
+    expect(packed[2].x).toBeLessThan(packed[1].x);
+  });
+
+  it('never puts a later part on an earlier row', () => {
+    const items = [unit(3, 1), unit(1, 1), unit(1, 4), unit(1, 1)];
+    const { placements } = packOntoPlates(items, { ...BED, keepOrder: true });
+    const front = placements.map((p, i) => p.y - items[i].depthMm / 2);
+    for (let i = 1; i < items.length; i++) {
+      const same = placements[i].plate === placements[i - 1].plate;
+      expect(same ? front[i] : Infinity).toBeGreaterThanOrEqual(front[i - 1]);
+    }
+    expect(front[3]).toBeCloseTo(front[2]);
+  });
+});

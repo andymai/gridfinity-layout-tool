@@ -118,7 +118,7 @@
   "baseplate.connectorSample.exportFailed": "Export vzorku uložení spojky selhal",
   "baseplate.fitCheck.button": "Stáhnout zkoušku usazení",
   "baseplate.fitCheck.dialogTitle": "Zkouška usazení v zásuvce",
-  "baseplate.fitCheck.dialogDescription": "Dva tenké pásy široké jednu buňku: jeden dlouhý jako zásuvka a druhý široký jako zásuvka. Zachovávají okraj, spojky a dělicí čáry celé základní desky. Vytiskni oba a polož je do zásuvky, abys ověřil usazení dřív, než vytiskneš všechny desky.",
+  "baseplate.fitCheck.dialogDescription": "Dva tenké pásy široké jednu buňku: jeden dlouhý jako zásuvka a druhý široký jako zásuvka. Zachovávají okraj, spojky a dělicí čáry celé základní desky. Vytiskni oba a polož je do zásuvky, abys ověřil usazení dřív, než vytiskneš všechny desky. Štítek na každém pásu ukazuje W pro šířku nebo L pro délku. Když se pás rozdělí, číslo počítá jeho díly zleva nebo zepředu. Štítek ukazuje k pravé nebo zadní straně zásuvky.",
   "baseplate.fitCheck.exportComplete": "Zkouška usazení exportována",
   "baseplate.fitCheck.exportFailed": "Export zkoušky usazení selhal",
   "baseplate.connectorSample.tip1": "Tiskni naplocho bez podpor.",

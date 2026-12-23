@@ -669,6 +669,7 @@ export function pieceToBaseplateParams(
     detachMarginConnector: _marginConnector,
     stackPrint: _stackPrint,
     splitOverride: _splitOverride,
+    fitCheckTag: _fitCheckTag,
     ...inherited
   } = parentParams;
 

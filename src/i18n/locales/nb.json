@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Eksport av passprøve for kobling mislyktes",
   "baseplate.fitCheck.button": "Last ned passprøve",
   "baseplate.fitCheck.dialogTitle": "Passprøve for skuffen",
-  "baseplate.fitCheck.dialogDescription": "To smale strimler, én celle brede: én like lang som skuffen og én like bred. De beholder margen, koblingene og delelinjene til hele bunnplaten. Skriv ut begge og legg dem i skuffen for å sjekke passformen før du skriver ut alle platene.",
+  "baseplate.fitCheck.dialogDescription": "To smale strimler, én celle brede: én like lang som skuffen og én like bred. De beholder margen, koblingene og delelinjene til hele bunnplaten. Skriv ut begge og legg dem i skuffen for å sjekke passformen før du skriver ut alle platene. Et merke på hver strimmel viser W for bredden eller L for lengden. Når en strimmel deles, teller et tall delene fra venstre eller fra fronten. Merket peker mot høyre eller mot baksiden av skuffen.",
   "baseplate.fitCheck.exportComplete": "Passprøve eksportert",
   "baseplate.fitCheck.exportFailed": "Eksport av passprøve mislyktes",
   "baseplate.connectorSample.tip1": "Skriv ut flatt uten støtter.",

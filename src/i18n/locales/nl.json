@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Exporteren van pasvormmonster connector mislukt",
   "baseplate.fitCheck.button": "Pasproef downloaden",
   "baseplate.fitCheck.dialogTitle": "Pasproef voor de lade",
-  "baseplate.fitCheck.dialogDescription": "Twee smalle stroken van één cel breed: één zo lang als de lade en één zo breed. Ze houden de rand, de connectoren en de deellijnen van de volledige basisplaat. Print ze allebei en leg ze in de lade om de pasvorm te controleren voordat je alle platen print.",
+  "baseplate.fitCheck.dialogDescription": "Twee smalle stroken van één cel breed: één zo lang als de lade en één zo breed. Ze houden de rand, de connectoren en de deellijnen van de volledige basisplaat. Print ze allebei en leg ze in de lade om de pasvorm te controleren voordat je alle platen print. Een label aan elke strook toont W voor de breedte of L voor de lengte. Als een strook wordt gedeeld, telt een nummer de delen vanaf links of vanaf de voorkant. Het label wijst naar rechts of naar de achterkant van de lade.",
   "baseplate.fitCheck.exportComplete": "Pasproef geëxporteerd",
   "baseplate.fitCheck.exportFailed": "Exporteren van pasproef mislukt",
   "baseplate.connectorSample.tip1": "Plat printen, zonder supports.",

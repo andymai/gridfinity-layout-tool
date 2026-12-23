@@ -26,6 +26,8 @@ const STORED: StoredBaseplateParams = {
   connectorFitOffset: 0.15,
 };
 
+type PlatePiece = Pick<FitCheckPiece, 'label' | 'params'>;
+
 interface Seam {
   readonly atMm: number;
   readonly before: ResolvedBaseplateParams;
@@ -86,16 +88,16 @@ describe('fit check scenario', () => {
 
     const { width, length } = buildFitCheckParts(full, tiling);
 
-    const frontRow: FitCheckPiece[] = tiling.pieces
+    const frontRow: PlatePiece[] = tiling.pieces
       .filter((p) => p.row === 0)
       .sort((a, b) => a.col - b.col)
       .map((p) => ({ label: p.label, params: pieceToBaseplateParams(p, full) }));
-    const leftColumn: FitCheckPiece[] = tiling.pieces
+    const leftColumn: PlatePiece[] = tiling.pieces
       .filter((p) => p.col === 0)
       .sort((a, b) => a.row - b.row)
       .map((p) => ({ label: p.label, params: pieceToBaseplateParams(p, full) }));
 
-    const checks: [readonly FitCheckPiece[], FitCheckPiece[], 'x' | 'y', number][] = [
+    const checks: [readonly FitCheckPiece[], PlatePiece[], 'x' | 'y', number][] = [
       [width.pieces, frontRow, 'x', full.paddingLeft],
       [length.pieces, leftColumn, 'y', full.paddingFront],
     ];

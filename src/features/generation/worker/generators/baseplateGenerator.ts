@@ -95,6 +95,7 @@ import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
 import { buildConnectors, buildSnapClip } from './baseplateConnectors';
 import { snapClipLevels } from '@/shared/constants/connectors';
 import { creaseEdges } from './utils';
+import { fuseFitCheckTag } from './fitCheckTagBuilder';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { buildOutlineDrawing } from './baseplateOutline';
 import type { DrawerOutline } from '@/core/types';
@@ -763,6 +764,17 @@ export function buildBaseplateSolid(
   }
 
   onProgress?.(0.4);
+
+  // Before the connector cuts, so a slot that the tag crosses stays open.
+  const fitCheckTag = params.fitCheckTag;
+  if (fitCheckTag !== undefined) {
+    const untagged = baseplate;
+    baseplate = tagOp('fitCheckTag', () =>
+      fuseFitCheckTag(untagged, params, fitCheckTag, totalHeight)
+    );
+    untagged.delete();
+    probe?.('fitCheckTag', baseplate);
+  }
 
   // Connector groove cutters (small count — no batching needed)
   const { nubs, holes: connHoles } = buildConnectors(

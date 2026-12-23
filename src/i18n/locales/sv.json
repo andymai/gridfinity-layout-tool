@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Export av passprov för koppling misslyckades",
   "baseplate.fitCheck.button": "Ladda ner passprov",
   "baseplate.fitCheck.dialogTitle": "Passprov för lådan",
-  "baseplate.fitCheck.dialogDescription": "Två smala remsor, en cell breda: en lika lång som lådan och en lika bred. De behåller marginalen, kopplingarna och delningslinjerna från hela bottenplattan. Skriv ut båda och lägg dem i lådan för att kontrollera passformen innan du skriver ut alla plattor.",
+  "baseplate.fitCheck.dialogDescription": "Två smala remsor, en cell breda: en lika lång som lådan och en lika bred. De behåller marginalen, kopplingarna och delningslinjerna från hela bottenplattan. Skriv ut båda och lägg dem i lådan för att kontrollera passformen innan du skriver ut alla plattor. En etikett på varje remsa visar W för bredden eller L för längden. När en remsa delas räknar en siffra delarna från vänster eller framifrån. Etiketten pekar mot höger eller mot lådans baksida.",
   "baseplate.fitCheck.exportComplete": "Passprov exporterat",
   "baseplate.fitCheck.exportFailed": "Export av passprov misslyckades",
   "baseplate.connectorSample.tip1": "Skriv ut platt utan stöd.",

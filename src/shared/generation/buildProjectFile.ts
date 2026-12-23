@@ -35,6 +35,8 @@ export interface BuildProjectFileOptions {
   readonly bedWidthMm: number;
   readonly bedDepthMm: number;
   readonly printSettings: ThreeMFPrintSettings;
+  /** Place the parts in the order given. See `PlatePackingOptions.keepOrder`. */
+  readonly keepOrder?: boolean;
 }
 
 export interface ProjectFileResult {
@@ -117,6 +119,7 @@ export async function buildLayoutProjectFile(
       bedDepthMm: options.bedDepthMm,
       spacingMm: DEFAULT_PART_SPACING_MM,
       marginMm: DEFAULT_PLATE_MARGIN_MM,
+      keepOrder: options.keepOrder,
     }
   );
 

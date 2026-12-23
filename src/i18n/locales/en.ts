@@ -5830,7 +5830,7 @@ const en: Record<string, string> = {
   'baseplate.fitCheck.button': 'Download fit check',
   'baseplate.fitCheck.dialogTitle': 'Drawer fit check',
   'baseplate.fitCheck.dialogDescription':
-    'Two thin strips, one cell wide: one as long as the drawer and one as wide. They keep the padding, connectors and split lines of the full baseplate. Print both and lay them in the drawer to check the fit before you print every plate.',
+    'Two thin strips, one cell wide: one as long as the drawer and one as wide. They keep the padding, connectors and split lines of the full baseplate. Print both and lay them in the drawer to check the fit before you print every plate. A tag on each strip shows W for the width or L for the length. When a strip splits, a number counts its pieces from the left or the front. The tag points to the right or the back of the drawer.',
   'baseplate.fitCheck.exportComplete': 'Fit check exported',
   'baseplate.fitCheck.exportFailed': 'Fit check export failed',
   'baseplate.cornerRadius': 'Corner radius',

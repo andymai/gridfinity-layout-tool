@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Falha ao exportar a amostra de encaixe do conector",
   "baseplate.fitCheck.button": "Baixar teste de encaixe",
   "baseplate.fitCheck.dialogTitle": "Teste de encaixe na gaveta",
-  "baseplate.fitCheck.dialogDescription": "Duas tiras finas com uma célula de largura: uma tão longa quanto a gaveta e outra tão larga quanto ela. Elas mantêm a margem, os conectores e as linhas de divisão da placa base completa. Imprima as duas e coloque-as na gaveta para conferir o encaixe antes de imprimir todas as placas.",
+  "baseplate.fitCheck.dialogDescription": "Duas tiras finas com uma célula de largura: uma tão longa quanto a gaveta e outra tão larga quanto ela. Elas mantêm a margem, os conectores e as linhas de divisão da placa base completa. Imprima as duas e coloque-as na gaveta para conferir o encaixe antes de imprimir todas as placas. Uma etiqueta em cada tira mostra W para a largura ou L para o comprimento. Quando uma tira é dividida, um número conta as peças a partir da esquerda ou da frente. A etiqueta aponta para a direita ou para o fundo da gaveta.",
   "baseplate.fitCheck.exportComplete": "Teste de encaixe exportado",
   "baseplate.fitCheck.exportFailed": "Falha ao exportar o teste de encaixe",
   "baseplate.connectorSample.tip1": "Imprima na horizontal, sem suportes.",

@@ -115,7 +115,7 @@
   "baseplate.connectorSample.exportFailed": "Esportazione del campione accoppiamento connettore non riuscita",
   "baseplate.fitCheck.button": "Scarica la prova d’ingombro",
   "baseplate.fitCheck.dialogTitle": "Prova d’ingombro del cassetto",
-  "baseplate.fitCheck.dialogDescription": "Due strisce sottili larghe una cella: una lunga quanto il cassetto e una larga quanto il cassetto. Mantengono il margine, i connettori e le linee di divisione dell’intera baseplate. Stampale entrambe e appoggiale nel cassetto per verificare l’ingombro prima di stampare tutte le piastre.",
+  "baseplate.fitCheck.dialogDescription": "Due strisce sottili larghe una cella: una lunga quanto il cassetto e una larga quanto il cassetto. Mantengono il margine, i connettori e le linee di divisione dell’intera baseplate. Stampale entrambe e appoggiale nel cassetto per verificare l’ingombro prima di stampare tutte le piastre. Una targhetta su ogni striscia mostra W per la larghezza o L per la lunghezza. Se una striscia viene divisa, un numero conta i suoi pezzi da sinistra o dal davanti. La targhetta punta verso destra o verso il fondo del cassetto.",
   "baseplate.fitCheck.exportComplete": "Prova d’ingombro esportata",
   "baseplate.fitCheck.exportFailed": "Esportazione della prova d’ingombro non riuscita",
   "baseplate.connectorSample.tip1": "Stampa in piano senza supporti.",

@@ -96,6 +96,61 @@ describe('buildFitCheckParts', () => {
   });
 });
 
+describe('fit check tags', () => {
+  const tagsOf = (strip: { pieces: readonly { params: { fitCheckTag?: unknown } }[] }) =>
+    strip.pieces.map((p) => p.params.fitCheckTag);
+
+  it('puts the tag on the side that faces into the drawer', () => {
+    const { width, length } = buildFitCheckParts(resolve(6, 4));
+    expect(tagsOf(width)).toEqual([{ text: 'W', side: 'back' }]);
+    expect(tagsOf(length)).toEqual([{ text: 'L', side: 'right' }]);
+  });
+
+  it('numbers split pieces from the left and from the front', () => {
+    const full = resolve(14, 14);
+    const { width, length } = buildFitCheckParts(full, computeBaseplateTiling(full, 180, 180));
+    expect(width.pieces.length).toBeGreaterThan(2);
+    expect(width.pieces.map((p) => p.mark)).toEqual(width.pieces.map((_, i) => `W${i + 1}`));
+    expect(length.pieces.map((p) => p.mark)).toEqual(length.pieces.map((_, i) => `L${i + 1}`));
+    expect(width.pieces[0].params.paddingLeft).toBe(5);
+    expect(length.pieces[0].params.paddingFront).toBe(3);
+    expect(tagsOf(width)).toEqual(width.pieces.map((p) => ({ text: p.mark, side: 'back' })));
+  });
+
+  it('builds each piece the way it lies in the drawer, also with identical pieces', () => {
+    const even = {
+      ...STORED,
+      paddingLeft: mm(5),
+      paddingRight: mm(5),
+      preferIdenticalPieces: true,
+    };
+    const full = resolve(12, 4, even);
+    const { pieces } = buildFitCheckParts(full, computeBaseplateTiling(full, 220, 220)).width;
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces[0].params.edges).toMatchObject({ left: 'exterior', right: 'join' });
+    expect(pieces.at(-1)?.params.edges).toMatchObject({ left: 'join', right: 'exterior' });
+    expect(pieces.at(-1)?.params.paddingRight).toBe(5);
+  });
+
+  it('leaves the tag off a piece that it would take off the print bed', () => {
+    const bare = { ...STORED, connectorNubs: false, paddingLeft: mm(0), paddingFront: mm(0) };
+    const full = resolve(2, 2, { ...bare, paddingRight: mm(0), paddingBack: mm(0) });
+    const tiling = computeBaseplateTiling(full, 42, 42);
+    const tight = buildFitCheckParts(full, tiling, { widthMm: 42, depthMm: 42 });
+    expect(tagsOf(tight.width).every((tag) => tag === undefined)).toBe(true);
+    expect(tight.width.pieces.map((p) => p.mark)).toEqual(['W1', 'W2']);
+    const roomy = buildFitCheckParts(full, tiling, { widthMm: 42, depthMm: 60 });
+    expect(tagsOf(roomy.width).every((tag) => tag !== undefined)).toBe(true);
+  });
+
+  it('leaves the tag off where it would touch the far wall of the drawer', () => {
+    const { width, length } = buildFitCheckParts(resolve(6, 1));
+    expect(tagsOf(width)).toEqual([undefined]);
+    expect(width.pieces[0].mark).toBe('W');
+    expect(tagsOf(length)).toEqual([{ text: 'L', side: 'right' }]);
+  });
+});
+
 describe('fitCheckAvailable', () => {
   it('is off when the drawer is under 2 cells in both directions', () => {
     expect(fitCheckAvailable(1, 1, false)).toBe(false);
