@@ -144,6 +144,7 @@ describe('fit check tag', () => {
     ['2 cells', { width: 2 }],
     ['4 cells', { width: 4 }],
     ['1.5 cells', { width: 1.5 }],
+    ['a tag wider than a cell', { gridUnitMm: 20, nozzleSizeMm: 0.8 }],
     ['1.5 cells, half cell first', { width: 1.5, fractionalEdgeX: 'start' as const }],
   ])(
     'leaves the connector slots open: %s',

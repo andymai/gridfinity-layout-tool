@@ -765,6 +765,17 @@ export function buildBaseplateSolid(
 
   onProgress?.(0.4);
 
+  // Before the connector cuts, so a slot that the tag crosses stays open.
+  const fitCheckTag = params.fitCheckTag;
+  if (fitCheckTag !== undefined) {
+    const untagged = baseplate;
+    baseplate = tagOp('fitCheckTag', () =>
+      fuseFitCheckTag(untagged, params, fitCheckTag, totalHeight)
+    );
+    untagged.delete();
+    probe?.('fitCheckTag', baseplate);
+  }
+
   // Connector groove cutters (small count — no batching needed)
   const { nubs, holes: connHoles } = buildConnectors(
     params,
@@ -816,16 +827,6 @@ export function buildBaseplateSolid(
     baseplate = tagOp('stackSeamTrim', () => cutAboveZ(untrimmed, -seamTrim));
     untrimmed.delete();
     probe?.('stackSeamTrim', baseplate);
-  }
-
-  const fitCheckTag = params.fitCheckTag;
-  if (fitCheckTag !== undefined) {
-    const untagged = baseplate;
-    baseplate = tagOp('fitCheckTag', () =>
-      fuseFitCheckTag(untagged, params, fitCheckTag, totalHeight)
-    );
-    untagged.delete();
-    probe?.('fitCheckTag', baseplate);
   }
 
   onProgress?.(0.8);

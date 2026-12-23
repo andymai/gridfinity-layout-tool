@@ -61,7 +61,7 @@ type TaggedPlate = Pick<
 /**
  * Where the middle of the tag stands along the strip, from the middle of the
  * grid. That is the middle of a whole cell, because an outer edge can have a
- * connector slot on each cell line, and the tag would fill it.
+ * connector slot on each cell line, which would cut into the tag.
  */
 export function fitCheckTagCenterMm(plate: TaggedPlate, tag: FitCheckTag): number {
   const [cells, pitch, edge, before, after] =
