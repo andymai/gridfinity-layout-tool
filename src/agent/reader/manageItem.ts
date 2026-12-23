@@ -25,7 +25,7 @@ export interface PlannedItem {
   /** The name that the reader asked for. Null when the app names the item. */
   readonly name: string | null;
   /** The layout that takes the baseplate. */
-  readonly layout?: NamedItem;
+  readonly layout?: NamedItem & { readonly baseplateId: string | null };
   /** Apply closes the open plan or shared layout, which nothing saves. */
   readonly closes?: true;
 }
@@ -92,7 +92,7 @@ export function prepareManageItem(items: ManagedItems, input: unknown): Prepared
       );
     }
     if (layout.baseplateId === id) return refused('The open layout uses this baseplate already.');
-    return { kind: 'preview', plan: { ...plan, layout: { id: layout.id, name: layout.name } } };
+    return { kind: 'preview', plan: { ...plan, layout } };
   }
   if (items.onScreen?.kind === kind && items.onScreen.id === id) {
     return refused(`This ${word} is open on screen already.`);

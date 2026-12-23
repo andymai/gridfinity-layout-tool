@@ -37,7 +37,7 @@ describe('AskAiManageItem', () => {
       id: 'p',
       from: 'Thin',
       name: null,
-      layout: { id: 'desk', name: 'Desk' },
+      layout: { id: 'desk', name: 'Desk', baseplateId: null },
     } as const;
     const { rerender } = render(<AskAiManageItem call={card({ plan })} />);
     expect(screen.getByText('For the layout').nextElementSibling).toHaveTextContent('Desk');

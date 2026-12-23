@@ -193,8 +193,11 @@ export interface ItemManager {
   /** Null when the open design's last edit did not save. */
   duplicateDesign(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
   duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
-  /** False when the open design's last edit did not save, and it stays open. */
-  openDesign(id: string): Promise<Result<boolean, StorageError>>;
+  /**
+   * Resolves once the designer holds the design. `unsaved` keeps the open one, whose last edit
+   * did not save, and `left` means that the designer did not get to it.
+   */
+  openDesign(id: string): Promise<Result<'open' | 'unsaved' | 'left', StorageError>>;
   /** The baseplate that the open layout uses after it, or null when the reader moved on first. */
   chooseBaseplate(
     id: string,

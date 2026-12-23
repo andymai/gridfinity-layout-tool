@@ -147,6 +147,9 @@ const UNSAVED = refused(
 const MOVED = refused(
   'The saved item or the open layout changed since the card showed it, so nothing changed. Propose it again.'
 );
+const UNOPENED = refused(
+  'The bin designer did not open the design. Read which design is open before you go on, and tell the reader to open it in Saved designs.'
+);
 const UNREAD = refused('The app could not read the saved items on this device.');
 
 const clip = (name: string): string => name.slice(0, 200);
@@ -165,6 +168,12 @@ async function applyLayout(
     const copy = await layouts.duplicateLayout(layoutId(plan.id), newName);
     if (isErr(copy)) return failed(copy.error);
     return { id: copy.value, name: newName, from: plan.from ?? '', created: true };
+  }
+  const open = useLayoutStore.getState().activeLayoutId;
+  // Opening a layout stops on a failed save by itself; starting one does not.
+  if (plan.id === null && isRealLayoutId(open) && !isPlanPreview(open)) {
+    if (isErr(await layouts.saveCurrentLayout())) return UNSAVED;
+    if (useLayoutStore.getState().activeLayoutId !== open) return MOVED;
   }
   if (isDesignerPath() || isBaseplatePath()) await showLayouts();
   if (plan.id === null) {
@@ -200,7 +209,9 @@ async function applySaved(
   if (plan.kind === 'design') {
     const opened = await manager.openDesign(plan.id);
     if (isErr(opened)) return failed(opened.error);
-    return opened.value ? { id: plan.id, name: plan.from ?? '' } : UNSAVED;
+    if (opened.value === 'unsaved') return UNSAVED;
+    if (opened.value === 'left') return UNOPENED;
+    return { id: plan.id, name: plan.from ?? '' };
   }
   const chosen = await manager.chooseBaseplate(plan.id, mutations);
   if (isErr(chosen)) return failed(chosen.error);

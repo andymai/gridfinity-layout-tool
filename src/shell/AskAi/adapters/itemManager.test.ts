@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { isOk } from '@/core/result';
@@ -48,10 +48,15 @@ describe('itemManager', () => {
     const copy = valueOf(await itemManager.duplicateDesign(id, 'Vice 5'));
     expect(copy?.name).toBe('Vice 5');
     expect(valueOf(await loadDesign(designId(copy?.id ?? ''))).name).toBe('Vice 5');
-    const moved = vi.fn();
-    window.addEventListener('popstate', moved, { once: true });
-    expect(valueOf(await itemManager.openDesign(id))).toBe(true);
-    expect(moved).toHaveBeenCalledOnce();
+    // Stands in for the designer page, which reads the design after the address changes.
+    const page = (read: () => void): void =>
+      window.addEventListener('popstate', () => setTimeout(read, 20), { once: true });
+    page(() => window.history.replaceState(null, '', '/designer'));
+    expect(valueOf(await itemManager.openDesign(id))).toBe('left');
+    const saved = valueOf(await loadDesign(id));
+    page(() => useDesignerStore.getState().loadDesign(saved));
+    expect(valueOf(await itemManager.openDesign(id))).toBe('open');
+    expect(useDesignerStore.getState().currentDesignId).toBe(id);
     expect(window.location.search).toBe(`?id=${id}`);
     window.history.replaceState(null, '', '/');
     expect(isOk(await itemManager.openDesign('gone'))).toBe(false);

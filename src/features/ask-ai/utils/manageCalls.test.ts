@@ -125,6 +125,12 @@ describe('manage_item calls', () => {
     expect(layouts.duplicateLayout).not.toHaveBeenCalled();
   });
 
+  it('starts no layout while the edits to the open one do not save', async () => {
+    layouts.saveCurrentLayout.mockResolvedValue(err(storageUnavailable('indexedDB')));
+    expect(await run({ action: 'new', kind: 'layout' })).toMatchObject({ outcome: 'refused' });
+    expect(layouts.createNewLayout).not.toHaveBeenCalled();
+  });
+
   it('puts the layout editor on screen before it opens a layout from another tool', async () => {
     window.history.replaceState(null, '', '/designer');
     layouts.switchLayout.mockImplementation(() => {
@@ -176,6 +182,14 @@ describe('manage_item calls', () => {
         useLayoutStore.setState({ activeLayoutId: layoutId('garage') });
       })
     ).toMatchObject({ outcome: 'refused' });
+    expect(
+      await run({ action: 'open', kind: 'baseplate', id: 'thin' }, () => {
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({
+          layout: { ...layout, activeBaseplateId: baseplateDesignId('other') },
+        });
+      })
+    ).toMatchObject({ outcome: 'refused' });
     expect(layouts.switchLayout).not.toHaveBeenCalled();
     expect(manager.chooseBaseplate).not.toHaveBeenCalled();
   });
@@ -187,15 +201,17 @@ describe('manage_item calls', () => {
   });
 
   it('opens and copies a saved design, and keeps an open one whose edits do not save', async () => {
-    manager.openDesign.mockResolvedValue(ok(true));
+    manager.openDesign.mockResolvedValue(ok('open'));
     expect(await run({ action: 'open', kind: 'design', id: 'vice' })).toMatchObject({
       outcome: 'applied',
       name: 'Vice Grips',
     });
-    manager.openDesign.mockResolvedValue(ok(false));
-    expect(await run({ action: 'open', kind: 'design', id: 'vice' })).toMatchObject({
-      outcome: 'refused',
-    });
+    for (const stayed of ['unsaved', 'left'] as const) {
+      manager.openDesign.mockResolvedValue(ok(stayed));
+      expect(await run({ action: 'open', kind: 'design', id: 'vice' })).toMatchObject({
+        outcome: 'refused',
+      });
+    }
     manager.duplicateDesign.mockResolvedValue(ok({ id: 'vice2', name: 'Vice Grips 5' }));
     const input = { action: 'duplicate', kind: 'design', id: 'vice', name: 'Vice Grips 5' };
     expect(await run(input)).toMatchObject({ id: 'vice2', from: 'Vice Grips', created: true });

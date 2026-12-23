@@ -8,7 +8,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { ok } from '@/core/result';
 import { baseplateDesignId, layoutId } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, createTestLibrary, resetAllStores } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
 import { registerItemManager } from '../adapter';
@@ -83,6 +83,7 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 
 describe('the chat bridge', () => {
   it('starts a new layout as the app does, with a row that has no Undo', async () => {
+    useLibraryStore.setState({ library: createTestLibrary(layoutId('desk')) });
     const before = useLibraryStore.getState().library.entries.length;
     const data = await managed('toolu_new', { action: 'new', kind: 'layout', name: 'Junk drawer' });
     expect(data).toMatchObject({ outcome: 'applied', name: 'Junk drawer', created: true });

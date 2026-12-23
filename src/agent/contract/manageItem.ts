@@ -42,9 +42,7 @@ export const manageItemData = z.discriminatedUnion('outcome', [
       kind,
       id: z.string().max(64),
       name: z.string().max(200),
-      /** The item that a copy came from. */
       from: z.string().max(200).optional(),
-      /** The layout that a baseplate is for now. */
       layout: z.string().max(200).optional(),
       created: z.literal(true).optional(),
     })
