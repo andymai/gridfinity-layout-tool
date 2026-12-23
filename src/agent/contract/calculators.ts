@@ -34,6 +34,18 @@ export const binSizeForInput = z
   .strict();
 export type BinSizeForInput = z.infer<typeof binSizeForInput>;
 
+export const printerBedInput = z
+  .object({
+    printer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .describe('The brand and the model, such as "Bambu Lab X2D".'),
+  })
+  .strict();
+export type PrinterBedInput = z.infer<typeof printerBedInput>;
+
 export const printEstimateInput = z
   .object({
     bins: z

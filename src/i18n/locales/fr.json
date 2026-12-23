@@ -6370,6 +6370,7 @@
   "askAi.step.splitPlate": "Découpe d'une plaque de base",
   "askAi.step.splitGrid": "Découpe d'une plaque de base {width} × {depth}",
   "askAi.step.binSizes": "Recherche des tailles de bin",
+  "askAi.step.printerBeds": "Recherche des tailles de plateau",
   "askAi.step.printEstimate": "Estimation d'une impression",
   "askAi.step.useTool": "Utilisation d'un outil",
   "askAi.step.listLayouts": "Liste de vos layouts",

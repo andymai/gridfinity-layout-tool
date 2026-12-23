@@ -230,13 +230,23 @@ export {
   readPhotoOutlinesInput,
 } from './contract/photoOutlines';
 export type { PhotoScaleFacts, ReadPhotoOutlinesData } from './contract/photoOutlines';
-export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
+export {
+  binSizeForInput,
+  printEstimateInput,
+  printerBedInput,
+  splitPlanInput,
+} from './contract/calculators';
 export { askCommand } from './contract/commands';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
 export { jpegSize } from '@/shared/photo/jpegMetadata';
 export type { AskCommand, CheckCommand, PlanCommand } from './contract/commands';
-export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './contract/calculators';
-export { runBinSizeFor, runPrintEstimate, runSplitPlan } from './tools/calculators';
+export type {
+  BinSizeForInput,
+  PrintEstimateInput,
+  PrinterBedInput,
+  SplitPlanInput,
+} from './contract/calculators';
+export { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './tools/calculators';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { binSizeForInput, printEstimateInput, splitPlanInput } from '@/agent/contract';
+import {
+  binSizeForInput,
+  printEstimateInput,
+  printerBedInput,
+  splitPlanInput,
+} from '@/agent/contract';
 import { estimateStandardBin } from '@/features/bin-designer/domain';
-import { runBinSizeFor, runPrintEstimate, runSplitPlan } from './calculators';
+import { runBinSizeFor, runPrintEstimate, runPrinterBed, runSplitPlan } from './calculators';
 
 describe('split_plan', () => {
   it('prints a plate that fits in one piece, and splits one that does not', () => {
@@ -63,6 +68,32 @@ describe('bin_size_for', () => {
       '- "Hex keys": no common size.'
     );
     expect(run.content).not.toMatch(/\d{3,} bins/);
+  });
+});
+
+describe('printer_bed', () => {
+  const ask = (printer: string): string =>
+    runPrinterBed(printerBedInput.parse({ printer })).content;
+
+  it.each(['X2D', 'x2d Bambu lab', 'Bambu Lab X2D 3D printer'])(
+    'finds the bed of %s',
+    (printer) => {
+      expect(ask(printer)).toContain('- Bambu Lab X2D: 256 x 256 mm');
+    }
+  );
+
+  it('names each printer that the words fit', () => {
+    expect(ask('Bambu A1')).toContain(
+      '- Bambu Lab A1 mini: 180 x 180 mm\n- Bambu Lab A1: 256 x 256 mm'
+    );
+  });
+
+  it('gives no size for a printer that is not listed, only the others of its brand', () => {
+    const answer = ask('Prusa i3 MK2');
+    expect(answer).toContain('has no "Prusa i3 MK2"');
+    expect(answer).toContain('- Prusa MK4S: 250 x 210 mm');
+    expect(answer).not.toContain('Bambu');
+    expect(ask('printer')).toContain('has no "printer"');
   });
 });
 

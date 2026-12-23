@@ -316,7 +316,12 @@ export {
   seeLayoutInput,
 } from './layoutPicture';
 export type { LayoutShot, SeeLayoutData } from './layoutPicture';
-export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
+export {
+  binSizeForInput,
+  printEstimateInput,
+  printerBedInput,
+  splitPlanInput,
+} from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';
 export { onScreen } from './onScreen';
@@ -331,7 +336,12 @@ export {
   publicProposeChangesInput,
 } from './changes';
 export type { ProposeChangesData, ProposeChangesInput } from './changes';
-export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './calculators';
+export type {
+  BinSizeForInput,
+  PrintEstimateInput,
+  PrinterBedInput,
+  SplitPlanInput,
+} from './calculators';
 export {
   binSizeForData,
   drawerFitData,

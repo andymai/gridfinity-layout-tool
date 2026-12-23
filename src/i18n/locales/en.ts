@@ -7841,6 +7841,7 @@ const en: Record<string, string> = {
   'askAi.step.splitPlate': 'Splitting a baseplate',
   'askAi.step.splitGrid': 'Splitting a {width} × {depth} baseplate',
   'askAi.step.binSizes': 'Looking up bin sizes',
+  'askAi.step.printerBeds': 'Looking up print bed sizes',
   'askAi.step.printEstimate': 'Estimating a print',
   'askAi.step.useTool': 'Using a tool',
   'askAi.step.listLayouts': 'Listing your layouts',

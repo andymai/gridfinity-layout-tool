@@ -6570,6 +6570,7 @@
   "askAi.step.splitPlate": "Rozděluje základní desku",
   "askAi.step.splitGrid": "Rozděluje základní desku {width} × {depth}",
   "askAi.step.binSizes": "Zjišťuje velikosti binů",
+  "askAi.step.printerBeds": "Zjišťuje velikosti tiskových podložek",
   "askAi.step.printEstimate": "Odhaduje tisk",
   "askAi.step.useTool": "Používá nástroj",
   "askAi.step.listLayouts": "Vypisuje tvá rozvržení",

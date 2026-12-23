@@ -6172,6 +6172,7 @@
   "askAi.step.splitPlate": "베이스플레이트 분할 중",
   "askAi.step.splitGrid": "{width} × {depth} 베이스플레이트 분할 중",
   "askAi.step.binSizes": "수납통 크기 조회 중",
+  "askAi.step.printerBeds": "프린트 베드 크기 조회 중",
   "askAi.step.printEstimate": "인쇄 추정 중",
   "askAi.step.useTool": "도구 사용 중",
   "askAi.step.listLayouts": "레이아웃 목록 가져오는 중",

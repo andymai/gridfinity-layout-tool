@@ -8,10 +8,16 @@ import type {
   BinSizeForInput,
   PrintEstimateData,
   PrintEstimateInput,
+  PrinterBedInput,
   SplitPlanData,
   SplitPlanInput,
   ToolOutput,
 } from '@/agent/contract';
+import {
+  PRINTER_BED_PRESETS,
+  filterPrinterPresets,
+} from '@/shared/printSettings/printerBedPresets';
+import type { PrinterBedPreset } from '@/shared/printSettings/printerBedPresets';
 import { typicalCostPerKg } from '@/shared/printSettings/currency';
 
 const GRID_UNIT_MM = 42;
@@ -99,6 +105,37 @@ export function runBinSizeFor(input: BinSizeForInput): ToolOutput<BinSizeForData
       ...lines,
     ].join('\n'),
     data: { sizes },
+  };
+}
+
+const BED_NOTE =
+  'The Printer list under Physical units, in the layout editor's sidebar and on the baseplate page, sets the print bed of the open layout. When the bed that a read gives already has this size, the bed is set correctly: say so, and do not ask for it again. No tool changes the print bed of the open layout, so do not offer to set it.';
+
+const bedLine = (one: PrinterBedPreset): string =>
+  `- ${one.brand} ${one.model}: ${size(one.widthMm, one.depthMm)} mm`;
+
+export function runPrinterBed(input: PrinterBedInput): { isError: boolean; content: string } {
+  const words = input.printer.replace(/\b(3d|printer)\b/gi, ' ').trim();
+  const found = words === '' ? [] : filterPrinterPresets(words, PRINTER_BED_PRESETS);
+  if (found.length > 0) {
+    return {
+      isError: false,
+      content: ["From the app's own printer list:", ...found.map(bedLine), BED_NOTE].join('\n'),
+    };
+  }
+  const asked = words.toLowerCase();
+  const brand = PRINTER_BED_PRESETS.filter((one) =>
+    asked.includes(one.brand.toLowerCase().split(' ')[0])
+  );
+  return {
+    isError: false,
+    content: [
+      `The app's printer list has no ${JSON.stringify(input.printer)}. Ask the reader for the width and depth of the bed, and do not guess them.`,
+      ...(brand.length > 0
+        ? ['The printers of that brand in the list:', ...brand.map(bedLine)]
+        : []),
+      BED_NOTE,
+    ].join('\n'),
   };
 }
 

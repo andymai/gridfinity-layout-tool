@@ -6172,6 +6172,7 @@
   "askAi.step.splitPlate": "正在拆分底板",
   "askAi.step.splitGrid": "正在拆分 {width} × {depth} 的底板",
   "askAi.step.binSizes": "正在查询收纳盒尺寸",
+  "askAi.step.printerBeds": "正在查询打印床尺寸",
   "askAi.step.printEstimate": "正在估算打印",
   "askAi.step.useTool": "正在使用工具",
   "askAi.step.listLayouts": "正在列出你的布局",

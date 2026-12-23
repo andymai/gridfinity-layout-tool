@@ -6766,6 +6766,7 @@
   "askAi.step.splitPlate": "Розділяє базову плиту",
   "askAi.step.splitGrid": "Розділяє базову плиту {width} × {depth}",
   "askAi.step.binSizes": "Шукає розміри бінів",
+  "askAi.step.printerBeds": "Шукає розміри друкарських столів",
   "askAi.step.printEstimate": "Оцінює друк",
   "askAi.step.useTool": "Використовує інструмент",
   "askAi.step.listLayouts": "Отримує список ваших розкладок",
