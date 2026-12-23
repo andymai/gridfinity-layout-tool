@@ -39,6 +39,7 @@ import {
   paramsNeedHalfGridMode,
 } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
+import { deriveInteriorCard, hasMovedWalls } from '@/features/bin-designer/types/interior';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
@@ -471,6 +472,14 @@ async function writeOpen(
       now.cutoutConfig.topOffset !== shownParams.cutoutConfig.topOffset
     ) {
       store.updateCutoutConfig({ topOffset: shownParams.cutoutConfig.topOffset });
+    }
+    if (
+      hasMovedWalls(useDesignerStore.getState().params.compartments) &&
+      !hasMovedWalls(before.compartments)
+    ) {
+      useDesignerStore.setState((state) => {
+        state.ui.interiorCard = deriveInteriorCard(state.params.style, state.params.compartments);
+      });
     }
     if (result.replaced === true) {
       // Another design takes the open one's place, so the designer resets its view as a load does.

@@ -94,6 +94,12 @@ describe('the setting tool text that the model reads', () => {
     expect(design).toContain('one call can set the grid and its captions');
   });
 
+  it('sends exact compartment sizes to compartmentSizes', () => {
+    const design = toolText(appTool('propose_design_changes'));
+    expect(names(design, 'compartmentSizes')).toBe(true);
+    expect(design).toContain('a divider that is not in the middle');
+  });
+
   it('makes more designs in one call, and links bins in a later propose_changes call', () => {
     const design = toolText(appTool('propose_design_changes'));
     expect(names(design, 'more')).toBe(true);

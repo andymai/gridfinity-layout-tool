@@ -1,7 +1,7 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { sameJson } from '@/shared/utils/stableJson';
 import { proposeDesignChangesInput } from '@/agent/contract';
-import type { ProposeDesignChangesData } from '@/agent/contract';
+import type { CompartmentSizesInput, ProposeDesignChangesData } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 
@@ -53,6 +53,18 @@ export interface DesignRules {
    * compartment grid, checked before the write runs.
    */
   limits(params: Settings): { readonly path: string; readonly reason: string } | null;
+  /**
+   * The settings with compartments of these inside sizes, and the rows that
+   * the card shows for them. `texts` holds captions that the change names.
+   */
+  compartments?(
+    before: Settings,
+    params: Settings,
+    sizes: CompartmentSizesInput,
+    texts?: readonly string[]
+  ):
+    | { readonly ok: true; readonly params: Settings; readonly changes: readonly SettingDiff[] }
+    | { readonly ok: false; readonly path: string; readonly reason: string };
   /** What the setting at `path` holds, or null where any value may go, as in a map of colors. */
   shape(path: string): SettingShape | null;
 }
@@ -84,6 +96,17 @@ const PANEL_PATHS = [
   'compartments.compartmentColors',
   'compartments.compartmentColorScopes',
 ];
+const GRID_PATHS: ReadonlySet<string> = new Set(['compartments.cols', 'compartments.rows']);
+// The settings that the rows of the compartment sizes stand for on the card.
+const SIZED_PATHS: ReadonlySet<string> = new Set([
+  ...GRID_PATHS,
+  'compartments.cells',
+  'compartments.dividerOverrides',
+  'compartments.drawnUnitCells',
+  'compartments.backgroundIds',
+  'compartments.mergeBackground',
+]);
+const TEXTS_PATH = 'compartments.compartmentTexts';
 export const REFUSED_DESIGN_PATHS: readonly string[] = [...LOCKED_PATHS, ...PANEL_PATHS];
 const KEYS: ReadonlySet<string> = new Set(BIN_PARAMS_KEYS as readonly string[]);
 
@@ -143,6 +166,9 @@ function lockedReason(locked: string): string {
   }
   return `${locked} is not a setting that this tool changes.`;
 }
+
+const isTextList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 const kindOf = (value: unknown): string =>
   value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value;
@@ -341,6 +367,34 @@ function moreRefused(
   return refused(where, named === null ? data.reason : `${named}: ${data.reason}`);
 }
 
+function sizeCompartments(
+  rules: DesignRules,
+  before: Settings,
+  after: Settings,
+  sizes: CompartmentSizesInput,
+  texts: readonly string[] | undefined
+): ReturnType<NonNullable<DesignRules['compartments']>> {
+  const path = 'compartmentSizes';
+  if (!rules.compartments) return { ok: false, path, reason: 'This design takes no sizes.' };
+  try {
+    return rules.compartments(before, after, sizes, texts);
+  } catch {
+    return { ok: false, path, reason: 'The designer could not size these compartments.' };
+  }
+}
+
+/** The refusal of a setting other than the compartments, or null. */
+function settingProblem(rules: DesignRules, params: Settings): PreparedDesign | null {
+  try {
+    const problem = rules.check(params);
+    const named = problem?.path ?? null;
+    if (problem === null || named === null || under(named, 'compartments')) return null;
+    return refused(named, problem.reason);
+  } catch {
+    return null;
+  }
+}
+
 function prepare(
   open: Settings | null,
   input: unknown,
@@ -357,7 +411,16 @@ function prepare(
     const { path, reason } = issueRefusal(input, issue);
     return refused(path, reason);
   }
-  const { target, name, set } = parsed.data;
+  const { target, name, compartmentSizes } = parsed.data;
+  // The designer cuts captions to the compartments of the old grid, so captions
+  // for the new ones go to the sizes, not through the write.
+  const isCaptions = (change: { readonly path: string }): boolean =>
+    compartmentSizes !== undefined && change.path === TEXTS_PATH;
+  const captions = parsed.data.set.findLast(isCaptions)?.value ?? undefined;
+  const set = parsed.data.set.filter((change) => !isCaptions(change));
+  if (captions !== undefined && !isTextList(captions)) {
+    return refused(TEXTS_PATH, 'This is a list of texts, one for each compartment.');
+  }
   if (target !== 'open' && name === undefined) return refused(null, 'A new design needs a name.');
   const defaults = rules.migrate(rules.defaults());
   const base = target === 'new' ? defaults : open;
@@ -370,6 +433,12 @@ function prepare(
     if (locked !== undefined) return refused(change.path, lockedReason(locked));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
+    if (compartmentSizes !== undefined && GRID_PATHS.has(change.path)) {
+      return refused(
+        change.path,
+        'compartmentSizes makes the whole grid, so leave this setting out of set.'
+      );
+    }
     const shape = shapeProblem(change.path, change.value, rules, params);
     if (shape !== null) return refused(change.path, shape);
     const scalar = scalarAncestor(change.path, params, defaults);
@@ -447,6 +516,17 @@ function prepare(
       return refused(path, reason);
     }
   }
+  let sized: readonly SettingDiff[] = [];
+  if (compartmentSizes !== undefined) {
+    const result = sizeCompartments(rules, base, after, compartmentSizes, captions);
+    if (!result.ok) {
+      // Another setting can be what leaves no room, so its own refusal goes first.
+      const cause = settingProblem(rules, after);
+      return cause ?? refused(result.path, result.reason);
+    }
+    after = result.params;
+    sized = result.changes;
+  }
   let problem: ReturnType<DesignRules['check']>;
   try {
     problem = rules.check(after);
@@ -457,9 +537,11 @@ function prepare(
   // The write can move settings that no change names, such as an anchored cutout fill.
   const others = [...new Set([...Object.keys(base), ...Object.keys(after)])]
     .flatMap((key) => changedPaths(base[key], after[key], key, 1))
-    .filter((path) => !paths.some((asked) => covers(asked, path)) && lockedBy(path) === undefined);
+    .filter((path) => !paths.some((asked) => covers(asked, path)) && lockedBy(path) === undefined)
+    .filter((path) => compartmentSizes === undefined || !SIZED_PATHS.has(path));
   const changes = [...paths, ...others]
-    .map((path) => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
+    .map((path): SettingDiff => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
+    .concat(sized)
     .filter((diff) => !sameJson(diff.from, diff.to));
   // What Apply writes: each top-level setting as the write leaves it, which the
   // store's own write then keeps. The store derives the locked ones again.

@@ -248,8 +248,27 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   splitToFitBed: 'binDesigner.splitToFitBed',
 };
 
+// The rows that stand for compartments sized in mm.
+const SIZE_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['compartments.columnSizes', ['binDesigner.columns', 'binDesigner.bento.widthField']],
+  ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
+  ['compartments.interiorCard', ['binDesigner.group.interior']],
+]);
+
+const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
+  ['standard', 'binDesigner.interior.standard.title'],
+  ['bento', 'binDesigner.interior.bento.title'],
+]);
+
+function designValue(path: string, value: unknown, t: TFunction): string {
+  const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
+  return title === undefined ? settingValue(value, t) : t(title);
+}
+
 /** A design setting by the panel's label, in the reader's language, or by its key in plain words. */
 function designLabel(path: string, t: TFunction): string {
+  const sized = SIZE_ROW_LABELS.get(path);
+  if (sized) return sized.map((label) => t(label)).join(' › ');
   const [key, ...rest] = path.split('.');
   const own = DESIGN_LABELS[key];
   return pathLabel(own === undefined ? named(key) : t(own), rest);
@@ -284,6 +303,7 @@ export function designRows(changes: readonly SettingDiff[], t: TFunction): Setti
     designGroupOf,
     (path) => designLabel(path, t),
     (group) => t(`binDesigner.group.${group}`),
-    t
+    t,
+    (path, value) => designValue(path, value, t)
   );
 }

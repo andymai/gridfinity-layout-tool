@@ -1,0 +1,261 @@
+/**
+ * A full grid of compartments with exact inside sizes in mm. Each dividing line
+ * runs across the whole bin and moves as one, so its pieces meet at every
+ * crossing and no connecting walls are needed.
+ */
+
+import type { BinParams, CompartmentConfig, DividerOverride } from '../types';
+import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { getCompartmentBounds, getCompartmentIds } from '@/shared/utils/compartmentGrid';
+import { regridCompartments } from '@/shared/utils/compartmentRemap';
+import { compartmentCavityExact, formatCompactMm } from './compartmentDimensions';
+import { maxCompartmentsForInner } from './validation';
+
+export interface CompartmentSizes {
+  /** Inside widths in mm from the left. The null ones share what is left. */
+  readonly columns: readonly (number | null)[];
+  /** Inside depths in mm from the front. */
+  readonly rows: readonly (number | null)[];
+}
+
+export type CompartmentSizePlan =
+  | { readonly ok: true; readonly compartments: CompartmentConfig }
+  | { readonly ok: false; readonly path: string; readonly reason: string };
+
+const { MIN_COMPARTMENT_SIZE, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
+
+/** What the listed sizes can miss the room by, since a reader rounds to 0.1 mm. */
+const FILL_TOLERANCE_MM = 0.1;
+/** Below this a line stands on the grid, so no wall moves. */
+const ON_GRID_MM = 0.005;
+const SIZE_ERROR_MM = 0.01;
+
+interface AxisGrid {
+  readonly count: number;
+  /** The grid lines that bound the compartments, from 0 to `count`. */
+  readonly lines: readonly number[];
+  /** How far each inner dividing line stands off its grid line. */
+  readonly offsets: readonly number[];
+}
+
+/** The size of each compartment on one axis, or why they do not fit. */
+function resolveSizes(
+  sizes: readonly (number | null)[],
+  innerMm: number,
+  thickness: number
+): readonly number[] | string {
+  const room = innerMm - (sizes.length - 1) * thickness;
+  const set = sizes.reduce<number>((sum, mm) => sum + (mm ?? 0), 0);
+  const open = sizes.filter((mm) => mm === null).length;
+  const fits = `The compartments have ${room.toFixed(1)} mm together here, without the dividers between them`;
+  if (open === 0) {
+    if (Math.abs(room - set) > FILL_TOLERANCE_MM) {
+      return `${fits}, and these sizes add up to ${set.toFixed(1)} mm. Give null for the compartment that takes the rest.`;
+    }
+    return sizes.map((mm, i) => (mm ?? 0) + (i === sizes.length - 1 ? room - set : 0));
+  }
+  const share = (room - set) / open;
+  if (share < MIN_COMPARTMENT_SIZE) {
+    return `${fits}, and these sizes leave ${Math.max(0, share).toFixed(1)} mm for each null one. A compartment is at least ${MIN_COMPARTMENT_SIZE} mm.`;
+  }
+  return sizes.map((mm) => mm ?? share);
+}
+
+function gridOf(count: number, walls: readonly number[], innerMm: number): AxisGrid | null {
+  const pitch = innerMm / count;
+  const inner = walls.map((at) => Math.round(at / pitch));
+  const lines = [0, ...inner, count];
+  if (lines.some((line, i) => i > 0 && line <= lines[i - 1])) return null;
+  const offsets = walls.map((at, i) => {
+    const offset = at - inner[i] * pitch;
+    return Math.abs(offset) < ON_GRID_MM ? 0 : Math.round(offset * 1000) / 1000;
+  });
+  // The same limits as the divider controls, so each wall can still move by hand.
+  const within = offsets.every((offset, i) => {
+    const before = (lines[i + 1] - lines[i]) * pitch - MIN_COMPARTMENT_SIZE;
+    const after = (lines[i + 2] - lines[i + 1]) * pitch - MIN_COMPARTMENT_SIZE;
+    return offset >= -Math.max(0, before) && offset <= Math.max(0, after);
+  });
+  return within ? { count, lines, offsets } : null;
+}
+
+/** The coarsest grid whose lines already stand at the walls, or else the coarsest that can reach them. */
+function axisGrid(sizes: readonly number[], innerMm: number, thickness: number): AxisGrid | null {
+  let edge = 0;
+  const walls = sizes.slice(0, -1).map((mm) => {
+    const at = edge + mm + thickness / 2;
+    edge += mm + thickness;
+    return at;
+  });
+  const most = Math.min(MAX_COMPARTMENT_GRID, maxCompartmentsForInner(innerMm, thickness));
+  const grids: AxisGrid[] = [];
+  for (let count = sizes.length; count <= most; count++) {
+    const grid = gridOf(count, walls, innerMm);
+    if (grid) grids.push(grid);
+  }
+  return grids.find((grid) => grid.offsets.every((offset) => offset === 0)) ?? grids[0] ?? null;
+}
+
+/** Which compartment of the axis holds each grid cell. */
+const spans = ({ count, lines }: AxisGrid): number[] =>
+  Array.from({ length: count }, (_, cell) => lines.filter((line) => line <= cell).length - 1);
+
+/** The old captions by the column and row that their compartments start in. */
+function carriedTexts(old: CompartmentConfig, columns: number, rows: number): string[] | undefined {
+  const starts = getCompartmentIds(old).flatMap((id) => {
+    const bounds = getCompartmentBounds(old, id);
+    return bounds ? [{ id, col: bounds.minCol, row: bounds.minRow }] : [];
+  });
+  const order = (values: readonly number[]): number[] => [...new Set(values)].sort((a, b) => a - b);
+  const cols = order(starts.map(({ col }) => col));
+  const lines = order(starts.map(({ row }) => row));
+  const texts = new Array<string>(columns * rows).fill('');
+  for (const { id, col, row } of starts) {
+    const [c, r] = [cols.indexOf(col), lines.indexOf(row)];
+    if (c < columns && r < rows) texts[r * columns + c] = old.compartmentTexts?.[id] ?? '';
+  }
+  return texts.some((text) => text.length > 0) ? texts : undefined;
+}
+
+function sizedGrid(
+  old: CompartmentConfig,
+  x: AxisGrid,
+  y: AxisGrid,
+  texts: readonly string[] | undefined
+): CompartmentConfig {
+  const columns = x.lines.length - 1;
+  const rows = y.lines.length - 1;
+  const [colOf, rowOf] = [spans(x), spans(y)];
+  const cells = rowOf.flatMap((r) => colOf.map((c) => r * columns + c));
+  const overrides: DividerOverride[] = [];
+  const move = (compartmentA: number, compartmentB: number, offset: number): void => {
+    if (offset === 0) return;
+    overrides.push({ compartmentA, compartmentB, offsetStart: offset, offsetEnd: offset });
+  };
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < columns; c++) {
+      const id = r * columns + c;
+      if (c + 1 < columns) move(id, id + 1, x.offsets[c]);
+      if (r + 1 < rows) move(id, id + columns, y.offsets[r]);
+    }
+  }
+  const {
+    compartmentTexts: _texts,
+    mergeBackground: _merge,
+    ...fresh
+  } = regridCompartments(old, x.count, y.count).compartments;
+  const single = [...new Set(cells)].filter((id) => cells.indexOf(id) === cells.lastIndexOf(id));
+  const kept = texts ?? carriedTexts(old, columns, rows);
+  return {
+    ...fresh,
+    cells,
+    ...(kept ? { compartmentTexts: [...kept] } : {}),
+    ...(overrides.length > 0
+      ? {
+          dividerOverrides: overrides,
+          ...(single.length > 0 ? { drawnUnitCells: single } : {}),
+        }
+      : {}),
+  };
+}
+
+/**
+ * The compartments of a bin with these inside sizes. `texts` holds the captions
+ * by the new ids, which count from the front left, row by row; without it, the
+ * old captions move by position.
+ */
+export function planCompartmentSizes(
+  params: BinParams,
+  sizes: CompartmentSizes,
+  texts?: readonly string[]
+): CompartmentSizePlan {
+  const refuse = (path: string, reason: string): CompartmentSizePlan => ({
+    ok: false,
+    path,
+    reason,
+  });
+  if (params.style !== 'standard' || isPartialMask(params.cellMask)) {
+    return refuse(
+      'compartmentSizes',
+      'Only a rectangular bin with style standard has fixed dividers, so this bin takes no compartment sizes.'
+    );
+  }
+  const total = sizes.columns.length * sizes.rows.length;
+  if (texts !== undefined && texts.length > total) {
+    return refuse(
+      'compartments.compartmentTexts',
+      `These sizes make ${total} compartments, so give at most ${total} captions.`
+    );
+  }
+  const { innerW, innerD } = dividedInterior(params);
+  const { thickness } = params.compartments;
+  const axes = { columns: innerW, rows: innerD };
+  const found: { [K in keyof typeof axes]?: { grid: AxisGrid; mm: readonly number[] } } = {};
+  for (const axis of ['columns', 'rows'] as const) {
+    const path = `compartmentSizes.${axis}`;
+    const small = sizes[axis].find((mm) => mm !== null && !(mm >= MIN_COMPARTMENT_SIZE));
+    if (small !== undefined || sizes[axis].length === 0) {
+      return refuse(path, `A compartment is at least ${MIN_COMPARTMENT_SIZE} mm.`);
+    }
+    const mm = resolveSizes(sizes[axis], axes[axis], thickness);
+    if (typeof mm === 'string') return refuse(path, mm);
+    const grid = axisGrid(mm, axes[axis], thickness);
+    if (!grid) {
+      return refuse(
+        path,
+        `The compartment grid has at most ${MAX_COMPARTMENT_GRID} ${axis}, which is too coarse for dividers at these sizes. Use fewer or larger compartments.`
+      );
+    }
+    found[axis] = { grid, mm };
+  }
+  const { columns, rows } = found;
+  if (!columns || !rows) return refuse('compartmentSizes', 'Give the columns and the rows.');
+  const compartments = sizedGrid(params.compartments, columns.grid, rows.grid, texts);
+  const interior = dividedInterior({ ...params, compartments });
+  const exact = getCompartmentIds(compartments).every((id) => {
+    const cavity = compartmentCavityExact(compartments, id, interior);
+    const width = columns.mm[id % columns.mm.length];
+    const depth = rows.mm[Math.floor(id / columns.mm.length)];
+    return (
+      cavity !== null &&
+      Math.abs(cavity.width - width) < SIZE_ERROR_MM &&
+      Math.abs(cavity.depth - depth) < SIZE_ERROR_MM
+    );
+  });
+  return exact
+    ? { ok: true, compartments }
+    : refuse('compartmentSizes', 'The bin designer cannot build dividers at these sizes.');
+}
+
+/**
+ * The inside widths and depths of a full grid, as a card lists them. Null for
+ * merged or tilted compartments, whose sizes no single list of columns gives.
+ */
+export function compartmentSizeText(
+  params: BinParams
+): { readonly columns: string; readonly rows: string } | null {
+  const { compartments } = params;
+  const interior = dividedInterior(params);
+  const cavities = getCompartmentIds(compartments).map((id) =>
+    compartmentCavityExact(compartments, id, interior)
+  );
+  const byStart = (
+    start: 'minCol' | 'minRow',
+    size: 'width' | 'depth'
+  ): readonly string[] | null => {
+    const found = new Map<number, string>();
+    for (const cavity of cavities) {
+      if (!cavity) return null;
+      const text = formatCompactMm(cavity[size]);
+      if ((found.get(cavity[start]) ?? text) !== text) return null;
+      found.set(cavity[start], text);
+    }
+    return [...found].sort(([a], [b]) => a - b).map(([, text]) => text);
+  };
+  const columns = byStart('minCol', 'width');
+  const rows = byStart('minRow', 'depth');
+  if (!columns || !rows || columns.length * rows.length !== cavities.length) return null;
+  return { columns: columns.join(' | '), rows: rows.join(' | ') };
+}
