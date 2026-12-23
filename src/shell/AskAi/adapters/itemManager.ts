@@ -35,15 +35,15 @@ import {
 const OPEN_WAIT_MS = 10_000;
 const OPEN_CHECK_MS = 50;
 
+const askedDesign = (): string | null => new URLSearchParams(window.location.search).get('id');
+
 /**
  * Whether the designer page got to the design. The page reads it after the
  * address changes, and it puts the address back when the read fails.
  */
 async function designerHolds(id: string): Promise<boolean> {
   const until = Date.now() + OPEN_WAIT_MS;
-  const asked = (): boolean =>
-    isDesignerPath() && new URLSearchParams(window.location.search).get('id') === id;
-  while (asked()) {
+  while (isDesignerPath() && askedDesign() === id) {
     if (useDesignerStore.getState().currentDesignId === id) return true;
     if (Date.now() >= until) return false;
     await new Promise((resolve) => {
@@ -53,11 +53,17 @@ async function designerHolds(id: string): Promise<boolean> {
   return false;
 }
 
-/** What the reader has on screen, to see that they stayed there. */
-function placeNow(): string {
-  const { currentDesignId, designSession } = useDesignerStore.getState();
-  const { pathname, search } = window.location;
-  return JSON.stringify([pathname, search, currentDesignId, designSession]);
+/** Tells whether the reader is still where they were at this call. */
+function watchPlace(): () => boolean {
+  const { pathname } = window.location;
+  const asked = askedDesign();
+  const { designSession } = useDesignerStore.getState();
+  return () => {
+    const now = useDesignerStore.getState();
+    // The first save of a design gives it an id, which the address then takes.
+    const address = askedDesign() === asked || askedDesign() === now.currentDesignId;
+    return window.location.pathname === pathname && now.designSession === designSession && address;
+  };
 }
 
 function sizeOf({ kind, params, envelope, structure }: SavedDesign): string | null {
@@ -117,11 +123,11 @@ export const itemManager: ItemManager = {
     return ok({ id: copyId, name: copy.value.name });
   },
   openDesign: async (id) => {
-    const place = placeNow();
+    const stays = watchPlace();
     if (!(await settleDesignSaves())) return ok('unsaved');
     const saved = await loadDesign(designId(id));
     if (!isOk(saved)) return err(saved.error);
-    if (placeNow() !== place) return ok('left');
+    if (!stays()) return ok('left');
     const { currentDesignId, history } = useDesignerStore.getState();
     if (currentDesignId === null && history.past.length > 0) return ok('draft');
     window.history.pushState({ designId: id }, '', buildDesignerUrl(id));
