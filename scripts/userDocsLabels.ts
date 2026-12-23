@@ -16,6 +16,8 @@ const LABEL_HELPER = /^(?:btn|button|menuItem)/i;
 const HANDLER = /^(?:onClick|onSelect|onPress|action|run|handler)$/;
 /** What a button says while it works, such as `Exporting…`. */
 const BUSY = /ing(?:…|\.\.\.)$/;
+/** A question or an instruction that a button sends or shows, not its name. */
+const SENTENCE = /[.?]$/;
 /** A longer text is an explanation, not the name of a control. */
 const MAX_LABEL_LENGTH = 50;
 
@@ -24,7 +26,26 @@ function tagName(node: ts.JsxOpeningLikeElement): string {
 }
 
 function isTranslation(node: ts.Node): node is ts.CallExpression {
-  return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't';
+  return (
+    ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't'
+  );
+}
+
+/** The values of `labelKey` in a file's own tables, for a control drawn with `t(field.labelKey)`. */
+function tableKeys(file: ts.SourceFile, property: string): string[] {
+  const keys: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText() === property &&
+      ts.isStringLiteralLike(node.initializer)
+    ) {
+      keys.push(node.initializer.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return keys;
 }
 
 function keysIn(node: ts.Node, out: string[] = []): string[] {
@@ -33,6 +54,10 @@ function keysIn(node: ts.Node, out: string[] = []): string[] {
     const literals = (arg: ts.Node): void => {
       if (ts.isStringLiteralLike(arg)) out.push(arg.text);
       else if (ts.isConditionalExpression(arg)) [arg.whenTrue, arg.whenFalse].forEach(literals);
+      else if (ts.isPropertyAccessExpression(arg) || ts.isIdentifier(arg)) {
+        const name = ts.isIdentifier(arg) ? arg.text : arg.name.text;
+        if (/labelKey$/i.test(name)) out.push(...tableKeys(arg.getSourceFile(), name));
+      }
     };
     const key = node.arguments.at(0);
     if (key) literals(key);
@@ -72,7 +97,6 @@ function labelKeysAt(node: ts.Node): string[] {
   return [];
 }
 
-/** The i18n keys that name a control in one source file. */
 export function controlLabelKeys(file: string, source: string): string[] {
   const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const root = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
@@ -102,6 +126,7 @@ export function undocumentedLabels(keys: Iterable<string>, bodies: readonly stri
       const label = resolveUiLabel(key);
       if (!label.ok || tagged.has(key)) return false;
       if (label.text.length > MAX_LABEL_LENGTH || BUSY.test(label.text)) return false;
+      if (SENTENCE.test(label.text)) return false;
       const name = escapeRegExp(label.text.toLowerCase());
       return !new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'u').test(text);
     })
@@ -143,7 +168,6 @@ export function checkControlLabels(
   return problems;
 }
 
-/** The backlog entries that a branch added. */
 export function addedToBacklog(before: LabelAllowlist, now: LabelAllowlist): string[] {
   const known = new Set(before.backlog);
   return now.backlog.filter((key) => !known.has(key));

@@ -15,6 +15,14 @@ describe('controlLabelKeys', () => {
     ['the text of a button', `<Button><span>{t('a.b')}</span></Button>`],
     ['a menu entry', `items.push({ label: t('a.b'), onClick: () => run() })`],
     ['a local button helper', `btn(() => flip(), t('a.b'), <svg />)`],
+    [
+      'a control drawn from a local table',
+      `const F = [{ labelKey: 'a.b' }]; F.map((f) => <Stepper label={t(f.labelKey)} />)`,
+    ],
+    [
+      'a table entry taken apart',
+      `const F = [{ labelKey: 'a.b' }]; F.map(({ labelKey }) => <button>{t(labelKey)}</button>)`,
+    ],
   ])('finds %s', (_name, source) => {
     expect(controlLabelKeys('x.tsx', source)).toEqual(['a.b']);
   });
@@ -47,6 +55,10 @@ describe('undocumentedLabels', () => {
     expect(undocumentedLabels(['common.undo'], ['It is undoable.'])).toEqual(['common.undo']);
   });
 
+  it('skips a whole sentence, such as a question that a button sends', () => {
+    expect(undocumentedLabels(['askAi.starter.check'], [])).toEqual([]);
+  });
+
   it('skips a key that has no fixed text, and a busy state', () => {
     expect(undocumentedLabels(['no.such.key', 'common.exporting'], [])).toEqual([]);
   });
@@ -68,7 +80,9 @@ describe('checkControlLabels', () => {
   it('rejects an entry that is documented now, one with no reason, and one in both lists', () => {
     expect(checkControlLabels([], { backlog: [FLIP], exempt: {} })).toHaveLength(1);
     expect(checkControlLabels([FLIP], { backlog: [], exempt: { [FLIP]: ' ' } })).toHaveLength(1);
-    expect(checkControlLabels([FLIP], { backlog: [FLIP], exempt: { [FLIP]: 'x' } })).toHaveLength(1);
+    expect(checkControlLabels([FLIP], { backlog: [FLIP], exempt: { [FLIP]: 'x' } })).toHaveLength(
+      1
+    );
   });
 });
 

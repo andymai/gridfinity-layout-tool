@@ -649,7 +649,9 @@ function main(): void {
     const before = allowlistAt(git(['merge-base', PR_BASE, 'HEAD']));
     const added = before ? addedToBacklog(before, labelAllowlist) : [];
     if (added.length > 0) {
-      console.error('\x1b[1;31m✗ user docs:\x1b[0m the backlog of undocumented controls only shrinks.');
+      console.error(
+        '\x1b[1;31m✗ user docs:\x1b[0m the backlog of undocumented controls only shrinks.'
+      );
       for (const key of added)
         console.error(`  ${key}: name it on a docs page, or move it to "exempt" with a reason`);
       process.exit(1);
