@@ -174,12 +174,15 @@ export async function takeLayoutAndIndex(
   });
 }
 
-/** Puts back what {@link takeLayoutAndIndex} took, in one transaction, unless `nextIndex` returns null. */
+/**
+ * Puts back what {@link takeLayoutAndIndex} took, in one transaction. `nextIndex`
+ * returns null to write nothing, or `held` to add only the history that is missing.
+ */
 export async function putBackLayoutAndIndex(
   key: string,
   { data, snapshots }: StoredLayout,
-  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
-): Promise<LayoutLibrary | null> {
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | 'held' | null
+): Promise<LayoutLibrary | 'held' | null> {
   return layoutDb.run(async (db) => {
     if (isAppDataCleared()) return nextIndex(null);
     const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
@@ -189,10 +192,13 @@ export async function putBackLayoutAndIndex(
       await tx.done;
       return null;
     }
+    const history = tx.objectStore(SNAPSHOTS_STORE);
+    const kept = new Set(await history.getAllKeys());
     await Promise.all([
-      tx.objectStore(LAYOUTS_STORE).put(data, key),
-      ...snapshots.map((snapshot) => tx.objectStore(SNAPSHOTS_STORE).put(snapshot)),
-      library.put(next, LIBRARY_KEY),
+      ...(next === 'held'
+        ? []
+        : [tx.objectStore(LAYOUTS_STORE).put(data, key), library.put(next, LIBRARY_KEY)]),
+      ...snapshots.filter(({ id }) => !kept.has(id)).map((snapshot) => history.put(snapshot)),
       tx.done,
     ]);
     return next;

@@ -20,7 +20,7 @@ export interface DesignCopy {
  * Deletes a design with its versions, and keeps the copy that {@link restoreDesign}
  * puts back. `stays` gets the stored design in the transaction that deletes, so a
  * save from another tab cannot land between the check and the delete. Resolves
- * to null when `stays` refuses.
+ * to null when `stays` refuses, or when a linked variant follows the design.
  */
 export async function deleteDesignToRestore(
   id: DesignId,
@@ -33,11 +33,13 @@ export async function deleteDesignToRestore(
     const tx = db.transaction([DESIGNS_STORE, DESIGN_VERSIONS_STORE], 'readwrite');
     const designs = tx.objectStore(DESIGNS_STORE);
     const history = tx.objectStore(DESIGN_VERSIONS_STORE);
-    const [design, versions] = await Promise.all([
-      designs.get(id) as Promise<SavedDesign | undefined>,
+    const [all, versions] = await Promise.all([
+      designs.getAll() as Promise<SavedDesign[]>,
       history.index('designId').getAll(id) as Promise<DesignVersion[]>,
     ]);
-    if (design === undefined || !stays(design)) {
+    const design = all.find((one) => one.id === id);
+    const followed = all.some((one) => one.variantOf === id && one.id !== id);
+    if (design === undefined || followed || !stays(design)) {
       await tx.done;
       return design ? ok(null) : err(storageNotFound(`Design '${id}' not found`));
     }
@@ -75,33 +77,35 @@ export async function restoreDesign({
     const updatedAt = restoreStamp(design.updatedAt);
     const restored = versions.map((version) => ({
       ...version,
-      updatedAt: restoreStamp(version.updatedAt),
+      updatedAt: restoreStamp(version.updatedAt ?? version.createdAt),
     }));
     const back: SavedDesign = { ...design, updatedAt };
     await clearHereEnded();
     if (isAppDataCleared()) return ok(back);
     const tx = db.transaction([DESIGNS_STORE, DESIGN_VERSIONS_STORE], 'readwrite');
     const designs = tx.objectStore(DESIGNS_STORE);
-    const held = (await designs.get(design.id)) as SavedDesign | undefined;
-    // A copy that is not later is a pull from before the server got the delete.
-    if (held && Date.parse(held.updatedAt) > Date.parse(design.updatedAt)) {
-      await tx.done;
-      return ok(held);
-    }
     const history = tx.objectStore(DESIGN_VERSIONS_STORE);
+    const [held, kept] = await Promise.all([
+      designs.get(design.id) as Promise<SavedDesign | undefined>,
+      history.index('designId').getAllKeys(design.id),
+    ]);
+    // A copy that is not later is a pull from before the server got the delete.
+    const later = held !== undefined && Date.parse(held.updatedAt) > Date.parse(design.updatedAt);
+    const missing = restored.filter(({ id }) => !kept.includes(id));
     await Promise.all([
-      designs.put(back),
-      ...restored.map((version) => history.put(version)),
+      ...(later ? [] : [designs.put(back)]),
+      ...missing.map((version) => history.put(version)),
       tx.done,
     ]);
-    emitDesignerEvent({ type: 'put', id: design.id, updatedAt });
-    for (const version of restored) {
+    if (!later) emitDesignerEvent({ type: 'put', id: design.id, updatedAt });
+    for (const version of missing) {
       announceVersion({
         type: 'put',
         id: version.id,
         modifiedAt: Date.parse(version.updatedAt),
       });
     }
+    if (later) return ok(held);
     return ok(back);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));

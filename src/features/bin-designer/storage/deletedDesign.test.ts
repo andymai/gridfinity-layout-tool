@@ -6,8 +6,8 @@ import { expectErr, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { subscribe } from '../sync/designerEvents';
 import { deleteDesignToRestore, restoreDesign } from './deletedDesign';
-import { closeDesignerDb } from './designerDb';
-import { loadDesign, saveDesign } from './DesignerStorage';
+import { DESIGN_VERSIONS_STORE, closeDesignerDb, getDb } from './designerDb';
+import { createVariant, loadDesign, saveDesign } from './DesignerStorage';
 import {
   createDesignVersion,
   getDesignVersionRecord,
@@ -119,6 +119,36 @@ describe('restoreDesign', () => {
     expect(seen).toEqual(['Theirs']);
     expect(expectOk(await loadDesign(ID)).name).toBe('Theirs');
     expect(expectOk(await listDesignVersions(ID))).toHaveLength(1);
+  });
+
+  it('keeps a design that a variant follows, also when the variant is new', async () => {
+    const base = { params: DEFAULT_BIN_PARAMS, thumbnail: null, exportFileNameConfig: null };
+    expectOk(await saveDesign({ ...base, id: ID, name: 'Vice Grips' }));
+    expectOk(await createVariant(ID, 'Small', {}));
+    expect(expectOk(await deleteDesignToRestore(ID, () => true))).toBeNull();
+    expect(expectOk(await loadDesign(ID)).name).toBe('Vice Grips');
+  });
+
+  it('keeps a version that came back on its own, and adds the missing ones to a later copy', async () => {
+    const { copy, version } = await deleted();
+    const [old] = copy.versions;
+    const db = await getDb();
+    await db.put(DESIGN_VERSIONS_STORE, { ...old, name: 'Renamed' });
+    expectOk(await restoreDesign(copy));
+    expect(expectOk(await getDesignVersionRecord(version.id))?.name).toBe('Renamed');
+    await db.delete(DESIGN_VERSIONS_STORE, version.id);
+    expectOk(await restoreDesign(copy));
+    expect(expectOk(await getDesignVersionRecord(version.id))?.name).toBe('First');
+  });
+
+  it('stamps a version that was never edited past its capture on a fast clock', async () => {
+    const { copy, version } = await deleted();
+    const ahead = Date.now() + 3_600_000;
+    const { updatedAt: _updatedAt, ...captured } = copy.versions[0];
+    const versions = [{ ...captured, createdAt: new Date(ahead).toISOString() }];
+    expectOk(await restoreDesign({ design: copy.design, versions }));
+    const record = expectOk(await getDesignVersionRecord(version.id));
+    expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(ahead + 1);
   });
 
   it('stamps the design and its versions past the times of a device with a fast clock', async () => {

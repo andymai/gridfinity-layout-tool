@@ -7,7 +7,6 @@ import * as backend from './backend';
 import { putBackLayoutAndIndex, takeLayoutAndIndex } from './backends/indexedDB';
 import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
-import { withStoredEntries } from './LayoutManager';
 import { getLayoutStorageKey } from './LayoutService';
 import { notifyLibraryChanged } from './librarySync';
 
@@ -16,10 +15,21 @@ export interface LayoutCopy extends StoredLayout {
   readonly entry: LayoutEntry;
 }
 
-const without = (library: LayoutLibrary, id: string): LayoutLibrary => ({
-  ...library,
-  entries: library.entries.filter((entry) => entry.id !== id),
-});
+/**
+ * The stored entries without `id`. An entry that only this tab lists went with a
+ * delete in another tab, so it stays gone, but the open layout keeps its entry:
+ * its edits cannot be saved without one.
+ */
+function otherEntries(
+  library: LayoutLibrary,
+  stored: LayoutLibrary | null,
+  id: string
+): LayoutEntry[] {
+  const entries = (stored ?? library).entries.filter((entry) => entry.id !== id);
+  const open = library.entries.find((entry) => entry.id === library.activeLayoutId);
+  const listed = open === undefined || open.id === id || entries.some(({ id }) => id === open.id);
+  return listed ? entries : [...entries, open];
+}
 
 /**
  * Deletes a layout and keeps the copy that {@link restoreLayout} puts back.
@@ -39,8 +49,8 @@ export async function deleteLayoutToRestore(
       takeLayoutAndIndex(key, id, backend.loadSync(key), (stored) => {
         entry = stored?.entries.find((one) => one.id === id);
         if (stored === null || entry === undefined || !stays(entry)) return null;
-        const next = withStoredEntries(without(library, id), without(stored, id));
-        return next.entries.length === 0 ? null : next;
+        const entries = otherEntries(library, stored, id);
+        return entries.length === 0 ? null : { ...library, entries };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
@@ -63,28 +73,27 @@ export async function restoreLayout(
   { entry, ...taken }: LayoutCopy,
   library: LayoutLibrary
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
-  const found = { library, back: false };
+  let shown = library;
   const written = await tryCatchAsync(
     () =>
       putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (stored) => {
-        const merged = withStoredEntries(library, stored);
-        found.library = merged;
-        found.back =
-          stored?.entries.some((one) => one.id === entry.id && one.modifiedAt > entry.modifiedAt) ??
-          false;
-        if (found.back || without(merged, entry.id).entries.length >= CONSTRAINTS.LAYOUTS_MAX)
-          return null;
+        const entries = otherEntries(library, stored, entry.id);
+        const held = stored?.entries.find((one) => one.id === entry.id);
+        if (held !== undefined && held.modifiedAt > entry.modifiedAt) {
+          shown = { ...library, entries: [...entries, held] };
+          return 'held';
+        }
+        if (entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
         const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt) };
-        return { ...merged, entries: [...without(merged, entry.id).entries, restored] };
+        return { ...library, entries: [...entries, restored] };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
   if (isErr(written)) return written;
-  if (written.value !== null) {
-    notifyLibraryChanged();
-    return ok(written.value);
+  if (written.value === null) {
+    return err(layoutLibraryLimit(CONSTRAINTS.LAYOUTS_MAX, CONSTRAINTS.LAYOUTS_MAX));
   }
-  return found.back
-    ? ok(found.library)
-    : err(layoutLibraryLimit(found.library.entries.length, CONSTRAINTS.LAYOUTS_MAX));
+  if (written.value === 'held') return ok(shown);
+  notifyLibraryChanged();
+  return ok(written.value);
 }
