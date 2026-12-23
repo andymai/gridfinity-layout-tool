@@ -80,7 +80,7 @@ describe('the chat bridge', () => {
     const calls = [{ id: 'toolu_counted', name: 'propose_changes', input }];
     const [card] = await bridge.prepareCalls(calls, live);
     const data = await bridge.apply(card, live);
-    bridge.answered?.([card], [{ callId: card.id, status: 'shared', data }], 'trace');
+    bridge.answered?.([card], [{ callId: card.id, status: 'shared', data }]);
     useHistoryStore.getState().undo();
     const outcomes = vi
       .mocked(trackEvent)

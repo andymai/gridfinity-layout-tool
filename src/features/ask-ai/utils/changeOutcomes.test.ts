@@ -15,7 +15,6 @@ vi.mock('@/shared/analytics/posthog/trackEvent', () => ({
   getDeviceType: () => 'desktop',
 }));
 
-const TRACE = '00000000-0000-4000-8000-000000000001';
 let next = 0;
 
 const prepared = (id: string, extra: Partial<PreparedCall> = {}): PreparedCall => ({
@@ -48,28 +47,28 @@ beforeEach(() => {
 });
 
 describe('change outcomes', () => {
-  it('sends one shown event, then one applied event with the trace', () => {
+  it('sends one shown event, then one applied event, with no id of the chat', () => {
     const call = propose(PROPOSE_CHANGES);
-    callsAnswered([call], [shared(call, { outcome: 'applied' })], TRACE);
-    callsAnswered([call], [shared(call, { outcome: 'applied' })], TRACE);
+    callsAnswered([call], [shared(call, { outcome: 'applied' })]);
+    callsAnswered([call], [shared(call, { outcome: 'applied' })]);
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
-      ['ask_ai_change', { tool: PROPOSE_CHANGES, outcome: 'shown', reason: null, trace_id: null }],
+      ['ask_ai_change', { tool: PROPOSE_CHANGES, outcome: 'shown', reason: null }],
       [
         'ask_ai_change',
-        { tool: PROPOSE_CHANGES, outcome: 'applied', reason: null, trace_id: TRACE },
+        { tool: PROPOSE_CHANGES, outcome: 'applied', reason: null },
       ],
     ]);
   });
 
   it.each(['declined', 'unavailable'] as const)('sends %s as it is', (status) => {
     const call = propose(PROPOSE_CHANGES);
-    callsAnswered([call], [{ callId: call.id, status }], TRACE);
+    callsAnswered([call], [{ callId: call.id, status }]);
     expect(sent().at(-1)).toMatchObject({ outcome: status, reason: null });
   });
 
   it('counts an opened window as applied', () => {
     const call = propose('open_export');
-    callsAnswered([call], [shared(call, { outcome: 'opened' })], TRACE);
+    callsAnswered([call], [shared(call, { outcome: 'opened' })]);
     expect(sent().at(-1)).toMatchObject({ tool: 'open_export', outcome: 'applied' });
   });
 
@@ -80,22 +79,22 @@ describe('change outcomes', () => {
     ['rejected', { outcome: 'refused', change: 1, reason: 'No bin is named "Secret name".' }],
   ])('gives the reason %s, never the text, and no shown event for it', (reason, settled) => {
     const call = propose(PROPOSE_CHANGES, { settled });
-    callsAnswered([call], [shared(call, settled)], TRACE);
+    callsAnswered([call], [shared(call, settled)]);
     expect(sent()).toEqual([
-      { tool: PROPOSE_CHANGES, outcome: 'refused', reason, trace_id: TRACE },
+      { tool: PROPOSE_CHANGES, outcome: 'refused', reason },
     ]);
     expect(JSON.stringify(sent())).not.toContain('Secret');
   });
 
   it('calls a refusal at Apply stale', () => {
     const call = propose(PROPOSE_CHANGES);
-    callsAnswered([call], [shared(call, { outcome: 'refused', reason: 'x' })], TRACE);
+    callsAnswered([call], [shared(call, { outcome: 'refused', reason: 'x' })]);
     expect(sent().at(-1)).toMatchObject({ outcome: 'refused', reason: 'stale' });
   });
 
   it('sends nothing for a read', () => {
     const call = propose('read_my_layout', { kind: 'read' });
-    callsAnswered([call], [shared(call, { layout: null })], TRACE);
+    callsAnswered([call], [shared(call, { layout: null })]);
     expect(sent()).toEqual([]);
   });
 
@@ -109,7 +108,7 @@ describe('change outcomes', () => {
       useAskAiDecisions
         .getState()
         .record(call.id, { outcome: 'applied', summary: 'x' }, useHistoryStore.getState().past[0]);
-      callsAnswered([call], [shared(call, { outcome: 'applied' })], TRACE);
+      callsAnswered([call], [shared(call, { outcome: 'applied' })]);
       return { call, before };
     }
 
@@ -126,7 +125,7 @@ describe('change outcomes', () => {
       useHistoryStore.setState({ past: [{ layout: before, commandType: 'unknown' }], future: [] });
       undoTop();
       expect(sent().filter((p) => (p as { outcome: string }).outcome === 'undone')).toEqual([
-        { tool: PROPOSE_CHANGES, outcome: 'undone', reason: null, trace_id: TRACE },
+        { tool: PROPOSE_CHANGES, outcome: 'undone', reason: null },
       ]);
     });
 
@@ -142,7 +141,7 @@ describe('change outcomes', () => {
       const call = propose(PROPOSE_DESIGN_CHANGES);
       changeUndone(call.id);
       expect(sent()).toHaveLength(1);
-      callsAnswered([call], [shared(call, { outcome: 'applied' })], TRACE);
+      callsAnswered([call], [shared(call, { outcome: 'applied' })]);
       expect(sent().map((p) => (p as { outcome: string }).outcome)).toEqual([
         'shown',
         'applied',

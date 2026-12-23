@@ -13,7 +13,7 @@ const isChangeTool = (name: string): name is ChangeTool =>
 /** The change calls that wait for an answer. */
 const waiting = new Map<string, ChangeTool>();
 /** The applied changes that an Undo can still revert. */
-const applied = new Map<string, { readonly tool: ChangeTool; readonly traceId: string | null }>();
+const applied = new Map<string, ChangeTool>();
 // A design's Apply answers only after its build, and its row offers Undo before that.
 const undoneEarly = new Set<string>();
 
@@ -39,15 +39,14 @@ export function callsPrepared(
     if (call === undefined || !isChangeTool(name)) continue;
     waiting.set(id, name);
     if (call.settled === undefined && !call.unavailable) {
-      trackAskAiChange({ tool: name, outcome: 'shown', reason: null, traceId: null });
+      trackAskAiChange({ tool: name, outcome: 'shown', reason: null });
     }
   }
 }
 
 export function callsAnswered(
   calls: readonly PreparedCall[],
-  results: readonly CallResult[],
-  traceId: string | null
+  results: readonly CallResult[]
 ): void {
   const asked = new Map(calls.map((call) => [call.id, call]));
   for (const result of results) {
@@ -56,13 +55,13 @@ export function callsAnswered(
     if (tool === undefined || call === undefined) continue;
     waiting.delete(result.callId);
     if (result.status !== 'shared') {
-      trackAskAiChange({ tool, outcome: result.status, reason: null, traceId });
+      trackAskAiChange({ tool, outcome: result.status, reason: null });
     } else if (isRefused(result.data)) {
       const reason = reasonOf(tool, call, result.data);
-      trackAskAiChange({ tool, outcome: 'refused', reason, traceId });
+      trackAskAiChange({ tool, outcome: 'refused', reason });
     } else {
-      trackAskAiChange({ tool, outcome: 'applied', reason: null, traceId });
-      applied.set(result.callId, { tool, traceId });
+      trackAskAiChange({ tool, outcome: 'applied', reason: null });
+      applied.set(result.callId, tool);
     }
     if (undoneEarly.delete(result.callId)) changeUndone(result.callId);
   }
@@ -74,10 +73,10 @@ export function changeUndone(callId: string): void {
     undoneEarly.add(callId);
     return;
   }
-  const change = applied.get(callId);
-  if (change === undefined) return;
+  const tool = applied.get(callId);
+  if (tool === undefined) return;
   applied.delete(callId);
-  trackAskAiChange({ ...change, outcome: 'undone', reason: null });
+  trackAskAiChange({ tool, outcome: 'undone', reason: null });
 }
 
 // A layout change can go back through the row's Undo, the toolbar or the keyboard.

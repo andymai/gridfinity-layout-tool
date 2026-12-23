@@ -208,8 +208,7 @@ export interface SessionHost {
   /** Called once for each answered request, with what each call sends back. */
   readonly answered?: (
     calls: readonly PreparedCall[],
-    results: readonly CallResult[],
-    traceId: string | null
+    results: readonly CallResult[]
   ) => void;
   /** The step label of a call that the reader did not allow. */
   readonly declinedLabel: (call: PreparedCall) => string;

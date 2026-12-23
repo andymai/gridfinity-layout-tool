@@ -1861,17 +1861,13 @@ describe('the app door', () => {
     await asking();
     fetchMock.mockResolvedValueOnce(answer());
     const current = state.exchanges[0];
-    if (current) {
-      current.traceId = '00000000-0000-4000-8000-000000000002';
-      await session.answerRequest(current, { changes: false });
-    }
+    if (current) await session.answerRequest(current, { changes: false });
     expect(apply).not.toHaveBeenCalled();
     expect(bodyOf(1).results).toEqual([{ callId: 'toolu_c', status: 'declined' }]);
     expect(state.exchanges[0]?.steps[0]).toMatchObject({ state: 'done', label: 'Not applied' });
     expect(answered).toHaveBeenCalledExactlyOnceWith(
       [expect.objectContaining({ id: 'toolu_c' })],
-      [{ callId: 'toolu_c', status: 'declined' }],
-      '00000000-0000-4000-8000-000000000002'
+      [{ callId: 'toolu_c', status: 'declined' }]
     );
     // The step's translation key would still read as "Preparing changes".
     expect(state.exchanges[0]?.steps[0]).not.toHaveProperty('key');

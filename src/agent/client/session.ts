@@ -417,7 +417,7 @@ export function createSession(host: SessionHost): Session {
       )
     );
     markAnswered(target, request.calls, results, host.declinedLabel);
-    host.answered?.(request.calls, results, target.traceId);
+    host.answered?.(request.calls, results);
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);
   }
 
