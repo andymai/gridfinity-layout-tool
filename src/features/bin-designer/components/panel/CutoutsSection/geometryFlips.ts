@@ -53,6 +53,28 @@ function mirroredSplit(split: CutoutSplit, axis: 'x' | 'y'): CutoutSplit {
 const withSplit = (cutout: Cutout, axis: 'x' | 'y'): Partial<Cutout> =>
   cutout.split ? { split: mirroredSplit(cutout.split, axis) } : {};
 
+const MIRRORED_WALL = {
+  x: { left: 'right', right: 'left', front: 'front', back: 'back' },
+  y: { left: 'left', right: 'right', front: 'back', back: 'front' },
+} as const;
+
+/** The bin walls that the pocket opens through, which are named in the bin's frame. */
+const withOpenSides = (cutout: Cutout, axis: 'x' | 'y'): Partial<Cutout> =>
+  cutout.openSides
+    ? {
+        openSides: cutout.openSides.map((open) => ({
+          ...open,
+          side: MIRRORED_WALL[axis][open.side],
+        })),
+      }
+    : {};
+
+/** Scoop edges are in the cutout's own frame, whose x both flips of a non-path shape mirror. */
+const withScoopEdges = ({ scoopEdges }: Cutout): Partial<Cutout> =>
+  scoopEdges
+    ? { scoopEdges: { ...scoopEdges, left: scoopEdges.right, right: scoopEdges.left } }
+    : {};
+
 /** Path points are stored before the turn, so a mirror across the bin also turns the other way. */
 const mirroredTurn = (cutout: Cutout): Partial<Cutout> =>
   cutout.rotation ? { rotation: (360 - cutout.rotation) % 360 } : {};
@@ -78,9 +100,15 @@ export function flipCutoutHorizontal(cutout: Cutout): Partial<Cutout> {
       depth: newBounds.maxY - newBounds.minY,
       ...mirroredTurn(cutout),
       ...withSplit(cutout, 'x'),
+      ...withOpenSides(cutout, 'x'),
     };
   }
-  return { rotation: (360 - cutout.rotation) % 360, ...withSplit(cutout, 'x') };
+  return {
+    rotation: (360 - cutout.rotation) % 360,
+    ...withSplit(cutout, 'x'),
+    ...withOpenSides(cutout, 'x'),
+    ...withScoopEdges(cutout),
+  };
 }
 
 /**
@@ -106,10 +134,16 @@ export function flipCutoutVertical(cutout: Cutout): Partial<Cutout> {
       // The lean runs along the pocket's own depth, which this mirror turns over.
       ...(cutout.leanDeg ? { leanDeg: -cutout.leanDeg } : {}),
       ...withSplit(cutout, 'y'),
+      ...withOpenSides(cutout, 'y'),
     };
   }
   // On a shape symmetric about its own axes, turning to 180 - θ mirrors its own x.
-  return { rotation: (180 - cutout.rotation + 360) % 360, ...withSplit(cutout, 'x') };
+  return {
+    rotation: (180 - cutout.rotation + 360) % 360,
+    ...withSplit(cutout, 'x'),
+    ...withOpenSides(cutout, 'y'),
+    ...withScoopEdges(cutout),
+  };
 }
 
 /**

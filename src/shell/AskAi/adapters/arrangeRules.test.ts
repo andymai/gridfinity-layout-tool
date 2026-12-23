@@ -863,6 +863,21 @@ describe('a flip', () => {
     expect(flip([pocket('s', 10, 10, { split })], ['s'])).toMatchObject({ kind: 'preview' });
   });
 
+  it('takes a flip that only moves a scoop to the other side, and refuses one that keeps it', () => {
+    const scooped = (left: boolean, right: boolean) =>
+      pocket('s', 10, 10, {
+        scoopRadiusW: 3,
+        scoopEdges: { left, right, front: false, back: false },
+      });
+    const done = flip([scooped(true, false)], ['s']);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(cutouts(done.params)[0].scoopEdges).toMatchObject({ left: false, right: true });
+    expect(flip([scooped(true, true)], ['s'])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('own mirror image') },
+    });
+  });
+
   it('refuses a pocket that no flip can mirror, and one that looks the same after it', () => {
     const reason = (text: string) => ({
       kind: 'refused',

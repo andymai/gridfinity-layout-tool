@@ -117,3 +117,63 @@ describe.each([
     });
   });
 });
+
+describe('the walls that a pocket opens through', () => {
+  const openSides: Cutout['openSides'] = [
+    { side: 'left', widthMm: 8 },
+    { side: 'back', tunnel: true },
+  ];
+
+  it.each([
+    ['a rectangle', pocket({ openSides, rotation: 90 })],
+    ['a path', pocket({ shape: 'path', path: L_PATH, openSides })],
+  ])('mirrors them in the frame of the bin for %s, with their settings', (_shape, open) => {
+    expect(flipCutoutHorizontal(open).openSides).toEqual([
+      { side: 'right', widthMm: 8 },
+      { side: 'back', tunnel: true },
+    ]);
+    expect(flipCutoutVertical(open).openSides).toEqual([
+      { side: 'left', widthMm: 8 },
+      { side: 'front', tunnel: true },
+    ]);
+  });
+});
+
+describe('a scoop on some edges', () => {
+  const scoop = { scoopRadiusW: 6, scoopRadiusD: 4, split: undefined };
+
+  /** The direction from the middle, in the bin's frame, of each edge that has a scoop. */
+  const facing = (c: Cutout): string[] => {
+    const out = { left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1] } as const;
+    const turn = (c.rotation * Math.PI) / 180;
+    return (['left', 'right', 'front', 'back'] as const)
+      .filter((edge) => c.scoopEdges?.[edge])
+      .map((edge) => {
+        const [x, y] = out[edge];
+        return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)]
+          .map((v) => (Math.round(v * 1000) / 1000 + 0).toFixed(3))
+          .join(',');
+      })
+      .sort();
+  };
+  const mirrored = (sides: string[], axis: 0 | 1): string[] =>
+    sides
+      .map((side) =>
+        side
+          .split(',')
+          .map((v, i) => ((i === axis ? -Number(v) : Number(v)) + 0).toFixed(3))
+          .join(',')
+      )
+      .sort();
+
+  it.each([0, 30, 90, 180])('faces the mirrored way for a pocket turned %d degrees', (rotation) => {
+    const scoopEdges = { left: true, right: false, front: true, back: false };
+    const before = pocket({ ...scoop, scoopEdges, rotation });
+    expect(facing({ ...before, ...flipCutoutHorizontal(before) })).toEqual(
+      mirrored(facing(before), 0)
+    );
+    expect(facing({ ...before, ...flipCutoutVertical(before) })).toEqual(
+      mirrored(facing(before), 1)
+    );
+  });
+});
