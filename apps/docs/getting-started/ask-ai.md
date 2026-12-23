@@ -102,7 +102,7 @@ Ask AI sends your questions, and what you let it read, to Anthropic. [Your data 
 
 ## Apply a change
 
-When you ask for a change, Ask AI shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. To change the proposal, type what to change. The card closes, and Ask AI reads your words with the change that it proposed. After you apply a change, one Undo reverts all of it.
+When you ask for a change, or tell Ask AI what you want, such as "I want a divider in the middle of the bin", it shows a card with the title <Ui k="askAi.change.title" />. The card lists each thing that changes. Click <Ui k="askAi.change.apply" />, or click <Ui k="askAi.change.dontApply" />. To change the proposal, type what to change. The card closes, and Ask AI reads your words with the change that it proposed. If you don't apply a change, Ask AI asks what to fix, with buttons such as **Wrong size** and **Wrong place**. A question about how to do something gets the steps instead of a card. After you apply a change, one Undo reverts all of it.
 
 When Ask AI proposes a new design while a design is open in the bin designer, the card has two buttons. <Ui k="askAi.change.makeNew" /> saves the new design and opens it. <Ui k="askAi.change.changeOpen" /> puts the proposed bin into the open design. The open design keeps its name, and the settings and pockets of the proposed bin replace its own. Placed bins that link to it resize with it, and one Undo reverts all of it. The second button shows only when the open design has the same grid, height, magnet and nozzle settings as the new design, so it gets the same bin that the card shows.
 
