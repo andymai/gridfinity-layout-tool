@@ -40,7 +40,6 @@ function largestRadius(prev: OutlineVertex, corner: OutlineVertex, next: Outline
   return room / Math.tan(turn / 2);
 }
 
-/** The outline that the points draw, in either direction, or what stops it. */
 export function outlineFromPoints(
   points: readonly OutlinePointSpec[]
 ): Result<DrawerOutline, string> {

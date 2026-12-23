@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store';
 import { getCellSizeY } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { useShownDrawer } from '@/shared/hooks/useShownDrawer';
 import { drawerFrameOverhang } from '@/shared/utils/outlineFrame';
 
@@ -39,17 +40,23 @@ export function useOutlineOverhangInsets(cellSize: number, gap: number): Outline
     }))
   );
 
-  if (drawer.outline === undefined) return NONE;
+  // A proposed shape draws over the current one, from the same front left corner.
+  const proposed = useProposedBins((s) => s.proposal?.outline) ?? [];
 
-  const overhang = drawerFrameOverhang(drawer, baseplateParams, gridUnitMm, gridUnitMmY);
-  if (overhang.left === 0 && overhang.back === 0) return NONE;
+  const overhang =
+    drawer.outline === undefined
+      ? { left: 0, back: 0 }
+      : drawerFrameOverhang(drawer, baseplateParams, gridUnitMm, gridUnitMmY);
+  const left = Math.max(overhang.left / gridUnitMm, ...proposed.map(({ x }) => -x));
+  const back = Math.max(overhang.back / gridUnitMmY, ...proposed.map(({ y }) => y - drawer.depth));
+  if (left === 0 && back === 0) return NONE;
 
   // One grid unit spans `cellSize + gap` px; the depth axis uses the
   // non-square Y pitch and row size (both equal the X values on a square grid).
   const cellSizeY = getCellSizeY(cellSize, gridUnitMm, gridUnitMmY);
   return {
-    left: Math.ceil((overhang.left / gridUnitMm) * (cellSize + gap)),
-    top: Math.ceil((overhang.back / gridUnitMmY) * (cellSizeY + gap)),
+    left: Math.ceil(left * (cellSize + gap)),
+    top: Math.ceil(back * (cellSizeY + gap)),
   };
 }
 

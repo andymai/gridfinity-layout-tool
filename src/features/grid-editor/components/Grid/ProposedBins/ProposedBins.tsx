@@ -10,6 +10,7 @@ import { binShapeOutline } from '@/shared/utils/binShapeOutline';
 import { GhostBin, placed } from '../GhostBin';
 import type { Frame } from '../GhostBin';
 
+const SHAPE_STROKE = 2;
 const VEIL = 'color-mix(in srgb, var(--grid-bg) 78%, transparent)';
 
 interface ProposedBinsProps {
@@ -92,6 +93,38 @@ function gridPixels(
   return { width: width * (cellSize + gap) + gap, height: depth * (cellSizeY + gap) + gap };
 }
 
+/** The scroll container reaches a box past the grid, but not a drawing that overflows its box. */
+function ProposedShape({
+  points,
+}: {
+  readonly points: readonly { readonly x: number; readonly y: number }[];
+}) {
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  const left = Math.min(...xs) - SHAPE_STROKE;
+  const top = Math.min(...ys) - SHAPE_STROKE;
+  const width = Math.max(...xs) + SHAPE_STROKE - left;
+  const height = Math.max(...ys) + SHAPE_STROKE - top;
+  return (
+    <svg
+      data-proposed-shape=""
+      className="absolute max-w-none"
+      style={{ left, top }}
+      width={width}
+      height={height}
+      viewBox={`${left} ${top} ${width} ${height}`}
+    >
+      <polygon
+        points={points.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')}
+        className="fill-accent/10 stroke-accent"
+        strokeWidth={SHAPE_STROKE}
+        strokeDasharray="6 4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * The grid size that a proposal sets: a dashed outline from the front left
  * corner, where the grid starts, with the proposal's bins placed in that grid.
@@ -121,12 +154,10 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
 
   const size = gridPixels(grid.width, grid.depth, cellSize, cellSizeY, gap);
   const frame: Frame = { drawer: proposed, cellSize, cellSizeY, gap };
-  const shape = proposal.outline
-    ?.map(
-      ({ x, y }) =>
-        `${(gap + x * (cellSize + gap)).toFixed(2)},${(size.height - gap - y * (cellSizeY + gap)).toFixed(2)}`
-    )
-    .join(' ');
+  const shape = proposal.outline?.map(({ x, y }) => ({
+    x: gap + x * (cellSize + gap),
+    y: size.height - gap - y * (cellSizeY + gap),
+  }));
   return (
     <div
       data-proposed-grid={`${grid.width}x${grid.depth}`}
@@ -149,22 +180,7 @@ export function ProposedGrid({ cellSize, gap }: ProposedBinsProps) {
         zIndex: 46,
       }}
     >
-      {shape !== undefined && (
-        <svg
-          data-proposed-shape=""
-          className="absolute inset-0 overflow-visible"
-          width={size.width}
-          height={size.height}
-        >
-          <polygon
-            points={shape}
-            className="fill-accent/10 stroke-accent"
-            strokeWidth={2}
-            strokeDasharray="6 4"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
+      {shape !== undefined && <ProposedShape points={shape} />}
       {proposal.bins
         .filter((bin) => bin.layerId === activeLayerId)
         .map((bin) => (

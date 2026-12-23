@@ -61,7 +61,6 @@ const keyOf = (target: Target): string =>
 
 type ChangeOp = ProposeChangesInput['ops'][number];
 
-/** The size of a drawer shape in mm, or Off for a rectangle. */
 export function outlineValue(outline: DrawerOutline | undefined, t: TFunction): string {
   if (outline === undefined) return t('askAi.setting.off');
   const { minX, minY, maxX, maxY } = outlineBounds(outline);
