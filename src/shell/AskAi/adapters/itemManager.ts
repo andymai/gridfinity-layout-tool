@@ -170,8 +170,15 @@ export const itemManager: ItemManager = {
       const back = await restoreDesign(copy);
       if (isErr(back)) return back;
       const { variantOf, overrides = {} } = back.value;
-      // The parent can have changed since. Without a parent, a variant keeps the params that it has.
-      if (variantOf !== undefined) await updateVariantOverrides(designId(id), overrides);
+      if (variantOf !== undefined) {
+        const rebuilt = await updateVariantOverrides(designId(id), overrides);
+        // With no parent to follow, a variant keeps the params that it has.
+        const orphaned =
+          isErr(rebuilt) &&
+          (rebuilt.error.code === 'STORAGE_NOT_FOUND' ||
+            rebuilt.error.code === 'STORAGE_CORRUPTED');
+        if (isErr(rebuilt) && !orphaned) return rebuilt;
+      }
       const current = await loadDesign(designId(id));
       if (isOk(current)) registerDesign(current.value);
       return back;

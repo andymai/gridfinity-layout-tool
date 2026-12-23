@@ -379,7 +379,6 @@ function decidedOf(
   return result.data.created === true ? 'created' : 'applied';
 }
 
-/** One delete card can name several items. */
 function itemNames({ name, more }: Record<string, unknown>): unknown {
   if (!Array.isArray(more)) return name;
   return [name, ...more.map((one) => (isRecord(one) ? one.name : undefined))]

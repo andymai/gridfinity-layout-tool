@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { manageItemData } from '@/agent/contract';
 import { createDefaultLayout } from '@/core/constants';
-import { isOk, ok } from '@/core/result';
+import { err, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
 import {
   createLayoutEntry,
@@ -10,7 +10,7 @@ import {
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
-import * as deletedLayout from '@/core/storage/deletedLayout';
+import * as storage from '@/core/storage';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import type { AdapterChange } from '@/core/sync/adapters/types';
@@ -30,6 +30,7 @@ import {
   loadDesign,
   updateDesignParams,
 } from '@/features/bin-designer/storage/DesignerStorage';
+import * as designerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { loadRegistry, registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { designAdapter } from '@/features/bin-designer/sync/designAdapter';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
@@ -232,9 +233,7 @@ describe('delete from an Ask AI card', () => {
     const garage = await layout('Garage');
     const vice = await design('Vice');
     await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
-    const restore = vi
-      .spyOn(deletedLayout, 'restoreLayout')
-      .mockRejectedValueOnce(new Error('full'));
+    const restore = vi.spyOn(storage, 'restoreLayout').mockRejectedValueOnce(new Error('full'));
     expect(await undo()).toBe(false);
     expect(restore).toHaveBeenCalledOnce();
     expect(isOk(await loadDesign(designId(vice)))).toBe(true);
@@ -313,6 +312,28 @@ describe('delete from an Ask AI card', () => {
     if (params === undefined) throw new Error('no params');
     const wider = { ...params, width: params.width + 1 };
     valueOf(await updateDesignParams(designId(vice), wider));
+    expect(await undo()).toBe(true);
+    expect(valueOf(await loadDesign(small.id)).params?.width).toBe(wider.width);
+  });
+
+  it('keeps Undo until a variant is in step with its parent, and needs no parent', async () => {
+    const vice = await design('Vice');
+    const small = valueOf(await createVariant(designId(vice), 'Small', {}));
+    await applied(await card({ kind: 'design', id: small.id }));
+    const { params } = valueOf(await loadDesign(designId(vice)));
+    if (params === undefined) throw new Error('no params');
+    const wider = { ...params, width: params.width + 1 };
+    valueOf(await updateDesignParams(designId(vice), wider));
+    vi.spyOn(designerStorage, 'updateVariantOverrides').mockResolvedValueOnce(
+      err(storageUnavailable('indexedDB'))
+    );
+    expect(await undo()).toBe(false);
+    expect(canUndo()).toBe(true);
+    expect(await undo()).toBe(true);
+    expect(valueOf(await loadDesign(small.id)).params?.width).toBe(wider.width);
+
+    await applied(await card({ kind: 'design', id: small.id }));
+    await deleteDesign(designId(vice));
     expect(await undo()).toBe(true);
     expect(valueOf(await loadDesign(small.id)).params?.width).toBe(wider.width);
   });

@@ -100,7 +100,6 @@ function thumbnailVersionFor(
 
 const pendingSaves = new Map<DesignId, Promise<unknown>>();
 
-/** Waits for the saves of a design that this tab has queued. */
 export async function settleSavesOf(id: DesignId): Promise<void> {
   await pendingSaves.get(id);
 }
