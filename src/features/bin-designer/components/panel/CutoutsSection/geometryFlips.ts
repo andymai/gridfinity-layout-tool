@@ -53,6 +53,32 @@ function mirroredSplit(split: CutoutSplit, axis: 'x' | 'y'): CutoutSplit {
 const withSplit = (cutout: Cutout, axis: 'x' | 'y'): Partial<Cutout> =>
   cutout.split ? { split: mirroredSplit(cutout.split, axis) } : {};
 
+const MIRRORED_WALL = {
+  x: { left: 'right', right: 'left', front: 'front', back: 'back' },
+  y: { left: 'left', right: 'right', front: 'back', back: 'front' },
+} as const;
+
+/** The bin walls that the pocket opens through, which are named in the bin's frame. */
+const withOpenSides = (cutout: Cutout, axis: 'x' | 'y'): Partial<Cutout> =>
+  cutout.openSides
+    ? {
+        openSides: cutout.openSides.map((open) => ({
+          ...open,
+          side: MIRRORED_WALL[axis][open.side],
+        })),
+      }
+    : {};
+
+/** Scoop edges are in the cutout's own frame, whose x both flips of a non-path shape mirror. */
+const withScoopEdges = ({ scoopEdges }: Cutout): Partial<Cutout> =>
+  scoopEdges
+    ? { scoopEdges: { ...scoopEdges, left: scoopEdges.right, right: scoopEdges.left } }
+    : {};
+
+/** Path points are stored before the turn, so a mirror across the bin also turns the other way. */
+const mirroredTurn = (cutout: Cutout): Partial<Cutout> =>
+  cutout.rotation ? { rotation: (360 - cutout.rotation) % 360 } : {};
+
 /**
  * Flip a cutout horizontally (mirror left↔right).
  *
@@ -72,10 +98,17 @@ export function flipCutoutHorizontal(cutout: Cutout): Partial<Cutout> {
       y: newBounds.minY,
       width: newBounds.maxX - newBounds.minX,
       depth: newBounds.maxY - newBounds.minY,
+      ...mirroredTurn(cutout),
       ...withSplit(cutout, 'x'),
+      ...withOpenSides(cutout, 'x'),
     };
   }
-  return { rotation: (360 - cutout.rotation) % 360, ...withSplit(cutout, 'x') };
+  return {
+    rotation: (360 - cutout.rotation) % 360,
+    ...withSplit(cutout, 'x'),
+    ...withOpenSides(cutout, 'x'),
+    ...withScoopEdges(cutout),
+  };
 }
 
 /**
@@ -97,11 +130,20 @@ export function flipCutoutVertical(cutout: Cutout): Partial<Cutout> {
       y: newBounds.minY,
       width: newBounds.maxX - newBounds.minX,
       depth: newBounds.maxY - newBounds.minY,
+      ...mirroredTurn(cutout),
+      // The lean runs along the pocket's own depth, which this mirror turns over.
+      ...(cutout.leanDeg ? { leanDeg: -cutout.leanDeg } : {}),
       ...withSplit(cutout, 'y'),
+      ...withOpenSides(cutout, 'y'),
     };
   }
   // On a shape symmetric about its own axes, turning to 180 - θ mirrors its own x.
-  return { rotation: (180 - cutout.rotation + 360) % 360, ...withSplit(cutout, 'x') };
+  return {
+    rotation: (180 - cutout.rotation + 360) % 360,
+    ...withSplit(cutout, 'x'),
+    ...withOpenSides(cutout, 'y'),
+    ...withScoopEdges(cutout),
+  };
 }
 
 /**
@@ -123,7 +165,9 @@ export function flipSelectionHorizontal(
     for (const cutout of cutouts) {
       const patch = flipCutoutHorizontal(cutout);
       const b = cutoutPatternBounds(cutout);
-      const mirroredX = cutout.x + (2 * cx - b.maxX - b.minX);
+      const after = cutoutPatternBounds({ ...cutout, ...patch });
+      // From the box after the flip: a turned path with no symmetry changes its box.
+      const mirroredX = (patch.x ?? cutout.x) + (2 * cx - b.maxX - after.minX);
       if (cutout.shape === 'path' && patch.path) {
         // Path points are absolute — translate them to match the group-mirrored position
         const dx = mirroredX - (patch.x ?? cutout.x);
@@ -161,7 +205,8 @@ export function flipSelectionVertical(
     for (const cutout of cutouts) {
       const patch = flipCutoutVertical(cutout);
       const b = cutoutPatternBounds(cutout);
-      const mirroredY = cutout.y + (2 * cy - b.maxY - b.minY);
+      const after = cutoutPatternBounds({ ...cutout, ...patch });
+      const mirroredY = (patch.y ?? cutout.y) + (2 * cy - b.maxY - after.minY);
       if (cutout.shape === 'path' && patch.path) {
         // Path points are absolute — translate them to match the group-mirrored position
         const dy = mirroredY - (patch.y ?? cutout.y);
