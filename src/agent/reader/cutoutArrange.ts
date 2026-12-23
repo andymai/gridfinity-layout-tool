@@ -9,6 +9,7 @@ import type {
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 import type { DesignRules } from '@/agent/changes/designChanges';
+import { sameJson } from '@/shared/utils/stableJson';
 
 type Settings = Record<string, unknown>;
 
@@ -38,6 +39,8 @@ export interface ArrangeRules {
    * for a bin that cannot change size, such as one with a custom footprint.
    */
   smallestBin(params: Settings, op: Extract<ArrangeOp, { kind: 'fit' }>): Size | null;
+  /** The pockets that an op on these ids takes: each one, with the rest of its group. */
+  members(params: Settings, ids: readonly string[]): readonly Cutout[];
   /** How many units an op on these ids moves as one: a group counts once. */
   units(params: Settings, ids: readonly string[]): number;
   /**
@@ -82,7 +85,9 @@ export const isArrangeHead = (head: string): boolean => OP_HEAD.test(head);
 const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
-const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
+// A flip can change the outline of a path pocket and leave its box in place.
+const placeOf = (c: Cutout): string =>
+  `${c.x},${c.y},${c.rotation}${c.path ? JSON.stringify(c.path) : ''}`;
 // The names of a repeat's copies move no copy.
 const repeatOf = ({ array }: Cutout): string =>
   array === undefined ? '' : JSON.stringify({ ...array, labels: undefined });
@@ -131,6 +136,21 @@ export type PocketFixKind = 'floor' | 'island';
 
 const key = (issue: PlaceIssue): string =>
   `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
+
+const NO_FLIP: Readonly<Partial<Record<Cutout['shape'], string>>> = {
+  knifeSlot:
+    'A knife slot takes no flip. Set its rotation, or remove it and add one with another handleSide.',
+  mesh: 'A pocket from an imported mesh takes no flip, only a rotation. To mirror it, the reader mirrors the file and imports it again.',
+};
+
+/** Why the editor's Flip cannot run on these pockets, or null when it can. */
+function flipProblem(targets: readonly Cutout[]): string | null {
+  const locked = targets.find((c) => c.locked);
+  if (locked !== undefined) {
+    return `Pocket ${JSON.stringify(locked.id)} is locked, so it takes no flip. The reader unlocks it in the cutout editor first.`;
+  }
+  return targets.flatMap((c) => NO_FLIP[c.shape] ?? []).at(0) ?? null;
+}
 
 /**
  * One arrange op, run on the design. The run gains each pocket that the op
@@ -186,8 +206,18 @@ export function runArrangeOp(
     run.fits.set(head, smallest);
     run.fitOps.set(head, op);
   }
+  if (op.kind === 'flip') {
+    const problem = flipProblem(rules.members(params, op.ids));
+    if (problem !== null) return { path, reason: problem };
+  }
   const narrow = op.kind === 'arrange' && (op.gap ?? Infinity) < CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const next = rules.arrange(params, op);
+  if (op.kind === 'flip' && sameJson(cutoutsOf(next), list)) {
+    return {
+      path,
+      reason: 'These pockets are their own mirror image on this axis, so the flip changes nothing.',
+    };
+  }
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
   const movedNow = new Set<string>();
   for (const c of cutoutsOf(next)) {
@@ -214,6 +244,7 @@ const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
   align: 'Align other pockets, or move the pockets apart with x and y.',
   distribute: 'Distribute other pockets, or move the pockets apart with x and y.',
   center: 'Center other pockets, or move the pockets apart with x and y.',
+  flip: 'Move the pockets apart with x and y, before or after the flip.',
 };
 
 /** What a check finds, to follow "The arrangement" or another change. */
