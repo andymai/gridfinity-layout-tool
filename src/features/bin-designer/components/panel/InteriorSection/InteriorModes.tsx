@@ -16,7 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { cutoutsLock } from '@/features/bin-designer/utils/controlLocks';
 import { getDrawnCompartmentIds } from '@/features/bin-designer/utils/bentoDraw';
-import { CompartmentEditor } from '../../CompartmentEditor';
+import { CompartmentEditor, CompartmentExactSizes } from '../../CompartmentEditor';
 import { SlotConfigurator } from '../../SlotConfigurator/SlotConfigurator';
 import { WorkspaceLaunchButton } from './WorkspaceLaunchButton';
 import { RaisedShapesLauncher } from './RaisedShapesLauncher';
@@ -55,7 +55,6 @@ function BentoModeContent() {
           </Hint>
         </div>
         <CompartmentEditor />
-        <RaisedShapesLauncher />
       </div>
     );
   }
@@ -76,7 +75,6 @@ function BentoModeContent() {
           count: drawnCount,
         })}
       </p>
-      <RaisedShapesLauncher />
     </div>
   );
 }
@@ -169,15 +167,17 @@ function SolidModeContent() {
 
 export function InteriorModeContent({ card }: { card: InteriorCard }) {
   switch (card) {
+    // One tree for both: a typed size can switch the card to Bento, and the
+    // field that has the focus must stay mounted.
     case 'standard':
+    case 'bento':
       return (
         <div className="space-y-3">
-          <CompartmentEditor />
+          {card === 'bento' ? <BentoModeContent /> : <CompartmentEditor />}
+          <CompartmentExactSizes />
           <RaisedShapesLauncher />
         </div>
       );
-    case 'bento':
-      return <BentoModeContent />;
     case 'slotted':
       return <SlotConfigurator />;
     case 'solid':

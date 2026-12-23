@@ -44,6 +44,7 @@ const GOLDEN: { query: string; expect: string[] }[] = [
   { query: 'engrave', expect: ['Shared look'] },
   { query: 'shared look', expect: ['Shared look'] },
   { query: 'flush', expect: ['Finish'] },
+  { query: 'column width', expect: ['Exact sizes'] },
   { query: 'nozzle', expect: ['Nozzle size'] },
   { query: 'grid unit', expect: ['Grid unit'] },
   { query: 'split', expect: ['Alignment connectors', 'Split to fit the print bed'] },

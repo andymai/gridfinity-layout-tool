@@ -55,6 +55,8 @@ export const SLOT_FIELDS = FIELDS.filter(
   (key): key is FieldsOf<'slots'> => NAMES_COMPARTMENTS[key] === 'slots'
 );
 
+const SLOT_FIELD_SET: ReadonlySet<string> = new Set(SLOT_FIELDS);
+
 export function hasCompartmentData(config: CompartmentConfig): boolean {
   return DATA_FIELDS.some((field) => config[field] !== undefined);
 }
@@ -323,6 +325,38 @@ const isColor = (value: unknown): value is string => isIcon(value) && value !== 
 const isColorScope = (value: unknown): value is CompartmentColorScope =>
   value === 'floor' || value === 'floorAndWalls';
 
+/** What `config` says of each compartment by slot, under the new ids of `remap`. */
+function remapSlotFields(
+  config: CompartmentConfig,
+  remap: ReadonlyMap<number, number>
+): { [K in FieldsOf<'slots'>]: CompartmentConfig[K] } {
+  return {
+    compartmentTexts:
+      config.compartmentTexts && remapCompartmentTexts(config.compartmentTexts, remap),
+    labelPlateWidths: remapSlots(config.labelPlateWidths, remap, isNumber),
+    labelIcons: remapSlots(config.labelIcons, remap, isIcon),
+    compartmentColors: remapSlots(config.compartmentColors, remap, isColor),
+    compartmentColorScopes: remapSlots(config.compartmentColorScopes, remap, isColorScope),
+    floorRaises: remapSlots(config.floorRaises, remap, isRaise),
+  };
+}
+
+/** `to` with the labels, colors and floors of `from`, where `remap` gives the new id of each old one. */
+export function carrySlotFields(
+  from: CompartmentConfig,
+  to: CompartmentConfig,
+  remap: ReadonlyMap<number, number>
+): CompartmentConfig {
+  const { compartmentTexts, ...slots } = remapSlotFields(from, remap);
+  const texts = compartmentTexts?.some((text) => text !== '') ? compartmentTexts : undefined;
+  const kept = Object.entries(to).filter(([field]) => !SLOT_FIELD_SET.has(field));
+  const carried = Object.entries({ ...slots, compartmentTexts: texts });
+  return Object.fromEntries([
+    ...kept,
+    ...carried.filter(([, value]) => value !== undefined),
+  ]) as unknown as CompartmentConfig;
+}
+
 /**
  * Renumber `cells` contiguously and carry every field that names compartments
  * across. Every mutation that rebuilds `cells` ends here.
@@ -344,13 +378,7 @@ export function renumberCompartments(
         isRectangularCompartment(grid, b)
     );
   const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
-    compartmentTexts:
-      config.compartmentTexts && remapCompartmentTexts(config.compartmentTexts, remap),
-    labelPlateWidths: remapSlots(config.labelPlateWidths, remap, isNumber),
-    labelIcons: remapSlots(config.labelIcons, remap, isIcon),
-    compartmentColors: remapSlots(config.compartmentColors, remap, isColor),
-    compartmentColorScopes: remapSlots(config.compartmentColorScopes, remap, isColorScope),
-    floorRaises: remapSlots(config.floorRaises, remap, isRaise),
+    ...remapSlotFields(config, remap),
     dividerOverrides: tilts && tilts.length > 0 ? tilts : undefined,
     drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
     backgroundIds: remapBackgroundIds(backgroundIds, remap),

@@ -73,3 +73,18 @@ describe.each([
     }
   }, 60_000);
 });
+
+describe.each([[[15, 7, 20, null]], [[20, 20, null]]])('columns of %j', (columns) => {
+  it('stand at their widths, with dividers far from an even grid', () => {
+    const bin: BinParams = { ...DEFAULT_BIN_PARAMS, width: 5, depth: 1, height: 5 };
+    const plan = planCompartmentSizes(bin, { columns, rows: [null] });
+    if (!isOk(plan)) throw new Error(plan.error.reason);
+    const mesh = getGenerateBin()({ ...bin, compartments: plan.value }, undefined, true);
+    assertWatertight(mesh, 'narrow columns');
+    const widths = openings(mesh, 0, 0.7, 14.3);
+    expect(widths).toHaveLength(columns.length);
+    columns.forEach((mm, i) => {
+      if (mm !== null) expect(widths[i]).toBeCloseTo(mm, 1);
+    });
+  }, 60_000);
+});

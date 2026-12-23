@@ -23,10 +23,28 @@ export interface CompartmentSizes {
   readonly rows: readonly (number | null)[];
 }
 
-/** The size list that cannot be built, and why. */
+/** The old column and row that each new one comes from, or null for a new one. */
+export interface CompartmentSizeSources {
+  readonly columns: readonly (number | null)[];
+  readonly rows: readonly (number | null)[];
+}
+
+/** Why sizes cannot be built, for a caller that words the reason itself. */
+export type CompartmentSizeRefusal =
+  /** The bin has no fixed dividers, no inside, or walls that lean. */
+  | { readonly kind: 'notDivided' | 'noInside' | 'tapered' }
+  | { readonly kind: 'tooSmall' | 'noList' | 'captions' }
+  /** The sizes miss the room, or leave too little of it for the open ones. */
+  | { readonly kind: 'noRoom'; readonly roomMm: number }
+  /** A divider stands too far from every grid line that it could use. */
+  | { readonly kind: 'gridLimit' }
+  | { readonly kind: 'labelTabs' | 'spanCaptions' | 'notBuilt' };
+
+/** The size list that cannot be built, and why. `reason` is for an AI, in English. */
 export interface CompartmentSizeProblem {
   readonly path: string;
   readonly reason: string;
+  readonly refusal: CompartmentSizeRefusal;
 }
 
 const { MIN_COMPARTMENT_SIZE, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
@@ -51,28 +69,31 @@ function resolveSizes(
   sizes: readonly (number | null)[],
   innerMm: number,
   thickness: number
-): Result<readonly number[], string> {
+): Result<readonly number[], Omit<CompartmentSizeProblem, 'path'>> {
+  const tooSmall = { reason: TOO_SMALL, refusal: { kind: 'tooSmall' } } as const;
   const room = innerMm - (sizes.length - 1) * thickness;
   const set = sizes.reduce<number>((sum, mm) => sum + (mm ?? 0), 0);
   const open = sizes.filter((mm) => mm === null).length;
   const fits = `The compartments have ${room.toFixed(1)} mm together here, without the dividers between them`;
   if (open === 0) {
     if (Math.abs(room - set) > FILL_TOLERANCE_MM) {
-      return err(
-        `${fits}, and these sizes add up to ${set.toFixed(1)} mm. Give null for the compartment that takes the rest.`
-      );
+      return err({
+        reason: `${fits}, and these sizes add up to ${set.toFixed(1)} mm. Give null for the compartment that takes the rest.`,
+        refusal: { kind: 'noRoom', roomMm: room },
+      });
     }
     const filled = sizes.map((mm) => mm ?? 0);
     // The largest one takes the rounding, so that none falls under the minimum for it.
     const largest = filled.indexOf(Math.max(...filled));
     filled[largest] += room - set;
-    return filled[largest] < MIN_COMPARTMENT_SIZE ? err(TOO_SMALL) : ok(filled);
+    return filled[largest] < MIN_COMPARTMENT_SIZE ? err(tooSmall) : ok(filled);
   }
   const share = (room - set) / open;
   if (share < MIN_COMPARTMENT_SIZE) {
-    return err(
-      `${fits}, and these sizes leave ${Math.max(0, share).toFixed(1)} mm for each null one. ${TOO_SMALL}`
-    );
+    return err({
+      reason: `${fits}, and these sizes leave ${Math.max(0, share).toFixed(1)} mm for each null one. ${TOO_SMALL}`,
+      refusal: { kind: 'noRoom', roomMm: room },
+    });
   }
   return ok(sizes.map((mm) => mm ?? share));
 }
@@ -204,6 +225,42 @@ function sizedGrid(
   };
 }
 
+/** Why this bin takes no compartment sizes at all, or null where it does. */
+export function compartmentSizeBlocker(params: BinParams): CompartmentSizeProblem | null {
+  const path = 'compartmentSizes';
+  if (params.style !== 'standard' || isPartialMask(params.cellMask)) {
+    return {
+      path,
+      reason:
+        'Only a rectangular bin with style standard has fixed dividers, so this bin takes no compartment sizes.',
+      refusal: { kind: 'notDivided' },
+    };
+  }
+  if (params.base.tile === true) {
+    return {
+      path,
+      reason: 'This design is only a base, so it has no inside to divide. Turn base.tile off first.',
+      refusal: { kind: 'noInside' },
+    };
+  }
+  if (params.base.spacer) {
+    return {
+      path,
+      reason: 'A spacer has no floor, so it takes no compartments. Turn base.spacer off first.',
+      refusal: { kind: 'noInside' },
+    };
+  }
+  if (hasTaper(resolveOverhang(params.overhang))) {
+    return {
+      path,
+      reason:
+        'The outside walls of this bin taper, so its compartments get narrower toward the floor and have no one size. Use straight walls, or set compartments.cols and compartments.rows.',
+      refusal: { kind: 'tapered' },
+    };
+  }
+  return null;
+}
+
 /**
  * The compartments of a bin with these inside sizes. `texts` holds the captions
  * by the new ids, which count from the front left, row by row; without it, the
@@ -214,37 +271,19 @@ export function planCompartmentSizes(
   sizes: CompartmentSizes,
   texts?: readonly string[]
 ): Result<CompartmentConfig, CompartmentSizeProblem> {
-  const refuse = (path: string, reason: string): Result<never, CompartmentSizeProblem> =>
-    err({ path, reason });
-  if (params.style !== 'standard' || isPartialMask(params.cellMask)) {
-    return refuse(
-      'compartmentSizes',
-      'Only a rectangular bin with style standard has fixed dividers, so this bin takes no compartment sizes.'
-    );
-  }
-  if (params.base.tile === true) {
-    return refuse(
-      'compartmentSizes',
-      'This design is only a base, so it has no inside to divide. Turn base.tile off first.'
-    );
-  }
-  if (params.base.spacer) {
-    return refuse(
-      'compartmentSizes',
-      'A spacer has no floor, so it takes no compartments. Turn base.spacer off first.'
-    );
-  }
-  if (hasTaper(resolveOverhang(params.overhang))) {
-    return refuse(
-      'compartmentSizes',
-      'The outside walls of this bin taper, so its compartments get narrower toward the floor and have no one size. Use straight walls, or set compartments.cols and compartments.rows.'
-    );
-  }
+  const refuse = (
+    path: string,
+    reason: string,
+    refusal: CompartmentSizeRefusal
+  ): Result<never, CompartmentSizeProblem> => err({ path, reason, refusal });
+  const blocker = compartmentSizeBlocker(params);
+  if (blocker) return err(blocker);
   const total = sizes.columns.length * sizes.rows.length;
   if (texts !== undefined && texts.length > total) {
     return refuse(
       'compartments.compartmentTexts',
-      `These sizes make ${total} compartments, so give at most ${total} captions.`
+      `These sizes make ${total} compartments, so give at most ${total} captions.`,
+      { kind: 'captions' }
     );
   }
   const { innerW, innerD } = dividedInterior(params);
@@ -255,22 +294,24 @@ export function planCompartmentSizes(
     const path = `compartmentSizes.${axis}`;
     const small = sizes[axis].find((mm) => mm !== null && !(mm >= MIN_COMPARTMENT_SIZE));
     if (small !== undefined || sizes[axis].length === 0) {
-      return refuse(path, TOO_SMALL);
+      return refuse(path, TOO_SMALL, { kind: 'tooSmall' });
     }
     const resolved = resolveSizes(sizes[axis], axes[axis], thickness);
-    if (isErr(resolved)) return refuse(path, resolved.error);
+    if (isErr(resolved)) return err({ path, ...resolved.error });
     const mm = resolved.value;
     const grid = axisGrid(mm, axes[axis], thickness);
     if (!grid) {
       return refuse(
         path,
-        `Dividers at these sizes need a finer compartment grid than this bin takes, which is at most ${finestGrid(axes[axis], thickness)} ${axis}. Use fewer or larger compartments, or thinner dividers.`
+        `Dividers at these sizes need a finer compartment grid than this bin takes, which is at most ${finestGrid(axes[axis], thickness)} ${axis}. Use fewer or larger compartments, or thinner dividers.`,
+        { kind: 'gridLimit' }
       );
     }
     if (axis === 'rows' && params.label.enabled && grid.offsets.some((offset) => offset !== 0)) {
       return refuse(
         path,
-        'A label tab cannot hang on a divider that stands off the grid, so these rows would lose their label tabs. Use even rows, or turn label.enabled off.'
+        'A label tab cannot hang on a divider that stands off the grid, so these rows would lose their label tabs. Use even rows, or turn label.enabled off.',
+        { kind: 'labelTabs' }
       );
     }
     if (
@@ -282,13 +323,16 @@ export function planCompartmentSizes(
     ) {
       return refuse(
         path,
-        'These depths need more than one grid row for a compartment, and the captions of full-width label tabs count by grid row, so they would leave their tabs. Use even rows, clear label.rowTexts, or turn label.span off.'
+        'These depths need more than one grid row for a compartment, and the captions of full-width label tabs count by grid row, so they would leave their tabs. Use even rows, clear label.rowTexts, or turn label.span off.',
+        { kind: 'spanCaptions' }
       );
     }
     found[axis] = { grid, mm };
   }
   const { columns, rows } = found;
-  if (!columns || !rows) return refuse('compartmentSizes', 'Give the columns and the rows.');
+  if (!columns || !rows) {
+    return refuse('compartmentSizes', 'Give the columns and the rows.', { kind: 'noList' });
+  }
   const compartments = sizedGrid(params.compartments, columns.grid, rows.grid, texts);
   const interior = dividedInterior({ ...params, compartments });
   const exact = getCompartmentIds(compartments).every((id) => {
@@ -303,17 +347,30 @@ export function planCompartmentSizes(
   });
   return exact
     ? ok(compartments)
-    : refuse('compartmentSizes', 'The bin designer cannot build dividers at these sizes.');
+    : refuse('compartmentSizes', 'The bin designer cannot build dividers at these sizes.', {
+        kind: 'notBuilt',
+      });
+}
+
+/** The compartments of a full grid by column and row, with their inside sizes. */
+export interface CompartmentSizeTable {
+  /** Inside widths in mm from the left. */
+  readonly columns: readonly number[];
+  /** Inside depths in mm from the front. */
+  readonly rows: readonly number[];
+  /** The compartment ids from the front left, row by row. */
+  readonly ids: readonly number[];
 }
 
 /**
- * The inside widths and depths of a full grid, as a card lists them. Null for
- * merged, tilted or leaning compartments, whose sizes no single list of columns gives.
+ * The sizes of a full grid. Null for merged, tilted or leaning compartments,
+ * whose sizes no single list of columns gives. `same` turns a size into what
+ * two compartments of one column must share.
  */
-export function compartmentSizeText(
+function readSizeTable(
   params: BinParams,
-  digits: 1 | 2 = 1
-): { readonly columns: string; readonly rows: string } | null {
+  same: (mm: number) => string
+): CompartmentSizeTable | null {
   const { compartments } = params;
   if (compartments.dividerOverrides?.some(({ rakeDeg }) => (rakeDeg ?? 0) !== 0)) return null;
   const interior = dividedInterior(params);
@@ -323,19 +380,39 @@ export function compartmentSizeText(
   const byStart = (
     start: 'minCol' | 'minRow',
     size: 'width' | 'depth'
-  ): readonly string[] | null => {
-    const found = new Map<number, string>();
+  ): readonly number[] | null => {
+    const found = new Map<number, number>();
     for (const cavity of cavities) {
       if (!cavity) return null;
-      const text =
-        digits === 1 ? formatCompactMm(cavity[size]) : String(Number(cavity[size].toFixed(digits)));
-      if ((found.get(cavity[start]) ?? text) !== text) return null;
-      found.set(cavity[start], text);
+      const mm = found.get(cavity[start]) ?? cavity[size];
+      if (same(mm) !== same(cavity[size])) return null;
+      found.set(cavity[start], mm);
     }
-    return [...found].sort(([a], [b]) => a - b).map(([, text]) => text);
+    return [...found].sort(([a], [b]) => a - b).map(([, mm]) => mm);
   };
   const columns = byStart('minCol', 'width');
   const rows = byStart('minRow', 'depth');
   if (!columns || !rows || columns.length * rows.length !== cavities.length) return null;
-  return { columns: columns.join(' | '), rows: rows.join(' | ') };
+  const ids = cavities
+    .flatMap((cavity) => (cavity ? [cavity] : []))
+    .sort((a, b) => a.minRow - b.minRow || a.minCol - b.minCol)
+    .map(({ id }) => id);
+  return { columns, rows, ids };
+}
+
+const sizeText = (mm: number, digits: 1 | 2): string =>
+  digits === 1 ? formatCompactMm(mm) : String(Number(mm.toFixed(digits)));
+
+export const compartmentSizeTable = (params: BinParams): CompartmentSizeTable | null =>
+  readSizeTable(params, (mm) => sizeText(mm, 2));
+
+/** The inside widths and depths of a full grid, as a card lists them. */
+export function compartmentSizeText(
+  params: BinParams,
+  digits: 1 | 2 = 1
+): { readonly columns: string; readonly rows: string } | null {
+  const text = (mm: number): string => sizeText(mm, digits);
+  const table = readSizeTable(params, text);
+  if (!table) return null;
+  return { columns: table.columns.map(text).join(' | '), rows: table.rows.map(text).join(' | ') };
 }

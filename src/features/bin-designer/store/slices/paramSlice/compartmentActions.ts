@@ -15,7 +15,8 @@ import type {
   CompartmentColorScope,
   DividerOverride,
 } from '@/features/bin-designer/types/compartments';
-import { isErr } from '@/core/result';
+import { isErr, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { getFeatureStatus } from '@/shared/constraints';
 import {
   isRectangularSelection,
@@ -24,7 +25,22 @@ import {
 } from '@/features/bin-designer/utils/compartments';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
-import { regridCompartments, withSlot } from '@/shared/utils/compartmentRemap';
+import {
+  carrySlotFields,
+  regridCompartments,
+  withSlot,
+} from '@/shared/utils/compartmentRemap';
+import { sameJson } from '@/shared/utils/stableJson';
+import { hasMovedWalls } from '@/features/bin-designer/types/interior';
+import {
+  compartmentSizeTable,
+  planCompartmentSizes,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
+import type {
+  CompartmentSizeProblem,
+  CompartmentSizes,
+  CompartmentSizeSources,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
 import { castDraft } from 'immer';
 import type { Set, Get } from './types';
 
@@ -49,6 +65,40 @@ export function createCompartmentActions(set: Set, get: Get) {
         state.params.compartments = castDraft(regrid.compartments);
       });
       return regrid.droppedCount;
+    },
+
+    setCompartmentSizes: (
+      sizes: CompartmentSizes,
+      sources: CompartmentSizeSources
+    ): Result<number, CompartmentSizeProblem> => {
+      const { params } = get();
+      const plan = planCompartmentSizes(params, sizes, []);
+      if (isErr(plan)) return plan;
+
+      const old = compartmentSizeTable(params);
+      const remap = new Map<number, number>();
+      sources.rows.forEach((fromRow, row) => {
+        sources.columns.forEach((fromCol, col) => {
+          if (!old || fromRow === null || fromCol === null) return;
+          remap.set(
+            old.ids[fromRow * old.columns.length + fromCol],
+            row * sources.columns.length + col
+          );
+        });
+      });
+      const next = carrySlotFields(params.compartments, plan.value, remap);
+      if (sameJson(next, params.compartments)) return ok(0);
+      const dropped = (params.compartments.compartmentTexts ?? []).filter(
+        (text, id) => text !== '' && !remap.has(id)
+      ).length;
+
+      set((state) => {
+        pushHistoryEntry(state);
+        state.params.compartments = castDraft(next);
+        // Grid dividers keeps every wall on a grid line; only Bento can show a moved one.
+        if (hasMovedWalls(next)) state.ui.interiorCard = 'bento';
+      });
+      return ok(dropped);
     },
 
     mergeCells: (cellIndices: readonly number[]) => {

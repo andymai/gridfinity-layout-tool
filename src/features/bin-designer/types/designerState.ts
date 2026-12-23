@@ -3,6 +3,11 @@ import type { ExportFileFormat } from '@/shared/types/bin';
 import type { SizeRanges } from './sizeRanges';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
+import type {
+  CompartmentSizeProblem,
+  CompartmentSizes,
+  CompartmentSizeSources,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { MeshOutlineFailure, MeshToPath } from '@/features/bin-designer/types/meshOutline';
 import type { Result, Unit } from '@/core/result';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -229,6 +234,12 @@ export interface DesignerState {
   /** Regenerate a uniform grid. Carries labels by position where they fit and
    *  returns the count of labels that couldn't be preserved. */
   setCompartmentGrid: (cols: number, rows: number) => number;
+  /** Set exact inside sizes. Returns the count of labels that belonged to a
+   *  removed column or row, or why the sizes cannot be built. */
+  setCompartmentSizes: (
+    sizes: CompartmentSizes,
+    sources: CompartmentSizeSources
+  ) => Result<number, CompartmentSizeProblem>;
   mergeCells: (cellIndices: readonly number[]) => void;
   splitCompartment: (compartmentId: number) => void;
   resetCompartments: () => void;

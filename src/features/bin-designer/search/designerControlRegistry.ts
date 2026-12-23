@@ -426,6 +426,12 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     section: 'bd-interior',
     keywords: ['grid dividers', 'compartments', 'rows', 'columns'],
   },
+  {
+    id: 'opt-exact-sizes',
+    labelKey: 'binDesigner.exactSizes.title',
+    section: 'bd-interior',
+    keywords: ['compartment width', 'compartment depth', 'column width', 'row depth', 'uneven'],
+  },
   // Label tabs
   {
     id: 'opt-label-support',
