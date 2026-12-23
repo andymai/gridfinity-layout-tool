@@ -42,6 +42,11 @@ export function AskAiManageItem({ call }: { readonly call: PreparedCall }) {
           </div>
         ))}
       </dl>
+      {data.stashed > 0 && (
+        <p className="text-xs text-content-secondary">
+          {t('askAi.change.group.stashed', { count: data.stashed })}
+        </p>
+      )}
       {note !== null && <p className="text-xs text-content-secondary">{note}</p>}
     </div>
   );

@@ -103,7 +103,8 @@ describe('the chat bridge', () => {
     registerItemManager(() =>
       Promise.resolve({
         baseplates: () => [{ id: 'thin', name: 'Thin' }],
-        baseplateShared: () => Promise.resolve(false),
+        baseplateUse: () => Promise.resolve({ shared: false, stashed: 0 }),
+        settleDesign: () => Promise.resolve(true),
         duplicateDesign: unused,
         duplicateBaseplate: unused,
         openDesign: unused,

@@ -188,8 +188,13 @@ export interface SavedItem {
 /** The saved bin designs and baseplates. Only the shell may import their features. */
 export interface ItemManager {
   baseplates(): readonly SavedItem[];
-  /** Whether a layout other than the open one uses this baseplate. */
-  baseplateShared(id: string): Promise<boolean>;
+  /**
+   * `shared`: a layout other than the open one uses this baseplate. `stashed`: the bins of the
+   * open layout that it moves to the stash. Null when the baseplate does not load.
+   */
+  baseplateUse(id: string): Promise<{ readonly shared: boolean; readonly stashed: number } | null>;
+  /** False when the open design's last edit did not save. */
+  settleDesign(): Promise<boolean>;
   /** Null when the open design's last edit did not save. */
   duplicateDesign(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;
   duplicateBaseplate(id: string, name: string): Promise<Result<SavedItem | null, StorageError>>;

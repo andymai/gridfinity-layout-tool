@@ -5,7 +5,9 @@ import { MANAGE_ITEM, manageItemData } from '@/agent/contract';
 import { err, ok, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { baseplateDesignId, layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerItemManager } from '../adapter';
@@ -20,7 +22,8 @@ const manager = {
     { id: 'plate', name: 'Magnets' },
     { id: 'thin', name: 'Thin' },
   ],
-  baseplateShared: vi.fn<ItemManager['baseplateShared']>(),
+  baseplateUse: vi.fn<ItemManager['baseplateUse']>(),
+  settleDesign: vi.fn<ItemManager['settleDesign']>(),
   duplicateDesign: vi.fn<ItemManager['duplicateDesign']>(),
   duplicateBaseplate: vi.fn<ItemManager['duplicateBaseplate']>(),
   openDesign: vi.fn<ItemManager['openDesign']>(),
@@ -70,7 +73,8 @@ describe('manage_item calls', () => {
     resetAllStores();
     vi.resetAllMocks();
     showLayouts.mockResolvedValue(undefined);
-    manager.baseplateShared.mockResolvedValue(false);
+    manager.baseplateUse.mockResolvedValue({ shared: false, stashed: 0 });
+    manager.settleDesign.mockResolvedValue(true);
     layouts.saveCurrentLayout.mockResolvedValue(ok(undefined));
     window.history.replaceState(null, '', '/');
     registerItemManager(() => Promise.resolve(manager));
@@ -219,15 +223,82 @@ describe('manage_item calls', () => {
   });
 
   it('says that a shared baseplate is copied, and refuses a choice that another one passed', async () => {
-    manager.baseplateShared.mockResolvedValue(true);
+    manager.baseplateUse.mockResolvedValue({ shared: true, stashed: 2 });
     const input = { action: 'open', kind: 'baseplate', id: 'thin' };
     const card = await prepare(input);
     expect(manageData(card)?.shared).toBe(true);
     expect(manageUndoes(card)).toBe(true);
     manager.chooseBaseplate.mockResolvedValue(ok({ id: 'own', name: 'Thin (Desk)' }));
-    expect(await run(input)).toMatchObject({ id: 'own', name: 'Thin (Desk)', layout: 'Desk' });
+    expect(await run(input)).toMatchObject({
+      id: 'own',
+      name: 'Thin (Desk)',
+      layout: 'Desk',
+      stashed: 2,
+    });
     manager.chooseBaseplate.mockResolvedValue(ok(null));
     expect(await run(input)).toMatchObject({ outcome: 'refused' });
+  });
+
+  it('stays in the designer while the open design does not save, or after Stop', async () => {
+    window.history.replaceState(null, '', '/designer');
+    const input = { action: 'open', kind: 'layout', id: 'garage' };
+    manager.settleDesign.mockResolvedValue(false);
+    expect(await run(input)).toMatchObject({ outcome: 'refused' });
+    expect(showLayouts).not.toHaveBeenCalled();
+    manager.settleDesign.mockResolvedValue(true);
+    const stop = new AbortController();
+    showLayouts.mockImplementation(() => {
+      stop.abort();
+      return Promise.resolve();
+    });
+    expect(await run(input, undefined, stop.signal)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('stopped'),
+    });
+    expect(layouts.switchLayout).not.toHaveBeenCalled();
+  });
+
+  it('closes only the unsaved plan that was open when the card showed', async () => {
+    const openPlan = (name: string): void => {
+      const layout = { ...createTestLayout(), name };
+      useSharedPreviewStore
+        .getState()
+        .setSharedLayoutPreview(
+          layout,
+          name,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'plan'
+        );
+      useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout });
+    };
+    layouts.createNewLayout.mockResolvedValue(ok('made'));
+    const input = { action: 'new', kind: 'layout' };
+    openPlan('Plan A');
+    expect(await run(input, () => openPlan('Plan B'))).toMatchObject({ outcome: 'refused' });
+    expect(layouts.createNewLayout).not.toHaveBeenCalled();
+    expect(await run(input)).toMatchObject({ outcome: 'applied' });
+  });
+
+  it('refuses a baseplate that now moves other bins, or whose layout closed meanwhile', async () => {
+    const input = { action: 'open', kind: 'baseplate', id: 'thin' };
+    expect(
+      await run(input, () => manager.baseplateUse.mockResolvedValue({ shared: false, stashed: 1 }))
+    ).toMatchObject({ outcome: 'refused' });
+    manager.baseplateUse.mockResolvedValue({ shared: false, stashed: 0 });
+    const card = await prepare(input);
+    let loads = 0;
+    registerItemManager(() => {
+      loads += 1;
+      if (loads === 3) useLayoutStore.setState({ activeLayoutId: layoutId('garage') });
+      return Promise.resolve(manager);
+    });
+    expect(await applyManageCall(card, actions)).toMatchObject({ outcome: 'refused' });
+    expect(loads).toBe(3);
+    expect(manager.chooseBaseplate).not.toHaveBeenCalled();
   });
 
   it('is unavailable where the app cannot list the items', async () => {
