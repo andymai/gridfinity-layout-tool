@@ -9,7 +9,16 @@ const card = (data: Partial<ManageCallData>): PreparedCall => ({
   kind: 'change',
   title: 'Copy',
   preview: null,
-  data: { tool: 'items', input: {}, plan: null, newName: null, shared: false, ...data },
+  data: {
+    tool: 'items',
+    input: {},
+    plan: null,
+    newName: null,
+    shared: false,
+    stashed: 0,
+    closing: null,
+    ...data,
+  },
   unavailable: false,
 });
 
@@ -42,8 +51,9 @@ describe('AskAiManageItem', () => {
     const { rerender } = render(<AskAiManageItem call={card({ plan })} />);
     expect(screen.getByText('For the layout').nextElementSibling).toHaveTextContent('Desk');
     expect(screen.queryByText(/a copy of its own/)).toBeNull();
-    rerender(<AskAiManageItem call={card({ plan, shared: true })} />);
+    rerender(<AskAiManageItem call={card({ plan, shared: true, stashed: 2 })} />);
     expect(screen.getByText(/a copy of its own/)).toBeInTheDocument();
+    expect(screen.getByText('2 bins to the stash')).toBeInTheDocument();
   });
 
   it('shows nothing for a card with no plan', () => {

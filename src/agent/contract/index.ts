@@ -38,6 +38,7 @@ export {
   plateSplit,
   plateSplitOf,
   readMyBaseplateData,
+  SAVED_BASEPLATES_BYTES,
   SAVED_BASEPLATES_MAX,
   readMyBaseplateInput,
   readMyDesignData,
@@ -265,6 +266,7 @@ export {
 export type { RenameItemData, RenameKind, Renamed } from './renameItem';
 export {
   DELETES_MAX,
+  MANAGED_NAME_MAX,
   MANAGE_ITEM,
   MANAGE_ITEM_DECLINED,
   MANAGE_ITEM_UNAVAILABLE,

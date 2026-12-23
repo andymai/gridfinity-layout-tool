@@ -364,6 +364,21 @@ describe('the change sets of a stored turn', () => {
     ]);
   });
 
+  it('names every item of a delete card', () => {
+    const input = { action: 'delete', kind: 'layout', id: 'garage' };
+    const messages = [[{ type: 'tool_use', id: 'd1', name: 'manage_item', input }]];
+    const data = {
+      ...input,
+      outcome: 'applied',
+      name: 'Garage',
+      more: [{ kind: 'design', name: 'Vice' }],
+    };
+    const results = [{ callId: 'd1', status: 'shared', data }];
+    expect(changeCalls({ messages, results })).toEqual([
+      { id: 'd1', summary: 'Garage, Vice', decided: 'applied' },
+    ]);
+  });
+
   it('lists a call of each change tool that the contract names', () => {
     const names = Object.entries(contract)
       .filter(([key]) => key.startsWith('PROPOSE_'))

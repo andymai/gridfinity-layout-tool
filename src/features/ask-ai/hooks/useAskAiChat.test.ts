@@ -8,10 +8,11 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { ok } from '@/core/result';
 import { baseplateDesignId, layoutId } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
-import { createTestLayout, createTestLibrary, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, createTestLibrary, resetAllStores, expectOk } from '@/test/testUtils';
 import type { ChatBridge, ChatSnapshot } from '../utils/askAiChat';
 import type * as AskAiChat from '../utils/askAiChat';
-import { registerItemManager } from '../adapter';
+import { createLayoutEntry } from '@/core/storage';
+import { changeOwnerOf, registerItemManager } from '../adapter';
 import { undoStepOf, useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { readPhotoOutlines } from '../utils/photoTrace';
@@ -98,15 +99,41 @@ describe('the chat bridge', () => {
     expect(undoStepOf('toolu_new')).toBeUndefined();
   });
 
+  it('deletes a saved layout with a row whose own Undo puts it back', async () => {
+    const { layout } = useLayoutStore.getState();
+    const library = { ...createTestLibrary(layoutId('desk')), entries: [] };
+    const desk = expectOk(await createLayoutEntry(layout, library, { activate: true }));
+    const shed = expectOk(await createLayoutEntry({ ...layout, name: 'Shed' }, desk.library));
+    useLibraryStore.setState({ library: shed.library });
+    useLayoutStore.setState({ activeLayoutId: layoutId(desk.layoutId) });
+    const input = { action: 'delete', kind: 'layout', id: shed.layoutId };
+    const kept = (): boolean =>
+      useLibraryStore.getState().library.entries.some(({ id }) => id === shed.layoutId);
+    expect(await managed('toolu_del', input)).toMatchObject({ outcome: 'applied', name: 'Shed' });
+    expect(kept()).toBe(false);
+    expect(useAskAiDecisions.getState().decisions.toolu_del).toEqual({
+      outcome: 'applied',
+      summary: 'Delete “Shed”',
+      tool: 'delete',
+    });
+    expect(undoStepOf('toolu_del')).toBeUndefined();
+    expect(await changeOwnerOf('delete')?.undo('toolu_del')).toBe(true);
+    expect(kept()).toBe(true);
+  });
+
   it('keeps the undo step of a change of baseplate', async () => {
     const unused = () => Promise.reject(new Error('not used'));
     registerItemManager(() =>
       Promise.resolve({
         baseplates: () => [{ id: 'thin', name: 'Thin' }],
-        baseplateShared: () => Promise.resolve(false),
+        baseplateUse: () => Promise.resolve({ shared: false, stashed: 0 }),
+        settleDesign: () => Promise.resolve(true),
         duplicateDesign: unused,
         duplicateBaseplate: unused,
         openDesign: unused,
+        heldDesign: () => null,
+        deletableDesigns: unused,
+        deleteDesign: unused,
         chooseBaseplate: (id, mutations) => {
           mutations.setActiveBaseplate(baseplateDesignId(id), DEFAULT_BASEPLATE_PARAMS);
           return Promise.resolve(ok({ id, name: 'Thin' }));

@@ -1,9 +1,14 @@
+import { computeDisplacedBins } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { err, isErr, isOk, ok } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
-import { baseplateDesignId, designId } from '@/core/types';
+import { baseplateDesignId, designId, effectiveGridUnitMmY } from '@/core/types';
 import { otherItemOf } from '@/agent/changes/designSummary';
 import type { ItemManager } from '@/features/ask-ai/adapter';
-import { duplicateDesign as duplicateBaseplate } from '@/features/baseplate/storage/BaseplateStorage';
+import {
+  deleteDesign as deletePlate,
+  duplicateDesign as duplicateBaseplate,
+  loadDesign as loadPlate,
+} from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { findDesignUsers } from '@/features/baseplate/utils/designUsers';
 import { selectBaseplate } from '@/features/baseplate/utils/selectBaseplate';
@@ -54,10 +59,30 @@ function sizeOf({ kind, params, envelope, structure }: SavedDesign): string | nu
 
 export const itemManager: ItemManager = {
   baseplates: () => loadRegistry().map(({ id, name }) => ({ id, name })),
-  baseplateShared: async (id) => {
-    const { activeLayoutId } = useLayoutStore.getState();
-    return (await findDesignUsers(id)).some((user) => user.id !== activeLayoutId);
+  baseplateUse: async (id) => {
+    const [plate, users] = await Promise.all([
+      loadPlate(baseplateDesignId(id)),
+      findDesignUsers(id),
+    ]);
+    if (isErr(plate)) return null;
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    // The same rule as layout.setActiveBaseplate, which moves them.
+    const stashed =
+      layout.drawer.outline === undefined
+        ? []
+        : computeDisplacedBins(
+            layout.bins,
+            layout.drawer,
+            plate.value.params,
+            layout.gridUnitMm,
+            effectiveGridUnitMmY(layout)
+          );
+    return {
+      shared: users.some((user) => user.id !== activeLayoutId),
+      stashed: stashed.length,
+    };
   },
+  settleDesign: settleDesignSaves,
   duplicateDesign: async (id, name) => {
     if (!(await settleDesignSaves())) return ok(null);
     const copy = await duplicateDesign(designId(id), name);
@@ -70,7 +95,12 @@ export const itemManager: ItemManager = {
     const copy = await duplicateBaseplate(baseplateDesignId(id), { name, params: live });
     if (isErr(copy)) return copy;
     const { id: copyId, updatedAt } = copy.value;
-    upsertRegistryEntry({ id: copyId, name: copy.value.name, updatedAt });
+    const listed = upsertRegistryEntry({ id: copyId, name: copy.value.name, updatedAt });
+    if (isErr(listed)) {
+      // No list shows a baseplate that the registry lacks, so the copy goes too.
+      await deletePlate(copyId);
+      return listed;
+    }
     return ok({ id: copyId, name: copy.value.name });
   },
   openDesign: async (id) => {
@@ -110,11 +140,13 @@ export const itemManager: ItemManager = {
     });
   },
   chooseBaseplate: async (id, mutations) => {
+    const { activeLayoutId } = useLayoutStore.getState();
     const chosen = await selectBaseplate(baseplateDesignId(id), mutations);
     if (isErr(chosen)) return chosen;
     const { id: usedId, name } = chosen.value;
-    return ok(
-      useLayoutStore.getState().layout.activeBaseplateId === usedId ? { id: usedId, name } : null
-    );
+    const after = useLayoutStore.getState();
+    const used =
+      after.activeLayoutId === activeLayoutId && after.layout.activeBaseplateId === usedId;
+    return ok(used ? { id: usedId, name } : null);
   },
 };

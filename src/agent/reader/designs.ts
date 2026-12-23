@@ -4,6 +4,7 @@ import type { DesignSummary } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
 import {
   DESIGN_READER_LIMITS,
+  SAVED_BASEPLATES_BYTES,
   SAVED_BASEPLATES_MAX,
   listMyDesignsInput,
   readMyBaseplateInput,
@@ -253,17 +254,25 @@ async function readDesign(
 async function savedBaseplates(
   source: DesignReaderSource,
   used: string | null
-): Promise<NonNullable<ReadMyBaseplateData['saved']>> {
+): Promise<Pick<ReadMyBaseplateData, 'saved' | 'savedMore'>> {
   const listed = (await source.savedBaseplates?.().catch(() => null)) ?? [];
   // The one in use goes first, so a long list never cuts it.
-  return [...listed]
-    .sort((a, b) => Number(b.id === used) - Number(a.id === used))
-    .slice(0, SAVED_BASEPLATES_MAX)
-    .map(({ id, name }) => ({
+  const sorted = [...listed].sort((a, b) => Number(b.id === used) - Number(a.id === used));
+  const saved: NonNullable<ReadMyBaseplateData['saved']> = [];
+  let bytes = 0;
+  for (const { id, name } of sorted.slice(0, SAVED_BASEPLATES_MAX)) {
+    const one = {
       id,
       name: name.slice(0, 64),
       ...(id === used ? { inUse: true as const } : {}),
-    }));
+    };
+    bytes += new TextEncoder().encode(JSON.stringify(one)).length;
+    if (bytes > SAVED_BASEPLATES_BYTES) break;
+    saved.push(one);
+  }
+  if (saved.length === 0) return {};
+  const savedMore = listed.length - saved.length;
+  return { saved, ...(savedMore > 0 ? { savedMore } : {}) };
 }
 
 /** Runs one design or baseplate read on the reader's data, for the panel to show and then send once allowed. */
@@ -299,7 +308,7 @@ export async function runDesignReaderTool(
   return ok({
     baseplate: read,
     ...(layout === null && plan ? { plan: true as const } : {}),
-    ...(saved.length === 0 ? {} : { saved }),
+    ...saved,
   });
 }
 

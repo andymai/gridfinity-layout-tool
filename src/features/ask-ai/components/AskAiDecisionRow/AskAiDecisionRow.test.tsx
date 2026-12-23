@@ -51,6 +51,28 @@ describe('AskAiDecisionRow', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
+  it('offers the Undo of a delete in any tool and in a live room, and names what stayed', () => {
+    collab.isCollaborative = true;
+    const undo = vi.fn(() => true);
+    registerChangeOwner('delete', {
+      subscribe: () => () => undefined,
+      build: () => null,
+      buildError: () => null,
+      canUndo: () => true,
+      undo,
+    });
+    useAskAiDecisions.getState().record('toolu_d', {
+      outcome: 'applied',
+      summary: 'Deleted 1 of 2 items',
+      unsaved: ['Vice'],
+      tool: 'delete',
+    });
+    render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    expect(screen.getByText('Not deleted: Vice')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledWith('toolu_d');
+  });
+
   it('hides Undo in a shared live room, where a restore can drop the others edits', () => {
     collab.isCollaborative = true;
     useHistoryStore.getState().push(layout, 'layout.applyChangeSet');

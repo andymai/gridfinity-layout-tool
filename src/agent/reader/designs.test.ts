@@ -653,6 +653,17 @@ describe('the design reads', () => {
     expect(data.saved).toHaveLength(100);
     expect(data.saved?.[0]).toEqual({ id: 'p119', name: 'Plate 119', inUse: true });
     expect(formatReadMyBaseplate(data)).toContain('"Plate 119", id p119 (the open layout uses it)');
+    expect(formatReadMyBaseplate(data)).toContain('and 20 more');
+    const wide = plates.map(({ id }) => ({ id, name: '\u0001'.repeat(64) }));
+    const cut = await runDesignReaderTool(
+      { ...source(null), openLayout: () => open, savedBaseplates: () => Promise.resolve(wide) },
+      'read_my_baseplate',
+      {}
+    );
+    if (!isOk(cut)) throw new Error('read failed');
+    const short = readMyBaseplateData.parse(cut.value);
+    expect(JSON.stringify(short).length).toBeLessThan(16_000);
+    expect((short.saved?.length ?? 0) + (short.savedMore ?? 0)).toBe(120);
   });
 
   it('adds what the baseplate tool shows, only when the source gives it', async () => {

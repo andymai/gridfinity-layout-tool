@@ -712,6 +712,10 @@ describe('manage_item, the saved items of this device', () => {
     expect(clientRun(tool, input, { callId: 'c', status: 'shared', data })?.content).toContain(
       'opened the layout "Garage"'
     );
+    const gone = { ...data, action: 'delete', more: [{ kind: 'design', name: 'Vice' }] };
+    expect(
+      clientRun(tool, input, { callId: 'c', status: 'shared', data: gone })?.content
+    ).toContain('deleted the layout "Garage"; the bin design "Vice"');
     const long = { ...data, name: 'x'.repeat(201) };
     expect(clientRun(tool, input, { callId: 'c', status: 'shared', data: long })).toBeNull();
   });

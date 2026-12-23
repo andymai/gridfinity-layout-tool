@@ -1,0 +1,222 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manageItemData } from '@/agent/contract';
+import { createDefaultLayout } from '@/core/constants';
+import { isOk, ok } from '@/core/result';
+import type { Result } from '@/core/result';
+import { createLayoutEntry, loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
+import * as deletedLayout from '@/core/storage/deletedLayout';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
+import type { AdapterChange } from '@/core/sync/adapters/types';
+import { designId, layoutId } from '@/core/types';
+import type { Layout } from '@/core/types';
+import { changeOwnerOf, registerItemManager } from '@/features/ask-ai/adapter';
+import {
+  applyDeleteCall,
+  deleteData,
+  prepareDeleteCall,
+} from '@/features/ask-ai/utils/deleteCalls';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { deleteDesign, loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import { loadRegistry, registerDesign } from '@/features/bin-designer/store/customBinRegistry';
+import { designAdapter } from '@/features/bin-designer/sync/designAdapter';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { itemManager } from './itemManager';
+
+const t = (key: string, vars?: Readonly<Record<string, string | number>>): string =>
+  vars === undefined ? key : `${key} ${JSON.stringify(vars)}`;
+
+function valueOf<T>(result: Result<T, unknown>): T {
+  if (!isOk(result)) throw new Error('failed');
+  return result.value;
+}
+
+async function layout(name: string, changes: Partial<Layout> = {}): Promise<string> {
+  const { library } = useLibraryStore.getState();
+  const saved = { ...createDefaultLayout(), ...changes, name };
+  const activate = library.entries.length === 0;
+  const made = valueOf(await createLayoutEntry(saved, library, { activate }));
+  useLibraryStore.setState({ library: made.library });
+  if (activate) {
+    useLayoutStore.setState({ activeLayoutId: layoutId(made.layoutId), layout: saved });
+  }
+  return made.layoutId;
+}
+
+async function design(name: string): Promise<string> {
+  const { params } = useDesignerStore.getState();
+  const saved = valueOf(
+    await saveDesign({ name, params, thumbnail: null, exportFileNameConfig: null })
+  );
+  registerDesign(saved);
+  return saved.id;
+}
+
+const card = (input: object, id = 'toolu_d') =>
+  prepareDeleteCall({ id, name: 'manage_item', input: { action: 'delete', ...input } }, t);
+
+const reasonOf = async (input: object): Promise<unknown> => (await card(input)).settled;
+
+async function applied(call: Awaited<ReturnType<typeof card>>, signal?: AbortSignal) {
+  expect(call.settled).toBeUndefined();
+  const data = await applyDeleteCall(call, signal);
+  expect(manageItemData.safeParse(data).success).toBe(true);
+  return data;
+}
+
+const undo = (id = 'toolu_d') => Promise.resolve(changeOwnerOf('delete')?.undo(id));
+const canUndo = (id = 'toolu_d') => changeOwnerOf('delete')?.canUndo(id);
+const names = () => useLibraryStore.getState().library.entries.map(({ name }) => name);
+
+describe('delete from an Ask AI card', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    localStorage.clear();
+    await clearAllData();
+    useDesignerStore.setState({ currentDesignId: null });
+    const { library } = useLibraryStore.getState();
+    useLibraryStore.setState({ library: { ...library, entries: [] } });
+    registerItemManager(() => Promise.resolve(itemManager));
+    await layout('Desk');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    registerItemManager(null);
+  });
+
+  it('deletes a layout and a design from one card, and one Undo puts both back', async () => {
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    const call = await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] });
+    expect(deleteData(call)?.deletes?.map(({ name }) => name)).toEqual(['Garage', 'Vice']);
+    expect(await applied(call)).toMatchObject({
+      outcome: 'applied',
+      name: 'Garage',
+      more: [{ kind: 'design', name: 'Vice' }],
+    });
+    expect(names()).toEqual(['Desk']);
+    expect(await loadLayoutAsync(garage)).toBeNull();
+    expect(isOk(await loadDesign(designId(vice)))).toBe(false);
+    expect(loadRegistry().some(({ id }) => id === vice)).toBe(false);
+    expect(canUndo()).toBe(true);
+    expect(await undo()).toBe(true);
+    expect(canUndo()).toBe(false);
+    expect(names()).toEqual(['Desk', 'Garage']);
+    expect((await loadLayoutAsync(garage))?.name).toBe('Garage');
+    expect((await loadLibraryAsync())?.entries).toHaveLength(2);
+    expect(valueOf(await loadDesign(designId(vice))).name).toBe('Vice');
+    expect(loadRegistry().some(({ id }) => id === vice)).toBe(true);
+  });
+
+  it('gives sync a restore that is newer than a delete stamped by a clock ahead of this one', async () => {
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    const seen: AdapterChange[] = [];
+    const stops = [layoutAdapter, designAdapter].map((adapter) =>
+      adapter.subscribe((change) => seen.push(change))
+    );
+    await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
+    const serverStamp = Date.now() + 60_000;
+    await undo();
+    for (const stop of stops) stop();
+    for (const id of [garage, vice]) {
+      const changes = seen.filter((change) => change.id === id);
+      expect(changes.map(({ kind }) => kind)).toEqual(['delete', 'put']);
+      expect(changes[1].modifiedAt).toBeGreaterThan(serverStamp);
+    }
+    const listed = [...(await layoutAdapter.list()), ...(await designAdapter.list())];
+    for (const id of [garage, vice]) {
+      expect(listed.find((one) => one.id === id)?.modifiedAt).toBeGreaterThan(serverStamp);
+    }
+  });
+
+  it('keeps the open layout, the open design and a design on a bin of any saved layout', async () => {
+    const { activeLayoutId } = useLayoutStore.getState();
+    const vice = await design('Vice');
+    const open = { reason: expect.stringContaining('is open') };
+    expect(await reasonOf({ kind: 'layout', id: activeLayoutId })).toMatchObject(open);
+    useDesignerStore.setState({ currentDesignId: vice });
+    expect(await reasonOf({ kind: 'design', id: vice })).toMatchObject(open);
+    useDesignerStore.setState({ currentDesignId: null });
+    await layout('Garage', { bins: [createTestBin({ linkedDesignId: designId(vice) })] });
+    expect(await reasonOf({ kind: 'design', id: vice })).toMatchObject({
+      reason: expect.stringContaining('on bins in "Garage"'),
+    });
+  });
+
+  it('refuses at Apply when the item changed, opened or got a bin after the card', async () => {
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    const layoutCard = await card({ kind: 'layout', id: garage });
+    const designCard = await card({ kind: 'design', id: vice });
+    useLayoutStore.setState({
+      layout: {
+        ...createDefaultLayout(),
+        bins: [createTestBin({ linkedDesignId: designId(vice) })],
+      },
+    });
+    expect(await applied(designCard)).toMatchObject({ outcome: 'refused' });
+    const { library } = useLibraryStore.getState();
+    useLibraryStore.setState({
+      library: {
+        ...library,
+        entries: library.entries.map((one) => ({ ...one, modifiedAt: one.modifiedAt + 9 })),
+      },
+    });
+    expect(await applied(layoutCard)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('changed since'),
+    });
+    expect(names()).toEqual(['Desk', 'Garage']);
+    expect(isOk(await loadDesign(designId(vice)))).toBe(true);
+    expect(canUndo()).toBe(false);
+  });
+
+  it('stops at an item that does not delete, names it, and Undo restores the rest', async () => {
+    const garage = await layout('Garage');
+    const [vice, clamp] = [await design('Vice'), await design('Clamp')];
+    const more = [
+      { kind: 'design', id: vice },
+      { kind: 'design', id: clamp },
+    ];
+    const call = await card({ kind: 'layout', id: garage, more });
+    vi.spyOn(itemManager, 'deleteDesign').mockResolvedValue(ok(null));
+    expect(await applied(call)).toMatchObject({
+      outcome: 'applied',
+      name: 'Garage',
+      kept: [
+        { kind: 'design', name: 'Vice' },
+        { kind: 'design', name: 'Clamp' },
+      ],
+    });
+    await undo();
+    expect(names()).toEqual(['Desk', 'Garage']);
+  });
+
+  it('keeps Undo for the items that did not come back', async () => {
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
+    const restore = vi
+      .spyOn(deletedLayout, 'restoreLayout')
+      .mockRejectedValueOnce(new Error('full'));
+    expect(await undo()).toBe(false);
+    expect(restore).toHaveBeenCalledOnce();
+    expect(isOk(await loadDesign(designId(vice)))).toBe(true);
+    expect(names()).toEqual(['Desk']);
+    expect(canUndo()).toBe(true);
+    await deleteDesign(designId(vice));
+    expect(await undo()).toBe(true);
+    expect(names()).toEqual(['Desk', 'Garage']);
+    expect(isOk(await loadDesign(designId(vice)))).toBe(false);
+  });
+
+  it('deletes nothing after Stop', async () => {
+    const garage = await layout('Garage');
+    const call = await card({ kind: 'layout', id: garage });
+    expect(await applied(call, AbortSignal.abort())).toMatchObject({ outcome: 'refused' });
+    expect(names()).toEqual(['Desk', 'Garage']);
+  });
+});

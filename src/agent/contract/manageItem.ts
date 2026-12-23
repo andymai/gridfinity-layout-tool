@@ -3,7 +3,7 @@ import { renameItemInput } from './edits';
 
 export const MANAGE_ITEM = 'manage_item';
 
-export const MANAGED_NAME_MAX = { layout: 64, design: 100, baseplate: 100 } as const;
+export const MANAGED_NAME_MAX = { layout: 64, design: 100, baseplate: 64 } as const;
 
 export type ManagedKind = keyof typeof MANAGED_NAME_MAX;
 
@@ -34,7 +34,7 @@ export const manageItemInput = z
     name: renameItemInput.shape.name
       .optional()
       .describe(
-        'The name of the new layout or of the copy: 64 characters at most for a layout, 100 for a design or a baseplate. Left out, the app names it.'
+        'The name of the new layout or of the copy: 64 characters at most for a layout or a baseplate, 100 for a design. Left out, the app names it.'
       ),
     more: z
       .array(z.object({ kind: deletable, id: z.string().min(1).max(64) }).strict())
@@ -70,6 +70,8 @@ export const manageItemData = z.discriminatedUnion('outcome', [
         .array(deletedItem)
         .max(DELETES_MAX - 1)
         .optional(),
+      /** The bins that a new baseplate moved to the stash. */
+      stashed: z.number().int().min(1).optional(),
     })
     .strict(),
   z.object({ outcome: z.literal('refused'), reason: z.string().max(400) }).strict(),
@@ -113,7 +115,7 @@ export function formatManageItem(data: ManageItemData): string {
     return `The reader made a copy of ${JSON.stringify(data.from ?? '')}: ${item}, with the id ${data.id}. ${names} The app did not open the copy, and what was open stays open. The card has no Undo. To change the copy, open it first with manage_item.`;
   }
   if (data.kind === 'baseplate') {
-    return `The layout ${JSON.stringify(data.layout ?? '')} uses ${item} now, with the id ${data.id}. ${names} The Undo on the card puts the layout's earlier baseplate back.`;
+    return `The layout ${JSON.stringify(data.layout ?? '')} uses ${item} now, with the id ${data.id}. ${names} The Undo on the card puts the layout's earlier baseplate back.${data.stashed === undefined ? '' : ` ${data.stashed} of its bins did not fit in the drawer shape with this baseplate, so they went to the stash. The same Undo puts them back.`}`;
   }
   return `The reader opened ${item}, with the id ${data.id}. ${names} ${IN_USE[data.kind]}`;
 }

@@ -298,6 +298,8 @@ export const myBaseplateData = z
 export type MyBaseplateData = z.infer<typeof myBaseplateData>;
 
 export const SAVED_BASEPLATES_MAX = 100;
+/** Bytes of JSON, a part of the result limit that the server checks. */
+export const SAVED_BASEPLATES_BYTES = 12_000;
 
 export const readMyBaseplateData = z
   .object({
@@ -315,6 +317,8 @@ export const readMyBaseplateData = z
       )
       .max(SAVED_BASEPLATES_MAX)
       .optional(),
+    /** The saved baseplates that the list leaves out. */
+    savedMore: count.optional(),
   })
   .strict();
 export type ReadMyBaseplateData = z.infer<typeof readMyBaseplateData>;
@@ -495,7 +499,8 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
     ({ id, name, inUse }) =>
       `- ${quote(name)}, id ${id}${inUse ? ' (the open layout uses it)' : ''}`
   );
-  return [text, 'Saved baseplates on this device:', ...saved].join('\n');
+  const more = data.savedMore === undefined ? [] : [`- and ${data.savedMore} more, not listed`];
+  return [text, 'Saved baseplates on this device:', ...saved, ...more].join('\n');
 }
 
 function formatOpenBaseplate(data: ReadMyBaseplateData): string {

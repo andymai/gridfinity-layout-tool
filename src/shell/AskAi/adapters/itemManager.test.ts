@@ -5,7 +5,8 @@ import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store';
-import { baseplateDesignId, designId, layoutId, mm } from '@/core/types';
+import { STAGING_ID } from '@/core/constants';
+import { baseplateDesignId, designId, gridUnits, layoutId, mm } from '@/core/types';
 import {
   loadDesign as loadPlate,
   saveDesign as savePlate,
@@ -13,7 +14,7 @@ import {
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { itemManager } from './itemManager';
 
 function valueOf<T>(result: Result<T, unknown>): T {
@@ -21,8 +22,8 @@ function valueOf<T>(result: Result<T, unknown>): T {
   return result.value;
 }
 
-async function plate(name: string, paddingLeft = 0): Promise<string> {
-  const params = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(paddingLeft) };
+async function plate(name: string, paddingLeft = 0, syncWithLayout = true): Promise<string> {
+  const params = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(paddingLeft), syncWithLayout };
   const saved = valueOf(await savePlate({ name, params, thumbnail: null }));
   upsertRegistryEntry({ id: saved.id, name, updatedAt: saved.updatedAt });
   return saved.id;
@@ -93,5 +94,47 @@ describe('itemManager', () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('garage'), layout: createTestLayout() });
     expect(valueOf(await choosing)).toBeNull();
     expect(useLayoutStore.getState().layout.activeBaseplateId ?? null).toBeNull();
+  });
+
+  it('counts the bins that a baseplate moves to the stash, as its choice does', async () => {
+    const layout = createTestLayout();
+    const [layer] = layout.layers;
+    const [category] = layout.categories;
+    const drawer = {
+      ...layout.drawer,
+      width: gridUnits(6),
+      depth: gridUnits(4),
+      gridShiftX: mm(10),
+    };
+    const corner = (x: number, y: number) => ({ x: mm(x), y: mm(y), bulge: 0 });
+    const outline = [
+      corner(0, 0),
+      corner(252, 0),
+      corner(252, 126),
+      corner(168, 126),
+      corner(168, 168),
+      corner(0, 168),
+    ];
+    const bin = createTestBin({
+      layerId: layer.id,
+      category: category.id,
+      x: gridUnits(3),
+      y: gridUnits(3),
+      width: gridUnits(1),
+      depth: gridUnits(1),
+    });
+    useLayoutStore.setState({
+      layout: { ...layout, drawer: { ...drawer, outline: { vertices: outline } }, bins: [bin] },
+    });
+    // A plate apart from its layout ignores the grid shift, which puts this bin past the notch.
+    const apart = await plate('Apart', 0, false);
+    expect(await itemManager.baseplateUse(apart)).toEqual({ shared: false, stashed: 0 });
+    const synced = await plate('Synced');
+    const use = await itemManager.baseplateUse(synced);
+    await itemManager.chooseBaseplate(synced, createCqrsMutations(commandBus));
+    const stashed = useLayoutStore.getState().layout.bins.filter((b) => b.layerId === STAGING_ID);
+    expect(stashed).toHaveLength(1);
+    expect(use).toEqual({ shared: false, stashed: 1 });
+    expect(await itemManager.baseplateUse('gone')).toBeNull();
   });
 });

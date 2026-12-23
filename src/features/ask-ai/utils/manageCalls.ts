@@ -1,4 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { MANAGED_NAME_MAX } from '@/agent/contract';
 import type { ManageItemData } from '@/agent/contract';
 import { prepareManageItem } from '@/agent/reader/manageItem';
 import type { ManagedItems, PlannedItem } from '@/agent/reader/manageItem';
@@ -8,7 +9,7 @@ import { getUserMessage, isErr, isOk } from '@/core/result';
 import type { AppError } from '@/core/result';
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
-import { isPlanPreview } from '@/core/store/sharedPreview';
+import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutId } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
@@ -28,6 +29,10 @@ export interface ManageCallData {
   readonly newName: string | null;
   /** Another layout uses the baseplate, so the open layout takes a copy of its own. */
   readonly shared: boolean;
+  /** The bins that the baseplate moves to the stash. */
+  readonly stashed: number;
+  /** The open plan or shared layout that Apply closes. All of them share one layout id. */
+  readonly closing: object | null;
 }
 
 export const manageData = (call: PreparedCall): ManageCallData | null => {
@@ -80,7 +85,9 @@ function newNameOf({ action, kind, from, name }: PlannedItem): string | null {
   if (action === 'open') return null;
   if (name !== null) return name;
   if (from === null) return DEFAULT_LAYOUT_NAME;
-  return kind === 'layout' ? layoutCopyName(from) : `Copy of ${from}`.slice(0, 100);
+  return kind === 'layout'
+    ? layoutCopyName(from)
+    : `Copy of ${from}`.slice(0, MANAGED_NAME_MAX[kind]);
 }
 
 function titleOf(
@@ -96,6 +103,16 @@ function titleOf(
     : t('askAi.items.openTitle', { name });
 }
 
+async function baseplateUse(
+  plan: PlannedItem
+): Promise<{ readonly shared: boolean; readonly stashed: number } | null> {
+  if (plan.layout === undefined || plan.id === null) return { shared: false, stashed: 0 };
+  return (await loadItemManager())?.baseplateUse(plan.id) ?? null;
+}
+
+const closingOf = (plan: PlannedItem): object | null =>
+  plan.closes === true ? useSharedPreviewStore.getState().sharedPreview : null;
+
 export async function prepareManageCall(call: BrowserCall, t: TFunction): Promise<PreparedCall> {
   if (asksDelete(call.input)) return prepareDeleteCall(call, t);
   const data: ManageCallData = {
@@ -104,6 +121,8 @@ export async function prepareManageCall(call: BrowserCall, t: TFunction): Promis
     plan: null,
     newName: null,
     shared: false,
+    stashed: 0,
+    closing: null,
   };
   const base = {
     id: call.id,
@@ -118,12 +137,14 @@ export async function prepareManageCall(call: BrowserCall, t: TFunction): Promis
   const prepared = prepareManageItem(items, call.input);
   if (prepared.kind === 'refused') return { ...base, settled: prepared.data };
   const { plan } = prepared;
-  const shared =
-    plan.layout !== undefined && plan.id !== null
-      ? ((await (await loadItemManager())?.baseplateShared(plan.id)) ?? false)
-      : false;
+  const use = await baseplateUse(plan);
+  if (use === null) return { ...base, unavailable: true };
   const newName = newNameOf(plan);
-  return { ...base, title: titleOf(plan, newName, t), data: { ...data, plan, newName, shared } };
+  return {
+    ...base,
+    title: titleOf(plan, newName, t),
+    data: { ...data, ...use, plan, newName, closing: closingOf(plan) },
+  };
 }
 
 export interface ManageActions {
@@ -152,6 +173,9 @@ const MOVED = refused(
 const UNOPENED = refused(
   'The bin designer did not open the design. Read which design is open before you go on, and tell the reader to open it in Saved designs.'
 );
+// A call, so TypeScript reads the signal again after each wait.
+const isStopped = (signal?: AbortSignal): boolean => signal?.aborted === true;
+const STOPPED = refused('The reader stopped Apply before anything changed.');
 const UNREAD = refused('The app could not read the saved items on this device.');
 
 const clip = (name: string): string => name.slice(0, 200);
@@ -161,7 +185,8 @@ type Applied = Omit<Extract<ManageItemData, { outcome: 'applied' }>, 'outcome' |
 async function applyLayout(
   plan: PlannedItem,
   newName: string,
-  { layouts, showLayouts }: ManageActions
+  { layouts, showLayouts }: ManageActions,
+  signal?: AbortSignal
 ): Promise<Applied | ManageItemData> {
   if (plan.action === 'duplicate' && plan.id !== null) {
     if (plan.id === useLayoutStore.getState().activeLayoutId) {
@@ -177,7 +202,14 @@ async function applyLayout(
     if (isErr(await layouts.saveCurrentLayout())) return UNSAVED;
     if (useLayoutStore.getState().activeLayoutId !== open) return MOVED;
   }
+  if (isDesignerPath()) {
+    // The designer starts its last save as it closes, too late to stop on a failure.
+    if ((await (await loadItemManager())?.settleDesign()) === false) return UNSAVED;
+  }
+  if (isStopped(signal)) return STOPPED;
   if (isDesignerPath() || isBaseplatePath()) await showLayouts();
+  if (isStopped(signal)) return STOPPED;
+  if (useLayoutStore.getState().activeLayoutId !== open) return MOVED;
   if (plan.id === null) {
     const made = await layouts.createNewLayout(newName);
     if (isErr(made)) return failed(made.error);
@@ -195,10 +227,12 @@ async function applyLayout(
 async function applySaved(
   plan: PlannedItem,
   newName: string,
-  mutations: ManageActions['mutations']
+  mutations: ManageActions['mutations'],
+  signal?: AbortSignal
 ): Promise<Applied | ManageItemData> {
   const manager = await loadItemManager();
   if (manager === null || plan.id === null) return UNREAD;
+  if (isStopped(signal)) return STOPPED;
   if (plan.action === 'duplicate') {
     const copy =
       plan.kind === 'design'
@@ -215,13 +249,14 @@ async function applySaved(
     if (opened.value === 'left') return UNOPENED;
     return { id: plan.id, name: plan.from ?? '' };
   }
+  if (useLayoutStore.getState().activeLayoutId !== plan.layout?.id) return MOVED;
   const chosen = await manager.chooseBaseplate(plan.id, mutations);
   if (isErr(chosen)) return failed(chosen.error);
   if (chosen.value === null) return MOVED;
   return {
     id: chosen.value.id,
     name: clip(chosen.value.name),
-    layout: clip(plan.layout?.name ?? ''),
+    layout: clip(plan.layout.name),
   };
 }
 
@@ -236,15 +271,16 @@ export async function applyManageCall(
   const prepared = prepareManageItem(items, data.input);
   if (prepared.kind === 'refused') return prepared.data;
   if (!sameJson(prepared.plan, data.plan)) return MOVED;
-  if (signal?.aborted === true) {
-    return refused('The reader stopped Apply before anything changed.');
-  }
+  if (closingOf(prepared.plan) !== data.closing) return MOVED;
+  const use = await baseplateUse(prepared.plan);
+  if (use?.shared !== data.shared || use.stashed !== data.stashed) return MOVED;
+  if (isStopped(signal)) return STOPPED;
   const { plan } = prepared;
   const newName = data.newName ?? '';
   const applied =
     plan.kind === 'layout'
-      ? await applyLayout(plan, newName, actions)
-      : await applySaved(plan, newName, actions.mutations);
+      ? await applyLayout(plan, newName, actions, signal)
+      : await applySaved(plan, newName, actions.mutations, signal);
   if ('outcome' in applied) return applied;
   return {
     outcome: 'applied',
@@ -253,5 +289,6 @@ export async function applyManageCall(
     ...applied,
     name: clip(applied.name),
     ...(applied.from === undefined ? {} : { from: clip(applied.from) }),
+    ...(data.stashed > 0 ? { stashed: data.stashed } : {}),
   };
 }
