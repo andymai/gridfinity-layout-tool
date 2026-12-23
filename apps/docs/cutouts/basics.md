@@ -68,11 +68,11 @@ To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with 
 
 ### Turn a cutout
 
-Select the cutout and drag the round handle above it. Hold <kbd>Shift</kbd> while you drag to turn it in steps of 15°. A knife slot always turns in steps of 90°. For an exact angle, type it in <Ui k="binDesigner.cutouts.rotation" />. When you select several cutouts, the handle turns them together as one group.
+Select the cutout and drag the round handle above it. Hold <kbd>Shift</kbd> while you drag to turn it in steps of 15°. A knife slot that you turn by itself moves in steps of 90°. For an exact angle, type it in <Ui k="binDesigner.cutouts.rotation" />. When you select several cutouts, the handle turns them together as one group.
 
 ### Delete a cutout
 
-Select the cutout and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>. Hard to select on the board? Click it in the <Ui k="binDesigner.shapeList.tabShapes" /> tab instead.
+Select the cutout and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>. A locked cutout stays: unlock it in the <Ui k="binDesigner.shapeList.tabShapes" /> tab first. Hard to select on the board? Click it in that tab instead.
 
 ### Flip a cutout
 
