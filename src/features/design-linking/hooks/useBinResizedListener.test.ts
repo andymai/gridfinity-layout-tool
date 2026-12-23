@@ -452,6 +452,27 @@ describe('useBinResizedListener', () => {
       unmount();
     });
 
+    it('asks about a sibling that cannot fit under the name that the resize gave the design', async () => {
+      vi.mocked(writeDesignParams).mockResolvedValue(
+        ok({ saved: { id: DESIGN, name: '1×3×6 Bin', updatedAt: 'now' }, variants: [] }) as never
+      );
+      useLayoutStore.setState((state) => ({
+        layout: {
+          ...state.layout,
+          bins: [linked('resized', 6, 0, 1, 3), linked('top', 0, 7, 2, 1)],
+        },
+      }));
+      const { unmount } = renderHook(() => useBinResizedListener());
+
+      resize();
+
+      await vi.waitFor(() =>
+        expect(useLinkingStore.getState().pendingSync).toMatchObject({ designName: '1×3×6 Bin' })
+      );
+      registerLinkedSlantResolver(null);
+      unmount();
+    });
+
     it('says which siblings kept their size instead of reporting success', async () => {
       const updateBin = vi.fn((id: string) =>
         id === 'ahead'

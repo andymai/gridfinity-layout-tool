@@ -176,6 +176,14 @@ export function useAutoSave(): void {
           return 'gone';
         }
 
+        // Not tied to the session: a design that reopens after the designer closed
+        // during this write is not loaded again, so it would keep the old name.
+        const editor = useDesignerStore.getState();
+        const { name, renamedFrom } = result.value;
+        if (editor.currentDesignId === designId && editor.designName === renamedFrom) {
+          editor.setDesignName(name);
+        }
+
         // A write that lands after another design opened, or after this one was
         // reopened from storage, must not vouch for what the editor holds now.
         if (writeSession === session.current.id) {

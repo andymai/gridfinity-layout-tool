@@ -8,7 +8,7 @@
 import type { SyncableDimensions, DimensionComparison, SyncEligibility } from '../types';
 import type { Bin, Layout } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { extractBinDimensions, formatDimension, partitionSyncableByLock } from './syncOperations';
+import { extractBinDimensions, partitionSyncableByLock } from './syncOperations';
 
 /** Tolerance for floating-point dimension comparison (half-bin mode uses 0.5 increments) */
 const DIMENSION_TOLERANCE = 0.001;
@@ -148,14 +148,4 @@ export function planSiblingCascade(
   );
   const eligibility = checkBatchSyncEligibility(syncable, size, layout);
   return { syncable, locked, eligibility, allEligible: eligibility.every((e) => e.canSync) };
-}
-
-// Design Name Generation
-
-/**
- * Generate a default design name from dimensions.
- * Format: "2×2×3 Bin"
- */
-export function generateDefaultDesignName(dimensions: SyncableDimensions): string {
-  return `${formatDimension(dimensions.width)}×${formatDimension(dimensions.depth)}×${formatDimension(dimensions.height)} Bin`;
 }

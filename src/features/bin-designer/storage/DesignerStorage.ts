@@ -34,6 +34,7 @@ import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designer
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
@@ -157,6 +158,13 @@ function updateInSaveOrder(
     const next = change(loadResult.value);
     return next === null ? loadResult : writeDesign(next);
   });
+}
+
+function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, params: BinParams) {
+  const name = current.params
+    ? nameAfterResize(current.name, current.params, params)
+    : current.name;
+  return { ...current, name, params };
 }
 
 async function writeDesign(design: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
@@ -533,12 +541,13 @@ export async function updateDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<SavedDesign, StorageError>> {
+): Promise<Result<SavedDesign & Renamed, StorageError>> {
   const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig);
   if (isErr(written)) return written;
   // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
   for (const variant of written.value.variants) announceSavedDesign(variant);
-  return ok(written.value.saved);
+  const { saved, renamedFrom } = written.value;
+  return ok(renamedFrom === undefined ? saved : { ...saved, renamedFrom });
 }
 
 /**
@@ -550,22 +559,31 @@ export async function writeDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<ReplacedParams, StorageError>> {
-  const saved = await updateInSaveOrder(id, (current) => ({
-    ...current,
-    params,
-    ...(thumbnail !== undefined
-      ? { thumbnail, thumbnailState: 'fresh' as const }
-      : { thumbnailState: 'outdated' as const }),
-    ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
-  }));
+): Promise<Result<ReplacedParams & Renamed, StorageError>> {
+  const before = { name: '' };
+  const saved = await updateInSaveOrder(id, (current) => {
+    before.name = current.name;
+    return {
+      ...withParams(current, params),
+      ...(thumbnail !== undefined
+        ? { thumbnail, thumbnailState: 'fresh' as const }
+        : { thumbnailState: 'outdated' as const }),
+      ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
+    };
+  });
   if (isErr(saved)) return saved;
 
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
   const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
-  return ok({ saved: saved.value, variants });
+  const renamed = saved.value.name !== before.name;
+  return ok({ saved: saved.value, variants, ...(renamed ? { renamedFrom: before.name } : {}) });
+}
+
+interface Renamed {
+  /** The name before this write, when the write changed it with the size. */
+  readonly renamedFrom?: string;
 }
 
 export interface ReplacedParams {
@@ -588,7 +606,7 @@ export async function replaceDesignParams(
       check.moved = true;
       return null;
     }
-    return { ...current, params, thumbnailState: 'outdated' };
+    return { ...withParams(current, params), thumbnailState: 'outdated' };
   });
   if (isErr(saved)) return saved;
   if (check.moved) return ok(null);
@@ -624,7 +642,7 @@ async function propagateToVariants(
     const result = await updateInSaveOrder(variant.id, (current) => {
       if (current.variantOf !== parentId) return null;
       const { params: resolved } = applyOverrides(nextParams, current.overrides);
-      return { ...current, params: resolved, thumbnailState: 'outdated' };
+      return { ...withParams(current, resolved), thumbnailState: 'outdated' };
     });
     if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
   }
@@ -695,7 +713,7 @@ export async function updateVariantOverrides(
     }
 
     const { params } = applyOverrides(parentParams, overrides);
-    return writeDesign({ ...variant, params, overrides });
+    return writeDesign({ ...withParams(variant, params), overrides });
   });
 }
 
