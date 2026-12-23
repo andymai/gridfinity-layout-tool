@@ -109,7 +109,7 @@ export function runBinSizeFor(input: BinSizeForInput): ToolOutput<BinSizeForData
 }
 
 const BED_NOTE =
-  'The Printer list under Physical units, in the layout editor's sidebar and on the baseplate page, sets the print bed of the open layout. When the bed that a read gives already has this size, the bed is set correctly: say so, and do not ask for it again. No tool changes the print bed of the open layout, so do not offer to set it.';
+  'The Printer list under Physical units, in the sidebar of the layout editor and on the baseplate page, sets the print bed of the open layout. When the bed that a read gives already has this size, the bed is set correctly: say so, and do not ask for it again. No tool changes the print bed of the open layout, so do not offer to set it.';
 
 const bedLine = (one: PrinterBedPreset): string =>
   `- ${one.brand} ${one.model}: ${size(one.widthMm, one.depthMm)} mm`;
