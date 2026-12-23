@@ -101,6 +101,45 @@ describe('useAutoSave', () => {
     await act(async () => {});
   }
 
+  describe('a name that storage changed with the size', () => {
+    const save = async (shown: string, stored: string, renamed?: string): Promise<string> => {
+      const start = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 };
+      const saved = mockUpdateDesignParams();
+      let land = (): void => {};
+      vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
+        (_id, params) =>
+          new Promise((resolve) => {
+            land = () => resolve(ok({ ...saved, name: stored, params }));
+          })
+      );
+      useDesignerStore.setState({
+        currentDesignId: 'existing-id',
+        params: start,
+        designName: shown,
+      });
+      const { unmount } = renderHook(() => useAutoSave());
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await advanceThroughSave();
+      if (renamed !== undefined) act(() => useDesignerStore.getState().setDesignName(renamed));
+      await act(async () => land());
+      unmount();
+      return useDesignerStore.getState().designName;
+    };
+
+    it('shows in the editor', async () => {
+      expect(await save('2×2×3 Bin', '4×2×3 Bin')).toBe('4×2×3 Bin');
+    });
+
+    it('stays out when storage kept the name', async () => {
+      expect(await save('2×2×3 Bin', '2×2×3 Bin')).toBe('2×2×3 Bin');
+    });
+
+    it('never replaces a name that the user typed, also while the save ran', async () => {
+      expect(await save('Screws', '4×2×3 Bin')).toBe('Screws');
+      expect(await save('2×2×3 Bin', '4×2×3 Bin', 'Screws')).toBe('Screws');
+    });
+  });
+
   it('should update existing design when currentDesignId is set', async () => {
     mockUpdateDesignParams();
 

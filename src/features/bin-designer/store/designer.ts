@@ -25,30 +25,21 @@ import {
   createPersistenceSlice,
 } from './slices';
 import type { Set } from './slices/paramSlice/types';
-import {
-  syncCutoutDepths,
-  syncLidHeightUnits,
-  syncSizeName,
-  syncSlantLip,
-  syncWallDraft,
-} from './helpers';
+import { syncCutoutDepths, syncLidHeightUnits, syncSlantLip, syncWallDraft } from './helpers';
 
 export const useDesignerStore = create<DesignerState>()(
   immer((rawSet, get) => {
     // The syncs replace each value they change and never write into it: an
     // action can merge in a value held from an earlier state (settings a
     // body-type switch gives back), and immer leaves that value frozen.
-    const set: Set = (fn) => {
-      const before = get();
+    const set: Set = (fn) =>
       rawSet((state) => {
         fn(state);
         syncLidHeightUnits(state);
         syncSlantLip(state);
         syncWallDraft(state);
         syncCutoutDepths(state);
-        syncSizeName(state, before);
       });
-    };
     // Wrapped at composition time (not per call site) so every path that
     // turns a SavedDesign into the current design (including programmatic
     // getState().loadDesign callers that mount no hook) reconciles a

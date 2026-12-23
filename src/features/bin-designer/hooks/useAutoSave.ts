@@ -15,6 +15,7 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
+import { nameAfterResize } from '@/shared/utils/sizeName';
 import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
@@ -179,6 +180,15 @@ export function useAutoSave(): void {
         // A write that lands after another design opened, or after this one was
         // reopened from storage, must not vouch for what the editor holds now.
         if (writeSession === session.current.id) {
+          const { designName, setDesignName } = useDesignerStore.getState();
+          const { name } = result.value;
+          const from = lastSavedParams.current;
+          if (
+            name !== designName &&
+            from &&
+            name === nameAfterResize(designName, from, paramsToSave)
+          )
+            setDesignName(name);
           lastSavedParams.current = paramsToSave;
           lastSavedConfig.current = configToSave;
           // Track active design for session restoration
