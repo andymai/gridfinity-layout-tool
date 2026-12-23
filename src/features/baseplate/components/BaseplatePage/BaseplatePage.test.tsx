@@ -11,6 +11,24 @@ import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 
+const SPLIT_TILING: BaseplateTiling = {
+  isSplit: true,
+  pieces: Array.from({ length: 4 }, () => ({}) as BaseplatePiece),
+  margins: [],
+  cols: 2,
+  rows: 2,
+  colSizes: [5, 5],
+  rowSizes: [4, 4],
+  totalWidthUnits: 10,
+  totalDepthUnits: 8,
+  stackCount: 1,
+  stackSeparatorThickness: 0,
+  bedLoads: 3,
+  paddingReductionHint: null,
+  isCustomSplit: false,
+  bedOverages: [],
+};
+
 // Mock i18n
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -39,6 +57,7 @@ const mocks = vi.hoisted(() => ({
   previewProps: { current: undefined as PreviewFrame | undefined },
   bins: [] as unknown[],
   syncWithLayout: undefined as boolean | undefined,
+  detachMargins: false,
   supportDue: false,
   downloadBaseplate: vi.fn(() => Promise.resolve(true)),
   navigateToPlanner: vi.fn(),
@@ -57,7 +76,11 @@ vi.mock('@/core/store/layout', () => ({
         gridUnitMm: 42,
         printBedSize: 256,
         bins: mocks.bins,
-        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, syncWithLayout: mocks.syncWithLayout },
+        baseplateParams: {
+          ...DEFAULT_BASEPLATE_PARAMS,
+          syncWithLayout: mocks.syncWithLayout,
+          detachMargins: mocks.detachMargins,
+        },
       },
     };
     if (typeof selector === 'function') return selector(state);
@@ -360,25 +383,32 @@ describe('BaseplatePage', () => {
     expect(mocks.previewProps.current).toMatchObject({ width: 5, depth: 3, paddingLeft: 8 });
   });
 
+  it('offers the margin strips alone only while the margins detach', async () => {
+    const strips = { name: 'baseplate.export.marginsOnly' };
+    useBaseplatePageStore.setState({
+      tiling: { ...SPLIT_TILING, margins: [{} as BaseplateTiling['margins'][number]] },
+      exportDialogOpen: true,
+    });
+    onTestFinished(() => {
+      mocks.detachMargins = false;
+      useBaseplatePageStore.setState({ tiling: null, exportDialogOpen: false });
+    });
+
+    const attached = render(<BaseplatePage />);
+    expect(screen.queryByRole('button', strips)).not.toBeInTheDocument();
+    attached.unmount();
+
+    mocks.detachMargins = true;
+    render(<BaseplatePage />);
+    fireEvent.click(screen.getByRole('button', strips));
+    await act(async () => {});
+
+    expect(mocks.downloadBaseplate).toHaveBeenLastCalledWith('stl', true, true);
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+  });
+
   it('gives the build-plate loads their own sentence in the split banner', () => {
-    const tiling: BaseplateTiling = {
-      isSplit: true,
-      pieces: Array.from({ length: 4 }, () => ({}) as BaseplatePiece),
-      margins: [],
-      cols: 2,
-      rows: 2,
-      colSizes: [5, 5],
-      rowSizes: [4, 4],
-      totalWidthUnits: 10,
-      totalDepthUnits: 8,
-      stackCount: 1,
-      stackSeparatorThickness: 0,
-      bedLoads: 3,
-      paddingReductionHint: null,
-      isCustomSplit: false,
-      bedOverages: [],
-    };
-    useBaseplatePageStore.setState({ tiling, exportDialogOpen: true });
+    useBaseplatePageStore.setState({ tiling: SPLIT_TILING, exportDialogOpen: true });
 
     try {
       render(<BaseplatePage />);
