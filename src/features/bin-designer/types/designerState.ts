@@ -89,6 +89,11 @@ import type {
 import type { SavedDesign } from './savedDesign';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 
+export interface SetParamsOptions {
+  /** The params are a saved design, so an overhang it never printed stays that way. */
+  readonly loaded?: boolean;
+}
+
 /** Complete designer store state */
 export interface DesignerState {
   // Data
@@ -127,7 +132,7 @@ export interface DesignerState {
 
   // Param actions
   setParam: <K extends keyof BinParams>(key: K, value: BinParams[K]) => void;
-  setParams: (partial: Partial<BinParams>) => void;
+  setParams: (partial: Partial<BinParams>, options?: SetParamsOptions) => void;
   resetToDefaults: () => void;
 
   // Scoped updaters (merge partial into nested config, push history)

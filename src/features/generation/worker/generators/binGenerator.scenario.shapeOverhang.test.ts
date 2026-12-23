@@ -81,7 +81,7 @@ describe('custom shape with an overhang', () => {
     ['L, magnets', shaped(L, base({ style: 'magnet' }))],
     ['L, lightweight', shaped(L, base({ lightweight: true }))],
     ['L, low profile', shaped(L, base({ lowProfile: true }))],
-    ['L, solid', shaped(L, { style: 'solid' })],
+    ['L, solid', shaped(L, { style: 'solid', ...base({ solid: true }) })],
     ['L, interior fillet', shaped(L, { interiorFilletMm: 3 })],
     [
       'L, wall pattern',
@@ -182,5 +182,19 @@ describe('custom shape with an overhang', () => {
     const width = boxes.reduce((sum, b) => sum + b.maxX - b.minX, 0);
     expect(width).toBeCloseTo(whole.maxX - whole.minX, 0);
     for (const b of boxes) expect(b.maxY - b.minY).toBeCloseTo(whole.maxY - whole.minY, 1);
+  }, 300_000);
+
+  it('keeps the split piece that holds nothing but overhang', () => {
+    // The first unit of the width is empty, and the overhang grows into it.
+    const offset = fromRows([
+      [0, 0, 1, 1, 1, 1],
+      [0, 0, 1, 1, 1, 1],
+    ]);
+    const params = shaped(offset, { overhang: { ...OVERHANG, left: 30 } });
+    const { pieces } = getGenerateSplitPreview()(params, [-21, 21], [], {
+      ...DEFAULT_SPLIT_CONNECTOR_CONFIG,
+      enabled: false,
+    });
+    expect(pieces).toHaveLength(3);
   }, 300_000);
 });

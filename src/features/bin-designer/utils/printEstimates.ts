@@ -10,6 +10,7 @@
  * This avoids expensive mesh-based volume integration.
  */
 
+import { signedArea } from '@/shared/utils/polygon';
 import { bodyMask } from '@/shared/utils/bodyShape';
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
@@ -56,7 +57,7 @@ import {
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
-import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
+import { maskToPolygon, isPartialMask } from '@/shared/utils/cellMask';
 import {
   compartmentsBakeIntoShell,
   type CompartmentInterior,
@@ -174,8 +175,8 @@ function bodyFootprint(params: BinParams, outerW: number, outerD: number): Shell
 }
 
 /**
- * The overhang the body is built with: none on a custom shape, as
- * `deriveDimensions` and `resolveLidInputs` resolve it.
+ * The overhang to add to the bin's box: none on a custom shape, whose footprint
+ * already holds it.
  */
 function estimateOverhang(params: BinParams): ResolvedOverhang {
   return isPartialMask(params.cellMask)
@@ -399,11 +400,12 @@ function solidFillVolume(
       walls.relief(innerW, innerD, floorThickness, floorThickness + fillHeight)) *
     SOLID_FILL_EFFICIENCY;
 
-  // A partial mask carves whole cells out of the footprint, so the fill shrinks
-  // with the cell count rather than with the bounding box.
-  if (isPartialMask(params.cellMask)) {
-    const { cols, rows } = params.cellMask;
-    if (cols * rows > 0) fill *= countFilled(params.cellMask) / (cols * rows);
+  // The fill of a custom shape is its outline's share of the bounding box. An
+  // overhang can take that share past 1.
+  const mask = bodyMask(params);
+  if (mask) {
+    const area = maskToPolygon(mask).reduce((sum, loop) => sum + signedArea(loop), 0);
+    fill *= area / (params.width * params.depth);
   }
 
   return Math.max(0, fill - cutoutDisplacementMm3(params, fillHeight));

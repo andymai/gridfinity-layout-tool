@@ -491,7 +491,7 @@ export function isRegionFilled(
  * True if any filled mask cell overlaps the open rectangle
  * `(leftUnit, rightUnit) × (bottomUnit, topUnit)`, in grid units with the
  * origin at the bin's bottom-left. A cell that only touches an edge does not
- * overlap.
+ * overlap. The outermost cells of a shifted mask reach as far as its outline.
  */
 export function regionHasFilledCell(
   mask: CellMask,
@@ -501,6 +501,24 @@ export function regionHasFilledCell(
   topUnit: number
 ): boolean {
   if (rightUnit <= leftUnit || topUnit <= bottomUnit) return false;
+  const shift = maskShift(mask);
+  if (shift) {
+    const outline = maskToPolygon(mask)[0];
+    const xs = outline.map((p) => p.x);
+    const ys = outline.map((p) => p.y);
+    // Slide the region back over the cells that the overhang grew from.
+    const onto = (from: number, to: number, points: number[], low: number, high: number) => {
+      const first = Math.min(...points) + low;
+      const last = Math.max(...points) - high;
+      const inner = 1 / MASK_CELLS_PER_UNIT / 2;
+      return [
+        from > last - inner && from < last + high ? last - inner : from,
+        to < first + inner && to > first - low ? first + inner : to,
+      ];
+    };
+    [leftUnit, rightUnit] = onto(leftUnit, rightUnit, xs, shift.left, shift.right);
+    [bottomUnit, topUnit] = onto(bottomUnit, topUnit, ys, shift.front, shift.back);
+  }
   const colStart = Math.max(0, Math.floor(leftUnit * MASK_CELLS_PER_UNIT));
   const rowStart = Math.max(0, Math.floor(bottomUnit * MASK_CELLS_PER_UNIT));
   const colEnd = Math.min(mask.cols, Math.ceil(rightUnit * MASK_CELLS_PER_UNIT));

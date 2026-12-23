@@ -11,6 +11,7 @@ import {
   resizeMask,
   validateMask,
 } from '@/shared/utils/cellMask';
+import type { SetParamsOptions } from '@/features/bin-designer/types/designerState';
 import { withShapeOverhang } from '@/shared/utils/bodyShape';
 import { normalizeSlant } from '@/shared/utils/slantPlan';
 
@@ -46,17 +47,20 @@ export function withStoreSyncs(params: BinParams): BinParams {
  * height. A proposal that shows these params, with `withStoreSyncs`, is the
  * design that Apply stores.
  */
-export function paramsAfterSet(params: BinParams, partial: Partial<BinParams>): BinParams {
+export function paramsAfterSet(
+  params: BinParams,
+  partial: Partial<BinParams>,
+  { loaded = false }: SetParamsOptions = {}
+): BinParams {
   const heldFill = heldCutoutFillMm(params);
   const merged: BinParams = { ...params, ...partial };
   const next: BinParams = merged.cellMask
     ? { ...merged, cellMask: reshapeOrClearMask(merged.cellMask, merged.width, merged.depth) }
     : merged;
   const topOffset = reanchorCutoutFill(next, heldFill);
-  return withShapeOverhang(
-    params,
-    topOffset === undefined ? next : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } }
-  );
+  const written =
+    topOffset === undefined ? next : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
+  return loaded ? written : withShapeOverhang(params, written);
 }
 
 // A Map, so a crafted style such as `constructor` finds no inherited feature.

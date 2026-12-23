@@ -257,7 +257,7 @@ function splitSolidIntoPieces(
   // concave corner's rounding, a sliver nobody could print alone. The body
   // stands CLEARANCE / 2 inside every cell edge and the cut planes sit 0.1mm off
   // cell boundaries, so reaching a cell by less than that reaches none of it.
-  const footprint = isPartialMask(params.cellMask) ? params.cellMask : null;
+  const footprint = bodyMask(params) ?? null;
   const halfSpanX = (params.width * gridUnitMmX) / 2;
   const halfSpanY = (params.depth * gridUnitMmY) / 2;
   const reachesFootprint = (xMin: number, xMax: number, yMin: number, yMax: number): boolean =>
