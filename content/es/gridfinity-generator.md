@@ -1,7 +1,7 @@
 ---
 title: Generador Gridfinity — Generador online gratis de bins y placas
 description: Generador Gridfinity gratis. Crea bins y placas en tu navegador, previsualiza en 3D y exporta a STL, STEP o 3MF. Sin instalación y sin cuenta.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: generador gridfinity, gridfinity bin generator, generador placa gridfinity, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Modo medio-bin con precisión de 0,5 unidad
     - División automática de placas para cualquier cama de impresión
     - Margen por lado configurable en placas
-    - Orificios para imanes (6 mm × 2 mm) en cada intersección
+    - Orificios para imanes (6 mm × 2 mm), cuatro por unidad de cuadrícula
     - Estimación de consumo de filamento
     - Funciona sin conexión como Progressive Web App
     - Sin cuenta, sin instalación, sin anuncios
@@ -80,7 +80,7 @@ faqs:
   - q: ¿Los bins del generador encajarán con mis placas Gridfinity existentes?
     a: Sí. El generador sigue la cuadrícula estándar de 42 mm y el perfil de socket estándar, por lo que los bins encajan en cualquier placa Gridfinity oficial o de la comunidad. Lo mismo al revés — las placas del generador admiten cualquier bin Gridfinity estándar.
   - q: ¿El Generador Gridfinity puede crear placas con orificios para imanes?
-    a: Sí. El generador de placas puede añadir orificios de 6 mm × 2 mm en cada intersección. Están desactivados por defecto — actívalos si quieres imanes, o déjalos y no pongas imanes al imprimir.
+    a: Sí. El generador de placas puede añadir orificios de 6 mm × 2 mm, cuatro por unidad de cuadrícula. Están desactivados por defecto — actívalos si quieres imanes, o déjalos y no pongas imanes al imprimir.
   - q: ¿Hay límites de tamaño en el Generador Gridfinity?
     a: Los bins llegan hasta 50 unidades de cuadrícula (2100 mm) por lado, con un máximo de 1024 unidades cuadradas en total, como 32 × 32 o 50 × 20, y 50 unidades de altura (350 mm). Las placas pueden ser mayores y se dividen automáticamente en piezas que entran en tu cama si hace falta.
   - q: ¿El Generador Gridfinity admite tamaños de medio bin?
@@ -98,7 +98,7 @@ faqs:
   - q: ¿El Generador Gridfinity estima el consumo de filamento?
     a: Sí. La ventana de impresión muestra una estimación de longitud y peso de filamento por bin. Útil para presupuestar filamento al planificar un cajón completo.
   - q: ¿Son privados mis datos con el Generador Gridfinity?
-    a: Toda la generación de bins y placas se hace localmente en tu navegador. Los diseños quedan en el local storage del navegador y nunca se suben salvo que crees un enlace compartible explícitamente. Hay analítica anónima de uso para mejorar la herramienta, sin datos personales.
+    a: Toda la generación de bins y placas se hace localmente en tu navegador. Los diseños quedan en el local storage del navegador y nunca se suben salvo que crees un enlace compartible explícitamente, publiques un diseño o inicies sesión para sincronizar. Hay analítica anónima de uso para mejorar la herramienta, sin datos personales.
   - q: ¿El Generador Gridfinity admite impresión multicolor o multimaterial?
     a: Sí. La exportación 3MF lleva metadatos de color por función — slicers como Bambu Studio y OrcaSlicer pueden pintar distintas partes del bin con distintos filamentos. Útil para etiquetas con código de color o bins bicolor en impresoras multimaterial.
   - q: ¿Qué slicers funcionan con la salida del Generador Gridfinity?
@@ -122,7 +122,7 @@ Gridfinity es un sistema de almacenamiento modular diseñado por Zack Freedman. 
 
 **Los bins** son los contenedores abiertos por arriba que guardan tus cosas. El generador de bins permite elegir un tamaño, un estilo de base (estándar, imán, tornillo, lastrada o plana) y añadir funciones — compartimentos para subdividir el interior, rampas para mejor acceso, etiquetas en la pared trasera, recortes para sacar cosas por el lado, insertos de suelo con forma para objetos concretos (círculos para pilas, hexágonos para puntas) y patrones decorativos en paredes.
 
-**Las placas** son la cuadrícula donde encajan los bins. El generador de placas permite definir el tamaño de cuadrícula, configurar orificios para imanes de 6 mm × 2 mm en cada intersección, añadir margen por lado para ajustar la placa al cajón exactamente y dividir placas grandes en piezas que entran en tu cama de impresión automáticamente.
+**Las placas** son la cuadrícula donde encajan los bins. El generador de placas permite definir el tamaño de cuadrícula, configurar orificios para imanes de 6 mm × 2 mm, cuatro por unidad de cuadrícula, añadir margen por lado para ajustar la placa al cajón exactamente y dividir placas grandes en piezas que entran en tu cama de impresión automáticamente.
 
 También puedes usar el [planificador de layout](/) para colocar bins en una placa, arrastrarlos y exportar una lista de impresión de cada bin que necesitas. Es la tercera herramienta de la suite — los caballos de tiro paramétricos son los generadores de bins y placas.
 
@@ -135,7 +135,7 @@ También puedes usar el [planificador de layout](/) para colocar bins en una pla
 5. **Exporta.** Descarga como STL, STEP o 3MF. Las placas grandes se dividen automáticamente en varios archivos.
 6. **Slicea e imprime.** Abre el archivo en tu slicer favorito. Gridfinity estándar imprime bien con capas de 0,2 mm y 15-20 % de relleno.
 
-> Todo se procesa localmente. Nada se sube salvo que crees un enlace compartible explícitamente.
+> Todo se procesa localmente. Nada se sube salvo que crees un enlace compartible explícitamente, publiques un diseño o inicies sesión para sincronizar.
 
 ## Generador de bins — qué puedes configurar
 
@@ -190,7 +190,7 @@ Ancho y profundidad en unidades de cuadrícula. El generador escala desde 1 × 1
 
 ### Orificios para imanes
 
-Gridfinity estándar usa imanes redondos de 6 mm × 2 mm en cada intersección. El generador de placas los deja desactivados por defecto; actívalos si quieres imanes. Los imanes evitan que los bins se deslicen al abrir o cerrar el cajón — importante si lo llevas o usas un carro de herramientas.
+Gridfinity estándar usa imanes redondos de 6 mm × 2 mm, cuatro por unidad de cuadrícula. El generador de placas los deja desactivados por defecto; actívalos si quieres imanes. Los imanes evitan que los bins se deslicen al abrir o cerrar el cajón — importante si lo llevas o usas un carro de herramientas.
 
 ### Margen
 
@@ -241,7 +241,7 @@ Este generador tiene un único propósito. Sabe qué es un bin Gridfinity y qué
 
 MakerWorld y Printables alojan miles de bins Gridfinity diseñados para objetos concretos — porta-vasos de marcas concretas, insertos para multiherramientas, organizadores de destornilladores. Si alguien ya ha diseñado exactamente el porta-objetos que necesitas, descargarlo es más rápido que rediseñarlo.
 
-El generador gana en bins genéricos (quieres un 2×3 con rampa), tamaños exactos (tu cajón mide 296 mm así que necesitas 3,5×2,5 con margen) y combinaciones que nadie ha subido (quieres un 1×4 con imanes, dos compartimentos, etiqueta y un inserto circular para una pila). Los dos enfoques se complementan — un cajón típico mezcla bins genéricos generados con uno o dos porta-objetos especializados de la comunidad.
+El generador gana en bins genéricos (quieres un 2×3 con rampa), tamaños exactos (tu cajón mide 315 mm así que necesitas 3,5×2,5 con margen) y combinaciones que nadie ha subido (quieres un 1×4 con imanes, dos compartimentos, etiqueta y un inserto circular para una pila). Los dos enfoques se complementan — un cajón típico mezcla bins genéricos generados con uno o dos porta-objetos especializados de la comunidad.
 
 ## Casos de uso comunes
 
@@ -279,7 +279,7 @@ La mayoría de los bins Gridfinity del generador imprimen bien con los ajustes p
 
 **Orientación de impresión.** Los bins imprimen con la base abajo — la orientación por defecto cuando el slicer carga el archivo. Las placas también. No rotes antes de slicear — el archivo ya está orientado para adherencia ideal entre capas.
 
-**Tolerancias.** El generador incorpora la tolerancia Gridfinity estándar (~0,25 mm de holgura en los sockets). Si tu impresora es precisa, los bins encajan con un clic satisfactorio. Si quedan sueltos, tu impresora sobre-extruye; si no entran, infra-extruye. Calibrar el flow es la solución — no ajustar el generador.
+**Tolerancias.** El generador incorpora la tolerancia Gridfinity estándar (~0,25 mm de holgura en los sockets). Si tu impresora es precisa, los bins encajan con un clic satisfactorio. Si quedan sueltos, tu impresora infra-extruye; si no entran, sobre-extruye. Calibrar el flow es la solución — no ajustar el generador.
 
 ## Abrir el generador
 

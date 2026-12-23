@@ -1,7 +1,7 @@
 ---
 title: Generator Gridfinity — Biny i płyty bazowe online
 description: Darmowy generator Gridfinity. Twórz własne Biny i płyty bazowe w przeglądarce, podglądaj w 3D i eksportuj STL, STEP lub 3MF. Bez instalacji i konta.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin generator, generator płyt bazowych gridfinity, gridfinity STL generator, generator gridfinity online, darmowy generator gridfinity, własne gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Tryb pół-Bina dla precyzji 0,5 jednostki
     - Automatyczny podział płyty bazowej pod dowolny stół drukarki
     - Konfigurowalny margines krawędziowy płyty bazowej dla każdej strony
-    - Otwory na magnesy (6 mm × 2 mm) na każdym skrzyżowaniu siatki
+    - Otwory na magnesy (6 mm × 2 mm), cztery na jednostkę siatki
     - Szacunek zużycia filamentu
     - Działa offline jako Progressive Web App
     - Bez konta, bez instalacji, bez reklam
@@ -80,7 +80,7 @@ faqs:
   - q: Czy Biny z generatora będą pasować do moich istniejących płyt bazowych Gridfinity?
     a: Tak. Generator trzyma się standardowej siatki Gridfinity 42 mm i standardowego profilu gniazda, więc Biny pasują do każdej oficjalnej lub stworzonej przez społeczność płyty bazowej Gridfinity. Działa to też w drugą stronę — płyty bazowe z generatora przyjmują każdy standardowy Bin Gridfinity.
   - q: Czy generator Gridfinity potrafi tworzyć płyty bazowe z otworami na magnesy?
-    a: Tak. Generator płyt bazowych może dodać otwory na magnesy 6 mm × 2 mm na każdym skrzyżowaniu siatki. Są domyślnie wyłączone — włącz je, jeśli chcesz magnesów, albo zostaw i po prostu pomiń magnesy podczas druku.
+    a: Tak. Generator płyt bazowych może dodać otwory na magnesy 6 mm × 2 mm, cztery na jednostkę siatki. Są domyślnie wyłączone — włącz je, jeśli chcesz magnesów, albo zostaw i po prostu pomiń magnesy podczas druku.
   - q: Czy w generatorze Gridfinity są ograniczenia rozmiaru?
     a: Biny mogą mieć do 50 jednostek siatki (2100 mm) na bok i łącznie najwyżej 1024 jednostki kwadratowe, np. 32 × 32 lub 50 × 20, oraz 50 jednostek wysokości (350 mm). Płyty bazowe mogą być większe i w razie potrzeby są automatycznie dzielone na części pasujące do stołu twojej drukarki.
   - q: Czy generator Gridfinity obsługuje połówkowe rozmiary Binów?
@@ -98,7 +98,7 @@ faqs:
   - q: Czy generator Gridfinity szacuje zużycie filamentu?
     a: Tak. Okno druku pokazuje szacowaną długość i wagę filamentu na jeden Bin. Przydatne do planowania budżetu filamentu przy całej szufladzie Binów.
   - q: Czy moje dane są prywatne, gdy korzystam z generatora Gridfinity?
-    a: Całe generowanie Binów i płyt bazowych odbywa się lokalnie w twojej przeglądarce. Projekty pozostają w lokalnej pamięci przeglądarki i nigdy nie są wysyłane, chyba że sam wyraźnie utworzysz link do udostępnienia. Anonimowa analityka użycia pomaga nam ulepszać narzędzie, bez powiązanych danych osobowych.
+    a: Całe generowanie Binów i płyt bazowych odbywa się lokalnie w twojej przeglądarce. Projekty pozostają w lokalnej pamięci przeglądarki i nigdy nie są wysyłane, chyba że sam wyraźnie utworzysz link do udostępnienia, opublikujesz projekt lub zalogujesz się, aby synchronizować. Anonimowa analityka użycia pomaga nam ulepszać narzędzie, bez powiązanych danych osobowych.
   - q: Czy generator Gridfinity obsługuje druk wielokolorowy lub wielomateriałowy?
     a: Tak. Eksport 3MF niesie metadane koloru dla poszczególnych funkcji, więc slicery takie jak Bambu Studio i OrcaSlicer potrafią pomalować różne części Bina różnymi filamentami. Przydatne do zakładek na etykiety w kodzie kolorów albo dwukolorowych Binów na drukarkach wielomateriałowych.
   - q: Które slicery działają z tym, co tworzy generator Gridfinity?
@@ -122,7 +122,7 @@ Gridfinity to modułowy system przechowywania zaprojektowany przez Zacka Freedma
 
 **Biny** to otwarte od góry pojemniki, które mieszczą twoje rzeczy. Generator Binów pozwala wybrać rozmiar, wybrać styl mocowania podstawy (zwykła, magnes, śruba, obciążona lub płaska), a potem nakładać funkcje — przegródki do podziału wnętrza, rampy zgarniające dla łatwego dostępu, zakładki na etykiety na tylnej ściance, wycięcia w ściankach do wysuwania rzeczy bokiem, wkłady denne ukształtowane pod konkretne przedmioty (koła na baterie, sześciokąty na bity) oraz dekoracyjne wzory ścian.
 
-**Płyty bazowe** to siatka, w którą wpinają się Biny. Generator płyt bazowych pozwala ustawić rozmiar siatki, skonfigurować otwory na magnesy 6 mm × 2 mm na każdym skrzyżowaniu, dodać margines krawędziowy dla każdej strony, by płyta dokładnie pasowała do szuflady, oraz automatycznie podzielić duże płyty na części mieszczące się na stole drukarki.
+**Płyty bazowe** to siatka, w którą wpinają się Biny. Generator płyt bazowych pozwala ustawić rozmiar siatki, skonfigurować otwory na magnesy 6 mm × 2 mm (cztery na jednostkę siatki), dodać margines krawędziowy dla każdej strony, by płyta dokładnie pasowała do szuflady, oraz automatycznie podzielić duże płyty na części mieszczące się na stole drukarki.
 
 Możesz też użyć [planera układu](/) generatora, by rozłożyć Biny na płycie bazowej, poprzesuwać je i wyeksportować listę druku wszystkich potrzebnych Binów. To trzecie narzędzie w pakiecie, ale parametrycznymi końmi roboczymi są generator Binów i generator płyt bazowych.
 
@@ -135,7 +135,7 @@ Możesz też użyć [planera układu](/) generatora, by rozłożyć Biny na pły
 5. **Wyeksportuj.** Pobierz jako STL, STEP lub 3MF. Duże płyty bazowe dzielą się automatycznie na kilka plików.
 6. **Potnij i wydrukuj.** Otwórz plik w wybranym slicerze. Standardowe Gridfinity drukuje się dobrze przy warstwach 0,2 mm i wypełnieniu 15–20%.
 
-> Wszystko działa lokalnie. Nic nie jest wysyłane, chyba że sam wyraźnie utworzysz link do udostępnienia.
+> Wszystko działa lokalnie. Nic nie jest wysyłane, chyba że sam wyraźnie utworzysz link do udostępnienia, opublikujesz projekt lub zalogujesz się, aby synchronizować.
 
 ## Generator Binów — co możesz konfigurować
 
@@ -190,7 +190,7 @@ Szerokość i głębokość w jednostkach siatki. Generator skaluje się płynni
 
 ### Otwory na magnesy
 
-Standardowe Gridfinity używa okrągłych magnesów 6 mm × 2 mm na każdym skrzyżowaniu siatki. Generator płyt bazowych domyślnie zostawia je wyłączone; włącz je, jeśli chcesz magnesów. Magnesy zapobiegają ślizganiu się Binów przy otwieraniu i zamykaniu szuflady, co ma znaczenie, gdy nosisz szufladę albo prowadzisz wózek narzędziowy.
+Standardowe Gridfinity używa okrągłych magnesów 6 mm × 2 mm, cztery na jednostkę siatki. Generator płyt bazowych domyślnie zostawia je wyłączone; włącz je, jeśli chcesz magnesów. Magnesy zapobiegają ślizganiu się Binów przy otwieraniu i zamykaniu szuflady, co ma znaczenie, gdy nosisz szufladę albo prowadzisz wózek narzędziowy.
 
 ### Margines krawędziowy
 
@@ -241,7 +241,7 @@ Ten generator jest jednozadaniowy. Wie, czym jest Bin Gridfinity i jakie funkcje
 
 MakerWorld i Printables hostują tysiące Binów Gridfinity zaprojektowanych pod konkretne przedmioty — uchwyty na nasadki konkretnych marek, wkłady na multitoole, organizery na wkrętaki. Jeśli ktoś już zaprojektował dokładnie taki uchwyt, jakiego potrzebujesz, pobranie go jest szybsze niż projektowanie od nowa.
 
-Generator wygrywa przy Binach generycznych (potrzebujesz 2×3 ze zgarniakiem), dokładnych rozmiarach (twoja szuflada ma 296 mm, więc potrzebujesz 3,5×2,5 z marginesem krawędziowym) i kombinacjach, których nikt inny nie wgrał (chcesz 1×4 z magnesami, dwiema przegródkami, zakładką na etykietę i okrągłym wkładem dennym na baterię). Oba podejścia się uzupełniają — typowa szuflada miesza generowane Biny ogólnego przeznaczenia z jednym czy dwoma wyspecjalizowanymi uchwytami zaprojektowanymi przez społeczność.
+Generator wygrywa przy Binach generycznych (potrzebujesz 2×3 ze zgarniakiem), dokładnych rozmiarach (twoja szuflada ma 315 mm, więc potrzebujesz 3,5×2,5 z marginesem krawędziowym) i kombinacjach, których nikt inny nie wgrał (chcesz 1×4 z magnesami, dwiema przegródkami, zakładką na etykietę i okrągłym wkładem dennym na baterię). Oba podejścia się uzupełniają — typowa szuflada miesza generowane Biny ogólnego przeznaczenia z jednym czy dwoma wyspecjalizowanymi uchwytami zaprojektowanymi przez społeczność.
 
 ## Typowe zastosowania
 
@@ -279,7 +279,7 @@ Większość Binów Gridfinity z generatora drukuje się z domyślnymi ustawieni
 
 **Orientacja druku.** Biny drukują się dnem w dół — to domyślna orientacja, gdy slicer wczyta plik. Płyty bazowe też drukują się dnem w dół. Nie obracaj przed cięciem — plik jest już zorientowany pod idealną przyczepność warstw.
 
-**Tolerancje.** Generator wbudowuje standardową tolerancję Gridfinity (~0,25 mm luzu w dopasowaniu gniazda). Jeśli twoja drukarka jest dokładna wymiarowo, Biny wpinają się w płyty bazowe z satysfakcjonującym kliknięciem. Jeśli siedzą luźno, drukarka przeekstrudowuje; jeśli nie pasują, drukarka niedoekstrudowuje. Rozwiązaniem jest kalibracja przepływu — a nie majstrowanie przy generatorze.
+**Tolerancje.** Generator wbudowuje standardową tolerancję Gridfinity (~0,25 mm luzu w dopasowaniu gniazda). Jeśli twoja drukarka jest dokładna wymiarowo, Biny wpinają się w płyty bazowe z satysfakcjonującym kliknięciem. Jeśli siedzą luźno, drukarka niedoekstrudowuje; jeśli nie pasują, drukarka przeekstrudowuje. Rozwiązaniem jest kalibracja przepływu — a nie majstrowanie przy generatorze.
 
 ## Otwórz generator
 

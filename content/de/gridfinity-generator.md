@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-Generator: Bins und Grundplatten kostenlos erstellen'
 description: Kostenloser Gridfinity-Generator. Erstelle Bins und Grundplatten im Browser, sieh sie in 3D vorab und exportiere als STL, STEP oder 3MF. Ohne Konto.
-lastmod: 2026-12-10
+lastmod: 2026-12-22
 keywords: gridfinity generator, gridfinity bin generator, gridfinity grundplatte generator, gridfinity STL generator, online gridfinity generator, kostenloser gridfinity generator
 schema: HowTo
 breadcrumbs:
@@ -62,7 +62,7 @@ softwareApplication:
     - Halb-Bin-Modus mit 0,5-Einheit-Präzision
     - Automatische Aufteilung der Grundplatte passend zum Druckbett
     - Konfigurierbarer Randabstand pro Seite an der Grundplatte
-    - Magnetlöcher (6 mm × 2 mm) an jeder Rasterkreuzung
+    - Magnetlöcher (6 mm × 2 mm), vier pro Rastereinheit
     - Filamentverbrauchsschätzung
     - Funktioniert offline als Progressive Web App
     - Kein Konto, keine Installation, keine Werbung
@@ -80,7 +80,7 @@ faqs:
   - q: Passen Bins vom Generator auf meine vorhandenen Gridfinity-Grundplatten?
     a: Ja. Der Generator folgt dem Standard-42-mm-Raster und dem Standard-Sockelprofil, also passen die Bins auf jede offizielle oder community-erstellte Gridfinity-Grundplatte. Umgekehrt gilt dasselbe — Grundplatten aus dem Generator nehmen jeden Standard-Gridfinity-Bin auf.
   - q: Kann der Gridfinity-Generator Grundplatten mit Magnetlöchern erstellen?
-    a: Ja. Der Grundplatten-Generator kann 6 mm × 2 mm Magnetlöcher an jeder Rasterkreuzung hinzufügen. Sie sind standardmäßig deaktiviert — schalte sie ein, wenn du Magnete willst, oder lass sie eingeschaltet und lass die Magnete beim Druck einfach weg.
+    a: Ja. Der Grundplatten-Generator kann 6 mm × 2 mm Magnetlöcher (vier pro Rastereinheit) hinzufügen. Sie sind standardmäßig deaktiviert — schalte sie ein, wenn du Magnete willst, oder lass sie eingeschaltet und lass die Magnete beim Druck einfach weg.
   - q: Gibt es Größenbeschränkungen im Gridfinity-Generator?
     a: Bins können bis zu 50 Rastereinheiten (2100 mm) pro Seite und insgesamt höchstens 1024 Quadrat-Rastereinheiten groß sein, etwa 32 × 32 oder 50 × 20, und bis zu 50 Höheneinheiten (350 mm) hoch. Grundplatten dürfen größer sein und werden bei Bedarf automatisch in druckbettgerechte Teile aufgeteilt.
   - q: Unterstützt der Gridfinity-Generator halbe Bin-Größen?
@@ -98,7 +98,7 @@ faqs:
   - q: Schätzt der Gridfinity-Generator den Filamentverbrauch?
     a: Ja. Das Druckmodal zeigt eine Filamentschätzung in Länge und Gewicht pro Bin. Praktisch beim Filamentbudget für ganze Schubladen voller Bins.
   - q: Sind meine Daten beim Gridfinity-Generator privat?
-    a: Die gesamte Bin- und Grundplatten-Generierung läuft lokal im Browser. Designs bleiben im Local Storage des Browsers und werden nie hochgeladen, außer du erstellst aktiv einen teilbaren Link. Anonyme Nutzungsanalyse hilft uns beim Verbessern — ohne personenbezogene Daten.
+    a: Die gesamte Bin- und Grundplatten-Generierung läuft lokal im Browser. Designs bleiben im Local Storage des Browsers und werden nie hochgeladen, außer du erstellst aktiv einen teilbaren Link, veröffentlichst ein Design oder meldest dich zum Synchronisieren an. Anonyme Nutzungsanalyse hilft uns beim Verbessern — ohne personenbezogene Daten.
   - q: Unterstützt der Gridfinity-Generator Mehrfarb- oder Mehrmaterial-Druck?
     a: Ja. Der 3MF-Export enthält pro Feature Farbmetadaten — Slicer wie Bambu Studio und OrcaSlicer können verschiedene Bin-Teile in unterschiedlichen Filamenten drucken. Nützlich für farbcodierte Beschriftungslaschen oder zweifarbige Bins auf Multi-Material-Druckern.
   - q: Welche Slicer funktionieren mit den Gridfinity-Generator-Ausgaben?
@@ -122,7 +122,7 @@ Gridfinity ist ein modulares Aufbewahrungssystem von Zack Freedman. Es definiert
 
 **Bins** sind die oben offenen Behälter für deine Sachen. Im Bin-Generator wählst du Größe und Bodenstil (Standard, Magnet, Schraube, beschwert, flach) und schaltest Funktionen dazu — Kompartimente, Schaufelrampen, Beschriftungslaschen, Wandaussparungen zum seitlichen Herausziehen, Boden-Einsätze für bestimmte Gegenstände (Kreise für Batterien, Sechsecke für Bits) und dekorative Wandmuster.
 
-**Grundplatten** sind das Raster, in das Bins einrasten. Im Grundplatten-Generator legst du die Rastergröße fest, konfigurierst 6 mm × 2 mm Magnetlöcher an jeder Kreuzung, ergänzt Randabstand pro Seite für exakte Schubladenpassung und teilst große Grundplatten automatisch in druckbettgerechte Stücke.
+**Grundplatten** sind das Raster, in das Bins einrasten. Im Grundplatten-Generator legst du die Rastergröße fest, konfigurierst 6 mm × 2 mm Magnetlöcher (vier pro Rastereinheit), ergänzt Randabstand pro Seite für exakte Schubladenpassung und teilst große Grundplatten automatisch in druckbettgerechte Stücke.
 
 Du kannst auch den [Layout-Planer](/) nutzen, um Bins auf einer Grundplatte zu arrangieren, herumzuziehen und eine Druckliste aller benötigten Bins zu exportieren. Das ist das dritte Tool der Suite — die parametrischen Arbeitspferde sind der Bin- und der Grundplatten-Generator.
 
@@ -135,7 +135,7 @@ Du kannst auch den [Layout-Planer](/) nutzen, um Bins auf einer Grundplatte zu a
 5. **Exportieren.** Als STL, STEP oder 3MF herunterladen. Große Grundplatten werden automatisch in mehrere Dateien aufgeteilt.
 6. **Slicen und drucken.** Datei in deinen Slicer laden. Standard-Gridfinity druckt gut mit 0,2-mm-Schichten und 15-20 % Infill.
 
-> Alles läuft lokal. Nichts wird hochgeladen, außer du erstellst aktiv einen teilbaren Link.
+> Alles läuft lokal. Nichts wird hochgeladen, außer du erstellst aktiv einen teilbaren Link, veröffentlichst ein Design oder meldest dich zum Synchronisieren an.
 
 ## Bin-Generator — was du konfigurieren kannst
 
@@ -190,7 +190,7 @@ Breite und Tiefe in Rastereinheiten. Der Generator skaliert nahtlos von 1 × 1 b
 
 ### Magnetlöcher
 
-Standard-Gridfinity nutzt 6 mm × 2 mm runde Magnete an jeder Rasterkreuzung. Der Grundplatten-Generator lässt sie standardmäßig deaktiviert — aktiviere sie, wenn du Magnete willst. Magnete verhindern, dass Bins beim Öffnen oder Schließen der Schublade verrutschen, was wichtig ist, wenn du die Schublade trägst oder einen Werkzeugwagen schiebst.
+Standard-Gridfinity nutzt 6 mm × 2 mm runde Magnete, vier pro Rastereinheit. Der Grundplatten-Generator lässt sie standardmäßig deaktiviert — aktiviere sie, wenn du Magnete willst. Magnete verhindern, dass Bins beim Öffnen oder Schließen der Schublade verrutschen, was wichtig ist, wenn du die Schublade trägst oder einen Werkzeugwagen schiebst.
 
 ### Randabstand
 
@@ -241,7 +241,7 @@ Dieser Generator ist Spezialwerkzeug. Er kennt Gridfinity und die typischen Feat
 
 MakerWorld und Printables haben Tausende von Gridfinity-Bins für bestimmte Gegenstände — Steckschlüsselhalter für bestimmte Marken, Multitool-Einsätze, Schraubendreher-Organisatoren. Hat schon jemand genau den Halter designt, den du brauchst, ist Herunterladen schneller als Neuentwerfen.
 
-Der Generator gewinnt bei generischen Bins (du brauchst einen 2×3 mit Schaufel), exakten Größen (deine Schublade ist 296 mm, also brauchst du einen 3,5×2,5 mit Randabstand) und Kombinationen, die noch niemand hochgeladen hat (du willst einen 1×4 mit Magneten, zwei Kompartimenten, Beschriftungslasche und kreisförmiger Boden-Einsatz für eine Batterie). Beide Ansätze ergänzen sich — eine typische Schublade mischt generierte Allzweck-Bins mit ein, zwei Community-Spezialhaltern.
+Der Generator gewinnt bei generischen Bins (du brauchst einen 2×3 mit Schaufel), exakten Größen (deine Schublade ist 315 mm, also brauchst du einen 3,5×2,5 mit Randabstand) und Kombinationen, die noch niemand hochgeladen hat (du willst einen 1×4 mit Magneten, zwei Kompartimenten, Beschriftungslasche und kreisförmiger Boden-Einsatz für eine Batterie). Beide Ansätze ergänzen sich — eine typische Schublade mischt generierte Allzweck-Bins mit ein, zwei Community-Spezialhaltern.
 
 ## Typische Anwendungsfälle
 
@@ -279,7 +279,7 @@ Die meisten Gridfinity-Bins aus dem Generator drucken mit Standard-Slicereinstel
 
 **Druckausrichtung.** Bins drucken Boden-nach-unten — die Standard-Ausrichtung, wenn der Slicer die Datei lädt. Grundplatten ebenso. Nicht vor dem Slicen drehen — die Datei ist bereits für ideale Schichthaftung ausgerichtet.
 
-**Toleranzen.** Der Generator baut Standard-Gridfinity-Toleranz ein (~0,25 mm Spiel am Sockel). Wenn dein Drucker maßhaltig ist, klicken die Bins satt in die Grundplatten ein. Sitzen sie locker, überextrudiert dein Drucker; passen sie nicht, unterextrudiert er. Flow kalibrieren ist die Lösung — nicht am Generator drehen.
+**Toleranzen.** Der Generator baut Standard-Gridfinity-Toleranz ein (~0,25 mm Spiel am Sockel). Wenn dein Drucker maßhaltig ist, klicken die Bins satt in die Grundplatten ein. Sitzen sie locker, unterextrudiert dein Drucker; passen sie nicht, überextrudiert er. Flow kalibrieren ist die Lösung — nicht am Generator drehen.
 
 ## Generator öffnen
 
