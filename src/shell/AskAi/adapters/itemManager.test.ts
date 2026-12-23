@@ -13,6 +13,7 @@ import {
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { loadRegistry, upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
 import { saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { trackDesignWrite } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { itemManager } from './itemManager';
@@ -81,6 +82,26 @@ describe('itemManager', () => {
     expect(useDesignerStore.getState().history.past.length).toBeGreaterThan(0);
     expect(valueOf(await itemManager.openDesign(id))).toBe('draft');
     expect(window.location.search).toBe('');
+  });
+
+  it('opens a design after the first save of the open one gave that one an id', async () => {
+    const { params } = useDesignerStore.getState();
+    const saved = valueOf(
+      await saveDesign({ name: 'Vice', params, thumbnail: null, exportFileNameConfig: null })
+    );
+    window.history.replaceState(null, '', '/designer');
+    const firstSave = new Promise<boolean>((resolve) => {
+      setTimeout(() => {
+        useDesignerStore.getState().setCurrentDesignId('own');
+        window.history.replaceState(null, '', '/designer?id=own');
+        resolve(true);
+      }, 20);
+    });
+    trackDesignWrite(firstSave);
+    window.addEventListener('popstate', () => useDesignerStore.getState().loadDesign(saved), {
+      once: true,
+    });
+    expect(valueOf(await itemManager.openDesign(saved.id))).toBe('open');
   });
 
   it('does not say that a design is open once the reader left the designer', async () => {
