@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import {
   isStoredCopy,
+  leaveWithinWrite,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   queueLibraryWrite,
@@ -14,10 +15,10 @@ import {
   writeLibrary,
 } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import type { Layout, LayoutId } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutId } from '@/core/types';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
-import { isErr, isOk } from '@/core/result';
+import { isErr } from '@/core/result';
 import {
   createLayoutEntry,
   deleteLayoutWithEntry,
@@ -128,12 +129,20 @@ export function useLayoutSwitcher() {
               : null;
           if (unsaved) noteOpenLayoutWrite(open);
           const switched = await switchActiveLayout(unsaved, targetId, library);
-          if (isOk(switched)) {
-            if (unsaved) noteOpenLayoutSaved(open);
-            setLibrary(switched.value.library);
-            activateLayout(switched.value.targetLayout, targetId);
+          if (isErr(switched)) return switched;
+          if (unsaved) noteOpenLayoutSaved(open);
+          const { library: next, targetLayout } = switched.value;
+          const activate = (written: LayoutLibrary): void => {
+            setLibrary(written);
+            activateLayout(targetLayout, targetId);
+          };
+          // A deleted layout has no entry, and a save would bring it back.
+          if (!next.entries.some((entry) => entry.id === open.id)) {
+            activate(next);
+            return switched;
           }
-          return switched;
+          const left = await leaveWithinWrite(next, activate);
+          return isErr(left) ? left : switched;
         });
 
         if (isErr(result)) {
@@ -172,10 +181,8 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
-      // Another tab saved the open layout first, so this tab's copy is not in
-      // storage. Opening a new layout now would drop its edits.
       const saved = await saveCurrentLayout();
-      if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') return saved;
+      if (isErr(saved)) return saved;
 
       // Create new layout with user's default settings
       const newLayout = createLayoutWithSettings(settings);
@@ -188,12 +195,21 @@ export function useLayoutSwitcher() {
             author: library.settings.authorName,
             activate: true,
           });
-          if (isOk(created)) {
+          if (isErr(created)) return created;
+          const { layout: opened, layoutId: openedId } = created.value;
+          const left = await leaveWithinWrite(created.value.library, (written) => {
             clearSharedLayoutPreview();
-            setLibrary(created.value.library);
-            activateLayout(created.value.layout, layoutId(created.value.layoutId));
+            setLibrary(written);
+            activateLayout(opened, layoutId(openedId));
+          });
+          if (!isErr(left)) return created;
+          // Storage holds the new layout, so the list shows it although it did not open.
+          const { library: shown } = useLibraryStore.getState();
+          if (!shown.entries.some((entry) => entry.id === openedId)) {
+            const { activeLayoutId: kept } = library;
+            setLibrary({ ...created.value.library, activeLayoutId: kept });
           }
-          return created;
+          return left;
         });
 
         if (isErr(result)) {

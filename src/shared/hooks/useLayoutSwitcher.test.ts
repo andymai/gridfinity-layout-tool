@@ -393,6 +393,54 @@ describe('useLayoutSwitcher', () => {
       );
     });
 
+    // The editor stays live while storage works, so an edit can land in that time.
+    const editDuring = (name: string): void => {
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({ layout: { ...layout, name } });
+    };
+
+    it('saves an edit made while the switch reads the next layout', async () => {
+      const open = vi.mocked(storage.switchActiveLayout).getMockImplementation();
+      vi.mocked(storage.switchActiveLayout).mockImplementationOnce(async (...args) => {
+        const switched = await open?.(...args);
+        editDuring('Late edit');
+        if (!switched) throw new Error('no stub');
+        return switched;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.switchLayout(SECOND_LAYOUT_ID));
+      });
+      expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.objectContaining({ name: 'Late edit' }),
+        expect.anything()
+      );
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SECOND_LAYOUT_ID);
+    });
+
+    it('stays on the layout when an edit made during the switch does not save', async () => {
+      const open = vi.mocked(storage.switchActiveLayout).getMockImplementation();
+      vi.mocked(storage.switchActiveLayout).mockImplementationOnce(async (...args) => {
+        const switched = await open?.(...args);
+        editDuring('Late edit');
+        if (!switched) throw new Error('no stub');
+        return switched;
+      });
+      vi.mocked(storage.saveLayoutWithMetadata).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectErr(await result.current.switchLayout(SECOND_LAYOUT_ID));
+      });
+      expect(useLayoutStore.getState()).toMatchObject({
+        activeLayoutId: TEST_LAYOUT_ID,
+        layout: { name: 'Late edit' },
+      });
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
     it('clears selection on switch', async () => {
       useSelectionStore.setState({ selectedBinIds: [binId('bin-1'), binId('bin-2')] });
 
@@ -513,6 +561,61 @@ describe('useLayoutSwitcher', () => {
       expect(storage.saveLayoutWithMetadata).toHaveBeenCalledTimes(2);
       expect(storage.createLayoutEntry).not.toHaveBeenCalled();
       expect(useLayoutStore.getState().activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
+    it('stops when the open layout does not save', async () => {
+      vi.mocked(storage.saveLayoutWithMetadata).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectErr(await result.current.createNewLayout('New'));
+      });
+      expect(storage.createLayoutEntry).not.toHaveBeenCalled();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
+    it('saves an edit made while the new layout is written', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        const created = await create?.(...args);
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        if (!created) throw new Error('no stub');
+        return created;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.createNewLayout('New'));
+      });
+      expect(storage.saveLayoutWithMetadata).toHaveBeenCalledWith(
+        TEST_LAYOUT_ID,
+        expect.objectContaining({ name: 'Late edit' }),
+        expect.anything()
+      );
+      expect(useLayoutStore.getState().layout.name).toBe('New');
+    });
+
+    it('lists the new layout, and stays, when a late edit does not save', async () => {
+      const create = vi.mocked(storage.createLayoutEntry).getMockImplementation();
+      vi.mocked(storage.createLayoutEntry).mockImplementationOnce(async (...args) => {
+        const created = await create?.(...args);
+        const { layout } = useLayoutStore.getState();
+        useLayoutStore.setState({ layout: { ...layout, name: 'Late edit' } });
+        vi.mocked(storage.saveLayoutWithMetadata).mockResolvedValueOnce(
+          err(storageUnavailable('indexedDB'))
+        );
+        if (!created) throw new Error('no stub');
+        return created;
+      });
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectErr(await result.current.createNewLayout('New'));
+      });
+      expect(useLayoutStore.getState().layout.name).toBe('Late edit');
+      const { activeLayoutId, entries } = useLibraryStore.getState().library;
+      expect(activeLayoutId).toBe(TEST_LAYOUT_ID);
+      expect(entries.map(({ name }) => name)).toContain('New');
     });
 
     function previewShare(permission: 'view' | 'edit'): void {
