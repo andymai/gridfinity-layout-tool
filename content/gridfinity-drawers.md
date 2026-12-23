@@ -46,6 +46,8 @@ Listed drawers link to their own page, where the measurements and caveats live. 
 
 ## Drawers and tool chests not listed
 
+For bin sizes and an example layout, see the [Gridfinity toolbox and tool drawer guide](/gridfinity-tool-drawer).
+
 Anything not listed should be measured and sized with the calculator here. Husky and Harbor Freight tool chests come in many models with different drawer sizes, so there is no single grid for either brand.
 
 Enter the drawer's inside width, depth, and optional height in millimeters in the calculator below.

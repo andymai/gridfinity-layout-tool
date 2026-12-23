@@ -100,6 +100,6 @@ Magnets are worth adding in a box that gets carried around because they hold bin
 
 Browse the [named drawer sizes](/gridfinity-drawers) for more ready-sized layouts, or enter another drawer in the [drawer calculator](/gridfinity-calculator).
 
-Use the [bin STL generator](/gridfinity-bin-generator) to create standard bins. For hand tools and other specific shapes, use the [cutout generator](/gridfinity-cutout-generator) to make shaped cavities. The [tool drawer guide](/gridfinity-tool-drawer) covers the full process for organizing a tool drawer.
+Use the [bin STL generator](/gridfinity-bin-generator) to create standard bins. For hand tools and other specific shapes, use the [cutout generator](/gridfinity-cutout-generator) to make shaped cavities. The [toolbox and tool drawer guide](/gridfinity-tool-drawer) covers the full process for organizing a tool drawer.
 
 [CTA: Plan this drawer](/?drawer=414x317.5x76&name=Milwaukee%20Packout%20drawer)
