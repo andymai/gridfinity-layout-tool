@@ -230,7 +230,7 @@ const setDrawerOutlineOp = z
   })
   .strict()
   .describe(
-    'Set the inside shape of the drawer, as its Draw shape editor does, for a drawer with a notch, an indent, a post at a wall, a cut corner or a curved wall. Everything is in real mm, not grid units, and it replaces the shape that the drawer has: read_my_layout gives that shape. One closed line goes around the usable floor, so a post in the middle of the drawer cannot be drawn. Give the real sizes of the drawer: a shape past the grid records the size of the drawer, and the grid keeps its size. So put setGridSize first, with the largest grid that the drawer holds. The bins that no longer fit go to the stash, so put this op before the ops that place bins. Ask the reader for each size that you do not have; do not guess one.'
+    'Set the inside shape of the drawer, as its Draw shape editor does, for a drawer with a notch, an indent, a post at a wall, a cut corner or a curved wall. Everything is in real mm, not grid units, and it replaces the shape that the drawer has: read_my_layout gives that shape. One closed line goes around the usable floor, so a post in the middle of the drawer cannot be drawn. Give the real sizes of the drawer: a shape past the grid records the size of the drawer, and the grid keeps its size. So put setGridSize first, with the largest grid that the drawer holds. A grid cannot get smaller than the shape that the drawer has, so then take that shape off before setGridSize, with points null. The bins that no longer fit go to the stash, so put this op before the ops that place bins. Ask the reader for each size that you do not have; do not guess one.'
   );
 
 export const changeOpSchema = z.discriminatedUnion('op', [

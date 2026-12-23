@@ -292,16 +292,21 @@ export function changeGroups(
       ...(halfUnits !== null ? { halfUnits } : {}),
     });
   }
-  if (shaped && after !== null && !sameOutline(layout, after)) {
+  if (shaped && after !== null) {
     const was = layout.drawer.measuredMm;
     const now = after.drawer.measuredMm;
-    groups.push({
-      kind: 'shape',
-      value: outlineValue(after.drawer.outline, t),
-      ...(now !== undefined && (was?.width !== now.width || was.depth !== now.depth)
-        ? { measured: { width: now.width, depth: now.depth } }
-        : {}),
-    });
+    const measured =
+      now !== undefined && (was?.width !== now.width || was.depth !== now.depth)
+        ? { width: now.width, depth: now.depth }
+        : null;
+    // A set can draw a shape and take it off again, and the size that the shape recorded stays.
+    if (measured !== null || !sameOutline(layout, after)) {
+      groups.push({
+        kind: 'shape',
+        value: outlineValue(after.drawer.outline, t),
+        ...(measured === null ? {} : { measured }),
+      });
+    }
   }
   if (lowProfile !== null && lowProfile !== (layout.lowProfileBase === true)) {
     groups.push({ kind: 'lowProfile', enabled: lowProfile });
