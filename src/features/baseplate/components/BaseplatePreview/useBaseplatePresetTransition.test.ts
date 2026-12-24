@@ -127,7 +127,7 @@ describe.each([
     wait(100);
     const before = view().distance;
     expect(before).toBeGreaterThan(start);
-    moveCamera('isometric', { center: CORNER, distance: 100 });
+    moveCamera('isometric', () => ({ center: CORNER, distance: 100 }));
     reframe(false);
     for (let i = 0; i < 35; i++) {
       wait(16);
@@ -139,7 +139,7 @@ describe.each([
 
   it('shows a plate whole that changes size on the way to a close-up', () => {
     const { reframe, moveCamera, rerender, view } = closeUp(create());
-    moveCamera('isometric', { center: CORNER, distance: 100 });
+    moveCamera('isometric', () => ({ center: CORNER, distance: 100 }));
     wait(100);
     rerender({ distance: 1500 });
     reframe(true);

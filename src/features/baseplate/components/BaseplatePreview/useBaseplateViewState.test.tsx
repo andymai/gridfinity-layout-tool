@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useBaseplateViewState } from './useBaseplateViewState';
 
@@ -13,7 +14,7 @@ const PLATE = {
 } as const;
 
 function renderView(camera: PerspectiveCamera | OrthographicCamera) {
-  const controls = { object: camera, target: new Vector3() };
+  const controls = { object: camera, target: new Vector3(), update: vi.fn() };
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
   const { result } = renderHook(() =>
@@ -43,8 +44,8 @@ describe('useBaseplateViewState', () => {
     act(() => result.current.toggleCut());
     const [view, frame] = moveCamera.mock.calls[0];
     expect(view).toBe('isometric');
-    expect(frame.center).toEqual([21, 0, 2.5]);
-    expect(frame.distance).toBeLessThan(200);
+    expect(frame().center).toEqual([21, 0, 2.5]);
+    expect(frame().distance).toBeLessThan(200);
     expect(result.current.activePreset).toBe('isometric');
   });
 
@@ -65,7 +66,7 @@ describe('useBaseplateViewState', () => {
     const { result, moveCamera, controls } = renderView(cameraAt(-70, -140, 60));
     controls.target.set(-70, -50, 0);
     act(() => result.current.toggleCut());
-    expect(moveCamera.mock.calls[0][1].center).toEqual([21, 0, 2.5]);
+    expect(moveCamera.mock.calls[0][1]().center).toEqual([21, 0, 2.5]);
   });
 
   it('leaves a close camera alone that looks at another place on the cut', () => {
@@ -90,6 +91,26 @@ describe('useBaseplateViewState', () => {
     const { result, moveCamera } = renderView(camera);
     act(() => result.current.toggleCut());
     expect(moveCamera).toHaveBeenCalledOnce();
+  });
+
+  it('takes a close-up along with the slider, and not a view from afar', () => {
+    const { result, controls } = renderView(cameraAt(0, -90, 60));
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 103 }));
+    expect(controls.target.toArray()).toEqual([0, 40, 0]);
+    expect(controls.object.position.toArray()).toEqual([0, -50, 60]);
+
+    controls.object.position.set(0, -900, 600);
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 23 }));
+    expect(controls.target.toArray()).toEqual([0, 40, 0]);
+  });
+
+  it('ends a move to the cut where the slider has put it by then', () => {
+    const { result, moveCamera } = renderView(cameraAt(0, -20, 600));
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, offsetMm: 103 }));
+    expect(moveCamera).toHaveBeenCalledOnce();
+    expect(moveCamera.mock.calls[0][1]().center).toEqual([21, 40, 2.5]);
   });
 
   it('shows the whole plate again and ends the cut on Reset', () => {
