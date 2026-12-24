@@ -89,7 +89,11 @@ import {
   screwAwareHoleRadius,
   screwPlacementFor,
 } from '@/shared/generation/screwHolePlacement';
-import { baseplateCellClassifier, plateCornerRadii } from '@/shared/generation/baseplateFrame';
+import {
+  baseplateCellClassifier,
+  baseplatePocketDecider,
+  plateCornerRadii,
+} from '@/shared/generation/baseplateFrame';
 import { buildMountMagnetCutters } from './baseplateMountMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
 import { buildConnectors, buildSnapClip } from './baseplateConnectors';
@@ -98,8 +102,7 @@ import { creaseEdges } from './utils';
 import { fuseFitCheckTag } from './fitCheckTagBuilder';
 import { buildBaseplateSTL } from './baseplateSTL';
 import { buildOutlineDrawing } from './baseplateOutline';
-import type { DrawerOutline } from '@/core/types';
-import { insideAreaFraction, type RegionClass } from '@/shared/utils/drawerOutlineGeometry';
+import type { RegionClass } from '@/shared/utils/drawerOutlineGeometry';
 import { EXPORT_ANGULAR_TOLERANCE_RAD, PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { buildLooseConnector } from './looseConnector';
 import {
@@ -111,13 +114,6 @@ import {
   marginSeamConnectorSites,
   splitSeamCenterSites,
 } from '@/shared/generation/ecoPlate';
-
-/**
- * Minimum surviving area for an outline-clipped over-tile pocket. Below this
- * the cell stays solid — the clipped socket would be an unusable, hard-to-
- * print wisp (area-fraction analog of MIN_PRINTABLE_TILE_MM).
- */
-const MIN_CLIPPED_POCKET_AREA_FRACTION = 0.25;
 
 /**
  * FNV-1a over per-cell pocket decisions — keys the slab+pockets cache on
@@ -357,31 +353,7 @@ export function buildBaseplateSolid(
   // screw plan does.
   const outline = params.outline;
   const classifyCell: (cell: CellInfo) => RegionClass = baseplateCellClassifier(params);
-  // A boundary-clipped cell keeps its (outline-trimmed) pocket only when
-  // enough of it survives to be a usable socket — the same sliver philosophy
-  // as MIN_PRINTABLE_TILE_MM, expressed as an area fraction. Applies to
-  // nominal cells and over-tile margin tiles alike, so a large corner arc
-  // trims sockets progressively instead of deleting whole corner cells.
-  // `=== true`, not `?? false`: the key is allowlisted server-side without a
-  // type check, so a non-boolean from a shared or synced payload would be
-  // nullish-coalesced into truthiness and silently change geometry.
-  const wholeCellsOnly = params.wholeCellsOnly === true;
-  const pocketDecision = (cell: CellInfo): 'full' | 'clipped' | 'none' => {
-    const cls = classifyCell(cell);
-    if (cls === 'inside') return 'full';
-    if (cls === 'outside') return 'none';
-    // Whole-cell fitting: only cells entirely inside the perimeter get
-    // a socket. A crossed cell is dropped so the solid plate fills the margin,
-    // which is what gives the boundary a finished edge instead of a socket
-    // sliced open along the outline.
-    if (wholeCellsOnly) return 'none';
-    const w = cell.widthUnits * gridUnitMm;
-    const d = cell.depthUnits * gridUnitMmY;
-    const x0 = cell.centerX - w / 2 + totalW / 2 - slabOffsetX;
-    const y0 = cell.centerY - d / 2 + totalD / 2 - slabOffsetY;
-    const fraction = insideAreaFraction(outline as DrawerOutline, x0, y0, x0 + w, y0 + d);
-    return fraction >= MIN_CLIPPED_POCKET_AREA_FRACTION ? 'clipped' : 'none';
-  };
+  const pocketDecision = baseplatePocketDecider(params);
 
   // Shaped plates only: nominal + over-tile cells and their pocket decisions,
   // computed once — the decisions feed BOTH the slab cache key (which cells

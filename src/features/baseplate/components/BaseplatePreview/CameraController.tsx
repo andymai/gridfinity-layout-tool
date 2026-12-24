@@ -12,9 +12,8 @@ import {
   viewDistance,
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
-import { isCentered, recenterView, shiftView } from './recenterView';
+import { recenterView } from './recenterView';
 import type { WholeFrame } from './useBaseplatePresetTransition';
-import type { CutCloseUp } from './useBaseplateViewState';
 
 /** A change of the framing distance that is worth a move of the camera. */
 const REFRAME_THRESHOLD = 0.1;
@@ -41,7 +40,6 @@ export function CameraController({
   invalidateRef,
   whole,
   plateSize,
-  closeUp,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
@@ -49,7 +47,6 @@ export function CameraController({
   readonly whole: WholeFrame;
   /** Differs when the plate itself does, and not for a stack that is pulled apart. */
   readonly plateSize: string;
-  readonly closeUp: CutCloseUp;
   readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
@@ -78,24 +75,21 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  // Before the refit below, which asks whether the camera is on the cut.
-  const centeredOnRef = useRef({ binCenter, closeUp });
+  const centeredOnRef = useRef(binCenter);
   useEffect(() => {
     const before = centeredOnRef.current;
-    centeredOnRef.current = { binCenter, closeUp };
+    centeredOnRef.current = binCenter;
     const controls = controlsRef.current;
-    if (!controls || !initializedRef.current) return;
-    if (before.closeUp.isOn(controls)) {
-      shiftView(controls, before.closeUp.focus(), closeUp.focus());
-    } else {
-      recenterView(controls, before.binCenter, binCenter);
-    }
-  }, [binCenter, closeUp, controlsRef]);
+    if (controls && initializedRef.current) recenterView(controls, before, binCenter);
+  }, [binCenter, controlsRef]);
 
   const framedRef = useRef({ distance: idealDistance, plateSize });
   useEffect(() => {
     const framed = framedRef.current;
-    framedRef.current = { distance: idealDistance, plateSize };
+    const change = Math.abs(idealDistance - framed.distance) / framed.distance;
+    const matters = !initializedRef.current || change > REFRAME_THRESHOLD;
+    // Small changes add up: a window can get narrower one pixel at a time.
+    framedRef.current = { distance: matters ? idealDistance : framed.distance, plateSize };
     const controls = controlsRef.current;
     if (!initializedRef.current) {
       // Read the live default camera, not the closure value. drei's
@@ -118,17 +112,14 @@ export function CameraController({
       initializedRef.current = true;
       return;
     }
-    if (!controls) return;
+    if (!controls || !matters) return;
 
-    const change = Math.abs(idealDistance - framed.distance) / framed.distance;
-    if (change <= REFRAME_THRESHOLD) return;
     // The same plate in another window, or a stack pulled apart: a close-up stays there.
     const sizeChanged = plateSize !== framed.plateSize;
-    const ofPart = !isCentered(controls.target, binCenter) || closeUp.isOn(controls);
     const near = viewDistance(controls) < framed.distance * (1 - REFRAME_THRESHOLD);
-    if (!sizeChanged && ofPart && near) return;
+    if (!sizeChanged && near) return;
     reframe(sizeChanged);
-  }, [plateSize, idealDistance, binCenter, closeUp, controlsRef, reframe, size.height, get]);
+  }, [plateSize, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
 
   return null;
 }

@@ -10,7 +10,10 @@ import {
   cutOffset,
   cutRange,
 } from '@/shared/components/preview/cutView/cutPlacement';
-import { baseplateCellClassifier } from '@/shared/generation/baseplateFrame';
+import {
+  baseplateCellClassifier,
+  baseplatePocketDecider,
+} from '@/shared/generation/baseplateFrame';
 import type { CellInfo } from '@/shared/generation/cellDecomposition';
 import {
   cellHostsAttachmentHoles,
@@ -46,14 +49,12 @@ function cellsAlong(count: number, partFirst: boolean): CellSpan[] {
   return Array.from({ length: whole }, (_, i) => ({ middle: lead + i + 0.5, units: 1 }));
 }
 
-/** The size of the middle of a cell, to ask whether the outline leaves any of it. */
+/** The size of the middle of a cell, to ask whether it is inside the outline. */
 const MIDDLE_UNITS = 0.02;
 
-/** The cells that keep a whole pocket. Without any, those that the outline slices one of. */
-function pocketCells(params: ResolvedBaseplateParams): CellInfo[] {
+function cellsOf(params: ResolvedBaseplateParams): CellInfo[] {
   const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
-  const classify = baseplateCellClassifier(params);
-  const cells = cellsAlong(depth, params.fractionalEdgeY === 'start').flatMap((row) =>
+  return cellsAlong(depth, params.fractionalEdgeY === 'start').flatMap((row) =>
     cellsAlong(width, params.fractionalEdgeX === 'start').map((col) => ({
       centerX: (col.middle - width / 2) * gridUnitMm,
       centerY: (row.middle - depth / 2) * gridUnitMmY,
@@ -61,29 +62,35 @@ function pocketCells(params: ResolvedBaseplateParams): CellInfo[] {
       depthUnits: row.units,
     }))
   );
-  const whole = cells.filter((cell) => classify(cell) === 'inside');
-  if (whole.length > 0 || params.wholeCellsOnly === true) return whole;
-  const middle = { widthUnits: MIDDLE_UNITS, depthUnits: MIDDLE_UNITS };
-  return cells.filter((cell) => classify({ ...cell, ...middle }) !== 'outside');
 }
 
 /**
  * Every place where a cut shows a pocket: through the holes of its magnets, or through
- * its middle without them. As x, y, z in the frame of the plate's own mesh, so what
- * turns and moves the mesh takes these along.
+ * its middle without them. Only a plate without a whole pocket offers sliced ones,
+ * which get no holes. As x, y, z in the frame of the plate's own mesh, so what turns
+ * and moves the mesh takes these along.
  */
 export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
   const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles, magnetAnchor } = params;
   const radius = params.magnetDiameter / 2;
-  const holesOf = (cell: CellInfo): ReadonlyArray<readonly [number, number]> =>
-    magnetHoles && cellHostsAttachmentHoles(cell, radius, gridUnitMm, gridUnitMmY)
-      ? magnetPositionsForCell(cell, radius, gridUnitMm, gridUnitMmY, magnetAnchor)
-      : [];
+  const cells = cellsOf(params);
+  const pocketOf = baseplatePocketDecider(params);
+  const whole = cells.filter((cell) => pocketOf(cell) === 'full');
+  const middle = ({ centerX, centerY }: CellInfo): number[] => [centerX, centerY, 0];
+  if (whole.length === 0) {
+    const classify = baseplateCellClassifier(params);
+    const middleStays = (cell: CellInfo): boolean =>
+      classify({ ...cell, widthUnits: MIDDLE_UNITS, depthUnits: MIDDLE_UNITS }) !== 'outside';
+    const sliced = cells.filter((cell) => pocketOf(cell) === 'clipped' && middleStays(cell));
+    return Float32Array.from(sliced.flatMap(middle));
+  }
   return Float32Array.from(
-    pocketCells(params).flatMap((cell) => {
-      const holes = holesOf(cell);
-      const places = holes.length > 0 ? holes : [[cell.centerX, cell.centerY] as const];
-      return places.flatMap(([x, y]) => [x, y, 0]);
+    whole.flatMap((cell) => {
+      const holes =
+        magnetHoles && cellHostsAttachmentHoles(cell, radius, gridUnitMm, gridUnitMmY)
+          ? magnetPositionsForCell(cell, radius, gridUnitMm, gridUnitMmY, magnetAnchor)
+          : [];
+      return holes.length > 0 ? holes.flatMap(([x, y]) => [x, y, 0]) : middle(cell);
     })
   );
 }

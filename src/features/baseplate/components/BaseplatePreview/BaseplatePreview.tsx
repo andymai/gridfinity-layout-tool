@@ -272,11 +272,7 @@ function BaseplatePreviewView({
           ...[paddingLeft, paddingRight, paddingFront, paddingBack],
         ]
   ).join(' ');
-  const { moveCamera, stopMove, reframe } = useBaseplatePresetTransition(
-    controlsRef,
-    invalidateRef,
-    wholeFrame
-  );
+  const moves = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
 
   const plateParams = useShownPlateParams();
   const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
@@ -292,7 +288,7 @@ function BaseplatePreviewView({
     wireframe,
     xray,
     cutView,
-    closeUp,
+    reframe,
     toggleCut,
     pressCut,
     placeCut,
@@ -307,8 +303,7 @@ function BaseplatePreviewView({
     handleOrbitStart,
   } = useBaseplateViewState({
     controlsRef,
-    moveCamera,
-    stopMove,
+    ...moves,
     plateCut: cutBounds,
     cellMm: Math.max(gridUnitMm, gridUnitMmY),
     centerZ: targetZ,
@@ -456,7 +451,6 @@ function BaseplatePreviewView({
                   invalidateRef={invalidateRef}
                   whole={wholeFrame}
                   plateSize={plateSize}
-                  closeUp={closeUp}
                   reframe={reframe}
                 />
 

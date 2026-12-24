@@ -7,7 +7,7 @@
  * that syncs with the panel mini-map via the page store.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ import {
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
 import { pieceHitBox } from './pieceHitBox';
+import { usePiecePointer } from './usePiecePointer';
 import { computePiecePlacement } from './pieceLayout';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store';
@@ -73,18 +74,7 @@ function PieceMesh({
 
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry(entry.mesh);
 
-  const setHoveredPieceLabel = useBaseplatePageStore((s) => s.setHoveredPieceLabel);
-  const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
-  const isHoveredRef = useRef(false);
-
-  // Reset cursor on unmount
-  useEffect(() => {
-    return () => {
-      if (isHoveredRef.current) {
-        document.body.style.cursor = 'auto';
-      }
-    };
-  }, []);
+  const pointer = usePiecePointer(entry.label);
 
   const activePiece = hoveredPieceLabel ?? selectedPieceLabel;
   const isActive = entry.label === activePiece;
@@ -95,22 +85,6 @@ function PieceMesh({
   useEffect(() => {
     if (geometry) invalidate();
   }, [geometry, invalidate]);
-
-  const handlePointerOver = useCallback(() => {
-    setHoveredPieceLabel(entry.label);
-    isHoveredRef.current = true;
-    document.body.style.cursor = 'pointer';
-  }, [entry.label, setHoveredPieceLabel]);
-
-  const handlePointerOut = useCallback(() => {
-    setHoveredPieceLabel(null);
-    isHoveredRef.current = false;
-    document.body.style.cursor = 'auto';
-  }, [setHoveredPieceLabel]);
-
-  const handleClick = useCallback(() => {
-    setSelectedPieceLabel(selectedPieceLabel === entry.label ? null : entry.label);
-  }, [entry.label, selectedPieceLabel, setSelectedPieceLabel]);
 
   // Single source of truth for placement + footprint. Depth uses the Y pitch so
   // pieces collapse without a residual per-row gap on non-square grids.
@@ -147,12 +121,7 @@ function PieceMesh({
 
   return (
     <group position={[x, y, 0.1]}>
-      <mesh
-        geometry={hitBox}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
-      >
+      <mesh geometry={hitBox} {...pointer}>
         <meshBasicMaterial visible={false} side={THREE.DoubleSide} />
       </mesh>
       <group rotation={[0, 0, rotZ]}>

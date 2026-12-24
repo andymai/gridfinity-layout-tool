@@ -39,8 +39,7 @@ interface CanvasViewStateArgs {
   readonly framedDistance: number;
   /** Animates the camera to a preset or a direction. */
   readonly moveToView: (view: CameraView) => void;
-  /** Leaves the camera where a move has brought it. False when none was going on. */
-  readonly stopMove: () => boolean;
+  readonly isMoving: () => boolean;
 }
 
 const countCut = (): void => trackBinTool('cut');
@@ -56,7 +55,7 @@ export function useCanvasViewState({
   stopFramingRef,
   framedDistance,
   moveToView,
-  stopMove,
+  isMoving,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
     role === 'preview' ? (canvasView('live')?.read() ?? null) : null
@@ -95,16 +94,13 @@ export function useCanvasViewState({
       const controls = controlsRef.current;
       if (!controls) return;
       const { x, y, z } = controls.object.position.clone().sub(controls.target);
-      const view = viewOfCut(placement, [x, y, z]);
-      if (!view) {
-        // It can be on its way to the other half, which was asked for just before.
-        if (stopMove()) setActivePreset(null);
-        return;
-      }
+      // On its way somewhere else, what the camera sees now says nothing.
+      const view = viewOfCut(placement, isMoving() ? [0, 0, 0] : [x, y, z]);
+      if (!view) return;
       moveToView(view);
       setActivePreset(typeof view === 'string' ? view : null);
     },
-    [controlsRef, moveToView, stopMove]
+    [controlsRef, isMoving, moveToView]
   );
   const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
     useCutViewState({

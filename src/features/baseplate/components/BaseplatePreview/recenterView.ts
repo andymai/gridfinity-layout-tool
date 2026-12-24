@@ -8,11 +8,6 @@ interface OrbitView {
   update: () => void;
 }
 
-/** Whether a view turns about the middle of the plate, at any height. */
-export function isCentered(target: Vector3, center: Vector3): boolean {
-  return Math.hypot(target.x - center.x, target.y - center.y) < 1e-3;
-}
-
 /** Moves the view along with something that it shows. */
 export function shiftView(view: OrbitView, from: CameraDirection, to: CameraDirection): void {
   const way = new Vector3(...to).sub(new Vector3(...from));
@@ -26,7 +21,7 @@ export function shiftView(view: OrbitView, from: CameraDirection, to: CameraDire
  * place only follows the height.
  */
 export function recenterView(view: OrbitView, from: Vector3, to: Vector3): void {
-  if (isCentered(view.target, from)) {
+  if (view.target.distanceTo(from) < 1e-3) {
     view.target.copy(to);
   } else {
     const up = to.z - from.z;

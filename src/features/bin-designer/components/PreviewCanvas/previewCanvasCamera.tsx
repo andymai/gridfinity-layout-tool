@@ -343,15 +343,10 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-): { readonly moveToView: (view: CameraView) => void; readonly stopMove: () => boolean } {
+): { readonly moveToView: (view: CameraView) => void; readonly isMoving: () => boolean } {
   const animFrameRef = useRef<number | null>(null);
 
-  const stopMove = useCallback(() => {
-    if (animFrameRef.current === null) return false;
-    cancelAnimationFrame(animFrameRef.current);
-    animFrameRef.current = null;
-    return true;
-  }, []);
+  const isMoving = useCallback(() => animFrameRef.current !== null, []);
 
   const moveToView = useCallback(
     (view: CameraView) => {
@@ -375,7 +370,7 @@ export function usePresetTransition(
 
       const startTime = performance.now();
 
-      stopMove();
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
       const animate = () => {
         const elapsed = performance.now() - startTime;
@@ -421,16 +416,15 @@ export function usePresetTransition(
       heightUnitMm,
       gridUnitMmY,
       framingBox,
-      stopMove,
     ]
   );
 
   useEffect(
     () => () => {
-      stopMove();
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
     },
-    [stopMove]
+    []
   );
 
-  return { moveToView, stopMove };
+  return { moveToView, isMoving };
 }
