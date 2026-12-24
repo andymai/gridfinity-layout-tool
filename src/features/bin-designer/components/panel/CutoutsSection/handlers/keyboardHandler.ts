@@ -89,6 +89,15 @@ function controlOwnsKey(target: EventTarget | null): boolean {
   return element?.tagName === 'BUTTON' || element?.tagName === 'A' || element?.tagName === 'SELECT';
 }
 
+const PLAIN_KEYS: ReadonlySet<string> = new Set('cgijkmprstvz');
+
+/** Keys that act in the cutout editor and must not also reach the 3D view. */
+export function cutoutEditorOwnsKey(e: KeyboardEvent): boolean {
+  if (focusOwnsKeys(e.target)) return false;
+  const key = e.key.toLowerCase();
+  return e.metaKey || e.ctrlKey ? key === 'z' || key === 'y' : PLAIN_KEYS.has(key);
+}
+
 function placeShape(e: KeyboardEvent, ctx: KeyboardHandlerContext, shape: CutoutShape): void {
   if (ctx.shapes !== undefined && !ctx.shapes.includes(shape)) return;
   e.preventDefault();

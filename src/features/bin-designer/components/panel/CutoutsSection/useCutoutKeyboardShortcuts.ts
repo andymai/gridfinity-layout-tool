@@ -9,7 +9,8 @@
 import { useEffect } from 'react';
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
-import { handleCutoutKeyDown } from './handlers';
+import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
+import { cutoutEditorOwnsKey, handleCutoutKeyDown } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
 import type { InteractionMode, PreviewMap } from './cutoutInteractionTypes';
 import type { AlignmentGuide } from './geometry';
@@ -78,6 +79,8 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
     onImportStl,
     shapes,
   } = deps;
+
+  useEffect(() => claimKeys(cutoutEditorOwnsKey), []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
