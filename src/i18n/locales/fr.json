@@ -3030,6 +3030,8 @@
   "previewBar.views": "Vues",
   "previewBar.corner": "Coin",
   "previewBar.display": "Affichage",
+  "previewBar.estimate": "Environ {time} d'impression · {weight} g",
+  "previewBar.estimateWithoutLid": "Environ {time} d'impression · {weight} g, sans le couvercle",
   "previewBar.look": "Rendu du modèle",
   "previewBar.solid": "Plein",
   "previewBar.lines": "Lignes",

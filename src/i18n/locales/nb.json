@@ -3030,6 +3030,8 @@
   "previewBar.views": "Visninger",
   "previewBar.corner": "Hjørne",
   "previewBar.display": "Utseende",
+  "previewBar.estimate": "Omtrent {time} utskriftstid · {weight} g",
+  "previewBar.estimateWithoutLid": "Omtrent {time} utskriftstid · {weight} g, uten lokket",
   "previewBar.look": "Hvordan modellen tegnes",
   "previewBar.solid": "Heldekkende",
   "previewBar.lines": "Linjer",

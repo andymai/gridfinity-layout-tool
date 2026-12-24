@@ -7538,6 +7538,8 @@ const en: Record<string, string> = {
   'previewBar.hide': 'Hide',
   'previewBar.show': 'Show',
   'previewBar.viewOnly': 'Only changes the view, not your print files.',
+  'previewBar.estimate': 'About {time} to print · {weight} g',
+  'previewBar.estimateWithoutLid': 'About {time} to print · {weight} g, without the lid',
   'previewBar.resetView': 'Reset view',
   'previewBar.recolor': 'Recolor',
   'previewBar.swapTwo': 'Swap two colors',

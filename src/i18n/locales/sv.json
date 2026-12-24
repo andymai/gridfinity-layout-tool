@@ -3030,6 +3030,8 @@
   "previewBar.views": "Vyer",
   "previewBar.corner": "Hörn",
   "previewBar.display": "Utseende",
+  "previewBar.estimate": "Cirka {time} utskriftstid · {weight} g",
+  "previewBar.estimateWithoutLid": "Cirka {time} utskriftstid · {weight} g, utan locket",
   "previewBar.look": "Hur modellen ritas",
   "previewBar.solid": "Fylld",
   "previewBar.lines": "Linjer",

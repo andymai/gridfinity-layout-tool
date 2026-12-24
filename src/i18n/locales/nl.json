@@ -3030,6 +3030,8 @@
   "previewBar.views": "Aanzichten",
   "previewBar.corner": "Hoek",
   "previewBar.display": "Weergave",
+  "previewBar.estimate": "Ongeveer {time} printen · {weight} g",
+  "previewBar.estimateWithoutLid": "Ongeveer {time} printen · {weight} g, zonder deksel",
   "previewBar.look": "Hoe het model wordt getekend",
   "previewBar.solid": "Massief",
   "previewBar.lines": "Lijnen",

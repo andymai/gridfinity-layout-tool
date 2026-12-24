@@ -5904,6 +5904,8 @@
   "previewBar.views": "ხედები",
   "previewBar.corner": "კუთხე",
   "previewBar.display": "ჩვენება",
+  "previewBar.estimate": "ბეჭდვა დაახლ. {time} · {weight} გ",
+  "previewBar.estimateWithoutLid": "ბეჭდვა დაახლ. {time} · {weight} გ, თავსახურის გარეშე",
   "previewBar.look": "როგორ იხატება მოდელი",
   "previewBar.solid": "მთლიანი",
   "previewBar.lines": "ხაზები",

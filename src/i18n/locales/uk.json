@@ -3146,6 +3146,8 @@
   "previewBar.views": "Вигляди",
   "previewBar.corner": "Кут",
   "previewBar.display": "Показ",
+  "previewBar.estimate": "Друк приблизно {time} · {weight} г",
+  "previewBar.estimateWithoutLid": "Друк приблизно {time} · {weight} г, без кришки",
   "previewBar.look": "Як малюється модель",
   "previewBar.solid": "Суцільна",
   "previewBar.lines": "Лінії",

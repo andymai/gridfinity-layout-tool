@@ -25,7 +25,8 @@ import { FindCause } from '../FindCause';
 import { useSizeSetScope } from '../SizeSetExport';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { LID_HINGE_PIN_MM } from '@/features/bin-designer/types/lid';
-import { formatPrintTime, formatFilament } from '@/features/bin-designer/utils/printEstimates';
+import { formatFilament } from '@/features/bin-designer/utils/printEstimates';
+import { formatPrintTime } from '@/shared/printSettings/formatPrintTime';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 import {
   hasSeenPublishNudge,

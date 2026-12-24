@@ -2972,6 +2972,8 @@
   "previewBar.views": "视图",
   "previewBar.corner": "斜角",
   "previewBar.display": "显示",
+  "previewBar.estimate": "打印约 {time} · {weight} g",
+  "previewBar.estimateWithoutLid": "打印约 {time} · {weight} g，不含盖子",
   "previewBar.look": "模型的绘制方式",
   "previewBar.solid": "实体",
   "previewBar.lines": "线条",
