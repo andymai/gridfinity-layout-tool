@@ -113,13 +113,20 @@ function junctionsOnGrid(
   });
 }
 
-function movableSide(
+interface Neighbor {
+  readonly id: number;
+  readonly bounds: NonNullable<ReturnType<typeof getCompartmentBounds>>;
+  /** Its first or last row or column, the one that touches the compartment. */
+  readonly index: number;
+}
+
+/** The compartment on that side, where one divider of the same length parts the two. */
+function neighborBeside(
   config: CompartmentConfig,
   compartmentId: number,
   axis: ResizeAxis,
-  far: boolean,
-  walls: readonly ResizeWall[]
-): MovableSide | null {
+  far: boolean
+): Neighbor | null {
   const bounds = getCompartmentBounds(config, compartmentId);
   if (!bounds) return null;
   const { cols, rows, cells } = config;
@@ -142,18 +149,53 @@ function movableSide(
   const sameSpan = isX
     ? nb.minRow === bounds.minRow && nb.maxRow === bounds.maxRow
     : nb.minCol === bounds.minCol && nb.maxCol === bounds.maxCol;
-  if (!sameSpan) return null;
+  return sameSpan ? { id: neighborId, bounds, index: neighborIndex } : null;
+}
+
+const wallBetween = (
+  walls: readonly ResizeWall[],
+  axis: ResizeAxis,
+  idA: number,
+  idB: number
+): ResizeWall | undefined =>
+  walls.find(
+    (w) =>
+      w.axis === (axis === 'width' ? 'vertical' : 'horizontal') &&
+      w.compartmentA === Math.min(idA, idB) &&
+      w.compartmentB === Math.max(idA, idB)
+  );
+
+/** Whether one of `walls` runs along a whole side of the compartment, and so could set its size. */
+export function hasOwnWall(
+  config: CompartmentConfig,
+  compartmentId: number,
+  axis: ResizeAxis,
+  walls: readonly ResizeWall[]
+): boolean {
+  return [true, false].some((far) => {
+    const neighbor = neighborBeside(config, compartmentId, axis, far);
+    return neighbor !== null && wallBetween(walls, axis, compartmentId, neighbor.id) !== undefined;
+  });
+}
+
+function movableSide(
+  config: CompartmentConfig,
+  compartmentId: number,
+  axis: ResizeAxis,
+  far: boolean,
+  walls: readonly ResizeWall[]
+): MovableSide | null {
+  const neighbor = neighborBeside(config, compartmentId, axis, far);
+  if (!neighbor) return null;
+  const { id: neighborId, bounds, index: neighborIndex } = neighbor;
+  const isX = axis === 'width';
+  const spanStart = isX ? bounds.minRow : bounds.minCol;
   if (touchesLeaningWall(config, [compartmentId, neighborId])) return null;
   const boundary = far ? neighborIndex : neighborIndex + 1;
   const spanEnd = isX ? bounds.maxRow : bounds.maxCol;
   if (!junctionsOnGrid(config, axis, boundary, spanStart, spanEnd)) return null;
 
-  const a = Math.min(compartmentId, neighborId);
-  const b = Math.max(compartmentId, neighborId);
-  const wall = walls.find(
-    (w) =>
-      w.axis === (isX ? 'vertical' : 'horizontal') && w.compartmentA === a && w.compartmentB === b
-  );
+  const wall = wallBetween(walls, axis, compartmentId, neighborId);
   if (!wall?.geometry) return null;
   return { wall: { ...wall, geometry: wall.geometry }, neighborId };
 }

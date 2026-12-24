@@ -42,6 +42,18 @@ describe('helpJumpDispatcher', () => {
     expect(document.activeElement?.id).toBe('size');
   });
 
+  it('leaves out a control that is a target of its own in a target inside the section', async () => {
+    document.body.innerHTML = `
+      <div data-help-target="section">
+        <button id="first">First</button>
+        <div data-help-target="sizes"><input data-help-target="size-1" data-help-focus="" /></div>
+      </div>`;
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'section' });
+    expect(document.activeElement?.id).toBe('first');
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'sizes' });
+    expect(document.activeElement).toBeInstanceOf(HTMLInputElement);
+  });
+
   it('fires the surface-open event before searching for the control', async () => {
     const handler = vi.fn();
     window.addEventListener('help-jump:sidebar:grid-size', handler);

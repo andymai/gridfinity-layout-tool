@@ -1,4 +1,7 @@
-import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import {
+  EXACT_SIZES_TARGET,
+  exactSizeTarget,
+} from '@/features/bin-designer/search/controlAvailability';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
 import {
@@ -9,6 +12,7 @@ import {
 import { pullTabCenterDivider } from '@/shared/utils/pullTabCenterPlan';
 import { SLOT_FIELDS } from '@/shared/utils/compartmentRemap';
 import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
+import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
 
@@ -16,27 +20,49 @@ export interface PartControl {
   /** Its section in the panel, by `data-help-target`. */
   readonly controlId: string;
   /** The control in that section that holds its size. */
-  readonly target?: string;
+  readonly target: string | undefined;
 }
 
-const CONTROLS: Readonly<Record<BinPart['kind'], PartControl>> = {
-  labelTab: { controlId: 'bd-label-tabs' },
-  labelSlot: { controlId: 'bd-label-slots' },
-  scoop: { controlId: 'bd-scoop' },
-  pullTab: { controlId: 'bd-pull-tab' },
-  handle: { controlId: 'bd-handles' },
-  wallCutout: { controlId: 'bd-wall-cutouts' },
-  cutout: { controlId: 'bd-interior' },
-  lip: { controlId: 'bd-top-rim' },
-  base: { controlId: 'bd-base' },
-  body: { controlId: 'bd-walls' },
-  wall: { controlId: 'bd-walls' },
-  inside: { controlId: 'bd-interior' },
-  divider: { controlId: 'bd-interior', target: EXACT_SIZES_TARGET },
-  compartment: { controlId: 'bd-interior', target: EXACT_SIZES_TARGET },
+const CONTROLS: Readonly<Record<BinPart['kind'], string>> = {
+  labelTab: 'bd-label-tabs',
+  labelSlot: 'bd-label-slots',
+  scoop: 'bd-scoop',
+  pullTab: 'bd-pull-tab',
+  handle: 'bd-handles',
+  wallCutout: 'bd-wall-cutouts',
+  cutout: 'bd-interior',
+  lip: 'bd-top-rim',
+  base: 'bd-base',
+  body: 'bd-walls',
+  wall: 'bd-walls',
+  inside: 'bd-interior',
+  divider: 'bd-interior',
+  compartment: 'bd-interior',
 };
 
-export const partControl = (part: BinPart): PartControl => CONTROLS[part.kind];
+/** The size that moves the divider or the walls of the compartment. Without a list, the note that says why. */
+function sizeTarget(part: BinPart, params: BinParams): string | undefined {
+  if (part.kind !== 'divider' && part.kind !== 'compartment') return undefined;
+  const table = compartmentSizeBlocker(params) ? null : compartmentSizeTable(params);
+  if (!table) return EXACT_SIZES_TARGET;
+  const count = table.columns.length;
+  const placeOf = (id: number): { readonly column: number; readonly row: number } => {
+    const at = table.ids.indexOf(id);
+    return { column: at % count, row: Math.floor(at / count) };
+  };
+  if (part.kind === 'compartment') {
+    const { column, row } = placeOf(part.id);
+    return count > 1 ? exactSizeTarget('columns', column) : exactSizeTarget('rows', row);
+  }
+  const [before, after] = part.between.map(placeOf);
+  return before.row === after.row
+    ? exactSizeTarget('columns', before.column)
+    : exactSizeTarget('rows', before.row);
+}
+
+export function partControl(part: BinPart, params: BinParams): PartControl {
+  return { controlId: CONTROLS[part.kind], target: sizeTarget(part, params) };
+}
 
 type Removal = (store: DesignerState) => void;
 

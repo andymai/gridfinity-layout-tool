@@ -4,9 +4,14 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { compartmentSizeTable } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
-import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import {
+  EXACT_SIZES_TARGET,
+  exactSizeTarget,
+} from '@/features/bin-designer/search/controlAvailability';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { CompartmentExactSizes } from './CompartmentExactSizes';
 
@@ -208,6 +213,82 @@ describe('CompartmentExactSizes', () => {
     await waitFor(() =>
       expect(document.activeElement).toHaveTextContent(/^Merged or tilted compartments/)
     );
+  });
+
+  it('is jumped to at one size, which then no longer takes the rest', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    useDesignerStore.setState({
+      params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments: grid(3) },
+    });
+    render(<CompartmentExactSizes />);
+    const before = compartments();
+    const jump = (index: number, focus = true) =>
+      act(() => {
+        const controlId = exactSizeTarget('columns', index);
+        void jumpToHelpTarget({ surface: 'binDesigner', controlId }, { focus });
+      });
+    // Only to look at: the last column still takes the rest.
+    jump(2, false);
+    expect(screen.queryByRole('spinbutton', { name: 'Column 3 width (mm)' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Exact sizes' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    jump(1);
+    await waitFor(() => expect(column(2)).toHaveFocus());
+    jump(2);
+    await waitFor(() => expect(column(3)).toHaveFocus());
+    expect(screen.queryByRole('spinbutton', { name: 'Column 2 width (mm)' })).toBeNull();
+    expect(compartments()).toBe(before);
+    type(column(3), '30');
+    expect(widths()[2]).toBeCloseTo(30, 2);
+  });
+
+  describe('with merged compartments and a part selected in the 3D view', () => {
+    const select = (key: string, more: Partial<BinParams> = {}): void => {
+      Element.prototype.scrollIntoView = vi.fn();
+      const compartments = grid(3, 2, { cells: [0, 1, 2, 0, 3, 4] });
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width: 5, compartments, ...more },
+      });
+      useDesignerStore.getState().setSelectedPartKey(key);
+      render(<CompartmentExactSizes />);
+      act(() => {
+        void jumpToHelpTarget({ surface: 'binDesigner', controlId: EXACT_SIZES_TARGET });
+      });
+    };
+    const field = (name: string) => screen.queryByRole('spinbutton', { name });
+
+    it('types the size that moves a divider', async () => {
+      select('divider:y:2:0');
+      await waitFor(() => expect(field('Width (mm)')).toHaveFocus());
+      expect(field('Depth (mm)')).toBeNull();
+      expect(screen.getByText('Compartment 4')).toBeInTheDocument();
+      fireEvent.change(field('Width (mm)') as HTMLElement, { target: { value: '30' } });
+      fireEvent.blur(field('Width (mm)') as HTMLElement);
+      const { compartments: moved } = useDesignerStore.getState().params;
+      const cavity = compartmentCavityExact(
+        moved,
+        1,
+        dividedInterior(useDesignerStore.getState().params)
+      );
+      expect(cavity?.width).toBeCloseTo(30, 1);
+      expect(moved.dividerOverrides).toHaveLength(1);
+    });
+
+    it('says that label tabs keep a depth as it is', async () => {
+      select('compartment:1', { label: { ...DEFAULT_BIN_PARAMS.label, enabled: true } });
+      await waitFor(() => expect(field('Width (mm)')).toHaveFocus());
+      expect(field('Depth (mm)')).toBeDisabled();
+      expect(screen.getByText(/^Label tabs need even rows/)).toBeInTheDocument();
+    });
+
+    it('says why a size cannot change', async () => {
+      select('divider:y:1:0');
+      const note = /The width can't change here/;
+      await waitFor(() => expect(document.activeElement).toHaveTextContent(note));
+      expect(field('Width (mm)')).toBeDisabled();
+    });
   });
 
   it('shows nothing where the bin has no fixed dividers', () => {

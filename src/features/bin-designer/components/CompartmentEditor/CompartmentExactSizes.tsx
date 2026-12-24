@@ -4,7 +4,7 @@
  * fills the bin.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, IconButton, Input } from '@/design-system';
 import { PlusIcon, XIcon } from '@/design-system/Icon';
@@ -18,14 +18,26 @@ import {
 } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { CompartmentSizeRefusal } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
-import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import type { SizeAxis as Axis } from '@/features/bin-designer/search/controlAvailability';
+import {
+  EXACT_SIZES_TARGET,
+  exactSizeTarget,
+} from '@/features/bin-designer/search/controlAvailability';
 import { useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { MoreDisclosure } from '@/shared/components/MoreDisclosure';
+import type { HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
+import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
+import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
+import type { ResizeAxis } from '@/features/bin-designer/utils/compartmentResize';
+import type { SizeLock } from '@/features/bin-designer/utils/partSize';
+import { partSize } from '@/features/bin-designer/utils/partSize';
+import { flushSync } from 'react-dom';
+import { BentoCompartmentSizeControls } from '../BentoWorkspace/BentoCompartmentSizeControls';
 import { FieldLabel, Hint } from '../panel/shared';
 
-type Axis = 'columns' | 'rows';
 type SizeList = readonly (number | null)[];
 type Sources = readonly (number | null)[];
 
@@ -47,6 +59,26 @@ const AXES = {
     remove: 'binDesigner.exactSizes.removeRow',
   },
 } as const satisfies Record<Axis, Record<string, string>>;
+
+const LOCKED_NOTES: Readonly<Record<SizeLock, Readonly<Record<ResizeAxis, string>>>> = {
+  noNeighbor: {
+    width: 'binDesigner.exactSizes.widthLocked',
+    depth: 'binDesigner.exactSizes.depthLocked',
+  },
+  labelTabs: {
+    width: 'binDesigner.exactSizes.labelTabs',
+    depth: 'binDesigner.exactSizes.labelTabs',
+  },
+  dividers: {
+    width: 'binDesigner.exactSizes.widthHeld',
+    depth: 'binDesigner.exactSizes.depthHeld',
+  },
+};
+
+const SIZE_AXES = ['columns', 'rows'] as const satisfies readonly Axis[];
+
+const restIn = (chosen: number | null, count: number): number =>
+  chosen !== null && chosen < count ? chosen : count - 1;
 
 const sizeValue = (mm: number): string => String(Number(mm.toFixed(2)));
 const identity = (list: readonly unknown[]): number[] => list.map((_, i) => i);
@@ -80,6 +112,7 @@ function refusalText(refusal: CompartmentSizeRefusal, maxMm: number | null, t: T
 interface SizeFieldProps {
   readonly mm: number;
   readonly label: string;
+  readonly helpTarget: string;
   /** A change of it means that the design moved on, so a refused entry goes. */
   readonly syncKey: unknown;
   readonly describedBy: string | undefined;
@@ -88,7 +121,15 @@ interface SizeFieldProps {
   readonly onRevert: () => void;
 }
 
-function SizeField({ mm, label, syncKey, describedBy, onCommit, onRevert }: SizeFieldProps) {
+function SizeField({
+  mm,
+  label,
+  helpTarget,
+  syncKey,
+  describedBy,
+  onCommit,
+  onRevert,
+}: SizeFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
   const [lastKey, setLastKey] = useState(syncKey);
@@ -121,6 +162,7 @@ function SizeField({ mm, label, syncKey, describedBy, onCommit, onRevert }: Size
       className="w-24 text-right tabular-nums"
       value={draft ?? sizeValue(mm)}
       error={refused}
+      data-help-target={helpTarget}
       data-help-focus=""
       aria-label={label}
       aria-invalid={refused}
@@ -143,8 +185,12 @@ function SizeField({ mm, label, syncKey, describedBy, onCommit, onRevert }: Size
 
 export function CompartmentExactSizes() {
   const t = useTranslation();
-  const { params, setCompartmentSizes } = useDesignerStore(
-    useShallow((s) => ({ params: s.params, setCompartmentSizes: s.setCompartmentSizes }))
+  const { params, setCompartmentSizes, selectedPartKey } = useDesignerStore(
+    useShallow((s) => ({
+      params: s.params,
+      setCompartmentSizes: s.setCompartmentSizes,
+      selectedPartKey: s.ui.selectedPartKey,
+    }))
   );
   const { isDesktop } = useResponsive();
   const addToast = useToastStore((s) => s.addToast);
@@ -167,12 +213,39 @@ export function CompartmentExactSizes() {
     [params, blocker]
   );
 
+  const selected = useMemo(
+    () => (blocker === null && !table ? partSize(params, selectedPartKey) : null),
+    [params, blocker, table, selectedPartKey]
+  );
+  // The size that takes the rest has no field. To type one, its neighbor takes over.
+  useEffect(() => {
+    if (!table) return;
+    const onJump = (event: Event): void => {
+      const { controlId, focus } = (event as CustomEvent<HelpJumpEventDetail>).detail;
+      if (!focus) return;
+      for (const axis of SIZE_AXES) {
+        const count = table[axis].length;
+        const index = table[axis].findIndex((_, i) => exactSizeTarget(axis, i) === controlId);
+        if (index === -1) continue;
+        if (count < 2 || restIn(chosenRest[axis], count) !== index) continue;
+        const next = index + 1 < count ? index + 1 : index - 1;
+        // The jump looks for the field as soon as this returns.
+        flushSync(() => setChosenRest((prev) => ({ ...prev, [axis]: next })));
+      }
+    };
+    window.addEventListener(HELP_JUMP_ANY_EVENT, onJump);
+    return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onJump);
+  }, [table, chosenRest]);
+
   if (blocker?.refusal.kind === 'notDivided') return null;
 
-  const restOf = (axis: Axis, count: number): number => {
-    const chosen = chosenRest[axis];
-    return chosen !== null && chosen < count ? chosen : count - 1;
-  };
+  const selectedName = selected
+    ? t('binDesigner.bento.compartmentFallbackName', {
+        number: getCompartmentReadingOrder(params.compartments).indexOf(selected.compartmentId) + 1,
+      })
+    : '';
+
+  const restOf = (axis: Axis, count: number): number => restIn(chosenRest[axis], count);
 
   /** Write one axis; the other keeps its sizes. */
   const apply = (
@@ -212,21 +285,21 @@ export function CompartmentExactSizes() {
   const renderAxis = (axis: Axis, list: readonly number[]) => {
     const keys = AXES[axis];
     const rest = restOf(axis, list.length);
-    const open = list.map((mm, i) => (i === rest ? null : mm));
+    const listed = list.map((mm, i) => (i === rest ? null : mm));
     const errorId = `exact-sizes-${axis}-error`;
 
     const resize = (index: number, next: number): boolean => {
-      const others = open.reduce<number>((sum, mm, i) => sum + (i === index ? 0 : (mm ?? 0)), 0);
+      const others = listed.reduce<number>((sum, mm, i) => sum + (i === index ? 0 : (mm ?? 0)), 0);
       return apply(
         axis,
-        open.map((mm, i) => (i === index ? next : mm)),
+        listed.map((mm, i) => (i === index ? next : mm)),
         identity(list),
         // Rounded down, so the size that the message names is one that fits.
         (roomMm) => Math.floor((roomMm - others - MIN_COMPARTMENT_SIZE) * 10) / 10
       );
     };
     const add = (): void => {
-      apply(axis, [...open, null], [...identity(list), null], () => null);
+      apply(axis, [...listed, null], [...identity(list), null], () => null);
     };
     const remove = (index: number): void => {
       const without = <T,>(items: readonly T[]): T[] => items.filter((_, i) => i !== index);
@@ -254,6 +327,7 @@ export function CompartmentExactSizes() {
                 </span>
                 {i === rest ? (
                   <output
+                    data-help-target={exactSizeTarget(axis, i)}
                     aria-label={t(keys.field, { n })}
                     className="flex h-7 w-24 items-center justify-end px-2 text-xs tabular-nums text-content-secondary"
                   >
@@ -264,6 +338,7 @@ export function CompartmentExactSizes() {
                     <SizeField
                       mm={mm}
                       label={t(keys.field, { n })}
+                      helpTarget={exactSizeTarget(axis, i)}
                       syncKey={params}
                       describedBy={errorId}
                       onCommit={(next) => resize(i, next)}
@@ -336,6 +411,18 @@ export function CompartmentExactSizes() {
             </Hint>
             {renderAxis('columns', table.columns)}
             {renderAxis('rows', table.rows)}
+          </div>
+        ) : selected ? (
+          <div role="group" aria-label={selectedName} className="space-y-1">
+            <FieldLabel>{selectedName}</FieldLabel>
+            <BentoCompartmentSizeControls
+              config={params.compartments}
+              compartmentId={selected.compartmentId}
+              interior={dividedInterior(params)}
+              walls={selected.walls}
+              axes={selected.axes}
+              lockedNote={(axis) => t(LOCKED_NOTES[selected.locks[axis]][axis])}
+            />
           </div>
         ) : (
           <Hint>

@@ -7,6 +7,7 @@ import type { PullTabWall } from '@/features/bin-designer/types/pullTab';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
+import { EXACT_SIZES_TARGET, exactSizeTarget } from '../search/controlAvailability';
 import { partControl, partRemoval } from './partActions';
 import type { BinPart } from './partRegions';
 import { binParts } from './partRegions';
@@ -50,8 +51,29 @@ const EVERYTHING: BinParams = {
 it('leads from each part to a section that the panel has', () => {
   const sections = DESIGNER_SETTINGS.map(({ controlId }) => controlId);
   for (const part of binParts(EVERYTHING)) {
-    expect(sections).toContain(partControl(part).controlId);
+    expect(sections).toContain(partControl(part, EVERYTHING).controlId);
   }
+});
+
+it('leads from a divider or a compartment to the size that belongs to it', () => {
+  const sizeOf = (params: BinParams, key: string): string | undefined =>
+    partControl(partOf(params, key), params).target;
+  const tiles = grid(3, 2, [0, 1, 2, 3, 4, 5]);
+  expect(sizeOf(tiles, 'divider:y:2:0')).toBe(exactSizeTarget('columns', 1));
+  expect(sizeOf(tiles, 'divider:x:1:2')).toBe(exactSizeTarget('rows', 0));
+  expect(sizeOf(tiles, 'compartment:5')).toBe(exactSizeTarget('columns', 2));
+  expect(sizeOf(grid(1, 2, [0, 1]), 'compartment:1')).toBe(exactSizeTarget('rows', 1));
+  const wide = grid(4, 1, [0, 0, 0, 1]);
+  expect(sizeOf(wide, 'divider:y:3:0')).toBe(exactSizeTarget('columns', 0));
+  expect(sizeOf(grid(2, 2, [0, 0, 1, 2]), 'compartment:0')).toBe(EXACT_SIZES_TARGET);
+  // Walls that taper leave a compartment without one size, and a note says so.
+  const taper = { enabled: true, profile: 'chamfer', bandHeight: 10 } as const;
+  const flare = { left: 0, right: 8, front: 0, back: 0 };
+  const tapered = {
+    ...grid(2, 1, [0, 1]),
+    overhang: { enabled: true, ...flare, taper: { ...taper, ...flare } },
+  };
+  expect(sizeOf(tapered, 'divider:y:1:0')).toBe(EXACT_SIZES_TARGET);
 });
 
 describe('taking a part away', () => {

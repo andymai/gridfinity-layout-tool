@@ -31,6 +31,8 @@ export const HELP_JUMP_ANY_EVENT = 'help-jump:any';
 
 export interface HelpJumpEventDetail {
   controlId: string;
+  /** Whether the keyboard goes to the control. */
+  focus?: boolean;
 }
 
 function helpJumpEvent(surface: string, detail: HelpJumpEventDetail): CustomEvent {
@@ -48,10 +50,11 @@ export function isAside(el: Element): boolean {
   return el.closest(`[${HELP_ASIDE_ATTR}]`) !== null;
 }
 
-/** A target inside `el` has a focus marker of its own, which says nothing about `el`. */
+/** Whether a marker is that of a target inside `el`, which says nothing about `el`. */
 function belongsWithin(marker: Element, el: Element): boolean {
-  const owner = marker.closest(`[${HELP_TARGET_ATTR}]`);
-  return owner !== null && owner !== el && el.contains(owner);
+  const holder = marker.hasAttribute(HELP_TARGET_ATTR) ? marker.parentElement : marker;
+  const owner = holder?.closest(`[${HELP_TARGET_ATTR}]`);
+  return owner instanceof Element && owner !== el && el.contains(owner);
 }
 
 export function findFocusTarget(el: HTMLElement): HTMLElement {
@@ -63,6 +66,7 @@ export function findFocusTarget(el: HTMLElement): HTMLElement {
     markers.find((node) => !belongsWithin(node, el)) ??
     focusables.find((node) => !isAside(node)) ??
     focusables.at(0);
+  if (descendant instanceof HTMLLabelElement && descendant.control) return descendant.control;
   if (descendant) return descendant;
 
   // Fall back to el itself when the marker IS the control (e.g., a tabIndex=0
@@ -174,7 +178,7 @@ export async function jumpToHelpTarget(
 
   window.dispatchEvent(helpJumpEvent(target.surface, { controlId: target.controlId }));
   window.dispatchEvent(
-    new CustomEvent(HELP_JUMP_ANY_EVENT, { detail: { controlId: target.controlId } })
+    new CustomEvent(HELP_JUMP_ANY_EVENT, { detail: { controlId: target.controlId, focus } })
   );
 
   const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;
