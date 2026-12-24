@@ -8,6 +8,7 @@ import {
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
+import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useCanvasViewState } from './useCanvasViewState';
@@ -25,8 +26,14 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
   } as unknown as OrbitControlsType;
 }
 
-function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
+function renderView(
+  role: CanvasRole,
+  framedDistance: number,
+  controls: OrbitControlsType,
+  moving = false
+) {
   const moveToView = vi.fn();
+  const stopMove = vi.fn(() => moving);
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -36,9 +43,10 @@ function renderView(role: CanvasRole, framedDistance: number, controls: OrbitCon
       stopFramingRef: { current: stopFraming },
       framedDistance,
       moveToView,
+      stopMove,
     })
   );
-  return { ...view, moveToView, stopFraming };
+  return { ...view, moveToView, stopMove, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -220,6 +228,26 @@ describe('starting view', () => {
 });
 
 describe('cut view', () => {
+  it('calls off the turn to the other half when that is undone on the way', () => {
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, -120, 80);
+    const { result, moveToView, stopMove, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(camera),
+      true
+    );
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
+    expect(moveToView).toHaveBeenCalledOnce();
+    stopMove.mockClear();
+    act(() => result.current.placeCut(DEFAULT_CUT));
+    expect(moveToView).toHaveBeenCalledOnce();
+    expect(stopMove).toHaveBeenCalledOnce();
+    expect(result.current.activePreset).toBeNull();
+    unmount();
+  });
+
   it('ends with Reset, and forgets where it was', () => {
     const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
     act(() => {

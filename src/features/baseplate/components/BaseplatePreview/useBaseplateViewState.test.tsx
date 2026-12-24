@@ -4,30 +4,35 @@ import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import type { PlateCut } from '../../utils/plateCut';
 import { useBaseplateViewState } from './useBaseplateViewState';
 
 vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackViewToolUsed: vi.fn() }));
 
-const PLATE = {
+const PLATE: PlateCut = {
   body: { min: [-84, -63, 0], max: [84, 63, 5] },
   start: { x: 105, y: 63 },
-} as const;
+};
 
-function renderView(camera: PerspectiveCamera | OrthographicCamera) {
+function renderView(camera: PerspectiveCamera | OrthographicCamera, moving = false) {
   const controls = { object: camera, target: new Vector3(), update: vi.fn() };
   const controlsRef = { current: controls as unknown as OrbitControlsType };
   const moveCamera = vi.fn();
-  const { result } = renderHook(() =>
-    useBaseplateViewState({
-      controlsRef,
-      moveCamera,
-      plateCut: PLATE,
-      cellMm: 42,
-      centerZ: 2.5,
-      shownRef: { current: null },
-    })
+  const stopMove = vi.fn(() => moving);
+  const { result, rerender } = renderHook(
+    ({ plateCut }: { plateCut: PlateCut }) =>
+      useBaseplateViewState({
+        controlsRef,
+        moveCamera,
+        stopMove,
+        plateCut,
+        cellMm: 42,
+        centerZ: 2.5,
+        shownRef: { current: null },
+      }),
+    { initialProps: { plateCut: PLATE } }
   );
-  return { result, moveCamera, controls };
+  return { result, rerender, moveCamera, stopMove, controls, view: controlsRef.current };
 }
 
 const cameraAt = (x: number, y: number, z: number): PerspectiveCamera => {
@@ -60,6 +65,33 @@ describe('useBaseplateViewState', () => {
     const { result, moveCamera } = renderView(cameraAt(0, -90, 60));
     act(() => result.current.toggleCut());
     expect(moveCamera).not.toHaveBeenCalled();
+  });
+
+  it('calls off the turn to the other half when that is undone on the way', () => {
+    const { result, moveCamera, stopMove } = renderView(cameraAt(0, -90, 60), true);
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
+    expect(moveCamera).toHaveBeenCalledOnce();
+    stopMove.mockClear();
+    act(() => result.current.placeCut(DEFAULT_CUT));
+    expect(moveCamera).toHaveBeenCalledOnce();
+    expect(stopMove).toHaveBeenCalledOnce();
+    expect(result.current.activePreset).toBeNull();
+  });
+
+  it('knows a close-up of the cut, and where it is on a changed plate', () => {
+    const { result, rerender, controls, view } = renderView(cameraAt(0, -90, 60));
+    expect(result.current.closeUp.isOn(view)).toBe(false);
+    act(() => result.current.toggleCut());
+    const { closeUp } = result.current;
+    expect(closeUp.isOn(view)).toBe(true);
+    expect(closeUp.focus()).toEqual([21, 0, 2.5]);
+    rerender({ plateCut: { ...PLATE, start: { x: 105, y: 76, z: 4 } } });
+    expect(result.current.closeUp).not.toBe(closeUp);
+    expect(result.current.closeUp.focus()).toEqual([21, 13, 4]);
+    expect(closeUp.focus()).toEqual([21, 0, 2.5]);
+    controls.object.position.set(0, -900, 600);
+    expect(closeUp.isOn(view)).toBe(false);
   });
 
   it('goes to the cut when a close camera looks elsewhere on the plate', () => {

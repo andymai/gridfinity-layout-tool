@@ -8,6 +8,7 @@ import type { BaseplatePiece } from '../types/tiling';
 import type { StackPreviewTower } from './stackPreview';
 import { buildStackPreviewMeshes } from './stackPreview';
 import type { StackMeshArrays } from './stackPrint';
+import { planPlateFlip } from './stackPrint';
 import { cutFocus, cutPlaces, distanceToCut, plateCut, stackCut } from './plateCut';
 
 const plate = (over: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams => ({
@@ -96,6 +97,24 @@ describe('plateCut', () => {
     expect(plateCut(narrow).start).toEqual({ x: 10.5, y: 63 - 13 });
   });
 
+  it('goes through the holes of a narrow cell, which can be beside its middle', () => {
+    const narrow = { width: 0.5, magnetHoles: true };
+    expect(plateCut(plate({ ...narrow, gridUnitMm: 60 })).start).toEqual({ x: 15 + 7, y: 90 - 22 });
+    expect(plateCut(plate({ ...narrow, gridUnitMm: 28 })).start).toEqual({ x: 7, y: 42 });
+  });
+
+  it('starts in a sliced pocket on a plate without a whole one', () => {
+    const outline = cells([
+      [1, 0],
+      [2, 1],
+      [1, 2],
+      [0, 1],
+    ]);
+    const diamond = { width: 2, depth: 2, outline };
+    expect(plateCut(plate(diamond)).start).toEqual({ x: 63, y: 21 });
+    expect(plateCut(plate({ ...diamond, wholeCellsOnly: true })).start).toEqual({});
+  });
+
   it('starts in a pocket that the outline leaves there', () => {
     const u = plate({ width: 3, outline: cells(U_SHAPE) });
     expect(plateCut(u).start).toEqual({ x: 63, y: 21 });
@@ -144,7 +163,7 @@ describe('stackCut', () => {
   ): StackPreviewTower => ({
     mesh: slab(params),
     copies: 3,
-    flip: { axis: 'x', offsetMm: 0 },
+    flip: planPlateFlip(params),
     places: cutPlaces(params),
     ...over,
   });
@@ -178,6 +197,10 @@ describe('stackCut', () => {
 
   it('finds the pockets of a plate with padding on one side, or as much as a cell', () => {
     expect(cutOf([tower(plate({ width: 3, paddingFront: 22 }))])).toMatchObject({ x: 0, y: 11 });
+    const corner = plate({ width: 3, paddingFront: 22, paddingLeft: 8 });
+    for (const copies of [1, 3]) {
+      expect(cutOf([tower(corner, { copies })])).toMatchObject({ x: 4, y: 11 });
+    }
     const wide = plate({ width: 3, paddingFront: 21, paddingBack: 21 });
     expect(cutOf([tower(wide)])).toMatchObject({ x: 0, y: 0 });
   });
@@ -190,12 +213,23 @@ describe('stackCut', () => {
       const seen = [0, 3, 6].map((i) => `${places[i]},${places[i + 1]}`);
       return ['-21,-21', '21,-21', '-21,21', '21,21'].filter((at) => !seen.includes(at)).join();
     };
-    expect(missing(cutOf([tower(corner)]))).toBe('21,21');
-    const turned = { axis: 'x', offsetMm: 0, flipBottom: true } as const;
-    expect(missing(cutOf([tower(corner, { flip: turned })]))).toBe('21,-21');
-    const { mesh, flip } = tower(corner);
-    const layers = [{ mesh, flip, dxMm: 0, dyMm: 0, rotationDeg: 180 as const }];
+    const flip = { axis: 'x', offsetMm: 0 } as const;
+    expect(missing(cutOf([tower(corner, { copies: 1, flip })]))).toBe('21,21');
+    expect(missing(cutOf([tower(corner, { flip })]))).toBe('21,-21');
+    const { mesh, places } = tower(corner);
+    const layers = [{ mesh, places, flip, dxMm: 0, dyMm: 0, rotationDeg: 180 as const }];
     expect(missing(cutOf([tower(corner, { copies: 1, layers })]))).toBe('-21,-21');
+  });
+
+  it('starts in a pocket of the plate that it is level with, in a stack of several sizes', () => {
+    const large = plate({ depth: 4 });
+    const small = plate({ depth: 1 });
+    const layer = (params: ResolvedBaseplateParams, dyMm: number) => {
+      const { mesh, places, flip } = tower(params);
+      return { mesh, places, flip, dxMm: 0, dyMm };
+    };
+    const layers = [layer(large, 0), layer(small, -63), layer(small, -63)];
+    expect(cutOf([tower(large, { layers })])).toMatchObject({ x: 21, y: -63 });
   });
 
   it('starts half way up a copy of its own tower, also when the copies are apart', () => {

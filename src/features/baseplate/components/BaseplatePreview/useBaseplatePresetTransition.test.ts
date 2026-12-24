@@ -79,6 +79,18 @@ describe.each([
     expect(view().distance).toBeCloseTo(600);
   });
 
+  it('stays where it is when a move is called off', () => {
+    const { moveCamera, stopMove, view } = closeUp(create());
+    expect(stopMove()).toBe(false);
+    moveCamera([1, 0, 0]);
+    wait(100);
+    expect(stopMove()).toBe(true);
+    const stopped = view();
+    wait(600);
+    expect(view()).toEqual(stopped);
+    expect(stopped.angle.x).toBeLessThan(0.99);
+  });
+
   it('shows the whole plate from the same angle', () => {
     const { reframe, view } = closeUp(create());
     reframe(true);
