@@ -77,6 +77,7 @@ export const ISSUE_COLOR = '#fb923c';
 
 /** A split pocket's dividing line: distinct from the warning frames and the selection. */
 export const SPLIT_COLOR = '#c026d3';
+export const SPLIT_COLOR_ON_PINK = '#facc15';
 /**
  * Taper band — slate rather than a warning colour. Nothing is wrong when it
  * shows; it marks where a deep cutout gets trimmed, and it must not compete

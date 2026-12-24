@@ -152,7 +152,7 @@ export function AskAiDrawerMap({
                   strokeWidth={plan ? 2 : 0}
                   paintOrder="stroke"
                   className={cn(
-                    tone === 'change' && (changed ? 'fill-accent' : 'fill-content-tertiary')
+                    tone === 'change' && (changed ? 'fill-content' : 'fill-content-tertiary')
                   )}
                   textAnchor="middle"
                   dominantBaseline="central"

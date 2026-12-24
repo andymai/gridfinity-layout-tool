@@ -15,7 +15,7 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.75;
 /** Line width in pixels */

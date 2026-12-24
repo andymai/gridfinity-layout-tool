@@ -26,7 +26,7 @@ import {
   shoulderBlend,
   type SafeCornerRadii,
 } from '@/shared/utils/wallCutoutPosition';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;

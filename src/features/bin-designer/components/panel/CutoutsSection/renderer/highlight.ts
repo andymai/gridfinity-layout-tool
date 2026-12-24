@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
-import { isHighlightLost, SCENE_HIGHLIGHT_ON_BLUE } from '@/shared/utils/color';
-import { ACCENT_COLOR_HEX, HANDLE_COLOR } from './constants';
+import { hasHueBetween, isHighlightLost, SCENE_HIGHLIGHT_ON_BLUE } from '@/shared/utils/color';
+import { ACCENT_COLOR_HEX, HANDLE_COLOR, SPLIT_COLOR, SPLIT_COLOR_ON_PINK } from './constants';
 
 interface HighlightColors {
   readonly accent: THREE.Color;
@@ -28,4 +28,9 @@ export function highlightFor(binColor: string): HighlightColors {
 
 export function useHighlight(): HighlightColors {
   return highlightFor(usePreviewColor());
+}
+
+/** The line across a split pocket, told apart from the selection and from the bin. */
+export function splitColorFor(binColor: string): string {
+  return hasHueBetween(binColor, 255, 355) ? SPLIT_COLOR_ON_PINK : SPLIT_COLOR;
 }

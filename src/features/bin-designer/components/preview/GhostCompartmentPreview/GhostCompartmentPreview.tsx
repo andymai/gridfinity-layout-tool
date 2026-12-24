@@ -17,7 +17,7 @@ import { useLineMaterialResolution } from '../useLineMaterialResolution';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cellIndex } from '@/features/bin-designer/utils/compartments';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const MERGE_OPACITY = 0.4;
 

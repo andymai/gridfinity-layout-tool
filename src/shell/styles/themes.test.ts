@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
+import { DEFAULT_PREVIEW_COLOR } from '@/features/bin-designer/hooks/usePreviewColor';
 import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
 import { describe, it, expect } from 'vitest';
 
@@ -86,5 +87,18 @@ describe('quiet chrome', () => {
   it('marks a selection in 2D drawings with the 3D highlight', () => {
     const drawing = tokens('shell/styles/themes.css', `${QUIET} [data-drawing]`);
     expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
+  });
+
+  it.each([
+    { name: 'dark', selector: `${QUIET} [data-drawing]` },
+    { name: 'light', selector: `${CASES[1].quiet} [data-drawing]` },
+    { name: 'on a blue bin', selector: `${QUIET} [data-drawing][data-drawing='on-blue']` },
+  ])('keeps a mark in a 2D drawing visible: $name', ({ name, selector }) => {
+    const drawing = tokens('shell/styles/themes.css', selector);
+    const accent = drawing['--color-accent'];
+    expect(contrast(drawing['--color-on-accent'], accent)).toBeGreaterThanOrEqual(4.5);
+    if (name === 'light') {
+      expect(contrast(accent, DEFAULT_PREVIEW_COLOR)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

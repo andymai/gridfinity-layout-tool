@@ -34,7 +34,7 @@ import {
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.35;
 const ARC_SEGMENTS = 16;

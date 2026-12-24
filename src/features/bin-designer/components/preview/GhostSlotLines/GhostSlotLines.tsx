@@ -19,7 +19,7 @@ import {
   getEffectiveSlotDimensions,
   MIN_WALL_FOR_SLOTS,
 } from '@/shared/utils/slotMath';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
