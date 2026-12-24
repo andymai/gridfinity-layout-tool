@@ -88,7 +88,8 @@ export function useBaseplatePresetTransition(
           if (end) {
             const left = turn?.left ?? eye;
             aim.phi = toward(aim.phi + eye.phi - left.phi, end.phi);
-            aim.theta = toward(aim.theta + shortWay(eye.theta - left.theta), end.theta);
+            aim.theta += shortWay(eye.theta - left.theta);
+            aim.theta += shortWay(end.theta - aim.theta) * share;
             eye.phi = aim.phi;
             eye.theta = aim.theta;
           }
