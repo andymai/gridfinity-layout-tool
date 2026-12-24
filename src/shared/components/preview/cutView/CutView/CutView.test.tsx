@@ -3,13 +3,13 @@ import { act, fireEvent, render } from '@testing-library/react';
 import {
   BoxGeometry,
   DoubleSide,
+  Group,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
   Raycaster,
   Vector3,
 } from 'three';
-import type { Group } from 'three';
 import { DEFAULT_CUT, cutPlane } from '../cutPlacement';
 import type { ResolvedCut } from '../useCut';
 import { CutView } from './CutView';
@@ -25,8 +25,21 @@ interface FakeState {
   set: (next: (state: FakeState) => Partial<FakeState>) => void;
 }
 
-const fake = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
-vi.mock('@react-three/fiber', () => ({ useThree: () => fake.state, useFrame: () => {} }));
+const fake = vi.hoisted(() => ({
+  state: {} as Record<string, unknown>,
+  frames: [] as { run: (state: unknown) => void; priority: number }[],
+}));
+vi.mock('@react-three/fiber', async () => {
+  const { useLayoutEffect } = await import('react');
+  return {
+    useThree: () => fake.state,
+    useFrame: (run: (state: unknown) => void, priority = 0) => {
+      useLayoutEffect(() => {
+        fake.frames.push({ run, priority });
+      }, [run, priority]);
+    },
+  };
+});
 
 const BODY = { min: [-63, -42, 0], max: [63, 42, 35] } as const;
 const at = (offsetMm: number): ResolvedCut => ({
@@ -99,6 +112,23 @@ describe('CutView', () => {
     );
     expect(state.gl.localClippingEnabled).toBe(false);
     expect(wallsHit(state)).toEqual([10, -10]);
+  });
+
+  it('moves the cut before the handle that follows it in the same frame', () => {
+    fake.frames.length = 0;
+    const modelRef = { current: null as Group | null };
+    const onModelBox = vi.fn();
+    render(
+      <CutView {...props} cut={at(63)} modelRef={modelRef} onModelBox={onModelBox} onMove={vi.fn()}>
+        bin
+      </CutView>
+    );
+    modelRef.current = new Group().add(new Mesh(new BoxGeometry(126, 84, 35)));
+    expect(fake.frames.length).toBeGreaterThan(1);
+    const [first] = [...fake.frames].sort((a, b) => a.priority - b.priority);
+    expect(first.priority).toBeLessThan(0);
+    act(() => first.run(state));
+    expect(onModelBox).toHaveBeenCalledOnce();
   });
 
   it('filters clicks by where the cut is now', () => {

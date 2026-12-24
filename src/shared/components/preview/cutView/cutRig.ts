@@ -123,9 +123,27 @@ export function isClosedMesh(geometry: BufferGeometry): boolean {
   return closed;
 }
 
-/** Hides hits on the half that the cut took away, but not on the cut's own handle. */
-export function hitsOnKeptHalf(hits: Intersection[], plane: CutPlaneEquation): Intersection[] {
-  return hits.filter((hit) => isPartOfViewAid(hit.object) || sideOfCut(plane, hit.point) >= 0);
+function isUnder(object: Object3D, ancestor: Object3D | null): boolean {
+  for (let o: Object3D | null = object; o; o = o.parent) if (o === ancestor) return true;
+  return false;
+}
+
+/**
+ * Hides hits on the half that the cut took away, but not on the cut's own handle.
+ * The compartments are picked on a plane over the model, and those that a cut from
+ * the top lays open still show.
+ */
+export function hitsOnKeptHalf(
+  hits: Intersection[],
+  plane: CutPlaneEquation,
+  model: Object3D | null
+): Intersection[] {
+  return hits.filter(
+    ({ object, point }) =>
+      isPartOfViewAid(object) ||
+      sideOfCut(plane, point) >= 0 ||
+      (plane.normal.z !== 0 && !isUnder(object, model))
+  );
 }
 
 /**
@@ -139,7 +157,7 @@ export class CutRig {
 
   private readonly clipped = new Set<Material>();
   private readonly kept = new Plane();
-  private readonly gone = new Plane();
+  private readonly gone = this.kept.clone().negate();
   private readonly keptPlanes = [this.kept];
   private readonly gonePlanes = [this.gone];
   private readonly box = new Box3();
@@ -208,6 +226,7 @@ export class CutRig {
 
   setPlane(plane: CutPlaneEquation): void {
     const { x, y, z } = plane.normal;
+    if (this.kept.constant === plane.constant && this.kept.normal.equals(plane.normal)) return;
     this.kept.normal.set(x, y, z);
     this.kept.constant = plane.constant;
     this.gone.copy(this.kept).negate();

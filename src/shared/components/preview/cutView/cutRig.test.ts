@@ -44,6 +44,17 @@ describe('CutRig', () => {
     expect([solid, edges, label].map(planesOf)).toEqual([1, 1, 0]);
   });
 
+  it('does not draw the same cut again when its plane is resolved again', () => {
+    const { rig, model, outline } = cutOf(box());
+    const drawn = outline.geometry;
+    rig.setPlane({ ...KEEP_LEFT, normal: { ...KEEP_LEFT.normal } });
+    rig.sync(model);
+    expect(outline.geometry).toBe(drawn);
+    rig.setPlane({ ...KEEP_LEFT, constant: 3 });
+    rig.sync(model);
+    expect(outline.geometry).not.toBe(drawn);
+  });
+
   it('clips every material of a multi-color mesh', () => {
     const materials = [new MeshBasicMaterial(), new MeshBasicMaterial()];
     cutOf(new Mesh(new BoxGeometry(20, 10, 8), materials));
@@ -163,7 +174,20 @@ describe('hitsOnKeptHalf', () => {
       object,
     });
     const hits = [hit(5, box()), hit(-5, box()), hit(5, handle)];
-    expect(hitsOnKeptHalf(hits, KEEP_LEFT)).toEqual([hits[1], hits[2]]);
+    expect(hitsOnKeptHalf(hits, KEEP_LEFT, new Group())).toEqual([hits[1], hits[2]]);
+  });
+
+  it('keeps hits on what lies over a cut from the top, such as the compartments', () => {
+    const cutFromTop: CutPlaneEquation = { normal: { x: 0, y: 0, z: -1 }, constant: 2 };
+    const [model, solid, over] = [new Group(), box(), box()];
+    model.add(solid);
+    const above = (object: Object3D): Intersection => ({
+      distance: 1,
+      point: new Vector3(0, 0, 9),
+      object,
+    });
+    const hits = [above(solid), above(over)];
+    expect(hitsOnKeptHalf(hits, cutFromTop, model)).toEqual([hits[1]]);
   });
 });
 

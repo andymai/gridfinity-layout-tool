@@ -26,7 +26,6 @@ function reachAt({ top, zTop, bottom, zBottom }: Stretch, z: number): Reach {
   return top.map((r, i) => r + (bottom[i] - r) * share);
 }
 
-/** From the top down. */
 function distinctDepths(depths: readonly number[]): number[] {
   return [...depths]
     .sort((p, q) => q - p)

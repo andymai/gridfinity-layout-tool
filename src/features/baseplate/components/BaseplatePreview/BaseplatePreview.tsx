@@ -623,15 +623,13 @@ function BaseplatePreviewView({
                   </>
                 )}
 
-                {hasAnyMesh && (
-                  <PlateMeasureTool
-                    store={measure}
-                    modelRef={modelRef}
-                    highlight={highlight}
-                    cut={cut?.plane ?? null}
-                    viewCube={showViewCube}
-                  />
-                )}
+                <PlateMeasureTool
+                  store={measure}
+                  modelRef={modelRef}
+                  highlight={highlight}
+                  cut={cut?.plane ?? null}
+                  viewCube={showViewCube}
+                />
 
                 {showViewCube && <ViewCube onView={turnToCubeView} />}
 

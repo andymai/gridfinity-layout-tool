@@ -72,6 +72,23 @@ it.each([
   expect(screen.getByRole('status')).toHaveTextContent('points 0');
 });
 
+it('ends a measurement when a pocket that was still loading arrives, and not for a finer mesh', () => {
+  const store = useDesignerStore;
+  const build = (pendingCutouts?: string[]): void =>
+    store.setState((s) => ({
+      generation: { ...s.generation, mesh: { pendingCutouts } as GenerationResult },
+    }));
+  build(['a']);
+  render(
+    <MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces={false} arrangement="" />
+  );
+  act(() => store.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  act(() => build(['a']));
+  expect(screen.getByRole('status')).toHaveTextContent('points 1');
+  act(() => build());
+  expect(screen.getByRole('status')).toHaveTextContent('points 0');
+});
+
 it('ends a measurement on the old pieces when the new ones arrive', () => {
   const store = useDesignerStore;
   const pieces = (triangles: number): SplitPieceMeshEntry[] => [

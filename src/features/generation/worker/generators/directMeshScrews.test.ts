@@ -200,3 +200,21 @@ describe('addScrewHoleAt', () => {
     expect(mesh.vertices.length / 3).toBe(2 * (CIRCLE_SEGMENTS + 1) + 2 * CIRCLE_SEGMENTS);
   });
 });
+
+it.each(['counterbore', 'countersink'] as const)(
+  'cuts the shaft alone for a %s head that is narrower than it',
+  (headStyle) => {
+    const mesh = build(
+      { ...COUNTERSINK, headStyle, diameter: mm(8), headDiameter: mm(3) },
+      'floor'
+    );
+    const depths = new Set(
+      Array.from(
+        mesh.vertices.filter((_, i) => i % 3 === 2),
+        (z) => +z.toFixed(3)
+      )
+    );
+    expect(depths.size).toBe(2);
+    expect(radiusAtZ(mesh, zRange(mesh).max)).toBeCloseTo(4);
+  }
+);

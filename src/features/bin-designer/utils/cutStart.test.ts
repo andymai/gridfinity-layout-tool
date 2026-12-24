@@ -77,6 +77,38 @@ describe('cutStart', () => {
     ).toBe(21);
   });
 
+  it('keeps clear of the short wall that joins two moved dividers', () => {
+    const moved = (compartmentA: number, compartmentB: number, mm: number) => ({
+      compartmentA,
+      compartmentB,
+      offsetStart: mm,
+      offsetEnd: mm,
+    });
+    const cells = [0, 0, 1, 2];
+    const beside = moved(1, 2, 10);
+    const { x } = cutStart(bin({ cols: 2, rows: 2, cells, dividerOverrides: [beside] }));
+    expect(x).toBe(21);
+    const dividerOverrides = [beside, moved(0, 1, -6), moved(0, 2, 6)];
+    const joined = cutStart(bin({ cols: 2, rows: 2, cells, dividerOverrides }));
+    expect(Math.abs((joined.x ?? 0) - 21)).toBeGreaterThan(3);
+  });
+
+  it('keeps clear of a divider that an overhang moves onto a foot', () => {
+    const overhang = { left: 0, right: 42, front: 0, back: 0 };
+    expect(cutStart({ ...bin({ width: 2, cols: 2 }), overhang }).x).toBe(21);
+    expect(cutStart({ ...bin({ width: 2, cols: 2 }), overhang: { ...overhang, left: 42 } }).x).toBe(
+      63
+    );
+  });
+
+  it('keeps clear of a divider that leans with a slanted bin', () => {
+    const slanted = (angleDeg: number, side: 'left' | 'right') =>
+      cutStart({ ...bin({ width: 3, cols: 3 }), height: 9, slant: { angleDeg, side } }).x;
+    expect(slanted(10, 'right')).toBe(63);
+    expect(slanted(30, 'right')).toBe(21);
+    expect(slanted(30, 'left')).toBe(105);
+  });
+
   it('goes through the foot where merged compartments leave no divider', () => {
     expect(cutStart(bin({ width: 1, cols: 2, cells: [0, 0] })).x).toBe(21);
   });

@@ -10,6 +10,7 @@ import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { lidOuterFootprint } from '@/shared/utils/lidOuterFootprint';
 import { boxAround, shownModel } from '@/shared/components/preview/cutView/shownModel';
+import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 
 type Point = readonly [number, number, number];
 
@@ -40,6 +41,23 @@ export function binFramingBox(
 export function shownFramingBox(model: Object3D, body: FramingBox | null): Box3 {
   const shown = boxAround(shownModel(model).solids);
   return body ? shown.union(new Box3(new Vector3(...body.min), new Vector3(...body.max))) : shown;
+}
+
+type ShownSize = Pick<
+  BinParams,
+  'width' | 'depth' | 'height' | 'gridUnitMm' | 'gridUnitMmY' | 'heightUnitMm'
+>;
+
+/** An imported model has a size of its own, and leaves the params of the bin before it in place. */
+export function shownSize(
+  params: BinParams,
+  envelope: ItemEnvelope | null,
+  structure: ItemStructure | null
+): ShownSize {
+  if (!envelope || structure?.kind !== 'importedMesh') return params;
+  const { width, depth, gridUnitMm, heightUnitMm } = envelope;
+  const height = structure.heightUnits;
+  return { width, depth, height, gridUnitMm, gridUnitMmY: gridUnitMm, heightUnitMm };
 }
 
 function lidLocalCorners(params: BinParams): Point[] {

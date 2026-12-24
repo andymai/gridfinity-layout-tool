@@ -35,7 +35,9 @@ export function MeasureTool({ inPieces, arrangement, ...props }: MeasureToolProp
     useShallow(({ settings }) => [settings.printSettings.nozzleSizeMm, settings.splitMode])
   );
   const bed = useLayoutPrintBed();
-  const model = useMemo(() => [design, print, bed], [design, print, bed]);
+  // A pocket from a file is solid until the file is there.
+  const loading = useDisplayedDesigner((s) => s.generation.mesh?.pendingCutouts?.join());
+  const model = useMemo(() => [design, print, bed, loading], [design, print, bed, loading]);
   const built = useDisplayedDesigner(
     useShallow((s) => [s.generation.mesh, s.ui.splitPieceMeshes] as const)
   );

@@ -82,7 +82,7 @@ export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
           widthUnits: SPOT_UNITS,
           depthUnits: SPOT_UNITS,
         }));
-        const spot = spots.find((at) => classify(at) !== 'outside');
+        const spot = spots.find((at) => classify(at) === 'inside');
         return spot ? [spot.centerX, spot.centerY, 0] : [];
       })
     );

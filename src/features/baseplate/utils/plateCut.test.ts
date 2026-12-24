@@ -111,8 +111,9 @@ describe('plateCut', () => {
       [0, 1],
     ]);
     const diamond = { width: 2, depth: 2, outline };
-    expect(plateCut(plate(diamond)).start).toEqual({ x: 63, y: 21 });
-    expect(plateCut(plate({ ...diamond, magnetHoles: true })).start).toEqual({ x: 63, y: 21 });
+    const inside = { x: 63, y: expect.closeTo(29.4) };
+    expect(plateCut(plate(diamond)).start).toEqual(inside);
+    expect(plateCut(plate({ ...diamond, magnetHoles: true })).start).toEqual(inside);
     expect(plateCut(plate({ ...diamond, wholeCellsOnly: true })).start).toEqual({});
   });
 
@@ -139,6 +140,18 @@ describe('plateCut', () => {
     const { x = 0, y = 0 } = plateCut(plate({ depth: 4, outline })).start;
     expect(Math.min(x, y)).toBeGreaterThan(5);
     expect(Math.min(x, y)).toBeLessThan(15);
+  });
+
+  it('starts well inside a pocket that ends just before its middle', () => {
+    const half = 20.7 / 42;
+    const outline = cells([
+      [0, 0],
+      [1, 0],
+      [1, half],
+      [0, half],
+    ]);
+    const { y = 0 } = plateCut(plate({ width: 1, depth: 1, outline })).start;
+    expect(y).toBeLessThan(15);
   });
 
   it('takes no cell for a pocket that too little is left of', () => {

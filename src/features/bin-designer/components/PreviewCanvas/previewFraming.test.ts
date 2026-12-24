@@ -8,6 +8,7 @@ import {
   resolveLidCavityExtraMm,
 } from '@/features/bin-designer/types/lid';
 import type { BinParams } from '@/features/bin-designer/types';
+import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import { lidHingePose } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import {
@@ -19,6 +20,7 @@ import {
   binFramingBox,
   previewFramingBox,
   shownFramingBox,
+  shownSize,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 
 function bin(width: number, depth: number, height: number): BinParams {
@@ -117,5 +119,25 @@ describe('shownFramingBox', () => {
   it('has room for a lid above the bin', () => {
     const box = shownFramingBox(onScreen(84, 90), binFramingBox(2, 2, 3, 42, 7));
     expect(box.max.toArray()).toEqual([42, 42, 90]);
+  });
+});
+
+describe('shownSize', () => {
+  const envelope = { width: 2, depth: 1, gridUnitMm: 40, heightUnitMm: 5 } as ItemEnvelope;
+  const structure = { kind: 'importedMesh', heightUnits: 4 } as ImportedMeshStructure;
+
+  it('takes an imported model for what it is, and not for the bin before it', () => {
+    expect(shownSize(bin(3, 3, 20), envelope, structure)).toEqual({
+      width: 2,
+      depth: 1,
+      height: 4,
+      gridUnitMm: 40,
+      gridUnitMmY: 40,
+      heightUnitMm: 5,
+    });
+  });
+
+  it('takes a bin from its params', () => {
+    expect(shownSize(bin(3, 2, 20), null, null)).toMatchObject({ width: 3, depth: 2, height: 20 });
   });
 });

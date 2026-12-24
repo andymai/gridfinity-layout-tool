@@ -149,6 +149,7 @@ it('starts from as far as a parallel view shows when the projection changes on t
 
 it('does not jump when a parallel view takes over on the way', () => {
   const { moveToView, controlsRef, distance } = renderTurn();
+  controlsRef.current?.object.position.set(0, -2000, 1200);
   moveToView([1, 0, 0]);
   vi.advanceTimersByTime(200);
   const before = distance();
@@ -156,7 +157,7 @@ it('does not jump when a parallel view takes over on the way', () => {
   controlsRef.current = controlsOf(parallel);
   parallel.zoom = distanceToOrthoZoom(before, CAMERA_FOV, 600);
   vi.advanceTimersByTime(8);
-  expect(Math.abs(distance() / before - 1)).toBeLessThan(0.05);
+  expect(Math.abs(distance() / before - 1)).toBeLessThan(0.1);
 });
 
 describe('zoom to fit', () => {

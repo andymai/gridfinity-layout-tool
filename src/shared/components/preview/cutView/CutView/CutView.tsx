@@ -8,6 +8,7 @@ import { usePreviewColors } from '../../usePreviewColors';
 import type { CutAxis, CutBox } from '../cutPlacement';
 import { CutRig, hitsOnKeptHalf, mmPerPixel } from '../cutRig';
 import type { ResolvedCut } from '../useCut';
+import { VIEW_AID } from '../viewAids';
 
 const HANDLE_ORDER = 12;
 const HANDLE_STEP_MM = 0.1;
@@ -65,6 +66,9 @@ function filterHits(
   };
 }
 
+/** Children subscribe first, so at an equal priority the handle would draw where the cut was. */
+const BEFORE_HANDLE = -1;
+
 function CutScene({
   modelRef,
   cut,
@@ -105,8 +109,8 @@ function CutScene({
   }, [rig, colors, highlight, invalidate]);
 
   useEffect(
-    () => filterHits(raycaster, (hits) => hitsOnKeptHalf(hits, planeRef.current)),
-    [raycaster]
+    () => filterHits(raycaster, (hits) => hitsOnKeptHalf(hits, planeRef.current, modelRef.current)),
+    [modelRef, raycaster]
   );
 
   useFrame(({ camera, size }) => {
@@ -114,7 +118,7 @@ function CutScene({
     const box = rig.sync(modelRef.current);
     rig.setScale(camera, size.height);
     if (box) onModelBox(box);
-  });
+  }, BEFORE_HANDLE);
 
   return (
     <>
@@ -240,7 +244,7 @@ function CutHandle({
   const big = hovered || dragging;
 
   return (
-    <group ref={groupRef} userData={{ viewAid: true }}>
+    <group ref={groupRef} userData={VIEW_AID}>
       <mesh
         onPointerDown={start}
         onPointerOver={(e) => {
