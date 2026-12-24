@@ -100,6 +100,75 @@ describe('supportAreas', () => {
     }
   });
 
+  it('takes a bridge to be level: a slope between two walls hangs, a round top does not', () => {
+    const slope = print(30, [
+      [0, 0],
+      [5, 0],
+      [5, 10],
+      [23, 15],
+      [23, 0],
+      [28, 0],
+      [28, 20],
+      [0, 20],
+    ]);
+    expect(areaOf(supportAreas(slope))).toBeGreaterThan(300);
+    const arch = Array.from({ length: 13 }, (_, i): [number, number] => {
+      const angle = Math.PI - (i * Math.PI) / 12;
+      return [14 + 9 * Math.cos(angle), 5 + 9 * Math.sin(angle)];
+    });
+    const tunnel = print(30, [[0, 0], [5, 0], ...arch, [23, 0], [28, 0], [28, 20], [0, 20]]);
+    expect(supportAreas(tunnel)).toHaveLength(0);
+  });
+
+  it('spans a slope from side to side, where both walls hold it at one height', () => {
+    const quads = [
+      // The underside, from 10 mm up to 16 mm, and the walls down from its two sides.
+      [
+        [0, 0, 10],
+        [0, 18, 10],
+        [30, 18, 16],
+        [30, 0, 16],
+      ],
+      [
+        [0, 0, 0],
+        [0, 0, 10],
+        [30, 0, 16],
+        [30, 0, 0],
+      ],
+      [
+        [0, 18, 0],
+        [30, 18, 0],
+        [30, 18, 16],
+        [0, 18, 10],
+      ],
+      // The outside above both ends.
+      [
+        [0, 0, 10],
+        [0, 0, 20],
+        [0, 18, 20],
+        [0, 18, 10],
+      ],
+      [
+        [30, 0, 16],
+        [30, 18, 16],
+        [30, 18, 20],
+        [30, 0, 20],
+      ],
+    ];
+    const vertices = Float32Array.from(quads.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flat()));
+    const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
+    expect(supportAreas({ vertices, indices })).toHaveLength(0);
+  });
+
+  it('gets through a mesh with a broken corner', () => {
+    const { vertices, indices } = arm(20);
+    const broken = Float32Array.from([...vertices, 0, 0, NaN, 1, 0, 9, 0, 1, 9]);
+    const all = Uint32Array.from({ length: broken.length / 3 }, (_, i) => i);
+    expect(areaOf(supportAreas({ vertices: broken, indices: all }))).toBeCloseTo(
+      areaOf(supportAreas({ vertices, indices }))
+    );
+  });
+
   it('leaves out a slope of 45°, and finds a flatter one', () => {
     expect(supportAreas(arm(20, 20))).toHaveLength(0);
     expect(areaOf(supportAreas(arm(20, 8)))).toBeGreaterThan(400);

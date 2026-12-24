@@ -307,6 +307,25 @@ describe('useDesignerStore', () => {
       expect(mesh?.faceGroups).toEqual(faceGroups);
     });
 
+    it('takes the exact mesh that undo brings back for no draft', () => {
+      const mesh = {
+        vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+        normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        indices: new Uint32Array([0, 1, 2]),
+        edgeVertices: new Float32Array(0),
+        error: null,
+        timingMs: 100,
+      };
+      useDesignerStore.getState().setGenerationResult(mesh);
+      useDesignerStore.getState().setParam('width', 5);
+      useDesignerStore.getState().setDraftResult(mesh);
+      useDesignerStore.getState().undo();
+      expect(useDesignerStore.getState().generation).toMatchObject({
+        status: 'complete',
+        isDraft: false,
+      });
+    });
+
     it('should increment epoch on undo without cached mesh', () => {
       // No generation result set, so no cache
       useDesignerStore.getState().setParam('width', 5);

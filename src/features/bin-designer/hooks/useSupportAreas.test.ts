@@ -46,6 +46,13 @@ describe('useSupportAreas', () => {
     expect(result.current.result).toBe('waiting');
   });
 
+  it('waits for a pocket whose file is not here yet', () => {
+    const { result } = renderHook(() => useSupportAreas(true));
+    const store = useDesignerStore.getState();
+    act(() => store.setGenerationResult({ ...table(), pendingCutouts: ['cut-1'] }));
+    expect(result.current.result).toBe('waiting');
+  });
+
   it('takes no answer from a draft that stays', () => {
     const { result } = renderHook(() => useSupportAreas(true));
     const store = useDesignerStore.getState();
