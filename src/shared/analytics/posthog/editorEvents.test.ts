@@ -10,6 +10,13 @@ async function load() {
   return import('./editorEvents');
 }
 
+/** The settings store that the freshly loaded module reads. */
+async function analyticsSwitch(): Promise<(analyticsEnabled: boolean) => void> {
+  const { useSettingsStore } = await import('@/core/store/settings');
+  return (analyticsEnabled) =>
+    useSettingsStore.setState((s) => ({ settings: { ...s.settings, analyticsEnabled } }));
+}
+
 function closeTab(): void {
   for (const [name, listener] of vi.mocked(window.addEventListener).mock.calls) {
     if (name === 'pagehide' && typeof listener === 'function') listener(new Event('pagehide'));
@@ -106,12 +113,18 @@ describe('editorEvents', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 
+  it('drops a waiting run when analytics is turned off before it is sent', async () => {
+    const { trackSizeEdit } = await load();
+    const setAnalytics = await analyticsSwitch();
+    trackSizeEdit('designer', 'width', 'in_field');
+    setAnalytics(false);
+    vi.advanceTimersByTime(5000);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
   it('sends nothing that was done while analytics was off', async () => {
     const { trackSizeEdit, trackViewToolUsed } = await load();
-    const { useSettingsStore } = await import('@/core/store/settings');
-    const setAnalytics = (analyticsEnabled: boolean): void =>
-      useSettingsStore.setState((s) => ({ settings: { ...s.settings, analyticsEnabled } }));
-
+    const setAnalytics = await analyticsSwitch();
     trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
     trackSizeEdit('designer', 'depth', 'in_field');
