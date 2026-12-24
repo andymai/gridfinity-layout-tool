@@ -15,6 +15,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
+import { MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
 import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { useSettingsStore } from '@/core/store/settings';
@@ -215,7 +216,7 @@ function buildSnapClipGeometry(totalHeight: number): THREE.ExtrudeGeometry {
   return geometry;
 }
 
-export function ConnectorKeyMeshes() {
+export function ConnectorKeyMeshes({ wireframe = false }: { readonly wireframe?: boolean }) {
   const { invalidate } = useThree();
 
   const { tiling, splitViewMode, connectorKeyMesh } = useBaseplatePageStore(
@@ -281,6 +282,7 @@ export function ConnectorKeyMeshes() {
             isSnapClip ? (j.axis === 'y' ? 0 : Math.PI / 2) : j.axis === 'y' ? Math.PI / 2 : 0,
           ]}
           renderOrder={2}
+          userData={MODEL_PART}
         >
           <meshStandardMaterial
             color={keyColor}
@@ -288,6 +290,7 @@ export function ConnectorKeyMeshes() {
             emissiveIntensity={0.15}
             roughness={0.6}
             metalness={0}
+            wireframe={wireframe}
             // The draft preview plate has no groove cut, so the flush key would
             // z-fight its coplanar top face. Pull the key toward the camera so it
             // reads as a distinct marker at each seam.

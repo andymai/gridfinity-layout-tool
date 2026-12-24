@@ -96,6 +96,16 @@ describe('cameraUtils', () => {
     });
   });
 
+  it('fits a stack in a window that is narrower than high', () => {
+    const [aspect, radius] = [0.4, Math.hypot(200, 100, 50) / 2];
+    const dist = calculateStackIdealDistance(200, 100, 50, 45, aspect);
+    const halfWidth = Math.atan(Math.tan(Math.PI / 8) * aspect);
+    expect(dist * Math.sin(halfWidth)).toBeCloseTo(radius / FRAME_FILL, 3);
+    expect(calculateStackIdealDistance(200, 100, 50, 45, 2)).toBe(
+      calculateStackIdealDistance(200, 100, 50, 45)
+    );
+  });
+
   describe('calculateMaxOrbitDistance', () => {
     it('respects the floor for tiny ideal distances', () => {
       expect(calculateMaxOrbitDistance(10)).toBe(MAX_DISTANCE_FLOOR);

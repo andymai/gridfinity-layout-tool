@@ -9,13 +9,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
-import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
-import {
-  NO_CUT,
-  pressCutButton,
-  toggleCut as toggled,
-} from '@/shared/components/preview/cutView/cutViewState';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
+import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
+import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
 import {
@@ -40,9 +37,13 @@ interface CanvasViewStateArgs {
   readonly stopFramingRef: React.RefObject<(() => void) | null>;
   /** The eye distance that frames this canvas's design. */
   readonly framedDistance: number;
-  /** Animates the camera to a preset. */
-  readonly moveToPreset: (preset: CameraPreset) => void;
+  /** Animates the camera to a preset or a direction. */
+  readonly moveToView: (view: CameraView) => void;
+  /** The direction of the view that a move ends with, while one is going on. */
+  readonly heading: () => CameraDirection | null;
 }
+
+const countCut = (): void => trackBinTool('cut');
 
 function viewportHeight(controls: OrbitControlsType): number {
   return controls.domElement?.clientHeight ?? 0;
@@ -54,7 +55,8 @@ export function useCanvasViewState({
   invalidateRef,
   stopFramingRef,
   framedDistance,
-  moveToPreset,
+  moveToView,
+  heading,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
     role === 'preview' ? (canvasView('live')?.read() ?? null) : null
@@ -81,15 +83,31 @@ export function useCanvasViewState({
   // decision the preview is showing, so opening it by default would show a
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
-  const [cutView, setCutView] = useState<CutViewState>(initialView?.cutView ?? NO_CUT);
-
   const showPreset = useCallback(
     (preset: CameraPreset) => {
-      moveToPreset(preset);
+      moveToView(preset);
       setActivePreset(preset);
     },
-    [moveToPreset]
+    [moveToView]
   );
+  const faceCut = useCallback(
+    (placement: CutPlacement) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const eye = controls.object.position.clone().sub(controls.target).toArray();
+      const view = viewOfCut(placement, heading() ?? eye);
+      if (!view) return;
+      moveToView(view);
+      setActivePreset(typeof view === 'string' ? view : null);
+    },
+    [controlsRef, heading, moveToView]
+  );
+  const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
+    useCutViewState({
+      initial: initialView?.cutView,
+      onUse: countCut,
+      onNewFace: faceCut,
+    });
   const setCameraPreset = useCallback(
     (preset: CameraPreset) => {
       trackBinTool('camera_preset');
@@ -100,7 +118,7 @@ export function useCanvasViewState({
   const showStartingView = useCallback(() => {
     showPreset('isometric');
     setCutView(NO_CUT);
-  }, [showPreset]);
+  }, [setCutView, showPreset]);
   const resetView = useCallback(() => {
     trackBinTool('reset');
     showStartingView();
@@ -113,31 +131,6 @@ export function useCanvasViewState({
     trackBinTool('xray');
     setXray((x) => !x);
   }, []);
-  const toggleCut = useCallback(() => {
-    trackBinTool('cut');
-    setCutView(toggled);
-  }, []);
-  const pressCut = useCallback(() => {
-    trackBinTool('cut');
-    setCutView(pressCutButton);
-  }, []);
-  const placeCut = useCallback(
-    (placement: CutPlacement) => setCutView((view) => ({ ...view, placement })),
-    []
-  );
-  const moveCut = useCallback(
-    (offsetMm: number) =>
-      setCutView((view) => ({ ...view, placement: { ...view.placement, offsetMm } })),
-    []
-  );
-  const turnCutOff = useCallback(
-    () => setCutView((view) => ({ ...view, on: false, panelOpen: false })),
-    []
-  );
-  const closeCutPanel = useCallback(
-    () => setCutView((view) => ({ ...view, panelOpen: false })),
-    []
-  );
   const toggleProjection = useCallback(() => {
     trackBinTool('projection');
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
@@ -243,7 +236,7 @@ export function useCanvasViewState({
         toggleProjection: () => commandsRef.current.toggleProjection(),
       },
     });
-  }, [role, controlsRef, invalidateRef, stopFramingRef]);
+  }, [role, controlsRef, invalidateRef, setCutView, stopFramingRef]);
 
   return {
     initialView,

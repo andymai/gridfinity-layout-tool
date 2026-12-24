@@ -37,10 +37,9 @@ interface CameraRigProps {
   projection: Projection;
   initialPosition: readonly [number, number, number];
   /**
-   * World-space orbit target. The scale-preserving distance ↔ zoom math is
-   * computed relative to this point — pass the same target you give to
-   * `<OrbitControls target={...}>` so a projection swap doesn't drift scale
-   * for scenes whose center isn't at the origin.
+   * World-space orbit target. A projection swap converts distance ↔ zoom relative
+   * to this point — pass the same target you give to `<OrbitControls target={...}>`
+   * so the swap doesn't drift scale for scenes whose center isn't at the origin.
    */
   target?: readonly [number, number, number];
   fov?: number;
@@ -67,6 +66,7 @@ export function CameraRig({
   // doesn't masquerade as a swap and overwrite the user's orbited pose with
   // the inactive camera's last pose.
   const prevProjectionRef = useRef<Projection | null>(null);
+  const prevHeightRef = useRef(0);
   const { camera, size, invalidate } = useThree();
   const [tx, ty, tz] = target;
 
@@ -85,10 +85,9 @@ export function CameraRig({
         ortho.up.copy(persp.up);
         ortho.quaternion.copy(persp.quaternion);
       }
-      // Always recompute zoom against the ortho camera's *current* distance
-      // to the orbit target so resizes keep on-screen scale without
-      // discarding any orbiting the user did in ortho mode.
-      if (size.height > 0) {
+      if (prevHeightRef.current > 0 && size.height > 0 && !projectionChanged) {
+        setOrthoZoom(ortho, (ortho.zoom * size.height) / prevHeightRef.current);
+      } else if (size.height > 0) {
         const distance = ortho.position.distanceTo(targetVec);
         if (distance > 0) {
           setOrthoZoom(ortho, distanceToOrthoZoom(distance, fov, size.height));
@@ -120,6 +119,7 @@ export function CameraRig({
     // its aspect ratio automatically on canvas resize.
 
     prevProjectionRef.current = projection;
+    if (size.height > 0) prevHeightRef.current = size.height;
     invalidate();
   }, [projection, camera, size.height, fov, invalidate, tx, ty, tz]);
 

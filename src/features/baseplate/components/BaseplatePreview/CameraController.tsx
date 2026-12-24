@@ -1,19 +1,27 @@
 import { useRef, useEffect, useMemo } from 'react';
-import { useThree, useFrame } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PerspectiveCamera, OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { RefObject } from 'react';
-import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import {
-  calculateIdealDistance,
-  calculateStackIdealDistance,
+  CAMERA_FOV,
   calculateMaxOrbitDistance,
   calculateFarPlane,
+  viewDistance,
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
-import { easeOutCubic } from '@/shared/utils/easing';
+import { followStack, shiftView } from './recenterView';
+import type { WholeFrame } from './useBaseplatePresetTransition';
+
+/** A change of the framing distance that is worth a move of the camera. */
+const REFRAME_THRESHOLD = 0.1;
+
+/** A camera this much closer than the framing distance looks at a part on purpose. */
+const CLOSE_UP = 0.8;
+
+const change = (from: number, to: number): number => Math.abs(to - from) / from;
 
 function setCameraFar(camera: THREE.Camera, far: number): void {
   if (!(camera instanceof PerspectiveCamera)) return;
@@ -28,35 +36,32 @@ function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
 }
 
 /**
- * Camera controller that frames the baseplate on mount.
- * Also exposes invalidate to hooks outside Canvas context via invalidateRef.
+ * Camera controller that frames the baseplate on mount, and again when it needs
+ * another distance. Also exposes invalidate to hooks outside Canvas context via
+ * invalidateRef.
  */
 export function CameraController({
   controlsRef,
   invalidateRef,
-  width,
-  depth,
-  gridUnitMm,
-  gridUnitMmY,
-  paddingLeft,
-  paddingRight,
-  paddingFront,
-  paddingBack,
-  stackEnabled = false,
-  stackBounds = null,
+  whole,
+  plateSize,
+  copies,
+  strideMm,
+  topCutMm,
+  reframe,
 }: {
-  controlsRef: RefObject<OrbitControlsType | null>;
-  invalidateRef: RefObject<(() => void) | null>;
-  width: number;
-  depth: number;
-  gridUnitMm: number;
-  gridUnitMmY: number;
-  paddingLeft: number;
-  paddingRight: number;
-  paddingFront: number;
-  paddingBack: number;
-  stackEnabled?: boolean;
-  stackBounds?: { widthMm: number; depthMm: number; heightMm: number } | null;
+  readonly controlsRef: RefObject<OrbitControlsType | null>;
+  readonly invalidateRef: RefObject<(() => void) | null>;
+  readonly whole: WholeFrame;
+  /** Differs when the plate itself does, and not for a stack that is pulled apart. */
+  readonly plateSize: string;
+  /** How many plates each tower of a stack has. Empty for a plate. */
+  readonly copies: string;
+  /** From one copy of a stack to the next, and 0 for a plate. */
+  readonly strideMm: number;
+  /** Where a cut from above is, or null without one. */
+  readonly topCutMm: number | null;
+  readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
   const initializedRef = useRef(false);
@@ -66,46 +71,10 @@ export function CameraController({
     invalidateRef.current = invalidate;
   }, [invalidate, invalidateRef]);
 
-  const fov = 45;
   const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1;
-
-  const stackActive = stackEnabled && stackBounds !== null && stackBounds.heightMm > 0;
-  const totalH = stackActive ? stackBounds.heightMm : GRIDFINITY_SPEC.BASEPLATE_HEIGHT;
-  const binCenter = useMemo(() => new THREE.Vector3(0, 0, totalH / 2), [totalH]);
-  const idealDistance = useMemo(() => {
-    if (stackActive) {
-      return calculateStackIdealDistance(
-        stackBounds.widthMm,
-        stackBounds.depthMm,
-        stackBounds.heightMm,
-        fov
-      );
-    }
-    return calculateIdealDistance(
-      width,
-      depth,
-      gridUnitMm,
-      paddingLeft,
-      paddingRight,
-      paddingFront,
-      paddingBack,
-      fov,
-      aspect,
-      gridUnitMmY
-    );
-  }, [
-    width,
-    depth,
-    gridUnitMm,
-    gridUnitMmY,
-    paddingLeft,
-    paddingRight,
-    paddingFront,
-    paddingBack,
-    aspect,
-    stackActive,
-    stackBounds,
-  ]);
+  const { center, distance: idealDistance } = useMemo(() => whole(aspect), [whole, aspect]);
+  const [x, y, z] = center;
+  const binCenter = useMemo(() => new THREE.Vector3(x, y, z), [x, y, z]);
 
   // Keep the far plane ahead of the user's zoom-out range. Without this,
   // the geometry's farthest corner clips off-screen at maximum zoom for
@@ -120,21 +89,19 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  const animRef = useRef<{
-    startPos: THREE.Vector3;
-    targetPos: THREE.Vector3;
-    startTime: number;
-    duration: number;
-  } | null>(null);
-  const zoomAnimRef = useRef<{
-    startZoom: number;
-    targetZoom: number;
-    startTime: number;
-    duration: number;
-  } | null>(null);
-  const prevDistanceRef = useRef<number | null>(null);
-
+  const shown = useMemo(
+    () => ({ plateSize, copies, strideMm, topCutMm, heightMm: z * 2 }),
+    [plateSize, copies, strideMm, topCutMm, z]
+  );
+  const shownRef = useRef(shown);
+  /** The plate that the distance to it is right for. */
+  const fittedRef = useRef(whole);
+  const framedDistanceRef = useRef(idealDistance);
   useEffect(() => {
+    const before = shownRef.current;
+    shownRef.current = shown;
+    const framedDistance = framedDistanceRef.current;
+    const controls = controlsRef.current;
     if (!initializedRef.current) {
       // Read the live default camera, not the closure value. drei's
       // makeDefault swaps the real camera in during a layout effect that only
@@ -147,84 +114,36 @@ export function CameraController({
       activeCamera.up.set(0, 0, 1);
       activeCamera.lookAt(binCenter);
       if (activeCamera instanceof OrthographicCamera && size.height > 0) {
-        setOrthoZoom(activeCamera, distanceToOrthoZoom(idealDistance, fov, size.height));
+        setOrthoZoom(activeCamera, distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height));
       }
-      if (controlsRef.current) {
-        controlsRef.current.target.copy(binCenter);
-        controlsRef.current.update();
+      if (controls) {
+        controls.target.copy(binCenter);
+        controls.update();
       }
-      prevDistanceRef.current = idealDistance;
+      framedDistanceRef.current = idealDistance;
+      fittedRef.current = whole;
       initializedRef.current = true;
       return;
     }
+    if (!controls) return;
 
-    const prevDistance = prevDistanceRef.current ?? idealDistance;
-    const distanceChange = Math.abs(idealDistance - prevDistance) / prevDistance;
+    const closeUp = viewDistance(controls) < framedDistance * CLOSE_UP;
+    const { x: atX, y: atY, z: atZ } = controls.target;
+    const nextZ = followStack(atZ, before, shown, closeUp);
+    if (nextZ !== atZ) shiftView(controls, [atX, atY, atZ], [atX, atY, nextZ]);
 
-    if (distanceChange > 0.1) {
-      if (camera instanceof OrthographicCamera && size.height > 0) {
-        zoomAnimRef.current = {
-          startZoom: camera.zoom,
-          targetZoom: distanceToOrthoZoom(idealDistance, fov, size.height),
-          startTime: performance.now(),
-          duration: 300,
-        };
-      } else {
-        const currentPos = camera.position.clone();
-        const currentDir = currentPos.clone().sub(binCenter).normalize();
-        const targetPos = currentDir.multiplyScalar(idealDistance).add(binCenter);
-
-        animRef.current = {
-          startPos: currentPos,
-          targetPos,
-          startTime: performance.now(),
-          duration: 300,
-        };
-      }
-    }
-
-    prevDistanceRef.current = idealDistance;
-  }, [idealDistance, binCenter, camera, controlsRef, fov, size.height, get]);
-
-  useEffect(() => {
-    if (controlsRef.current && initializedRef.current) {
-      controlsRef.current.target.copy(binCenter);
-      controlsRef.current.update();
-    }
-  }, [binCenter, controlsRef]);
-
-  useFrame(() => {
-    const anim = animRef.current;
-    if (anim) {
-      const elapsed = performance.now() - anim.startTime;
-      const progress = Math.min(elapsed / anim.duration, 1);
-      const eased = easeOutCubic(progress);
-
-      camera.position.lerpVectors(anim.startPos, anim.targetPos, eased);
-      camera.lookAt(binCenter);
-      invalidate();
-
-      if (progress >= 1) {
-        animRef.current = null;
-        controlsRef.current?.update();
-      }
-    }
-
-    const zoomAnim = zoomAnimRef.current;
-    if (zoomAnim && camera instanceof OrthographicCamera) {
-      const elapsed = performance.now() - zoomAnim.startTime;
-      const progress = Math.min(elapsed / zoomAnim.duration, 1);
-      const eased = easeOutCubic(progress);
-
-      setOrthoZoom(camera, zoomAnim.startZoom + (zoomAnim.targetZoom - zoomAnim.startZoom) * eased);
-      invalidate();
-
-      if (progress >= 1) {
-        zoomAnimRef.current = null;
-        controlsRef.current?.update();
-      }
-    }
-  });
+    // A stack that is pulled apart asks for another distance too, and is no other plate.
+    if (shown.plateSize === before.plateSize) fittedRef.current = whole;
+    const newSize =
+      shown.copies !== before.copies ||
+      change(fittedRef.current(aspect).distance, idealDistance) > REFRAME_THRESHOLD;
+    // Small changes add up: a window can get narrower one pixel at a time.
+    if (!newSize && change(framedDistance, idealDistance) <= REFRAME_THRESHOLD) return;
+    framedDistanceRef.current = idealDistance;
+    fittedRef.current = whole;
+    // The same plate in another window, or a stack pulled apart: a close-up stays there.
+    if (newSize || !closeUp) reframe(newSize);
+  }, [shown, whole, aspect, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
 
   return null;
 }

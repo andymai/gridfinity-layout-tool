@@ -57,6 +57,7 @@ import { addPlateFace, addSolidBottomFace } from './directMeshFaces';
 import { addMagnetHoleAt, addMountMagnetHoleAt } from './directMeshMagnets';
 import { planMountMagnets } from '@/shared/generation/mountMagnetPlan';
 import { addScrewHoleAt, junctionBores } from './directMeshScrews';
+import type { MagnetPocket } from './directMeshScrews';
 import {
   cellHostsAttachmentHoles,
   chamferFitsCell,
@@ -71,7 +72,11 @@ import {
   screwAwareHoleRadius,
   screwPlacementFor,
 } from '@/shared/generation/screwHolePlacement';
+import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
 import { addConnectorNub, addConnectorHole } from './directMeshConnectors';
+
+/** A screw and a magnet this close together have the same center. */
+const CENTERED_MM = 0.01;
 
 /**
  * Generate baseplate mesh data procedurally without BREP boolean operations.
@@ -296,6 +301,7 @@ export function generateBaseplateDirect(
   onProgress('base', 0.7);
   checkCancelled(signal);
 
+  const magnetsOfScrews = new Map<ResolvedScrewHole, MagnetPocket>();
   if (magnetHoles) {
     const magnetRadius = magnetDiameter / 2;
     // Same fit rule as the BREP plate, and no chamfer in a cell whose edge the
@@ -319,6 +325,15 @@ export function generateBaseplateDirect(
           chamferFitsCell(cell, magnetRadius, gridUnitMm, gridUnitMmY, magnetAnchor, positions),
       };
       for (const [x, y] of positions) {
+        // Off center, which only an unusual pitch with a wide head gives, each hole keeps
+        // its own shape, and the space that both take is filled in a cut.
+        const screw = screwHoles.find(
+          (hole) => hole.site === 'floor' && Math.hypot(hole.x - x, hole.y - y) < CENTERED_MM
+        );
+        if (screw) {
+          magnetsOfScrews.set(screw, { radius: magnetRadius, depth: magnetDepth, style });
+          continue;
+        }
         addMagnetHoleAt(mb, x, y, magnetRadius, floorDepth, magnetDepth, style);
       }
     };
@@ -357,7 +372,8 @@ export function generateBaseplateDirect(
 
   if (screwParams !== undefined) {
     for (const hole of screwHoles) {
-      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight);
+      const magnet = magnetsOfScrews.get(hole);
+      addScrewHoleAt(mb, hole, screwParams, totalHeight, profileHeight, magnet);
     }
   }
 

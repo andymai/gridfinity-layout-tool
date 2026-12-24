@@ -1,3 +1,6 @@
+import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
+import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
+
 export type CutAxis = 'x' | 'y' | 'z';
 
 export const CUT_AXES: readonly CutAxis[] = ['x', 'y', 'z'];
@@ -69,6 +72,24 @@ export function cutOffset(
   return Math.min(range.max, Math.max(range.min, wanted));
 }
 
+const keepsGreater = (cut: CutPlacement): boolean => (cut.axis === 'y') !== cut.flipped;
+
+/** The least that a cut face has to turn to the eye: about 12 degrees. */
+const FACING_MIN = 0.2;
+
+/**
+ * The view that shows the face of a cut, or null when `eye`, the direction from
+ * the model to the camera, sees it already.
+ */
+export function viewOfCut(cut: CutPlacement, eye: CameraDirection): CameraView | null {
+  const i = INDEX[cut.axis];
+  const open = keepsGreater(cut) ? -1 : 1;
+  if (eye[i] * open > FACING_MIN * Math.hypot(...eye)) return null;
+  if (!cut.flipped) return 'isometric';
+  const [x, y, z] = CAMERA_PRESETS.isometric;
+  return [i === 0 ? -x : x, i === 1 ? -y : y, i === 2 ? -z : z];
+}
+
 /**
  * The normal points at the half that stays. Unflipped, the half on the starting
  * camera's side goes: the right, the front and the top.
@@ -76,15 +97,15 @@ export function cutOffset(
 export function cutPlane(cut: CutPlacement, body: CutBox, offsetMm: number): CutPlaneEquation {
   const i = INDEX[cut.axis];
   const at = body.min[i] + offsetMm + FACE_NUDGE_MM;
-  const keepsGreater = (cut.axis === 'y') !== cut.flipped;
-  const sign = keepsGreater ? 1 : -1;
+  const greater = keepsGreater(cut);
+  const sign = greater ? 1 : -1;
   return {
     normal: {
       x: cut.axis === 'x' ? sign : 0,
       y: cut.axis === 'y' ? sign : 0,
       z: cut.axis === 'z' ? sign : 0,
     },
-    constant: keepsGreater ? -at : at,
+    constant: greater ? -at : at,
   };
 }
 

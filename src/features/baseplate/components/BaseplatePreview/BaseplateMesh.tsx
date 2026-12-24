@@ -1,3 +1,4 @@
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useRef, useEffect, useMemo, useState } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
@@ -33,10 +34,12 @@ export function BaseplateMesh({
   color,
   isPreview = false,
   xray = false,
+  wireframe = false,
 }: {
   color: string;
   isPreview?: boolean;
   xray?: boolean;
+  wireframe?: boolean;
 }) {
   const { invalidate } = useThree();
   // While the direct-mesh preview is on screen, desaturate the user's filament
@@ -153,12 +156,13 @@ export function BaseplateMesh({
               emissive={fadeSnapshot.oldColor}
               emissiveIntensity={fadeSnapshot.oldEmissiveIntensity}
               flatShading={!fadeSnapshot.oldNormals}
+              wireframe={wireframe}
               transparent
               opacity={xray ? (1 - fadeOpacity) * XRAY_OPACITY : 1 - fadeOpacity}
               depthWrite={!xray}
             />
           </mesh>
-          {fadeSnapshot.oldEdges && (
+          {!wireframe && fadeSnapshot.oldEdges && (
             <lineSegments geometry={fadeSnapshot.oldEdges} position={[0, 0, 0.1]} renderOrder={1}>
               <lineBasicMaterial {...EDGE_MATERIAL_PROPS} transparent opacity={1 - fadeOpacity} />
             </lineSegments>
@@ -174,13 +178,20 @@ export function BaseplateMesh({
           emissive={displayColor}
           emissiveIntensity={emissiveIntensity}
           flatShading={!hasPrecomputedNormals}
+          wireframe={wireframe}
           transparent={isTransparent}
           opacity={currentOpacity}
           depthWrite={!xray}
         />
       </mesh>
       {edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} position={[0, 0, 0.1]} renderOrder={1}>
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          position={[0, 0, 0.1]}
+          renderOrder={1}
+        >
           <lineBasicMaterial
             {...EDGE_MATERIAL_PROPS}
             transparent={isFading}

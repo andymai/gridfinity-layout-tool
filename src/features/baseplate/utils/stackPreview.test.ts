@@ -19,6 +19,8 @@ function plate(): StackMeshArrays {
 
 const airGap: StackPrintParams = { enabled: true, gapMm: mm(0.2) };
 
+const NO_PLACES = new Float32Array(0);
+
 describe('buildStackPreviewMeshes', () => {
   it('returns empty geometry for no towers', () => {
     const out = buildStackPreviewMeshes([], airGap, 0, 42);
@@ -29,7 +31,7 @@ describe('buildStackPreviewMeshes', () => {
 
   it('stacks a single tower of N copies', () => {
     const out = buildStackPreviewMeshes(
-      [{ mesh: plate(), copies: 3, flip: PLATE_FLIP }],
+      [{ mesh: plate(), copies: 3, flip: PLATE_FLIP, places: NO_PLACES }],
       airGap,
       0,
       42
@@ -45,17 +47,18 @@ describe('buildStackPreviewMeshes', () => {
     expect(out.towerLayouts[0].centerX).toBeCloseTo(0, 4);
     expect(out.towerLayouts[0].centerY).toBeCloseTo(0, 4);
     expect(out.towerLayouts[0].heightMm).toBeCloseTo(30.4, 4);
+    expect(out.towerLayouts[0]).toMatchObject({ copies: 3, strideMm: expect.closeTo(10.2, 4) });
   });
 
   it('adds the separation slider distance to the stride', () => {
     const base = buildStackPreviewMeshes(
-      [{ mesh: plate(), copies: 2, flip: PLATE_FLIP }],
+      [{ mesh: plate(), copies: 2, flip: PLATE_FLIP, places: NO_PLACES }],
       airGap,
       0,
       42
     );
     const exploded = buildStackPreviewMeshes(
-      [{ mesh: plate(), copies: 2, flip: PLATE_FLIP }],
+      [{ mesh: plate(), copies: 2, flip: PLATE_FLIP, places: NO_PLACES }],
       airGap,
       20,
       42
@@ -66,8 +69,8 @@ describe('buildStackPreviewMeshes', () => {
   it('lays multiple towers in a centered grid', () => {
     const out = buildStackPreviewMeshes(
       [
-        { mesh: plate(), copies: 1, flip: PLATE_FLIP },
-        { mesh: plate(), copies: 1, flip: PLATE_FLIP },
+        { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES },
+        { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES },
       ],
       airGap,
       0,
@@ -106,6 +109,7 @@ describe('buildStackPreviewMeshes', () => {
           mesh: plate(),
           copies: 1,
           flip: PLATE_FLIP,
+          places: NO_PLACES,
         })),
         airGap,
         0,
@@ -129,6 +133,7 @@ describe('buildStackPreviewMeshes', () => {
           mesh: plate(),
           copies: 1,
           flip: PLATE_FLIP,
+          places: NO_PLACES,
           col,
           row: 0,
         })),
@@ -151,8 +156,8 @@ describe('buildStackPreviewMeshes', () => {
       // flip it (the square-grid path puts row 0 on top = larger Y).
       const out = buildStackPreviewMeshes(
         [
-          { mesh: plate(), copies: 1, flip: PLATE_FLIP, col: 0, row: 0 },
-          { mesh: plate(), copies: 1, flip: PLATE_FLIP, col: 0, row: 1 },
+          { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES, col: 0, row: 0 },
+          { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES, col: 0, row: 1 },
         ],
         airGap,
         0,
@@ -164,8 +169,8 @@ describe('buildStackPreviewMeshes', () => {
     it('falls back to the square grid when any tower lacks a position', () => {
       const out = buildStackPreviewMeshes(
         [
-          { mesh: plate(), copies: 1, flip: PLATE_FLIP, col: 0, row: 0 },
-          { mesh: plate(), copies: 1, flip: PLATE_FLIP },
+          { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES, col: 0, row: 0 },
+          { mesh: plate(), copies: 1, flip: PLATE_FLIP, places: NO_PLACES },
         ],
         airGap,
         0,

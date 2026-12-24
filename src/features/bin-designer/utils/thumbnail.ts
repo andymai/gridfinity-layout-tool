@@ -33,7 +33,7 @@ import {
 import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
 import {
-  isBesideModel,
+  isInPictures,
   isModelCut,
   traverseModel,
   withWholeModel,
@@ -380,7 +380,7 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
   traverseModel(previewScene, (obj) => {
-    if (!obj.visible && !isBesideModel(obj)) return;
+    if (!obj.visible && !isInPictures(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.
     if (obj.renderOrder >= 2) return;

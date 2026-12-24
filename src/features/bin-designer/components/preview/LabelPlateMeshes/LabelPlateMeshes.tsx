@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { BESIDE_MODEL, MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
+import { IN_PICTURES, MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
@@ -28,7 +28,7 @@ import { referenceRowPoses, seatedPose } from './platePoses';
 import type { Pose } from './platePoses';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
-const ROW_PART = { ...MODEL_PART, ...BESIDE_MODEL };
+const ROW_PART = { ...MODEL_PART, ...IN_PICTURES };
 /** The bin is drawn this much up, so its plates are too. */
 const PLATES_AT: [number, number, number] = [0, 0, PREVIEW_Z_OFFSET];
 

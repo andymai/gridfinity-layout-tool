@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { partFootprint } from '@/shared/types/assemblyPlacement';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { distanceToOrthoZoom, orthoZoomTo } from '@/shared/utils/cameraProjection';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
 import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
@@ -146,10 +146,10 @@ export function FrameSelectionBridge({
 
     const startPos = camera.position.clone();
     const startTarget = controls.target.clone();
-    const ortho = camera instanceof OrthographicCamera ? camera : null;
-    const startZoom = ortho?.zoom ?? 1;
-    const targetZoom =
-      ortho && size.height > 0 ? distanceToOrthoZoom(distance, CAMERA_FOV, size.height) : 1;
+    const zoomTo =
+      camera instanceof OrthographicCamera && size.height > 0
+        ? orthoZoomTo(camera, distanceToOrthoZoom(distance, CAMERA_FOV, size.height))
+        : null;
     const startTime = performance.now();
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
     const step = (): void => {
@@ -157,10 +157,7 @@ export function FrameSelectionBridge({
       const eased = easeOutCubic(progress);
       camera.position.lerpVectors(startPos, targetPos, eased);
       controls.target.lerpVectors(startTarget, center, eased);
-      if (ortho) {
-        ortho.zoom = startZoom + (targetZoom - startZoom) * eased;
-        ortho.updateProjectionMatrix();
-      }
+      zoomTo?.(eased);
       controls.update();
       invalidate();
       animRef.current = progress < 1 ? requestAnimationFrame(step) : null;

@@ -1,7 +1,15 @@
+import { OrthographicCamera } from 'three';
+import type { OrbitControls } from 'three-stdlib';
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
+import { orthoZoomToDistance } from '@/shared/utils/cameraProjection';
+
+/** The perspective camera's vertical field of view, in degrees. */
+export const CAMERA_FOV = 45;
 
 /** Animation duration for camera preset transitions (ms) */
 export const TRANSITION_DURATION = 500;
+/** The same for a move that keeps the angle (ms) */
+export const REFRAME_DURATION = 300;
 
 /** Headroom multiplier on top of the framing distance when capping zoom-out. */
 export const MAX_DISTANCE_FACTOR = 3;
@@ -49,9 +57,16 @@ export function calculateStackIdealDistance(
   widthMm: number,
   depthMm: number,
   heightMm: number,
-  fov: number
+  fov: number,
+  aspect = 1
 ): number {
-  return sphereFramingDistance(Math.hypot(widthMm, depthMm, heightMm) / 2, fov);
+  const halfFovTan = Math.tan((fov / 2) * (Math.PI / 180));
+  // The sphere has to fit in the shorter side of the window.
+  const narrowFov = 2 * Math.atan(halfFovTan * Math.min(1, aspect)) * (180 / Math.PI);
+  return sphereFramingDistance(
+    Math.hypot(widthMm, depthMm, heightMm) / 2,
+    aspect < 1 ? narrowFov : fov
+  );
 }
 
 /**
@@ -76,4 +91,14 @@ export const FAR_PLANE_FLOOR = 2000;
  */
 export function calculateFarPlane(maxOrbitDistance: number): number {
   return Math.max(FAR_PLANE_FLOOR, maxOrbitDistance * 1.5);
+}
+
+/** How far away the camera stands, or would to show as much as a parallel view does. */
+export function viewDistance({
+  object: camera,
+  target,
+}: Pick<OrbitControls, 'object' | 'target'>): number {
+  return camera instanceof OrthographicCamera
+    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, camera.top - camera.bottom)
+    : camera.position.distanceTo(target);
 }

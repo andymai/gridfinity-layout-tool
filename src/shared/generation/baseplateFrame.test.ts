@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
-import { plateCornerRadii } from './baseplateFrame';
+import { baseplatePocketDecider, plateCornerRadii } from './baseplateFrame';
 
 function plate(overrides: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams {
   return {
@@ -61,5 +61,36 @@ describe('plateCornerRadii', () => {
       plate({ width: 1, depth: 1, paddingLeft: 30, paddingRight: 30, cornerRadius: 80 })
     );
     expect(radii.tl).toBeCloseTo(46.4, 6);
+  });
+});
+
+describe('baseplatePocketDecider', () => {
+  const cellAt = (centerX: number) => ({ centerX, centerY: 0, widthUnits: 1, depthUnits: 1 });
+  /** Keeps the plate up to `end` mm from its left edge. */
+  const upTo = (end: number): ResolvedBaseplateParams =>
+    plate({
+      width: 2,
+      depth: 1,
+      paddingLeft: 0,
+      paddingRight: 0,
+      paddingFront: 0,
+      paddingBack: 0,
+      outline: {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: end, y: 0 },
+          { x: end, y: 42 },
+          { x: 0, y: 42 },
+        ],
+      },
+    });
+
+  it('keeps a sliced pocket while a quarter of its cell is left', () => {
+    const [left, right] = [cellAt(-21), cellAt(21)];
+    expect(baseplatePocketDecider(upTo(42 + 13))(left)).toBe('full');
+    expect(baseplatePocketDecider(upTo(42 + 13))(right)).toBe('clipped');
+    expect(baseplatePocketDecider(upTo(42 + 5))(right)).toBe('none');
+    expect(baseplatePocketDecider({ ...upTo(42 + 13), wholeCellsOnly: true })(right)).toBe('none');
+    expect(baseplatePocketDecider(plate())(right)).toBe('full');
   });
 });

@@ -12,9 +12,13 @@ import { useThree, useFrame } from '@react-three/fiber';
 import { Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
-import { CAMERA_PRESETS, sphereFramingDistance } from '@/shared/utils/cameraPresets';
-import type { CameraPreset } from '@/shared/utils/cameraPresets';
+import {
+  distanceToOrthoZoom,
+  orthoZoomTo,
+  orthoZoomToDistance,
+} from '@/shared/utils/cameraProjection';
+import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
+import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
 import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
@@ -148,8 +152,7 @@ export function CameraController({
     duration: number;
   } | null>(null);
   const zoomAnimRef = useRef<{
-    startZoom: number;
-    targetZoom: number;
+    zoomTo: (progress: number) => void;
     startTime: number;
     duration: number;
   } | null>(null);
@@ -239,8 +242,7 @@ export function CameraController({
       if (camera instanceof OrthographicCamera && size.height > 0) {
         // Significant size change in ortho: animate zoom toward new ideal
         zoomAnimRef.current = {
-          startZoom: camera.zoom,
-          targetZoom: distanceToOrthoZoom(idealDistance, fov, size.height),
+          zoomTo: orthoZoomTo(camera, distanceToOrthoZoom(idealDistance, fov, size.height)),
           startTime: performance.now(),
           duration: AUTO_FRAME_DURATION,
         };
@@ -303,12 +305,12 @@ export function CameraController({
     }
 
     const zoomAnim = zoomAnimRef.current;
-    if (zoomAnim && camera instanceof OrthographicCamera) {
+    if (zoomAnim) {
       const elapsed = performance.now() - zoomAnim.startTime;
       const progress = Math.min(elapsed / zoomAnim.duration, 1);
       const eased = easeOutCubic(progress);
 
-      setOrthoZoom(camera, zoomAnim.startZoom + (zoomAnim.targetZoom - zoomAnim.startZoom) * eased);
+      zoomAnim.zoomTo(eased);
       invalidate();
 
       if (progress >= 1) {
@@ -327,6 +329,8 @@ export function CameraController({
  * Position animation works for both projections — for ortho, the "distance"
  * component is invisible but kept in sync so a later projection swap reads the
  * correct direction. Zoom is unaffected by presets.
+ *
+ * `heading` is the direction of the view that a move ends with, while one is going on.
  */
 export function usePresetTransition(
   controlsRef: React.RefObject<OrbitControlsType | null>,
@@ -338,25 +342,33 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-) {
+): {
+  readonly moveToView: (view: CameraView) => void;
+  readonly heading: () => CameraDirection | null;
+} {
   const animFrameRef = useRef<number | null>(null);
 
-  const setCameraPreset = useCallback(
-    (preset: CameraPreset) => {
+  const endRef = useRef<CameraView>('isometric');
+
+  const heading = useCallback(
+    () => (animFrameRef.current === null ? null : viewDirection(endRef.current)),
+    []
+  );
+
+  const moveToView = useCallback(
+    (view: CameraView) => {
       const controls = controlsRef.current;
       if (!controls) return;
 
-      const camera = controls.object;
       const box =
         framingBox ?? binFramingBox(width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY);
       const binCenter = framingCenter(box);
       const idealDistance = framingDistance(box, CAMERA_FOV);
 
-      // Calculate target position from preset direction
-      const direction = new Vector3(...CAMERA_PRESETS[preset]).normalize();
+      const direction = new Vector3(...viewDirection(view)).normalize();
       const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
 
-      const startPosition = camera.position.clone();
+      const startPosition = controls.object.position.clone();
       const target = binCenter.clone();
 
       // Convert to spherical for smooth arc interpolation
@@ -364,11 +376,9 @@ export function usePresetTransition(
       const targetSpherical = new Spherical().setFromVector3(targetPosition.clone().sub(target));
 
       const startTime = performance.now();
+      endRef.current = view;
 
-      // Cancel existing animation
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
       const animate = () => {
         const elapsed = performance.now() - startTime;
@@ -383,14 +393,17 @@ export function usePresetTransition(
           startSpherical.theta + (targetSpherical.theta - startSpherical.theta) * eased
         );
 
-        const newPosition = new Vector3().setFromSpherical(currentSpherical).add(target);
-        camera.position.copy(newPosition);
-        camera.up.set(0, 0, 1);
-        camera.lookAt(target);
-        // Update controls and explicitly invalidate for demand mode rendering
-        controls.target.copy(target);
-        controls.update();
-        invalidateRef.current?.();
+        // The other projection brings its own camera and controls, also on the way.
+        const live = controlsRef.current;
+        if (live) {
+          const { object: camera } = live;
+          camera.position.setFromSpherical(currentSpherical).add(target);
+          camera.up.set(0, 0, 1);
+          camera.lookAt(target);
+          live.target.copy(target);
+          live.update();
+          invalidateRef.current?.();
+        }
 
         if (progress < 1) {
           animFrameRef.current = requestAnimationFrame(animate);
@@ -414,14 +427,12 @@ export function usePresetTransition(
     ]
   );
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
+    },
+    []
+  );
 
-  return setCameraPreset;
+  return { moveToView, heading };
 }

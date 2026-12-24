@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { Group, Mesh, Scene } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Scene } from 'three';
 import type { Object3D, WebGLRenderer } from 'three';
-import { BESIDE_MODEL, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
+import { IN_PICTURES, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
 
 function sceneWithAid() {
   const scene = new Scene();
@@ -39,12 +39,24 @@ it('puts the cut back after a picture that failed, and leaves a hidden aid hidde
 it('brings back the parts beside the model that the cut hides, for the picture only', () => {
   const { scene } = sceneWithAid();
   const beside = new Group();
-  beside.userData = { ...BESIDE_MODEL };
+  beside.userData = { ...IN_PICTURES };
   beside.visible = false;
   scene.add(beside);
   const renderer = { localClippingEnabled: true } as WebGLRenderer;
   expect(withWholeModel(renderer, scene, () => beside.visible)).toBe(true);
   expect(beside.visible).toBe(false);
+});
+
+it('fills in a wireframe for the picture only', () => {
+  const { scene, model } = sceneWithAid();
+  const wire = new MeshBasicMaterial({ wireframe: true });
+  const zones = [new MeshBasicMaterial({ wireframe: true }), new MeshBasicMaterial()];
+  model.material = wire;
+  scene.add(new Mesh(undefined, zones));
+  const renderer = { localClippingEnabled: false } as WebGLRenderer;
+  const drawn = (): boolean[] => [wire, ...zones].map((m) => m.wireframe);
+  expect(withWholeModel(renderer, scene, drawn)).toEqual([false, false, false]);
+  expect(drawn()).toEqual([true, true, false]);
 });
 
 it('visits the model without anything under an aid', () => {

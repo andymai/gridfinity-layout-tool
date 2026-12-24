@@ -18,6 +18,7 @@
  *   - Linear interpolation between 2mm and 5mm.
  */
 
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
@@ -89,8 +90,13 @@ function LidPartMesh({ part, matProps, wireframe, edgeOpacity }: LidPartMeshProp
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} flatShading={!hasPrecomputedNormals} />
       </mesh>
-      {!wireframe && edgesGeometry && (
-        <lineSegments geometry={edgesGeometry} renderOrder={1}>
+      {edgesGeometry && (
+        <lineSegments
+          visible={!wireframe}
+          userData={IN_PICTURES}
+          geometry={edgesGeometry}
+          renderOrder={1}
+        >
           <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
         </lineSegments>
       )}
@@ -247,8 +253,13 @@ export function LidMesh({
     contents = (
       <>
         {lidMeshNode}
-        {!wireframe && edgesGeometry && (
-          <lineSegments geometry={edgesGeometry} renderOrder={1}>
+        {edgesGeometry && (
+          <lineSegments
+            visible={!wireframe}
+            userData={IN_PICTURES}
+            geometry={edgesGeometry}
+            renderOrder={1}
+          >
             <lineBasicMaterial color="#000000" depthTest={true} transparent opacity={edgeOpacity} />
           </lineSegments>
         )}

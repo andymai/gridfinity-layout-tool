@@ -11,6 +11,15 @@ export const CAMERA_PRESETS: Readonly<Record<CameraPreset, readonly [number, num
   isometric: [0.6, -0.6, 0.5],
 };
 
+export type CameraDirection = readonly [number, number, number];
+
+/** A preset, or any direction from the target to the eye. */
+export type CameraView = CameraPreset | CameraDirection;
+
+export function viewDirection(view: CameraView): CameraDirection {
+  return typeof view === 'string' ? CAMERA_PRESETS[view] : view;
+}
+
 /** How much of the viewport a framed object fills. */
 export const FRAME_FILL = 0.65;
 

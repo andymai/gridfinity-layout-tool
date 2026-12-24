@@ -121,7 +121,7 @@ export function WorkshopCanvas() {
           { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
         )
       : 6;
-  const setCameraPreset = usePresetTransition(
+  const { moveToView: setCameraPreset } = usePresetTransition(
     controlsRef,
     invalidateRef,
     envelope?.width ?? 2,

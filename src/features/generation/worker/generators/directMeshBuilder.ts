@@ -14,9 +14,6 @@ export const CORNER_SEGMENTS = 8;
 /** Segments per magnet hole circle. */
 export const CIRCLE_SEGMENTS = 16;
 
-/** Z offset for cancel-faces to avoid z-fighting. */
-export const CANCEL_EPSILON = 0.05;
-
 export class MeshBuilder {
   private readonly positions: number[] = [];
   private readonly norms: number[] = [];

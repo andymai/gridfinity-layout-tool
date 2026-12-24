@@ -1,58 +1,87 @@
 import { useCallback } from 'react';
-import { Button, IconButton } from '@/design-system';
-import { FILAMENT_COLORS } from '@/core/constants';
+import { FILAMENT_COLORS, SHORTCUTS } from '@/core/constants';
+import { useHeaderFit } from '@/shared/hooks/useHeaderFit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useTranslation } from '@/i18n';
 import type { SplitViewMode } from '../../store/baseplatePageStore';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import {
+  IconCut,
   IconReset,
+  IconWireframe,
   IconXray,
   IconPerspective,
   IconOrthographic,
 } from '@/shared/components/preview/previewIcons';
+import { PRESET_KEYS } from '@/shared/components/preview/previewKeys';
+import { TOOLBAR_SCROLL } from '@/shared/components/preview/toolbarStyles';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
-import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
+import type { ToolButtonForm } from './PreviewToolButton';
+import { PreviewToolButton } from './PreviewToolButton';
 
 const countColorMenu = (): void => trackViewToolUsed('baseplate', 'color');
 
-const WIDE_LABEL = 'hidden whitespace-nowrap @[50rem]:inline';
+const VIEW_MODES: readonly { readonly value: SplitViewMode; readonly labelKey: string }[] = [
+  { value: 'assembled', labelKey: 'baseplate.viewAssembled' },
+  { value: 'exploded', labelKey: 'baseplate.viewExploded' },
+];
 
-/** Floating toolbar overlay for camera presets and assembled/exploded toggle. */
+const PILL =
+  'flex items-center overflow-hidden rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur';
+const SEPARATOR = <div className="h-5 w-px shrink-0 bg-stroke-subtle/50" />;
+
+interface BaseplatePreviewControlsProps {
+  readonly activePreset: CameraPreset | null;
+  readonly isSplit: boolean;
+  readonly splitViewMode: SplitViewMode;
+  readonly filamentColor: string;
+  readonly projection: Projection;
+  readonly wireframe: boolean;
+  readonly xray: boolean;
+  readonly cutOn: boolean;
+  readonly cutPanelOpen: boolean;
+  readonly onCameraPreset: (preset: CameraPreset) => void;
+  readonly onResetView: () => void;
+  readonly onViewModeChange: (mode: SplitViewMode) => void;
+  readonly onColorChange: (color: string) => void;
+  readonly onToggleProjection: () => void;
+  readonly onToggleWireframe: () => void;
+  readonly onToggleXray: () => void;
+  readonly onCutPress: () => void;
+}
+
+/** Floating toolbar over the 3D view. */
 export function BaseplatePreviewControls({
   activePreset,
   isSplit,
   splitViewMode,
   filamentColor,
   projection,
+  wireframe,
   xray,
+  cutOn,
+  cutPanelOpen,
   onCameraPreset,
   onResetView,
   onViewModeChange,
   onColorChange,
   onToggleProjection,
+  onToggleWireframe,
   onToggleXray,
-}: {
-  activePreset: CameraPreset | null;
-  isSplit: boolean;
-  splitViewMode: SplitViewMode;
-  filamentColor: string;
-  projection: Projection;
-  xray: boolean;
-  onCameraPreset: (preset: CameraPreset) => void;
-  onResetView: () => void;
-  onViewModeChange: (mode: SplitViewMode) => void;
-  onColorChange: (color: string) => void;
-  onToggleProjection: () => void;
-  onToggleXray: () => void;
-}) {
+  onCutPress,
+}: BaseplatePreviewControlsProps) {
   const t = useTranslation();
+  // The room that the labels take depends on the language and on which buttons
+  // show, so the bar is measured. Without room for them it is icons with tooltips.
+  const barContent = [t('common.reset'), isSplit, projection].join('|');
+  const { part: barRef, form: fitted } = useHeaderFit(2, barContent);
   // The only switch between the two toolbars. A CSS breakpoint on top of it would
-  // be measured in rem, so the two can disagree and hide both toolbars.
+  // be measured in rem, so the toolbar shown and the way its color list closes
+  // could disagree.
   const { isMobile } = useResponsive();
   const {
     open: colorPickerOpen,
@@ -77,263 +106,158 @@ export function BaseplatePreviewControls({
     />
   );
 
-  const viewModes: Array<{ value: SplitViewMode; labelKey: string }> = [
-    { value: 'assembled', labelKey: 'baseplate.viewAssembled' },
-    { value: 'exploded', labelKey: 'baseplate.viewExploded' },
-  ];
+  const barForm: ToolButtonForm = fitted === 0 ? 'labels' : 'icons';
+  const form = isMobile ? 'touch' : barForm;
+  const perspective = projection === 'perspective';
 
-  if (!isMobile) {
-    return (
-      <div
-        className="absolute right-2 top-2 flex flex-wrap items-center justify-end gap-2"
-        ref={desktopPickerRef}
-      >
-        {/* Assembled / Exploded toggle -- separate pill (only when split) */}
-        {isSplit && (
-          <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">
-            {viewModes.map(({ value, labelKey }) => {
-              const Icon = VIEW_MODE_ICONS[value];
-              const isActive = splitViewMode === value;
-              return (
-                <Button
-                  key={value}
-                  type="button"
-                  variant="ghost"
-                  onClick={() => onViewModeChange(value)}
-                  className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-                    isActive ? TOOLBAR_ON : TOOLBAR_OFF
-                  }`}
-                  title={t(labelKey)}
-                  aria-label={t(labelKey)}
-                  aria-pressed={isActive}
-                >
-                  <Icon />
-                  <span className={WIDE_LABEL}>{t(labelKey)}</span>
-                </Button>
-              );
-            })}
-          </div>
-        )}
+  const viewModes = isSplit && (
+    <div className={PILL}>
+      {VIEW_MODES.map(({ value, labelKey }) => {
+        const Icon = VIEW_MODE_ICONS[value];
+        const label = t(labelKey);
+        const active = splitViewMode === value;
+        return (
+          <PreviewToolButton
+            key={value}
+            form={form}
+            icon={<Icon />}
+            text={label}
+            name={label}
+            tooltip={label}
+            onClick={() => onViewModeChange(value)}
+            active={active}
+            pressed={active}
+          />
+        );
+      })}
+    </div>
+  );
 
-        {/* Camera presets + reset -- separate pill */}
-        <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">
-          {PRESETS.map(({ key, labelKey }) => {
-            const Icon = PRESET_ICONS[key];
-            const isActive = activePreset === key;
-            return (
-              <Button
-                key={key}
-                type="button"
-                variant="ghost"
-                onClick={() => onCameraPreset(key)}
-                className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
-                }`}
-                title={t(labelKey)}
-                aria-label={t(labelKey)}
-                aria-pressed={isActive}
-              >
-                <Icon />
-                <span className={WIDE_LABEL}>{t(labelKey)}</span>
-              </Button>
-            );
-          })}
-
-          {/* Divider */}
-          <div className="w-px h-5 bg-stroke-subtle/50" />
-
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onResetView}
-            className="flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation"
-            title={t('baseplate.resetView')}
-            aria-label={t('baseplate.resetView')}
-          >
-            <IconReset />
-            <span className={WIDE_LABEL}>{t('common.reset')}</span>
-          </Button>
-
-          {/* X-ray toggle */}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onToggleXray}
-            className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation ${
-              xray ? TOOLBAR_ON : TOOLBAR_OFF
-            }`}
-            title={t('baseplate.toggleXray')}
-            aria-label={t('baseplate.toggleXrayKeyboardShortcut')}
-            aria-pressed={xray}
-          >
-            <IconXray />
-            <span className={WIDE_LABEL}>{t('baseplate.xray')}</span>
-          </Button>
-
-          {/* Projection toggle */}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onToggleProjection}
-            className="flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation"
-            title={t('baseplate.toggleProjection')}
-            aria-label={t('baseplate.toggleProjectionKeyboardShortcut')}
-            aria-pressed={projection === 'orthographic'}
-          >
-            {projection === 'perspective' ? <IconPerspective /> : <IconOrthographic />}
-            <span className={WIDE_LABEL}>
-              {projection === 'perspective'
-                ? t('baseplate.projectionPerspective')
-                : t('baseplate.projectionOrthographic')}
-            </span>
-          </Button>
-
-          {/* Divider */}
-          <div className="w-px h-5 bg-stroke-subtle/50" />
-
-          {/* Color picker button */}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setColorPickerOpen((v) => !v)}
-            className="flex items-center gap-1.5 rounded-none px-2.5 py-1.5 text-label font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none min-h-[28px] touch-manipulation"
-            title={t('baseplate.filamentColor')}
-            aria-label={t('baseplate.filamentColor')}
-            aria-expanded={colorPickerOpen}
-          >
-            <span
-              className="inline-block h-4 w-4 rounded border border-stroke-subtle/50"
-              style={{ backgroundColor: filamentColor }}
-            />
-            <span className={WIDE_LABEL}>{t('common.color')}</span>
-          </Button>
-        </div>
-
-        {/* Color picker dropdown -- outside overflow-hidden container */}
-        {colorPickerOpen && (
-          <div className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl">
-            {colorChoices}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // Mobile: two separate rows when split, single row otherwise
-  return (
-    <div className="absolute inset-x-2 top-2 z-30 flex flex-wrap gap-2">
-      {/* Assembled / Exploded toggle -- separate pill (only when split) */}
-      {isSplit && (
-        <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">
-          {viewModes.map(({ value, labelKey }) => {
-            const Icon = VIEW_MODE_ICONS[value];
-            const isActive = splitViewMode === value;
-            return (
-              <Button
-                key={value}
-                type="button"
-                variant="ghost"
-                onClick={() => onViewModeChange(value)}
-                className={`flex items-center justify-center gap-1 rounded-none px-3 min-h-[44px] text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
-                }`}
-                aria-pressed={isActive}
-              >
-                <Icon />
-                <span>{t(labelKey)}</span>
-              </Button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Camera presets + reset -- separate pill */}
-      <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">
-        {PRESETS.map(({ key, labelKey }) => {
-          const Icon = PRESET_ICONS[key];
-          const isActive = activePreset === key;
-          return (
-            <IconButton
-              key={key}
-              type="button"
-              variant="ghost"
-              onClick={() => onCameraPreset(key)}
-              className={`flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-                isActive ? TOOLBAR_ON : TOOLBAR_OFF
-              }`}
-              title={t(labelKey)}
-              aria-label={t(labelKey)}
-              pressed={isActive}
-            >
-              <Icon />
-            </IconButton>
-          );
-        })}
-
-        {/* Divider */}
-        <div className="w-px h-5 bg-stroke-subtle/50" />
-
-        {/* Reset */}
-        <IconButton
-          type="button"
-          variant="ghost"
-          onClick={onResetView}
-          className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation"
-          title={t('baseplate.resetView')}
-          aria-label={t('baseplate.resetView')}
-        >
-          <IconReset />
-        </IconButton>
-
-        {/* X-ray */}
-        <IconButton
-          type="button"
-          variant="ghost"
-          onClick={onToggleXray}
-          className={`flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation ${
-            xray ? TOOLBAR_ON : TOOLBAR_OFF
-          }`}
-          title={t('baseplate.toggleXray')}
-          aria-label={t('baseplate.toggleXrayKeyboardShortcut')}
-          pressed={xray}
-        >
-          <IconXray />
-        </IconButton>
-
-        {/* Projection toggle */}
-        <IconButton
-          type="button"
-          variant="ghost"
-          onClick={onToggleProjection}
-          className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation"
-          title={t('baseplate.toggleProjection')}
-          aria-label={t('baseplate.toggleProjectionKeyboardShortcut')}
-          pressed={projection === 'orthographic'}
-        >
-          {projection === 'perspective' ? <IconPerspective /> : <IconOrthographic />}
-        </IconButton>
-
-        {/* Spacer to push color picker to right */}
-        <div className="flex-1" />
-
-        {/* Color picker */}
-        <IconButton
-          type="button"
-          variant="ghost"
-          onClick={() => setColorPickerOpen((v) => !v)}
-          className="flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-none text-content-secondary transition-colors hover:bg-surface-hover hover:text-content focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset focus-visible:outline-none touch-manipulation"
-          title={t('baseplate.filamentColor')}
-          aria-label={t('baseplate.filamentColor')}
-          aria-expanded={colorPickerOpen}
-        >
+  const tools = (
+    <>
+      {PRESETS.map(({ key, labelKey }) => {
+        const Icon = PRESET_ICONS[key];
+        const view = t(labelKey);
+        const active = activePreset === key;
+        return (
+          <PreviewToolButton
+            key={key}
+            form={form}
+            icon={<Icon />}
+            text={view}
+            shortcut={PRESET_KEYS[key]}
+            name={t('binDesigner.cameraPresetAria', { view, key: PRESET_KEYS[key] })}
+            tooltip={`${view} (${PRESET_KEYS[key]})`}
+            onClick={() => onCameraPreset(key)}
+            active={active}
+            pressed={active}
+          />
+        );
+      })}
+      {SEPARATOR}
+      <PreviewToolButton
+        form={form}
+        icon={<IconReset />}
+        text={t('common.reset')}
+        name={t('baseplate.resetView')}
+        tooltip={t('baseplate.resetView')}
+        onClick={onResetView}
+      />
+      <PreviewToolButton
+        form={form}
+        icon={<IconWireframe />}
+        text={t('binDesigner.wire')}
+        name={t('binDesigner.toggleWireframeModeKeyboardShortcut')}
+        tooltip={t('binDesigner.toggleWireframe')}
+        onClick={onToggleWireframe}
+        active={wireframe}
+        pressed={wireframe}
+      />
+      <PreviewToolButton
+        form={form}
+        icon={<IconXray />}
+        text={t('baseplate.xray')}
+        name={t('baseplate.toggleXrayKeyboardShortcut')}
+        tooltip={t('baseplate.toggleXray')}
+        onClick={onToggleXray}
+        active={xray}
+        pressed={xray}
+      />
+      <PreviewToolButton
+        form={form}
+        icon={<IconCut />}
+        text={t('previewCut.title')}
+        name={t('previewCut.title')}
+        tooltip={
+          isMobile
+            ? t('previewCut.title')
+            : t('previewCut.tooltip', { key: SHORTCUTS.TOGGLE_CUT.toUpperCase() })
+        }
+        onClick={onCutPress}
+        active={cutOn}
+        pressed={cutOn}
+        expanded={cutPanelOpen}
+      />
+      <PreviewToolButton
+        form={form}
+        icon={perspective ? <IconPerspective /> : <IconOrthographic />}
+        text={
+          perspective ? t('baseplate.projectionPerspective') : t('baseplate.projectionOrthographic')
+        }
+        name={t('baseplate.toggleProjectionKeyboardShortcut')}
+        tooltip={t('baseplate.toggleProjection')}
+        onClick={onToggleProjection}
+        pressed={!perspective}
+      />
+      {SEPARATOR}
+      <PreviewToolButton
+        form={form}
+        icon={
           <span
             className="inline-block h-4 w-4 rounded border border-stroke-subtle/50"
             style={{ backgroundColor: filamentColor }}
           />
-        </IconButton>
-      </div>
+        }
+        text={t('common.color')}
+        name={t('baseplate.filamentColor')}
+        tooltip={t('baseplate.filamentColor')}
+        onClick={() => setColorPickerOpen((v) => !v)}
+        expanded={colorPickerOpen}
+      />
+    </>
+  );
 
-      {/* Mobile color picker -- bottom sheet style overlay */}
+  if (!isMobile) {
+    return (
+      <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-end">
+        <div
+          className={`pointer-events-auto relative ${fitted === 1 ? TOOLBAR_SCROLL.wrapper : ''}`}
+          ref={desktopPickerRef}
+        >
+          <div
+            className={`flex items-center gap-2 whitespace-nowrap ${fitted === 1 ? TOOLBAR_SCROLL.bar : ''}`}
+            ref={barRef}
+          >
+            {viewModes}
+            <div className={PILL}>{tools}</div>
+          </div>
+          {colorPickerOpen && (
+            <div className="absolute right-0 top-full z-50 mt-2 rounded-lg border border-stroke-subtle bg-surface-elevated p-3 shadow-xl">
+              {colorChoices}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-x-2 top-2 z-30 flex flex-wrap gap-2">
+      {viewModes}
+      {/* Scrolls sideways: a narrow phone cannot fit every control in the row. */}
+      <div className="flex max-w-full items-center overflow-x-auto rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur [scrollbar-width:none]">
+        {tools}
+      </div>
       {colorPickerOpen && (
         <div className="fixed inset-0 z-50">
           {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- decorative backdrop, keyboard users dismiss via Escape */}

@@ -90,9 +90,9 @@ function addTaperedTube(
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     if (outward) {
-      mb.pushQuad(topRing[i], topRing[j], botRing[j], botRing[i]);
-    } else {
       mb.pushQuad(topRing[j], topRing[i], botRing[i], botRing[j]);
+    } else {
+      mb.pushQuad(topRing[i], topRing[j], botRing[j], botRing[i]);
     }
   }
 }

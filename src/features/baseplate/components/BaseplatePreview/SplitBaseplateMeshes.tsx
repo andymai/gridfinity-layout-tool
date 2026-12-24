@@ -7,7 +7,8 @@
  * that syncs with the panel mini-map via the page store.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
+import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -21,6 +22,8 @@ import {
   desaturateColor,
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
+import { pieceHitBox } from './pieceHitBox';
+import { usePiecePointer } from './usePiecePointer';
 import { computePiecePlacement } from './pieceLayout';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store';
@@ -40,6 +43,7 @@ interface PieceMeshProps {
   readonly selectedPieceLabel: string | null;
   readonly isPreview: boolean;
   readonly xray: boolean;
+  readonly wireframe: boolean;
 }
 
 /** Renders a single piece mesh with position offset, color, and interaction. */
@@ -54,6 +58,7 @@ function PieceMesh({
   selectedPieceLabel,
   isPreview,
   xray,
+  wireframe,
 }: PieceMeshProps) {
   const { invalidate } = useThree();
   const colors = usePreviewColors();
@@ -70,18 +75,7 @@ function PieceMesh({
 
   const { geometry, edgesGeometry, hasPrecomputedNormals } = useMeshGeometry(entry.mesh);
 
-  const setHoveredPieceLabel = useBaseplatePageStore((s) => s.setHoveredPieceLabel);
-  const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
-  const isHoveredRef = useRef(false);
-
-  // Reset cursor on unmount
-  useEffect(() => {
-    return () => {
-      if (isHoveredRef.current) {
-        document.body.style.cursor = 'auto';
-      }
-    };
-  }, []);
+  const pointer = usePiecePointer(entry.label);
 
   const activePiece = hoveredPieceLabel ?? selectedPieceLabel;
   const isActive = entry.label === activePiece;
@@ -93,22 +87,6 @@ function PieceMesh({
     if (geometry) invalidate();
   }, [geometry, invalidate]);
 
-  const handlePointerOver = useCallback(() => {
-    setHoveredPieceLabel(entry.label);
-    isHoveredRef.current = true;
-    document.body.style.cursor = 'pointer';
-  }, [entry.label, setHoveredPieceLabel]);
-
-  const handlePointerOut = useCallback(() => {
-    setHoveredPieceLabel(null);
-    isHoveredRef.current = false;
-    document.body.style.cursor = 'auto';
-  }, [setHoveredPieceLabel]);
-
-  const handleClick = useCallback(() => {
-    setSelectedPieceLabel(selectedPieceLabel === entry.label ? null : entry.label);
-  }, [entry.label, selectedPieceLabel, setSelectedPieceLabel]);
-
   // Single source of truth for placement + footprint. Depth uses the Y pitch so
   // pieces collapse without a residual per-row gap on non-square grids.
   const placement = computePiecePlacement(entry, {
@@ -119,41 +97,33 @@ function PieceMesh({
     splitViewMode,
   });
 
-  // Invisible hit-test plane covering the full piece footprint.
-  // Catches pointer events over socket holes and empty areas within the piece.
-  const { widthMm: pieceWidthMm, depthMm: pieceDepthMm } = placement;
-
-  const hitPlaneGeometry = useMemo(
-    () => new THREE.PlaneGeometry(pieceWidthMm, pieceDepthMm),
-    [pieceWidthMm, pieceDepthMm]
+  const { widthMm, depthMm } = placement;
+  const { vertices } = entry.mesh;
+  const hitBox = useMemo(
+    () => vertices && pieceHitBox(vertices, widthMm, depthMm),
+    [vertices, widthMm, depthMm]
   );
 
   useEffect(() => {
     return () => {
-      hitPlaneGeometry.dispose();
+      hitBox?.dispose();
     };
-  }, [hitPlaneGeometry]);
+  }, [hitBox]);
 
-  if (!geometry) return null;
+  if (!geometry || !hitBox) return null;
 
   const { x, y } = placement;
 
   // 180°-rotated placement keeps a single canonical mesh shared between
   // opposite-corner pieces (preferIdenticalPieces). Rotation is around the
   // piece center, applied via the inner group so the outer group still owns
-  // the world translation and the hit plane stays axis-aligned for the picker.
+  // the world translation and the hit box stays axis-aligned for the picker.
   const rotZ = entry.placementRotationDeg === 180 ? Math.PI : 0;
 
   return (
     <group position={[x, y, 0.1]}>
-      {/* Invisible hit plane for continuous hover over socket holes */}
-      <mesh
-        geometry={hitPlaneGeometry}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
-      >
-        <meshBasicMaterial visible={false} />
+      <mesh geometry={hitBox} {...pointer}>
+        <meshBasicMaterial visible={false} side={THREE.DoubleSide} />
       </mesh>
       <group rotation={[0, 0, rotZ]}>
         <mesh geometry={geometry}>
@@ -163,13 +133,19 @@ function PieceMesh({
             emissive={displayColor}
             emissiveIntensity={emissiveIntensity}
             flatShading={!hasPrecomputedNormals}
+            wireframe={wireframe}
             transparent={isDimmed || xray}
             opacity={xray ? (isDimmed ? 0.55 * XRAY_OPACITY : XRAY_OPACITY) : isDimmed ? 0.55 : 1}
             depthWrite={!xray}
           />
         </mesh>
         {edgesGeometry && (
-          <lineSegments geometry={edgesGeometry} renderOrder={1}>
+          <lineSegments
+            visible={!wireframe}
+            userData={IN_PICTURES}
+            geometry={edgesGeometry}
+            renderOrder={1}
+          >
             <lineBasicMaterial {...EDGE_MATERIAL_PROPS} />
           </lineSegments>
         )}
@@ -201,6 +177,7 @@ interface SplitBaseplateMeshesProps {
   readonly gridUnitMmY: number;
   readonly isPreview?: boolean;
   readonly xray?: boolean;
+  readonly wireframe?: boolean;
 }
 
 /**
@@ -213,6 +190,7 @@ export function SplitBaseplateMeshes({
   gridUnitMmY,
   isPreview = false,
   xray = false,
+  wireframe = false,
 }: SplitBaseplateMeshesProps) {
   const { pieceMeshes, splitViewMode, hoveredPieceLabel, selectedPieceLabel } =
     useBaseplatePageStore(
@@ -242,6 +220,7 @@ export function SplitBaseplateMeshes({
           selectedPieceLabel={selectedPieceLabel}
           isPreview={isPreview}
           xray={xray}
+          wireframe={wireframe}
         />
       ))}
     </>

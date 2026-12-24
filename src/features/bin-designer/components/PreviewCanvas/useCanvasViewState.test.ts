@@ -9,7 +9,9 @@ import {
   visibleCanvasView,
   type CanvasRole,
 } from './canvasViews';
+import { DEFAULT_CUT } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
+import { viewDirection, type CameraDirection } from '@/shared/utils/cameraPresets';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { useCanvasViewState } from './useCanvasViewState';
 
@@ -26,8 +28,17 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
   } as unknown as OrbitControlsType;
 }
 
-function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
-  const moveToPreset = vi.fn();
+function renderView(
+  role: CanvasRole,
+  framedDistance: number,
+  controls: OrbitControlsType,
+  slowly = false
+) {
+  const moveToView = vi.fn();
+  const heading = (): CameraDirection | null => {
+    const move = moveToView.mock.lastCall;
+    return slowly && move ? viewDirection(move[0]) : null;
+  };
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -36,10 +47,11 @@ function renderView(role: CanvasRole, framedDistance: number, controls: OrbitCon
       invalidateRef: { current: vi.fn() },
       stopFramingRef: { current: stopFraming },
       framedDistance,
-      moveToPreset,
+      moveToView,
+      heading,
     })
   );
-  return { ...view, moveToPreset, stopFraming };
+  return { ...view, moveToView, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -160,7 +172,7 @@ describe('canvas view handoff', () => {
     const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
     unmounts.push(live.unmount);
     act(() => live.result.current.setCameraPreset('top'));
-    expect(live.moveToPreset).toHaveBeenCalledWith('top');
+    expect(live.moveToView).toHaveBeenCalledWith('top');
     expect(live.result.current.activePreset).toBe('top');
     act(() => live.result.current.handleOrbitStart());
     expect(live.result.current.activePreset).toBeNull();
@@ -212,10 +224,10 @@ describe('view tool events', () => {
 describe('starting view', () => {
   it('counts the Reset button, and not a double-tap', () => {
     vi.mocked(trackViewToolUsed).mockClear();
-    const { result, moveToPreset } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    const { result, moveToView } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
 
     act(() => result.current.showStartingView());
-    expect(moveToPreset).toHaveBeenLastCalledWith('isometric');
+    expect(moveToView).toHaveBeenLastCalledWith('isometric');
     expect(trackViewToolUsed).not.toHaveBeenCalled();
 
     act(() => result.current.resetView());
@@ -224,6 +236,32 @@ describe('starting view', () => {
 });
 
 describe('cut view', () => {
+  it('turns back to the face when the other half is undone on the way', () => {
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, -120, 80);
+    const { result, moveToView, unmount } = renderView('live', 200, controlsFor(camera), true);
+    act(() => result.current.toggleCut());
+    act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
+    act(() => result.current.placeCut(DEFAULT_CUT));
+    expect(moveToView.mock.calls.map(([view]) => view)).toEqual([[0.6, 0.6, 0.5], 'isometric']);
+    expect(result.current.activePreset).toBe('isometric');
+    unmount();
+  });
+
+  it('leaves a view alone that is on its way and shows the face', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera()),
+      true
+    );
+    act(() => result.current.setCameraPreset('front'));
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledOnce();
+    expect(result.current.activePreset).toBe('front');
+    unmount();
+  });
+
   it('ends with Reset, and forgets where it was', () => {
     const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
     act(() => {

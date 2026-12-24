@@ -29,7 +29,7 @@ A **baseplate** is the grid that your bins sit in. It holds each bin in its plac
 
 Open the layout for your drawer, then click <Ui k="toolSwitcher.baseplateGenerator" /> in the tool switcher. You can also go straight to [the baseplate generator](https://gridfinitylayouttool.com/baseplate).
 
-The preview opens in a top view. Its buttons reset the view, turn on X-ray (<kbd>X</kbd>), change the projection (<kbd>P</kbd>), and change the preview color and the background. See [Change the background](../concepts/preview-and-export#change-the-background).
+The preview opens in a top view. Its buttons turn the camera, cut the plate open to show the magnet holes and the grid profile (<kbd>S</kbd>), and change the color and the background. See [Look at the 3D preview](../concepts/preview-and-export#look-at-the-3d-preview).
 
 The settings panel beside the preview has four sections, from top to bottom:
 
