@@ -51,9 +51,10 @@ export const BIN_FEATURE_BUILDERS: readonly FeatureBuilder[] = [
   pullTabCenterBackRecessFeature,
   scoopRampsFeature,
   interiorFilletFeature,
+  // Before the wall cutouts, whose faces it shares: the later cut gives them its tag.
+  dividerBlendFeature,
   wallCutoutsFeature,
   slideRailsFeature,
-  dividerBlendFeature,
   wallTextCutFeature,
   wallTextEmbossFeature,
   floorTextCutFeature,
