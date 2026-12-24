@@ -9,16 +9,27 @@ import { raisedShapesBuild } from '@/shared/utils/raisedShapes';
  * and the root flare are left out: on a peg they trade a few percent each way.
  */
 export const raisedShapesVolume = (params: BinParams, ceilingMm: number): number =>
-  sumOverHeight(params, ceilingMm, openingAreaMm2);
+  sumOverHeight(params, ceilingMm, (outline, heightMm) => openingAreaMm2(outline) * heightMm);
 
-/** The sides of the same prisms, which a slicer prints as walls. */
-export const raisedShapesWallArea = (params: BinParams, ceilingMm: number): number =>
-  sumOverHeight(params, ceilingMm, openingPerimeterMm);
+/** What the walls of the same prisms leave to the infill, above `missingShellMm` of solid layers. */
+export const raisedShapesCore = (
+  params: BinParams,
+  ceilingMm: number,
+  sideMm: number,
+  missingShellMm: number
+): number =>
+  sumOverHeight(params, ceilingMm, (outline, heightMm) =>
+    Math.max(
+      0,
+      openingAreaMm2(outline) * (heightMm - missingShellMm) -
+        openingPerimeterMm(outline) * heightMm * sideMm
+    )
+  );
 
 function sumOverHeight(
   params: BinParams,
   ceilingMm: number,
-  sizeOf: (outline: Cutout) => number
+  valueOf: (outline: Cutout, heightMm: number) => number
 ): number {
   if (!raisedShapesBuild(params) || ceilingMm <= 0) return 0;
   const shapes = (params.raisedShapes ?? [])
@@ -30,8 +41,7 @@ function sumOverHeight(
         copy.groupId === null ? copy : { ...copy, groupId: `${copy.groupId}#${i}` }
       )
     );
-  return sumOverCutoutList(
-    shapes,
-    (shape) => sizeOf({ ...shape, clearance: 0 }) * Math.min(Math.max(0, shape.cutDepth), ceilingMm)
+  return sumOverCutoutList(shapes, (shape) =>
+    valueOf({ ...shape, clearance: 0 }, Math.min(Math.max(0, shape.cutDepth), ceilingMm))
   );
 }

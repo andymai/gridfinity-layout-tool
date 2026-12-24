@@ -152,7 +152,7 @@ export function FitTestButton() {
       : estimateFitTestVolumeMm3(params, thicknessMm);
     const side = sideShellMm(printSettings.nozzleSizeMm);
     const coreMm3 = isOutline
-      ? volumeMm3 * wallCoreShare(outline.wallMm, side)
+      ? volumeMm3 * wallCoreShare(outline.wallMm, side) * plateCoreShare(outline.heightMm)
       : (volumeMm3 - fitTestWallAreaMm2(params, thicknessMm) * side) * plateCoreShare(thicknessMm);
     const card = estimateFilament({ volumeMm3, coreMm3 }, printSettings);
     return [

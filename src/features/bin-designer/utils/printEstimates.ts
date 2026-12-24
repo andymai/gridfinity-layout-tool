@@ -69,7 +69,7 @@ import {
 import { cutoutDisplacementMm3, cutoutWallAreaMm2 } from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
-import { raisedShapesVolume, raisedShapesWallArea } from './printRaisedShapeVolume';
+import { raisedShapesCore, raisedShapesVolume } from './printRaisedShapeVolume';
 import {
   footTopArea,
   socketBaseVolume,
@@ -292,11 +292,10 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     const dividers = computeDividerVolume(params, walls, interior, floorThickness, wallTop);
     const raised = raisedFloors(params, outerW, outerD, wallThickness);
     const room = interior.interiorHeight - floorThickness;
-    const shapes = raisedShapesVolume(params, room);
-    volume += dividers + raised.volumeMm3 + shapes;
+    volume += dividers + raised.volumeMm3 + raisedShapesVolume(params, room);
     core += dividers * wallCoreShare(params.compartments.thickness, sideMm);
     core += Math.max(0, raised.volumeMm3 - raised.areaMm2 * missingShellMm);
-    core += Math.max(0, shapes - raisedShapesWallArea(params, room) * sideMm);
+    core += raisedShapesCore(params, room, sideMm, missingShellMm);
   }
 
   // Label tabs (shelf + support structure)
