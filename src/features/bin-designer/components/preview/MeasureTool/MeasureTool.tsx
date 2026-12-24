@@ -47,6 +47,8 @@ export function MeasureTool({ inPieces, arrangement, ...props }: MeasureToolProp
     // The pieces are the body alone. Everything else comes from the whole mesh.
     return [pieces, SEPARATE_PARTS.some((part) => whole?.[part]) ? whole : null];
   }, [inPieces, pieces, whole]);
-  useEndMeasure(measure.actions, { model, drawn, built, arrangement });
+  // The joints between pieces take material away that the whole bin still has.
+  const placed = `${arrangement},${inPieces}`;
+  useEndMeasure(measure.actions, { model, drawn, built, arrangement: placed });
   return <SharedMeasureTool measure={measure} {...props} />;
 }
