@@ -12,6 +12,7 @@ import type {
   WallCutout,
   WallSide,
 } from '@/shared/types/bin';
+import { partUnderPlate } from '@/features/bin-designer/components/preview/LabelPlateMeshes/seatedPlate';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
@@ -22,7 +23,6 @@ import {
 } from '@/features/bin-designer/utils/partSurface';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { FeatureTag } from '@/shared/types/generation';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { FeatureTag } from './featureTags';
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
@@ -320,6 +320,20 @@ describe('shaped parts', () => {
     );
     const sum = (surfaces: Float32Array[]) => surfaces.reduce((n, own) => n + area(own), 0);
     expect(sum(all(bin)) - sum(all(pockets))).toBeCloseTo(whole, 0);
+  });
+
+  it('leads from each label plate to its own cutout, also with an overhang on one side', async () => {
+    const { generateLabelPlates } = await import('./labelPlateGenerator');
+    const [first] = BOARD.cutouts;
+    const overhang = { ...{ enabled: true, front: 0, back: 30, left: 0, right: 12 }, feet: false };
+    const cutouts = [first, { ...first, id: 'b', x: 70, label: 'Cutters' }];
+    const params = { ...BOARD, overhang, cutouts };
+    const { plates } = generateLabelPlates(params) ?? { plates: [] };
+    const parts = binParts(params);
+    expect(plates.map((plate) => partUnderPlate(plate, parts)?.key)).toEqual([
+      'cutout:a',
+      'cutout:b',
+    ]);
   });
 
   it('finds handles and a pull tab by their faces', () => {
