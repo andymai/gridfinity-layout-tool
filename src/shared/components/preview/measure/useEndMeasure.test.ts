@@ -50,6 +50,14 @@ it('ends a measurement of the old mesh when the new one arrives, and keeps it fo
   expect(state.getState().points).toHaveLength(1);
 });
 
+it('starts without the points of a design that was open before', () => {
+  const { state, actions } = createMeasureStore();
+  actions.setActive(true);
+  actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
+  renderHook(() => useEndMeasure(actions, { model: 1, mesh: 1, built: [1], arrangement: '' }));
+  expect(state.getState()).toMatchObject({ active: true, points: [] });
+});
+
 describe('a bin in pieces', () => {
   interface Shown {
     readonly model: number;
