@@ -192,6 +192,17 @@ describe.each([
     expect(view().angle.y).toBeGreaterThan(0.9);
   });
 
+  it.each([-20, 20])('takes the short way to the back from %s mm beside it', (aside) => {
+    const { moveCamera, controls, view } = closeUp(create());
+    controls.object.position.set(80 + aside, 160, 42.5);
+    moveCamera([0, 1, 0]);
+    for (let i = 0; i < 80; i++) {
+      wait(FRAME_MS);
+      expect(view().angle.y).toBeGreaterThan(0.8);
+    }
+    expect(view().angle.y).toBeCloseTo(1);
+  });
+
   it('turns over the top without a stop', () => {
     const { moveCamera, controls, view } = closeUp(create());
     controls.object.position.set(80, 60 + 95, 2.5 + 30);
