@@ -161,7 +161,7 @@ export function MeasureTool({
   // effect re-registers whenever any of its dependencies change identity, and
   // a re-register mid-drag would otherwise reset the gesture and strand
   // OrbitControls disabled.
-  const gestureRef = useRef({ x: 0, y: 0, id: -1, moved: false, scrub: false });
+  const gestureRef = useRef({ x: 0, y: 0, id: -1, moved: false, scrub: false, anchored: false });
   const hoverFrameRef = useRef(0);
 
   useEffect(() => {
@@ -170,6 +170,19 @@ export function MeasureTool({
 
     const setControls = (enabled: boolean): void => {
       if (hasEnabled(controls)) controls.enabled = enabled;
+    };
+
+    const scrubTo = (e: PointerEvent): void => {
+      const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
+      if (!point) return;
+      const { mode: current, points: placed } = actions.now();
+      if (down.anchored && placed.length > 0) {
+        actions.setPoints([placed[0], point]);
+        return;
+      }
+      down.anchored = true;
+      if (current !== 'points') actions.setMode('points');
+      actions.setPoints([point]);
     };
 
     const onPointerDown = (e: PointerEvent): void => {
@@ -187,13 +200,11 @@ export function MeasureTool({
       down.id = e.pointerId;
       down.moved = false;
       down.scrub = scrub;
+      down.anchored = false;
       if (scrub) {
         // Suspend orbit for the drag, else the camera moves under the ruler.
         setControls(false);
-        const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
-        if (!point) return;
-        if (actions.now().mode !== 'points') actions.setMode('points');
-        actions.setPoints([point]);
+        scrubTo(e);
       }
     };
 
@@ -202,9 +213,7 @@ export function MeasureTool({
         const travel = Math.hypot(e.clientX - down.x, e.clientY - down.y);
         if (isDrag(travel, e.pointerType === 'touch')) down.moved = true;
         if (down.scrub) {
-          const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
-          const anchored = actions.now().points;
-          if (point && anchored.length > 0) actions.setPoints([anchored[0], point]);
+          scrubTo(e);
           return;
         }
       }

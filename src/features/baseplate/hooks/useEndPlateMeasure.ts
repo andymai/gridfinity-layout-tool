@@ -19,12 +19,14 @@ export function useEndPlateMeasure(
       rails: s.marginMeshes.length > 0 ? s.marginMeshes : null,
     }))
   );
-  const isSplit = tiling?.isSplit ?? false;
+  const main = tiling?.isSplit ? pieces : body;
+  // A draft has the padding on its body, and the exact one as rails of their own, so
+  // the second is no finer mesh of the first.
+  const paddedMain = tiling && tiling.margins.length > 0 ? main : null;
   useEndMeasure(actions, {
-    model: useMemo(() => [plate, tiling], [plate, tiling]),
-    drawn: useMemo(() => [isSplit ? pieces : body, rails], [isSplit, body, pieces, rails]),
+    model: useMemo(() => [plate, tiling, paddedMain], [plate, tiling, paddedMain]),
+    drawn: useMemo(() => [main, rails], [main, rails]),
     built: useMemo(() => [body, pieces, rails], [body, pieces, rails]),
-    // A draft has the padding on its body, so loose rails take the padding off it.
-    arrangement: `${arrangement},${rails?.length ?? 0}`,
+    arrangement,
   });
 }
