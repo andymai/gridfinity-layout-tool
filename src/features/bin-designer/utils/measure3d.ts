@@ -16,7 +16,7 @@
  * their edges are already in there.
  */
 
-import { mergeStraightRuns, sliceMesh } from '@/shared/components/preview/cutView/cutOutline';
+import { cutOutline } from '@/shared/components/preview/cutView/cutOutline';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { sideOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 
@@ -52,8 +52,8 @@ export interface TriangleHit {
 /** Rays that start exactly on a surface re-hit the triangle they left. */
 const RAY_EPSILON_MM = 1e-4;
 
-/** Edges of an outline that meet can end this far apart. */
-const OUTLINE_GAP_MM = 1e-3;
+/** Faces or edges that touch can be this far apart. */
+const TOUCHING_MM = 1e-3;
 
 /** Denominator below which a ray is treated as parallel to the triangle. */
 const PARALLEL_EPSILON = 1e-12;
@@ -93,7 +93,7 @@ function dot(a: Vec3, b: Vec3): number {
 /** Null where the two are the same spot of an outline. */
 function directionTo(a: Vec3, b: Vec3): Vec3 | null {
   const length = Math.sqrt(distanceSq(a, b));
-  if (length < OUTLINE_GAP_MM) return null;
+  if (length < TOUCHING_MM) return null;
   const { x, y, z } = between(a, b);
   return { x: x / length, y: y / length, z: z / length };
 }
@@ -200,11 +200,32 @@ export function raycastTriangles(
   indices: ArrayLike<number> | null,
   minDistance = 0
 ): TriangleHit | null {
-  if (!vertices || vertices.length < 9) return null;
+  return nearestHit(hitsAlong(origin, direction, vertices, indices, minDistance));
+}
+
+function nearestHit(hits: readonly TriangleHit[]): TriangleHit | null {
+  return hits.reduce<TriangleHit | null>(
+    (best, hit) => (best && best.distance <= hit.distance ? best : hit),
+    null
+  );
+}
+
+function leaves({ normal }: TriangleHit, direction: Vec3): boolean {
+  return dot(normal, direction) > 0;
+}
+
+/** Every triangle that a ray goes through, in no order. */
+function hitsAlong(
+  origin: Vec3,
+  direction: Vec3,
+  vertices: ArrayLike<number> | null,
+  indices: ArrayLike<number> | null,
+  minDistance: number
+): readonly TriangleHit[] {
+  if (!vertices || vertices.length < 9) return [];
 
   const triangleCount = indices ? indices.length / 3 : vertices.length / 9;
-  let best: TriangleHit | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
+  const hits: TriangleHit[] = [];
 
   for (let t = 0; t < triangleCount; t++) {
     const i0 = (indices ? indices[t * 3] : t * 3) * 3;
@@ -240,15 +261,14 @@ export function raycastTriangles(
     if (v < 0 || u + v > 1) continue;
 
     const distance = (e2x * qx + e2y * qy + e2z * qz) * invDet;
-    if (distance <= minDistance || distance >= bestDistance) continue;
+    if (distance <= minDistance) continue;
 
     const nx = e1y * e2z - e1z * e2y;
     const ny = e1z * e2x - e1x * e2z;
     const nz = e1x * e2y - e1y * e2x;
     const nLen = Math.hypot(nx, ny, nz) || 1;
 
-    bestDistance = distance;
-    best = {
+    hits.push({
       point: {
         x: origin.x + direction.x * distance,
         y: origin.y + direction.y * distance,
@@ -256,10 +276,10 @@ export function raycastTriangles(
       },
       distance,
       normal: { x: nx / nLen, y: ny / nLen, z: nz / nLen },
-    };
+    });
   }
 
-  return best;
+  return hits;
 }
 
 export interface CutModelHit extends TriangleHit {
@@ -291,11 +311,14 @@ export function raycastCutModel(
     y: origin.y + direction.y * toPlane,
     z: origin.z + direction.z * toPlane,
   };
-  const next = raycastTriangles(point, direction, vertices, indices, RAY_EPSILON_MM);
+  const hits = hitsAlong(point, direction, vertices, indices, RAY_EPSILON_MM);
+  const next = nearestHit(hits);
   if (!next) return null;
-  const leaves =
-    next.normal.x * direction.x + next.normal.y * direction.y + next.normal.z * direction.z > 0;
-  if (!leaves) return { ...next, distance: toPlane + next.distance, onCut: false };
+  // At a seam between two solids, the ray leaves one where it enters the other.
+  const fromInside = hits.some(
+    (hit) => hit.distance - next.distance < TOUCHING_MM && leaves(hit, direction)
+  );
+  if (!fromInside) return { ...next, distance: toPlane + next.distance, onCut: false };
   return {
     point,
     distance: toPlane,
@@ -310,7 +333,7 @@ export function cutEdges(
   indices: ArrayLike<number> | null,
   plane: CutPlaneEquation
 ): Float32Array {
-  return mergeStraightRuns(sliceMesh(vertices, indices, plane));
+  return cutOutline(vertices, indices, plane);
 }
 
 interface Segment {
@@ -380,8 +403,8 @@ function nearestSpot(
 function waysFromCorner(corner: Vec3, outline: readonly Segment[]): readonly Vec3[] {
   const arms = outline
     .map(({ a, b }) => {
-      if (distanceSq(corner, a) < OUTLINE_GAP_MM ** 2) return directionTo(a, b);
-      return distanceSq(corner, b) < OUTLINE_GAP_MM ** 2 ? directionTo(b, a) : null;
+      if (distanceSq(corner, a) < TOUCHING_MM ** 2) return directionTo(a, b);
+      return distanceSq(corner, b) < TOUCHING_MM ** 2 ? directionTo(b, a) : null;
     })
     .filter((arm) => arm !== null);
   if (arms.length !== 2) return [];
@@ -419,7 +442,7 @@ function distanceAcross(from: Vec3, way: Vec3, outline: readonly Segment[], norm
     // A way across can end in a corner, which both of its edges may miss by a rounding error.
     if (t < -1e-6 || t > 1 + 1e-6) continue;
     const distance = dot(between(from, pointBetween(a, b, t)), way);
-    if (distance > OUTLINE_GAP_MM && distance < nearest) nearest = distance;
+    if (distance > TOUCHING_MM && distance < nearest) nearest = distance;
   }
   return nearest;
 }
@@ -449,7 +472,14 @@ export function probeThickness(
   const sign = facing > 0 ? 1 : -1;
   const inward: Vec3 = { x: faceNormal.x * sign, y: faceNormal.y * sign, z: faceNormal.z * sign };
 
-  const far = raycastTriangles(hit, inward, vertices, indices, RAY_EPSILON_MM);
+  const hits = hitsAlong(hit, inward, vertices, indices, RAY_EPSILON_MM);
+  const isSeam = (at: TriangleHit): boolean =>
+    hits.some(
+      (other) =>
+        Math.abs(other.distance - at.distance) < TOUCHING_MM &&
+        leaves(other, inward) !== leaves(at, inward)
+    );
+  const far = nearestHit(hits.filter((at) => !isSeam(at)));
   if (!far) return null;
 
   return {

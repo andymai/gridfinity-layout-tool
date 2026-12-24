@@ -23,7 +23,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { mergeStraightRuns, sliceMesh } from './cutOutline';
+import { cutOutline } from './cutOutline';
 import type { CutBox, CutPlaneEquation } from './cutPlacement';
 import { sideOfCut } from './cutPlacement';
 import type { ShownModel } from './shownModel';
@@ -345,8 +345,10 @@ export class CutRig {
     for (const solid of this.solids) {
       const { geometry, matrixWorld } = solid;
       const local = this.kept.clone().applyMatrix4(inverse.copy(matrixWorld).invert());
-      const cut = mergeStraightRuns(
-        sliceMesh(geometry.getAttribute('position').array, geometry.index?.array ?? null, local)
+      const cut = cutOutline(
+        geometry.getAttribute('position').array,
+        geometry.index?.array ?? null,
+        local
       );
       const point = new Vector3();
       for (let i = 0; i < cut.length; i += 3) {

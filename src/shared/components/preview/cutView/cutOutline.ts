@@ -40,10 +40,97 @@ export function sliceMesh(
     }
     if (kept === 0 || kept === 3) continue;
     const alone = side.findIndex((s) => s >= 0 === (kept === 1));
-    cross(alone, (alone + 1) % 3);
-    cross(alone, (alone + 2) % 3);
+    // Which corner is alone says which way round the triangle this goes, and the
+    // material has to be on the same side of every segment.
+    const first = kept === 1 ? 1 : 2;
+    cross(alone, (alone + first) % 3);
+    cross(alone, (alone + 3 - first) % 3);
   }
   return out;
+}
+
+/** The outline of what a plane cuts through, with a corner at both ends of each segment. */
+export function cutOutline(
+  positions: ArrayLike<number>,
+  indices: Indices,
+  plane: CutPlaneEquation
+): Float32Array {
+  return mergeStraightRuns(dropSeams(sliceMesh(positions, indices, plane)));
+}
+
+/** Ends of one line that are closer than this are the same spot. */
+const SAME_SPOT_MM = 1e-3;
+
+/** No line of a model is square to this, so noise cannot turn a line around. */
+const ONE_WAY = [0.5377, 0.2718, 0.7981] as const;
+
+/** Rounds to a hundredth, but not up or down at the round numbers that models are made of. */
+const lineKey = (value: number): number => Math.round(value * 100 + 0.37);
+
+/**
+ * Leaves out the lines where two solids touch, such as a bin's body and its feet: the
+ * material goes on across them. Both solids have their edge there, and the two run in
+ * opposite directions.
+ */
+export function dropSeams(segments: ArrayLike<number>): number[] {
+  interface Run {
+    readonly start: { readonly t: number; readonly o: number };
+    readonly end: { readonly t: number; readonly o: number };
+    readonly forward: boolean;
+  }
+  const lines = new Map<string, Run[]>();
+  for (let o = 0; o + 5 < segments.length; o += 6) {
+    const d = [0, 1, 2].map((k) => segments[o + 3 + k] - segments[o + k]);
+    const forward = d[0] * ONE_WAY[0] + d[1] * ONE_WAY[1] + d[2] * ONE_WAY[2] > 0;
+    const length = Math.hypot(d[0], d[1], d[2]) * (forward ? 1 : -1);
+    if (length === 0) continue;
+    const u = d.map((v) => v / length);
+    const along = (p: number): number =>
+      segments[p] * u[0] + segments[p + 1] * u[1] + segments[p + 2] * u[2];
+    const ends = [o, o + 3].map((p) => ({ t: along(p), o: p }));
+    const [start, end] = forward ? ends : [ends[1], ends[0]];
+    const key = [0, 1, 2]
+      .flatMap((k) => [lineKey(u[k]), lineKey(segments[o + k] - ends[0].t * u[k])])
+      .join();
+    const run: Run = { start, end, forward };
+    const line = lines.get(key);
+    if (line) line.push(run);
+    else lines.set(key, [run]);
+  }
+
+  const kept: number[] = [];
+  const keep = (from: number, to: number): void => {
+    for (const p of [from, to]) kept.push(segments[p], segments[p + 1], segments[p + 2]);
+  };
+  for (const line of lines.values()) {
+    if (line.every(({ forward }) => forward === line[0].forward)) {
+      for (const { start, end, forward } of line) {
+        if (forward) keep(start.o, end.o);
+        else keep(end.o, start.o);
+      }
+      continue;
+    }
+    const stops = line
+      .flatMap(({ start, end, forward }) => {
+        const way = forward ? 1 : -1;
+        return [
+          { ...start, change: way },
+          { ...end, change: -way },
+        ];
+      })
+      .sort((a, b) => a.t - b.t);
+    let here = stops[0];
+    let edges = 0;
+    for (const stop of stops) {
+      if (stop.t - here.t > SAME_SPOT_MM) {
+        if (edges > 0) keep(here.o, stop.o);
+        else if (edges < 0) keep(stop.o, here.o);
+        here = stop;
+      }
+      edges += stop.change;
+    }
+  }
+  return kept;
 }
 
 const KEY_PER_MM = 1000;
