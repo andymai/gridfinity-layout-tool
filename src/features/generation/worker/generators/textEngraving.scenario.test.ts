@@ -18,7 +18,7 @@ import { resolve } from 'path';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import { loadFont, isErr, mesh } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams } from '@/shared/types/bin';
+import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import type * as LabelTabBuilderModule from './labelTabBuilder';
 
 let buildLabelTabs: typeof LabelTabBuilderModule.buildLabelTabs;
@@ -27,6 +27,7 @@ beforeAll(async () => {
   const { initBrepjs } = await import('./__kernel-tests__/wasmInit');
   await initBrepjs();
   await loadTestFonts();
+  await loadTestFonts(['osifont']);
   const buffer = readFileSync(
     resolve(__dirname, '../../../../shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf')
   );
@@ -57,10 +58,18 @@ function vertCount(params: BinParams): number {
   return mesh(solid, MESH_OPTS).vertices.length;
 }
 
-function withText(text: string, mode: 'engrave' | 'emboss' | 'through-cut'): BinParams {
+function withText(
+  text: string,
+  mode: 'engrave' | 'emboss' | 'through-cut',
+  font?: TextFontFamily
+): BinParams {
   return {
     ...DEFAULT_BIN_PARAMS,
-    label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, textStyle: { mode } },
+    label: {
+      ...DEFAULT_BIN_PARAMS.label,
+      enabled: true,
+      textStyle: { mode, ...(font && { font }) },
+    },
     compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: [text] },
   };
 }
@@ -84,6 +93,12 @@ describe('text engraving: compound-tool boolean robustness', () => {
       expect(engravedVerts, `engraved "${text}" must differ from plain`).not.toBe(plainVerts);
     });
   }
+
+  it.each(['M8', 'M4x12', 'Болти'])('engraves "%s" in Osifont', (text) => {
+    const engraved = vertCount(withText(text, 'engrave', 'osifont'));
+    expect(engraved).toBeGreaterThan(vertCount(plain));
+    expect(engraved).not.toBe(vertCount(withText(text, 'engrave')));
+  });
 });
 
 /**

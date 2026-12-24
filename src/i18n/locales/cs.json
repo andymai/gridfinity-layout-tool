@@ -2685,6 +2685,7 @@
   "binDesigner.type.font.barlow-condensed": "Barlow Condensed",
   "binDesigner.type.font.jetbrains-mono": "JetBrains Mono",
   "binDesigner.type.font.jetbrains-mono-bold": "JetBrains Mono Bold",
+  "binDesigner.type.font.osifont": "Osifont",
   "binDesigner.type.font.poppins": "Poppins",
   "binDesigner.type.sharedLook": "Společný vzhled",
   "binDesigner.type.sharedLookHint": "Popisky bez vlastního stylu použijí tento vzhled.",
