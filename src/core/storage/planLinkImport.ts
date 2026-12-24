@@ -6,14 +6,6 @@ import { decodePlanLink } from '@/shared/plan/planLink';
 import { importLayoutJSON } from './ShareService';
 import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
 
-/**
- * Builds the layout in a `#plan=` link with the same code that the agent tool
- * used, links the bins that name a design this device holds, then imports it
- * like any shared layout, which validates it and gives it fresh ids. Loaded on
- * demand: plan links are rare, and startup stays small. `unlinked` counts the
- * bins that named a design and open as plain bins. `noLipBins` names, by their
- * fresh ids, the bins that the plan gives no stacking lip.
- */
 export async function importPlanLink(value: string): Promise<{
   layout: Layout | null;
   errors: string[];

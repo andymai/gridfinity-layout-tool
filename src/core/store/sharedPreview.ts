@@ -30,7 +30,6 @@ export interface SharedPreviewData {
   designIds?: Readonly<Record<string, string>>;
   /** The layout came from a `#plan=` link that an AI agent wrote */
   source?: 'plan';
-  /** The plan's bins with no stacking lip, which get their designs when the plan saves */
   noLipBins?: readonly BinId[];
 }
 

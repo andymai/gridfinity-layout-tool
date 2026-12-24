@@ -1,6 +1,6 @@
 import { isOk } from '@/core/result';
 import type { Bin, BinId, DesignId, Layout } from '@/core/types';
-import { getDesignStorePort } from './designStorePort';
+import { getDesignStorePort } from '@/core/storage/designStorePort';
 
 export interface BinSize {
   readonly width: number;
@@ -8,11 +8,6 @@ export interface BinSize {
   readonly height: number;
 }
 
-/**
- * Makes one default design with no stacking lip for each size among the named
- * bins that are still plain, rectangular bins of the layout, and links them to
- * it. `failed` counts the bins that stay plain because their design did not save.
- */
 export async function linkNoLipDesigns(
   layout: Layout,
   noLipBins: readonly BinId[],

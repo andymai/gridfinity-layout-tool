@@ -15,7 +15,7 @@ import { binId, designId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
-import { SharedLayoutBanner } from './SharedLayoutBanner';
+import { SharedLayoutBanner } from '@/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner';
 
 vi.unmock('@/i18n');
 

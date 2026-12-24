@@ -21,7 +21,6 @@ export function planDesigns(bins: readonly PlanBin[]): ReadonlyMap<BinId, Design
   return designs;
 }
 
-/** The ids that the plan gives its bins with `stackingLip: false`. */
 export function planNoLipBins(bins: readonly PlanBin[]): ReadonlySet<BinId> {
   return new Set(
     bins

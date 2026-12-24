@@ -5,15 +5,6 @@ import type { PlanArrangement } from './buildPlanLayout';
 import { planInput } from './planInput';
 import type { PlanInput } from './planInput';
 
-/**
- * The newest link version that this app reads. A link opens with the
- * placement of its own version, as the answer that gave it drew: largest
- * first before v3, and zones without gathered free space at v3. A plan writes
- * v8 only when a bin sets `stackingLip`, v7 only when a bin sets `turn`, v6
- * only when it names a print bed and v5 only when a bin names a design, so an
- * older app asks for an update instead of refusing the field, and every other
- * plan still opens there.
- */
 export const PLAN_LINK_VERSION = 8;
 const PLAN_LINK_VERSION_TURN = 7;
 const PLAN_LINK_VERSION_BED = 6;
