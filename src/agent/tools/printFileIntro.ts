@@ -1,6 +1,5 @@
 import type { ToolContext } from '../contract/tool';
 
-/** What to tell the person about a print file, before the link or the path of it. */
 export function printFileIntro(
   what: string,
   context: Pick<ToolContext, 'printFilesOnDisk'>,

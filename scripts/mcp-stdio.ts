@@ -13,6 +13,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { Writable } from 'node:stream';
 import {
   designForFiles,
   layoutExportForFiles,
@@ -48,7 +49,6 @@ function makerFor(file: string, format: BinFileFormat, kind: BinFilesKind): () =
   return () => makeBinFile(design.value, format);
 }
 
-/** Never replaces a file of other content: the next free number goes in the name. */
 async function writeNew(dir: string, fileName: string, data: Uint8Array): Promise<string> {
   const { name, ext } = path.parse(fileName);
   for (let copy = 1; ; copy++) {
@@ -79,13 +79,26 @@ export function printFilesTo(dir: string): PrintFileLink {
   };
 }
 
+/** The kernel prints a banner for each STEP file, and stdout may carry the protocol only. */
+export function takeStdout(): Writable {
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = process.stderr.write.bind(process.stderr);
+  return new Writable({
+    write: (chunk: Uint8Array, _encoding, done) => {
+      write(chunk, done);
+    },
+  });
+}
+
 async function main(): Promise<void> {
-  // Stdout carries the protocol, and the docs, fonts and skills load from the working directory.
+  const protocolOut = takeStdout();
+  const outDir = path.resolve(
+    process.env.GRIDFINITY_MCP_OUT ?? path.join(os.homedir(), 'Downloads', 'gridfinity')
+  );
+  // The docs, fonts and skills load from the working directory.
   process.chdir(ROOT);
   process.env.DOCS_ASK_CORPUS_DIR ??= path.join(ROOT, 'apps', 'docs', '.vitepress', 'dist');
   const origin = process.env.GRIDFINITY_MCP_ORIGIN ?? 'https://gridfinitylayouttool.com';
-  const outDir =
-    process.env.GRIDFINITY_MCP_OUT ?? path.join(os.homedir(), 'Downloads', 'gridfinity');
 
   const [{ createMcpServer }, { attachSkills }, { StdioServerTransport }, pkg] = await Promise.all([
     import('../api/_lib/mcp/server.js'),
@@ -104,7 +117,7 @@ async function main(): Promise<void> {
   await attachSkills(server, (error) => {
     process.stderr.write(`gridfinity-mcp: skills not attached: ${error.message}\n`);
   });
-  await server.connect(new StdioServerTransport());
+  await server.connect(new StdioServerTransport(process.stdin, protocolOut));
 }
 
 if (process.argv[1]?.endsWith('mcp-stdio.ts')) await main();

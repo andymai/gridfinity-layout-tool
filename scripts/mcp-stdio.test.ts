@@ -4,7 +4,33 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { designFileJson } from '@/shared/plan/designLink';
-import { printFilesTo } from './mcp-stdio';
+import { printFilesTo, takeStdout } from './mcp-stdio';
+
+describe('takeStdout', () => {
+  it('keeps stdout for the protocol, and sends other output to stderr', () => {
+    const { stdout, stderr } = process;
+    const originals = { out: stdout.write, err: stderr.write };
+    const out: string[] = [];
+    const err: string[] = [];
+    const into = (list: string[]) =>
+      ((chunk: string | Uint8Array) => {
+        list.push(Buffer.from(chunk as Uint8Array).toString());
+        return true;
+      }) as typeof stdout.write;
+    try {
+      stdout.write = into(out);
+      stderr.write = into(err);
+      const protocol = takeStdout();
+      stdout.write('kernel banner');
+      protocol.write('{"jsonrpc":"2.0"}');
+    } finally {
+      stdout.write = originals.out;
+      stderr.write = originals.err;
+    }
+    expect(out).toEqual(['{"jsonrpc":"2.0"}']);
+    expect(err).toEqual(['kernel banner']);
+  });
+});
 
 describe('printFilesTo', () => {
   let dir: string;

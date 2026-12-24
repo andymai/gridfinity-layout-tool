@@ -1188,7 +1188,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "integer",
         },
         "fileLink": {
-          "description": "With exportFormat, when the server makes print files and a bin has a design: downloads the ZIP of the layout export for 24 hours, with the default print settings. The server makes it on the first open, which can take some minutes for a large layout.",
+          "description": "With exportFormat, when the server makes print files and a bin has a design: downloads the ZIP of the layout export for 24 hours, with the default print settings. The server makes it on the first open, which can take some minutes for a large layout. A server on the person's own computer gives the path of the finished file here instead.",
           "type": "string",
         },
         "findings": {
@@ -1728,7 +1728,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "object",
         },
         "fileLink": {
-          "description": "With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person.",
+          "description": "With exportFormat, when the server makes print files and each piece fits the bed: downloads the plate for 24 hours, as one file, or as a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings. The baseplate page of link uses the print settings of the person. A server on the person's own computer gives the path of the finished file here instead.",
           "type": "string",
         },
         "grid": {
@@ -2373,7 +2373,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "string",
         },
         "fileLink": {
-          "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
+          "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person. A server on the person's own computer gives the path of the finished file here instead.",
           "type": "string",
         },
         "findings": {
@@ -3343,7 +3343,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                         "type": "string",
                       },
                       "fileLink": {
-                        "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person.",
+                        "description": "With exportFormat, when the server makes print files: downloads the file for 24 hours, as 3MF for a design that shows more than one color. The server makes it on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece. The export dialog of exportLink can split a bin for the print bed and use the print settings of the person. A server on the person's own computer gives the path of the finished file here instead.",
                         "type": "string",
                       },
                       "findings": {
