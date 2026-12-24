@@ -19,13 +19,14 @@ const build: GoodBuild = {
     error: null,
     timingMs: 0,
   },
+  isDraft: false,
   session: 4,
 };
 
 function Shown() {
   const text = useDisplayedDesigner(
     ({ params, generation }) =>
-      `${params.width} wide, ${generation.status}, ${generation.mesh?.indices?.length} corners`
+      `${params.width} wide, ${generation.isDraft ? 'draft' : generation.status}, ${generation.mesh?.indices?.length} corners`
   );
   return <p>{text}</p>;
 }
@@ -57,6 +58,15 @@ it('shows the earlier bin with the model it had, and then hands its view to the 
   expect(write).not.toHaveBeenCalled();
   unmount();
   expect(write).toHaveBeenCalledExactlyOnceWith(view);
+});
+
+it('still tells a draft from an exact shape', () => {
+  render(
+    <LastGoodBin build={{ ...build, isDraft: true }}>
+      <Shown />
+    </LastGoodBin>
+  );
+  expect(screen.getByText('3 wide, draft, 3 corners')).toBeInTheDocument();
 });
 
 it('leaves the view of another design alone', () => {

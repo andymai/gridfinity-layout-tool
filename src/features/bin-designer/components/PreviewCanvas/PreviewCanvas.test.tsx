@@ -614,6 +614,7 @@ describe('PreviewCanvas', () => {
           error: null,
           timingMs: 0,
         },
+        isDraft: false,
         session: 4,
       };
       const failAfter = (lastGood: GoodBuild | null, more: Partial<DesignerState> = {}): void => {

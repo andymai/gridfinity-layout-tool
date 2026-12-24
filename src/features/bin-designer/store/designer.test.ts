@@ -454,7 +454,7 @@ describe('useDesignerStore', () => {
         const mesh = meshOf(1);
         finish(mesh);
         const { params, designSession: session } = useDesignerStore.getState();
-        expect(lastGood()).toEqual({ params, mesh, session });
+        expect(lastGood()).toEqual({ params, mesh, isDraft: false, session });
         expect(lastGood()?.mesh.vertices).toBe(mesh.vertices);
         finish(FAILED);
         useDesignerStore.getState().setParam('width', 5);
@@ -471,6 +471,7 @@ describe('useDesignerStore', () => {
         useDesignerStore.getState().setGenerationStatus('complete');
         useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
         expect(lastGood()?.mesh).toBe(draft);
+        expect(lastGood()?.isDraft).toBe(true);
       });
 
       it('is the bin that an undo brings back without a build', () => {
