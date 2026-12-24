@@ -1,5 +1,7 @@
+import type { Camera } from 'three';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
+import { isParallel } from '@/shared/utils/cameraProjection';
 
 export type CutAxis = 'x' | 'y' | 'z';
 
@@ -62,6 +64,12 @@ export function cutCenter(axis: CutAxis, body: CutBox): number {
 /** Where a cut goes until someone moves it. An axis left out gets the middle. */
 export type CutStart = Partial<Record<CutAxis, number>>;
 
+/** What a cut is measured from, and where it starts. */
+export interface CutFrame {
+  readonly body: CutBox;
+  readonly start: CutStart;
+}
+
 export function cutOffset(
   cut: CutPlacement,
   body: CutBox,
@@ -114,4 +122,19 @@ export function sideOfCut(
   p: { readonly x: number; readonly y: number; readonly z: number }
 ): number {
   return plane.normal.x * p.x + plane.normal.y * p.y + plane.normal.z * p.z + plane.constant;
+}
+
+/**
+ * Whether a camera has the face of a cut behind it. `reach` is the box of what the cut
+ * can go through. A parallel view also shows what is behind its camera.
+ */
+export function isPastCut(
+  camera: Camera,
+  cut: CutPlacement,
+  { body, start }: CutFrame,
+  reach: CutBox
+): boolean {
+  if (isParallel(camera)) return false;
+  const offset = cutOffset(cut, body, cutRange(cut.axis, body, reach), start);
+  return sideOfCut(cutPlane(cut, body, offset), camera.position) >= 0;
 }

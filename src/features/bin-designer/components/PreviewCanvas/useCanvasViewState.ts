@@ -14,8 +14,12 @@ import {
 } from '@/features/bin-designer/store/displayedDesign';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
-import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
-import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import type {
+  CutBox,
+  CutFrame,
+  CutPlacement,
+} from '@/shared/components/preview/cutView/cutPlacement';
+import { isPastCut, viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
@@ -49,6 +53,7 @@ interface CanvasViewStateArgs extends Omit<CanvasMoves, 'turnToView'> {
   readonly framedDistance: number;
   /** The middle of the design. A new one is where the camera looks next. */
   readonly framingTarget: CameraDirection;
+  readonly cutFrame: CutFrame;
   /** A box around all that is on screen, also a raised lid and loose parts. */
   readonly shownBox: () => Box3 | undefined;
 }
@@ -66,6 +71,7 @@ export function useCanvasViewState({
   stopFramingRef,
   framedDistance,
   framingTarget,
+  cutFrame,
   shownBox,
   moveToView,
   zoomToFit,
@@ -121,11 +127,18 @@ export function useCanvasViewState({
     (placement: CutPlacement) => {
       const controls = controlsRef.current;
       if (!controls) return;
-      const eye = controls.object.position.clone().sub(controls.target).toArray();
-      const view = viewOfCut(placement, heading() ?? eye);
+      const camera = controls.object;
+      const going = heading();
+      const eye = going ?? camera.position.clone().sub(controls.target).toArray();
+      const shown = shownBox();
+      const reach: CutBox = shown
+        ? { min: shown.min.toArray(), max: shown.max.toArray() }
+        : cutFrame.body;
+      const isPast = !going && isPastCut(camera, placement, cutFrame, reach);
+      const view = viewOfCut(placement, eye) ?? (isPast ? eye : null);
       if (view) showView(view);
     },
-    [controlsRef, heading, showView]
+    [controlsRef, cutFrame, heading, showView, shownBox]
   );
   const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
     useCutViewState({

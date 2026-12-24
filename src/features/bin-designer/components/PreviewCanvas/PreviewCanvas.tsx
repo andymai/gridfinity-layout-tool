@@ -112,7 +112,7 @@ import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
-import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CutFrame } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace, fitsOnePanel } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
@@ -328,6 +328,25 @@ function BinPreviewCanvas({
     return modelRef.current ? shownFramingBox(modelRef.current, body) : undefined;
   }, [envelope, width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm]);
 
+  const cutFrame = useMemo((): CutFrame => {
+    const size = shownSize(params, envelope, structure);
+    const { min, max } = binFramingBox(
+      width,
+      depth,
+      size.height,
+      size.gridUnitMm,
+      size.heightUnitMm,
+      size.gridUnitMmY
+    );
+    return {
+      body: {
+        min: [min[0], min[1], min[2] + PREVIEW_Z_OFFSET],
+        max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
+      },
+      start: envelope ? {} : cutStart(params),
+    };
+  }, [params, envelope, structure, width, depth]);
+
   const view = useCanvasViewState({
     role,
     controlsRef,
@@ -336,6 +355,7 @@ function BinPreviewCanvas({
     framedDistance,
     ...moves,
     framingTarget,
+    cutFrame,
     shownBox,
   });
   const {
@@ -391,27 +411,15 @@ function BinPreviewCanvas({
     [setCameraPreset, resetView, fitView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
 
-  const cutBody = useMemo((): CutBox => {
-    const size = shownSize(params, envelope, structure);
-    const { min, max } = binFramingBox(
-      width,
-      depth,
-      size.height,
-      size.gridUnitMm,
-      size.heightUnitMm,
-      size.gridUnitMmY
-    );
-    return {
-      min: [min[0], min[1], min[2] + PREVIEW_Z_OFFSET],
-      max: [max[0], max[1], max[2] + PREVIEW_Z_OFFSET],
-    };
-  }, [params, envelope, structure, width, depth]);
   const ownsKey = useCallback(
     (e: KeyboardEvent) => isCanvasOnTop(role) && !isKeyClaimed(e),
     [role]
   );
-  const cutStartsAt = useMemo(() => (envelope ? {} : cutStart(params)), [envelope, params]);
-  const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
+  const { cut, setModelBox } = useCut(
+    cutView.on ? cutView.placement : null,
+    cutFrame.body,
+    cutFrame.start
+  );
   const highlight = useSceneHighlight();
 
   const swapZoneWithToast = useSwapZoneWithToast();
