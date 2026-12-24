@@ -483,6 +483,8 @@ export function useGeneration(): void {
       useDesignerStore.subscribe((now, before) => {
         if (now.generation.meshRestores === before.generation.meshRestores) return;
         genTokenRef.current += 1;
+        // Its reports are filed under the epoch, which undo leaves as it is.
+        useLabelListPreviewStore.setState({ reportEpoch: null, reports: {} });
       }),
     []
   );
