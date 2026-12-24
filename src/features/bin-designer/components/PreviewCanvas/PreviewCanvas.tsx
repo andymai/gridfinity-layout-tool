@@ -924,34 +924,39 @@ function BinPreviewCanvas({
                 {...turnEvents}
               />
             </Canvas>
-          </WebGLErrorBoundary>
 
-          {barsShown && (
-            <DesignerViewBar
-              view={view}
-              cutPanelShown={cutPanelShown}
-              onCutPress={pressCutButton}
-              isPreview={isPreview}
-              hasLid={showLidSlider}
-              hingeStopDeg={hingeStopDeg}
-              hasLooseFeet={showFeetSlider}
-              hasLooseRest={showRestSlider}
-              isSplit={needsSplit}
-              offersSizes={!isPreview && isBinKind && !showSplitPieces}
-            />
-          )}
-          {barsShown && !(onePanel && cutPanelShown) && (
-            <PreviewBottom
-              status={showOverlay && <GeneratingIndicator docked />}
-              notice={
-                !isPreview &&
-                !partSelected &&
-                !toolInUse && <TouchHint docked turned={activePreset === null} />
-              }
-              tools={!isPreview && <DesignerToolBar hasParts={pickingParts && hasParts} />}
-              corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
-            />
-          )}
+            {barsShown && (
+              <DesignerViewBar
+                view={view}
+                cutPanelShown={cutPanelShown}
+                onCutPress={pressCutButton}
+                isPreview={isPreview}
+                hasLid={showLidSlider}
+                hingeStopDeg={hingeStopDeg}
+                hasLooseFeet={showFeetSlider}
+                hasLooseRest={showRestSlider}
+                isSplit={needsSplit}
+                offersSizes={!isPreview && isBinKind && !showSplitPieces}
+              />
+            )}
+            {barsShown && !(isMobile && cutPanelShown) && (
+              <PreviewBottom
+                status={showOverlay && <GeneratingIndicator docked />}
+                notice={
+                  !isPreview &&
+                  !partSelected &&
+                  !toolInUse && <TouchHint docked turned={activePreset === null} />
+                }
+                tools={
+                  !isPreview &&
+                  !(onePanel && cutPanelShown) && (
+                    <DesignerToolBar hasParts={pickingParts && hasParts} />
+                  )
+                }
+                corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
+              />
+            )}
+          </WebGLErrorBoundary>
 
           {/* Nostalgic loading indicator (bottom center) */}
           {!barsShown && showOverlay && <GeneratingIndicator />}
