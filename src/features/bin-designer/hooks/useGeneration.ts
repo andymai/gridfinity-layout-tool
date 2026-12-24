@@ -94,6 +94,8 @@ export function useGeneration(): void {
   // change must regenerate even though it doesn't bump the design epoch.
   const nozzleSizeMm = useSettingsStore((state) => state.settings.printSettings.nozzleSizeMm);
   const prevNozzleRef = useRef(nozzleSizeMm);
+  const meshRestores = useDesignerStore((state) => state.generation.meshRestores);
+  const prevRestoresRef = useRef(meshRestores);
 
   const setGenerationStatus = useDesignerStore((state) => state.setGenerationStatus);
   const setGenerationResult = useDesignerStore((state) => state.setGenerationResult);
@@ -149,6 +151,8 @@ export function useGeneration(): void {
       // a newer edit, and this mesh is not that edit's.
       const epoch = useDesignerStore.getState().generation.epoch;
 
+      const token = ++genTokenRef.current;
+
       // Pre-flight validation: reject degenerate compartment configurations
       const compartmentCheck = validateParamsCompartments(currentParams);
       if (isErr(compartmentCheck)) {
@@ -158,7 +162,6 @@ export function useGeneration(): void {
         return;
       }
 
-      const token = ++genTokenRef.current;
       // A new edit cancels any pending idle export-warm.
       if (warmTimerRef.current !== null) {
         clearTimeout(warmTimerRef.current);
@@ -263,7 +266,10 @@ export function useGeneration(): void {
 
         if (result.perfSnapshot) pushPerfSnapshot(result.perfSnapshot);
 
-        setGenerationResult(toMeshPayload(result), { cacheable: designParams === currentParams });
+        setGenerationResult(
+          { ...toMeshPayload(result), nozzleSizeMm: genParams.nozzleSizeMm },
+          { cacheable: designParams === currentParams }
+        );
         setGenerationStatus('complete');
         setBuiltEpoch(epoch);
         if (previewLine !== null && genParams.label.enabled) {
@@ -299,6 +305,7 @@ export function useGeneration(): void {
         if (e instanceof Error && e.message === 'Generation cancelled') {
           return;
         }
+        if (token !== genTokenRef.current) return;
 
         setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
         setGenerationStatus('error');
@@ -336,6 +343,7 @@ export function useGeneration(): void {
         setBuiltEpoch(epoch);
       } catch (e) {
         if (e instanceof Error && e.message === 'Generation cancelled') return;
+        if (token !== genTokenRef.current) return;
         setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
         setGenerationStatus('error');
         setBuiltEpoch(epoch);
@@ -467,6 +475,18 @@ export function useGeneration(): void {
     };
   }, [setWasmStatus, setDraftResult, runGeneration, runItemGeneration, dispatchDraft]);
 
+  // A build that still runs when undo brings a mesh back is of the undone edit.
+  // Not an effect: its result could land before one runs. Not a cancel: that
+  // would also end the timeout that replaces a stuck worker.
+  useEffect(
+    () =>
+      useDesignerStore.subscribe((now, before) => {
+        if (now.generation.meshRestores === before.generation.meshRestores) return;
+        genTokenRef.current += 1;
+      }),
+    []
+  );
+
   // Re-generate when epoch changes (after initialization)
   useEffect(() => {
     if (!initializedRef.current) return;
@@ -499,6 +519,17 @@ export function useGeneration(): void {
     if (!initializedRef.current || itemKind !== 'bin') return;
     void runGeneration(useDesignerStore.getState().params);
   }, [previewLine, itemKind, runGeneration]);
+
+  // Undo's mesh can be of another nozzle, and never has a list line in it.
+  useEffect(() => {
+    if (prevRestoresRef.current === meshRestores) return;
+    prevRestoresRef.current = meshRestores;
+    if (!initializedRef.current || itemKind !== 'bin') return;
+    const built = useDesignerStore.getState().generation.mesh?.nozzleSizeMm;
+    const wanted = withSocketNozzle(params, nozzleSizeMm).nozzleSizeMm;
+    const hasLine = previewLine !== null && params.label.enabled;
+    if (built !== wanted || hasLine) void runGeneration(params);
+  }, [meshRestores, nozzleSizeMm, previewLine, itemKind, params, runGeneration]);
 
   // Re-generate when the print nozzle changes. Nozzle is not part of the design
   // (so it doesn't bump the epoch), but a socket bin's pocket clearance scales

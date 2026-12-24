@@ -320,6 +320,8 @@ export function restoreHistoryEntry(state: Draft<DesignerState>, entry: HistoryE
     state.generation.isDraft = false;
     pendingMeshCache = entry.mesh;
     // epoch unchanged -- no regeneration needed
+    state.generation.builtEpoch = state.generation.epoch;
+    state.generation.meshRestores += 1;
   } else {
     // No cache: increment epoch to trigger regeneration
     state.generation.epoch += 1;

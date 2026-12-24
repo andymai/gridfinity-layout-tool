@@ -277,6 +277,7 @@ export const DEFAULT_GENERATION_STATE: GenerationState = {
   progress: 0,
   epoch: 0,
   builtEpoch: -1,
+  meshRestores: 0,
   perfHistory: [],
 } as const;
 
