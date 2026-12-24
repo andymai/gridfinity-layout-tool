@@ -246,6 +246,40 @@ describe('measuring on a cut', () => {
     expect(probe?.to.z).toBeCloseTo(8);
   });
 
+  it('measures one wall and not the diagonal in an inner corner', () => {
+    const outline = [
+      [0, 0],
+      [50, 0],
+      [50, 5],
+      [5, 5],
+      [5, 50],
+      [0, 50],
+    ];
+    const angle = new Float32Array(
+      outline.flatMap(([x, z], i) => {
+        const [nextX, nextZ] = outline[(i + 1) % outline.length];
+        const [a, b] = [
+          [x, -10, z],
+          [nextX, -10, nextZ],
+        ];
+        const [c, d] = [
+          [nextX, 10, nextZ],
+          [x, 10, z],
+        ];
+        return [...a, ...b, ...c, ...a, ...c, ...d];
+      })
+    );
+    const probe = thicknessOnCut(
+      { x: 4.9, y: 0, z: 4.8 },
+      cutEdges(angle, null, plane),
+      angle,
+      null
+    );
+    if (!probe) throw new Error('no thickness');
+    const { from, to } = probe;
+    expect(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)).toBeCloseTo(5);
+  });
+
   it('has no thickness for a click exactly on an edge', () => {
     const edges = cutEdges(trough, null, plane);
     expect(thicknessOnCut({ x: -10, y: 0, z: 8 }, edges, trough, null)).toBeNull();

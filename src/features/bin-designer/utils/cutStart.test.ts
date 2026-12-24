@@ -39,6 +39,12 @@ describe('cutStart', () => {
     expect(cutStart(wide).x).toBe(42);
   });
 
+  it('goes through a half foot that is there and not the cut-off half beside it', () => {
+    const cells = Array.from({ length: 12 }, (_, i): 0 | 1 => (i % 6 < 3 ? 1 : 0));
+    const { x } = cutStart({ ...bin({ width: 3 }), cellMask: { cols: 6, rows: 2, cells } });
+    expect(x).toBe(52.5);
+  });
+
   it('goes through the whole foot after a half one', () => {
     const { x } = cutStart({ ...bin({ width: 1.5 }), fractionalEdgeX: 'start' });
     expect(x).toBe(42);
