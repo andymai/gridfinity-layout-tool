@@ -8,17 +8,15 @@
  * each converts once, here in {@link addScrewHoleAt} and nowhere else.
  *
  * Pattern (per hole), mirroring `directMeshMagnets`:
- *   - Cancel disc CANCEL_EPSILON below the entry plane facing -Z, punching the
- *     surface the screw enters (top face for a margin site, pocket floor for a
- *     floor site) without z-fighting it. A junction has no face to punch: the
+ *   - Cancel disc on the entry plane facing -Z, against the surface the screw
+ *     enters (top face for a margin site, pocket floor for a floor site). A junction has no face to punch: the
  *     post is a knife edge at the top, so it gets the bore wall instead, drawn
  *     only where the bore passes through the post.
  *   - Head recess band: a truncated cone (countersink) or a plain cylinder plus
  *     a shoulder annulus (counterbore).
  *   - Shaft band down to the underside, since a screw that stops inside the
  *     plate fastens nothing.
- *   - Cancel disc CANCEL_EPSILON above the slab bottom facing +Z, so the hole
- *     opens on the bottom face that the solid/lattice bottom covers.
+ *   - Cancel disc on the slab bottom facing +Z, against the face that covers it.
  */
 
 import type { ScrewHoleParams } from '@/core/types/baseplate';
@@ -28,7 +26,7 @@ import {
   screwHeadRecessDepth,
 } from '@/shared/generation/screwHolePlan';
 import type { MeshBuilder } from './directMeshBuilder';
-import { CANCEL_EPSILON, CIRCLE_SEGMENTS } from './directMeshBuilder';
+import { CIRCLE_SEGMENTS } from './directMeshBuilder';
 import { circlePoints } from './directMeshShapes';
 import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
 import { junctionPostDepthMm } from '@/shared/generation/screwJunctionPlan';
@@ -109,7 +107,7 @@ function addBand(
   }
   for (let i = 0; i < unit.length; i++) {
     const j = (i + 1) % unit.length;
-    mb.pushQuad(top[j], top[i], bot[i], bot[j]);
+    mb.pushQuad(top[i], top[j], bot[j], bot[i]);
   }
 }
 
@@ -164,7 +162,7 @@ function addJunctionBore(
   }
   for (let i = 0; i < unit.length; i++) {
     const j = (i + 1) % unit.length;
-    mb.pushQuad(top[j], top[i], bot[i], bot[j]);
+    mb.pushQuad(top[i], top[j], bot[j], bot[i]);
   }
 }
 
@@ -226,7 +224,7 @@ export function addScrewHoleAt(
       unit
     );
   } else {
-    addDisc(mb, sx, sy, zEntry - CANCEL_EPSILON, entryRadius, -1, unit);
+    addDisc(mb, sx, sy, zEntry, entryRadius, -1, unit);
   }
 
   if (recess > 0) {
@@ -240,5 +238,5 @@ export function addScrewHoleAt(
     addBand(mb, sx, sy, shaftRadius, zRecess, shaftRadius, zBottom, unit);
   }
 
-  addDisc(mb, sx, sy, zBottom + CANCEL_EPSILON, exitRadius, 1, unit);
+  addDisc(mb, sx, sy, zBottom, exitRadius, 1, unit);
 }

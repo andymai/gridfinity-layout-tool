@@ -6,14 +6,14 @@
  * `tangentVectors(nx, ny)` to get an orthogonal frame for sweeping the
  * circle profile.
  *
- * Holes use the cancellation pattern: a cancel face inset by CANCEL_EPSILON
- * punches the existing wall mesh, then cylinder walls go inward, then a
- * floor closes the hole. This mirrors the magnet-hole approach.
+ * Holes use the cancellation pattern: a cancel face against the existing wall
+ * mesh, then cylinder walls go inward, then a floor closes the hole. This
+ * mirrors the magnet-hole approach.
  */
 
 import { NUB_CIRCLE_SEGMENTS } from './generatorTypes';
 import type { MeshBuilder } from './directMeshBuilder';
-import { CANCEL_EPSILON, tangentVectors } from './directMeshBuilder';
+import { tangentVectors } from './directMeshBuilder';
 
 /**
  * Add a cylindrical nub (male protrusion) at a wall face.
@@ -40,6 +40,7 @@ export function addConnectorNub(
 
   // Generate circle points at base, tip (cylinder wall normals), and tip cap (face normal).
   const baseVerts: number[] = [];
+  const baseCapVerts: number[] = [];
   const tipVerts: number[] = [];
   const tipCapVerts: number[] = [];
 
@@ -58,6 +59,7 @@ export function addConnectorNub(
     const dz = radius * rnz;
 
     baseVerts.push(mb.pushVertex(cx + dx, cy + dy, cz + dz, rnx, rny, rnz));
+    baseCapVerts.push(mb.pushVertex(cx + dx, cy + dy, cz + dz, -nx, -ny, -nz));
     tipVerts.push(mb.pushVertex(tipX + dx, tipY + dy, tipZ + dz, rnx, rny, rnz));
     tipCapVerts.push(mb.pushVertex(tipX + dx, tipY + dy, tipZ + dz, nx, ny, nz));
   }
@@ -67,6 +69,13 @@ export function addConnectorNub(
     const j = (i + 1) % NUB_CIRCLE_SEGMENTS;
     // CCW from outside: base_i, tip_i, tip_j, base_j
     mb.pushQuad(baseVerts[i], tipVerts[i], tipVerts[j], baseVerts[j]);
+  }
+
+  // Against the wall, so that the nub is a body of its own.
+  const baseCenter = mb.pushVertex(cx, cy, cz, -nx, -ny, -nz);
+  for (let i = 0; i < NUB_CIRCLE_SEGMENTS; i++) {
+    const j = (i + 1) % NUB_CIRCLE_SEGMENTS;
+    mb.pushTriangle(baseCenter, baseCapVerts[j], baseCapVerts[i]);
   }
 
   // Tip cap (fan, normal = outward direction)
@@ -114,15 +123,11 @@ export function addConnectorHole(
     ]);
   }
 
-  // Offset inward by CANCEL_EPSILON (opposite to normal) to avoid z-fighting.
   {
-    const cancelCx = cx - nx * CANCEL_EPSILON;
-    const cancelCy = cy - ny * CANCEL_EPSILON;
-    const cancelCz = cz - nz * CANCEL_EPSILON;
-    const center = mb.pushVertex(cancelCx, cancelCy, cancelCz, nx, ny, nz);
+    const center = mb.pushVertex(cx, cy, cz, nx, ny, nz);
     const verts: number[] = [];
     for (const [dx, dy, dz] of circlePts) {
-      verts.push(mb.pushVertex(cancelCx + dx, cancelCy + dy, cancelCz + dz, nx, ny, nz));
+      verts.push(mb.pushVertex(cx + dx, cy + dy, cz + dz, nx, ny, nz));
     }
     // Facing outward: CW from outside (reverse winding to cancel existing wall)
     for (let i = 0; i < NUB_CIRCLE_SEGMENTS; i++) {

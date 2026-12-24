@@ -6,7 +6,7 @@ import type { ScrewHoleParams } from '@/core/types/baseplate';
 import { mm } from '@/core/types';
 import { pocketCornerRadius, MAGNET_FLOOR } from './generatorConstants';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
-import { CANCEL_EPSILON, CIRCLE_SEGMENTS } from './directMeshBuilder';
+import { CIRCLE_SEGMENTS } from './directMeshBuilder';
 import { junctionBoreRadius } from './directMeshScrews';
 import {
   effectiveMarginBands,
@@ -451,10 +451,10 @@ describe('baseplateDirectMesh', () => {
 
     // 2 edges (front+back) × 2 boundaries each = 4 connectors total
     // Each connector adds a fixed number of triangles (cylinder + caps)
-    // Nub: NUB_CIRCLE_SEGMENTS * 2 (wall) + NUB_CIRCLE_SEGMENTS (tip cap) = 36
+    // Nub: NUB_CIRCLE_SEGMENTS * 2 (wall) + NUB_CIRCLE_SEGMENTS * 2 (both caps) = 48
     // Hole: NUB_CIRCLE_SEGMENTS (cancel) + NUB_CIRCLE_SEGMENTS * 2 (wall) + NUB_CIRCLE_SEGMENTS (floor) = 48
-    // Front = male (36 each × 2 = 72), Back = female (48 each × 2 = 96) → total 168
-    expect(diff).toBe(168);
+    // Front = male (48 each × 2 = 96), Back = female (48 each × 2 = 96) → total 192
+    expect(diff).toBe(192);
   });
 
   it('nubs expand bounding box on front join edge (-Y)', () => {
@@ -570,15 +570,13 @@ describe('baseplateDirectMesh', () => {
     expect(Math.abs(actual - expected)).toBeLessThan(AREA_TOL_MM2);
   });
 
-  it('through-cut 2×2: bottom face mirrors the top (slab band closed from below)', () => {
+  it('through-cut 2×2: the underside reaches in to the narrow end of each pocket', () => {
     const params = defaults({ width: 2, depth: 2, magnetHoles: false });
-    const mesh = generateDirect(params, noop);
+    const draft = horizontalFaceArea(generateDirect(params, noop), -1, 0);
+    const exact = horizontalFaceArea(generateBrep(params, noop, true), -1, 0);
 
-    const top = horizontalFaceArea(mesh, 1, PLATE_PROFILE_HEIGHT);
-    const bottom = horizontalFaceArea(mesh, -1, 0);
-
-    expect(bottom).toBeGreaterThan(0);
-    expect(Math.abs(top - bottom)).toBeLessThan(AREA_TOL_MM2);
+    expect(draft).toBeGreaterThan(1000);
+    expect(Math.abs(draft - exact)).toBeLessThan(AREA_TOL_MM2);
   });
 
   it('magnet 2×2: bottom face is fully closed (slab outline area)', () => {
@@ -860,7 +858,7 @@ describe('direct mesh mount-down screw holes (#3425)', () => {
     const plain = defaults({ width: 3, depth: 3 });
     const screwed = { ...plain, screwHoles: SCREWS, screwPadThicknessMm: PAD };
 
-    const withoutScrews = generateDirect(plain, noop);
+    const withoutScrews = generateDirect({ ...plain, solidFloor: true }, noop);
     const withScrews = generateDirect(screwed, noop);
 
     expect(withScrews.triangleCount).toBeGreaterThan(withoutScrews.triangleCount);
@@ -881,13 +879,9 @@ describe('direct mesh mount-down screw holes (#3425)', () => {
     const mesh = generateDirect(params, noop);
     // Entry: a floor screw opens at the pocket floor (z = PAD), never at the
     // top face, or the cone would carve through the socket a bin seats in.
-    expect(keys(discCentresAt(mesh, PAD - CANCEL_EPSILON, -1))).toEqual(
-      keys(holes.map((h) => [h.x, h.y] as const))
-    );
+    expect(keys(discCentresAt(mesh, PAD, -1))).toEqual(keys(holes.map((h) => [h.x, h.y] as const)));
     // Exit: the shaft has to punch the slab bottom too.
-    expect(keys(discCentresAt(mesh, CANCEL_EPSILON, 1))).toEqual(
-      keys(holes.map((h) => [h.x, h.y] as const))
-    );
+    expect(keys(discCentresAt(mesh, 0, 1))).toEqual(keys(holes.map((h) => [h.x, h.y] as const)));
   });
 
   it('drills the margin sites at the top face when the padding hosts them', () => {
@@ -906,12 +900,10 @@ describe('direct mesh mount-down screw holes (#3425)', () => {
     expect(holes.every((h) => h.site === 'margin')).toBe(true);
 
     const mesh = generateDirect(params, noop);
-    expect(keys(discCentresAt(mesh, PLATE_PROFILE_HEIGHT - CANCEL_EPSILON, -1))).toEqual(
+    expect(keys(discCentresAt(mesh, PLATE_PROFILE_HEIGHT, -1))).toEqual(
       keys(holes.map((h) => [h.x, h.y] as const))
     );
-    expect(keys(discCentresAt(mesh, CANCEL_EPSILON, 1))).toEqual(
-      keys(holes.map((h) => [h.x, h.y] as const))
-    );
+    expect(keys(discCentresAt(mesh, 0, 1))).toEqual(keys(holes.map((h) => [h.x, h.y] as const)));
   });
 
   it('keeps every hole inside the slab it was cut from', () => {
@@ -941,7 +933,7 @@ describe('direct mesh mount-down screw holes (#3425)', () => {
     const mesh = generateDirect(params, noop);
     const floorZ = screwPadThicknessMm(bore, 0);
 
-    expect(discCentresAt(mesh, floorZ - CANCEL_EPSILON, -1)).toHaveLength(4);
+    expect(discCentresAt(mesh, floorZ, -1)).toHaveLength(4);
     // The flat shoulder a socket head seats on: one +Z annulus per hole.
     const shoulderZ = floorZ - 3;
     let shoulderVerts = 0;
@@ -970,9 +962,9 @@ describe('direct mesh mount-down screw holes (#3425)', () => {
       [-21, 21],
       [21, 21],
     ]);
-    expect(keys(discCentresAt(mesh, CANCEL_EPSILON, 1))).toEqual(junctions);
+    expect(keys(discCentresAt(mesh, 0, 1))).toEqual(junctions);
     // No entry face is punched: the post is a knife edge at the top.
-    expect(discCentresAt(mesh, PLATE_PROFILE_HEIGHT - CANCEL_EPSILON, -1)).toEqual([]);
+    expect(discCentresAt(mesh, PLATE_PROFILE_HEIGHT, -1)).toEqual([]);
     expect(computeBounds(mesh.vertices).maxZ).toBeCloseTo(PLATE_PROFILE_HEIGHT, 6);
   });
 });

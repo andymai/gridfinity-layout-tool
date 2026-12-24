@@ -35,7 +35,6 @@ import {
 } from '@/features/baseplate/utils/splitPlanner';
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
-import { CANCEL_EPSILON } from './directMeshBuilder';
 import type { generateBaseplateDirect as GenerateBaseplateDirect } from './baseplateDirectMesh';
 
 let generateBaseplateDirect: typeof GenerateBaseplateDirect;
@@ -622,7 +621,7 @@ describe('screw positions on a split plate padded on its outer sides', () => {
   const draftHoleExits = (mesh: MeshData): string[] => {
     const groups: Array<Array<readonly [number, number]>> = [];
     for (let i = 0; i < mesh.vertices.length; i += 3) {
-      if (Math.abs(mesh.vertices[i + 2] - CANCEL_EPSILON) > 1e-3) continue;
+      if (Math.abs(mesh.vertices[i + 2]) > 1e-3) continue;
       if (mesh.normals[i + 2] < 0.9) continue;
       const pt = [mesh.vertices[i], mesh.vertices[i + 1]] as const;
       const group = groups.find((g) => Math.hypot(g[0][0] - pt[0], g[0][1] - pt[1]) < 10);

@@ -8,9 +8,10 @@
  * the magnet, it never deepens the hole.
  *
  * Pattern (per magnet position):
- *   - Cancel disc at Z=floorDepth-CANCEL_EPSILON facing -Z — punches a hole
- *     in the existing pocket floor mesh (avoids z-fighting). Its rim is the
- *     mouth: the chamfer's outer edge when one applies, else the bore.
+ *   - Cancel disc at Z=floorDepth facing -Z: it closes the hole off from the
+ *     pocket floor, which stays whole, so that plate minus hole is a solid. Its
+ *     rim is the mouth: the chamfer's outer edge when one applies, else the
+ *     bore. The two faces share a plane but not a side, so both shade alike.
  *   - Optional chamfer band from the mouth ring down to the bore ring.
  *   - Bore wall ring shared across adjacent quads for smooth shading; the
  *     ring follows the crush-rib wave when the style asks for it.
@@ -18,7 +19,7 @@
  */
 
 import type { MeshBuilder } from './directMeshBuilder';
-import { CANCEL_EPSILON, CIRCLE_SEGMENTS } from './directMeshBuilder';
+import { CIRCLE_SEGMENTS } from './directMeshBuilder';
 import { circlePoints } from './directMeshShapes';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import {
@@ -68,8 +69,7 @@ function addBand(
   }
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    // Inward-facing winding (from inside the hole looking outward):
-    mb.pushQuad(top[j], top[i], bot[i], bot[j]);
+    mb.pushQuad(top[i], top[j], bot[j], bot[i]);
   }
 }
 
@@ -113,8 +113,7 @@ export function addMagnetHoleAt(
   const bore = magnetBoreProfile(magnetRadius, style, segments);
   const mouth = style.chamfer ? circlePoints(magnetRadius + MAGNET_CHAMFER_MM, segments) : bore;
 
-  // Cancel face slightly below the pocket floor to avoid z-fighting.
-  addDisc(mb, mx, my, zTop - CANCEL_EPSILON, mouth, false);
+  addDisc(mb, mx, my, zTop, mouth, false);
 
   let boreTopZ = zTop;
   if (style.chamfer) {
@@ -144,7 +143,7 @@ export function addMountMagnetHoleAt(
   const segments = magnetBoreSegments(style, CIRCLE_SEGMENTS);
   const bore = magnetBoreProfile(radius, style, segments);
   const mouth = chamfer ? circlePoints(radius + MAGNET_CHAMFER_MM, segments) : bore;
-  addDisc(mb, mx, my, CANCEL_EPSILON, mouth, true);
+  addDisc(mb, mx, my, 0, mouth, true);
   let boreBottomZ = 0;
   if (chamfer) {
     boreBottomZ = MAGNET_CHAMFER_MM;
