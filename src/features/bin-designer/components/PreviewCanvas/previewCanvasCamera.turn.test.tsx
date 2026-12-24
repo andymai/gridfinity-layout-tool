@@ -7,7 +7,11 @@ import {
   orthoZoomToDistance,
   viewDistance,
 } from '@/shared/utils/cameraProjection';
-import { CAMERA_FOV, usePresetTransition } from './previewCanvasCamera';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
+import { CAMERA_FOV, framingCenter, usePresetTransition } from './previewCanvasCamera';
+import { binFramingBox } from './previewFraming';
+
+const UP = new Vector3(0, 0, 1);
 
 const controlsOf = (camera: PerspectiveCamera | OrthographicCamera): OrbitControlsType => {
   camera.position.set(0, -200, 120);
@@ -63,6 +67,14 @@ it('knows where it is heading, and where it will stand', () => {
   expect(heading()).toBeNull();
   expect(landing()).toBeNull();
   expect(spot?.distanceTo(controlsRef.current?.object.position ?? new Vector3())).toBeCloseTo(0);
+});
+
+it('knows that the controls stop short of straight down', () => {
+  const { moveToView, landing } = renderTurn();
+  moveToView('top');
+  const spot = landing();
+  const fromTop = spot?.sub(framingCenter(binFramingBox(2, 2, 3, 42, 7))).angleTo(UP) ?? 0;
+  expect(fromTop).toBeCloseTo(ORBIT_LIMITS.minPolarAngle);
 });
 
 it('goes around the bin to its back, not over the top', () => {
