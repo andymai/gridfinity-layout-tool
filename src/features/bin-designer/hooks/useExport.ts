@@ -38,7 +38,7 @@ import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
-import type { PrintEstimate } from '@/features/bin-designer/utils/printEstimates';
+import type { PrintEstimate } from '@/shared/printSettings';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { slottedHasDividers } from '@/shared/utils/slotMath';

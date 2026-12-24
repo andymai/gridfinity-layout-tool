@@ -16,6 +16,8 @@ import type { ReactNode } from 'react';
 import { Button } from '@/design-system/Button';
 import { SegmentedControl, Stepper } from '@/design-system';
 import { ExportDialog } from '@/shared/components/ExportDialog';
+import { estimateFilament } from '@/shared/printSettings';
+import { plateCoreShare, wallCoreShare } from '@/shared/printSettings/filament';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
@@ -27,7 +29,7 @@ import {
 } from '../../hooks/useFitTestExport';
 import { FIT_TEST_THICKNESS_STEP, useFitTestOptions } from '../../hooks/useFitTestOptions';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import { estimateFromVolume, estimatePrint, formatPrintTime } from '../../utils/printEstimates';
+import { estimatePrint, formatPrintTime } from '../../utils/printEstimates';
 import {
   FIT_TEST_STAMP_MIN_THICKNESS_MM,
   canBuildFitTest,
@@ -144,12 +146,12 @@ export function FitTestButton() {
     // Through the same conversion the bin uses, not scaled from the bin's
     // finished figure: the print time carries a flat overhead that does not
     // shrink with the part, so a ratio would under-report the card.
-    const card = estimateFromVolume(
-      isOutline
-        ? estimateFitTestOutlineVolumeMm3(params, outline)
-        : estimateFitTestVolumeMm3(params, thicknessMm),
-      printSettings
-    );
+    const volumeMm3 = isOutline
+      ? estimateFitTestOutlineVolumeMm3(params, outline)
+      : estimateFitTestVolumeMm3(params, thicknessMm);
+    const coreMm3 =
+      volumeMm3 * (isOutline ? wallCoreShare(outline.wallMm) : plateCoreShare(thicknessMm));
+    const card = estimateFilament({ volumeMm3, coreMm3 }, printSettings);
     return [
       {
         label: t('binDesigner.cutouts.fitTest.estimateCard'),

@@ -138,6 +138,15 @@ export function BaseSection() {
     </div>
   );
 
+  const detachableNote = ((): string | null => {
+    if (state.detachableUnplaceable) return t('binDesigner.detachableFeet.unplaceable');
+    if (state.detachableSavingPercent > 0) {
+      return t('binDesigner.detachableFeet.saving', { percent: state.detachableSavingPercent });
+    }
+    // The bin with built-in feet that this is compared with keeps its lightweight base.
+    return state.hasLightweight ? t('binDesigner.detachableFeet.savingSuperseded') : null;
+  })();
+
   return (
     <div data-help-target="bd-base" className="divide-y divide-stroke-subtle/50">
       {/* ── Body type ─────────────────────────────────────────────────── */}
@@ -310,21 +319,7 @@ export function BaseSection() {
               count: state.detachableFootCount,
               diameter: state.pinDiameter,
             })}
-            primaryControls={
-              <Hint>
-                {state.detachableUnplaceable
-                  ? t('binDesigner.detachableFeet.unplaceable')
-                  : state.detachableSavingPercent > 0
-                    ? t('binDesigner.detachableFeet.saving', {
-                        percent: state.detachableSavingPercent,
-                      })
-                    : /* The counterfactual bin keeps its stored lightweight
-                         saving while the detachable one supersedes it, so the
-                         delta can go negative — a true number the "uses less
-                         material" copy would misstate. */
-                      t('binDesigner.detachableFeet.savingSuperseded')}
-              </Hint>
-            }
+            primaryControls={detachableNote && <Hint>{detachableNote}</Hint>}
           >
             <FieldLabel info={t('binDesigner.detachableFeet.pinHint')}>
               {t('binDesigner.detachableFeet.pinSize')}

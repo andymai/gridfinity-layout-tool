@@ -4855,7 +4855,7 @@
   "print.summary.labelPlates": "Placas de etiqueta: {count}",
   "print.summary.labelPlatesTooltip": "Placas de etiqueta intercambiables para imprimir para bins con zócalo de etiqueta: {breakdown}",
   "print.summary.piecesShort": "{count} pzs",
-  "print.summary.printTimeTooltip": "Basado en boquilla de {nozzle}mm, altura de capa 0,2mm, 15% de relleno",
+  "print.summary.printTimeTooltip": "Basado en boquilla de {nozzle}mm, altura de capa {layerHeight}mm, {infill}% de relleno",
   "print.summary.spoolCount_one": "{count} bobina",
   "print.summary.spoolCount_other": "{count} bobinas",
   "print.summary.spoolLabel": "Bobina",

@@ -4855,7 +4855,7 @@
   "print.summary.labelPlates": "Plaques d'étiquette : {count}",
   "print.summary.labelPlatesTooltip": "Plaques d'étiquette interchangeables à imprimer pour les bacs avec socle d'étiquette : {breakdown}",
   "print.summary.piecesShort": "{count} pcs",
-  "print.summary.printTimeTooltip": "Basé sur une buse de {nozzle}mm, hauteur de couche 0,2mm, 15% de remplissage",
+  "print.summary.printTimeTooltip": "Basé sur une buse de {nozzle}mm, hauteur de couche {layerHeight}mm, {infill}% de remplissage",
   "print.summary.spoolCount_one": "{count} bobine",
   "print.summary.spoolCount_other": "{count} bobines",
   "print.summary.spoolLabel": "Bobine",

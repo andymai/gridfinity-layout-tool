@@ -4855,7 +4855,7 @@
   "print.summary.labelPlates": "Etikettplater: {count}",
   "print.summary.labelPlatesTooltip": "Utskiftbare etikettplater som skal skrives ut for skuffer med etikettsokkel: {breakdown}",
   "print.summary.piecesShort": "{count} stk",
-  "print.summary.printTimeTooltip": "Basert på {nozzle}mm dyse, 0.2mm laghøyde, 15% fylling",
+  "print.summary.printTimeTooltip": "Basert på {nozzle}mm dyse, {layerHeight}mm laghøyde, {infill}% fylling",
   "print.summary.spoolCount_one": "{count} spole",
   "print.summary.spoolCount_other": "{count} spoler",
   "print.summary.spoolLabel": "Spole",

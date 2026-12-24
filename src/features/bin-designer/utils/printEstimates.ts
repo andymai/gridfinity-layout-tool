@@ -12,7 +12,7 @@
 
 import { signedArea } from '@/shared/utils/polygon';
 import { bodyMask } from '@/shared/utils/bodyShape';
-import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
+import { baseWallHeight, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   isNestingBase,
@@ -25,7 +25,7 @@ import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootpr
 import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
 import { binDimensions } from '@/shared/utils/binDimensions';
-import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
@@ -34,17 +34,20 @@ import {
 } from '@/features/bin-designer/utils/compartments';
 import { isFeatureActive } from '@/shared/constraints';
 import {
-  PLA_DENSITY,
-  FILAMENT_AREA_MM2,
-  OVERHEAD_MINUTES,
-  MINUTES_PER_METER,
   DEFAULT_PRINT_SETTINGS,
-  scalePrintTime,
   LOW_PROFILE_DETACHABLE_FEET_SCALE,
   detachableFeetVolume,
+  estimateFilament,
+  type PrintEstimate,
   type PrintSettings,
+  type PrintVolume,
 } from '@/shared/printSettings';
-import { costPerKg } from '@/shared/printSettings/currency';
+import {
+  footCoreMm3,
+  PLATE_SHELLS_MM,
+  POCKET_SHELL_MM,
+  wallCoreShare,
+} from '@/shared/printSettings/filament';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
@@ -62,7 +65,11 @@ import {
   compartmentsBakeIntoShell,
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
-import { cutoutDisplacementMm3 } from '@/shared/utils/fitTestPlan';
+import {
+  cutoutDisplacementMm3,
+  openingPerimeterMm,
+  sumOverCutouts,
+} from '@/shared/utils/fitTestPlan';
 import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
 import { raisedShapesVolume } from './printRaisedShapeVolume';
@@ -85,18 +92,6 @@ import {
   computeFloorPatternReduction,
   effectiveDividerHeight,
 } from './printPatternSavings';
-export interface PrintEstimate {
-  /** Estimated material volume in mm³ */
-  readonly volumeMm3: number;
-  /** Estimated filament mass in grams */
-  readonly gramsFilament: number;
-  /** Estimated filament length in meters */
-  readonly metersFilament: number;
-  /** Estimated print time in minutes */
-  readonly printTimeMinutes: number;
-  /** Estimated cost, in the currency of the print settings */
-  readonly cost: number;
-}
 /**
  * Computes print estimates from bin parameters.
  *
@@ -108,40 +103,7 @@ export function estimatePrint(
   params: BinParams,
   printSettings: PrintSettings = DEFAULT_PRINT_SETTINGS
 ): PrintEstimate {
-  return estimateFromVolume(computeBinVolume(params), printSettings);
-}
-
-/**
- * Filament, time and cost for a known material volume.
- *
- * Split out of {@link estimatePrint} for callers that measure a volume some
- * other way — the fit-test card is a slice of a bin, which `computeBinVolume`
- * has no way to describe. Scaling a bin's finished estimate by a mass ratio is
- * NOT equivalent: {@link OVERHEAD_MINUTES} is a flat 16 minutes of bed heat and
- * homing that does not shrink with the part, so a card at a fifth of a bin's
- * mass came out about 20% under its real time.
- */
-export function estimateFromVolume(
-  volumeMm3: number,
-  printSettings: PrintSettings = DEFAULT_PRINT_SETTINGS
-): PrintEstimate {
-  const volumeCm3 = volumeMm3 / 1000; // mm³ → cm³
-  const gramsFilament = volumeCm3 * PLA_DENSITY;
-  const metersFilament = volumeMm3 / FILAMENT_AREA_MM2 / 1000; // mm³ → mm length → m
-
-  // Scale only the extrusion portion; overhead (bed heat, etc.) is constant
-  const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
-  const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, printSettings);
-
-  const cost = (gramsFilament / 1000) * costPerKg(printSettings);
-
-  return {
-    volumeMm3: Math.round(volumeMm3),
-    gramsFilament: Math.round(gramsFilament * 10) / 10,
-    metersFilament: Math.round(metersFilament * 100) / 100,
-    printTimeMinutes: Math.round(printTimeMinutes),
-    cost,
-  };
+  return estimateFilament(computeBinVolume(params), printSettings);
 }
 
 /**
@@ -221,8 +183,11 @@ function trayBottomSkirt(
  * The solid volume of the bin as the worker builds it: the body's shell, the
  * feet or the skirt under it, and each feature that adds or removes material.
  * Cutouts in walls and handles are left out.
+ *
+ * Its core is what of that is thick. Each term here that adds a thick part adds
+ * to both.
  */
-function computeBinVolume(params: BinParams): number {
+function computeBinVolume(params: BinParams): PrintVolume {
   const wallThickness =
     Number.isFinite(params.wallThickness) && params.wallThickness > 0
       ? params.wallThickness
@@ -261,15 +226,28 @@ function computeBinVolume(params: BinParams): number {
     ),
     collarHeight: collarMm,
   };
+  const floorArea = footprint.section(0, GRIDFINITY.BOX_CORNER_RADIUS);
+  const isTile = params.base.tile === true && !socketless;
+  const floor = isTile ? resolveTileFloorThickness(params.wallThickness) : floorThickness;
   let base = 0;
+  // Less than nothing for a floor that is all shell. A fill on top of it makes up for that.
+  let core = isLiteFloorOpen(params) ? 0 : floorArea * (floor - PLATE_SHELLS_MM);
   if (params.base.style === 'lid') {
     base = trayBottomSkirt(params, footprint, overhang);
+    if (params.base.solid && isNestingBase(params.base)) {
+      core += nestingPlugFillVolume(footprint, binDimensions(params).floorZ);
+    }
   } else if (feetDetach) {
     base =
       detachableFeetVolume(detachablePlacements.map(footKind), params.gridUnitMm, gridUnitMmY) *
       (params.base.lowProfile === true ? LOW_PROFILE_DETACHABLE_FEET_SCALE : 1);
+    core += base * DETACHABLE_FOOT_CORE;
   } else if (feet) {
-    base = socketBaseVolume(params, feet, floorThickness, interior) - socketHoleVolume(params);
+    const holes = socketHoleVolume(params);
+    base = socketBaseVolume(params, feet, floorThickness, interior) - holes;
+    if (!params.base.lightweight && !params.base.spacer) {
+      core = feetCoreVolume(params, feet, floor) - holes * HOLE_CORE;
+    }
   }
 
   const relief = (bodyHeight: number): number => {
@@ -282,9 +260,9 @@ function computeBinVolume(params: BinParams): number {
 
   // A base-only bin is a slab on its feet. Its `height` is inert, and the
   // constraint engine rules out each feature below.
-  if (params.base.tile === true && !socketless) {
-    const slab = resolveTileFloorThickness(params.wallThickness);
-    return base + slabVolume(footprint, slab, params.base.stackingLip) - relief(slab);
+  if (isTile) {
+    const volumeMm3 = base + slabVolume(footprint, floor, params.base.stackingLip) - relief(floor);
+    return { volumeMm3, coreMm3: Math.max(0, core) };
   }
 
   const wallTop = wallHeight + collarMm;
@@ -299,12 +277,16 @@ function computeBinVolume(params: BinParams): number {
   // term every solid bin was priced as the hollow one it is not — measured at
   // 3.1x to 5.3x low across sizes, and completely unmoved by cutouts, so a
   // shadow board reported the same figure however much was carved out of it.
-  volume += solidFillVolume(params, outerW, outerD, wallThickness, walls);
+  const fill = solidFillVolume(params, outerW, outerD, wallThickness, walls);
+  volume += fill.volumeMm3;
+  core += fill.coreMm3;
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
-    volume += computeDividerVolume(params, walls, interior, floorThickness, wallTop);
-    volume += raisedFloorVolume(params, outerW, outerD, wallThickness);
+    const dividers = computeDividerVolume(params, walls, interior, floorThickness, wallTop);
+    const raised = raisedFloorVolume(params, outerW, outerD, wallThickness);
+    volume += dividers + raised;
+    core += dividers * wallCoreShare(params.compartments.thickness) + raised;
     volume += raisedShapesVolume(params, interior.interiorHeight - floorThickness);
   }
 
@@ -315,7 +297,9 @@ function computeBinVolume(params: BinParams): number {
 
   // Scoop ramps are fused into the wall-floor corner of each compartment.
   if (isFeatureActive(params, 'scoop')) {
-    volume += computeScoopVolume(params, outerW, outerD);
+    const scoops = computeScoopVolume(params, outerW, outerD);
+    volume += scoops;
+    core += scoops * SCOOP_CORE;
   }
 
   if (isFeatureActive(params, 'interiorFillet')) {
@@ -343,7 +327,35 @@ function computeBinVolume(params: BinParams): number {
     feetDetach
   );
 
-  return Math.max(0, volume);
+  const wallArea = floorArea - footprint.section(wallThickness, innerCornerRadius(wallThickness));
+  const wallVolume = wallArea * Math.max(0, wallTop - floorThickness);
+  core = Math.max(0, core) + wallVolume * wallCoreShare(wallThickness);
+  return { volumeMm3: Math.max(0, volume), coreMm3: core };
+}
+
+/** Shares of a part's volume that are core, from slices of the app's exports. */
+const DETACHABLE_FOOT_CORE = 0.32;
+const SCOOP_CORE = 0.85;
+/** A hole takes the shell around it from the core as well. */
+const HOLE_CORE = 1.5;
+
+const innerCornerRadius = (wall: number): number =>
+  Math.max(0, GRIDFINITY.BOX_CORNER_RADIUS - wall);
+
+/** The core of the feet that are part of the bin, with the floor over them. */
+function feetCoreVolume(
+  params: BinParams,
+  { own, overhanging }: SocketFeet,
+  floorThickness: number
+): number {
+  const pitchX = params.gridUnitMm;
+  const pitchY = params.gridUnitMmY ?? pitchX;
+  const height = socketHeightMm(params.base.lowProfile) + floorThickness;
+  return [...own, ...overhanging].reduce(
+    (sum, { widthUnits, depthUnits }) =>
+      sum + footCoreMm3(widthUnits * pitchX, depthUnits * pitchY, height),
+    0
+  );
 }
 /**
  * Fraction of the nominal cavity prism a solid fill actually occupies.
@@ -356,6 +368,8 @@ function computeBinVolume(params: BinParams): number {
  * prism runs 2.4% high. Re-run that test before changing it.
  */
 const SOLID_FILL_EFFICIENCY = 0.988;
+
+const NO_FILL: PrintVolume = { volumeMm3: 0, coreMm3: 0 };
 
 /**
  * Material filling a solid bin's cavity, less whatever its cutouts carve back.
@@ -377,11 +391,11 @@ function solidFillVolume(
   outerD: number,
   wallThickness: number,
   walls: TaperedWalls
-): number {
+): PrintVolume {
   // `base.solid` alone, as `deriveDimensions` reads it. The constraint engine
   // keeps `style` in lockstep, but a crafted design can carry `style: 'solid'`
   // without it, and that one exports hollow.
-  if (!params.base.solid) return 0;
+  if (!params.base.solid) return NO_FILL;
 
   const wallHeight = baseWallHeight(params.base, params.height * params.heightUnitMm);
   // From the FLOOR's top, not the wall's: the `base` component already prices
@@ -391,7 +405,7 @@ function solidFillVolume(
   // they part company once a wall exceeds the spec floor.
   const floorThickness = resolveBinFloorMm(params);
   const fillHeight = wallHeight - floorThickness - Math.max(0, params.cutoutConfig.topOffset);
-  if (fillHeight <= 0) return 0;
+  if (fillHeight <= 0) return NO_FILL;
 
   const innerW = Math.max(0, outerW - 2 * wallThickness);
   const innerD = Math.max(0, outerD - 2 * wallThickness);
@@ -408,7 +422,12 @@ function solidFillVolume(
     fill *= area / (params.width * params.depth);
   }
 
-  return Math.max(0, fill - cutoutDisplacementMm3(params, fillHeight));
+  const volumeMm3 = Math.max(0, fill - cutoutDisplacementMm3(params, fillHeight));
+  const pocketWalls = sumOverCutouts(
+    params,
+    (cutout) => openingPerimeterMm(cutout) * Math.min(cutout.cutDepth, fillHeight)
+  );
+  return { volumeMm3, coreMm3: Math.max(0, volumeMm3 - pocketWalls * POCKET_SHELL_MM) };
 }
 
 /**

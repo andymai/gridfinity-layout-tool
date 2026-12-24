@@ -4727,7 +4727,7 @@
   "print.summary.labelPlates": "ラベルプレート: {count}",
   "print.summary.labelPlatesTooltip": "交換式ラベルソケット付きビン用に印刷するラベルプレート: {breakdown}",
   "print.summary.piecesShort": "{count}個",
-  "print.summary.printTimeTooltip": "{nozzle}mmノズル、0.2mmレイヤー高、インフィル15%に基づく",
+  "print.summary.printTimeTooltip": "{nozzle}mmノズル、{layerHeight}mmレイヤー高、インフィル{infill}%に基づく",
   "print.summary.spoolCount_other": "{count}個のスプール",
   "print.summary.spoolLabel": "スプール",
   "print.summary.spoolTooltip": "1kgスプール(1.75mm PLA約330m)に基づく",

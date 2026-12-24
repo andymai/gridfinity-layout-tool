@@ -1,4 +1,5 @@
 import { formatPrintTime } from '@/features/print-export/utils/printEstimates';
+import { useSettingsStore } from '@/core/store/settings';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import { useTranslation } from '@/i18n';
 
@@ -12,8 +13,6 @@ interface PrintListSummaryProps {
   /** Spools, rounded up from the raw total and not from the rounded percentage. */
   spoolEstimate: number;
   hasAnySplits: boolean;
-  /** Nozzle size in mm for tooltip display */
-  nozzleSizeMm: number;
   /** Swappable label plates needed by socket-mode bins (0 hides the line) */
   totalLabelPlates?: number;
   /** Width breakdown for the tooltip, e.g. "8× 1U, 4× 2U" */
@@ -53,13 +52,18 @@ export function PrintListSummary({
   spoolPercentage,
   spoolEstimate,
   hasAnySplits,
-  nozzleSizeMm,
   totalLabelPlates = 0,
   labelPlateWidthSummary = '',
   compact = false,
 }: PrintListSummaryProps) {
   const t = useTranslation();
   const cost = useCostFormat();
+  const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  const printTimeTooltip = t('print.summary.printTimeTooltip', {
+    nozzle: printSettings.nozzleSizeMm,
+    layerHeight: printSettings.layerHeightMm,
+    infill: printSettings.infillPercent,
+  });
 
   const labelPlatesLine =
     totalLabelPlates > 0 ? (
@@ -80,7 +84,7 @@ export function PrintListSummary({
           <div className="flex items-baseline gap-3">
             <span
               className="text-sm font-semibold text-content tabular-nums"
-              title={t('print.summary.printTimeTooltip', { nozzle: nozzleSizeMm })}
+              title={printTimeTooltip}
             >
               ~{formatPrintTime(totalPrintTimeHours)}
             </span>
@@ -148,7 +152,7 @@ export function PrintListSummary({
       {/* Primary row: Time & Cost (emphasized) + Bins */}
       <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-2">
         <div className="flex items-baseline gap-4">
-          <div title={t('print.summary.printTimeTooltip', { nozzle: nozzleSizeMm })}>
+          <div title={printTimeTooltip}>
             <span className="text-xs text-content-tertiary mr-1">
               {t('print.summary.timeLabel')}
             </span>

@@ -4855,7 +4855,7 @@
   "print.summary.labelPlates": "Labelplaatjes: {count}",
   "print.summary.labelPlatesTooltip": "Verwisselbare labelplaatjes om te printen voor bakjes met labelhouder: {breakdown}",
   "print.summary.piecesShort": "{count} stuks",
-  "print.summary.printTimeTooltip": "Gebaseerd op {nozzle}mm nozzle, 0,2mm laaghoogte, 15% vulling",
+  "print.summary.printTimeTooltip": "Gebaseerd op {nozzle}mm nozzle, {layerHeight}mm laaghoogte, {infill}% vulling",
   "print.summary.spoolCount_one": "{count} spoel",
   "print.summary.spoolCount_other": "{count} spoelen",
   "print.summary.spoolLabel": "Spoel",

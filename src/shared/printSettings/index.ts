@@ -5,7 +5,8 @@ export {
   magnetOuterWallMarginForNozzle,
   wallThicknessForNozzle,
 } from './gridfinityGeometry';
-export type { StandardBinEstimate } from './standardBinVolume';
+export type { BinFootprint, PrintEstimate, PrintVolume } from './filament';
+export { estimateFilament } from './filament';
 export {
   estimateStandardBinVolume,
   estimateStandardBinFilament,

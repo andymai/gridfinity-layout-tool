@@ -23,20 +23,17 @@
  * - Volume is **independent of nozzle size**. The bin's CAD wall is a fixed
  *   spec thickness; the user's nozzle changes how the slicer fills that wall
  *   and the print speed, never the part volume. Nozzle belongs to the time
- *   model only (see `scalePrintTime`).
+ *   model only (see `scalePrintTime`), and infill to the plastic (`filament.ts`).
  */
 
-import { costPerKg } from './currency';
 import {
-  PLA_DENSITY,
-  FILAMENT_AREA_MM2,
-  OVERHEAD_MINUTES,
-  MINUTES_PER_METER,
-  scalePrintTime,
-  type PrintSettings,
-  DEFAULT_PRINT_SETTINGS,
-} from './printSettings';
-import { GRIDFINITY_SPEC } from './gridfinityGeometry';
+  estimateFilament,
+  standardFeetCoreMm3,
+  type BinFootprint,
+  type PrintEstimate,
+} from './filament';
+import { DEFAULT_PRINT_SETTINGS, type PrintSettings } from './printSettings';
+import { GRIDFINITY_SPEC, socketHeightMm } from './gridfinityGeometry';
 
 /**
  * Effective solid wall cross-section thickness (mm) per unit of perimeter,
@@ -92,18 +89,6 @@ const LIP_AREA = 0.223;
  */
 const LOW_PROFILE_SAVING_PER_CELL_AREA = 0.8162;
 
-export interface StandardBinEstimate {
-  /** Estimated material volume in mm³ */
-  readonly volumeMm3: number;
-  /** Estimated filament mass in grams */
-  readonly gramsFilament: number;
-  /** Estimated filament length in meters */
-  readonly metersFilament: number;
-  /** Estimated print time in minutes */
-  readonly printTimeMinutes: number;
-  /** Estimated cost, in the currency of the print settings */
-  readonly cost: number;
-}
 /**
  * Estimate solid material volume (mm³) for a standard gridfinity bin.
  *
@@ -137,11 +122,6 @@ export function estimateStandardBinVolume(
 /**
  * Estimate full print details for a standard gridfinity bin.
  *
- * Convenience wrapper that converts the solid volume to filament length, mass,
- * print time, and cost. Volume (and therefore filament/mass/cost) is
- * independent of nozzle size; nozzle, layer height, and infill scale the print
- * TIME only.
- *
  * @param widthUnits - Bin width in grid units
  * @param depthUnits - Bin depth in grid units
  * @param heightUnits - Bin height in height units
@@ -157,7 +137,7 @@ export function estimateStandardBinFilament(
   heightUnitMm: number = GRIDFINITY_SPEC.HEIGHT_UNIT,
   gridUnitMmY: number = gridUnitMm,
   lowProfile = false
-): StandardBinEstimate {
+): PrintEstimate {
   const volumeMm3 = estimateStandardBinVolume(
     widthUnits,
     depthUnits,
@@ -167,40 +147,24 @@ export function estimateStandardBinFilament(
     gridUnitMmY,
     lowProfile
   );
-
-  return estimateFromVolume(volumeMm3, settings);
+  const footprint = { width: widthUnits, depth: depthUnits, gridUnitMm, gridUnitMmY };
+  const coreMm3 = standardFeetCoreMm3(footprint, socketHeightMm(lowProfile));
+  return estimateFilament({ volumeMm3, coreMm3 }, settings);
 }
 
+/** Of a model that is too small for the feet of its size. */
+const MAX_MESH_CORE = 0.6;
+
 /**
- * Estimate filament from a MEASURED solid volume (mm³) — e.g. the Manifold
- * volume of an imported bin STL. More accurate than the standard-bin model
- * for arbitrary geometry: bin walls print solid, so measured solid volume ≈
- * extruded plastic (infill only matters for thick solid regions, which
- * Gridfinity bins barely have).
+ * Estimate filament from a MEASURED solid volume (mm³), such as the Manifold
+ * volume of an imported bin STL. Only its feet count as core: the volume does
+ * not say which of the rest is thick, so a solid block reads high.
  */
 export function estimateMeshFilament(
   volumeMm3: number,
+  footprint: BinFootprint,
   settings: PrintSettings = DEFAULT_PRINT_SETTINGS
-): StandardBinEstimate {
-  return estimateFromVolume(volumeMm3, settings);
-}
-
-function estimateFromVolume(volumeMm3: number, settings: PrintSettings): StandardBinEstimate {
-  const volumeCm3 = volumeMm3 / 1000;
-  const gramsFilament = volumeCm3 * PLA_DENSITY;
-  const metersFilament = volumeMm3 / FILAMENT_AREA_MM2 / 1000;
-
-  // Scale only the extrusion portion; overhead (bed heat, etc.) is constant.
-  const baseExtrusionMinutes = metersFilament * MINUTES_PER_METER;
-  const printTimeMinutes = OVERHEAD_MINUTES + scalePrintTime(baseExtrusionMinutes, settings);
-
-  const cost = (gramsFilament / 1000) * costPerKg(settings);
-
-  return {
-    volumeMm3: Math.round(volumeMm3),
-    gramsFilament: Math.round(gramsFilament * 10) / 10,
-    metersFilament: Math.round(metersFilament * 100) / 100,
-    printTimeMinutes: Math.round(printTimeMinutes),
-    cost,
-  };
+): PrintEstimate {
+  const coreMm3 = Math.min(standardFeetCoreMm3(footprint), volumeMm3 * MAX_MESH_CORE);
+  return estimateFilament({ volumeMm3, coreMm3 }, settings);
 }

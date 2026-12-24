@@ -21,7 +21,7 @@ export {
 export { generateFileName } from './fileNaming';
 export type { FileNameStyle } from './fileNaming';
 export { estimatePrint, formatPrintTime, formatFilament } from './printEstimates';
-export type { PrintEstimate } from './printEstimates';
+export type { PrintEstimate } from '@/shared/printSettings';
 export {
   captureThumbnail,
   captureThumbnailAtPreset,

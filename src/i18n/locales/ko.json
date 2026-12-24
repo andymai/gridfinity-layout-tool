@@ -4727,7 +4727,7 @@
   "print.summary.labelPlates": "라벨 플레이트: {count}",
   "print.summary.labelPlatesTooltip": "라벨 소켓이 있는 수납통을 위해 인쇄할 교체형 라벨 플레이트: {breakdown}",
   "print.summary.piecesShort": "{count}개",
-  "print.summary.printTimeTooltip": "{nozzle}mm 노즐, 0.2mm 레이어 높이, 15% 인필 기준",
+  "print.summary.printTimeTooltip": "{nozzle}mm 노즐, {layerHeight}mm 레이어 높이, {infill}% 인필 기준",
   "print.summary.spoolCount_other": "스풀 {count}개",
   "print.summary.spoolLabel": "스풀",
   "print.summary.spoolTooltip": "1kg 스풀(1.75mm PLA ~330m) 기준",

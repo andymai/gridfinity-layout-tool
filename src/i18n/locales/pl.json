@@ -5111,7 +5111,7 @@
   "print.summary.labelPlates": "Płytki etykiet: {count}",
   "print.summary.labelPlatesTooltip": "Wymienne płytki etykiet do wydruku dla binów z gniazdami etykiet: {breakdown}",
   "print.summary.piecesShort": "{count} szt.",
-  "print.summary.printTimeTooltip": "Na podstawie dyszy {nozzle} mm, warstwy 0,2 mm, wypełnienia 15%",
+  "print.summary.printTimeTooltip": "Na podstawie dyszy {nozzle} mm, warstwy {layerHeight} mm, wypełnienia {infill}%",
   "print.summary.spoolCount_one": "{count} szpula",
   "print.summary.spoolCount_few": "{count} szpule",
   "print.summary.spoolCount_many": "{count} szpul",
