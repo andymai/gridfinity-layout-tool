@@ -782,7 +782,10 @@ function BinPreviewCanvas({
                   highlight={highlight}
                   modelRef={modelRef}
                   cut={cut?.plane ?? null}
-                  arrangement={[lidOffsetMm, feetOffsetMm, restOffsetMm, piecesApart].join()}
+                  arrangement={[
+                    ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
+                    piecesApart && splitPieceMeshes.length,
+                  ].join()}
                 />
               )}
 

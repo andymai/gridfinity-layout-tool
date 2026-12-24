@@ -4,7 +4,13 @@ import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { usePiecePointer } from './usePiecePointer';
 
 const store = useBaseplatePageStore;
-const event = (drag = {}) => ({ stopPropagation: vi.fn(), shiftKey: false, delta: 0, ...drag });
+const event = (drag = {}) => ({
+  stopPropagation: vi.fn(),
+  shiftKey: false,
+  delta: 0,
+  nativeEvent: {},
+  ...drag,
+});
 const renderPointer = (label: string, pickable = true) =>
   renderHook(({ on }) => usePiecePointer(label, on), { initialProps: { on: pickable } });
 
@@ -66,6 +72,9 @@ it('takes the end of a drag for no click', () => {
   act(() => result.current?.onClick(event({ delta: 12 })));
   act(() => result.current?.onClick(event({ shiftKey: true })));
   expect(store.getState().selectedPieceLabel).toBeNull();
+  const finger = { delta: 8, nativeEvent: { pointerType: 'touch' } };
+  act(() => result.current?.onClick(event(finger)));
+  expect(store.getState().selectedPieceLabel).toBe('A1');
 });
 
 it('lets go of the hover when measuring takes the pointer', () => {

@@ -31,6 +31,7 @@ import type { PieceMeshEntry, SplitViewMode } from '../../store/baseplatePageSto
 
 /** Face opacity when xray mode is enabled (matches BaseplateMesh). */
 const XRAY_OPACITY = 0.3;
+
 interface PieceMeshProps {
   readonly entry: PieceMeshEntry;
   readonly totalWidthMm: number;

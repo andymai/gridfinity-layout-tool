@@ -25,13 +25,13 @@ import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import { mmPerPixel } from '@/shared/components/preview/cutView/cutRig';
+import { isDrag } from '@/shared/components/preview/pointerTravel';
+import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { measureBetween, type MeasurePoint, type Vec3 } from '../measure3d';
 import type { MeasureControl } from '../measureControl';
 import type { ModelPick } from '../measureModel';
 import { pickModel, pickThickness, pickedSurface, snapPick } from '../measureModel';
 
-/** Pointer travel (px) past which a gesture is an orbit, not a pick. */
-const DRAG_SLOP_PX = 4;
 /** Snap radius in screen pixels, widened for touch where there is no hover. */
 const SNAP_RADIUS_PX = 10;
 const SNAP_RADIUS_TOUCH_PX = 22;
@@ -186,13 +186,16 @@ export function MeasureTool({
         // Suspend orbit for the drag, else the camera moves under the ruler.
         setControls(false);
         const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
-        if (point) actions.setPoints([point]);
+        if (!point) return;
+        if (actions.now().mode !== 'points') actions.setMode('points');
+        actions.setPoints([point]);
       }
     };
 
     const onPointerMove = (e: PointerEvent): void => {
       if (down.id === e.pointerId) {
-        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP_PX) down.moved = true;
+        const travel = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+        if (isDrag(travel, e.pointerType === 'touch')) down.moved = true;
         if (down.scrub) {
           const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
           const anchored = actions.now().points;
@@ -242,7 +245,7 @@ export function MeasureTool({
     };
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || isTextEntryTarget(e.target)) return;
       const live = actions.now();
       if (!live.active && live.points.length === 0) return;
       // First Escape drops the measurement, a second exits the tool, so an

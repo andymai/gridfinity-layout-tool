@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { isDrag } from '@/shared/components/preview/pointerTravel';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-
-const CLICK_TRAVEL_PX = 4;
 
 interface PointerHit {
   readonly stopPropagation: () => void;
@@ -11,6 +10,7 @@ interface ClickHit extends PointerHit {
   readonly shiftKey: boolean;
   /** How far the pointer went between down and up, in pixels. */
   readonly delta: number;
+  readonly nativeEvent: object;
 }
 
 export interface PiecePointer {
@@ -46,7 +46,9 @@ export function usePiecePointer(label: string, pickable: boolean): PiecePointer 
       onClick: (e) => {
         e.stopPropagation();
         // The end of an orbit, or of a shift-drag that measured.
-        if (e.shiftKey || e.delta > CLICK_TRAVEL_PX) return;
+        const { nativeEvent } = e;
+        const touch = 'pointerType' in nativeEvent && nativeEvent.pointerType === 'touch';
+        if (e.shiftKey || isDrag(e.delta, touch)) return;
         store().setSelectedPieceLabel(store().selectedPieceLabel === label ? null : label);
       },
     };

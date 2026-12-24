@@ -105,6 +105,9 @@ function BaseplatePreviewContextSync() {
 
 const NO_PIECES: readonly BaseplatePiece[] = [];
 
+/** On a phone on its side, the Cut view panel reaches down to the measuring bar. */
+const TWO_PANELS_MIN_HEIGHT_PX = 480;
+
 interface BaseplatePreviewProps {
   width: number;
   depth: number;
@@ -141,7 +144,7 @@ function BaseplatePreviewView({
   const t = useTranslation();
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
-  const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
   const filamentColor = useSettingsStore((s) => s.settings.baseplateFilamentColor);
   const webgl = detectWebGL();
 
@@ -316,17 +319,21 @@ function BaseplatePreviewView({
     centerZ: targetZ,
     shownRef,
   });
-  useEndMeasure(
-    measure.actions,
-    plateParams,
-    [splitViewMode, stackEnabled, separationMm, stackField?.towers.length].join()
+  const shownMesh = useBaseplatePageStore((s) =>
+    s.pieceMeshes.length > 0 ? s.pieceMeshes : s.generation.mesh
   );
-  // A phone, or a window as narrow, has room for one of the two panels.
-  const measureInPlaceOfCut = isMobile && measuring && cutView.on && cutView.panelOpen;
+  const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
+  useEndMeasure(measure.actions, {
+    model: plateParams,
+    mesh: shownMesh,
+    arrangement: [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join(),
+  });
+  const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
+  const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
-    if (isMobile && !cutView.on) measure.actions.setActive(false);
+    if (onePanel && !cutView.on) measure.actions.setActive(false);
     toggleCut();
-  }, [cutView.on, isMobile, measure, toggleCut]);
+  }, [cutView.on, measure, onePanel, toggleCut]);
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
     onResetView: resetView,
@@ -339,12 +346,12 @@ function BaseplatePreviewView({
     trackViewToolUsed('baseplate', 'measure');
     const { now, setActive } = measure.actions;
     setActive(!now().active);
-    if (isMobile) closeCutPanel();
-  }, [closeCutPanel, isMobile, measure]);
+    if (onePanel) closeCutPanel();
+  }, [closeCutPanel, measure, onePanel]);
   const pressCutButton = useCallback(() => {
-    if (isMobile) measure.actions.setActive(false);
+    if (onePanel) measure.actions.setActive(false);
     if (!measureInPlaceOfCut) pressCut();
-  }, [isMobile, measure, measureInPlaceOfCut, pressCut]);
+  }, [measure, measureInPlaceOfCut, onePanel, pressCut]);
   const modelRef = useRef<Group>(null);
   const { cut, setModelBox } = useCut(
     cutView.on ? cutView.placement : null,
