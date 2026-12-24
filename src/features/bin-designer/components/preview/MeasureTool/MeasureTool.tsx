@@ -5,8 +5,19 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerMeasure } from '@/features/bin-designer/hooks/useDesignerMeasure';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { MeasureTool as SharedMeasureTool } from '@/shared/components/preview/measure/MeasureTool';
 import { useEndMeasure } from '@/shared/components/preview/measure/useEndMeasure';
+
+const SEPARATE_PARTS = [
+  'lidMesh',
+  'stackPlateMesh',
+  'detachableFeetMesh',
+  'knifeRestMesh',
+  'slantSupportMesh',
+  'slideTrayMesh',
+  'labelPlates',
+] as const satisfies readonly (keyof GenerationResult)[];
 
 interface MeasureToolProps extends Omit<ComponentProps<typeof SharedMeasureTool>, 'measure'> {
   /** The scene draws the pieces of a split bin, and not the whole one. */
@@ -29,7 +40,11 @@ export function MeasureTool({ inPieces, arrangement, ...props }: MeasureToolProp
     useShallow((s) => [s.generation.mesh, s.ui.splitPieceMeshes] as const)
   );
   const [whole, pieces] = built;
-  const drawn = useMemo(() => [inPieces ? pieces : whole], [inPieces, pieces, whole]);
+  const drawn = useMemo(() => {
+    if (!inPieces) return [whole];
+    // The pieces are the body alone. Everything else comes from the whole mesh.
+    return [pieces, SEPARATE_PARTS.some((part) => whole?.[part]) ? whole : null];
+  }, [inPieces, pieces, whole]);
   useEndMeasure(measure.actions, { model, drawn, built, arrangement });
   return <SharedMeasureTool measure={measure} {...props} />;
 }
