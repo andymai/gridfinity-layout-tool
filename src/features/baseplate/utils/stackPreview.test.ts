@@ -47,7 +47,7 @@ describe('buildStackPreviewMeshes', () => {
     expect(out.towerLayouts[0].centerX).toBeCloseTo(0, 4);
     expect(out.towerLayouts[0].centerY).toBeCloseTo(0, 4);
     expect(out.towerLayouts[0].heightMm).toBeCloseTo(30.4, 4);
-    expect(out.towerLayouts[0].strideMm).toBeCloseTo(10.2, 4);
+    expect(out.towerLayouts[0]).toMatchObject({ copies: 3, strideMm: expect.closeTo(10.2, 4) });
   });
 
   it('adds the separation slider distance to the stride', () => {

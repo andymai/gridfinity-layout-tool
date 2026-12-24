@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -20,8 +20,17 @@ const reframe = vi.fn();
 let camera = new PerspectiveCamera(45);
 const target = new Vector3();
 
-/** A plate that asks for `distance` in a square window. */
-function plate(distance: number, size = String(distance), height = 4, strideMm = 0) {
+interface Shown {
+  readonly wide: number;
+  readonly deep?: number;
+  /** Of a stack: its height, from one copy to the next, and how many there are. */
+  readonly height?: number;
+  readonly stride?: number;
+  readonly copies?: string;
+}
+
+/** What asks for a distance as large as its own size, in a square window. */
+function plate({ wide, deep = wide, height = 4, stride = 0, copies = '' }: Shown) {
   const controls = { object: camera, target, update: () => {} } as unknown as OrbitControlsType;
   return (
     <CameraController
@@ -29,10 +38,11 @@ function plate(distance: number, size = String(distance), height = 4, strideMm =
       invalidateRef={{ current: null }}
       whole={(aspect) => ({
         center: [0, 0, height / 2],
-        distance: distance / Math.min(1, aspect),
+        distance: Math.max(wide / aspect, deep, stride * 2),
       })}
-      plateSize={size}
-      strideMm={strideMm}
+      plateSize={[wide, deep].join()}
+      copies={copies}
+      strideMm={stride}
       reframe={reframe}
     />
   );
@@ -51,86 +61,117 @@ beforeEach(() => {
 });
 
 it('starts on the whole plate', () => {
-  render(plate(500));
+  render(plate({ wide: 500 }));
   expect(target.toArray()).toEqual([0, 0, 2]);
   expect(camera.position.distanceTo(target)).toBeCloseTo(500);
   expect(reframe).not.toHaveBeenCalled();
 });
 
-it('frames the plate again after a change of size that shows', () => {
-  const { rerender } = render(plate(500));
-  rerender(plate(530));
-  expect(reframe).not.toHaveBeenCalled();
-  look([80, 0, 2], 100);
-  rerender(plate(1000));
-  expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+describe('another size', () => {
+  it('shows the plate whole again, also from a close-up, when the change shows', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    rerender(plate({ wide: 530 }));
+    expect(reframe).not.toHaveBeenCalled();
+    look([80, 0, 2], 100);
+    rerender(plate({ wide: 1000 }));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('adds up small steps', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    look([80, 0, 2], 100);
+    for (const wide of [540, 580, 620]) rerender(plate({ wide }));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('counts what it does in this window', () => {
+    scene.width = 300;
+    const { rerender } = render(plate({ wide: 400, deep: 600 }));
+    look([80, 0, 2], 100);
+    rerender(plate({ wide: 500, deep: 600 }));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('leaves a close-up alone that needs no more room in this window', () => {
+    scene.width = 900;
+    const { rerender } = render(plate({ wide: 400 }));
+    look([80, 0, 2], 100);
+    rerender(plate({ wide: 500, deep: 400 }));
+    expect(reframe).not.toHaveBeenCalled();
+  });
+
+  it('is not blamed for what the window did', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    look([80, 0, 2], 100);
+    scene.width = 550;
+    rerender(plate({ wide: 500 }));
+    rerender(plate({ wide: 506 }));
+    expect(reframe).not.toHaveBeenCalled();
+  });
 });
 
-it('frames a whole plate again in a narrower window, also when it is panned', () => {
-  const { rerender } = render(plate(500));
-  look([5, 0, 2], 500);
-  scene.width = 300;
-  rerender(plate(500));
-  expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+describe('another window', () => {
+  it('frames a whole plate again, also when it is panned', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    look([5, 0, 2], 500);
+    scene.width = 300;
+    rerender(plate({ wide: 500 }));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('frames a plate again that is zoomed in a little, for that is no close-up', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    look([0, 0, 2], 440);
+    scene.width = 300;
+    rerender(plate({ wide: 500 }));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('frames the plate again when it gets narrower bit by bit', () => {
+    const { rerender } = render(plate({ wide: 500 }));
+    for (const width of [570, 545]) {
+      scene.width = width;
+      rerender(plate({ wide: 500 }));
+    }
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it.each<[string, CameraDirection]>([
+    ['a corner', [80, 0, 2]],
+    ['the middle', [0, 0, 2]],
+  ])('leaves a close-up of %s alone', (_name, at) => {
+    const { rerender } = render(plate({ wide: 500 }));
+    look(at, 100);
+    scene.width = 300;
+    rerender(plate({ wide: 500 }));
+    expect(reframe).not.toHaveBeenCalled();
+  });
 });
 
-it('leaves a close-up alone while the plates of a stack move apart', () => {
-  const { rerender } = render(plate(500, 'stack'));
-  look([80, 0, 2], 100);
-  rerender(plate(800, 'stack'));
-  expect(reframe).not.toHaveBeenCalled();
-  look([0, 0, 2], 720);
-  rerender(plate(1200, 'stack'));
-  expect(reframe).toHaveBeenCalledOnce();
-});
+describe('a stack', () => {
+  const stack = (stride: number, copies = 5) =>
+    plate({ wide: 500, height: (copies - 1) * stride + 5, stride, copies: String(copies) });
 
-it('leaves a close-up alone in a narrower window', () => {
-  const { rerender } = render(plate(500));
-  look([80, 0, 2], 100);
-  scene.width = 300;
-  rerender(plate(500));
-  expect(reframe).not.toHaveBeenCalled();
-});
+  it('keeps a close-up on its copy, from the same angle, while it moves apart', () => {
+    const { rerender } = render(stack(5));
+    look([0, 0, 12.5], 100);
+    rerender(stack(300));
+    expect(target.toArray()).toEqual([0, 0, 602.5]);
+    expect(camera.position.toArray()).toEqual([0, 0, 702.5]);
+    expect(reframe).not.toHaveBeenCalled();
+  });
 
-it('leaves a close-up of the middle alone in a narrower window', () => {
-  const { rerender } = render(plate(500));
-  look([0, 0, 2], 100);
-  scene.width = 300;
-  rerender(plate(500));
-  expect(reframe).not.toHaveBeenCalled();
-});
+  it('fits a view of the whole stack while it moves apart', () => {
+    const { rerender } = render(stack(5));
+    rerender(stack(300));
+    expect(target.toArray()).toEqual([0, 0, 602.5]);
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
+  });
 
-it('frames the plate again when a window gets narrower bit by bit', () => {
-  const { rerender } = render(plate(500));
-  for (const width of [570, 545]) {
-    scene.width = width;
-    rerender(plate(500));
-  }
-  expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
-});
-
-it('frames a plate again that is zoomed in a little, for that is no close-up', () => {
-  const { rerender } = render(plate(500));
-  look([0, 0, 2], 440);
-  scene.width = 300;
-  rerender(plate(500));
-  expect(reframe).toHaveBeenCalledExactlyOnceWith(false);
-});
-
-it('blames no small edit for what the window did', () => {
-  const { rerender } = render(plate(500));
-  look([80, 0, 2], 100);
-  scene.width = 550;
-  rerender(plate(500));
-  rerender(plate(506));
-  expect(reframe).not.toHaveBeenCalled();
-});
-
-it('keeps a close-up on its copy, from the same angle, while a stack moves apart', () => {
-  const { rerender } = render(plate(500, 'stack', 25, 5));
-  look([0, 0, 12.5], 100);
-  rerender(plate(520, 'stack', 105, 25));
-  expect(target.toArray()).toEqual([0, 0, 52.5]);
-  expect(camera.position.toArray()).toEqual([0, 0, 152.5]);
-  expect(reframe).not.toHaveBeenCalled();
+  it('is shown whole when its number of copies changes, also from a close-up', () => {
+    const { rerender } = render(stack(5));
+    look([0, 0, 22.5], 100);
+    rerender(stack(5, 2));
+    expect(reframe).toHaveBeenCalledExactlyOnceWith(true);
+  });
 });

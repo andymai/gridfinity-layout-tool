@@ -8,9 +8,8 @@ function viewAt(z: number) {
   return { target: new Vector3(42, 80, z), object, update: vi.fn() };
 }
 
-const APART = { middleMm: 35, strideMm: 30 };
-const TOGETHER = { middleMm: 12.5, strideMm: 7.5 };
-const PLATE = { middleMm: 2.5, strideMm: 0 };
+const APART = { heightMm: 65, strideMm: 30 };
+const TOGETHER = { heightMm: 20, strideMm: 7.5 };
 
 it.each([
   ['the bottom copy', 2.5, 2.5],
@@ -20,13 +19,12 @@ it.each([
   expect(followStack(to, APART, TOGETHER, true)).toBe(from);
 });
 
-it('takes a close-up to the plate when the stack ends, and leaves it there when it starts', () => {
-  expect(followStack(62.5, APART, PLATE, true)).toBe(2.5);
-  expect(followStack(2.5, PLATE, APART, true)).toBe(2.5);
+it('looks at the stack again after a look between two copies of it', () => {
+  expect(followStack(25, APART, { heightMm: 20, strideMm: 7.5 }, true)).toBe(20);
 });
 
 it('keeps a view of the whole stack on its middle', () => {
-  expect(followStack(12.5, TOGETHER, APART, false)).toBe(35);
+  expect(followStack(10, TOGETHER, APART, false)).toBe(32.5);
 });
 
 it('moves the eye along with what it looks at', () => {
