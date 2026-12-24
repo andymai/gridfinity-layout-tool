@@ -7,6 +7,7 @@
 import { useSettingsStore } from '@/core/store/settings';
 import { trackEvent } from './trackEvent';
 
+/** `designer` is bins only: assemblies, tool racks and imported models send nothing. */
 export type EditorSurface = 'designer' | 'baseplate';
 
 export type ViewTool =
