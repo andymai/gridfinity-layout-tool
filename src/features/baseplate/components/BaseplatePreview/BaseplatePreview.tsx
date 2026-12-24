@@ -319,13 +319,14 @@ function BaseplatePreviewView({
     centerZ: targetZ,
     shownRef,
   });
-  const shownMesh = useBaseplatePageStore((s) =>
-    s.pieceMeshes.length > 0 ? s.pieceMeshes : s.generation.mesh
+  const builtMeshes = useBaseplatePageStore(
+    useShallow((s) => [s.generation.mesh, s.pieceMeshes] as const)
   );
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
   useEndMeasure(measure.actions, {
     model: plateParams,
-    mesh: shownMesh,
+    mesh: builtMeshes[isSplit ? 1 : 0],
+    built: builtMeshes,
     arrangement: [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join(),
   });
   const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;

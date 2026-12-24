@@ -6,15 +6,20 @@ import { MeasureTool as SharedMeasureTool } from '@/shared/components/preview/me
 import { useEndMeasure } from '@/shared/components/preview/measure/useEndMeasure';
 
 interface MeasureToolProps extends Omit<ComponentProps<typeof SharedMeasureTool>, 'measure'> {
+  /** The scene draws the pieces of a split bin, and not the whole one. */
+  readonly inPieces: boolean;
   /** Names where the parts are. */
   readonly arrangement: string;
 }
 
 /** Reads the measurement here, so that a pick does not redraw the whole preview. */
-export function MeasureTool({ arrangement, ...props }: MeasureToolProps) {
+export function MeasureTool({ inPieces, arrangement, ...props }: MeasureToolProps) {
   const measure = useDesignerMeasure();
   const model = useDisplayedDesigner(useShallow((s) => [s.params, s.envelope, s.structure]));
-  const mesh = useDisplayedDesigner((s) => s.generation.mesh);
-  useEndMeasure(measure.actions, { model, mesh, arrangement });
+  const built = useDisplayedDesigner(
+    useShallow((s) => [s.generation.mesh, s.ui.splitPieceMeshes] as const)
+  );
+  const [whole, pieces] = built;
+  useEndMeasure(measure.actions, { model, mesh: inPieces ? pieces : whole, built, arrangement });
   return <SharedMeasureTool measure={measure} {...props} />;
 }

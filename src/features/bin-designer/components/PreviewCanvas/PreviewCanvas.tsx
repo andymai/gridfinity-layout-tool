@@ -782,6 +782,7 @@ function BinPreviewCanvas({
                   highlight={highlight}
                   modelRef={modelRef}
                   cut={cut?.plane ?? null}
+                  inPieces={showSplitPieces}
                   arrangement={[
                     ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
                     piecesApart && splitPieceMeshes.length,
