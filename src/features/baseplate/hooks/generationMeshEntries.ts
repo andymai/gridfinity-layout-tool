@@ -141,10 +141,24 @@ export function isBlankForTiling(
   );
 }
 
+type PopOutParams = Pick<ResolvedBaseplateParams, 'magnetHoles' | 'magnetPopOutHoles'>;
+
+export function wantsPopOutHoles(params: PopOutParams): boolean {
+  return params.magnetHoles && params.magnetPopOutHoles === true;
+}
+
 /** True when the plate on screen was drawn without the pop-out holes it should have. */
 export function lacksPopOutHoles(
-  state: { readonly showsStandIn: boolean },
-  params: Pick<ResolvedBaseplateParams, 'magnetHoles' | 'magnetPopOutHoles'>
+  state: { readonly showsPopOutHoles: boolean },
+  params: PopOutParams
 ): boolean {
-  return state.showsStandIn && params.magnetHoles && params.magnetPopOutHoles === true;
+  return wantsPopOutHoles(params) && !state.showsPopOutHoles;
+}
+
+/** True for a placeholder an edit can replace at once, since it has no detail to lose. */
+export function isReplaceableStandIn(
+  state: { readonly showsStandIn: boolean; readonly showsPopOutHoles: boolean },
+  params: PopOutParams
+): boolean {
+  return state.showsStandIn && lacksPopOutHoles(state, params);
 }

@@ -66,7 +66,8 @@ import {
   toMarginMeshEntry,
   hasMeshOnScreen,
   isBlankForTiling,
-  lacksPopOutHoles,
+  isReplaceableStandIn,
+  wantsPopOutHoles,
 } from './generationMeshEntries';
 import { selectGenerationTriggers } from './generationTriggers';
 export { selectGenerationTriggers } from './generationTriggers';
@@ -195,7 +196,7 @@ export function useBaseplateGeneration(): void {
         // runs (shouldDeferBrepPreview never defers shaped plates, so BREP
         // always follows).
         if (fullParams.outline !== undefined) {
-          useBaseplatePageStore.setState({ showsStandIn: true });
+          useBaseplatePageStore.setState({ showsStandIn: true, showsPopOutHoles: false });
           setGenerationResult(EMPTY_MESH);
           setPieceMeshes([]);
           return tiling;
@@ -205,14 +206,14 @@ export function useBaseplateGeneration(): void {
         if (
           !canUseDirectMeshPreview(fullParams) &&
           !isBlankForTiling(useBaseplatePageStore.getState(), tiling) &&
-          !lacksPopOutHoles(useBaseplatePageStore.getState(), fullParams)
+          !isReplaceableStandIn(useBaseplatePageStore.getState(), fullParams)
         ) {
           return tiling;
         }
         // The procedural mesh refuses pop-out holes, so the first paint of a
         // plate with them shows ordinary blind magnet holes.
         const drawable: ResolvedBaseplateParams = { ...fullParams, magnetPopOutHoles: false };
-        useBaseplatePageStore.setState({ showsStandIn: true });
+        useBaseplatePageStore.setState({ showsStandIn: true, showsPopOutHoles: false });
         if (!tiling.isSplit) {
           const mesh = generateBaseplateDirect(drawable, NO_OP_PROGRESS);
           if (generationEpochRef.current !== epoch) return tiling;
@@ -296,7 +297,10 @@ export function useBaseplateGeneration(): void {
           setPieceMeshes(meshEntries);
           setGenerationResult(EMPTY_MESH);
         }
-        useBaseplatePageStore.setState({ showsStandIn: false });
+        useBaseplatePageStore.setState({
+          showsStandIn: false,
+          showsPopOutHoles: wantsPopOutHoles(fullParams),
+        });
         // The draft body keeps its padding, so rails left from the last exact
         // build would double it; the exact build brings them back.
         setMarginMeshes([]);
@@ -403,7 +407,10 @@ export function useBaseplateGeneration(): void {
         // padding-free body while they run — mirrors the bin-designer hook's
         // finalize-first ordering.
         finalizedEpochRef.current = epoch;
-        useBaseplatePageStore.setState({ showsStandIn: false });
+        useBaseplatePageStore.setState({
+          showsStandIn: false,
+          showsPopOutHoles: wantsPopOutHoles(fullParams),
+        });
 
         // Detached margin rails: generate each from the ORIGINAL params (so the
         // rail's over-tile pockets align with the body grid) and place by mm
@@ -538,10 +545,9 @@ export function useBaseplateGeneration(): void {
         lastBrepMs: lastBrepMsRef.current,
         skipBelowMs,
         previousHadOutline,
-        // A stand-in has no detail to lose, so it follows an edit like a blank canvas.
         isBlank:
           isBlankForTiling(useBaseplatePageStore.getState(), tiling) ||
-          lacksPopOutHoles(useBaseplatePageStore.getState(), fullParams),
+          isReplaceableStandIn(useBaseplatePageStore.getState(), fullParams),
       });
 
       if (plan === 'none' || plan === 'manifold') {
@@ -692,6 +698,9 @@ export function useBaseplateGeneration(): void {
 
     return () => {
       cancelled = true;
+      // The page store outlives the page, and may hold another layout's plate by
+      // the time a build still running here lands.
+      generationEpochRef.current += 1;
       bridgeRef.current = null;
       initializedRef.current = false;
       bridgeManager.release();
