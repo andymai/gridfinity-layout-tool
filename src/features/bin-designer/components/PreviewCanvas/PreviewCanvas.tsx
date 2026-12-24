@@ -644,9 +644,10 @@ function BinPreviewCanvas({
     wasmStatus === 'error' ||
     wasmStatus === 'unsupported' ||
     (wasmStatus !== 'ready' && !isDraft);
-  // Keep the loading indicator up while a fast draft is shown and the exact
-  // geometry is still computing, not just during 'generating'.
-  const showOverlay = (generationStatus === 'generating' || isDraft) && hasMesh;
+  // The draft of a saved bin shows before its build starts. Once a build is
+  // complete, a draft is all that this bin gets.
+  const draftWaits = isDraft && (generationStatus !== 'complete' || wasmStatus !== 'ready');
+  const showOverlay = (generationStatus === 'generating' || draftWaits) && hasMesh;
 
   const tagRef = useRef<NameTagHandle>(null);
   const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
