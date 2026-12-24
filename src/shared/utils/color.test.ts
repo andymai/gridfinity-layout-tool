@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FILAMENT_PRESET_COLORS } from '@/core/constants';
+import { CATEGORY_COLOR_PALETTE, FILAMENT_PRESET_COLORS } from '@/core/constants';
 import { getContrastColor, getBinPatternColor } from '@/shared/utils';
 import { SCENE_HIGHLIGHT, sceneHighlight } from './color';
 
@@ -105,12 +105,12 @@ describe('sceneHighlight', () => {
     }
   );
 
-  it('is easy to tell from every preset filament', () => {
+  it('is easy to tell from every color a bin can be given', () => {
     const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    for (const { color, name } of FILAMENT_PRESET_COLORS) {
+    for (const { color } of [...FILAMENT_PRESET_COLORS, ...CATEGORY_COLOR_PALETTE]) {
       const other = channels(color);
       const distance = Math.hypot(...channels(sceneHighlight(color)).map((v, i) => v - other[i]));
-      expect(distance, name).toBeGreaterThan(90);
+      expect(distance, color).toBeGreaterThan(90);
     }
   });
 });

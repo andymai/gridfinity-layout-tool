@@ -4,7 +4,8 @@ import {
   DEFAULT_PREVIEW_COLOR,
   savePreviewColor,
 } from '@/features/bin-designer/hooks/usePreviewColor';
-import { HIGHLIGHT, highlightFor, useHighlight } from './highlight';
+import { CATEGORY_COLOR_PALETTE, FILAMENT_PRESET_COLORS } from '@/core/constants';
+import { HIGHLIGHT, highlightFor, splitColorFor, useHighlight } from './highlight';
 
 describe('the cutout board highlight', () => {
   afterEach(() => savePreviewColor(DEFAULT_PREVIEW_COLOR));
@@ -21,5 +22,20 @@ describe('the cutout board highlight', () => {
 
   it('hands out the same colors each time, so a memo can depend on them', () => {
     expect(highlightFor('#3b82f6')).toBe(highlightFor('#0ea5e9'));
+  });
+
+  it('keeps a split line apart from the bin and from the selection', () => {
+    const channels = (hex: string): number[] =>
+      [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const distance = (a: string, b: string): number =>
+      Math.hypot(...channels(a).map((v, i) => v - channels(b)[i]));
+    for (const { color } of [...FILAMENT_PRESET_COLORS, ...CATEGORY_COLOR_PALETTE]) {
+      const split = splitColorFor(color);
+      expect(distance(split, color), color).toBeGreaterThan(90);
+      expect(
+        distance(split, `#${highlightFor(color).accent.getHexString()}`),
+        color
+      ).toBeGreaterThan(90);
+    }
   });
 });
