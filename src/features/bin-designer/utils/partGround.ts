@@ -4,6 +4,7 @@
  */
 
 import type { BinParams } from '@/features/bin-designer/types';
+import type { Bound, Piece, Place } from '@/shared/components/preview/parts/clippedSurface';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { CompartmentConfig } from '@/shared/types/bin';
 import { binDimensions, collarHeightMm } from '@/shared/utils/binDimensions';
@@ -15,13 +16,6 @@ import { runFinder, runSlope } from '@/shared/utils/dividerRuns';
 import { resolveOverhang, taperBandLevels, taperInsetAt } from '@/shared/utils/overhang';
 import { planWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-
-/** Inside where `nx·x + ny·y + nz·z + d >= 0`, in mm in the frame of the bin's mesh. */
-export type Bound = readonly [nx: number, ny: number, nz: number, d: number];
-
-/** Within all of its bounds, so it is convex. */
-export type Piece = readonly Bound[];
-export type Place = readonly Piece[];
 
 export type BinSide = 'front' | 'back' | 'left' | 'right';
 

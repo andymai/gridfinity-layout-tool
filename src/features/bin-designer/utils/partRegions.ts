@@ -39,7 +39,8 @@ import {
   wallCutterDepthMm,
 } from '@/shared/utils/wallCutoutPosition';
 import { activePullTab } from '@/shared/utils/pullTabPlan';
-import type { BinSide, Place, Rect, Storey } from './partGround';
+import type { Place } from '@/shared/components/preview/parts/clippedSurface';
+import type { BinSide, Rect, Storey } from './partGround';
 import {
   above,
   below,

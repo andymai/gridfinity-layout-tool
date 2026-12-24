@@ -7,9 +7,9 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
-import type { Bound } from '@/features/bin-designer/utils/partGround';
+import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
 import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
-import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';

@@ -1,9 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
-import { useThree } from '@react-three/fiber';
 import type { Object3D, Ray } from 'three';
-import { Plane, Vector2, Vector3 } from 'three';
-import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { Plane, Vector3 } from 'three';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -15,10 +13,9 @@ import { shownModel } from '@/shared/components/preview/cutView/shownModel';
 import { raycastTriangles } from '@/shared/components/preview/measure/measure3d';
 import type { ModelPick } from '@/shared/components/preview/measure/measureModel';
 import { pickModel } from '@/shared/components/preview/measure/measureModel';
-import { isDrag } from '@/shared/components/preview/pointerTravel';
-import { isOnViewCube } from '@/shared/components/preview/ViewCube';
+import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
+import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
 import { FeatureTag } from '@/shared/types/generation';
-import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
 import { partAtSeat, plateSeatOf } from '../LabelPlateMeshes/seatedPlate';
 import type { PickableBin } from './usePickableBin';
@@ -79,6 +76,65 @@ function tagUnder({ part, hit, view }: ModelPick, mesh: TaggedMesh): number | nu
   return built && tagOfTriangle(mesh, built.triangle);
 }
 
+type PartFinder = (model: Object3D, e: PointerEvent, aim: Aim) => BinPart | null;
+
+function partFinder(
+  bin: PickableBin,
+  cut: CutPlaneEquation | null,
+  isCurrentGrid: () => boolean
+): PartFinder {
+  const partOf = (picked: ModelPick | null): BinPart | null => {
+    if (!picked) return null;
+    const seat = plateSeatOf(picked.part);
+    if (seat) return partAtSeat(seat, bin.parts) ?? null;
+    if (!isBinBody(picked.part)) return null;
+    const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
+    // Until a new grid is built, the bin on screen has the compartments of the old one.
+    return part && isNamedByGrid(part.key) && !isCurrentGrid() ? null : part;
+  };
+
+  const edges = cutoutEdges(bin.mesh);
+  const cutoutNear = (
+    [model, aim]: readonly [Object3D, Aim],
+    [x, y]: readonly [number, number],
+    reach: number,
+    seen: number
+  ): BinPart | null => {
+    const body = shownModel(model).solids.find(isBinBody);
+    if (!body) return null;
+    const toBin = body.matrixWorld.clone().invert();
+    const { geometry } = body;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
+    const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBin);
+    let picks = 0;
+    for (const [dx, dy] of AROUND) {
+      const at = [x + dx * reach, y + dy * reach] as const;
+      const ray = aim(...at)
+        .clone()
+        .applyMatrix4(toBin);
+      if (geometry.boundingBox && !ray.intersectsBox(geometry.boundingBox)) continue;
+      const [from, to] = keptAlong(ray, plane);
+      const { origin, direction } = ray;
+      const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges, from);
+      if (!edge || edge.distance > Math.min(to, seen + REACH_DEPTH_MM)) continue;
+      const part = partOf(pickModel(model, aim(...at), cut));
+      if (part?.kind === 'wallCutout') return part;
+      picks += 1;
+      if (picks === MAX_NEAR_PICKS) return null;
+    }
+    return null;
+  };
+
+  return (model, { clientX: x, clientY: y, pointerType }, aim) => {
+    const picked = pickModel(model, aim(x, y), cut);
+    const part = partOf(picked);
+    if (edges.length === 0 || !WIDE.has(part?.kind)) return part;
+    const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
+    return cutoutNear([model, aim], [x, y], reach, picked?.hit.distance ?? Infinity) ?? part;
+  };
+}
+
 interface PartPointerInput {
   readonly bin: PickableBin | null;
   readonly modelRef: RefObject<Object3D | null>;
@@ -87,168 +143,34 @@ interface PartPointerInput {
   readonly onPoint: (x: number, y: number) => void;
 }
 
-/**
- * Reads the pointer over the bin into the part it hovers and the one it selects.
- * Like the measuring tool, it casts its own ray: the mesh takes part in the
- * scene's events only while a color tool needs its clicks.
- */
+/** Reads the pointer over the bin into the part it hovers and the one it selects. */
 export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPointerInput): void {
-  const { camera, gl, raycaster, controls } = useThree();
   const getDisplayed = useGetDisplayed();
-  const press = useRef({ id: -1, x: 0, y: 0, moved: false });
-  const frame = useRef(0);
-
-  useEffect(() => {
-    const el = gl.domElement;
-    const down = press.current;
-
-    const onCube = (x: number, y: number): boolean =>
-      viewCube && isOnViewCube({ x, y }, el.getBoundingClientRect());
-
-    const aim = (x: number, y: number): Ray => {
-      const rect = el.getBoundingClientRect();
-      const ndc = new Vector2(
-        ((x - rect.left) / rect.width) * 2 - 1,
-        -((y - rect.top) / rect.height) * 2 + 1
-      );
-      raycaster.setFromCamera(ndc, camera);
-      return raycaster.ray;
-    };
-
-    const partOf = (picked: ModelPick | null): BinPart | null => {
-      if (!picked || !bin) return null;
-      const seat = plateSeatOf(picked.part);
-      if (seat) return partAtSeat(seat, bin.parts) ?? null;
-      if (!isBinBody(picked.part)) return null;
-      const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
-      // Until a new grid is built, the bin on screen has the compartments of the old one.
-      const isCurrent = isSameGrid(bin.params.compartments, getDisplayed().params.compartments);
-      return part && isNamedByGrid(part.key) && !isCurrent ? null : part;
-    };
-
-    const edges = bin ? cutoutEdges(bin.mesh) : [];
-    const cutoutNear = (model: Object3D, x: number, y: number, reach: number, seen: number) => {
-      const body = shownModel(model).solids.find(isBinBody);
-      if (!bin || !body) return null;
-      const toBin = body.matrixWorld.clone().invert();
-      const { geometry } = body;
-      if (!geometry.boundingBox) geometry.computeBoundingBox();
-      const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
-      const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBin);
-      let picks = 0;
-      for (const [dx, dy] of AROUND) {
-        const at = [x + dx * reach, y + dy * reach] as const;
-        const ray = aim(...at)
-          .clone()
-          .applyMatrix4(toBin);
-        if (geometry.boundingBox && !ray.intersectsBox(geometry.boundingBox)) continue;
-        const [from, to] = keptAlong(ray, plane);
-        const { origin, direction } = ray;
-        const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges, from);
-        if (!edge || edge.distance > Math.min(to, seen + REACH_DEPTH_MM)) continue;
-        const part = partOf(pickModel(model, aim(...at), cut));
-        if (part?.kind === 'wallCutout') return part;
-        picks += 1;
-        if (picks === MAX_NEAR_PICKS) return null;
-      }
-      return null;
-    };
-
-    const partUnder = ({ clientX: x, clientY: y, pointerType }: PointerEvent): BinPart | null => {
+  const find = useMemo(
+    () =>
+      bin &&
+      partFinder(bin, cut, () =>
+        isSameGrid(bin.params.compartments, getDisplayed().params.compartments)
+      ),
+    [bin, cut, getDisplayed]
+  );
+  const keyAt = useCallback(
+    (e: PointerEvent, aim: Aim): string | null => {
       const model = modelRef.current;
-      if (!model || !bin || onCube(x, y)) return null;
-      const picked = pickModel(model, aim(x, y), cut);
-      const part = partOf(picked);
-      if (edges.length === 0 || !WIDE.has(part?.kind)) return part;
-      const reach = pointerType === 'touch' ? TAP_REACH_PX : REACH_PX;
-      return cutoutNear(model, x, y, reach, picked?.hit.distance ?? Infinity) ?? part;
-    };
-
-    const hover = (part: BinPart | null): void => {
-      const { ui, setHoveredPartKey } = getDisplayed();
-      const key = part?.key ?? null;
-      if (ui.hoveredPartKey !== key) setHoveredPartKey(key);
-      el.style.cursor = part ? 'pointer' : '';
-    };
-
-    const stop = (): void => {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    };
-
-    const onPointerDown = (e: PointerEvent): void => {
-      // A second finger makes it a pinch, however little either of them moves.
-      if (!e.isPrimary) {
-        down.moved = true;
-        return;
-      }
-      // Shift and drag measures, and the other buttons move the view.
-      if (e.button !== 0 || e.shiftKey || onCube(e.clientX, e.clientY)) return;
-      Object.assign(down, { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false });
-    };
-
-    const onPointerMove = (e: PointerEvent): void => {
-      const touch = e.pointerType === 'touch';
-      if (
-        down.id === e.pointerId &&
-        isDrag(Math.hypot(e.clientX - down.x, e.clientY - down.y), touch)
-      ) {
-        down.moved = true;
-      }
-      if (touch) return;
-      if (e.buttons !== 0) {
-        if (down.moved) hover(null);
-        return;
-      }
-      onPoint(e.clientX, e.clientY);
-      // The ray walks every triangle, so one a frame at most.
-      if (frame.current !== 0) return;
-      frame.current = requestAnimationFrame(() => {
-        frame.current = 0;
-        hover(partUnder(e));
-      });
-    };
-
-    const onPointerUp = (e: PointerEvent): void => {
-      if (down.id !== e.pointerId) return;
-      down.id = -1;
-      if (down.moved) return;
-      const key = partUnder(e)?.key ?? null;
-      const { ui, setSelectedPartKey } = getDisplayed();
-      setSelectedPartKey(key === ui.selectedPartKey ? null : key);
-    };
-
-    const onPointerLeave = (): void => {
-      stop();
-      hover(null);
-    };
-
-    // The bin turned, or below another one landed, under a pointer that did not move.
-    const onTurn = (): void => hover(null);
-    const turning = controls as OrbitControlsType | null;
-
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (isTextEntryTarget(e.target) || isKeyClaimed(e)) return;
-      const { ui, setSelectedPartKey } = getDisplayed();
-      if (ui.selectedPartKey !== null) setSelectedPartKey(null);
-    };
-
-    el.addEventListener('pointerdown', onPointerDown);
-    el.addEventListener('pointermove', onPointerMove);
-    el.addEventListener('pointerleave', onPointerLeave);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('keydown', onKeyDown);
-    turning?.addEventListener('change', onTurn);
-    return () => {
-      turning?.removeEventListener('change', onTurn);
-      stop();
-      hover(null);
-      el.removeEventListener('pointerdown', onPointerDown);
-      el.removeEventListener('pointermove', onPointerMove);
-      el.removeEventListener('pointerleave', onPointerLeave);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [bin, camera, controls, cut, getDisplayed, gl, modelRef, onPoint, raycaster, viewCube]);
+      return (model && find?.(model, e, aim)?.key) ?? null;
+    },
+    [find, modelRef]
+  );
+  const picks = useMemo<Picks>(
+    () => ({
+      hover: (key) => {
+        const { ui, setHoveredPartKey } = getDisplayed();
+        if (ui.hoveredPartKey !== key) setHoveredPartKey(key);
+      },
+      selected: () => getDisplayed().ui.selectedPartKey,
+      select: (key) => getDisplayed().setSelectedPartKey(key),
+    }),
+    [getDisplayed]
+  );
+  usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey: isKeyClaimed });
 }
