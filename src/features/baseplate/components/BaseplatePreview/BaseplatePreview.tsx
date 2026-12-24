@@ -43,10 +43,12 @@ import {
   calculateIdealDistance,
   calculateMaxOrbitDistance,
   calculateStackIdealDistance,
+  distanceToShowPlate,
 } from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
 import { MarginMeshes } from './MarginMeshes';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
@@ -242,29 +244,37 @@ function BaseplatePreviewView({
     [width, depth, gridUnitMm, paddingLeft, paddingRight, paddingFront, paddingBack]
   );
   const wholeFrame = useCallback<WholeFrame>(
-    (aspect) => ({
-      center: [0, 0, targetZ],
-      distance: stackField
-        ? calculateStackIdealDistance(
-            stackField.widthMm,
-            stackField.depthMm,
-            stackField.heightMm,
-            CAMERA_FOV,
-            aspect
-          )
-        : calculateIdealDistance(
-            width,
-            depth,
-            gridUnitMm,
-            paddingLeft,
-            paddingRight,
-            paddingFront,
-            paddingBack,
-            CAMERA_FOV,
-            aspect,
-            gridUnitMmY
-          ),
-    }),
+    (aspect, eye) => {
+      const center: CameraDirection = [0, 0, targetZ];
+      if (stackField) {
+        const { widthMm, depthMm, heightMm } = stackField;
+        const distance = calculateStackIdealDistance(
+          widthMm,
+          depthMm,
+          heightMm,
+          CAMERA_FOV,
+          aspect
+        );
+        return { center, distance };
+      }
+      const fromAbove = calculateIdealDistance(
+        width,
+        depth,
+        gridUnitMm,
+        paddingLeft,
+        paddingRight,
+        paddingFront,
+        paddingBack,
+        CAMERA_FOV,
+        aspect,
+        gridUnitMmY
+      );
+      if (!eye) return { center, distance: fromAbove };
+      const widthMm = width * gridUnitMm + paddingLeft + paddingRight;
+      const depthMm = depth * gridUnitMmY + paddingFront + paddingBack;
+      const turned = distanceToShowPlate(widthMm, depthMm, eye, CAMERA_FOV, aspect);
+      return { center, distance: Math.max(fromAbove, turned) };
+    },
     [
       stackField,
       targetZ,

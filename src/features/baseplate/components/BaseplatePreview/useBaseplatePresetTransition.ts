@@ -16,8 +16,8 @@ export interface CameraFrame {
   readonly distance: number;
 }
 
-/** The frame that shows the whole plate in a viewport of this aspect ratio. */
-export type WholeFrame = (aspect: number) => CameraFrame;
+/** The frame that shows the whole plate in a viewport of this aspect ratio, from above or to `eye`. */
+export type WholeFrame = (aspect: number, eye?: CameraDirection) => CameraFrame;
 
 /** `frame` is read at every step, because what it shows can move on the way. */
 export type MoveCamera = (view: CameraView, frame?: () => CameraFrame) => void;
@@ -76,7 +76,8 @@ export function useBaseplatePresetTransition(
           const { object: camera, target, domElement: viewport } = controls;
           const { clientWidth = 0, clientHeight = 0 } = viewport ?? {};
           const aspect = clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
-          const all = wholeRef.current(aspect);
+          const from = view ? viewDirection(view) : camera.position.clone().sub(target).toArray();
+          const all = wholeRef.current(aspect, from);
           const { center, distance: wanted } = frame?.() ?? all;
           const distance = Math.min(wanted, all.distance);
 

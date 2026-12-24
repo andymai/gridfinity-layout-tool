@@ -336,10 +336,10 @@ const eyeAngles = ({ object, target }: OrbitControlsType): Spherical =>
   turntableAngles(...object.position.clone().sub(target).toArray());
 
 /** A parallel view shows its size by zoom, not by distance. */
-function zoomToFrame(camera: Camera, distance: number): ((progress: number) => void) | null {
-  if (!(camera instanceof OrthographicCamera)) return null;
+function zoomAsFrom(camera: Camera, distance: number): void {
+  if (!(camera instanceof OrthographicCamera)) return;
   const height = camera.top - camera.bottom;
-  return height > 0 ? orthoZoomTo(camera, distanceToOrthoZoom(distance, CAMERA_FOV, height)) : null;
+  if (height > 0) setOrthoZoom(camera, distanceToOrthoZoom(distance, CAMERA_FOV, height));
 }
 
 function aspectOf({ domElement }: OrbitControlsType): number {
@@ -404,7 +404,6 @@ export function usePresetTransition(
       const startTarget = controls.target.clone();
       const startTime = performance.now();
       endRef.current = { view, frame };
-      let zoomed: { camera: Camera; to: ((progress: number) => void) | null } | null = null;
 
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
@@ -427,9 +426,7 @@ export function usePresetTransition(
           camera.position.copy(target).add(turntableOffset(eye));
           camera.up.set(0, 0, 1);
           camera.lookAt(target);
-          if (zoomed?.camera !== camera)
-            zoomed = { camera, to: zoomToFrame(camera, frame.distance) };
-          zoomed.to?.(eased);
+          zoomAsFrom(camera, eye.radius);
           live.update();
           invalidateRef.current?.();
         }

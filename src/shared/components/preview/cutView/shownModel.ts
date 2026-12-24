@@ -66,7 +66,6 @@ export function shownModel(
   return found;
 }
 
-/** The box around `solids`, where the scene has them. */
 export function boxAround(solids: readonly Mesh[], box = new Box3()): Box3 {
   box.makeEmpty();
   for (const { geometry, matrixWorld } of solids) {

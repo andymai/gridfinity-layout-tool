@@ -1,3 +1,4 @@
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { FRAME_FILL, sphereFramingDistance } from '@/shared/utils/cameraPresets';
 
 /** The perspective camera's vertical field of view, in degrees. */
@@ -44,6 +45,36 @@ export function calculateIdealDistance(
   const dForWidth = outerW / 2 / (halfFovTan * aspect * FRAME_FILL);
   const dForDepth = outerD / 2 / (halfFovTan * FRAME_FILL);
   return Math.max(dForWidth, dForDepth);
+}
+
+/** How much of the window a plate may fill when it is not turned as it is framed from above. */
+const TURNED_FILL = 0.9;
+
+/**
+ * The distance from which a flat plate shows whole to `eye`. In perspective its near
+ * corners show larger, by how much nearer they are. It is 0 straight from above or
+ * below, where a view has no turn of its own.
+ */
+export function distanceToShowPlate(
+  widthMm: number,
+  depthMm: number,
+  eye: CameraDirection,
+  fov: number,
+  aspect: number
+): number {
+  const [x, y, z] = eye;
+  const length = Math.hypot(x, y, z);
+  const aside = Math.hypot(x, y);
+  if (aside === 0) return 0;
+  const upReach = Math.tan((fov / 2) * (Math.PI / 180)) * TURNED_FILL;
+  const distances = [1, -1].map((side) => {
+    const [cornerX, cornerY] = [widthMm / 2, (side * depthMm) / 2];
+    const across = Math.abs(cornerY * x - cornerX * y) / aside;
+    const away = Math.abs(cornerX * x + cornerY * y);
+    const up = (away * Math.abs(z)) / (aside * length);
+    return Math.max(across / (upReach * aspect), up / upReach) + away / length;
+  });
+  return Math.max(...distances);
 }
 
 /**
