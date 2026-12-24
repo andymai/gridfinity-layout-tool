@@ -15,3 +15,18 @@ it('keeps the corner when something else has the rest of the bottom', () => {
   expect(screen.getByText('Fit')).toBeInTheDocument();
   expect(screen.queryByText('Tools')).toBeNull();
 });
+
+it('marks all of the status as taken, so the bar of a selected part stays clear of it', () => {
+  render(
+    <PreviewBottom
+      status={
+        <>
+          <span>Building</span>
+          <span>About 1h</span>
+        </>
+      }
+    />
+  );
+  const taken = screen.getByText('Building').closest('[data-at-bottom]');
+  expect(taken).toContainElement(screen.getByText('About 1h'));
+});
