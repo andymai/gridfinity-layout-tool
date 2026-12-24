@@ -446,7 +446,7 @@ describe('useDesignerStore', () => {
       });
       const finish = (result: typeof FAILED | ReturnType<typeof meshOf>): void => {
         useDesignerStore.getState().setGenerationResult(result);
-        useDesignerStore.getState().setBuiltEpoch(1);
+        useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
       };
       const lastGood = () => useDesignerStore.getState().generation.lastGood;
 
@@ -469,7 +469,7 @@ describe('useDesignerStore', () => {
         useDesignerStore.getState().setDraftResult(draft);
         expect(lastGood()).toBeNull();
         useDesignerStore.getState().setGenerationStatus('complete');
-        useDesignerStore.getState().setBuiltEpoch(1);
+        useDesignerStore.getState().setBuiltEpoch(useDesignerStore.getState().generation.epoch);
         expect(lastGood()?.mesh).toBe(draft);
       });
 
@@ -482,6 +482,14 @@ describe('useDesignerStore', () => {
         useDesignerStore.getState().undo();
         expect(lastGood()?.params.width).toBe(width);
         expect(lastGood()?.mesh.vertices).toBe(before.vertices);
+      });
+
+      it('is not a mesh that lands after the next edit', () => {
+        const { epoch } = useDesignerStore.getState().generation;
+        useDesignerStore.getState().setGenerationResult(meshOf(7));
+        useDesignerStore.getState().setParam('width', 5);
+        useDesignerStore.getState().setBuiltEpoch(epoch);
+        expect(lastGood()).toBeNull();
       });
 
       it('is never another kind of item', () => {
