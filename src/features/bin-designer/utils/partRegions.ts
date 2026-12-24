@@ -183,7 +183,10 @@ export function binParts(params: BinParams): readonly BinPart[] {
     ]);
   }
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
-  if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
+  const { handles } = params;
+  const gripped =
+    SIDES.some((side) => handles[side].enabled) || (handles.interior && divided && !masked);
+  if (handles.enabled && gripped) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
   if (!hollow) {
     const { sockets } = planCutoutSocketsForParams(params, innerW, innerD, wallHeight);
     const shown = params.cutouts.filter(({ hidden }) => hidden !== true);

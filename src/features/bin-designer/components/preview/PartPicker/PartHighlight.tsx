@@ -10,7 +10,7 @@ import {
   Vector3,
 } from 'three';
 import type { Camera } from 'three';
-import { TINTED_BIT } from '@/shared/components/preview/cutView/stencilBits';
+import { HOVERED_BIT, SELECTED_BIT } from '@/shared/components/preview/cutView/stencilBits';
 import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -40,14 +40,11 @@ const TINT = {
   side: DoubleSide,
   toneMapped: false,
   stencilWrite: true,
-  stencilRef: TINTED_BIT,
-  stencilWriteMask: TINTED_BIT,
   stencilZPass: ReplaceStencilOp,
 } as const;
 const HIDDEN = {
   depthFunc: GreaterDepth,
   stencilFunc: NotEqualStencilFunc,
-  stencilFuncMask: TINTED_BIT,
 } as const;
 
 function geometryOf(positions: Float32Array): BufferGeometry {
@@ -154,13 +151,18 @@ export function PartHighlight({
   });
 
   const opacity = selected ? SELECTED_OPACITY : HOVER_OPACITY;
+  const bit = selected ? SELECTED_BIT : HOVERED_BIT;
+  const tint = {
+    ...TINT,
+    ...{ color, stencilRef: bit, stencilWriteMask: bit, stencilFuncMask: bit },
+  };
   return (
     <group userData={VIEW_AID}>
       <mesh geometry={surface} renderOrder={ORDER}>
-        <meshBasicMaterial {...TINT} color={color} opacity={opacity} />
+        <meshBasicMaterial {...tint} opacity={opacity} />
       </mesh>
       <mesh geometry={surface} renderOrder={ORDER + 0.1}>
-        <meshBasicMaterial {...TINT} {...HIDDEN} color={color} opacity={opacity * HIDDEN_SHARE} />
+        <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
       </mesh>
       {outline && (
         <lineSegments geometry={outline} renderOrder={ORDER}>

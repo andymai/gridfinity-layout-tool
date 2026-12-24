@@ -45,7 +45,12 @@ import type { InteriorCard } from '@/features/bin-designer/types/interior';
 import { INTERIOR_CARDS } from '@/features/bin-designer/types/interior';
 import { isSlideLid, lidHasFill } from '@/features/bin-designer/types/lid';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
-import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import {
+  compartmentInterior,
+  dividedInterior,
+  dividerConstruction,
+} from '@/shared/utils/compartmentCavities';
+import { divideEvenly } from '@/shared/utils/compartmentRemap';
 import { getCompartmentCount } from '@/shared/utils/compartmentGrid';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
@@ -213,9 +218,13 @@ const EVEN_SPLITS = [
 /** The first way to halve the inside that leaves both compartments large enough. */
 export function firstSplit(params: BinParams): (typeof EVEN_SPLITS)[number] | undefined {
   const { thickness } = params.compartments;
-  return EVEN_SPLITS.find((grid) =>
-    isOk(validateParamsCompartments(params, { ...grid, thickness }))
-  );
+  return EVEN_SPLITS.find(({ cols, rows }) => {
+    const split = { ...params, compartments: divideEvenly(params.compartments, cols, rows) };
+    return (
+      isOk(validateParamsCompartments(params, { cols, rows, thickness })) &&
+      dividerConstruction(split, compartmentInterior(split)) !== 'none'
+    );
+  });
 }
 
 /** Why an undivided bin can't be divided. */
