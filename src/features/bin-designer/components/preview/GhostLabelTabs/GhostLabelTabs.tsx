@@ -36,7 +36,7 @@ import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlig
 const GHOST_OPACITY = 0.45;
 
 export function GhostLabelTabs() {
-  const ghostColor = useSceneHighlight('labelTab');
+  const ghostColor = useSceneHighlight();
   const {
     height,
     heightUnitMm,

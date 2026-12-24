@@ -1,41 +1,4 @@
 /**
- * Marks what is selected, being edited or proposed in a 3D scene. Fixed, not the
- * accent, so it reads the same on every backdrop and never as part of the model.
- */
-export const SCENE_HIGHLIGHT = '#3b82f6';
-export const SCENE_HIGHLIGHT_ON_BLUE = '#f59e0b';
-/** For a mark that crosses both a blue part and an amber one. */
-export const SCENE_HIGHLIGHT_ON_BOTH = '#d946ef';
-
-/** Hue in degrees, or null for a color too gray to have one. */
-function hueOf(hexColor: string): number | null {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hexColor.slice(i, i + 2), 16) / 255);
-  const max = Math.max(r, g, b);
-  const chroma = max - Math.min(r, g, b);
-  if (chroma < 0.25) return null;
-  if (max === r) return (60 * ((g - b) / chroma) + 360) % 360;
-  return max === g ? 120 + (60 * (b - r)) / chroma : 240 + (60 * (r - g)) / chroma;
-}
-
-export function hasHueBetween(hexColor: string, from: number, to: number): boolean {
-  const hue = hueOf(hexColor);
-  return hue !== null && hue > from && hue < to;
-}
-
-/** Whether the scene highlight would disappear against a model of this color. */
-export function isHighlightLost(modelColor: string): boolean {
-  return hasHueBetween(modelColor, 185, 250);
-}
-
-/** A highlight that none of the colors it is drawn over would swallow. */
-export function sceneHighlight(...under: readonly string[]): string {
-  if (!under.some(isHighlightLost)) return SCENE_HIGHLIGHT;
-  return under.some((color) => hasHueBetween(color, 15, 65))
-    ? SCENE_HIGHLIGHT_ON_BOTH
-    : SCENE_HIGHLIGHT_ON_BLUE;
-}
-
-/**
  * Text color options for bin labels based on background luminance.
  */
 export interface BinTextColors {

@@ -15,7 +15,8 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { sceneHighlight } from '@/shared/utils/color';
+import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { useSettingsStore } from '@/core/store/settings';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
@@ -226,7 +227,10 @@ export function ConnectorKeyMeshes() {
   );
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
-  const keyColor = useSettingsStore((s) => sceneHighlight(s.settings.baseplateFilamentColor));
+  const backdrop = usePreviewBackgroundSwatch();
+  const keyColor = useSettingsStore((s) =>
+    sceneHighlight(backdrop, s.settings.baseplateFilamentColor)
+  );
   const fullParams = useShownPlateParams();
 
   const junctions = useMemo(

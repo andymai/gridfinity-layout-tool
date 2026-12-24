@@ -28,7 +28,7 @@ const LINE_WIDTH = 3;
 
 export function GhostCompartmentPreview() {
   const { invalidate } = useThree();
-  const mergeColor = useSceneHighlight('dividers');
+  const mergeColor = useSceneHighlight();
   const lineRef = useRef<LineSegments2 | null>(null);
 
   const { params, height, heightUnitMm, cols, rows, previewCompartments, previewSelection } =

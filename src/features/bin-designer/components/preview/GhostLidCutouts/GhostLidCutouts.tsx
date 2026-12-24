@@ -41,7 +41,7 @@ interface GhostLidCutoutsProps {
 }
 
 export function GhostLidCutouts({ lidOffsetMm }: GhostLidCutoutsProps) {
-  const ghostColor = useSceneHighlight('lid');
+  const ghostColor = useSceneHighlight();
   const { params, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({ params: s.params, generationStatus: s.generation.status }))
   );

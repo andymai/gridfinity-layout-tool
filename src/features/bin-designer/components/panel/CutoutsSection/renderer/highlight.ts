@@ -5,7 +5,7 @@ import {
   isHighlightLost,
   SCENE_HIGHLIGHT_ON_BLUE,
   sceneHighlight,
-} from '@/shared/utils/color';
+} from '@/shared/utils/sceneHighlight';
 import { ACCENT_COLOR_HEX, HANDLE_COLOR, SPLIT_COLOR, SPLIT_COLOR_ON_PINK } from './constants';
 
 interface HighlightColors {
