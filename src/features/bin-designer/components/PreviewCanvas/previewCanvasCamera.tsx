@@ -92,6 +92,24 @@ export function scaleCameraPose(pose: CameraPose, scale: number): CameraPose {
   return { ...pose, position: [eye.x, eye.y, eye.z] };
 }
 
+/**
+ * A pose from a design around `was`, for one around `center`. As after an edit,
+ * the camera stays where it stands, and so does its zoom. A pan stays while the
+ * middle does not move.
+ */
+export function poseAbout(
+  center: CameraDirection,
+  was: CameraDirection,
+  pose: CameraPose
+): CameraPose {
+  if (center.every((mm, axis) => mm === was[axis])) return pose;
+  if (!pose.orthographicEye) return { ...pose, target: center };
+  const middle = new Vector3(...center);
+  const zoomDistance = new Vector3(...pose.position).distanceTo(new Vector3(...pose.target));
+  const eye = new Vector3(...pose.orthographicEye).sub(middle).setLength(zoomDistance).add(middle);
+  return { ...pose, position: [eye.x, eye.y, eye.z], target: center };
+}
+
 export function applyCameraPose(
   camera: Camera,
   controls: OrbitControlsType | null,

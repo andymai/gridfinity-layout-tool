@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { poseAbout } from './canvasViews';
+import { poseAbout } from './previewCanvasCamera';
 
 const LOW = [0, 0, 21] as const;
 const HIGH = [0, 0, 38.5] as const;

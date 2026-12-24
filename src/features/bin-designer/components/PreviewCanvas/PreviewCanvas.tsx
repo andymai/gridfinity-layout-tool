@@ -97,6 +97,7 @@ import {
   usePresetTransition,
   framingDistance,
   framingCenter,
+  poseAbout,
   CAMERA_FOV,
 } from './previewCanvasCamera';
 import {
@@ -110,7 +111,7 @@ import { useSceneHighlight, useSceneWarning } from '../../hooks/useSceneHighligh
 import { useSupportAreas } from '../../hooks/useSupportAreas';
 import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
-import { isCanvasOnTop, poseAbout, visibleCanvasView } from './canvasViews';
+import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
 import type { CanvasRole, CanvasViewCommands } from './canvasViews';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
