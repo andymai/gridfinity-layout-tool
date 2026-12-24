@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
 import type * as GridfinityGeometry from '@/shared/printSettings/gridfinityGeometry';
 
 vi.mock('three/examples/jsm/utils/BufferGeometryUtils.js', () => ({
@@ -39,7 +40,7 @@ vi.mock('three', () => ({
 
 // Mock react-three/fiber
 vi.mock('@react-three/fiber', () => ({
-  Canvas: vi.fn(({ children }: { children: React.ReactNode }) => children),
+  Canvas: () => <canvas />,
   useThree: () => ({ invalidate: vi.fn(), camera: { position: { clone: vi.fn() } } }),
   useFrame: vi.fn(),
 }));
@@ -84,6 +85,10 @@ vi.mock('@/core/store', () => ({
 }));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
+const pageState = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}));
+
 // Mock internal modules
 vi.mock('../../store/baseplatePageStore', () => ({
   useBaseplatePageStore: (selector: (state: Record<string, unknown>) => unknown) => {
@@ -98,6 +103,7 @@ vi.mock('../../store/baseplatePageStore', () => ({
       splitProgress: null,
       setSplitViewMode: vi.fn(),
       setSelectedPieceLabel: vi.fn(),
+      ...pageState.current,
     };
     return selector(state);
   },
@@ -133,5 +139,50 @@ describe('BaseplatePreview', () => {
     expect(materialProps.MESH_MATERIAL_PROPS.roughness).toBe(0.45);
     expect(materialProps.EDGE_MATERIAL_PROPS).toBeDefined();
     expect(materialProps.EDGE_MATERIAL_PROPS.color).toBe('#000000');
+  });
+});
+
+describe('BaseplatePreview scene visibility', () => {
+  const vertices = new Float32Array([0, 0, 0]);
+
+  const sceneIsVisible = (state: Record<string, unknown>): boolean => {
+    pageState.current = state;
+    const { container } = render(
+      <BaseplatePreview
+        width={4}
+        depth={3}
+        gridUnitMm={42}
+        gridUnitMmY={42}
+        paddingLeft={0}
+        paddingRight={0}
+        paddingFront={0}
+        paddingBack={0}
+      />
+    );
+    return container.querySelector('canvas')?.closest('.opacity-0') === null;
+  };
+
+  beforeEach(() => {
+    pageState.current = {};
+  });
+
+  it.each([
+    ['unsplit', { isSplit: false }],
+    ['split', { isSplit: true }],
+  ])('shows the scene while the first %s mesh builds', (_name, tiling) => {
+    const generation = { mesh: null, status: 'generating' };
+    expect(sceneIsVisible({ tiling, generation })).toBe(true);
+    expect(sceneIsVisible({ tiling, generation, wasmStatus: 'loading' })).toBe(true);
+  });
+
+  it('shows the scene for a finished mesh', () => {
+    expect(sceneIsVisible({ generation: { mesh: { vertices }, status: 'complete' } })).toBe(true);
+  });
+
+  it('hides an empty scene behind an error', () => {
+    expect(sceneIsVisible({ generation: { mesh: null, status: 'error' } })).toBe(false);
+    expect(
+      sceneIsVisible({ generation: { mesh: null, status: 'generating' }, wasmStatus: 'error' })
+    ).toBe(false);
   });
 });

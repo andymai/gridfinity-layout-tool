@@ -234,6 +234,7 @@ describe('planPreviewDrafts', () => {
       lastBrepMs: null,
       skipBelowMs: 150,
       previousHadOutline: false,
+      isBlank: false,
       ...overrides,
     });
 
@@ -265,6 +266,25 @@ describe('planPreviewDrafts', () => {
     expect(plan({ params, hasPreviewBridge: false })).toBe('none');
     expect(plan({ params, hasPreviewBridge: true })).toBe('manifold');
     expect(plan({ params, hasPreviewBridge: true, lastBrepMs: 100 })).toBe('none');
+  });
+
+  it.each([
+    ['pop-out holes', { magnetPopOutHoles: true }],
+    ['eco reliefs', { ecoPlate: true }],
+  ])('paints an approximate plate with %s when the canvas is blank', (_name, overrides) => {
+    const params = makeParams(overrides);
+    expect(plan({ params, isBlank: true, hasPreviewBridge: false })).toBe('direct');
+    expect(plan({ params, isBlank: true, hasPreviewBridge: true })).toBe('direct-then-manifold');
+  });
+
+  it('paints a blank canvas even when the exact build is predicted fast', () => {
+    expect(plan({ isBlank: true, lastBrepMs: 10 })).toBe('direct-then-manifold');
+  });
+
+  it('draws no rectangle on a blank canvas for a shaped plate', () => {
+    const shaped = makeParams({ outline: rectOutline(252, 252) });
+    expect(plan({ params: shaped, isBlank: true })).toBe('clear');
+    expect(plan({ params: shaped, isBlank: true, previousHadOutline: true })).toBe('none');
   });
 
   it('skips both drafts when the exact build is predicted faster than the gate', () => {
