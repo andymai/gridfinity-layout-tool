@@ -41,7 +41,7 @@ import { RulerMeasurement3D } from './RulerMeasurement3D';
 import { LockBadge3D } from './LockBadge3D';
 import { GroupResultMesh } from './GroupResultMesh';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { SceneContentProps } from './sceneContentTypes';
 export type { SceneContentProps } from './sceneContentTypes';
 

@@ -6,7 +6,7 @@
 import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry } from 'three';
 import type { BufferGeometry } from 'three';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyBase, AssemblyWedge } from '@/shared/types/assembly';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';

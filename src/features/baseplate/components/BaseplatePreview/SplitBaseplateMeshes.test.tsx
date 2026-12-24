@@ -25,7 +25,7 @@ vi.mock('@react-three/drei', () => ({
 }));
 
 // Mock useThreeColors
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   useThreeColors: () => ({
     labelColor: '#ffffff',
     gradientBottom: '#2a2a3e',

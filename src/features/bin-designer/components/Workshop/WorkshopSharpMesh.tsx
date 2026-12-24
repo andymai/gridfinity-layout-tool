@@ -11,7 +11,7 @@ import type { MeshStandardMaterial } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 

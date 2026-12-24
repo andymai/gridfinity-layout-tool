@@ -563,7 +563,7 @@ async function installBridge({
   // the part's shading, so each theme's frame is lit the way that theme's
   // preview lights it.
   const { THREE_COLORS } = (await import(
-    '/src/shared/hooks/useThemeEffect.ts' satisfies string
+    '/src/shared/hooks/useThreeColors.ts' satisfies string
   )) as ThemeColorsModule;
   const hemisphere = (): HemisphereLight => {
     const found: HemisphereLight[] = [];
