@@ -168,20 +168,32 @@ export function stackCut(field: StackField, params: ResolvedBaseplateParams): Pl
   };
 }
 
-/** The place on a cut to look at: where the other two cuts would start. */
-export function cutFocus(cut: CutPlacement, { body, start }: PlateCut): CameraDirection {
+/**
+ * The place on a cut to look at: where the other two cuts would start. `reach` is
+ * the box of what the cut can go through.
+ */
+export function cutFocus(
+  cut: CutPlacement,
+  { body, start }: PlateCut,
+  reach: CutBox = body
+): CameraDirection {
   const at = (axis: CutAxis, i: 0 | 1 | 2): number =>
     body.min[i] +
     (axis === cut.axis
-      ? cutOffset(cut, body, cutRange(axis, body, body), start)
+      ? cutOffset(cut, body, cutRange(axis, body, reach), start)
       : (start[axis] ?? cutCenter(axis, body)));
   return [at('x', 0), at('y', 1), at('z', 2)];
 }
 
 /** How far a point is from the face of a cut. */
-export function distanceToCut(point: CameraDirection, cut: CutPlacement, plate: PlateCut): number {
+export function distanceToCut(
+  point: CameraDirection,
+  cut: CutPlacement,
+  plate: PlateCut,
+  reach?: CutBox
+): number {
   const { min, max } = plate.body;
-  const focus = cutFocus(cut, plate);
+  const focus = cutFocus(cut, plate, reach);
   const off = CUT_AXES.map((axis, i) =>
     axis === cut.axis
       ? point[i] - focus[i]

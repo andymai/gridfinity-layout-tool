@@ -49,13 +49,15 @@ import { SceneLighting } from '@/shared/components/preview/SceneLighting';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
-import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
+import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView/cutPanelPlace';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
 import type { CameraFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
+import type { ShownPlate } from './useBaseplateViewState';
 import { useBaseplateViewState } from './useBaseplateViewState';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
 import { BaseplatePreviewError } from './BaseplatePreviewError';
@@ -270,6 +272,7 @@ function BaseplatePreviewView({
     () => (stackField ? stackCut(stackField, plateParams) : plateCut(plateParams, apart)),
     [apart, plateParams, stackField]
   );
+  const shownRef = useRef<ShownPlate | null>(null);
   const {
     activePreset,
     projection,
@@ -295,6 +298,7 @@ function BaseplatePreviewView({
     plateCut: cutBounds,
     cellMm: Math.max(gridUnitMm, gridUnitMmY),
     centerZ: targetZ,
+    shownRef,
   });
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
@@ -309,6 +313,13 @@ function BaseplatePreviewView({
     cutView.on ? cutView.placement : null,
     cutBounds.body,
     cutBounds.start
+  );
+  const showModelBox = useCallback(
+    (box: CutBox) => {
+      shownRef.current = { plate: cutBounds, box };
+      setModelBox(box);
+    },
+    [cutBounds, setModelBox]
   );
   const highlight = sceneHighlight(filamentColor, useShownBackdrop());
 
@@ -359,7 +370,7 @@ function BaseplatePreviewView({
 
   return (
     <div
-      className="@container relative h-full w-full touch-manipulation"
+      className="relative h-full w-full touch-manipulation"
       role="img"
       aria-label={t('baseplate.title')}
     >
@@ -445,7 +456,7 @@ function BaseplatePreviewView({
                   modelRef={modelRef}
                   cut={cut}
                   highlight={highlight}
-                  onModelBox={setModelBox}
+                  onModelBox={showModelBox}
                   // A finger on the model turns it; the panel's slider moves the cut there.
                   {...(isTouchDevice ? {} : { onMove: moveCut })}
                 >
@@ -566,24 +577,26 @@ function BaseplatePreviewView({
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
-          {stackEnabled && hasAnyMesh && (
-            <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
-              <StackSeparationSlider value={separationMm} onChange={separateStack} />
-            </div>
-          )}
+          <div className={PREVIEW_SIDE}>
+            {stackEnabled && hasAnyMesh && (
+              <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
+                <StackSeparationSlider value={separationMm} onChange={separateStack} />
+              </div>
+            )}
 
-          {cutPanelShown && (
-            <div className={panelPlace.panel}>
-              <CutPanel
-                cut={cut}
-                onChange={placeCut}
-                onTurnOff={turnCutOff}
-                onDone={closeCutPanel}
-                compact={isMobile}
-                {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
-              />
-            </div>
-          )}
+            {cutPanelShown && (
+              <div className={panelPlace.panel}>
+                <CutPanel
+                  cut={cut}
+                  onChange={placeCut}
+                  onTurnOff={turnCutOff}
+                  onDone={closeCutPanel}
+                  compact={isMobile}
+                  {...(isTouchDevice ? {} : { shortcut: SHORTCUTS.TOGGLE_CUT.toUpperCase() })}
+                />
+              </div>
+            )}
+          </div>
         </div>
       )}
 

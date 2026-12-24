@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { Projection } from '@/shared/components/preview/CameraRig';
-import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CutBox, CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
@@ -28,6 +28,12 @@ function viewDistance(controls: OrbitControlsType): number {
     : camera.position.distanceTo(controls.target);
 }
 
+/** The box of everything on screen, which a rail beside a stack reaches past the plate. */
+export interface ShownPlate {
+  readonly plate: PlateCut;
+  readonly box: CutBox;
+}
+
 /** The preview's view: projection, wireframe, X-ray, cut and camera view. */
 export function useBaseplateViewState({
   controlsRef,
@@ -35,12 +41,15 @@ export function useBaseplateViewState({
   plateCut,
   cellMm,
   centerZ,
+  shownRef,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
   readonly moveCamera: MoveCamera;
   readonly plateCut: PlateCut;
   readonly cellMm: number;
   readonly centerZ: number;
+  /** From the last time that this plate was cut. */
+  readonly shownRef: RefObject<ShownPlate | null>;
 }) {
   const [activePreset, setActivePreset] = useState<CameraPreset | null>(null);
   const [projection, setProjection] = useState<Projection>('perspective');
@@ -58,14 +67,16 @@ export function useBaseplateViewState({
       const { x, y, z } = controls.object.position.clone().sub(controls.target);
       const view = viewOfCut(placement, [x, y, z]);
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
+      const shown = shownRef.current;
+      const reach = shown?.plate === plateCut ? shown.box : plateCut.body;
       const near =
         viewDistance(controls) <= distance * NEAR_ENOUGH &&
-        distanceToCut(controls.target.toArray(), placement, plateCut) <= cellMm / 2;
+        distanceToCut(controls.target.toArray(), placement, plateCut, reach) <= cellMm / 2;
       if (!view && near) return;
-      moveCamera(view ?? [x, y, z], { center: cutFocus(placement, plateCut), distance });
+      moveCamera(view ?? [x, y, z], { center: cutFocus(placement, plateCut, reach), distance });
       if (view) setActivePreset(typeof view === 'string' ? view : null);
     },
-    [cellMm, controlsRef, moveCamera, plateCut]
+    [cellMm, controlsRef, moveCamera, plateCut, shownRef]
   );
   const { setCutView, ...cut } = useCutViewState({ onUse: countCut, onNewFace: showCut });
 

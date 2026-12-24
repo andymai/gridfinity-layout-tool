@@ -163,7 +163,6 @@ export function CameraController({
     const distanceChange = Math.abs(idealDistance - prevDistance) / prevDistance;
 
     if (distanceChange > 0.1) {
-      controlsRef.current?.target.copy(binCenter);
       if (camera instanceof OrthographicCamera && size.height > 0) {
         zoomAnimRef.current = {
           startZoom: camera.zoom,
@@ -172,6 +171,7 @@ export function CameraController({
           duration: 300,
         };
       } else {
+        controlsRef.current?.target.copy(binCenter);
         const currentPos = camera.position.clone();
         const currentDir = currentPos.clone().sub(binCenter).normalize();
         const targetPos = currentDir.multiplyScalar(idealDistance).add(binCenter);
