@@ -3,6 +3,7 @@ import { act, render } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { Cutout } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import { resetAllStores } from '@/test/testUtils';
 import type { PartNameTagHandle } from './PartNameTag';
@@ -58,6 +59,39 @@ it('keeps the names of the bin on screen until an edit is built', () => {
   expect(tag).toHaveTextContent('Divider');
   act(finishBuild);
   expect(tag).toHaveClass('invisible');
+});
+
+it('follows a rename at once, and names a cutout until the bin is built without it', () => {
+  const cutout = (id: string, x: number): Cutout => ({
+    id,
+    shape: 'rectangle',
+    x,
+    y: 10,
+    width: 20,
+    depth: 20,
+    cutDepth: 10,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: 'g',
+  });
+  const cutouts = [cutout('a', 10), cutout('b', 40)];
+  useDesignerStore.setState({
+    params: {
+      ...DEFAULT_BIN_PARAMS,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts,
+      cutoutGroupNames: { g: 'Pliers' },
+    },
+  });
+  const { tag } = show();
+  hover('cutout:g');
+  expect(tag).toHaveTextContent('Pliers');
+  act(() => useDesignerStore.getState().setCutoutGroupName('g', 'Cutters'));
+  expect(tag).toHaveTextContent('Cutters');
+  act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, cutouts: [] } })));
+  expect(tag).toHaveTextContent('Pliers');
 });
 
 it('stays beside the pointer and inside the view', () => {

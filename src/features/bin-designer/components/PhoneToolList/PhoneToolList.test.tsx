@@ -67,6 +67,16 @@ describe('PhoneToolList', () => {
     expect(document.activeElement).toHaveAccessibleName(/depth/i);
   });
 
+  it('takes the keyboard to how a pocket is cut when it goes all the way through', async () => {
+    seed([rect('a', 2, 2, 30, 20), { ...rect('b', 40, 2, 20, 20), depthMode: 'through' }]);
+    render(<PhoneToolList />);
+    Element.prototype.scrollIntoView = vi.fn();
+    await jumpToHelpTarget({ surface: 'bin-designer', controlId: cutoutTarget('b') });
+    const [, second] = screen.getAllByRole('listitem');
+    expect(second).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).not.toHaveAccessibleName(/rotate/i);
+  });
+
   it('turns a pocket a quarter and packs the bin around it, growing it to fit', () => {
     // 110 mm fits across a 3-wide bin but not along its 2-deep floor.
     seed([rect('a', 2, 2, 110, 20), rect('b', 2, 30, 40, 20)], { width: 3, depth: 2 });
