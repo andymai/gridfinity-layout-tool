@@ -175,6 +175,16 @@ describe('Remove', () => {
   });
 });
 
+it('steps aside, and comes back in its place', () => {
+  const { rerender } = render(<PartToolbar handle={handle} />);
+  select('wall:front');
+  rerender(<PartToolbar handle={handle} away />);
+  expect(bar()).toBeNull();
+  expect(store().ui.selectedPartKey).toBe('wall:front');
+  rerender(<PartToolbar handle={handle} />);
+  expect(bar()).toBeVisible();
+});
+
 it('hands the part to Ask AI, where Ask AI is on', () => {
   show();
   select('wall:left');

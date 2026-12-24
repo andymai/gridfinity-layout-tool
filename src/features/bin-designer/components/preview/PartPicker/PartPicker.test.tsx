@@ -20,7 +20,11 @@ import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
+import { DEFAULT_WALL_LABEL_SLOTS } from '@/shared/utils/wallLabelSlotPlan';
+import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { BIN_BODY } from '../BinMesh/binBody';
+import { seatedPose } from '../LabelPlateMeshes/platePoses';
+import { seatedPlate } from '../LabelPlateMeshes/seatedPlate';
 import { PartPicker } from './PartPicker';
 import { usePickableBin } from './usePickableBin';
 
@@ -106,6 +110,7 @@ const show = (viewCube = false) =>
       modelRef={modelRef}
       highlight="#3b82f6"
       cut={null}
+      plateSlideMm={0}
       viewCube={viewCube}
       onPoint={onPoint}
       onPlace={vi.fn()}
@@ -121,6 +126,48 @@ beforeEach(() => {
   });
   onPoint.mockClear();
   build();
+});
+
+/** In front of the front wall, where a label slot holds one. */
+function addPlate(over: Partial<LabelPlateMeshData>): void {
+  const slab = new BoxGeometry(36, 11, 1).toNonIndexed();
+  const vertices = slab.getAttribute('position').array as Float32Array;
+  const plate: LabelPlateMeshData = {
+    ...{ vertices, normals: vertices, triangleCount: 12, widthMm: 36 },
+    indices: Uint32Array.from({ length: 36 }, (_, i) => i),
+    ...{ seatX: 0, seatY: -50, seatZ: 12, slideY: -1 },
+    ...over,
+  };
+  const seat = seatedPose(plate, 0);
+  const drawn = new Mesh(slab);
+  drawn.userData = seatedPlate(plate);
+  drawn.position.set(...seat.position);
+  drawn.rotation.x = (seat.pitchDeg * Math.PI) / 180;
+  model.add(drawn);
+  useDesignerStore.setState((s) => {
+    const mesh = { ...s.generation.mesh, labelPlates: { plates: [plate], omittedCount: 0 } };
+    return { generation: { ...s.generation, mesh: mesh as GenerationResult } };
+  });
+}
+
+describe('a label plate', () => {
+  const SLOTS = { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true };
+  it('stands for the slot, the tab or the cutout that it sits in', () => {
+    build({ ...DEFAULT_BIN_PARAMS, height: 6, wallLabelSlots: SLOTS });
+    addPlate({ standing: true, slideZ: 1 });
+    show();
+    click(MIDDLE);
+    expect(ui().selectedPartKey).toBe('labelSlot');
+  });
+
+  it('is lit up with it, unless it is not on screen', () => {
+    build({ ...DEFAULT_BIN_PARAMS, height: 6, wallLabelSlots: SLOTS });
+    addPlate({ standing: true, slideZ: 1 });
+    const lit = () => renderHook(() => usePickableBin()).result.current?.plates.length;
+    expect(lit()).toBe(1);
+    act(() => useDesignerStore.getState().setShowLabelPlates(false));
+    expect(lit()).toBe(0);
+  });
 });
 
 describe('pointing at a part', () => {
