@@ -17,6 +17,7 @@
  * tilings whose total work is large — both captured below.
  */
 
+import { baseplateFloorDepthBeforeScrews } from '@/shared/printSettings/baseplateHeight';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { groupPiecesByFingerprint } from './pieceFingerprint';
 import type { BaseplateTiling } from '../types/tiling';
@@ -140,7 +141,15 @@ export function canUseDirectMeshPreview(params: ResolvedBaseplateParams): boolea
 
 /** Whether the procedural mesh has as much material as the plate, down to its underside. */
 export function directMeshWeighsRight(params: ResolvedBaseplateParams): boolean {
-  return canUseDirectMeshPreview(params) && params.ecoPlate !== true && !hasOpenCells(params);
+  // The plate has this floor only under pockets with a screw, the procedural mesh under all.
+  const floorForScrewsOnly =
+    (params.screwPadThicknessMm ?? 0) > 0 && baseplateFloorDepthBeforeScrews(params) === 0;
+  return (
+    canUseDirectMeshPreview(params) &&
+    params.ecoPlate !== true &&
+    !hasOpenCells(params) &&
+    !floorForScrewsOnly
+  );
 }
 
 /**
