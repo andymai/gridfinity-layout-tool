@@ -8,8 +8,8 @@ function viewAt(z: number) {
   return { target: new Vector3(42, 80, z), object, update: vi.fn() };
 }
 
-const APART = { heightMm: 65, strideMm: 30 };
-const TOGETHER = { heightMm: 20, strideMm: 7.5 };
+const APART = { heightMm: 65, strideMm: 30, topCutMm: null };
+const TOGETHER = { heightMm: 20, strideMm: 7.5, topCutMm: null };
 
 it.each([
   ['the bottom copy', 2.5, 2.5],
@@ -20,7 +20,22 @@ it.each([
 });
 
 it('looks at the stack again after a look between two copies of it', () => {
-  expect(followStack(25, APART, { heightMm: 20, strideMm: 7.5 }, true)).toBe(20);
+  expect(followStack(25, APART, TOGETHER, true)).toBe(20);
+});
+
+it.each([
+  ['that stays where it is', 8, 8, 17.5],
+  ['through the middle', 10, 32.5, 40],
+])('keeps a close-up of a stack on a top cut %s', (_name, before, after, to) => {
+  const cutAt = (topCutMm: number) => ({ topCutMm });
+  expect(
+    followStack(17.5, { ...TOGETHER, ...cutAt(before) }, { ...APART, ...cutAt(after) }, true)
+  ).toBe(to);
+});
+
+it.each([true, false])('leaves a view above a plate that did not change (close-up: %s)', (near) => {
+  const plate = { heightMm: 5, strideMm: 0, topCutMm: null };
+  expect(followStack(40, plate, { ...plate }, near)).toBe(40);
 });
 
 it('keeps a view of the whole stack on its middle', () => {

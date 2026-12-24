@@ -43,6 +43,7 @@ function plate({ wide, deep = wide, height = 4, stride = 0, copies = '' }: Shown
       plateSize={[wide, deep].join()}
       copies={copies}
       strideMm={stride}
+      topCutMm={null}
       reframe={reframe}
     />
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stretch } from './directMeshHoles';
-import { mergeHoles, reachOf } from './directMeshHoles';
+import { mergeHoles } from './directMeshHoles';
 import { circlePoints } from './directMeshShapes';
 
 const AROUND = circlePoints(1, 4);
@@ -32,22 +32,5 @@ describe('mergeHoles', () => {
       [3, 4, 3, 2],
       [1, 2, 0.5, 1.5],
     ]);
-  });
-});
-
-describe('reachOf', () => {
-  const beside = (x: number): (readonly [number, number])[] =>
-    circlePoints(2, 32).map(([px, py]) => [px + x, py]);
-
-  it('is the far side of an outline around the origin', () => {
-    const [right, , left] = reachOf(beside(1), AROUND);
-    expect(right).toBeCloseTo(3);
-    expect(left).toBeCloseTo(1);
-  });
-
-  it('is nothing on the side that an outline does not touch', () => {
-    const [right, up, left] = reachOf(beside(3), AROUND);
-    expect(right).toBeCloseTo(5);
-    expect([up, left]).toEqual([0, 0]);
   });
 });

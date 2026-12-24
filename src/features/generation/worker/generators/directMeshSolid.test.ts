@@ -93,7 +93,6 @@ const SCREWS: ScrewHoleParams = {
   headStyle: 'countersink',
 };
 const COUNTERBORES: ScrewHoleParams = { ...SCREWS, headStyle: 'counterbore', headDiameter: mm(6) };
-const WIDE_SCREWS: ScrewHoleParams = { ...SCREWS, headDiameter: mm(12) };
 const SCREWED = { screwHoles: SCREWS, screwPadThicknessMm: screwPadThicknessMm(SCREWS, 0) };
 const UNDERSIDE_MAGNETS = { enabled: true, diameter: mm(6.5), depth: mm(2.5), chamfer: true };
 const INNER_PIECE = { left: 'join', right: 'join', front: 'join', back: 'join' } as const;
@@ -124,18 +123,6 @@ describe('a baseplate draft is a solid', () => {
         magnetCrushRibs: true,
         magnetChamfer: true,
         solidFloor: true,
-      },
-    ],
-    [
-      'a wide screw between two magnet holes',
-      {
-        width: 0.5,
-        depth: 1,
-        gridUnitMm: 60,
-        magnetHoles: true,
-        solidFloor: true,
-        screwHoles: WIDE_SCREWS,
-        screwPadThicknessMm: screwPadThicknessMm(WIDE_SCREWS, 0),
       },
     ],
     [

@@ -88,6 +88,7 @@ function renderController() {
       plateSize="3x3"
       copies=""
       strideMm={0}
+      topCutMm={null}
       reframe={vi.fn()}
     />
   );
