@@ -1,5 +1,6 @@
 /** Mesh-entry bookkeeping for baseplate generation results: per-piece entries, group fill-in, single-mesh views. */
 
+import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { MarginMeshEntry, PieceMeshEntry } from '../store/baseplatePageStore';
 import type { GenerationResult } from '@/shared/generation/bridge';
 import type { MarginPiece } from '@/shared/types/bin';
@@ -138,4 +139,12 @@ export function isBlankForTiling(
       ? { ...state, generation: { mesh: null } }
       : { ...state, pieceMeshes: { length: 0 } }
   );
+}
+
+/** True when the plate on screen was drawn without the pop-out holes it should have. */
+export function lacksPopOutHoles(
+  state: { readonly showsStandIn: boolean },
+  params: Pick<ResolvedBaseplateParams, 'magnetHoles' | 'magnetPopOutHoles'>
+): boolean {
+  return state.showsStandIn && params.magnetHoles && params.magnetPopOutHoles === true;
 }

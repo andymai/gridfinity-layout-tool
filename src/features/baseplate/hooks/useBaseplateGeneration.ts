@@ -66,6 +66,7 @@ import {
   toMarginMeshEntry,
   hasMeshOnScreen,
   isBlankForTiling,
+  lacksPopOutHoles,
 } from './generationMeshEntries';
 import { selectGenerationTriggers } from './generationTriggers';
 export { selectGenerationTriggers } from './generationTriggers';
@@ -203,7 +204,8 @@ export function useBaseplateGeneration(): void {
         // mesh on screen while it rebuilds.
         if (
           !canUseDirectMeshPreview(fullParams) &&
-          !isBlankForTiling(useBaseplatePageStore.getState(), tiling)
+          !isBlankForTiling(useBaseplatePageStore.getState(), tiling) &&
+          !lacksPopOutHoles(useBaseplatePageStore.getState(), fullParams)
         ) {
           return tiling;
         }
@@ -429,10 +431,7 @@ export function useBaseplateGeneration(): void {
         if (generationEpochRef.current !== epoch) return;
 
         const message = e instanceof Error ? e.message : String(e);
-        const page = useBaseplatePageStore.getState();
-        // A plate drawn without its pop-out holes must not pass for a finished one.
-        const isMisleading = page.showsStandIn && !canUseDirectMeshPreview(fullParams);
-        const previewVisible = hasMeshOnScreen(page) && !isMisleading;
+        const previewVisible = hasMeshOnScreen(useBaseplatePageStore.getState());
 
         setSplitProgress(null);
         // Always clear dedup stats on BREP exit. They're only read by the
@@ -539,7 +538,10 @@ export function useBaseplateGeneration(): void {
         lastBrepMs: lastBrepMsRef.current,
         skipBelowMs,
         previousHadOutline,
-        isBlank: isBlankForTiling(useBaseplatePageStore.getState(), tiling),
+        // A stand-in has no detail to lose, so it follows an edit like a blank canvas.
+        isBlank:
+          isBlankForTiling(useBaseplatePageStore.getState(), tiling) ||
+          lacksPopOutHoles(useBaseplatePageStore.getState(), fullParams),
       });
 
       if (plan === 'none' || plan === 'manifold') {
@@ -658,11 +660,7 @@ export function useBaseplateGeneration(): void {
             input.params,
             computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm),
             current
-          ).then((applied) => {
-            // The exact build can fail before the draft kernel is up.
-            if (applied && useBaseplatePageStore.getState().generation.status === 'error')
-              setGenerationStatus('complete');
-          });
+          );
         };
         // An eco plate defers onto a Manifold draft, so wait for that kernel
         // rather than start an exact build the draft is about to replace.

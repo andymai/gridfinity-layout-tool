@@ -96,6 +96,7 @@
   "auth.signOut": "サインアウト",
   "baseplate.bedLoads_other": "{count} 回のベッド印刷で完成",
   "baseplate.brepFinalizeFailed": "高精度プレビューを確定できませんでした。エクスポートされたファイルとわずかに異なる可能性があります。",
+  "baseplate.previewWithoutPopOut": "このプレビューには磁石押し出し穴が表示されていません。エクスポートには含まれます。",
   "baseplate.computingGeometry": "最適化中…",
   "baseplate.connectorDesc.dovetail": "印刷されるスライド継手",
   "baseplate.connectorDesc.dovetailKey": "別体の蝶形キー",

@@ -43,6 +43,7 @@ import { DimensionLabels } from './DimensionLabels';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
 import { BaseplatePreviewError } from './BaseplatePreviewError';
+import { MissingDetailNotice } from './MissingDetailNotice';
 import { overlayStatusText } from './overlayStatusText';
 import { useGenerationElapsed } from './useGenerationElapsed';
 import { useBaseplateKeyboard } from '../../hooks/useBaseplateKeyboard';
@@ -502,6 +503,7 @@ function BaseplatePreviewView({
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
+      <MissingDetailNotice />
 
       {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
           two preview signals reinforce each other (geometry says "draft," chip
