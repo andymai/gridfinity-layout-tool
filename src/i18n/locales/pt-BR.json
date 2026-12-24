@@ -4857,7 +4857,7 @@
   "print.summary.labelPlates": "Placas de rótulo: {count}",
   "print.summary.labelPlatesTooltip": "Placas de rótulo intercambiáveis para imprimir para bins com encaixe de rótulo: {breakdown}",
   "print.summary.piecesShort": "{count} pçs",
-  "print.summary.printTimeTooltip": "Baseado em bico de {nozzle}mm, altura de camada 0,2mm, 15% preenchimento",
+  "print.summary.printTimeTooltip": "Baseado em bico de {nozzle}mm, altura de camada {layerHeight}mm, {infill}% preenchimento",
   "print.summary.spoolCount_one": "{count} carretel",
   "print.summary.spoolCount_other": "{count} carretéis",
   "print.summary.spoolLabel": "Carretel",

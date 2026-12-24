@@ -13,7 +13,6 @@ describe('PrintListSummary', () => {
     spoolPercentage: 45,
     spoolEstimate: 0.5,
     hasAnySplits: true,
-    nozzleSizeMm: 0.4,
   };
 
   describe('desktop layout', () => {
@@ -51,6 +50,15 @@ describe('PrintListSummary', () => {
       render(<PrintListSummary {...defaultProps} />);
 
       expect(screen.getByText(/~8h 30m/)).toBeInTheDocument();
+    });
+
+    it('says which settings the time is for', () => {
+      const { settings, updateSetting } = useSettingsStore.getState();
+      const print = settings.printSettings;
+      updateSetting('printSettings', { ...print, layerHeightMm: 0.28, infillPercent: 40 });
+      render(<PrintListSummary {...defaultProps} />);
+      expect(screen.getByTitle(/0\.4mm nozzle, 0\.28mm layer height, 40% infill/)).toBeVisible();
+      updateSetting('printSettings', print);
     });
 
     it('displays spool percentage when under 100%', () => {

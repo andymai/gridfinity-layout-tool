@@ -4857,7 +4857,7 @@
   "print.summary.labelPlates": "Etikettplattor: {count}",
   "print.summary.labelPlatesTooltip": "Utbytbara etikettplattor att skriva ut för backar med etikettfäste: {breakdown}",
   "print.summary.piecesShort": "{count} st",
-  "print.summary.printTimeTooltip": "Baserat på {nozzle}mm munstycke, 0,2mm lagerhöjd, 15% infill",
+  "print.summary.printTimeTooltip": "Baserat på {nozzle}mm munstycke, {layerHeight}mm lagerhöjd, {infill}% infill",
   "print.summary.spoolCount_one": "{count} rulle",
   "print.summary.spoolCount_other": "{count} rullar",
   "print.summary.spoolLabel": "Rulle",

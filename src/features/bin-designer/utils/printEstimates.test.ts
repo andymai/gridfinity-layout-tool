@@ -14,6 +14,8 @@ import { DIVIDER_FLOOR_GROOVE_DEPTH } from '@/shared/utils/slotMath';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import type { BinParams } from '@/features/bin-designer/types';
 
+const SOLID_INFILL = { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 };
+
 describe('printEstimates', () => {
   describe('estimatePrint', () => {
     it('returns positive values for default params', () => {
@@ -148,8 +150,8 @@ describe('printEstimates', () => {
       expect(thick.volumeMm3).toBeGreaterThan(thin.volumeMm3);
     });
 
-    it('filament grams is derived from volume', () => {
-      const est = estimatePrint(DEFAULT_BIN_PARAMS);
+    it('at 100% infill, filament grams is derived from volume', () => {
+      const est = estimatePrint(DEFAULT_BIN_PARAMS, SOLID_INFILL);
       // PLA density: 1.24 g/cm³, volume in mm³ → cm³ / 1000
       const expectedGrams = (est.volumeMm3 / 1000) * 1.24;
       expect(est.gramsFilament).toBeCloseTo(expectedGrams, 0);
@@ -196,7 +198,7 @@ describe('printEstimates', () => {
     });
 
     it('rounds volume and time, and leaves the cost to the display', () => {
-      const settings = { ...DEFAULT_PRINT_SETTINGS, filamentCostPerKg: 6.789 };
+      const settings = { ...SOLID_INFILL, filamentCostPerKg: 6.789 };
       const est = estimatePrint(DEFAULT_BIN_PARAMS, settings);
       expect(est.volumeMm3).toBe(Math.round(est.volumeMm3));
       expect(est.printTimeMinutes).toBe(Math.round(est.printTimeMinutes));
@@ -350,9 +352,8 @@ describe('printEstimates', () => {
         layerHeightMm: 0.1,
         infillPercent: 100,
       });
-      // The extrusion portion scales by 0.1mm layers (2×) × 100% infill
-      // (1 + 0.003×85 = 1.255×) ≈ 2.5×, but the fixed per-plate overhead is not
-      // scaled, so the total-time ratio for a small bin lands around 1.9×.
+      // Layers of 0.1mm double the extrusion portion, and 100% infill about
+      // doubles the plastic in it. The per-plate overhead is not scaled.
       expect(extreme.printTimeMinutes).toBeGreaterThan(baseline.printTimeMinutes * 1.8);
     });
 

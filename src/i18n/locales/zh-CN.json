@@ -4729,7 +4729,7 @@
   "print.summary.labelPlates": "标签板：{count}",
   "print.summary.labelPlatesTooltip": "为带标签卡槽的收纳盒打印的可更换标签板：{breakdown}",
   "print.summary.piecesShort": "{count} 块",
-  "print.summary.printTimeTooltip": "基于 {nozzle}mm 喷嘴、0.2mm 层高、15% 填充",
+  "print.summary.printTimeTooltip": "基于 {nozzle}mm 喷嘴、{layerHeight}mm 层高、{infill}% 填充",
   "print.summary.spoolCount_other": "{count} 卷线盘",
   "print.summary.spoolLabel": "线盘",
   "print.summary.spoolTooltip": "基于 1kg 线盘（约 330m 的 1.75mm PLA）",

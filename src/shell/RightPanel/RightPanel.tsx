@@ -658,7 +658,6 @@ export function RightPanel() {
                       spoolPercentage={printList.spoolPercentage}
                       spoolEstimate={printList.spoolEstimate}
                       hasAnySplits={printList.hasAnySplits}
-                      nozzleSizeMm={printList.nozzleSizeMm}
                       totalLabelPlates={printList.totalLabelPlates}
                       labelPlateWidthSummary={printList.labelPlateWidthSummary}
                     />

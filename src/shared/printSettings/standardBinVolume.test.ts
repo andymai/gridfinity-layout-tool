@@ -120,10 +120,14 @@ describe('standardBinVolume', () => {
   });
 
   describe('estimateMeshFilament', () => {
-    it('converts a measured volume: 10cm³ of PLA ≈ 12.4g', () => {
-      const est = estimateMeshFilament(10_000);
-      expect(est.gramsFilament).toBeCloseTo(12.4, 0);
+    const ONE = { width: 1, depth: 1, height: 3, gridUnitMm: 42, heightUnitMm: 7 };
+
+    it('converts a measured volume, less what the infill leaves empty', () => {
+      const solid = { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 };
+      const est = estimateMeshFilament(10_000, ONE, solid);
       expect(est.volumeMm3).toBe(10_000);
+      expect(est.gramsFilament).toBeCloseTo(12.4, 1);
+      expect(estimateMeshFilament(10_000, ONE).gramsFilament).toBeLessThan(11);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
       expect(est.cost).toBeGreaterThan(0);
@@ -133,14 +137,14 @@ describe('standardBinVolume', () => {
       // Same volume in must produce the same filament out — the mesh
       // estimator shares the conversion with the standard-bin model.
       const standard = estimateStandardBinFilament(1, 1, 3);
-      const mesh = estimateMeshFilament(standard.volumeMm3);
+      const mesh = estimateMeshFilament(standard.volumeMm3, ONE);
       expect(mesh.gramsFilament).toBeCloseTo(standard.gramsFilament, 1);
       expect(mesh.printTimeMinutes).toBe(standard.printTimeMinutes);
     });
 
     it('is monotonic in volume', () => {
-      expect(estimateMeshFilament(20_000).printTimeMinutes).toBeGreaterThan(
-        estimateMeshFilament(5_000).printTimeMinutes
+      expect(estimateMeshFilament(20_000, ONE).printTimeMinutes).toBeGreaterThan(
+        estimateMeshFilament(5_000, ONE).printTimeMinutes
       );
     });
   });
@@ -155,8 +159,11 @@ describe('standardBinVolume', () => {
       expect(est.cost).toBeGreaterThan(0);
     });
 
-    it('filament length matches the OCCT solid volume conversion (1×1×3u ≈ 6.13m)', () => {
-      const est = estimateStandardBinFilament(1, 1, 3);
+    it('at 100% infill, the length is that of the OCCT solid volume (1×1×3u ≈ 6.13m)', () => {
+      const est = estimateStandardBinFilament(1, 1, 3, {
+        ...DEFAULT_PRINT_SETTINGS,
+        infillPercent: 100,
+      });
       // 14747mm³ / 2.405mm² / 1000 ≈ 6.13m
       expect(est.metersFilament).toBeGreaterThan(6.13 * 0.9);
       expect(est.metersFilament).toBeLessThan(6.13 * 1.1);
@@ -177,6 +184,7 @@ describe('standardBinVolume', () => {
       const est = estimateStandardBinFilament(2, 2, 3, {
         ...DEFAULT_PRINT_SETTINGS,
         filamentCostPerKg: 6.789,
+        infillPercent: 100,
       });
       const grams = (est.volumeMm3 / 1000) * PLA_DENSITY;
       expect(est.cost).toBeCloseTo((grams / 1000) * 6.789, 4);

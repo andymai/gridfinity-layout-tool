@@ -4985,7 +4985,7 @@
   "print.summary.labelPlates": "Štítkové destičky: {count}",
   "print.summary.labelPlatesTooltip": "Vyměnitelné štítkové destičky k tisku pro biny s paticemi na štítky: {breakdown}",
   "print.summary.piecesShort": "{count} ks",
-  "print.summary.printTimeTooltip": "Vychází z trysky {nozzle} mm, výšky vrstvy 0,2 mm, 15% výplně",
+  "print.summary.printTimeTooltip": "Vychází z trysky {nozzle} mm, výšky vrstvy {layerHeight} mm, {infill}% výplně",
   "print.summary.spoolCount_one": "{count} cívka",
   "print.summary.spoolCount_few": "{count} cívky",
   "print.summary.spoolCount_many": "{count} cívky",

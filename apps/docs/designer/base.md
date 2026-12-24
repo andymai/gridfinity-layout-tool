@@ -100,7 +100,7 @@ Half sockets, a custom shape and a half-unit size keep the lattice on grid.
 
 The pin holes are 3 mm wide. If a foot won't go on, pick a smaller pin. If a foot comes loose, pick a larger pin.
 
-The feet go at the outer whole cells, never under the middle of the floor. The bin designer adds feet where the gap between two feet is more than 140 mm. The panel shows how much material the bin saves.
+The feet go at the outer whole cells, never under the middle of the floor. The bin designer adds feet where the gap between two feet is more than 140 mm. When this saves 3% of the filament or more, the panel shows how much. On a low bin it saves next to nothing, because a slicer prints built-in feet mostly as infill.
 
 ::: warning
 Use a wall of 1 mm or thicker for detachable feet. A thinner wall leaves too little floor to hold a pin, so you cannot turn on the toggle.

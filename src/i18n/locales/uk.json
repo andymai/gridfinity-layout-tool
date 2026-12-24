@@ -5113,7 +5113,7 @@
   "print.summary.labelPlates": "Пластини етикеток: {count}",
   "print.summary.labelPlatesTooltip": "Змінні пластини етикеток для друку для контейнерів із гніздом етикетки: {breakdown}",
   "print.summary.piecesShort": "{count} шт",
-  "print.summary.printTimeTooltip": "На основі сопла {nozzle}мм, шар 0,2мм, заповнення 15%",
+  "print.summary.printTimeTooltip": "На основі сопла {nozzle}мм, шар {layerHeight}мм, заповнення {infill}%",
   "print.summary.spoolCount_one": "{count} котушка",
   "print.summary.spoolCount_few": "{count} котушки",
   "print.summary.spoolCount_many": "{count} котушок",

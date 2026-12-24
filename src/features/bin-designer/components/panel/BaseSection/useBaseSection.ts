@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
 import { resolveConstraints, getFeatureStatus } from '@/shared/constraints';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
@@ -63,6 +64,9 @@ import { useBodyTypeSwitch } from './useBodyTypeSwitch';
 import { finalizeBaseParams } from './finalizeBaseParams';
 import { useHoleOptions } from './useHoleOptions';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
+
+/** Two slicers differ by more than a smaller saving. */
+const MIN_SAVING_PERCENT = 3;
 
 /**
  * Strip the detachable-feet fields entirely.
@@ -142,18 +146,16 @@ export function useBaseSection() {
   // bin that silently exports with no feet at all.
   const detachableUnplaceable = detachablePlan !== null && detachablePlan.placements.length === 0;
 
-  /**
-   * What the feature is saving, as a ratio rather than a mass: the estimate is
-   * SOLID volume, i.e. 100% infill, and the feet are the one chunky region of a
-   * bin. An absolute figure would overstate the saving against what a slicer
-   * reports; dividing cancels the error out.
-   */
+  const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  /** What the feature is saving in filament. Built-in feet are mostly infill, so on a low bin it is next to nothing. */
   const detachableSavingPercent = useMemo(() => {
     if (!hasDetachableFeet) return 0;
-    const integral = estimatePrint({ ...params, base: omitDetachableFeet(base) }).volumeMm3;
+    const gramsOf = (bin: BinParams): number => estimatePrint(bin, printSettings).gramsFilament;
+    const integral = gramsOf({ ...params, base: omitDetachableFeet(base) });
     if (integral <= 0) return 0;
-    return Math.round(((integral - estimatePrint(params).volumeMm3) / integral) * 100);
-  }, [params, base, hasDetachableFeet]);
+    const percent = Math.round((1 - gramsOf(params) / integral) * 100);
+    return percent < MIN_SAVING_PERCENT ? 0 : percent;
+  }, [params, base, hasDetachableFeet, printSettings]);
 
   // Feature statuses and disabled reasons from constraint engine
   const detachableFeetStatus = getFeatureStatus(params, 'base.detachableFeet');

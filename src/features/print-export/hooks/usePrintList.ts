@@ -79,7 +79,6 @@ export interface UsePrintListReturn {
   resetFilters: () => void;
 
   config: PrintListConfig;
-  nozzleSizeMm: number;
   setFilamentCostPerKg: (cost: number) => void;
 
   selectBinsByRow: (row: EnhancedPrintRow) => void;
@@ -343,7 +342,6 @@ export function usePrintList(): UsePrintListReturn {
     toggleGroupByCategory,
     resetFilters,
     config,
-    nozzleSizeMm: printSettings.nozzleSizeMm,
     setFilamentCostPerKg,
     selectBinsByRow,
     categories: layout.categories,

@@ -4857,7 +4857,7 @@
   "print.summary.labelPlates": "Etikettenplatten: {count}",
   "print.summary.labelPlatesTooltip": "Zu druckende Etikettenplatten für Bins mit Wechseletikett-Sockel: {breakdown}",
   "print.summary.piecesShort": "{count} Stk.",
-  "print.summary.printTimeTooltip": "Basierend auf {nozzle}mm Düse, 0,2mm Schichthöhe, 15% Füllung",
+  "print.summary.printTimeTooltip": "Basierend auf {nozzle}mm Düse, {layerHeight}mm Schichthöhe, {infill}% Füllung",
   "print.summary.spoolCount_one": "{count} Spule",
   "print.summary.spoolCount_other": "{count} Spulen",
   "print.summary.spoolLabel": "Spule",

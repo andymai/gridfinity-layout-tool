@@ -34,7 +34,7 @@ import { validateImportedBinParams } from './utils/importedParams';
 import { placedBuildProblem } from './utils/validation';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
-import type { PrintEstimate } from './utils/printEstimates';
+import type { PrintEstimate } from '@/shared/printSettings';
 import { unitsForPlacement, withLayoutUnits } from '@/shared/generation/layoutUnits';
 import { placedBinExport } from '@/shared/utils/placedBinExport';
 import type { PlacementLayout } from '@/shared/utils/placedBinExport';
@@ -42,7 +42,7 @@ import { layoutLabelPlates } from './utils/placedLabelPlates';
 import { pickLibraryContent } from './components/CutoutLibrary/libraryContent';
 import type { PickedContent } from './components/CutoutLibrary/libraryContent';
 
-export type { PrintEstimate } from './utils/printEstimates';
+export type { PrintEstimate } from '@/shared/printSettings';
 export type { PickedContent } from './components/CutoutLibrary/libraryContent';
 export { contentBounds } from './components/CutoutLibrary/libraryContent';
 
