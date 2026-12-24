@@ -9,7 +9,7 @@
 
 import { useRef, useCallback, useEffect, useMemo } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
-import { Vector3, Spherical, OrthographicCamera } from 'three';
+import { MathUtils, Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Box3, Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import {
@@ -18,7 +18,12 @@ import {
   orthoZoomToDistance,
   viewDistance,
 } from '@/shared/utils/cameraProjection';
-import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
+import {
+  CAMERA_PRESETS,
+  ORBIT_LIMITS,
+  sphereFramingDistance,
+  viewDirection,
+} from '@/shared/utils/cameraPresets';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
 import { shortWay, turntableAngles, turntableOffset } from '@/shared/utils/turntable';
@@ -400,7 +405,11 @@ export function usePresetTransition(
     const end = destination();
     if (!end) return null;
     const { center, distance } = end.frame;
-    return new Vector3(...viewDirection(end.view)).setLength(distance).add(center);
+    const eye = turntableAngles(...viewDirection(end.view));
+    eye.radius = distance;
+    // The controls hold a top view back from straight down.
+    eye.phi = MathUtils.clamp(eye.phi, ORBIT_LIMITS.minPolarAngle, ORBIT_LIMITS.maxPolarAngle);
+    return turntableOffset(eye).add(center);
   }, [destination]);
 
   const move = useCallback(
