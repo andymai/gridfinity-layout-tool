@@ -65,6 +65,8 @@ import type { ShownPlate } from './useBaseplateViewState';
 import { useBaseplateViewState } from './useBaseplateViewState';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
 import { BaseplatePreviewError } from './BaseplatePreviewError';
+import { isFirstPlateBuild } from './isFirstPlateBuild';
+import { MissingDetailNotice } from './MissingDetailNotice';
 import { overlayStatusText } from './overlayStatusText';
 import { useGenerationElapsed } from './useGenerationElapsed';
 import { useBaseplateKeyboard } from '../../hooks/useBaseplateKeyboard';
@@ -406,26 +408,24 @@ function BaseplatePreviewView({
    * blocking spinner into a subtle pill.
    */
   const hasDirectPreview = hasAnyMesh && isGenerating;
-  /**
-   * Big initial-load skeleton appears only when the canvas is genuinely
-   * blank — direct-mesh normally lands within ~100ms so this is rare in
-   * practice (kept as fallback for the very first render frame and for
-   * the unhappy path where direct-mesh fails before BREP completes).
-   */
-  const showInitSkeleton = isWasmLoading && !hasAnyMesh;
+  const isFirstBuild = isFirstPlateBuild({
+    hasPlateMesh: isSplit ? hasSplitMeshes : hasMesh,
+    isGenerating,
+    hasError,
+  });
+  const showScene = hasAnyMesh || isFirstBuild;
+  const showInitSkeleton = isWasmLoading && !showScene;
 
   // Elapsed time tracking for generation
   const elapsedSec = useGenerationElapsed(isGenerating);
 
   return (
     <div
-      className="relative h-full w-full touch-manipulation"
-      role="img"
+      className="@container relative h-full w-full touch-manipulation"
+      role="group"
       aria-label={t('baseplate.title')}
     >
-      {/* Initial load skeleton -- matches bin designer PreviewSkeleton.
-          Only shown when the canvas is genuinely blank; direct-mesh preview
-          normally hides this within ~100ms. */}
+      {/* Initial load skeleton -- matches bin designer PreviewSkeleton. */}
       {showInitSkeleton && (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center bg-surface"
@@ -460,7 +460,7 @@ function BaseplatePreviewView({
         <WebGLFallback />
       ) : (
         <div
-          className={`h-full w-full transition-opacity duration-500 ${hasAnyMesh ? 'opacity-100' : 'opacity-0'}`}
+          className={`h-full w-full transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
         >
           <PanelErrorBoundary panelName="3D Preview">
             <WebGLErrorBoundary>
@@ -560,25 +560,27 @@ function BaseplatePreviewView({
                   gridUnitMmY={gridUnitMmY}
                 />
 
-                {/* Remaining single-plate overlays (ghost, dimensions) don't apply
-                    to the stacked tower layout — hide them while stacking. */}
+                {/* The ghost traces the assembled plate, which exploded pieces and
+                    stacked towers do not match. With no mesh yet, nothing disagrees. */}
+                {(isFirstBuild || (!stackEnabled && splitViewMode !== 'exploded')) && (
+                  <GhostPaddingOutline
+                    width={width}
+                    depth={depth}
+                    gridUnitMm={gridUnitMm}
+                    gridUnitMmY={gridUnitMmY}
+                    paddingLeft={paddingLeft}
+                    paddingRight={paddingRight}
+                    paddingFront={paddingFront}
+                    paddingBack={paddingBack}
+                    outline={outline}
+                    isGenerating={isGenerating}
+                    isFirstBuild={isFirstBuild}
+                  />
+                )}
+
+                {/* Dimensions don't apply to the stacked tower layout. */}
                 {!stackEnabled && (
                   <>
-                    {/* Ghost outline only in assembled mode -- exploded scatters pieces beyond slab bounds */}
-                    {splitViewMode !== 'exploded' && (
-                      <GhostPaddingOutline
-                        width={width}
-                        depth={depth}
-                        gridUnitMm={gridUnitMm}
-                        gridUnitMmY={gridUnitMmY}
-                        paddingLeft={paddingLeft}
-                        paddingRight={paddingRight}
-                        paddingFront={paddingFront}
-                        paddingBack={paddingBack}
-                        isGenerating={generationStatus === 'generating'}
-                      />
-                    )}
-
                     {/* Hide measurement labels in exploded mode -- pieces scatter beyond these positions */}
                     {splitViewMode !== 'exploded' && (
                       <>
@@ -681,6 +683,7 @@ function BaseplatePreviewView({
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
+      <MissingDetailNotice />
 
       {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
           two preview signals reinforce each other (geometry says "draft," chip

@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Imprime em {count} carga de mesa",
   "baseplate.bedLoads_other": "Imprime em {count} cargas de mesa",
   "baseplate.brepFinalizeFailed": "Não foi possível finalizar a pré-visualização de alta fidelidade — o arquivo exportado pode diferir ligeiramente.",
+  "baseplate.previewWithoutPopOut": "Esta pré-visualização não mostra os furos para remover ímãs. A exportação inclui esses furos.",
   "baseplate.computingGeometry": "Refinando...",
   "baseplate.connectorDesc.dovetail": "Junta deslizante impressa",
   "baseplate.connectorDesc.dovetailKey": "Chaveta borboleta separada",

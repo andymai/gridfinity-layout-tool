@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Skrivs ut på {count} bäddladdning",
   "baseplate.bedLoads_other": "Skrivs ut på {count} bäddladdningar",
   "baseplate.brepFinalizeFailed": "Det gick inte att slutföra högkvalitativ förhandsvisning — exporterad fil kan skilja sig något.",
+  "baseplate.previewWithoutPopOut": "Förhandsvisningen visar inte utskjutningshålen för magneter. Exporten har dem med.",
   "baseplate.computingGeometry": "Förfinar...",
   "baseplate.connectorDesc.dovetail": "Utskriven skjutfog",
   "baseplate.connectorDesc.dovetailKey": "Separat fjärilskil",
