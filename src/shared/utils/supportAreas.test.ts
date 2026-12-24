@@ -202,6 +202,15 @@ describe('supportAreas', () => {
     );
   });
 
+  it('gets through a top with a corner at infinity', () => {
+    const arm = print(30, block(0, 10, 0, 30), block(10, 40, 20, 30));
+    const [x, y] = [60, 60];
+    const vertices = Float32Array.from([...arm.vertices, x, y, 20, Infinity, y, 20, x, 90, 20]);
+    const count = arm.indices.length;
+    const indices = Uint32Array.from([...arm.indices, count, count + 1, count + 2]);
+    expect(areaOf(supportAreas({ vertices, indices }))).toBeCloseTo(areaOf(supportAreas(arm)));
+  });
+
   it('leaves out a slope of 45°, and finds a flatter one', () => {
     expect(supportAreas(arm(20, 20))).toHaveLength(0);
     expect(areaOf(supportAreas(arm(20, 8)))).toBeGreaterThan(400);
