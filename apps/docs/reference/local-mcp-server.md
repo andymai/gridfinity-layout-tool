@@ -90,7 +90,7 @@ The files go to `Downloads/gridfinity` in your home folder. To use another folde
 claude mcp add --scope user -e GRIDFINITY_MCP_OUT="$HOME/prints" gridfinity -- "$PWD/node_modules/.bin/tsx" "$PWD/scripts/mcp-stdio.ts"
 ```
 
-A large baseplate or layout can take some minutes.
+A new file never replaces a different file with the same name. It gets a number, such as `(2)`. A large baseplate or layout can take some minutes.
 
 ## Links
 

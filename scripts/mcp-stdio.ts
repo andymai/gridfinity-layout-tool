@@ -48,15 +48,28 @@ function makerFor(file: string, format: BinFileFormat, kind: BinFilesKind): () =
   return () => makeBinFile(design.value, format);
 }
 
+/** Never replaces a file of other content: the next free number goes in the name. */
+async function writeNew(dir: string, fileName: string, data: Uint8Array): Promise<string> {
+  const { name, ext } = path.parse(fileName);
+  for (let copy = 1; ; copy++) {
+    const target = path.join(dir, copy === 1 ? fileName : `${name} (${copy})${ext}`);
+    try {
+      await fs.writeFile(target, data, { flag: 'wx' });
+      return target;
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+      if ((await fs.readFile(target)).equals(data)) return target;
+    }
+  }
+}
+
 /** Null, as from the hosted maker, tells the tool to give its app link only. */
 export function printFilesTo(dir: string): PrintFileLink {
   return async (file, format, kind) => {
     try {
       const made = await makerFor(file, format, kind)();
       await fs.mkdir(dir, { recursive: true });
-      const target = path.join(dir, made.fileName);
-      await fs.writeFile(target, made.data);
-      return target;
+      return await writeNew(dir, path.basename(made.fileName), made.data);
     } catch (error) {
       process.stderr.write(
         `gridfinity-mcp: print file not made: ${error instanceof Error ? error.message : String(error)}\n`

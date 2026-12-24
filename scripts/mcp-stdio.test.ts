@@ -33,6 +33,25 @@ describe('printFilesTo', () => {
     expect(fs.statSync(target ?? '').size).toBeGreaterThan(1000);
   }, 120_000);
 
+  it('keeps an older file of the same name, and reuses one with the same content', async () => {
+    const bin = (height: number): string =>
+      designFileJson({
+        name: '../Local bin',
+        params: { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height },
+      });
+    const make = printFilesTo(dir);
+
+    const first = await make(bin(3), 'stl', 'bin');
+    expect(await make(bin(3), 'stl', 'bin')).toBe(first);
+    fs.writeFileSync(first ?? '', 'mine');
+    const second = await make(bin(3), 'stl', 'bin');
+
+    expect(second).not.toBe(first);
+    expect(fs.readFileSync(first ?? '', 'utf8')).toBe('mine');
+    expect(fs.readdirSync(dir)).toHaveLength(2);
+    expect(path.dirname(second ?? '')).toBe(dir);
+  }, 120_000);
+
   it('returns null and writes nothing for a file the app refuses', async () => {
     const target = await printFilesTo(dir)('{"not":"a design"}', 'stl', 'bin');
 
