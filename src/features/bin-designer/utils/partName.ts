@@ -39,13 +39,14 @@ const WALL_CUTOUTS: Readonly<Record<WallSide, string>> = {
 
 /** As in the list of shapes in the cutout editor. */
 function cutoutName(ids: readonly string[], params: BinParams, t: TFunction): string {
-  const own = params.cutouts.filter(({ id }) => ids.includes(id));
-  const [first] = own;
-  if (first.groupId !== null) {
-    const named = groupDisplayNames(params.cutoutGroupNames, params.cutoutToolSets, t);
-    const name = named[first.groupId]?.trim();
-    if (name) return name;
-    if (own.length > 1) return t('binDesigner.shapeList.group', { count: String(own.length) });
+  const first = params.cutouts.find(({ id }) => ids.includes(id));
+  if (!first) return '';
+  const { groupId } = first;
+  if (groupId !== null) {
+    const names = groupDisplayNames(params.cutoutGroupNames, params.cutoutToolSets, t);
+    // Also counts the hidden ones, which are not in `ids`.
+    const count = params.cutouts.filter((cutout) => cutout.groupId === groupId).length;
+    return names[groupId]?.trim() || t('binDesigner.shapeList.group', { count: String(count) });
   }
   const { key, values } = derivedLabel(first);
   return first.name?.trim() || t(key, values);
