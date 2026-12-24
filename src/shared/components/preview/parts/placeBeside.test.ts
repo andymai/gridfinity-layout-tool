@@ -72,4 +72,17 @@ it('stays clear of a second panel beside the first', () => {
 it('keeps to the bottom of a narrow view', () => {
   const place = { left: 100, top: 100, right: 300, bottom: 200 };
   expect(placeBeside(place, OWN, { width: 390, height: 330 })).toEqual({ x: 95, y: 282 });
+  const tall = { left: 206, right: 462, top: 48, bottom: 596 };
+  expect(
+    placeBeside(place, { ...OWN, width: 180 }, { width: 470, height: 600 }, { atRight: [tall] })
+  ).toEqual({ x: 18, y: 552 });
+});
+
+it('goes right of a menu that has more room there', () => {
+  const place = { left: 160, top: 200, right: 360, bottom: 300 };
+  const menu = { left: 80, right: 336, top: 48, bottom: 350 };
+  expect(placeBeside(place, OWN, { width: 600, height: 400 }, { atRight: [menu] })).toEqual({
+    x: 344,
+    y: 148,
+  });
 });

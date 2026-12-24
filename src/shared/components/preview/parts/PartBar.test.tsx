@@ -147,7 +147,10 @@ describe('beside a menu of the bar at the top, which stands at the end of the pa
     expect(at()).toBe('translate(742px, 188px)');
   });
 
-  it('stays in its place while one of its buttons is pressed, which closes the menu', async () => {
+  it.each([
+    ['is let go', () => fireEvent.mouseUp(document.body)],
+    ['ends in another window', () => fireEvent.blur(window)],
+  ])('stays in its place while a button is pressed, until that %s', async (_, end) => {
     vi.useFakeTimers();
     render(<PartBar handle={handle} label="Scoop" onEdit={vi.fn()} />);
     act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
@@ -157,7 +160,7 @@ describe('beside a menu of the bar at the top, which stands at the end of the pa
     fireEvent.mouseDown(screen.getByRole('button', { name: 'Edit' }));
     await act(async () => menu.remove());
     expect(at()).toBe(beside);
-    fireEvent.mouseUp(document.body);
+    end();
     expect(at()).toBe(beside);
     act(() => vi.runAllTimers());
     expect(at()).toBe(place);
