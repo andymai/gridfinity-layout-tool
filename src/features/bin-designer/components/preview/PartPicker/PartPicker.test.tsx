@@ -318,7 +318,7 @@ describe('what the panel lights up', () => {
     pointer('pointermove', MIDDLE);
     const [faint] = tints(container);
     expect(Number(strong)).toBeGreaterThan(Number(faint));
-    pointer('pointerleave', MIDDLE);
+    pointer('pointerout', MIDDLE);
     point();
     expect(tints(container)).toEqual([]);
   });
