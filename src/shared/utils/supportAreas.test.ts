@@ -49,6 +49,16 @@ const gate = (span: number) =>
       [0, 15],
     ] as [number, number][]),
   ]);
+
+const turned = ({ vertices, indices }: PrintedMesh, degrees: number): PrintedMesh => {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  const moved = vertices.map((mm, i) => {
+    const [x, y] = [vertices[i - (i % 3)], vertices[i - (i % 3) + 1]];
+    return [x * cos - y * sin, x * sin + y * cos, mm][i % 3];
+  });
+  return { vertices: moved, indices };
+};
+
 /** A post with an arm out to one side, whose underside goes up by `rise`. */
 const arm = (reach: number, rise = 0) =>
   print(30, [
@@ -81,6 +91,13 @@ describe('supportAreas', () => {
   it('leaves out a short bridge, and finds a long one', () => {
     expect(supportAreas(gate(18))).toHaveLength(0);
     expect(areaOf(supportAreas(gate(40)))).toBeGreaterThan(1000);
+  });
+
+  it('measures a bridge square to its walls, whichever way it is turned', () => {
+    for (let degrees = 0; degrees < 180; degrees += 7.5) {
+      expect(supportAreas(turned(gate(19.5), degrees)), `${degrees}°`).toHaveLength(0);
+      expect(areaOf(supportAreas(turned(gate(21), degrees))), `${degrees}°`).toBeGreaterThan(300);
+    }
   });
 
   it('leaves out a slope of 45°, and finds a flatter one', () => {
