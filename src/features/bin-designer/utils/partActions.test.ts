@@ -91,14 +91,26 @@ describe('taking a part away', () => {
     expect(remove(grid(2, 2, [0, 0, 0, 1]), 'divider:y:1:1')).toBeNull();
   });
 
-  it('is not offered between a raised floor and another one', () => {
-    const raised = (...floorRaises: (number | null)[]): BinParams => {
-      const params = grid(2, 1, [0, 1]);
-      return { ...params, compartments: { ...params.compartments, floorRaises } };
-    };
-    expect(remove(raised(null, 8), 'divider:y:1:0')).toBeNull();
-    expect(remove(raised(8, null), 'divider:y:1:0')).toBeNull();
-    expect(remove(raised(8, 8), 'divider:y:1:0')?.compartments.floorRaises).toEqual([8]);
+  const halves = (own: Partial<BinParams['compartments']>): BinParams | null => {
+    const params = grid(2, 1, [0, 1]);
+    return remove({ ...params, compartments: { ...params.compartments, ...own } }, 'divider:y:1:0');
+  };
+
+  it('is not offered between two floors or colors that differ', () => {
+    expect(halves({ floorRaises: [null, 8] })).toBeNull();
+    expect(halves({ floorRaises: [8, null] })).toBeNull();
+    expect(halves({ floorRaises: [8, 8] })?.compartments.floorRaises).toEqual([8]);
+    expect(halves({ compartmentColors: ['#ff0000', null] })).toBeNull();
+    expect(halves({ compartmentColors: ['#ff0000', '#00ff00'] })).toBeNull();
+  });
+
+  it('is not offered where a caption would go', () => {
+    expect(halves({ compartmentTexts: ['Pliers', 'Cutters'] })).toBeNull();
+    expect(halves({ compartmentTexts: ['', 'Cutters'] })).toBeNull();
+    expect(halves({ labelIcons: [null, 'screw'] })).toBeNull();
+    expect(halves({ compartmentTexts: ['Pliers', ''] })?.compartments.compartmentTexts).toEqual([
+      'Pliers',
+    ]);
   });
 
   it('is not offered on the divider that a pull tab stands on', () => {
