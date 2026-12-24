@@ -113,22 +113,21 @@ export function StackedBaseplateMeshes({
           const piece = pieceByLabel.get(layer.sourceLabel);
           const mesh = source ? toMeshArrays(source) : null;
           if (!mesh || !piece) return null;
+          const params = pieceToBaseplateParams(piece, fullParams);
           return {
             mesh,
-            flip: layer.flipAxis
-              ? { axis: layer.flipAxis, offsetMm: 0 }
-              : planPlateFlip(pieceToBaseplateParams(piece, fullParams)),
+            places: cutPlaces(params),
+            flip: layer.flipAxis ? { axis: layer.flipAxis, offsetMm: 0 } : planPlateFlip(params),
             dxMm: layer.dxMm,
             dyMm: layer.dyMm,
             rotationDeg: layer.rotationDeg,
           };
         });
-        const bottom = pieceByLabel.get(physical.layers[0]?.sourceLabel);
-        if (layers.every((layer) => layer !== null) && layers[0] && bottom) {
+        if (layers.every((layer) => layer !== null) && layers[0]) {
           towers.push({
             mesh: layers[0].mesh,
             flip: layers[0].flip,
-            places: cutPlaces(pieceToBaseplateParams(bottom, fullParams)),
+            places: layers[0].places,
             copies: physical.copies,
             layers,
           });

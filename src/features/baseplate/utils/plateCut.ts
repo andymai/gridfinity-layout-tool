@@ -11,7 +11,11 @@ import {
   cutRange,
 } from '@/shared/components/preview/cutView/cutPlacement';
 import { baseplateCellClassifier } from '@/shared/generation/baseplateFrame';
-import { magnetPositionsForCell } from '@/shared/generation/magnetPositions';
+import type { CellInfo } from '@/shared/generation/cellDecomposition';
+import {
+  cellHostsAttachmentHoles,
+  magnetPositionsForCell,
+} from '@/shared/generation/magnetPositions';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
@@ -28,23 +32,6 @@ export interface PlateCut {
   readonly start: CutStart;
 }
 
-/** How far a cell's magnet holes are from its middle, along each axis. */
-function magnetsAside(params: ResolvedBaseplateParams): { readonly x: number; readonly y: number } {
-  const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles, magnetDiameter } = params;
-  if (!magnetHoles) return { x: 0, y: 0 };
-  const holes = magnetPositionsForCell(
-    { widthUnits: 1, depthUnits: 1, centerX: 0, centerY: 0 },
-    magnetDiameter / 2,
-    gridUnitMm,
-    gridUnitMmY,
-    params.magnetAnchor
-  );
-  return {
-    x: Math.max(0, ...holes.map(([x]) => x)),
-    y: Math.max(0, ...holes.map(([, y]) => y)),
-  };
-}
-
 interface CellSpan {
   /** From the start of the grid to the cell's middle, in cells. */
   readonly middle: number;
@@ -59,16 +46,13 @@ function cellsAlong(count: number, partFirst: boolean): CellSpan[] {
   return Array.from({ length: whole }, (_, i) => ({ middle: lead + i + 0.5, units: 1 }));
 }
 
-/**
- * Every place where a cut shows a pocket: through the holes of its magnets, or through
- * its middle without them. As x, y, z in the frame of the plate's own mesh, so what
- * turns and moves the mesh takes these along.
- */
-export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
+/** The size of the middle of a cell, to ask whether the outline leaves any of it. */
+const MIDDLE_UNITS = 0.02;
+
+/** The cells that keep a whole pocket. Without any, those that the outline slices one of. */
+function pocketCells(params: ResolvedBaseplateParams): CellInfo[] {
   const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
   const classify = baseplateCellClassifier(params);
-  const aside = magnetsAside(params);
-  const sides = (mm: number, units: number): number[] => (mm > 0 && units === 1 ? [-mm, mm] : [0]);
   const cells = cellsAlong(depth, params.fractionalEdgeY === 'start').flatMap((row) =>
     cellsAlong(width, params.fractionalEdgeX === 'start').map((col) => ({
       centerX: (col.middle - width / 2) * gridUnitMm,
@@ -77,14 +61,30 @@ export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
       depthUnits: row.units,
     }))
   );
+  const whole = cells.filter((cell) => classify(cell) === 'inside');
+  if (whole.length > 0 || params.wholeCellsOnly === true) return whole;
+  const middle = { widthUnits: MIDDLE_UNITS, depthUnits: MIDDLE_UNITS };
+  return cells.filter((cell) => classify({ ...cell, ...middle }) !== 'outside');
+}
+
+/**
+ * Every place where a cut shows a pocket: through the holes of its magnets, or through
+ * its middle without them. As x, y, z in the frame of the plate's own mesh, so what
+ * turns and moves the mesh takes these along.
+ */
+export function cutPlaces(params: ResolvedBaseplateParams): Float32Array {
+  const { gridUnitMm, gridUnitMmY = gridUnitMm, magnetHoles, magnetAnchor } = params;
+  const radius = params.magnetDiameter / 2;
+  const holesOf = (cell: CellInfo): ReadonlyArray<readonly [number, number]> =>
+    magnetHoles && cellHostsAttachmentHoles(cell, radius, gridUnitMm, gridUnitMmY)
+      ? magnetPositionsForCell(cell, radius, gridUnitMm, gridUnitMmY, magnetAnchor)
+      : [];
   return Float32Array.from(
-    cells
-      .filter((cell) => classify(cell) === 'inside')
-      .flatMap(({ centerX, centerY, widthUnits, depthUnits }) =>
-        sides(aside.y, depthUnits).flatMap((dy) =>
-          sides(aside.x, widthUnits).flatMap((dx) => [centerX + dx, centerY + dy, 0])
-        )
-      )
+    pocketCells(params).flatMap((cell) => {
+      const holes = holesOf(cell);
+      const places = holes.length > 0 ? holes : [[cell.centerX, cell.centerY] as const];
+      return places.flatMap(([x, y]) => [x, y, 0]);
+    })
   );
 }
 
