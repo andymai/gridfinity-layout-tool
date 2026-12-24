@@ -31,12 +31,13 @@ interface PlateEstimateLineProps {
 
 /** Each tower or piece prints by itself, and all rails together. */
 export function PlateEstimateLine({ params, stack }: PlateEstimateLineProps) {
-  const { mesh, pieceMeshes, marginMeshes, isSplit, splitExport, showsStandIn } =
+  const { mesh, pieceMeshes, marginMeshes, railCount, isSplit, splitExport, showsStandIn } =
     useBaseplatePageStore(
       useShallow((s) => ({
         mesh: s.generation.mesh,
         pieceMeshes: s.pieceMeshes,
         marginMeshes: s.marginMeshes,
+        railCount: s.tiling?.margins.length ?? 0,
         isSplit: s.tiling?.isSplit ?? false,
         splitExport: s.splitExport,
         showsStandIn: s.showsStandIn,
@@ -63,5 +64,7 @@ export function PlateEstimateLine({ params, stack }: PlateEstimateLineProps) {
     );
   }, [towers, copies, isSplit, splitExport, pieceMeshes, mesh, marginMeshes, printSettings]);
   if (showsStandIn && !directMeshWeighsRight(params)) return null;
+  // The rails come last, and a large plate can stay without them.
+  if (marginMeshes.length < railCount) return null;
   return estimate.gramsFilament > 0 && <EstimateLine estimate={estimate} />;
 }
