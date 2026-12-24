@@ -30,7 +30,6 @@ interface DesignerViewBarProps {
   readonly offersSizes: boolean;
 }
 
-/** The bar at the top right of the bin designer's 3D view. */
 export function DesignerViewBar({
   view,
   cutPanelShown,

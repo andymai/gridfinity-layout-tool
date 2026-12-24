@@ -6,7 +6,6 @@ import { cn } from '@/design-system/cn';
 /** `stacked` has its label under the icon, for a phone. `icon` shows it as a tooltip. */
 export type BarForm = 'inline' | 'stacked' | 'icon';
 
-/** The surface of a bar over the 3D view. */
 export const BAR =
   'flex w-max items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg';
 
@@ -31,7 +30,6 @@ interface BarButtonProps {
   readonly tooltip?: string;
   readonly tone?: keyof typeof TONES;
   readonly pressed?: boolean;
-  /** For a button that opens something. */
   readonly expanded?: boolean;
   readonly opensDialog?: boolean;
   readonly onClick: () => void;

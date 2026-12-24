@@ -19,7 +19,6 @@ interface ToolBarProps {
   readonly isMobile: boolean;
   /** In a narrow view the bar of the selected part has this place. */
   readonly givesWay: boolean;
-  /** The bar of the tool in use, in place of the tools. */
   readonly children?: ReactNode;
 }
 

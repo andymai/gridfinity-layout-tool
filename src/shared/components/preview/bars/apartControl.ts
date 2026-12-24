@@ -5,7 +5,6 @@ export interface LoosePart {
   readonly value: number;
   readonly max: number;
   readonly unit: string;
-  /** What the two ends of the slider are called. */
   readonly together: string;
   readonly apart: string;
   /** What the slider does, for a screen reader. */

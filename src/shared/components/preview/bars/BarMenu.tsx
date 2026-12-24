@@ -18,7 +18,6 @@ interface BarMenuProps {
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
 
-/** A button in a bar and the controls that it opens. */
 export function BarMenu({ form, icon, label, inUse = false, asSheet, children }: BarMenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);

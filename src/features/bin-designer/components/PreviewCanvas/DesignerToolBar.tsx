@@ -14,7 +14,6 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { MeasureBar } from './MeasureOverlay';
 import { useBannerCopy } from './useBannerCopy';
 
-/** The bar at the bottom of the bin designer's 3D view, or the bar of the tool in use. */
 export function DesignerToolBar({
   hasParts,
 }: {

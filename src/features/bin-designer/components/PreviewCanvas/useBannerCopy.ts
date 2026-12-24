@@ -3,7 +3,6 @@ import type { ColorTool } from '@/features/bin-designer/types/uiState';
 import { zoneTranslationKey } from '@/features/bin-designer/utils/zoneLabels';
 import { useTranslation } from '@/i18n';
 
-/** What to click next with a color tool. */
 export function useBannerCopy(
   colorTool: ColorTool,
   swapFirstZone: ColorZone | null
