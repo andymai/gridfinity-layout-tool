@@ -116,9 +116,9 @@ export function PartPicker({
     if (!bin) return [];
     if (hovered) return [hovered];
     const own = partsOfSettings(pointed, bin.parts, bin.params, cellId);
+    if (isSameGrid(bin.params.compartments, { cols, cells })) return own;
     // Until the bin is built again, its compartments are not the ones in the panel.
-    const isOld = !isSameGrid(bin.params.compartments, { cols, cells });
-    return isOld ? own.filter(({ key }) => !isNamedByGrid(key)) : own;
+    return own.filter(({ key, kind }) => kind !== 'inside' && !isNamedByGrid(key));
   }, [bin, hovered, cellId, pointed, cols, cells]);
   const others = useMemo(() => lit.filter(({ key }) => key !== selectedKey), [lit, selectedKey]);
 
