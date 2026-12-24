@@ -33,4 +33,15 @@ describe('mergeHoles', () => {
       [1, 2, 0.5, 1.5],
     ]);
   });
+
+  it('turns it at the depth of each direction where the pocket has ribs', () => {
+    const cone = [stretch(4, 5, 0.5, 1.5)];
+    const ribbed = [3, 2, 3, 2];
+    const hole = mergeHoles(cone, [{ top: ribbed, zTop: 5, bottom: ribbed, zBottom: 1.5 }]);
+    expect(hole.map(({ zTop, top }) => [zTop, top[0], top[1]])).toEqual([
+      [5, 4, 4],
+      [4, 3, 3],
+      [3, 3, 2],
+    ]);
+  });
 });
