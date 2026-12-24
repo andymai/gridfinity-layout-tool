@@ -484,8 +484,8 @@ export function useBaseplateGeneration(): void {
 
   /**
    * Settle a deferred plate on its final draft (see `deferredPreviewSource`).
-   * A Manifold draft still has to land; if it can't, the exact build runs
-   * rather than leaving a preview that is missing underside detail.
+   * A Manifold draft still has to land. Where the plate can't do without it, the
+   * exact build runs instead.
    */
   const finishDeferredPreview = useCallback(
     (fullParams: ResolvedBaseplateParams, tiling: BaseplateTiling, epoch: number): void => {
@@ -493,13 +493,11 @@ export function useBaseplateGeneration(): void {
         finalizedEpochRef.current = epoch;
         setGenerationStatus('complete');
       };
-      if (deferredPreviewSource(fullParams) === 'direct') {
-        finalize();
-        return;
-      }
+      const source = deferredPreviewSource(fullParams, tiling);
+      if (source === 'direct') return finalize();
       void runManifoldDraftPreview(fullParams, tiling, epoch).then((applied) => {
         if (generationEpochRef.current !== epoch) return;
-        if (applied) finalize();
+        if (applied || source === 'manifold-if-ready') finalize();
         else void runBrepGeneration(fullParams, tiling, epoch);
       });
     },
@@ -656,20 +654,27 @@ export function useBaseplateGeneration(): void {
         // that paint leaves out detail, draft it now: on a split plate, the
         // exact build publishes nothing until its last piece is done.
         const refineFirstPaint = (): void => {
-          const current = generationEpochRef.current;
-          if (cancelled || current <= finalizedEpochRef.current) return;
-          if (!useBaseplatePageStore.getState().showsStandIn) return;
+          if (cancelled) return;
           const input = storedGenerationInput();
+          const plate = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
+          const source = deferredPreviewSource(input.params, plate);
+          // An edit made while the kernel loaded has already settled on the
+          // instant mesh, so it takes a new epoch to replace that.
+          if (
+            source === 'manifold-if-ready' &&
+            shouldDeferBrepPreview(plate, input.params, lastBrepMsRef.current, previewBridgeReady())
+          ) {
+            finishDeferredPreview(input.params, plate, ++generationEpochRef.current);
+            return;
+          }
+          const current = generationEpochRef.current;
+          if (current <= finalizedEpochRef.current || source === 'direct') return;
+          if (!useBaseplatePageStore.getState().showsStandIn) return;
           if (shouldSkipManifoldDraft(input.params)) return;
-          if (deferredPreviewSource(input.params) === 'direct') return;
-          void runManifoldDraftPreview(
-            input.params,
-            computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm),
-            current
-          );
+          void runManifoldDraftPreview(input.params, plate, current);
         };
-        // An eco plate defers onto a Manifold draft, so wait for that kernel
-        // rather than start an exact build the draft is about to replace.
+        // A plate that settles on a Manifold draft waits for that kernel rather
+        // than start an exact build the draft is about to replace.
         if (shouldAwaitPreviewBridge(tiling, params, lastBrepMsRef.current, previewBridgeReady())) {
           void previewSettled.then(() => {
             if (generationEpochRef.current === epoch) settle();
