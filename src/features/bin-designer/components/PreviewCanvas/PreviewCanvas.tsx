@@ -113,7 +113,7 @@ import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
-import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
+import { cutPanelPlace, fitsOnePanel } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import {
@@ -364,6 +364,7 @@ function BinPreviewCanvas({
     toggleCut,
     toggleProjection,
     turnEvents,
+    leaveView,
   } = view;
   const cameraInitialView = useMemo(
     () =>
@@ -529,13 +530,30 @@ function BinPreviewCanvas({
   const barsShown = modelEditing && !hideChrome;
 
   // Responsive state for touch optimizations
-  const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
   const [previewRef, roomForCube] = useRoomForViewCube(isMobile);
   const showViewCube = !hideChrome && roomForCube;
-  const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
+  // Cursor swap only applies when multi-color is on too — `colorTool` is
+  // cleared on disable, but guard defensively in case state ever drifts.
+  const toolActive = colorTool !== null && showColors;
+  const toolInUse = measureActive || toolActive;
+  const onePanel = fitsOnePanel(isMobile, viewportHeight);
+  /** The bar of a tool in use has the room of the cut panel. */
+  const toolInPlaceOfCut = barsShown && onePanel && toolInUse;
+  const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen && !toolInPlaceOfCut;
+  const pressCutButton = (): void => {
+    if (toolInPlaceOfCut) {
+      setMeasureActive(false);
+      setPickerOverlay(null);
+      setColorTool(null);
+      if (cutView.on && cutView.panelOpen) return;
+    }
+    pressCut();
+  };
   const panelPlace = cutPanelPlace(
     isMobile,
-    barsShown ? [] : [showLidSlider, showFeetSlider, showRestSlider]
+    barsShown ? [] : [showLidSlider, showFeetSlider, showRestSlider],
+    barsShown
   );
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
@@ -567,10 +585,6 @@ function BinPreviewCanvas({
   // Keep the loading indicator up while a fast draft is shown and the exact
   // geometry is still computing, not just during 'generating'.
   const showOverlay = (generationStatus === 'generating' || isDraft) && hasMesh;
-
-  // Cursor swap only applies when multi-color is on too — `colorTool` is
-  // cleared on disable, but guard defensively in case state ever drifts.
-  const toolActive = colorTool !== null && showColors;
 
   const tagRef = useRef<PartNameTagHandle>(null);
   const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
@@ -662,7 +676,7 @@ function BinPreviewCanvas({
               />
               {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
-              {!isPreview && <SpaceMouseController />}
+              {!isPreview && <SpaceMouseController onMoved={leaveView} />}
 
               <GradientBackground />
 
@@ -915,6 +929,8 @@ function BinPreviewCanvas({
           {barsShown && (
             <DesignerViewBar
               view={view}
+              cutPanelShown={cutPanelShown}
+              onCutPress={pressCutButton}
               isPreview={isPreview}
               hasLid={showLidSlider}
               hingeStopDeg={hingeStopDeg}
@@ -924,12 +940,13 @@ function BinPreviewCanvas({
               offersSizes={!isPreview && isBinKind && !showSplitPieces}
             />
           )}
-          {/* On a phone the cut panel has this place. */}
-          {barsShown && !(isMobile && cutPanelShown) && (
+          {barsShown && !(onePanel && cutPanelShown) && (
             <PreviewBottom
               status={showOverlay && <GeneratingIndicator docked />}
               notice={
-                !isPreview && !partSelected && <TouchHint docked turned={activePreset === null} />
+                !isPreview &&
+                !partSelected &&
+                !toolInUse && <TouchHint docked turned={activePreset === null} />
               }
               tools={!isPreview && <DesignerToolBar hasParts={pickingParts && hasParts} />}
               corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
@@ -1084,7 +1101,7 @@ function BinPreviewCanvas({
               {/* On a phone the two would leave little of the model to see. */}
               <PartToolbar
                 handle={partToolbarRef}
-                away={isMobile && cutPanelShown}
+                away={onePanel && cutPanelShown}
                 viewCube={showViewCube}
               />
             </>

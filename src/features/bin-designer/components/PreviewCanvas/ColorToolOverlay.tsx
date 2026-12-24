@@ -91,7 +91,7 @@ export function ColorToolOverlay({ onClosePicker, banner = true }: ColorToolOver
   useEffect(() => {
     if (colorTool === null && pickerOverlay === null) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       if (pickerOverlay) {
         onClosePicker();

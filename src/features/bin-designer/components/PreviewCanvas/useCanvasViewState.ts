@@ -100,14 +100,16 @@ export function useCanvasViewState({
   // decision the preview is showing, so opening it by default would show a
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
-  const nameView = useCallback(
-    (view: CameraView) => setActivePreset(typeof view === 'string' ? view : null),
-    []
-  );
+  const [atStart, setAtStart] = useState(initialView?.atStart ?? true);
+  const nameView = useCallback((view: CameraView) => {
+    setActivePreset(typeof view === 'string' ? view : null);
+    setAtStart(false);
+  }, []);
   const showView = useCallback(
     (view: CameraView) => {
       moveToView(view);
       nameView(view);
+      setAtStart(view === 'isometric');
     },
     [moveToView, nameView]
   );
@@ -153,6 +155,7 @@ export function useCanvasViewState({
   const fitView = useCallback(() => {
     trackBinTool('fit_view');
     zoomToFit(shownBox());
+    setAtStart(false);
   }, [shownBox, zoomToFit]);
   const showStartingView = useCallback(() => {
     showView('isometric');
@@ -197,7 +200,11 @@ export function useCanvasViewState({
     trackBinTool('parts_apart');
     setRestOffsetMm(mm);
   }, []);
-  const turnEvents = useTurnEvents(() => setActivePreset(null));
+  const leaveView = useCallback(() => {
+    setActivePreset(null);
+    setAtStart(false);
+  }, []);
+  const turnEvents = useTurnEvents(leaveView);
 
   // The handle outlives renders, so it reads the latest values through a ref.
   const latestRef = useRef({
@@ -205,6 +212,7 @@ export function useCanvasViewState({
     wireframe,
     xray,
     activePreset,
+    atStart,
     lidOffsetMm,
     feetOffsetMm,
     restOffsetMm,
@@ -217,6 +225,7 @@ export function useCanvasViewState({
       wireframe,
       xray,
       activePreset,
+      atStart,
       lidOffsetMm,
       feetOffsetMm,
       restOffsetMm,
@@ -268,6 +277,7 @@ export function useCanvasViewState({
         setWireframe(view.wireframe);
         setXray(view.xray);
         setActivePreset(view.activePreset);
+        setAtStart(view.atStart);
         setLidOffsetMm(view.lidOffsetMm);
         setFeetOffsetMm(view.feetOffsetMm);
         setRestOffsetMm(view.restOffsetMm);
@@ -334,6 +344,9 @@ export function useCanvasViewState({
     toggleCut,
     toggleProjection,
     turnEvents,
+    /** Something other than these controls moved the camera. */
+    leaveView,
+    isStartingView: atStart && !cutView.on,
   };
 }
 

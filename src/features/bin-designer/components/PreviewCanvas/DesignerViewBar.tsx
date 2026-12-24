@@ -15,6 +15,9 @@ import type { CanvasViewState } from './useCanvasViewState';
 
 interface DesignerViewBarProps {
   readonly view: CanvasViewState;
+  readonly cutPanelShown: boolean;
+  /** The cut's button also ends a tool in use where only one of the two fits. */
+  readonly onCutPress: () => void;
   /** Of a proposed design only the view is the reader's to change. */
   readonly isPreview: boolean;
   readonly hasLid: boolean;
@@ -30,6 +33,8 @@ interface DesignerViewBarProps {
 /** The bar at the top right of the bin designer's 3D view. */
 export function DesignerViewBar({
   view,
+  cutPanelShown,
+  onCutPress,
   isPreview,
   hasLid,
   hingeStopDeg,
@@ -98,13 +103,12 @@ export function DesignerViewBar({
   }
 
   const { split, setSplit, showsSizes, setShowsSizes } = design;
-  const isStartingView = view.activePreset === 'isometric' && !view.cutView.on;
 
   return (
     <ViewBar
       isMobile={isMobile}
       showKeys={!isTouchDevice}
-      {...(isStartingView ? {} : { onReset: view.resetView })}
+      {...(view.isStartingView ? {} : { onReset: view.resetView })}
       views={{
         active: view.activePreset,
         onPreset: view.setCameraPreset,
@@ -115,8 +119,8 @@ export function DesignerViewBar({
       }}
       cut={{
         on: view.cutView.on,
-        panelOpen: view.cutView.panelOpen,
-        onPress: view.pressCut,
+        panelOpen: cutPanelShown,
+        onPress: onCutPress,
       }}
       display={{
         look: modelLook(view.xray, view.wireframe),

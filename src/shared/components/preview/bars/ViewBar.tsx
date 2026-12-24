@@ -44,6 +44,7 @@ export function ViewBar({ views, cut, display, apart, onReset, isMobile, showKey
   return (
     <div
       {...{ [BAR_ROOM]: '' }}
+      data-at-top=""
       className="pointer-events-none absolute inset-x-2 top-2 z-20 flex justify-end"
     >
       <div
