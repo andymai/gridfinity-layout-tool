@@ -88,4 +88,26 @@ describe('taking a part away', () => {
     // An L round a corner touches its neighbour along two dividers.
     expect(remove(grid(2, 2, [0, 0, 0, 1]), 'divider:y:1:1')).toBeNull();
   });
+
+  it('is not offered where another moved divider would change', () => {
+    const moved = (params: BinParams, a: number, b: number): BinParams => ({
+      ...params,
+      compartments: {
+        ...params.compartments,
+        dividerOverrides: [{ compartmentA: a, compartmentB: b, offsetStart: 5, offsetEnd: 5 }],
+      },
+    });
+    const row = grid(3, 1, [0, 1, 2]);
+    expect(remove(moved(row, 1, 2), 'divider:y:1:0')).toBeNull();
+    // The other half of the wall below them would move too.
+    expect(remove(moved(grid(2, 2, [0, 1, 2, 2]), 0, 2), 'divider:y:1:0')).toBeNull();
+
+    expect(remove(moved(row, 0, 1), 'divider:y:1:0')?.compartments.cells).toEqual([0, 0, 1]);
+    const far = remove(moved(grid(4, 1, [0, 1, 2, 3]), 2, 3), 'divider:y:1:0');
+    expect(far?.compartments.dividerOverrides).toEqual([
+      { compartmentA: 1, compartmentB: 2, offsetStart: 5, offsetEnd: 5 },
+    ]);
+    const below = remove(moved(grid(2, 2, [0, 1, 2, 3]), 0, 2), 'divider:y:1:0');
+    expect(below?.compartments.dividerOverrides).toHaveLength(1);
+  });
 });
