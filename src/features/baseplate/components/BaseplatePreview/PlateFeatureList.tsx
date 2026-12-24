@@ -8,6 +8,7 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { usePlateParts } from '../../hooks/usePlateParts';
 import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlatePartKey } from '../../utils/plateParts';
+import { stackPrintActive } from '../../utils/plateWarnings';
 import { updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { offerPlateUndo, showPlateControl } from './plateActions';
 import { plateFeatures } from './plateFeatures';
@@ -15,10 +16,10 @@ import { platePartName } from './platePartName';
 
 interface PlateFeatureListProps {
   readonly params: ResolvedBaseplateParams;
-  readonly stacking: boolean;
   /** Off while there is no plate on screen that can light up a part. */
   readonly lightsParts: boolean;
-  /** Measure has the clicks on the plate, and a selected part needs them. */
+  /** Has the clicks on the plate, which a selected part needs. It hides one until it ends. */
+  readonly measuring: boolean;
   readonly onEndTool: () => void;
   /** Given where the list covers the settings, to make way once a row leads there. */
   readonly onLeave: (() => void) | null;
@@ -26,18 +27,20 @@ interface PlateFeatureListProps {
 
 export function PlateFeatureList({
   params,
-  stacking,
   lightsParts,
+  measuring,
   onEndTool,
   onLeave,
 }: PlateFeatureListProps) {
   const t = useTranslation();
   const stored = useLayoutStore((s) => s.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
   const isSplit = useBaseplatePageStore((s) => s.tiling?.isSplit === true);
-  const selectedKey = useBaseplatePageStore(selectedPart);
+  const format = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
+  const selected = useBaseplatePageStore(selectedPart);
   const setSelected = useBaseplatePageStore((s) => s.setSelectedPart);
   const setHovered = useBaseplatePageStore((s) => s.setHoveredPart);
   const parts = usePlateParts(params);
+  const stacking = stackPrintActive(stored, format);
   const { on, off } = plateFeatures(stored, parts, t, { isSplit, stacking });
 
   useEffect(() => trackViewToolUsed('baseplate', 'features'), []);
@@ -62,7 +65,8 @@ export function PlateFeatureList({
         ...feature,
         parts: feature.parts.map((part) => ({ key: part.key, name: platePartName(part, t) })),
       }))}
-      {...{ off, lightsParts, selectedKey, onLeave }}
+      {...{ off, lightsParts, onLeave }}
+      selectedKey={measuring ? null : selected}
       onSelect={select}
       onHover={(key) => setHovered(keyOf(key))}
       onShowSettings={(id, options) => {

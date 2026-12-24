@@ -398,7 +398,8 @@ function BaseplatePreviewView({
   // the canvas only becomes opaque once the tower preview has been built and
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
-  const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
+  const hasPlateMesh = isSplit ? hasSplitMeshes : hasMesh;
+  const hasAnyMesh = stackEnabled ? stackBounds !== null : hasPlateMesh;
   const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
   const panelPlace = cutPanelPlace(isMobile, [stackEnabled && !barsShown], barsShown);
   const hasError =
@@ -413,7 +414,7 @@ function BaseplatePreviewView({
    */
   const hasDirectPreview = hasAnyMesh && isGenerating;
   const isFirstBuild = isFirstPlateBuild({
-    hasPlateMesh: isSplit ? hasSplitMeshes : hasMesh,
+    hasPlateMesh,
     isGenerating,
     hasError,
   });
@@ -670,7 +671,7 @@ function BaseplatePreviewView({
                 />
               </Canvas>
 
-              {barsShown && showScene && (
+              {barsShown && (showScene || hasPlateMesh) && (
                 <>
                   <PlateViewBar
                     view={view}
@@ -685,8 +686,8 @@ function BaseplatePreviewView({
                       : {
                           features: {
                             params: plateParams,
-                            stacking: stackEnabled,
                             lightsParts: hasAnyMesh && !stackEnabled,
+                            measuring,
                             onEndTool: endMeasure,
                           },
                         })}

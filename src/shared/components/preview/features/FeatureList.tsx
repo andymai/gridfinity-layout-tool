@@ -4,6 +4,7 @@ import { Button } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { useLatestRef } from '@/shared/hooks/useLatestRef';
 
 export interface ListedPart {
   readonly key: string;
@@ -65,7 +66,8 @@ export function FeatureList({
     () => on.find(({ parts }) => parts.some(({ key }) => key === selectedKey))?.id ?? null
   );
 
-  useEffect(() => () => onHover(null), [onHover]);
+  const hover = useLatestRef(onHover);
+  useEffect(() => () => hover.current(null), [hover]);
 
   // The row of an added feature goes from one list to the other, and the keyboard with it.
   const list = useRef<HTMLDivElement>(null);

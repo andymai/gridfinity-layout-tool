@@ -3,7 +3,8 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
 import { mm } from '@/core/types';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { revealControl } from '@/design-system/showMe';
+import { HELP_TARGET_ATTR, jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { offerUndo } from '@/shared/utils/offerUndo';
 import type { PlatePart } from '../../utils/plateParts';
 import { PADDING } from '../../utils/plateParts';
@@ -20,6 +21,8 @@ function controlOf(part: PlatePart): string {
 }
 
 export function showPlateControl(controlId: string, options: { readonly focus: boolean }): void {
+  const control = document.querySelector(`[${HELP_TARGET_ATTR}="${CSS.escape(controlId)}"]`);
+  if (control) revealControl(control);
   void jumpToHelpTarget({ surface: 'baseplate', controlId }, options);
 }
 
