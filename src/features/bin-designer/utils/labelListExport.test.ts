@@ -1,0 +1,248 @@
+import { describe, expect, it, vi } from 'vitest';
+import { strFromU8, unzipSync } from 'fflate';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
+import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
+import type { CombinedExportResult } from '@/shared/generation/bridge';
+import { exportLabelList, hasLabelList } from '@/features/bin-designer/utils/labelListExport';
+import type {
+  LabelListExportBridge,
+  LabelListExportRequest,
+  LabelListExportResult,
+} from '@/features/bin-designer/utils/labelListExport';
+
+function oneTriangleStl(): ArrayBuffer {
+  const buf = new ArrayBuffer(84 + 50);
+  new DataView(buf).setUint32(80, 1, true);
+  return buf;
+}
+
+function combined(format: 'stl' | 'step' = 'stl'): CombinedExportResult {
+  return { pieces: [{ data: oneTriangleStl(), label: 'bin' }], format };
+}
+
+const plateResult = async () => ({
+  data: oneTriangleStl(),
+  fileName: 'plates.stl',
+  format: 'stl' as const,
+});
+
+function bridge(overrides: Partial<LabelListExportBridge> = {}): LabelListExportBridge {
+  return {
+    exportCombined: vi.fn(async (_params: BinParams, format: 'stl' | 'step') => combined(format)),
+    exportLabelPlates: vi.fn(plateResult),
+    ...overrides,
+  };
+}
+
+const printed: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 2,
+  depth: 1,
+  height: 6,
+  label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+  labelList: [['M3'], ['M4'], ['M5']],
+};
+
+const swappable: BinParams = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 2,
+  depth: 1,
+  height: 6,
+  label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket', depth: 14 },
+  compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] },
+  labelList: [
+    ['M3', 'M3 nut'],
+    ['M4', 'M4 nut'],
+    ['M5', 'M5 nut'],
+  ],
+};
+
+function request(
+  params: BinParams,
+  overrides: Partial<LabelListExportRequest> = {}
+): LabelListExportRequest {
+  return {
+    params,
+    format: 'stl',
+    baseName: 'screws',
+    bridge: bridge(),
+    printSettings: DEFAULT_PRINT_SETTINGS,
+    threeMFPrintSettings: buildThreeMFPrintSettings(DEFAULT_PRINT_SETTINGS),
+    ...overrides,
+  };
+}
+
+async function zipNames(result: LabelListExportResult): Promise<string[]> {
+  if (result.kind !== 'zip') throw new Error(`No ZIP: ${result.kind}`);
+  return Object.keys(unzipSync(new Uint8Array(await result.zip.arrayBuffer())));
+}
+
+function exportedTexts(b: LabelListExportBridge): (readonly string[] | undefined)[] {
+  return vi
+    .mocked(b.exportCombined)
+    .mock.calls.map(([params]) => params.compartments.compartmentTexts);
+}
+
+describe('hasLabelList', () => {
+  it('is false for a design with no list', () => {
+    expect(hasLabelList(DEFAULT_BIN_PARAMS)).toBe(false);
+    expect(hasLabelList({ ...DEFAULT_BIN_PARAMS, labelList: [] })).toBe(false);
+    expect(hasLabelList(printed)).toBe(true);
+  });
+});
+
+describe('exportLabelList', () => {
+  it('gives one bin file for each line of a design with printed labels', async () => {
+    const b = bridge();
+    const result = await exportLabelList(request(printed, { bridge: b }));
+
+    const names = await zipNames(result);
+    expect(names.filter((n) => n.endsWith('.stl')).sort()).toEqual([
+      'screws_M3.stl',
+      'screws_M4.stl',
+      'screws_M5.stl',
+    ]);
+    expect(exportedTexts(b)).toEqual([['M3'], ['M4'], ['M5']]);
+    expect(b.exportLabelPlates).not.toHaveBeenCalled();
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    expect(result.fileName).toBe('screws_labels.zip');
+    expect(result.failedLines).toEqual([]);
+    expect(result.unfitLines).toEqual([]);
+  });
+
+  it('gives the bin one time and the plates of each line for swappable labels', async () => {
+    const b = bridge();
+    const names = await zipNames(await exportLabelList(request(swappable, { bridge: b })));
+
+    expect(b.exportCombined).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(b.exportCombined).mock.calls[0][0].labelList).toBeUndefined();
+    expect(names.filter((n) => n.endsWith('.stl')).sort()).toEqual([
+      'labels/M3-M3 nut.stl',
+      'labels/M4-M4 nut.stl',
+      'labels/M5-M5 nut.stl',
+      'screws.stl',
+    ]);
+    const texts = vi
+      .mocked(b.exportLabelPlates)
+      .mock.calls.map(([specs]) => specs.map((s) => s.text));
+    expect(texts).toEqual([
+      ['M3', 'M3 nut'],
+      ['M4', 'M4 nut'],
+      ['M5', 'M5 nut'],
+    ]);
+  });
+
+  it.each<[ExportFileFormat, string]>([
+    ['3mf', 'screws_M3.3mf'],
+    ['step', 'screws_M3.step'],
+  ])('exports %s files', async (format, name) => {
+    const b = bridge();
+    const names = await zipNames(await exportLabelList(request(printed, { bridge: b, format })));
+    expect(names).toContain(name);
+    expect(vi.mocked(b.exportCombined).mock.calls[0][1]).toBe(format === 'step' ? 'step' : 'stl');
+  });
+
+  it('colors the plates of a 3MF export as a normal plate export does', async () => {
+    const names = await zipNames(
+      await exportLabelList(
+        request({ ...swappable, labelList: [['M3', 'nut']] }, { format: '3mf' })
+      )
+    );
+    expect(names.sort()).toEqual(['labels/M3-nut.3mf', 'manifest.txt', 'screws.3mf']);
+  });
+
+  it('gives two equal lines different names, and a valid name to unsafe text', async () => {
+    const names = await zipNames(
+      await exportLabelList(
+        request({ ...printed, labelList: [['M3'], ['M3'], ['a/b:c?'], ['..']] })
+      )
+    );
+    expect(names.filter((n) => n.endsWith('.stl')).sort()).toEqual([
+      'screws_M3-2.stl',
+      'screws_M3.stl',
+      'screws_a_b_c_.stl',
+      'screws_line-4.stl',
+    ]);
+  });
+
+  it('exports a line whose label does not fit and names it', async () => {
+    const b = bridge({
+      exportCombined: vi.fn(async (params: BinParams) => ({
+        ...combined(),
+        ...(params.compartments.compartmentTexts?.[0] === 'M4'
+          ? { labelTextOverflow: [{ scope: 'compartment' as const, index: 0 }] }
+          : {}),
+      })),
+    });
+    const result = await exportLabelList(request(printed, { bridge: b }));
+    expect(await zipNames(result)).toContain('screws_M4.stl');
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    expect(result.unfitLines).toEqual([{ index: 1, name: 'M4' }]);
+  });
+
+  it('names a line whose plate text does not fit', async () => {
+    const b = bridge({
+      exportLabelPlates: vi.fn(async (specs) => ({
+        ...(await plateResult()),
+        ...(specs[0].text === 'M5' ? { textOverflowCount: 1 } : {}),
+      })),
+    });
+    const result = await exportLabelList(request(swappable, { bridge: b }));
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    expect(result.unfitLines).toEqual([{ index: 2, name: 'M5, M5 nut' }]);
+  });
+
+  it('keeps going past a failed line and names it', async () => {
+    const b = bridge({
+      exportCombined: vi.fn(async (params: BinParams) => {
+        if (params.compartments.compartmentTexts?.[0] === 'M4') throw new Error('boom');
+        return combined();
+      }),
+    });
+    const result = await exportLabelList(request(printed, { bridge: b }));
+    const names = await zipNames(result);
+    expect(names).toContain('screws_M3.stl');
+    expect(names).toContain('screws_M5.stl');
+    expect(names).not.toContain('screws_M4.stl');
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    expect(result.failedLines).toEqual([{ index: 1, name: 'M4' }]);
+    const zip = unzipSync(new Uint8Array(await result.zip.arrayBuffer()));
+    expect(strFromU8(zip['manifest.txt'])).toContain('M4');
+  });
+
+  it('reports nothing when every line fails', async () => {
+    const b = bridge({ exportCombined: vi.fn(async () => Promise.reject(new Error('boom'))) });
+    const result = await exportLabelList(request(printed, { bridge: b }));
+    expect(result.kind).toBe('nothing');
+  });
+
+  it('reports progress by line and stops when cancelled', async () => {
+    const controller = new AbortController();
+    const progress: { current: number; total: number }[] = [];
+    const b = bridge();
+    const result = await exportLabelList(
+      request(printed, {
+        bridge: b,
+        signal: controller.signal,
+        onProgress: (p) => {
+          progress.push(p);
+          if (p.current === 1) controller.abort();
+        },
+      })
+    );
+    expect(result.kind).toBe('cancelled');
+    expect(b.exportCombined).toHaveBeenCalledTimes(1);
+    expect(progress).toEqual([
+      { current: 0, total: 3 },
+      { current: 1, total: 3 },
+    ]);
+  });
+
+  it('reports every line as done when not cancelled', async () => {
+    const progress: number[] = [];
+    await exportLabelList(request(printed, { onProgress: (p) => progress.push(p.current) }));
+    expect(progress).toEqual([0, 1, 2, 3]);
+  });
+});

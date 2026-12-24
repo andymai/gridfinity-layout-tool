@@ -348,6 +348,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
           fileName: response.fileName,
           format: response.format,
           faceGroups: response.faceGroups,
+          textOverflowCount: response.textOverflowCount,
         });
         break;
 
@@ -364,6 +365,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
           format: response.format,
           faceGroups: response.faceGroups,
           lidFaceGroups: response.lidFaceGroups,
+          labelTextOverflow: response.labelTextOverflow,
           unfinished: response.unfinished,
         });
         break;

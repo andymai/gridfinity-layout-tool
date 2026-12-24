@@ -277,6 +277,54 @@ describe('useExport', () => {
     removeChildSpy.mockRestore();
   });
 
+  it('downloadBin gives one ZIP with a bin for each line of a label list', async () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        labelList: [['M3'], ['M4']],
+      },
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices: new Float32Array(9),
+          normals: new Float32Array(9),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 10,
+        },
+        progress: 1,
+      },
+    });
+    mockExportCombined.mockResolvedValue({
+      pieces: [{ data: new ArrayBuffer(100), label: 'bin' }],
+      format: 'stl',
+    });
+    const mockAnchor = { href: '', download: '', click: vi.fn(), parentNode: document.body };
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+      tag === 'a' ? (mockAnchor as unknown as HTMLAnchorElement) : originalCreateElement(tag)
+    );
+    vi.spyOn(document.body, 'appendChild').mockImplementation((node) => node);
+    vi.spyOn(document.body, 'removeChild').mockImplementation((node) => node);
+
+    const { result } = renderHook(() => useExport());
+    let succeeded = false;
+    await act(async () => {
+      succeeded = await result.current.downloadBin('stl', {
+        style: 'compact',
+        customName: '',
+        format: 'stl',
+      });
+    });
+
+    expect(succeeded).toBe(true);
+    expect(mockExportCombined).toHaveBeenCalledTimes(2);
+    expect(mockAnchor.download).toMatch(/_labels\.zip$/);
+  });
+
   it('downloadBin with step format calls bridge with step', async () => {
     useDesignerStore.setState({
       generation: {

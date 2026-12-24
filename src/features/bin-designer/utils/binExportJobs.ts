@@ -13,6 +13,13 @@ import type { BinParams, ExportFileFormat } from '../types';
 import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
 import { binCompanions } from './binParts';
 import { runSplitBinExport } from './splitBinExport';
+import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
+import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
+import { exportLabelList } from '@/features/bin-designer/utils/labelListExport';
+import type {
+  LabelListExportRequest,
+  LabelListExportResult,
+} from '@/features/bin-designer/utils/labelListExport';
 
 function activeBridge(): GenerationBridge {
   const bridge = getActiveBridge();
@@ -47,6 +54,34 @@ export function wholeBinExport(
       onProgress,
       untracked,
     });
+}
+
+export function labelListExport(
+  params: BinParams,
+  format: ExportFileFormat,
+  bed: LayoutPrintBed,
+  options: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'onProgress'>
+): Promise<LabelListExportResult> {
+  const { printSettings } = useSettingsStore.getState().settings;
+  const resilient = <T>(run: (bridge: GenerationBridge) => Promise<T>): Promise<T> =>
+    exportWithResilience(() => run(activeBridge())).then((outcome) => outcome.result);
+  return exportLabelList({
+    ...options,
+    params,
+    format,
+    printSettings,
+    threeMFPrintSettings: currentThreeMFPrintSettings(params),
+    bedFit: wholeBinPartsBedFit(
+      params,
+      printSettings.nozzleSizeMm,
+      bed.printBedSize,
+      bed.printBedDepth
+    ),
+    bridge: {
+      exportCombined: (...args) => resilient((bridge) => bridge.exportCombined(...args)),
+      exportLabelPlates: (...args) => resilient((bridge) => bridge.exportLabelPlates(...args)),
+    },
+  });
 }
 
 /** The export dialog's rule: a leaning bin, or one whose design keeps it whole, offers no split. */

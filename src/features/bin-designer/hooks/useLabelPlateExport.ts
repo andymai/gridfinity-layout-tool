@@ -17,21 +17,14 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { getActiveBridge, type ExportFormat } from '@/shared/generation/bridge';
-import { export3MF } from '@/shared/generation/export';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
-import { parseSTLBinary } from '@/shared/generation/stlParser';
-import { isErr, getUserMessage } from '@/core/result';
 import { getErrorMessage } from '@/shared/utils/errors';
 import { trackToolConverted } from '@/shared/analytics/posthog';
 import { FORMAT_MIME_TYPES, FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import { buildLabelPlateColorConfig } from '@/features/bin-designer/utils/labelPlateColors';
-import {
-  LABEL_PLATE_V1_CHANNELS,
-  labelPlateTextMode,
-  snapTextDepthToLayers,
-} from '@/shared/constants/labelPlates';
+import { buildLabelPlates3MF } from '@/features/bin-designer/utils/labelPlateColors';
+import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 
 export { snapTextDepthToLayers } from '@/shared/constants/labelPlates';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
@@ -72,12 +65,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
     const layerHeightMm = useSettingsStore.getState().settings.printSettings.layerHeightMm;
     return {
       specs: plates.map((p) => ({ widthU: p.widthU, text: p.text, icon: p.icon })),
-      options: {
-        textMode: labelPlateTextMode(textDefaults.mode),
-        textDepthMm: snapTextDepthToLayers(textDefaults.depth, layerHeightMm),
-        textDefaults,
-        v1Channels: LABEL_PLATE_V1_CHANNELS,
-      },
+      options: labelPlateExportOptions(textDefaults, layerHeightMm),
     };
   }, [plates, textDefaults]);
 
@@ -102,19 +90,13 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
         };
         if (format === '3mf') {
           const stlResult = await runExport('stl');
-          const parseResult = parseSTLBinary(stlResult.data);
-          if (isErr(parseResult)) throw new Error(getUserMessage(parseResult.error));
           const printSettings = useSettingsStore.getState().settings.printSettings;
-          const colorConfig = buildLabelPlateColorConfig(
-            stlResult.faceGroups,
-            parseResult.value.vertices.length / 9,
-            params.featureColors
+          const blob = buildLabelPlates3MF(
+            stlResult,
+            params.featureColors,
+            baseName,
+            buildThreeMFPrintSettings(printSettings)
           );
-          const blob = export3MF(parseResult.value.vertices, parseResult.value.normals, {
-            name: baseName,
-            colorConfig,
-            printSettings: buildThreeMFPrintSettings(printSettings),
-          });
           if (!(await deliverExport(blob, `${baseName}${FORMAT_EXTENSIONS['3mf']}`))) return false;
         } else {
           const result = await runExport(format);

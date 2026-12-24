@@ -48,7 +48,12 @@ import {
   buildReportIssueUrl,
   buildSplit3MFPieces,
 } from '@/features/bin-designer/utils/binDownloadHelpers';
-import { splitBinExport, wholeBinExport } from '@/features/bin-designer/utils/binExportJobs';
+import {
+  labelListExport,
+  splitBinExport,
+  wholeBinExport,
+} from '@/features/bin-designer/utils/binExportJobs';
+import { hasLabelList } from '@/features/bin-designer/utils/labelListExport';
 import { causeSearchFits, exportTrial } from '@/features/bin-designer/utils/exportTrial';
 import type { FailedExport } from '@/features/bin-designer/utils/exportTrial';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
@@ -119,6 +124,7 @@ interface UseExportReturn {
     config: ExportFileNameConfig,
     designName?: string
   ) => Promise<boolean>;
+  readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
   readonly findCause: ExportCauseSearch | null;
 }
@@ -203,6 +209,8 @@ export function useExport(): UseExportReturn {
   // Most recent queued click (made while the engine was still warming up).
   // Only the latest click is replayed — earlier ones are superseded.
   const pendingExportRef = useRef<QueuedExport | null>(null);
+  const labelListAbortRef = useRef<AbortController | null>(null);
+  const cancelExport = useCallback(() => labelListAbortRef.current?.abort(), []);
 
   // Whenever the engine comes online, replay any queued click.
   useEffect(() => {
@@ -385,6 +393,28 @@ export function useExport(): UseExportReturn {
 
       try {
         const fileName = generateFileName(params, format, config, designName);
+        if (hasLabelList(params)) {
+          const controller = new AbortController();
+          labelListAbortRef.current = controller;
+          const outcome = await labelListExport(
+            params,
+            format,
+            { printBedSize, printBedDepth },
+            {
+              baseName: fileName.replace(/\.[^.]+$/, ''),
+              signal: controller.signal,
+              onProgress: ({ current, total }) => setExportProgress(current / total),
+            }
+          );
+          if (outcome.kind === 'cancelled') return false;
+          if (outcome.kind === 'nothing') throw new Error('Every line of the label list failed');
+          void deliverExport(outcome.zip, outcome.fileName);
+          trackBinExportSucceeded(
+            buildExportTelemetry(format, performance.now() - startTime, 0, 0, false)
+          );
+          attributeExport(false);
+          return true;
+        }
         const exportBin = wholeBinExport(params, format, { printBedSize, printBedDepth });
         const exportResult = await exportWithResilience(
           () => {
@@ -449,6 +479,7 @@ export function useExport(): UseExportReturn {
         );
         return false;
       } finally {
+        labelListAbortRef.current = null;
         setIsExportingBin(false);
       }
     },
@@ -637,6 +668,7 @@ export function useExport(): UseExportReturn {
     keptWhole: bedFit.keptWhole,
     splitPieceCount,
     downloadSplit,
+    cancelExport,
     findCause,
   };
 }

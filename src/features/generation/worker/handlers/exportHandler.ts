@@ -17,12 +17,18 @@ import type {
   ExportCombinedMessage,
   CombinedExportPiece,
 } from '../../bridge/types';
+import type { LabelTextOverflow } from '@/features/generation/bridge/types';
+import type { BinParams } from '@/shared/types/bin';
 import { exportBin } from '../generators/binGenerator';
 import { exportCombinedPieces } from '../generators/combinedExport';
 import { exportBaseplate, exportConnectorKey } from '../generators/baseplateGenerator';
 import { exportMargin } from '../generators/baseplateMargin';
 import { exportConnectorSample } from '../generators/connectorSample';
-import { exportLabelPlates } from '../generators/labelPlateBuilder';
+import {
+  exportLabelPlates,
+  plateTextFits,
+} from '@/features/generation/worker/generators/labelPlateBuilder';
+import { planLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
 import { exportLabelFitSample } from '../generators/labelFitSample';
 import { exportDividers } from '../generators/dividerExport';
 import { exportSlideFitSample } from '../generators/slideFitSample';
@@ -158,11 +164,15 @@ export async function handleExportLabelPlates(message: ExportLabelPlatesMessage)
     'BASEPLATE_EXPORT_RESULT',
     async () => {
       const result = await exportLabelPlates(payload.plates, payload.options, payload.format);
+      const textOverflowCount = payload.plates.filter(
+        (spec) => !plateTextFits(spec, payload.options)
+      ).length;
       return {
         data: result.data,
         format: payload.format,
         fileName: result.fileName,
         faceGroups: result.faceGroups,
+        ...(textOverflowCount > 0 ? { textOverflowCount } : {}),
       };
     },
     'Label plate export failed',
@@ -280,6 +290,14 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
  * Combined bin + companions export. Returns labeled pieces for the main thread
  * to package per format; see `exportCombinedPieces`.
  */
+function exportTextOverflow(params: BinParams): LabelTextOverflow[] {
+  try {
+    return planLabelTextOverflow(params);
+  } catch {
+    return [];
+  }
+}
+
 export async function handleExportCombined(message: ExportCombinedMessage): Promise<void> {
   const { payload } = message;
   const { requestId, ...input } = payload;
@@ -288,11 +306,14 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
   await runExport(
     requestId,
     'COMBINED_EXPORT_RESULT',
-    () =>
-      exportCombinedPieces(input, {
+    async () => {
+      const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
-      }),
+      });
+      const labelTextOverflow = input.only ? [] : exportTextOverflow(input.params);
+      return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;
+    },
     'Combined export failed',
     (p) => p.pieces.map((piece: CombinedExportPiece) => piece.data),
     classifyExportError

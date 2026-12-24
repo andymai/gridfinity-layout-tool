@@ -235,6 +235,7 @@ export interface BaseplateExportResultResponse extends HeapReading {
   readonly fileName: string;
   /** Present on label plate exports: STL→3MF paint_color mapping. */
   readonly faceGroups?: readonly FaceGroupData[];
+  readonly textOverflowCount?: number;
 }
 
 export interface DividersExportResultResponse extends HeapReading {
@@ -259,6 +260,7 @@ export interface CombinedExportResultResponse extends HeapReading {
   readonly faceGroups?: readonly FaceGroupData[];
   /** Face groups for the lid piece, so its own lip can be painted. */
   readonly lidFaceGroups?: readonly FaceGroupData[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
   /**
    * The parts the worker did not build because the kernel ran out of memory
    * after the bin. The worker refuses every later request.
