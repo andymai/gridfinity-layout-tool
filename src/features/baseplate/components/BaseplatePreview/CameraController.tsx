@@ -85,8 +85,8 @@ export function CameraController({
   }, [camera, idealDistance, invalidate, get]);
 
   const shown = useMemo(
-    () => ({ plateSize, copies, strideMm, topCutMm, heightMm: z * 2 }),
-    [plateSize, copies, strideMm, topCutMm, z]
+    () => ({ plateSize, copies, strideMm, topCutMm, heightMm: z * 2, x, y }),
+    [plateSize, copies, strideMm, topCutMm, x, y, z]
   );
   const shownRef = useRef(shown);
   /** The plate that the distance to it is right for. */
@@ -117,7 +117,9 @@ export function CameraController({
       }
       framedDistanceRef.current = idealDistance;
       fittedRef.current = whole;
-      initializedRef.current = true;
+      // Until then these are the controls of the throwaway camera, and its own ones
+      // would start on a target from before.
+      initializedRef.current = controls?.object === activeCamera;
       return;
     }
     if (!controls) return;
@@ -125,7 +127,12 @@ export function CameraController({
     const closeUp = viewDistance(controls, CAMERA_FOV) < framedDistance * CLOSE_UP;
     const { x: atX, y: atY, z: atZ } = controls.target;
     const nextZ = followStack(atZ, before, shown, closeUp);
-    if (nextZ !== atZ) shiftView(controls, [atX, atY, atZ], [atX, atY, nextZ]);
+    // What a close-up shows stays at its place on the grid when the padding changes.
+    const nextX = closeUp ? atX : atX + shown.x - before.x;
+    const nextY = closeUp ? atY : atY + shown.y - before.y;
+    if (nextX !== atX || nextY !== atY || nextZ !== atZ) {
+      shiftView(controls, [atX, atY, atZ], [nextX, nextY, nextZ]);
+    }
 
     // A stack that is pulled apart asks for another distance too, and is no other plate.
     if (shown.plateSize === before.plateSize) fittedRef.current = whole;
@@ -138,7 +145,18 @@ export function CameraController({
     fittedRef.current = whole;
     // The same plate in another window, or a stack pulled apart: a close-up stays there.
     if (newSize || !closeUp) reframe(newSize);
-  }, [shown, whole, aspect, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
+  }, [
+    shown,
+    whole,
+    aspect,
+    idealDistance,
+    binCenter,
+    camera,
+    controlsRef,
+    reframe,
+    size.height,
+    get,
+  ]);
 
   return null;
 }
