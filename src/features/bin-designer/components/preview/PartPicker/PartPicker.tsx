@@ -1,10 +1,14 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { Object3D } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
-import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
+import { isNamedByGrid } from '@/features/bin-designer/utils/partRegions';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';
@@ -25,18 +29,28 @@ export interface PartPickerProps {
 /** Names the part of the bin under the pointer, and selects it on a click. */
 export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: PartPickerProps) {
   const bin = usePickableBin();
-  const { hoveredKey, selectedKey, cells, setHovered, setSelected, setCompartment, setPinned } =
-    useDisplayedDesigner(
-      useShallow((s) => ({
-        hoveredKey: s.ui.hoveredPartKey,
-        selectedKey: s.ui.selectedPartKey,
-        cells: s.params.compartments.cells,
-        setHovered: s.setHoveredPartKey,
-        setSelected: s.setSelectedPartKey,
-        setCompartment: s.setHoveredCompartmentId,
-        setPinned: s.setPinnedCompartmentId,
-      }))
-    );
+  const getDisplayed = useGetDisplayed();
+  const {
+    hoveredKey,
+    selectedKey,
+    cols,
+    cells,
+    setHovered,
+    setSelected,
+    setCompartment,
+    setPinned,
+  } = useDisplayedDesigner(
+    useShallow((s) => ({
+      hoveredKey: s.ui.hoveredPartKey,
+      selectedKey: s.ui.selectedPartKey,
+      cols: s.params.compartments.cols,
+      cells: s.params.compartments.cells,
+      setHovered: s.setHoveredPartKey,
+      setSelected: s.setSelectedPartKey,
+      setCompartment: s.setHoveredCompartmentId,
+      setPinned: s.setPinnedCompartmentId,
+    }))
+  );
   usePartPointer({ bin, modelRef, cut, viewCube, onPoint });
 
   const hovered = bin?.parts.find(({ key }) => key === hoveredKey);
@@ -49,7 +63,17 @@ export function PartPicker({ modelRef, highlight, cut, viewCube, onPoint }: Part
     setCompartment(hoveredId);
     return () => setCompartment(null);
   }, [hoveredId, setCompartment]);
-  // A pin holds for one grid only, so a new grid needs a new one.
+  // On another grid the same number or place is another compartment or divider.
+  const grid = useRef({ cols, cells });
+  useEffect(() => {
+    const before = grid.current;
+    grid.current = { cols, cells };
+    if (before.cols === cols && before.cells.join() === cells.join()) return;
+    const { ui } = getDisplayed();
+    if (ui.hoveredPartKey !== null && isNamedByGrid(ui.hoveredPartKey)) setHovered(null);
+    if (ui.selectedPartKey !== null && isNamedByGrid(ui.selectedPartKey)) setSelected(null);
+  }, [cols, cells, getDisplayed, setHovered, setSelected]);
+  // A pin holds for one list of cells only, so a new list needs a new one.
   useEffect(() => {
     setPinned(selectedId);
     return () => setPinned(null);

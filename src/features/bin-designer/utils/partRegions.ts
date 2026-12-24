@@ -61,6 +61,10 @@ const INTO_SOLID_MM = 0.02;
 
 const dividerKey = ({ axis, boundary, start }: DividerRun): string =>
   `divider:${axis}:${boundary}:${start}`;
+const compartmentKey = (id: number): string => `compartment:${id}`;
+
+/** Whether the key names a part by where it is in the grid of compartments. */
+export const isNamedByGrid = (key: string): boolean => /^(divider|compartment):/.test(key);
 
 /** In the order in which they win a click. Empty for a slanted bin. */
 export function binParts(params: BinParams): readonly BinPart[] {
@@ -184,7 +188,7 @@ export function binParts(params: BinParams): readonly BinPart[] {
         const room = roomWithin(walls, radius);
         return own.map((piece) => [...room, ...piece]);
       });
-      parts.push({ kind: 'compartment', id, key: `compartment:${id}`, place });
+      parts.push({ kind: 'compartment', id, key: compartmentKey(id), place });
     }
   } else {
     const place = eachStorey(({ walls }) => shaped?.inside ?? [roomWithin(walls, radius)]);

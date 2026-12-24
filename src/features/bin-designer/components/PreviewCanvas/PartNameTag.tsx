@@ -1,10 +1,9 @@
-import { useImperativeHandle, useMemo, useRef } from 'react';
+import { useImperativeHandle, useRef } from 'react';
 import type { RefObject } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { partName } from '@/features/bin-designer/utils/partName';
-import { binParts } from '@/features/bin-designer/utils/partRegions';
 import { useTranslation } from '@/i18n';
+import { usePickableBin } from '../preview/PartPicker/usePickableBin';
 
 /** Clear of the pointer, and of the edge of the view. */
 const BESIDE_PX = 14;
@@ -18,9 +17,8 @@ export interface PartNameTagHandle {
 /** The name of the part under the pointer, beside the pointer. */
 export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTagHandle | null> }) {
   const t = useTranslation();
-  const { hoveredKey, params } = useDisplayedDesigner(
-    useShallow((s) => ({ hoveredKey: s.ui.hoveredPartKey, params: s.params }))
-  );
+  const hoveredKey = useDisplayedDesigner((s) => s.ui.hoveredPartKey);
+  const bin = usePickableBin();
   const tag = useRef<HTMLDivElement>(null);
   useImperativeHandle(handle, () => ({
     moveTo: (x, y) => {
@@ -37,11 +35,8 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
     },
   }));
 
-  const part = useMemo(
-    () => (hoveredKey === null ? undefined : binParts(params).find((p) => p.key === hoveredKey)),
-    [hoveredKey, params]
-  );
-  const name = part && partName(part, params.compartments);
+  const part = bin?.parts.find(({ key }) => key === hoveredKey);
+  const name = bin && part && partName(part, bin.compartments);
   return (
     <div
       ref={tag}

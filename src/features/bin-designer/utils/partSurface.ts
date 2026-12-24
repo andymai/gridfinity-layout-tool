@@ -125,8 +125,9 @@ function openStretches(edges: readonly Edge[]): number[] {
       const [start, end] = [stops[i - 1], stops[i]];
       if (end - start < SHORTEST_MM) continue;
       const middle = (start + end) / 2;
-      const [one, two] = line.filter((each) => each.start < middle && each.end > middle);
-      if (!one || (two && !folds(one.edge, two.edge))) continue;
+      const here = line.filter((each) => each.start < middle && each.end > middle);
+      const flat = here.length > 1 && !here.some(({ edge }) => folds(here[0].edge, edge));
+      if (here.length === 0 || flat) continue;
       for (const t of [start, end]) out.push(...base.map((v, k) => v + along[k] * (t - at)));
     }
   }
