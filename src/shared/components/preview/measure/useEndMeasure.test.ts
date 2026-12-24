@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createMeasureStore } from './measureStore';
 import { useEndMeasure } from './useEndMeasure';
@@ -8,7 +8,7 @@ it('ends a measurement when the model or its arrangement changes', () => {
   const model = { width: 4 };
   const { rerender } = renderHook(
     (shown: { model: object; arrangement: string }) =>
-      useEndMeasure(actions, { mesh: null, ...shown }),
+      useEndMeasure(actions, { mesh: null, built: [null], ...shown }),
     { initialProps: { model, arrangement: 'apart' } }
   );
   const measure = (): void => {
@@ -31,7 +31,7 @@ it('ends a measurement of the old mesh when the new one arrives, and keeps it fo
   const { state, actions } = createMeasureStore();
   const { rerender } = renderHook(
     (shown: { model: number; mesh: string }) =>
-      useEndMeasure(actions, { ...shown, arrangement: '' }),
+      useEndMeasure(actions, { ...shown, built: [shown.mesh], arrangement: '' }),
     { initialProps: { model: 4, mesh: 'draft of 4' } }
   );
   const measure = (): void => actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
@@ -48,4 +48,48 @@ it('ends a measurement of the old mesh when the new one arrives, and keeps it fo
   measure();
   rerender({ model: 6, mesh: 'exact 6' });
   expect(state.getState().points).toHaveLength(1);
+});
+
+describe('a bin in pieces', () => {
+  interface Shown {
+    readonly model: number;
+    readonly whole: string;
+    readonly pieces: string | null;
+  }
+
+  function renderSplit(initialProps: Shown) {
+    const { state, actions } = createMeasureStore();
+    const { rerender } = renderHook(
+      ({ model, whole, pieces }: Shown) =>
+        useEndMeasure(actions, {
+          model,
+          mesh: pieces ?? whole,
+          built: [whole, pieces],
+          arrangement: '',
+        }),
+      { initialProps }
+    );
+    const measure = (): void => actions.setPoints([{ x: 1, y: 2, z: 3, kind: 'surface' }]);
+    return { rerender, measure, points: () => state.getState().points.length };
+  }
+
+  it('ends a measurement when its new pieces come after the new whole bin', () => {
+    const { rerender, measure, points } = renderSplit({ model: 8, whole: '8', pieces: '8 cut' });
+    rerender({ model: 9, whole: '8', pieces: '8 cut' });
+    rerender({ model: 9, whole: '9', pieces: '8 cut' });
+    measure();
+    rerender({ model: 9, whole: '9', pieces: '9 cut' });
+    expect(points()).toBe(0);
+    measure();
+    rerender({ model: 9, whole: '9', pieces: '9 cut exactly' });
+    expect(points()).toBe(1);
+  });
+
+  it('ends one on the old whole bin that shows until a smaller one is built', () => {
+    const { rerender, measure, points } = renderSplit({ model: 8, whole: '8', pieces: '8 cut' });
+    rerender({ model: 4, whole: '8', pieces: null });
+    measure();
+    rerender({ model: 4, whole: '4', pieces: null });
+    expect(points()).toBe(0);
+  });
 });
