@@ -195,6 +195,28 @@ describe('a cutout that was drawn', () => {
     expect(jump).not.toHaveBeenCalled();
   });
 
+  it('is let go of when the editor turns to another one, but not when it closes', () => {
+    const onBoard = (...ids: string[]) =>
+      act(() => useCutoutSelection.getState().setSelectedIds(new Set(ids)));
+    openBoard('solid');
+    show();
+    onBoard('b');
+    select('cutout:a');
+    onBoard('a');
+    onBoard('a', 'b');
+    expect(store().ui.selectedPartKey).toBe('cutout:a');
+    onBoard('b');
+    expect(store().ui.selectedPartKey).toBeNull();
+
+    select('cutout:a');
+    onBoard('a');
+    act(() => {
+      store().setCutoutEditorOpen(false);
+      useCutoutSelection.getState().setSelectedIds(new Set());
+    });
+    expect(store().ui.selectedPartKey).toBe('cutout:a');
+  });
+
   it('leads to its place in the list where there is no room for the editor', () => {
     screenSize.isDesktop = false;
     show();

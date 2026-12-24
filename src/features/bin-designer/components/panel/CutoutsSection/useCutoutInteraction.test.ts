@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
+import type { InteractionMode } from './cutoutInteractionTypes';
 import { useCutoutInteraction } from './useCutoutInteraction';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { showsEmptyBoardHint } from './cutoutSectionVisibility';
@@ -76,6 +77,20 @@ describe('useCutoutInteraction', () => {
       first.unmount();
       const second = renderHook(() => useCutoutInteraction(defaultOpts));
       expect(second.result.current.selection.size).toBe(0);
+    });
+
+    it('ends a tool in use, so that it works on nothing else', () => {
+      const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
+      const tools: InteractionMode[] = [
+        { type: 'vertex-editing', cutoutId: 'a', ring: 0, selectedPointIndex: 0, dragTarget: null },
+        { type: 'placing', shape: 'circle' },
+      ];
+      for (const tool of tools) {
+        act(() => result.current.setMode(tool));
+        act(() => useCutoutSelection.getState().requestSelection(['b'], []));
+        expect(result.current.mode).toEqual({ type: 'idle' });
+        expect([...result.current.selection]).toEqual(['b']);
+      }
     });
 
     it('replaces the selection of an open editor, inside the groups it is in', () => {
