@@ -184,7 +184,8 @@ export function createHistorySlice(set: Set, get: Get) {
     setBuiltEpoch: (epoch: number) => {
       set((state) => {
         state.generation.builtEpoch = epoch;
-        keepGoodBuild(state);
+        // An edit since then has settings that this mesh is not of.
+        if (epoch === state.generation.epoch) keepGoodBuild(state);
       });
     },
 
