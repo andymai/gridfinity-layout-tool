@@ -103,13 +103,16 @@ it('keeps the bars off the message of a broken 3D view', () => {
   quiet.mockRestore();
 });
 
-it('still says that a plate is being built with the cut panel open on a short screen', () => {
-  const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(390);
+it.each([
+  ['a short screen', 'innerHeight'],
+  ['a phone', 'innerWidth'],
+] as const)('says that a plate is being built beside the cut panel on %s', (_, side) => {
+  const size = vi.spyOn(window, side, 'get').mockReturnValue(390);
   useLabsStore.getState().enableFeature('model_editing');
   showPlate();
   act(() => useBaseplatePageStore.getState().setGenerationStatus('generating'));
   fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
   expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
   expect(screen.getByRole('status')).toBeInTheDocument();
-  height.mockRestore();
+  size.mockRestore();
 });
