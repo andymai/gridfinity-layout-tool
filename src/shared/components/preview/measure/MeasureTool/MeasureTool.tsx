@@ -175,8 +175,9 @@ export function MeasureTool({
       const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
       if (!point) return;
       const { mode: current, points: placed } = actions.now();
-      if (down.anchored && placed.length > 0) {
-        actions.setPoints([placed[0], point]);
+      if (down.anchored) {
+        // Without a first point, the measurement was cleared during this drag.
+        if (placed.length > 0) actions.setPoints([placed[0], point]);
         return;
       }
       down.anchored = true;
