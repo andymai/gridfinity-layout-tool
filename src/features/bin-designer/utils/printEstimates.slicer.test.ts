@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_FLOOR_PATTERN_CONFIG } from '@/features/bin-designer/types/floor';
 import type { BaseConfig, BinParams, Cutout } from '@/features/bin-designer/types';
 import {
   DEFAULT_PRINT_SETTINGS,
@@ -57,6 +58,13 @@ const solid = (width: number, depth: number, height: number, cutouts: Cutout[] =
 const manyPockets = Array.from({ length: 24 }, (_, i) =>
   pocket(6 + (i % 8) * 14, 8 + Math.floor(i / 8) * 24, 9, 18, 18)
 );
+const pegs = Array.from({ length: 8 }, (_, i): Cutout => ({
+  ...pocket(12 + (i % 4) * 28, 15 + Math.floor(i / 4) * 40, 10, 10, 25),
+  shape: 'circle',
+}));
+const round = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+const wallPattern = { ...P.wallPattern, enabled: true };
+const overhang = { left: 15, right: 15, front: 15, back: 15, feet: true };
 const scooped = (style: BinParams['scoop']['style']): BinParams =>
   bin(3, 2, 6, { ...grid(3, 2), scoop: { ...P.scoop, enabled: true, style } });
 
@@ -120,6 +128,62 @@ const BINS: Record<string, Omit<Sliced, 'name'>> = {
     minutes: 144,
   },
   'solid with 24 pockets': { params: solid(3, 2, 4, manyPockets), grams: [100.1, 149] },
+  // A solid bin is the same print with any wall.
+  'solid with thick walls': {
+    params: { ...solid(3, 2, 4), wallThickness: 2.4 },
+    grams: [87.3, 163.7],
+    minutes: 152,
+  },
+  'solid on a flat base': {
+    params: bin(3, 2, 4, { style: 'solid' }, { solid: true, style: 'flat' }),
+    grams: [86.9, 166.3],
+    minutes: 145,
+  },
+  'a raised block': {
+    params: bin(3, 2, 6, { raisedShapes: [pocket(20, 20, 40, 40, 20)] }),
+    grams: [69.1, 90.9],
+    minutes: 119,
+  },
+  'raised pegs': {
+    params: bin(3, 2, 6, { raisedShapes: pegs }),
+    grams: [73.9, 88.5],
+    minutes: 131,
+  },
+  // Patterns take longer than the estimate: each hole has slow walls of its own.
+  'a floor pattern': { params: bin(3, 2, 6, { floorPattern: round }), grams: [59.9, 65.8] },
+  'a floor pattern of hexagons': {
+    params: bin(3, 2, 6, { floorPattern: { ...round, pattern: 'honeycomb' } }),
+    grams: [56.5, 62.2],
+  },
+  'a floor pattern between magnets': {
+    params: bin(3, 2, 6, { floorPattern: round }, { style: 'magnet' }),
+    grams: [61.1, 68.7],
+  },
+  'a wall pattern': { params: bin(3, 2, 6, { wallPattern }), grams: [48.4, 61.4] },
+  'a wall pattern in thick walls': {
+    params: bin(3, 2, 6, { wallThickness: 2.4, wallPattern }),
+    grams: [62.9, 77.8],
+  },
+  'feet under an overhang': {
+    params: bin(2, 2, 6, { overhang }),
+    grams: [71.3, 85.4],
+    minutes: 126,
+  },
+  'open feet, and full ones under an overhang': {
+    params: bin(2, 2, 6, { overhang }, { lightweight: true }),
+    grams: [63.4, 68.8],
+    minutes: 119,
+  },
+  'one raised floor on a flat base': {
+    params: bin(3, 2, 6, grid(3, 2, { floorRaises: [5, 0, 0, 0, 0, 0] }), { style: 'flat' }),
+    grams: [61.8, 64.1],
+    minutes: 98,
+  },
+  'scoops on a flat base': {
+    params: { ...scooped('curved'), base: { ...P.base, style: 'flat' } },
+    grams: [64, 66.3],
+    minutes: 104,
+  },
 };
 const SLICED: readonly Sliced[] = Object.entries(BINS).map(([name, bin]) => ({ name, ...bin }));
 
@@ -138,6 +202,14 @@ describe('estimatePrint against slicers', () => {
   const timed = SLICED.filter(({ minutes }) => minutes !== undefined);
   it.each(timed)('times $name to within a quarter', ({ params, minutes = 0 }) => {
     expect(off(estimatePrint(params).printTimeMinutes, minutes)).toBeLessThan(MAX_TIME_OFF);
+  });
+
+  it('counts the wider lines of a wider nozzle', () => {
+    const grams = (nozzleSizeMm: number): number =>
+      estimatePrint(solid(3, 2, 4), { ...at(15), nozzleSizeMm }).gramsFilament;
+    // PrusaSlicer uses 19% more at 0.8 mm.
+    expect(grams(0.8) / grams(0.4)).toBeGreaterThan(1.1);
+    expect(grams(0.8) / grams(0.4)).toBeLessThan(1.2);
   });
 
   it('takes a bin as all plastic at 100% infill', () => {
@@ -162,12 +234,14 @@ describe('the estimates that only know a size', () => {
   });
 
   it('weigh the mesh of an imported bin the same way', () => {
-    const size = { width: 2, depth: 2, gridUnitMm: 42 };
+    const size = { width: 2, depth: 2, height: 6, gridUnitMm: 42, heightUnitMm: 7 };
     expect(off(estimateMeshFilament(59_741, size, at(15)).gramsFilament, 42.8)).toBeLessThan(
       MAX_WEIGHT_OFF
     );
-    // A thin model at that size has no feet to fill.
-    const thin = estimateMeshFilament(9_000, size, at(15)).gramsFilament;
-    expect(thin).toBeGreaterThan(9 * 1.24 * 0.4);
+    // The same bin with open feet is all shell, and so is any other thin model.
+    const open = { ...size, width: 3 };
+    expect(off(estimateMeshFilament(40_000, open, at(15)).gramsFilament, 47.9)).toBeLessThan(
+      MAX_WEIGHT_OFF
+    );
   });
 });

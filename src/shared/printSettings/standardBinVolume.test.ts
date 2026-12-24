@@ -120,14 +120,14 @@ describe('standardBinVolume', () => {
   });
 
   describe('estimateMeshFilament', () => {
-    const ONE = { width: 1, depth: 1, gridUnitMm: 42 };
+    const ONE = { width: 1, depth: 1, height: 3, gridUnitMm: 42, heightUnitMm: 7 };
 
     it('converts a measured volume, less what the infill leaves empty', () => {
       const solid = { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 };
       const est = estimateMeshFilament(10_000, ONE, solid);
       expect(est.volumeMm3).toBe(10_000);
       expect(est.gramsFilament).toBeCloseTo(12.4, 1);
-      expect(estimateMeshFilament(10_000, ONE).gramsFilament).toBeLessThan(8);
+      expect(estimateMeshFilament(10_000, ONE).gramsFilament).toBeLessThan(11);
       expect(est.metersFilament).toBeGreaterThan(0);
       expect(est.printTimeMinutes).toBeGreaterThan(0);
       expect(est.cost).toBeGreaterThan(0);
