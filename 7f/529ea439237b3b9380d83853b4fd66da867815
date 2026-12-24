@@ -1,0 +1,42 @@
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 28,30,93-95,97
+src/features/baseplate/components/BaseplatePanel/plateControls.ts
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 1-2,7,11-24
+package.json
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 131
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.test.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 59,136
+src/features/baseplate/components/BaseplatePanel/PaddingSchematic.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 11,84,107
+src/features/baseplate/components/BaseplatePreview/PlatePartPicker.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 19,22-23,27-28,101-112,116-118
+src/features/baseplate/components/BaseplatePanel/plateControls.test.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 1-2,4,12-13,64-100
+  s_0cdb0d9d5c1db8::t_b309e659529415 101
+src/features/baseplate/utils/plateParts.test.ts
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 220,223-224,228,241-242,246-259,262
+src/features/baseplate/components/BaseplatePreview/PlatePartPicker.test.tsx
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 8,35-46,138-155,197-209
+  s_0cdb0d9d5c1db8::t_1685440892415b 210-211
+src/features/baseplate/utils/plateParts.ts
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 279-285,288,293-298,300-303
+src/features/baseplate/store/baseplatePageStore.ts
+  s_0cdb0d9d5c1db8::t_efc716200fb28b 122-123,176,252,363
+  s_0cdb0d9d5c1db8::t_98c90c39b86d62 364
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f529ea439237b3b9380d83853b4fd66da867815",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
