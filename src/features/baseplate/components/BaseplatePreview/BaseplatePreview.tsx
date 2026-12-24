@@ -30,8 +30,12 @@ import type { BaseplatePiece } from '../../types/tiling';
 import { SplitBaseplateMeshes } from './SplitBaseplateMeshes';
 import { StackedBaseplateMeshes } from './StackedBaseplateMeshes';
 import { StackSeparationSlider } from './StackSeparationSlider';
+import { PlateBuildStatus } from './PlateBuildStatus';
+import { PlateToolBar } from './PlateToolBar';
+import { PlateViewBar } from './PlateViewBar';
 import { ConnectorKeyMeshes } from './ConnectorKeyMeshes';
 import { GhostPaddingOutline } from './GhostPaddingOutline';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { SHORTCUTS } from '@/core/constants';
 import { useSettingsStore } from '@/core/store';
@@ -52,10 +56,15 @@ import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
-import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView/cutPanelPlace';
+import {
+  cutPanelPlace,
+  fitsOnePanel,
+  PREVIEW_SIDE,
+} from '@/shared/components/preview/cutView/cutPanelPlace';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { FitViewButton, useRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
 import { useEndPlateMeasure } from '../../hooks/useEndPlateMeasure';
@@ -109,9 +118,6 @@ function BaseplatePreviewContextSync() {
 }
 
 const NO_PIECES: readonly BaseplatePiece[] = [];
-
-/** On a phone on its side, the Cut view panel reaches down to the measuring bar. */
-const TWO_PANELS_MIN_HEIGHT_PX = 480;
 
 interface BaseplatePreviewProps {
   width: number;
@@ -196,10 +202,6 @@ function BaseplatePreviewView({
     [splitViewMode, setSplitViewMode]
   );
 
-  const handleOrbitEnd = useCallback(() => {
-    invalidateRef.current?.();
-  }, []);
-
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const handleColorChange = useCallback(
     (color: string) => {
@@ -270,6 +272,14 @@ function BaseplatePreviewView({
   const moves = useBaseplatePresetTransition(controlsRef, invalidateRef, wholeFrame);
 
   const shownRef = useRef<ShownPlate | null>(null);
+  const view = useBaseplateViewState({
+    controlsRef,
+    ...moves,
+    plateCut: cutBounds,
+    cellMm: Math.max(gridUnitMm, gridUnitMmY),
+    centerZ: targetZ,
+    shownRef,
+  });
   const {
     activePreset,
     projection,
@@ -291,22 +301,22 @@ function BaseplatePreviewView({
     toggleProjection,
     toggleWireframe,
     toggleXray,
-    handleOrbitStart,
-  } = useBaseplateViewState({
-    controlsRef,
-    ...moves,
-    plateCut: cutBounds,
-    cellMm: Math.max(gridUnitMm, gridUnitMmY),
-    centerZ: targetZ,
-    shownRef,
-  });
+    turnEvents,
+    leaveView,
+  } = view;
+  const barsShown = useFeatureFlag('model_editing');
+  const { onEnd: endTurn } = turnEvents;
+  const handleOrbitEnd = useCallback(() => {
+    endTurn();
+    invalidateRef.current?.();
+  }, [endTurn]);
   const maxPrintHeightMm = useSettingsStore((s) => s.settings.printSettings.maxPrintHeightMm);
   useEndPlateMeasure(
     measure.actions,
     plateParams,
     [splitViewMode, stackEnabled, separationMm, maxPrintHeightMm].join()
   );
-  const onePanel = isMobile || viewportHeight < TWO_PANELS_MIN_HEIGHT_PX;
+  const onePanel = fitsOnePanel(isMobile, viewportHeight);
   const [previewRef, showViewCube] = useRoomForViewCube(isMobile);
   const measureInPlaceOfCut = onePanel && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
@@ -377,7 +387,7 @@ function BaseplatePreviewView({
   // while StackedBaseplateMeshes is still constructing or returns null.
   const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
   const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
-  const panelPlace = cutPanelPlace(isMobile, [stackEnabled]);
+  const panelPlace = cutPanelPlace(isMobile, [stackEnabled && !barsShown], barsShown);
   const hasError =
     wasmStatus === 'error' || wasmStatus === 'unsupported' || generationStatus === 'error';
   const isWasmLoading = !hasError && wasmStatus !== 'ready';
@@ -399,6 +409,14 @@ function BaseplatePreviewView({
 
   // Elapsed time tracking for generation
   const elapsedSec = useGenerationElapsed(isGenerating);
+  const buildStatus = isGenerating && !showInitSkeleton && (
+    <PlateBuildStatus
+      docked={barsShown}
+      text={overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
+      elapsedSec={elapsedSec}
+    />
+  );
+  const cornerButton = showViewCube && showScene;
 
   return (
     <div
@@ -457,7 +475,7 @@ function BaseplatePreviewView({
               >
                 <BaseplatePreviewContextSync />
                 <WebGLContextLossGuard />
-                <SpaceMouseController />
+                <SpaceMouseController onMoved={leaveView} />
                 <CameraRig
                   projection={projection}
                   initialPosition={[100, -100, 80]}
@@ -610,15 +628,47 @@ function BaseplatePreviewView({
                   maxDistance={maxOrbitDistance}
                   {...ORBIT_LIMITS}
                   enablePan={isDesktop}
-                  onStart={handleOrbitStart}
+                  {...turnEvents}
                   onEnd={handleOrbitEnd}
                 />
               </Canvas>
+
+              {barsShown && showScene && (
+                <>
+                  <PlateViewBar
+                    view={view}
+                    cutPanelShown={cutPanelShown}
+                    onCutPress={pressCutButton}
+                    isSplit={isSplit && !stackEnabled}
+                    {...(stackEnabled && hasAnyMesh
+                      ? { stack: { mm: separationMm, onSeparate: separateStack } }
+                      : {})}
+                  />
+                  {!(isMobile && cutPanelShown) && (
+                    <PreviewBottom
+                      status={buildStatus}
+                      notice={<MissingDetailNotice />}
+                      tools={
+                        !(onePanel && cutPanelShown) && (
+                          <PlateToolBar
+                            measure={measure}
+                            onMeasure={toggleMeasure}
+                            hasPieces={isSplit && !stackEnabled && hasSplitMeshes}
+                          />
+                        )
+                      }
+                      corner={
+                        cornerButton && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />
+                      }
+                    />
+                  )}
+                </>
+              )}
             </WebGLErrorBoundary>
           </PanelErrorBoundary>
 
           <div className={PREVIEW_SIDE}>
-            {stackEnabled && hasAnyMesh && (
+            {stackEnabled && hasAnyMesh && !barsShown && (
               <div className={cutPanelShown ? panelPlace.sliders : 'contents'}>
                 <StackSeparationSlider value={separationMm} onChange={separateStack} />
               </div>
@@ -640,86 +690,53 @@ function BaseplatePreviewView({
         </div>
       )}
 
-      {/* Camera controls + view toggle overlay */}
-      {/* Assembled/Exploded is for split pieces; stack mode shows towers with
-          their own separation slider instead, so hide that toggle there. */}
-      <BaseplatePreviewControls
-        activePreset={activePreset}
-        isSplit={isSplit && !stackEnabled}
-        splitViewMode={splitViewMode}
-        filamentColor={filamentColor}
-        projection={projection}
-        wireframe={wireframe}
-        xray={xray}
-        cutOn={cutView.on}
-        cutPanelOpen={cutView.panelOpen}
-        onCameraPreset={setCameraPreset}
-        onResetView={resetView}
-        onViewModeChange={changeViewMode}
-        onColorChange={handleColorChange}
-        onToggleProjection={toggleProjection}
-        onToggleWireframe={toggleWireframe}
-        onToggleXray={toggleXray}
-        measuring={measuring}
-        onCutPress={pressCutButton}
-        onToggleMeasure={toggleMeasure}
-      />
+      {!barsShown && (
+        <>
+          <BaseplatePreviewControls
+            activePreset={activePreset}
+            isSplit={isSplit && !stackEnabled}
+            splitViewMode={splitViewMode}
+            filamentColor={filamentColor}
+            projection={projection}
+            wireframe={wireframe}
+            xray={xray}
+            cutOn={cutView.on}
+            cutPanelOpen={cutView.panelOpen}
+            onCameraPreset={setCameraPreset}
+            onResetView={resetView}
+            onViewModeChange={changeViewMode}
+            onColorChange={handleColorChange}
+            onToggleProjection={toggleProjection}
+            onToggleWireframe={toggleWireframe}
+            onToggleXray={toggleXray}
+            measuring={measuring}
+            onCutPress={pressCutButton}
+            onToggleMeasure={toggleMeasure}
+          />
 
-      {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
-
-      {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
+          {/* Bottom-center status chip. Pairs with the desaturated mesh tint so the
           two preview signals reinforce each other (geometry says "draft," chip
           spells out why). Suppressed when the canvas is blank — the initial
           skeleton already conveys "loading." */}
-      {/* The bar is in the middle, or left of the view cube where there is no room beside it. */}
-      <div className="@container pointer-events-none absolute inset-x-2 bottom-4 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] gap-x-2">
-        <div className="col-start-2 flex flex-col items-center gap-2">
-          <MissingDetailNotice />
-          <PlateMeasureOverlay store={measure} />
-          {isGenerating && !showInitSkeleton && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
-            >
-              <svg
-                className="h-4 w-4 shrink-0 text-accent animate-spin"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <circle
-                  className="opacity-20"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-                <path
-                  className="opacity-80"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-              <span className="text-content-secondary">
-                {overlayStatusText(isWasmLoading, splitProgress, dedupStats, hasDirectPreview, t)}
-                {elapsedSec !== null && elapsedSec >= 3 && (
-                  <span className="ml-1.5 text-content-tertiary">
-                    {t('baseplate.elapsed', { seconds: elapsedSec })}
-                  </span>
-                )}
-              </span>
+          {/* The bar is in the middle, or left of the view cube where there is no room beside it. */}
+          <div className="@container pointer-events-none absolute inset-x-2 bottom-4 z-20 grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] gap-x-2">
+            <div className="col-start-2 flex flex-col items-center gap-2">
+              <MissingDetailNotice />
+              <PlateMeasureOverlay store={measure} />
+              {buildStatus}
             </div>
-          )}
-        </div>
-        {showViewCube && showScene && (
-          <FitViewButton
-            onFit={fitView}
-            showKey={!isTouchDevice}
-            className="col-start-3 -mb-2 self-end justify-self-end"
-          />
-        )}
-      </div>
+            {cornerButton && (
+              <FitViewButton
+                onFit={fitView}
+                showKey={!isTouchDevice}
+                className="col-start-3 -mb-2 self-end justify-self-end"
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
     </div>
   );
 }

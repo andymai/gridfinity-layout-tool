@@ -32,7 +32,7 @@ graph TB
 | `show_generation_perf` | Per-stage generation timing overlay in the bin designer            |
 | `sliding_tray`         | Rail-and-tray sliding insert in the bin designer's Walls section   |
 | `places`               | Bin contents, Find across layouts, and folders as places           |
-| `model_editing`        | Parts selected in the bin designer's 3D view, and its two bars     |
+| `model_editing`        | Selecting bin parts in 3D, and two bars for bins and baseplates    |
 
 Kernel selection priority in `BridgeManager`/`WorkerPoolManager` is `brepkit > default (occt-wasm)`.
 
