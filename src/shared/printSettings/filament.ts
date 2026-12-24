@@ -39,28 +39,32 @@ export interface PrintEstimate {
 
 /** The top and bottom shells of a flat plate, together. */
 export const PLATE_SHELLS_MM = 1.8;
-/** The wall lines of an upright wall, from both sides. */
-const WALL_SHELLS_MM = 1.85;
-/** The wall lines around a pocket. Infill overlaps them. */
-export const POCKET_SHELL_MM = 0.6;
 
-/** What a foot loses to its shells and its taper. */
-const FOOT_EDGES_MM = 4.83;
+/** What a foot loses to its taper, and to its top and bottom shells. */
+const FOOT_TAPER_MM = 2.98;
 const FOOT_SHELLS_MM = 2.04;
 /** The floor over the feet of a standard bin. */
 const FLOOR_MM = GRIDFINITY_SPEC.BASE_HEIGHT - GRIDFINITY_SPEC.SOCKET_HEIGHT;
+
+/** The wall lines at each side of a solid. A slicer's lines are a little wider than the nozzle. */
+export const sideShellMm = (nozzleSizeMm: number): number => 2.055 * (nozzleSizeMm + 0.05);
 
 const coreShare = (thicknessMm: number, shellsMm: number): number =>
   thicknessMm > shellsMm ? (thicknessMm - shellsMm) / thicknessMm : 0;
 
 export const plateCoreShare = (thicknessMm: number): number =>
   coreShare(thicknessMm, PLATE_SHELLS_MM);
-export const wallCoreShare = (thicknessMm: number): number =>
-  coreShare(thicknessMm, WALL_SHELLS_MM);
+export const wallCoreShare = (thicknessMm: number, sideMm: number): number =>
+  coreShare(thicknessMm, 2 * sideMm);
 
 /** The core of a cell's foot with the floor over it. `heightMm` is for both. */
-export function footCoreMm3(widthMm: number, depthMm: number, heightMm: number): number {
-  const inside = (mm: number): number => Math.max(0, mm - FOOT_EDGES_MM);
+export function footCoreMm3(
+  widthMm: number,
+  depthMm: number,
+  heightMm: number,
+  sideMm: number
+): number {
+  const inside = (mm: number): number => Math.max(0, mm - FOOT_TAPER_MM - 2 * sideMm);
   return inside(widthMm) * inside(depthMm) * Math.max(0, heightMm - FOOT_SHELLS_MM);
 }
 
@@ -75,6 +79,7 @@ export interface BinFootprint {
 /** The core of every foot under a standard bin. A part of a cell has a foot of its own. */
 export function standardFeetCoreMm3(
   { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm }: BinFootprint,
+  sideMm: number,
   socketHeight: number = GRIDFINITY_SPEC.SOCKET_HEIGHT
 ): number {
   const cells = (units: number, pitch: number): readonly (readonly [number, number])[] => [
@@ -84,7 +89,7 @@ export function standardFeetCoreMm3(
   let core = 0;
   for (const [cols, w] of cells(width, gridUnitMm)) {
     for (const [rows, d] of cells(depth, gridUnitMmY)) {
-      core += cols * rows * footCoreMm3(w, d, socketHeight + FLOOR_MM);
+      core += cols * rows * footCoreMm3(w, d, socketHeight + FLOOR_MM, sideMm);
     }
   }
   return core;

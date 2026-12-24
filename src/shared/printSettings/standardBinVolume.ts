@@ -23,11 +23,13 @@
  * - Volume is **independent of nozzle size**. The bin's CAD wall is a fixed
  *   spec thickness; the user's nozzle changes how the slicer fills that wall
  *   and the print speed, never the part volume. Nozzle belongs to the time
- *   model only (see `scalePrintTime`), and infill to the plastic (`filament.ts`).
+ *   model (see `scalePrintTime`) and, with the infill, to the plastic
+ *   (`filament.ts`).
  */
 
 import {
   estimateFilament,
+  sideShellMm,
   standardFeetCoreMm3,
   type BinFootprint,
   type PrintEstimate,
@@ -148,23 +150,39 @@ export function estimateStandardBinFilament(
     lowProfile
   );
   const footprint = { width: widthUnits, depth: depthUnits, gridUnitMm, gridUnitMmY };
-  const coreMm3 = standardFeetCoreMm3(footprint, socketHeightMm(lowProfile));
+  const side = sideShellMm(settings.nozzleSizeMm);
+  const coreMm3 = standardFeetCoreMm3(footprint, side, socketHeightMm(lowProfile));
   return estimateFilament({ volumeMm3, coreMm3 }, settings);
 }
 
-/** Of a model that is too small for the feet of its size. */
-const MAX_MESH_CORE = 0.6;
+interface MeshSize extends BinFootprint {
+  /** In height units. */
+  readonly height: number;
+  readonly heightUnitMm: number;
+}
 
 /**
  * Estimate filament from a MEASURED solid volume (mm³), such as the Manifold
- * volume of an imported bin STL. Only its feet count as core: the volume does
- * not say which of the rest is thick, so a solid block reads high.
+ * volume of an imported bin STL. Only its feet count as core, and only as far as
+ * the volume has room for them beside the walls of a standard bin: a model with
+ * hollow feet has none. A solid block reads high, as the volume does not say
+ * which of the rest is thick.
  */
 export function estimateMeshFilament(
   volumeMm3: number,
-  footprint: BinFootprint,
+  size: MeshSize,
   settings: PrintSettings = DEFAULT_PRINT_SETTINGS
 ): PrintEstimate {
-  const coreMm3 = Math.min(standardFeetCoreMm3(footprint), volumeMm3 * MAX_MESH_CORE);
+  const { width, depth, height, gridUnitMm, heightUnitMm, gridUnitMmY } = size;
+  const standard = estimateStandardBinVolume(
+    width,
+    depth,
+    height,
+    gridUnitMm,
+    heightUnitMm,
+    gridUnitMmY
+  );
+  const feet = standardFeetCoreMm3(size, sideShellMm(settings.nozzleSizeMm));
+  const coreMm3 = Math.min(feet, volumeMm3 - (standard - feet));
   return estimateFilament({ volumeMm3, coreMm3 }, settings);
 }

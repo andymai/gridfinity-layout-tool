@@ -741,6 +741,13 @@ export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number)
   return Math.max(0, slabArea * thicknessMm - cutoutDisplacementMm3(params, thicknessMm));
 }
 
+/** The sides of the card and of its openings, which a slicer prints as walls. */
+export function fitTestWallAreaMm2(params: BinParams, thicknessMm: number): number {
+  const { width, depth } = fitTestFootprintMm(params);
+  const openings = sumOverCutouts(params, openingPerimeterMm);
+  return (2 * (width + depth) + openings) * thicknessMm;
+}
+
 /** What the underside stamp needs beyond the params: the design's name, which
  *  lives on the designer store, not in `BinParams`. */
 export interface FitTestStampContext {

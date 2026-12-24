@@ -17,7 +17,7 @@ import { Button } from '@/design-system/Button';
 import { SegmentedControl, Stepper } from '@/design-system';
 import { ExportDialog } from '@/shared/components/ExportDialog';
 import { estimateFilament } from '@/shared/printSettings';
-import { plateCoreShare, wallCoreShare } from '@/shared/printSettings/filament';
+import { plateCoreShare, sideShellMm, wallCoreShare } from '@/shared/printSettings/filament';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
@@ -35,6 +35,7 @@ import {
   canBuildFitTest,
   estimateFitTestVolumeMm3,
   planFitTestSplit,
+  fitTestWallAreaMm2,
 } from '@/shared/utils/fitTestPlan';
 import {
   FIT_TEST_OUTLINE_HEIGHT_MM,
@@ -149,8 +150,10 @@ export function FitTestButton() {
     const volumeMm3 = isOutline
       ? estimateFitTestOutlineVolumeMm3(params, outline)
       : estimateFitTestVolumeMm3(params, thicknessMm);
-    const coreMm3 =
-      volumeMm3 * (isOutline ? wallCoreShare(outline.wallMm) : plateCoreShare(thicknessMm));
+    const side = sideShellMm(printSettings.nozzleSizeMm);
+    const coreMm3 = isOutline
+      ? volumeMm3 * wallCoreShare(outline.wallMm, side)
+      : (volumeMm3 - fitTestWallAreaMm2(params, thicknessMm) * side) * plateCoreShare(thicknessMm);
     const card = estimateFilament({ volumeMm3, coreMm3 }, printSettings);
     return [
       {

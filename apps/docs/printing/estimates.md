@@ -50,7 +50,7 @@ Match the values in Settings to your own slicer and filament, and the numbers ge
 | <Ui k="settings.filamentCostPerKg" /> | A typical price for a 1 kg spool of PLA in that currency | The cost. When you pick another currency, or your region again, the cost goes back to the typical price. |
 | <Ui k="settings.printLayerHeight" />  | 0.2 mm                                                   | Time. Thinner layers take longer: 0.12 mm takes about 1.67 times as long as 0.2 mm.                      |
 | <Ui k="settings.infillPercent" />     | 15%                                                      | Filament, time and cost. It changes the thick parts, such as the feet and a solid bin.                   |
-| <Ui k="settings.nozzleSize" />        | 0.4 mm                                                   | Time. A 0.6 mm nozzle takes about two thirds of the time.                                                |
+| <Ui k="settings.nozzleSize" />        | 0.4 mm                                                   | Filament, time and cost. A 0.6 mm nozzle takes about two thirds of the time.                             |
 
 <Screenshot id="printing-estimates-settings" alt="The Print & material tab of Settings, with Filament cost at 20 dollars for each kg, Layer height at 0.2 mm, Infill at 15% and Nozzle size at 0.4 mm." spec="Layout editor. Open Settings and click the Print & material tab. Crop to the top of the dialog, down to the tab list entry." />
 
@@ -58,7 +58,7 @@ For filament, the model does what a slicer does: it counts the outside of the bi
 
 For time, the model uses an average flow of 8.8 mm³ of plastic each second, for a 0.4 mm nozzle. It also adds 16 minutes for each print plate, for bed heating, the first layer and cooling. The bin list finds the number of plates from the total area of the bins and the size of your print bed.
 
-The nozzle size changes only the time. A bin uses the same amount of plastic with any nozzle.
+A wider nozzle prints wider lines, so the outside of the bin is thicker. A bin with thick parts then uses more filament.
 
 ## What each estimate counts
 
@@ -74,9 +74,9 @@ A few cases change the count:
 
 ## How far to trust the estimates
 
-The filament estimate is usually within 10% of a slicer. We checked it with about 30 bins in OrcaSlicer and PrusaSlicer, at 15% and 40% infill. The two slicers were up to 8% apart. An imported mesh can be further off, because the Layout Tool doesn't know which of its parts are thick.
+The filament estimate is usually within 10% of a slicer. We checked it with 45 bins in OrcaSlicer and PrusaSlicer, at 15% and 40% infill. The two slicers were up to 8% apart. An imported mesh can be further off, because the Layout Tool doesn't know which of its parts are thick.
 
-The time estimate is less exact. It was within 25% of OrcaSlicer's times for a Bambu Lab P1S and an A1. Print speed depends on your printer and your slicer profile, so treat the time as a rough guide.
+The time estimate is less exact. It was within 25% of OrcaSlicer's times for a Bambu Lab P1S and an A1, except for bins with a wall or floor pattern. These can take 1.7 times as long as the estimate, because a printer slows down around each hole. Print speed depends on your printer and your slicer profile, so treat the time as a rough guide.
 
 For the numbers that you plan with, slice the file. Your slicer knows your printer, your profile and the real shape.
 

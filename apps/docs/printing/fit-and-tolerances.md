@@ -58,7 +58,7 @@ The range is 0.2 to 1.0 mm, and the default is 0.4 mm. Above 0.4 mm, the Layout 
 - The connectors and wall locks of a split bin
 - The sockets that hold swappable label plates
 
-At 0.4 mm, these parts keep their standard shape. The nozzle size doesn't change the walls of a bin. It does change the print time estimate. See [Filament and time estimates](./estimates).
+At 0.4 mm, these parts keep their standard shape. The nozzle size doesn't change the walls of a bin. It does change the filament and print time estimates. See [Filament and time estimates](./estimates).
 
 ## Fit settings
 
