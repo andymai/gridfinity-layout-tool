@@ -5202,8 +5202,6 @@ const en: Record<string, string> = {
   'binDesigner.estimate.cost': 'Cost',
   'binDesigner.estimate.triangles': 'Triangles',
   'binDesigner.estimate.fileSize': 'File size',
-  'binDesigner.estimate.glance': 'About {time} to print · {weight} g',
-  'binDesigner.estimate.withoutLid': 'About {time} to print · {weight} g, without the lid',
   'binDesigner.printEstimatesPla': 'Print estimates (PLA)',
   'binDesigner.printEstimatesDisclaimer':
     'Approximate values based on {nozzle}mm nozzle, {infill}% infill, {layerHeight}mm layers. Actual results depend on slicer settings.',
@@ -7540,6 +7538,8 @@ const en: Record<string, string> = {
   'previewBar.hide': 'Hide',
   'previewBar.show': 'Show',
   'previewBar.viewOnly': 'Only changes the view, not your print files.',
+  'previewBar.estimate': 'About {time} to print · {weight} g',
+  'previewBar.estimateWithoutLid': 'About {time} to print · {weight} g, without the lid',
   'previewBar.resetView': 'Reset view',
   'previewBar.recolor': 'Recolor',
   'previewBar.swapTwo': 'Swap two colors',

@@ -29,7 +29,8 @@ import {
 } from '../../hooks/useFitTestExport';
 import { FIT_TEST_THICKNESS_STEP, useFitTestOptions } from '../../hooks/useFitTestOptions';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
-import { estimatePrint, formatPrintTime } from '../../utils/printEstimates';
+import { formatPrintTime } from '@/shared/printSettings/formatPrintTime';
+import { estimatePrint } from '../../utils/printEstimates';
 import {
   FIT_TEST_STAMP_MIN_THICKNESS_MM,
   canBuildFitTest,
