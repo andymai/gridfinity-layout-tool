@@ -188,9 +188,9 @@ For hex bits, sockets and drives that stand in a row, each in its own hole.
 **Footprint**: take it from the number of pieces, with one hole for each size, in order.
 
 1. In the <Ui k="binDesigner.group.interior" /> group, pick <Ui k="binDesigner.interior.solid.title" />, then click <Ui k="binDesigner.editCutouts" />.
-2. Draw a <Ui k="binDesigner.cutouts.addPolygon" /> for a hex bit or a <Ui k="binDesigner.cutouts.addCircle" /> for a socket. In <Ui k="binDesigner.cutouts.section.shape" />, pick its size from <Ui k="binDesigner.cutouts.sizePreset" />. [Set the size and position](../cutouts/basics#set-the-size-and-position) lists the sizes for hex bits and drives.
+2. For hex bits, draw a <Ui k="binDesigner.cutouts.addPolygon" />. In <Ui k="binDesigner.cutouts.section.shape" />, pick its size from <Ui k="binDesigner.cutouts.sizePreset" />. [Set the size and position](../cutouts/basics#set-the-size-and-position) lists the sizes for hex bits.
 3. Bits share one hex shank, so repeat one hole in a row. Then open <Ui k="binDesigner.cutouts.section.label" />, click <Ui k="binDesigner.cutouts.repeat.labels.enable" />, and type the name of each bit, such as PH2 or T25, on its own line. [Give each copy its own label](../cutouts/arranging#give-each-copy-its-own-label) shows how.
-4. Sockets differ in size, so draw one circle for each socket, from small to large, and type its size in <Ui k="binDesigner.cutouts.section.label" />.
+4. For sockets, measure the outside diameter of each socket. A drive preset is the size of the square drive, not of the socket, so it is too small for the socket body. Draw a <Ui k="binDesigner.cutouts.addCircle" /> for each socket, from small to large. Type its measured diameter as the width and the height in <Ui k="binDesigner.cutouts.section.transform" />, and type its size in <Ui k="binDesigner.cutouts.section.label" />.
 
 **Lifting things out**: each piece stands above the rim, so that you can grip it.
 
