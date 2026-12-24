@@ -122,6 +122,24 @@ describe('a plate in one piece', () => {
     expect(picked()[0]).toBe('grid');
   });
 
+  it('shows the parts of a setting as strong as a selected one, but under the pointer only faintly', () => {
+    const { container } = show();
+    const tint = (): number[] =>
+      [...container.querySelectorAll('meshbasicmaterial')].map((el) =>
+        Number(el.getAttribute('opacity'))
+      );
+    expect(tint()).toEqual([]);
+    act(() => store().setLitParts(['padding:left', 'padding:right']));
+    const [strong] = tint();
+    pointer('pointermove', over(10, 10));
+    const [faint] = tint();
+    expect(strong).toBeGreaterThan(faint);
+    pointer('pointerout', over(10, 10));
+    click(-94, 0);
+    pointer('pointerout', over(-94, 0));
+    expect(tint()).toEqual([strong]);
+  });
+
   it('hovers nothing once it is gone', () => {
     const { unmount } = show();
     pointer('pointermove', over(10, 10));
