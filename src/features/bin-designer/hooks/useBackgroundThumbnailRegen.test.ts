@@ -326,6 +326,21 @@ describe('useBackgroundThumbnailRegen', () => {
     expect(DesignerStorage.updateDesignThumbnail).toHaveBeenCalledTimes(1);
   });
 
+  it('says why when the pass cannot start, instead of ending silently', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+    vi.mocked(bridgeManager.acquire).mockRejectedValueOnce(new Error('no worker'));
+
+    renderHook(() => useBackgroundThumbnailRegen());
+
+    await waitFor(() => {
+      expect(warn).toHaveBeenCalled();
+    });
+    expect(JSON.stringify(warn.mock.calls[0])).toContain('Thumbnail pass stopped');
+    expect(trackEvent).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('counts a regen as failed when the IndexedDB write fails', async () => {
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
     vi.mocked(DesignerStorage.updateDesignThumbnail).mockResolvedValueOnce(
