@@ -287,9 +287,9 @@ export function useBackgroundThumbnailRegen(
           designs_failed: summary.failed,
           total_ms: elapsedMs,
         });
-      } catch {
-        // Swallow — failures are surfaced via the per-design `failed` counter.
-        // A hard abort just means the user left or the hook unmounted.
+      } catch (error) {
+        // An abort only means that the user left or the hook unmounted.
+        if (!controller.signal.aborted) logger.warn('Thumbnail pass stopped', { error });
       } finally {
         if (!controller.signal.aborted) finished = true;
       }
