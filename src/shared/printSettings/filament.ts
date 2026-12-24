@@ -4,8 +4,8 @@
  * A slicer lays its shells solid and gives the rest, the core, infill. The walls
  * of a bin are all shell. Its feet and a solid fill are mostly core.
  *
- * The sizes here are fitted to slices of the app's own exports at two infills,
- * whose difference in weight is the core. `printEstimates.slicer.test.ts` has them.
+ * The sizes here work together. Change one only with all of
+ * `printEstimates.slicer.test.ts` passing.
  */
 
 import { costPerKg } from './currency';

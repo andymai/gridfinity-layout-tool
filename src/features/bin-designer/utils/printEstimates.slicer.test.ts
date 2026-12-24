@@ -254,7 +254,6 @@ describe('estimatePrint against slicers', () => {
   it('counts the wider lines of a wider nozzle', () => {
     const grams = (nozzleSizeMm: number): number =>
       estimatePrint(solid(3, 2, 4), { ...at(15), nozzleSizeMm }).gramsFilament;
-    // PrusaSlicer uses 19% more at 0.8 mm.
     expect(grams(0.8) / grams(0.4)).toBeGreaterThan(1.1);
     expect(grams(0.8) / grams(0.4)).toBeLessThan(1.2);
   });

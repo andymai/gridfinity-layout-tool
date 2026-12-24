@@ -347,7 +347,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   return { volumeMm3: Math.max(0, volume), coreMm3: Math.max(0, core) };
 }
 
-/** Shares of a part's volume that are core, from slices of the app's exports. */
+/** Shares of a part's volume that are core. */
 const DETACHABLE_FOOT_CORE = 0.32;
 const SCOOP_CORE = 0.85;
 /** A hole takes the shell around it from the core as well. */

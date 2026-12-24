@@ -808,7 +808,7 @@ describe('useBaseSection — base-only bin residue', () => {
       expect(result.current.state.detachableSavingPercent).toBe(0);
       act(() => result.current.handlers.toggleDetachableFeet());
       expect(result.current.state.detachableFootCount).toBeGreaterThan(0);
-      // 8 to 11% in two slicers, and the feet are solid at 100%.
+      // At 100% there is no infill, which is most of a foot at 15%.
       expect(savingAt(15)).toBeGreaterThan(5);
       expect(savingAt(15)).toBeLessThan(15);
       expect(savingAt(100)).toBeGreaterThan(30);

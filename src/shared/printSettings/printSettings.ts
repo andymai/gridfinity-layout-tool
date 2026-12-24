@@ -33,8 +33,8 @@ export const OVERHEAD_MINUTES = 16;
 
 /**
  * Effective volumetric throughput for a 0.4mm-nozzle PLA print (mm³/s),
- * averaged over perimeters, solid layers, travel, and acceleration. Fitted to
- * OrcaSlicer's times for a P1S and an A1: `printEstimates.slicer.test.ts`.
+ * averaged over perimeters, solid layers, travel, and acceleration. Change it
+ * only with `printEstimates.slicer.test.ts` passing.
  */
 export const EFFECTIVE_FLOW_MM3_PER_S = 8.8;
 
