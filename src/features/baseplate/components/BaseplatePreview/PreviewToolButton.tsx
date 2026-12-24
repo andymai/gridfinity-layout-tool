@@ -8,15 +8,12 @@ export type ToolButtonForm = 'labels' | 'icons' | 'touch';
 interface PreviewToolButtonProps {
   readonly form: ToolButtonForm;
   readonly icon: ReactNode;
-  /** The words beside the icon. */
   readonly text: string;
-  /** The key that does the same, shown after the words. */
   readonly shortcut?: string;
   /** What the button does, for a screen reader. */
   readonly name: string;
   readonly tooltip: string;
   readonly onClick: () => void;
-  /** Draws the button as on. */
   readonly active?: boolean;
   /** Left out for a button that does one thing and has no state. */
   readonly pressed?: boolean;
