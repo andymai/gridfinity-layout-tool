@@ -90,7 +90,6 @@ function ScreenSized({ at, children }: { readonly at: Vec3; readonly children: R
 
 interface MeasureToolProps {
   readonly measure: MeasureControl;
-  /** Holds the parts to measure. */
   readonly modelRef: RefObject<Object3D | null>;
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */

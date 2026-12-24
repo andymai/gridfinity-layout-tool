@@ -92,7 +92,6 @@ function toScene<T extends Vec3>(part: Mesh, point: T): T {
   return { ...point, x, y, z };
 }
 
-/** Where the pick is in the scene. */
 export function pickedSurface({ part, hit }: ModelPick): Vec3 {
   return toScene(part, hit.point);
 }
