@@ -355,6 +355,7 @@ export function useWorkshopInteraction(
       window.removeEventListener('pointercancel', endDrag);
     };
   }, [draggingId, rotatingId, endDrag]);
+  useEffect(() => endDrag, [endDrag]);
 
   const snapPoint = useCallback(
     (surface: HoverSurface): { x: number; y: number } => {

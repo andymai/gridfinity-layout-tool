@@ -25,6 +25,7 @@ interface MutablePerfSnapshot {
 }
 import {
   pushHistoryEntry,
+  requestBuild,
   restoreHistoryEntry,
   getPendingMeshCache,
   setPendingMeshCache,
@@ -58,7 +59,7 @@ export function createHistorySlice(set: Set, get: Get) {
         // Push current state (with pending mesh) to future
         const currentEntry: HistoryEntry = {
           params: current(state.params),
-          mesh: getPendingMeshCache(),
+          mesh: getPendingMeshCache(state),
           bodyTypeMemory: snapshotBodyTypeMemory(state),
           ...(state.itemKind !== 'bin'
             ? {
@@ -87,7 +88,7 @@ export function createHistorySlice(set: Set, get: Get) {
         // Push current state (with pending mesh) to past
         const currentEntry: HistoryEntry = {
           params: current(state.params),
-          mesh: getPendingMeshCache(),
+          mesh: getPendingMeshCache(state),
           bodyTypeMemory: snapshotBodyTypeMemory(state),
           ...(state.itemKind !== 'bin'
             ? {
@@ -108,8 +109,10 @@ export function createHistorySlice(set: Set, get: Get) {
       set((state) => {
         if (state.transactionDepth === 0) {
           // Push history entry before any mutations (transactionDepth is still 0,
-          // so pushHistoryEntry will execute normally rather than skipping)
-          pushHistoryEntry(state);
+          // so pushHistoryEntry will execute normally rather than skipping).
+          // The first geometry change in the transaction requests the build.
+          pushHistoryEntry(state, { affectsGeometry: false });
+          state.transactionSteps = 0;
         }
         state.transactionDepth += 1;
       });
@@ -117,16 +120,10 @@ export function createHistorySlice(set: Set, get: Get) {
 
     commitTransaction: () => {
       set((state) => {
-        if (state.transactionDepth > 0) {
-          state.transactionDepth -= 1;
-        }
-      });
-    },
-
-    invalidateGeometry: () => {
-      setPendingMeshCache(null);
-      set((state) => {
-        state.generation.epoch += 1;
+        if (state.transactionDepth === 0) return;
+        state.transactionDepth -= 1;
+        // A drag can take longer than the build of its first step.
+        if (state.transactionDepth === 0 && state.transactionSteps > 1) requestBuild(state);
       });
     },
 

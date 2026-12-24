@@ -120,6 +120,7 @@ export function ResizeHandles3D({
   );
 
   const endDrag = useCallback((): void => {
+    if (dragRef.current === null) return;
     if (transactionRef.current) {
       useDesignerStore.getState().commitTransaction();
       transactionRef.current = false;
@@ -162,6 +163,10 @@ export function ResizeHandles3D({
       window.removeEventListener('pointercancel', endDrag);
     };
   }, [currentNode, draggingKey, endDrag, invalidate, placed.selectId]);
+
+  // The handles go when the part is deleted or deselected, also mid-drag. They
+  // go when the part is moved too, and that drag has the orbit controls off.
+  useEffect(() => endDrag, [endDrag]);
 
   const beginDrag = useCallback(
     (def: ResizeHandleDef, e: { clientX: number; clientY: number }): void => {

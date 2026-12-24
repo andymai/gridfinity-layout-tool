@@ -213,6 +213,7 @@ export function useCreateFromBin(): void {
       designSession: state.designSession + 1,
       saveStatus: 'saving',
       history: { past: [], future: [] }, // Clear history for fresh start
+      transactionDepth: 0,
       // The shape editor of the previous design must not stay open on these
       // params. `loadDesign` and history restore normalise the same way.
       ui: { ...state.ui, shapeEditorOpen: false, depthPromptIds: [], bodyTypeMemory: null },

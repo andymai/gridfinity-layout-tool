@@ -272,6 +272,7 @@ export function WorkshopScene({
               const selectedPlaced = interaction.placedById.get(interaction.selectedId);
               return selectedPlaced ? (
                 <ResizeHandles3D
+                  key={selectedPlaced.selectId}
                   placed={selectedPlaced}
                   baseW={w}
                   baseD={d}

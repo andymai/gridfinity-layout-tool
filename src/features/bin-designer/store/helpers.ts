@@ -97,8 +97,12 @@ export function syncCutoutDepths(state: Draft<DesignerState>): void {
   if (synced !== state.params) state.params.cutouts = castDraft(synced.cutouts);
 }
 
-export function getPendingMeshCache(): CachedMesh | null {
-  return pendingMeshCache;
+export function getPendingMeshCache(
+  state: Pick<DesignerState, 'transactionDepth' | 'transactionSteps'>
+): CachedMesh | null {
+  // In the middle of a drag it can be the mesh of an earlier step.
+  const isOfAnEarlierStep = state.transactionDepth > 0 && state.transactionSteps > 1;
+  return isOfAnEarlierStep ? null : pendingMeshCache;
 }
 
 /** Set the pending mesh cache. */
@@ -160,6 +164,12 @@ export function snapshotBodyTypeMemory(state: Draft<DesignerState>): BodyTypeMem
   return memory && isDraft(memory) ? current(memory) : memory;
 }
 
+/** Regenerate the mesh, and keep the one on screen out of the cache of the new params. */
+export function requestBuild(state: Draft<DesignerState>): void {
+  state.generation.epoch += 1;
+  pendingMeshCache = null;
+}
+
 /**
  * Push current params (with pending mesh) to history past array.
  * Skips if inside a transaction (already pushed on transaction start).
@@ -174,8 +184,14 @@ export function pushHistoryEntry(
   state: Draft<DesignerState>,
   options: { affectsGeometry?: boolean } = {}
 ): void {
+  const affectsGeometry = options.affectsGeometry ?? true;
   // Inside a transaction, the entry was already pushed at startTransaction
-  if (state.transactionDepth > 0) return;
+  if (state.transactionDepth > 0) {
+    if (!affectsGeometry) return;
+    state.transactionSteps += 1;
+    if (state.transactionSteps === 1) requestBuild(state);
+    return;
+  }
 
   const entry: HistoryEntry = {
     params: current(state.params),
@@ -204,11 +220,7 @@ export function pushHistoryEntry(
   const evicted = evictIfNeeded(newPast, []);
   state.history.past = evicted.past as HistoryEntry[];
   state.history.future = evicted.future as HistoryEntry[];
-  if (options.affectsGeometry ?? true) {
-    state.generation.epoch += 1;
-    // Clear cached mesh for the previous params; new params need a fresh result
-    pendingMeshCache = null;
-  }
+  if (affectsGeometry) requestBuild(state);
   trackToolActivated('designer', 'param_edit');
 }
 

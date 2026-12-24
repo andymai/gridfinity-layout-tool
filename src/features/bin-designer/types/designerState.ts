@@ -115,6 +115,8 @@ export interface DesignerState {
   ui: DesignerUIState;
   /** Transaction nesting depth — when > 0, pushHistoryEntry is suppressed */
   transactionDepth: number;
+  /** Geometry changes in the open transaction. The first requests a build, and so does the end. */
+  transactionSteps: number;
 
   // Persistence
   currentDesignId: string | null;
@@ -425,13 +427,6 @@ export interface DesignerState {
   // Transaction + batch cutout actions
   startTransaction: () => void;
   commitTransaction: () => void;
-  /**
-   * Regenerate from the params as they stand, with no undo entry. Inside a
-   * transaction only the first change bumps the generation epoch, so a
-   * caller that changed geometry over several ticks of one transaction
-   * calls this once it commits.
-   */
-  invalidateGeometry: () => void;
   updateCutoutsBatch: (updates: ReadonlyMap<string, Partial<Cutout>>) => void;
   removeCutoutsBatch: (ids: readonly string[]) => void;
   /**

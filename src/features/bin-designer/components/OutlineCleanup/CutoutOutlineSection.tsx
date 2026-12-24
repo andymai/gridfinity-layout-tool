@@ -65,21 +65,18 @@ export function CutoutOutlineSection({
   onUpdate,
 }: CutoutOutlineSectionProps) {
   const t = useTranslation();
-  const { startTransaction, commitTransaction, invalidateGeometry } = useDesignerStore(
+  const { startTransaction, commitTransaction } = useDesignerStore(
     useShallow((s) => ({
       startTransaction: s.startTransaction,
       commitTransaction: s.commitTransaction,
-      invalidateGeometry: s.invalidateGeometry,
     }))
   );
   const [baseline, setBaseline] = useState(() => capture(cutout));
   const [settings, setSettings] = useState<CleanupSettings>(NO_CLEANUP);
   const [written, setWritten] = useState<Shape>(() => shapeOf(cutout));
   const [failed, setFailed] = useState(false);
-  // A drag holds one undo step open until it is released, counting its steps:
-  // only the first change in a transaction regenerates the model.
+  /** A drag holds one undo step open until it is released. */
   const open = useRef(false);
-  const steps = useRef(0);
 
   if (!sameShape(shapeOf(cutout), written)) {
     setWritten(shapeOf(cutout));
@@ -116,16 +113,13 @@ export function CutoutOutlineSection({
       if (!open.current) {
         startTransaction();
         open.current = true;
-        steps.current = 0;
       }
-      steps.current += 1;
       setWritten({ path: patch.path, holes: patch.holes, rotation: cutout.rotation });
       onUpdate(cutout.id, patch);
     }
     if (done && open.current) {
       commitTransaction();
       open.current = false;
-      if (steps.current > 1) invalidateGeometry();
     }
   };
 
