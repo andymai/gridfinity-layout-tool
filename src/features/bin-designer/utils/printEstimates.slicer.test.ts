@@ -128,6 +128,16 @@ const BINS: Record<string, Omit<Sliced, 'name'>> = {
     minutes: 144,
   },
   'solid with 24 pockets': { params: solid(3, 2, 4, manyPockets), grams: [100.1, 149] },
+  'solid with a pocket of two depths': {
+    params: solid(3, 2, 4, [
+      {
+        ...pocket(10, 10, 100, 60, 4),
+        split: { a: { x: -25, y: -40 }, b: { x: -25, y: 40 }, cutDepth: 18 },
+      },
+    ]),
+    grams: [77, 125.8],
+    minutes: 138,
+  },
   // A solid bin is the same print with any wall.
   'solid with thick walls': {
     params: { ...solid(3, 2, 4), wallThickness: 2.4 },
@@ -158,6 +168,10 @@ const BINS: Record<string, Omit<Sliced, 'name'>> = {
   'a floor pattern between magnets': {
     params: bin(3, 2, 6, { floorPattern: round }, { style: 'magnet' }),
     grams: [61.1, 68.7],
+  },
+  'a floor pattern on a flat base with thick walls': {
+    params: bin(3, 2, 6, { floorPattern: round, wallThickness: 2.4 }, { style: 'flat' }),
+    grams: [57.4, 61.6],
   },
   'a wall pattern': { params: bin(3, 2, 6, { wallPattern }), grams: [48.4, 61.4] },
   'a wall pattern in thick walls': {
@@ -202,6 +216,12 @@ describe('estimatePrint against slicers', () => {
   const timed = SLICED.filter(({ minutes }) => minutes !== undefined);
   it.each(timed)('times $name to within a quarter', ({ params, minutes = 0 }) => {
     expect(off(estimatePrint(params).printTimeMinutes, minutes)).toBeLessThan(MAX_TIME_OFF);
+  });
+
+  it('keeps the feet hollow under pockets that leave no fill', () => {
+    const everywhere = [0, 1, 2, 3].map((i) => ({ ...pocket(0, 0, 200, 200, 60), id: `all-${i}` }));
+    const emptied = estimatePrint(solid(3, 2, 4, everywhere), at(15)).gramsFilament;
+    expect(emptied).toBeLessThan(estimatePrint(bin(3, 2, 4), at(15)).gramsFilament * 1.1);
   });
 
   it('counts the wider lines of a wider nozzle', () => {
