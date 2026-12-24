@@ -12,6 +12,9 @@ describe('PreviewControls', () => {
     activePreset: null as 'front' | 'side' | 'top' | 'isometric' | null,
     onWireframeToggle: vi.fn(),
     onXrayToggle: vi.fn(),
+    cutOn: false,
+    cutPanelOpen: false,
+    onCutPress: vi.fn(),
     onProjectionToggle: vi.fn(),
     onColorChange: vi.fn(),
     onCameraPreset: vi.fn(),
@@ -47,6 +50,17 @@ describe('PreviewControls', () => {
     const resetButtons = screen.getAllByLabelText(/Reset camera view/);
     fireEvent.click(resetButtons[0]);
     expect(defaultProps.onResetView).toHaveBeenCalled();
+  });
+
+  it('opens the cut view, and says whether it is on and its settings are open', () => {
+    const { rerender } = render(<PreviewControls {...defaultProps} />);
+    const [button] = screen.getAllByRole('button', { name: 'Cut view' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    expect(defaultProps.onCutPress).toHaveBeenCalledOnce();
+    rerender(<PreviewControls {...defaultProps} cutOn cutPanelOpen />);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('calls onWireframeToggle when wireframe button clicked', () => {
@@ -143,21 +157,31 @@ describe('PreviewControls', () => {
   });
 
   describe('labels follow the preview width, not the window', () => {
-    it('shows the labels from a 48rem preview up', () => {
+    /** Lays the bar out: its own width with the labels showing, in a preview of `room`. */
+    function layOut(room: number, labelled: number): void {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element
+      ) {
+        const isFrame = this.classList.contains('inset-x-2');
+        const iconsOnly = this.querySelector('span.hidden') !== null;
+        const width = isFrame ? room : iconsOnly ? 300 : labelled;
+        return new DOMRect(isFrame ? 0 : room - width, 0, width, 28);
+      });
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('shows the labels where they fit', () => {
+      layOut(900, 825);
       render(<PreviewControls {...defaultProps} />);
-      expect(screen.getByText('Wire')).toHaveClass('hidden', '@min-[48rem]:inline');
+      expect(screen.getByText('Wire')).not.toHaveClass('hidden');
     });
 
-    it('waits for a 60rem preview when the split toggle widens the bar', () => {
-      render(
-        <PreviewControls
-          {...defaultProps}
-          needsSplit
-          splitViewMode="assembled"
-          onSplitViewModeChange={vi.fn()}
-        />
-      );
-      expect(screen.getByText('Wire')).toHaveClass('hidden', '@min-[60rem]:inline');
+    it('is icons with names where they do not, as in a longer language', () => {
+      layOut(900, 981);
+      render(<PreviewControls {...defaultProps} />);
+      expect(screen.getByText('Wire')).toHaveClass('hidden');
+      expect(screen.getAllByRole('button', { name: 'Cut view' }).length).toBeGreaterThan(0);
     });
 
     it('keeps the split buttons named when their text hides', () => {

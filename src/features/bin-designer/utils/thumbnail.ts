@@ -32,6 +32,12 @@ import {
 } from './cameraFraming';
 import type { CameraDirection } from './cameraFraming';
 import { bytesToBase64 } from '@/shared/generation/meshAsset';
+import {
+  isBesideModel,
+  isModelCut,
+  traverseModel,
+  withWholeModel,
+} from '@/shared/components/preview/cutView/viewAids';
 import { hasCustomPreviewBackground } from '@/shared/components/preview/usePreviewColors';
 import { withThemePreviewColors } from '@/shared/components/preview/withThemePreviewColors';
 
@@ -124,25 +130,33 @@ export interface BinFramingDimensions {
 }
 
 /**
- * Run `draw` on a frame of the current view in theme colors, when this device
- * shows a custom preview background, then repaint the view in its own colors.
+ * Run `draw` on a frame of the current view with the whole model in theme
+ * colors, when the screen shows it cut or on a custom preview background, then
+ * repaint the view as it was.
  */
 function withThemeFrame<T>(draw: () => T): T {
   const renderer = previewRenderer;
   const scene = previewScene;
   const camera = previewViewCamera ?? previewCamera;
-  if (!renderer || !scene || !camera || !hasCustomPreviewBackground()) return draw();
+  if (!renderer || !scene || !camera) return draw();
+  if (!hasCustomPreviewBackground() && !isModelCut(renderer)) return draw();
   try {
-    return withThemePreviewColors(() => {
-      renderer.render(scene, camera);
-      return draw();
-    });
+    return withWholeModel(renderer, scene, () =>
+      withThemePreviewColors(() => {
+        renderer.render(scene, camera);
+        return draw();
+      })
+    );
   } finally {
-    try {
-      renderer.render(scene, camera);
-    } catch {
-      // A lost context repaints on its next frame.
-    }
+    repaint(renderer, scene, camera);
+  }
+}
+
+function repaint(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  try {
+    renderer.render(scene, camera);
+  } catch {
+    // A lost context repaints on its next frame.
   }
 }
 
@@ -365,8 +379,8 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
 
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
-  previewScene.traverse((obj) => {
-    if (!obj.visible) return;
+  traverseModel(previewScene, (obj) => {
+    if (!obj.visible && !isBesideModel(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.
     if (obj.renderOrder >= 2) return;
@@ -480,6 +494,27 @@ export function captureThumbnailAtPreset(
 }
 
 /**
+ * Runs `draw` while the view canvas holds the view on screen with the whole
+ * model. Null when no view is registered.
+ */
+export function drawCurrentView<T>(draw: (canvas: HTMLCanvasElement) => T): T | null {
+  const canvas = previewCanvasEl;
+  const renderer = previewRenderer;
+  const scene = previewScene;
+  const camera = previewViewCamera ?? previewCamera;
+  if (canvas === null) return null;
+  if (!renderer || !scene || !camera || !isModelCut(renderer)) return draw(canvas);
+  try {
+    return withWholeModel(renderer, scene, () => {
+      renderer.render(scene, camera);
+      return draw(canvas);
+    });
+  } finally {
+    repaint(renderer, scene, camera);
+  }
+}
+
+/**
  * Runs `draw` while the view canvas holds a frame of the live scene from
  * `direction`, framed on the bin, in the reader's own colors. Null when no
  * view is registered.
@@ -543,15 +578,20 @@ function atPreset<T>(
     camera.lookAt(binCenter);
     camera.far = Math.max(savedFar, idealDistance * 2);
     camera.updateProjectionMatrix();
-    scene.traverse((obj) => {
-      if (obj.renderOrder >= 2 && obj.visible) {
-        hidden.push(obj);
-        obj.visible = false;
+    return withWholeModel(renderer, scene, () => {
+      scene.traverse((obj) => {
+        if (obj.renderOrder >= 2 && obj.visible) {
+          hidden.push(obj);
+          obj.visible = false;
+        }
+      });
+      try {
+        return render(renderer, scene, camera);
+      } finally {
+        for (const obj of hidden) obj.visible = true;
       }
     });
-    return render(renderer, scene, camera);
   } finally {
-    for (const obj of hidden) obj.visible = true;
     // The exact pose, which keeps the reader's orbit target.
     camera.position.copy(savedPosition);
     camera.up.copy(savedUp);

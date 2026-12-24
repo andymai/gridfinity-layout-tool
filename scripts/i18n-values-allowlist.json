@@ -1,6 +1,7 @@
 {
   "maxShortValueLength": 3,
   "keys": [
+    "previewCut.position",
     "binDesigner.addToLayout.inLayout",
     "mobile.printList.summary",
     "inspector.contents.notePlaceholder",

@@ -56,6 +56,12 @@ export function useDoubleTapReset({
   const onPointerDown = useCallback(
     (e: PointerEvent) => {
       if (disabled || e.pointerType !== 'touch') return;
+      // The toolbar and the panels lie on the preview, and two quick taps there
+      // are two presses. One between two taps on the canvas parts those too.
+      if (!(e.target instanceof HTMLCanvasElement)) {
+        lastTapTimeRef.current = 0;
+        return;
+      }
       activePointersRef.current.add(e.pointerId);
       if (activePointersRef.current.size === 1) {
         tapStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };

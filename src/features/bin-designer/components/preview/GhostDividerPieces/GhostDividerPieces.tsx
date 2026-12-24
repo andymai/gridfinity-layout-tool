@@ -22,6 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { usePreviewColor } from '@/features/bin-designer/hooks/usePreviewColor';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
+import { BESIDE_MODEL } from '@/shared/components/preview/cutView/viewAids';
 import {
   calculateSlotPositions,
   calculateDividerLength,
@@ -58,7 +59,12 @@ const REFERENCE_GAP = 20;
 /** How long in-bin ghost dividers stay visible after a param change (ms) */
 const GHOST_LINGER_MS = 1500;
 
-export function GhostDividerPieces() {
+export function GhostDividerPieces({
+  hideReference = false,
+}: {
+  /** Hides the pieces beside the bin, which can stand in front of a cut. */
+  readonly hideReference?: boolean;
+}) {
   const { invalidate } = useThree();
 
   const {
@@ -538,17 +544,20 @@ export function GhostDividerPieces() {
       {ghostVisible && material && (
         <mesh geometry={geometry} material={material} position={[0, 0, 0]} renderOrder={1} />
       )}
-      {referenceMaterial &&
-        referencePieces.map((piece) => (
-          <mesh
-            key={piece.key}
-            geometry={piece.geometry}
-            material={referenceMaterial}
-            position={piece.position}
-            rotation={piece.rotation}
-            renderOrder={1}
-          />
-        ))}
+      {referenceMaterial && (
+        <group visible={!hideReference} userData={BESIDE_MODEL}>
+          {referencePieces.map((piece) => (
+            <mesh
+              key={piece.key}
+              geometry={piece.geometry}
+              material={referenceMaterial}
+              position={piece.position}
+              rotation={piece.rotation}
+              renderOrder={1}
+            />
+          ))}
+        </group>
+      )}
     </>
   );
 }

@@ -20,6 +20,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { baseFloorZ } from '@/shared/utils/binDimensions';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
 /** Solid enough to read as its own printed part, like the stack plate. */
 const BASE_OPACITY = 0.92;
@@ -87,7 +88,7 @@ export function SlideTrayMesh({
       position={[
         slideTrayMesh.restX,
         slideTrayMesh.restY,
-        floorZ + slideTrayMesh.restZ + lidOffsetMm,
+        PREVIEW_Z_OFFSET + floorZ + slideTrayMesh.restZ + lidOffsetMm,
       ]}
     >
       <mesh geometry={geometry}>

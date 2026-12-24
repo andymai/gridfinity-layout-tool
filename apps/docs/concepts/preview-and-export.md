@@ -1,9 +1,9 @@
 ---
 title: Preview and export
-description: 'Use the 3D preview toolbar to turn, see through and measure a model, and see why the preview shows a quick draft and an export takes longer.'
+description: 'Use the 3D preview toolbar to turn, cut open and measure a model, and see why the preview shows a quick draft and an export takes longer.'
 questions:
   - 'My bin takes 20 seconds to update. Can I see which step is slow?'
-  - 'Can I check that the plastic between two pockets is thick enough?'
+  - 'Can I see inside a bin, for example how deep the magnet holes go?'
   - 'Part of my layout ZIP export failed. Do I lose the bins that worked?'
 sources:
   - src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
@@ -16,6 +16,7 @@ sources:
   - src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
   - src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
   - src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
+  - src/shared/components/preview/cutView/
   - src/features/bin-designer/utils/measure3d.ts
   - src/features/bin-designer/store/slices/uiSlice.ts
   - src/features/bin-designer/hooks/useZoneColoredMesh.ts
@@ -71,7 +72,7 @@ When you open a saved design again, the preview shows the exact model from your 
 
 ## Look at the 3D preview
 
-The bin designer and the baseplate generator have a toolbar at the top of the 3D preview. Use it to turn the camera, to see through the model and to measure it.
+The bin designer and the baseplate generator have a toolbar at the top of the 3D preview. Use it to turn the camera, to look inside the model and to measure it.
 
 | Tool                                                                                                                            | What it does                                                                                                                                                                                                           | Key in the bin designer      |
 | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
@@ -79,6 +80,7 @@ The bin designer and the baseplate generator have a toolbar at the top of the 3D
 | <Ui k="common.reset" />                                                                                                         | Turns the camera back to the <Ui k="workshop.view.isometric" /> view. On a phone or tablet, tap the preview two times.                                                                                                 | <kbd>R</kbd>                 |
 | <Ui k="binDesigner.wire" />                                                                                                     | Shows the model as a mesh of triangles.                                                                                                                                                                                | <kbd>W</kbd>                 |
 | <Ui k="binDesigner.xray" />                                                                                                     | Makes the faces of the model see-through, so you can see the holes and pockets behind them.                                                                                                                            | <kbd>X</kbd>                 |
+| <Ui k="previewCut.title" />                                                                                                     | Cuts the model open to show its walls and floor. See [Cut the model open](#cut-the-model-open).                                                                                                                        | <kbd>S</kbd>                 |
 | <Ui k="binDesigner.measure.short" />                                                                                            | Measures the model. See [Measure the model](#measure-the-model).                                                                                                                                                       | None                         |
 | <Ui k="binDesigner.projectionPerspective" /> or <Ui k="binDesigner.projectionOrthographic" />                                   | Changes between a perspective view and an orthographic view. The button shows the current view.                                                                                                                        | <kbd>P</kbd>                 |
 | <Ui k="common.color" />                                                                                                         | Changes the color of the model and the background behind it. While <Ui k="binDesigner.group.colors" /> is on, the bin designer shows <Ui k="previewBackground.title" /> in its place, with the background colors only. | None                         |
@@ -86,7 +88,7 @@ The bin designer and the baseplate generator have a toolbar at the top of the 3D
 
 On a narrow preview, the toolbar shows icons only. Put the pointer on an icon to see its name and its key.
 
-The baseplate generator has the same toolbar without <Ui k="binDesigner.wire" /> and <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view. Only two keys work: <kbd>X</kbd> for <Ui k="baseplate.xray" />, and <kbd>P</kbd> for perspective or orthographic.
+The baseplate generator has the same toolbar without <Ui k="binDesigner.wire" />, <Ui k="previewCut.title" /> and <Ui k="binDesigner.measure.short" />. There, <Ui k="common.reset" /> turns the camera to the <Ui k="baseplate.topView" /> view. Only two keys work: <kbd>X</kbd> for <Ui k="baseplate.xray" />, and <kbd>P</kbd> for perspective or orthographic.
 
 ### Change the background
 
@@ -95,6 +97,19 @@ Open <Ui k="common.color" /> and pick a color under <Ui k="previewBackground.tit
 <Ui k="previewBackground.theme" /> follows the light or dark theme. Any other color stays the same in both themes. The labels and the grid lines change to dark or light, so that you can read them on the color.
 
 The bin designer and the baseplate generator use the same background. You can also set it on the <Ui k="settings.tabs.appearance" /> tab of Settings. The color stays on this device. Library thumbnails, the images that you publish and the thumbnail in a 3MF file keep the theme background.
+
+### Cut the model open
+
+<Ui k="previewCut.title" /> cuts the model in the bin designer with a flat plane and hides the half in front of it. Material that the plane cuts shows with stripes, so you can see how thick the walls and the floor are, how deep the magnet holes go and how a lid sits. Thin lines show the outline of the hidden half.
+
+1. Click <Ui k="previewCut.title" /> in the toolbar, or press <kbd>S</kbd>.
+2. Choose the side to cut from: <Ui k="workshop.view.front" />, <Ui k="workshop.view.side" /> or <Ui k="workshop.view.top" />.
+3. Move the cut with the <Ui k="previewCut.position" /> slider, or type a distance. With a mouse, you can also drag the blue arrow on the model.
+4. To look at the half that is hidden, click <Ui k="previewCut.otherHalf" />.
+
+<Ui k="common.done" /> closes the panel and keeps the cut, so you can turn the model and measure it. Click <Ui k="previewCut.title" /> again to open the panel. To see the whole model again, click <Ui k="previewCut.turnOff" />, press <kbd>S</kbd> or reset the view.
+
+A cut changes only what you see. Exports, library thumbnails and the images that you publish always show the whole model.
 
 ### Measure the model
 
@@ -110,7 +125,7 @@ To measure:
 3. Click a point on the model. For <Ui k="binDesigner.measure.modePoints" />, click a second point. You can drag to turn the model between the two clicks.
 4. Read the result in the bar, in the unit that you measure in. To see the millimeters, point at it.
 
-In <Ui k="binDesigner.measure.modePoints" />, a point that you click snaps to a nearby corner or edge of the model. <Ui k="binDesigner.measure.modeThickness" /> measures from the exact spot that you click. For two points, the preview also shows the distance along X, Y and Z. A third click starts a new measurement.
+In <Ui k="binDesigner.measure.modePoints" />, a point that you click snaps to a nearby corner or edge of the model. <Ui k="binDesigner.measure.modeThickness" /> measures from the exact spot that you click. On a [cut model](#cut-the-model-open), you can measure on the striped faces, and <Ui k="binDesigner.measure.modeThickness" /> goes straight across the material. For two points, the preview also shows the distance along X, Y and Z. A third click starts a new measurement.
 
 To remove the measurement, click <Ui k="binDesigner.measure.clear" /> or press <kbd>Escape</kbd>. To close the tool, press <kbd>Escape</kbd> again, or click the X at the end of the bar.
 

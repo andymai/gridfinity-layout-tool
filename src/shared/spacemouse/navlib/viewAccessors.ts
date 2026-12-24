@@ -19,6 +19,7 @@ import {
   type OrbitLike,
   polarLimits,
 } from '../cameraCommands';
+import { isCutAway, isPartOfViewAid } from '@/shared/components/preview/cutView/viewAids';
 import { LEVEL_ROLL_TOLERANCE } from '../constants';
 import type { NavlibViewAccessors } from './types';
 
@@ -263,8 +264,10 @@ export function createNavlibViewAccessors(
       d.scene.traverseVisible((obj) => {
         if (isPivotTarget(obj)) candidates.push(obj);
       });
-      const hits = raycaster.intersectObjects(candidates, false);
-      return hits.length > 0 ? hits[0].point.toArray() : null;
+      const hit = raycaster
+        .intersectObjects(candidates, false)
+        .find((h) => !isCutAway(h) && !isPartOfViewAid(h.object));
+      return hit?.point.toArray() ?? null;
     },
     getPointerPosition() {
       // Pointer-anchored pivot is not wired up; the driver falls back to the

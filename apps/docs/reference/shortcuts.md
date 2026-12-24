@@ -132,6 +132,7 @@ These keys work in the <Ui k="drawerShape.penTitle" /> dialog, where you draw a 
 | <kbd>R</kbd>                       | Same  | Reset the view                                                                                               |
 | <kbd>W</kbd>                       | Same  | Turn the wireframe view on or off                                                                            |
 | <kbd>X</kbd>                       | Same  | Turn the X-ray view on or off                                                                                |
+| <kbd>S</kbd>                       | Same  | Turn [Cut view](../concepts/preview-and-export#cut-the-model-open) on or off                                 |
 | <kbd>P</kbd>                       | Same  | Change between perspective and orthographic                                                                  |
 | <kbd>Shift</kbd>+drag on the model | Same  | Measure between two points, with a mouse                                                                     |
 | <kbd>Escape</kbd>                  | Same  | Remove the measurement. Press it again to close [Measure](../concepts/preview-and-export#measure-the-model). |

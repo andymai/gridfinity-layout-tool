@@ -12,6 +12,7 @@ import {
 } from '@/features/bin-designer/utils/thumbnail';
 import { jpegFile } from '@/shared/photo/testing/photoFixtures';
 import { resetAllStores } from '@/test/testUtils';
+import { markModelCut } from '@/shared/components/preview/cutView/viewAids';
 import { takePreviewShot } from './previewShot';
 
 const jpeg = jpegFile(1024, 640);
@@ -70,6 +71,20 @@ describe('takePreviewShot', () => {
       },
       picture: data,
     });
+  });
+
+  it('shows the assistant the whole model while the view is cut', async () => {
+    const seen: string[] = [];
+    drawImage.mockImplementation(() => seen.push('picture'));
+    const renderer = {
+      localClippingEnabled: true,
+      render: () => seen.push(renderer.localClippingEnabled ? 'cut' : 'whole'),
+    } as unknown as WebGLRenderer;
+    markModelCut(renderer, true);
+    setPreviewCanvas(screen(640, 400));
+    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
+    expect((await takePreviewShot()).data).toMatchObject({ outcome: 'shown' });
+    expect(seen).toEqual(['whole', 'picture', 'cut']);
   });
 
   it('keeps a small view at its own size', async () => {

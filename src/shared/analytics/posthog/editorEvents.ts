@@ -15,6 +15,7 @@ export type ViewTool =
   | 'reset'
   | 'wireframe'
   | 'xray'
+  | 'cut'
   | 'projection'
   | 'measure'
   | 'sizes'

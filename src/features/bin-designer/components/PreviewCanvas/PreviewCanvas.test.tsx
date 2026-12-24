@@ -299,6 +299,10 @@ vi.mock('../preview', async (importOriginal) => ({
   SplitBinMeshes: () => <div data-testid="split-pieces" />,
 }));
 
+vi.mock('@/shared/components/preview/cutView/CutView', () => ({
+  CutView: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+
 vi.mock('../preview/MeasureTool', () => ({
   MeasureTool: () => <div data-testid="measure-tool" />,
 }));
@@ -703,6 +707,16 @@ describe('PreviewCanvas', () => {
       expect(shouldGenerateLid(params)).toBe(true);
       renderWithMesh(params);
       expect(screen.getByLabelText('Lid open/close')).toBeInTheDocument();
+    });
+
+    it('gives its place on a phone to the Cut view panel until that is done', () => {
+      const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+      renderWithMesh(flushSlideLid(false));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cut view' })[0]);
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByLabelText('Lid open/close').closest('.hidden')).toBeNull();
+      width.mockRestore();
     });
 
     it('hides the slider when the lid is blocked and never built', () => {

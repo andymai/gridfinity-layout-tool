@@ -6,6 +6,7 @@
  */
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
+import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 
 export type CanvasRole = 'live' | 'preview';
@@ -32,6 +33,7 @@ export interface CanvasView {
   readonly lidOffsetMm: number;
   readonly feetOffsetMm: number;
   readonly restOffsetMm: number;
+  readonly cutView: CutViewState;
 }
 
 export interface CanvasViewCommands {
@@ -39,6 +41,7 @@ export interface CanvasViewCommands {
   readonly resetView: () => void;
   readonly toggleWireframe: () => void;
   readonly toggleXray: () => void;
+  readonly toggleCut: () => void;
   readonly toggleProjection: () => void;
 }
 
@@ -64,6 +67,10 @@ export function canvasView(role: CanvasRole): CanvasViewHandle | null {
 /** The canvas the user sees, which is the one view keys act on. */
 export function visibleCanvasView(): CanvasViewHandle | null {
   return handles.get('preview') ?? handles.get('live') ?? null;
+}
+
+export function isCanvasOnTop(role: CanvasRole): boolean {
+  return role === 'preview' || !handles.has('preview');
 }
 
 export function copyPreviewViewToLive(): void {

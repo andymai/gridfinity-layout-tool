@@ -5,11 +5,12 @@
  * to avoid duplicating identical geometry construction and disposal logic.
  */
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CoarseLODData } from '@/shared/types/generation';
 import { CREASE_ANGLE_DEG, CREASE_ANGLE_RAD } from '@/shared/constants/tessellation';
+import { linkCreaseEdges } from './creaseEdges';
 
 /** Per-face group defining a material index range within the index buffer */
 export interface MeshFaceGroup {
@@ -95,6 +96,10 @@ export function useMeshGeometry(arrays: MeshArrays): MeshGeometryResult {
     if (!geometry) return null;
     return new THREE.EdgesGeometry(geometry, CREASE_ANGLE_DEG);
   }, [edgeVertices, geometry]);
+
+  useLayoutEffect(() => {
+    if (geometry && edgesGeometry) linkCreaseEdges(geometry, edgesGeometry);
+  }, [geometry, edgesGeometry]);
 
   useEffect(() => {
     return () => {

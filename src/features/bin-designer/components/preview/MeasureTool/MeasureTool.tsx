@@ -2,9 +2,8 @@
  * Point-to-point and wall-thickness measuring in the 3D preview (#3696).
  *
  * Picking does NOT go through the R3F event system: `BinMesh` only attaches
- * pointer handlers while a color tool is active. It raycasts the mesh arrays
- * directly instead, which also keeps the tool out of the scene for the reason
- * `measure3d` gives. Everything drawn here is a drei `<Line>` or a troika
+ * pointer handlers while a color tool is active. `measureModel` raycasts the
+ * parts on screen instead. Everything drawn here is a drei `<Line>` or a troika
  * `<Text>`, both of which `exportPreviewGlb` filters out structurally.
  *
  * Two ways in, matching the 2D ruler's sticky/transient pair:
@@ -17,24 +16,31 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { Line, Text } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
+import type { Object3D } from 'three';
 import { Vector2, Vector3 } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import {
   measureBetween,
-  probeThickness,
-  raycastTriangles,
-  snapToCreaseEdges,
   type MeasurePoint,
   type Vec3,
 } from '@/features/bin-designer/utils/measure3d';
+import type { ModelPick } from '@/features/bin-designer/utils/measureModel';
+import {
+  pickModel,
+  pickThickness,
+  pickedSurface,
+  snapPick,
+} from '@/features/bin-designer/utils/measureModel';
 
 /** Pointer travel (px) past which a gesture is an orbit, not a pick. */
 const DRAG_SLOP_PX = 4;
@@ -60,7 +66,15 @@ function toVector3(p: Vec3): Vector3 {
   return new Vector3(p.x, p.y, p.z);
 }
 
-export function MeasureTool() {
+interface MeasureToolProps {
+  readonly modelRef: RefObject<Object3D | null>;
+  /** The plane that cuts the model on screen, so picks land on what shows. */
+  readonly cut?: CutPlaneEquation | null;
+  /** Names where the parts are. Points are places in the scene, so a move of a part ends them. */
+  readonly arrangement?: string;
+}
+
+export function MeasureTool({ modelRef, cut = null, arrangement = '' }: MeasureToolProps) {
   const t = useTranslation();
   const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
@@ -80,6 +94,13 @@ export function MeasureTool() {
 
   const [hover, setHover] = useState<MeasurePoint | null>(null);
 
+  const measuredIn = useRef(arrangement);
+  useEffect(() => {
+    if (measuredIn.current === arrangement) return;
+    measuredIn.current = arrangement;
+    if (getDisplayed().ui.measure.points.length > 0) clearMeasure();
+  }, [arrangement, clearMeasure, getDisplayed]);
+
   /** World mm per screen pixel at `at`, for both camera projections. */
   const worldPerPixel = useCallback(
     (at: Vec3): number => {
@@ -95,68 +116,49 @@ export function MeasureTool() {
     [camera, size.width, size.height]
   );
 
-  /** Resolve a screen position to a snapped point on the model, or null. */
   const pick = useCallback(
-    (
-      screen: Screen,
-      touch: boolean
-    ): { point: MeasurePoint; surface: Vec3; normal: Vec3; view: Vec3 } | null => {
-      // Read imperatively rather than from a captured render value: the DOM
-      // listeners outlive any single render, and depending on the mesh here
-      // would re-register every one of them on each generation tick.
-      const live = getDisplayed().generation.mesh;
+    (screen: Screen): ModelPick | null => {
+      const model = modelRef.current;
+      if (!model) return null;
       const rect = gl.domElement.getBoundingClientRect();
       const ndc = new Vector2(
         ((screen.x - rect.left) / rect.width) * 2 - 1,
         -((screen.y - rect.top) / rect.height) * 2 + 1
       );
       raycaster.setFromCamera(ndc, camera);
-      const { origin, direction } = raycaster.ray;
-
-      const hit = raycastTriangles(
-        origin,
-        direction,
-        live?.vertices ?? null,
-        live?.indices ?? null
-      );
-      if (!hit) return null;
-
-      const radiusPx = touch ? SNAP_RADIUS_TOUCH_PX : SNAP_RADIUS_PX;
-      const tolerance = worldPerPixel(hit.point) * radiusPx;
-      return {
-        point: snapToCreaseEdges(hit.point, live?.edgeVertices ?? null, tolerance),
-        surface: hit.point,
-        normal: hit.normal,
-        view: direction,
-      };
+      return pickModel(model, raycaster.ray, cut);
     },
-    [camera, gl, raycaster, worldPerPixel, getDisplayed]
+    [camera, cut, gl, modelRef, raycaster]
+  );
+
+  /** Resolve a screen position to a snapped point on the model, or null. */
+  const pickPoint = useCallback(
+    (screen: Screen, touch: boolean): MeasurePoint | null => {
+      const picked = pick(screen);
+      if (!picked) return null;
+      const reachPx = touch ? SNAP_RADIUS_TOUCH_PX : SNAP_RADIUS_PX;
+      return snapPick(picked, worldPerPixel(pickedSurface(picked)) * reachPx);
+    },
+    [pick, worldPerPixel]
   );
 
   const commit = useCallback(
     (screen: Screen, touch: boolean) => {
-      const result = pick(screen, touch);
-      if (!result) return;
-      const live = getDisplayed();
-      if (live.ui.measure.mode === 'thickness') {
+      if (getDisplayed().ui.measure.mode === 'thickness') {
         // From the face hit, unsnapped: the snap reach is wider than a thin
         // wall on screen, so it can land on the hidden inner face's edge, and
         // the probe then crosses the whole bin.
-        const probe = probeThickness(
-          result.surface,
-          result.normal,
-          result.view,
-          live.generation.mesh?.vertices ?? null,
-          live.generation.mesh?.indices ?? null
-        );
+        const picked = pick(screen);
+        const span = picked && pickThickness(picked);
         // No material behind the face is a real answer, so leave whatever was
         // measured before rather than replacing it with a half-measurement.
-        if (probe) setMeasurePoints([probe.from, probe.to]);
+        if (span) setMeasurePoints([span.from, span.to]);
         return;
       }
-      addMeasurePoint(result.point);
+      const point = pickPoint(screen, touch);
+      if (point) addMeasurePoint(point);
     },
-    [pick, addMeasurePoint, setMeasurePoints, getDisplayed]
+    [pick, pickPoint, addMeasurePoint, setMeasurePoints, getDisplayed]
   );
 
   // ── Pointer plumbing ───────────────────────────────────────────────
@@ -189,8 +191,8 @@ export function MeasureTool() {
       if (scrub) {
         // Suspend orbit for the drag, else the camera moves under the ruler.
         setControls(false);
-        const result = pick({ x: e.clientX, y: e.clientY }, false);
-        if (result) setMeasurePoints([result.point]);
+        const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
+        if (point) setMeasurePoints([point]);
       }
     };
 
@@ -198,9 +200,9 @@ export function MeasureTool() {
       if (down.id === e.pointerId) {
         if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP_PX) down.moved = true;
         if (down.scrub) {
-          const result = pick({ x: e.clientX, y: e.clientY }, false);
+          const point = pickPoint({ x: e.clientX, y: e.clientY }, false);
           const anchored = getDisplayed().ui.measure.points;
-          if (result && anchored.length > 0) setMeasurePoints([anchored[0], result.point]);
+          if (point && anchored.length > 0) setMeasurePoints([anchored[0], point]);
           return;
         }
       }
@@ -212,7 +214,7 @@ export function MeasureTool() {
       if (hoverFrameRef.current !== 0) return;
       hoverFrameRef.current = requestAnimationFrame(() => {
         hoverFrameRef.current = 0;
-        setHover(pick({ x: e.clientX, y: e.clientY }, false)?.point ?? null);
+        setHover(pickPoint({ x: e.clientX, y: e.clientY }, false));
         invalidate();
       });
     };
@@ -246,7 +248,7 @@ export function MeasureTool() {
     };
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       const live = getDisplayed().ui.measure;
       if (!live.active && live.points.length === 0) return;
       // First Escape drops the measurement, a second exits the tool, so an
@@ -279,7 +281,7 @@ export function MeasureTool() {
   }, [
     gl,
     controls,
-    pick,
+    pickPoint,
     commit,
     invalidate,
     clearMeasure,

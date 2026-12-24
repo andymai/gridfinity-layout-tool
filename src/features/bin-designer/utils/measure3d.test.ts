@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import {
+  cutEdges,
   measureBetween,
   nearestPointOnSegment3,
   probeThickness,
+  raycastCutModel,
   raycastTriangles,
   snapToCreaseEdges,
+  thicknessOnCut,
   type Vec3,
 } from './measure3d';
 
@@ -181,6 +185,14 @@ describe('probeThickness', () => {
     expect(flipped?.thickness).toBeCloseTo(3, 6);
   });
 
+  it('goes on through a seam between two solids that touch', () => {
+    const stacked = new Float32Array([...box(-10, -10, 4, 10, 10, 6), ...box(-8, -8, 0, 8, 8, 4)]);
+    const down: Vec3 = { x: 0, y: 0, z: -1 };
+    const up: Vec3 = { x: 0, y: 0, z: 1 };
+    expect(probeThickness({ x: 1, y: 2, z: 6 }, up, down, stacked, null)?.thickness).toBeCloseTo(6);
+    expect(probeThickness({ x: 9, y: 2, z: 6 }, up, down, stacked, null)?.thickness).toBeCloseTo(2);
+  });
+
   it('reports nothing when there is no material behind the face', () => {
     // A real answer, not a failure: the pick was on a face with nothing behind
     // it along its own normal.
@@ -192,5 +204,132 @@ describe('probeThickness', () => {
       null
     );
     expect(result).toBeNull();
+  });
+});
+
+describe('measuring on a cut', () => {
+  /** A trough open at the top: two 2 mm walls on a 3 mm floor, 20 mm deep in Y. */
+  const trough = new Float32Array([
+    ...box(-10, -10, 0, -8, 10, 12),
+    ...box(8, -10, 0, 10, 10, 12),
+    ...box(-8, -10, 0, 8, 10, 3),
+  ]);
+  /** Keeps the back half, so a camera in front looks at the cut. */
+  const plane: CutPlaneEquation = { normal: { x: 0, y: 1, z: 0 }, constant: 0 };
+  const BACK: Vec3 = { x: 0, y: 1, z: 0 };
+  const look = (x: number, z: number) =>
+    raycastCutModel({ x, y: -50, z }, BACK, trough, null, plane);
+
+  it('lands on the cut where it goes through material', () => {
+    const hit = look(-9, 8);
+    expect(hit).toMatchObject({ onCut: true, distance: 50 });
+    expect(hit?.point.y).toBeCloseTo(0);
+    expect(hit?.normal.y).toBeCloseTo(-1);
+  });
+
+  it('lands on the cut when the next surface is a seam between two solids', () => {
+    const stacked = new Float32Array([...box(-10, -10, 4, 10, 10, 6), ...box(-8, -8, 0, 8, 8, 4)]);
+    for (const solids of [
+      stacked,
+      new Float32Array([...stacked.subarray(108), ...stacked.subarray(0, 108)]),
+    ]) {
+      const steep = { x: 0, y: 0.6, z: -0.8 };
+      const hit = raycastCutModel({ x: 1, y: -6, z: 13 }, steep, solids, null, plane);
+      expect(hit).toMatchObject({ onCut: true, distance: 10 });
+    }
+  });
+
+  it('looks past the cut where it only clips the edge of a solid', () => {
+    const post = new Float32Array(box(0, 5, 0, 10, 15, 20));
+    const along = Math.SQRT1_2;
+    const clip = { x: along, y: along, z: 0 };
+    const hit = raycastCutModel({ x: -20 + 4e-4, y: -5, z: 8 }, clip, post, null, plane);
+    expect(hit).toMatchObject({ onCut: false, normal: { x: -1 } });
+  });
+
+  it('looks past the cut where it goes through air', () => {
+    const wall = new Float32Array([...trough, ...box(-8, 8, 3, 8, 10, 12)]);
+    const hit = raycastCutModel({ x: 0, y: -50, z: 8 }, BACK, wall, null, plane);
+    expect(hit).toMatchObject({ onCut: false, distance: 58 });
+  });
+
+  it('meets nothing on the half that is gone', () => {
+    const down = (y: number) =>
+      raycastCutModel({ x: -9, y, z: 50 }, { x: 0, y: 0, z: -1 }, trough, null, plane);
+    expect(down(-5)).toBeNull();
+    expect(down(5)).toMatchObject({ onCut: false, distance: 38 });
+  });
+
+  it('meets nothing behind the cut when seen from the kept half', () => {
+    const toFront: Vec3 = { x: 0, y: -1, z: 0 };
+    expect(raycastCutModel({ x: 0, y: 5, z: 8 }, toFront, trough, null, plane)).toBeNull();
+    expect(raycastCutModel({ x: 0, y: -50, z: 8 }, toFront, trough, null, plane)).toBeNull();
+  });
+
+  it('measures straight across a wall, from the edge nearest the click', () => {
+    const edges = cutEdges(trough, null, plane);
+    const probe = thicknessOnCut({ x: -8.5, y: 0, z: 8 }, edges, plane);
+    expect(probe?.from.x).toBeCloseTo(-8);
+    expect(probe?.to.x).toBeCloseTo(-10);
+    expect(probe?.to.z).toBeCloseTo(8);
+  });
+
+  /** The edges of a shape drawn in x and z, on the cut. */
+  const outline = (...corners: readonly (readonly [number, number])[]): number[] =>
+    corners.flatMap(([x, z], i) => {
+      const [nextX, nextZ] = corners[(i + 1) % corners.length];
+      return [x, 0, z, nextX, 0, nextZ];
+    });
+  const thicknessAt = (x: number, z: number, edges: readonly number[]): number => {
+    const probe = thicknessOnCut({ x, y: 0, z }, edges, plane);
+    if (!probe) throw new Error('no thickness');
+    return measureBetween(probe.from, probe.to).distance;
+  };
+
+  it('measures one wall and not the diagonal in an inner corner', () => {
+    const angle = outline([0, 0], [50, 0], [50, 5], [5, 5], [5, 50], [0, 50]);
+    expect(thicknessAt(4.9, 4.8, angle)).toBeCloseTo(5);
+    expect(
+      thicknessAt(4.5, 2, outline([0, 0], [50, 0], [50, 3], [5, 3], [5, 50], [0, 50]))
+    ).toBeCloseTo(3);
+  });
+
+  it('measures from the tip of a hole straight to the wall it points at', () => {
+    const block = outline([0, 0], [40, 0], [40, 40], [0, 40]);
+    const hole = outline([5, 20], [15, 30], [25, 20], [15, 10]);
+    expect(thicknessAt(4.9, 20, [...block, ...hole])).toBeCloseTo(5);
+    expect(thicknessAt(3, 21, [...block, ...hole])).toBeCloseTo(5);
+  });
+
+  it('starts at the corner itself where the outer face leans away from it', () => {
+    const taper = outline(
+      [0, 5],
+      [5, 0],
+      [40, 0],
+      [40, 20],
+      [36, 20],
+      [36, 5.5],
+      [4, 5.5],
+      [4, 20],
+      [0, 20]
+    );
+    const probe = thicknessOnCut({ x: 3.8, y: 0, z: 4 }, taper, plane);
+    expect(probe?.from).toMatchObject({ x: 4, z: 5.5 });
+    expect(thicknessAt(3.8, 4, taper)).toBeCloseTo(4.5 / Math.SQRT2);
+  });
+
+  it('measures the wall behind a corner drawn as many short edges', () => {
+    const arc = Array.from({ length: 9 }, (_, i): [number, number] => {
+      const turn = Math.PI + (i / 8) * (Math.PI / 2);
+      return [8 + 3 * Math.cos(turn), 8 + 3 * Math.sin(turn)];
+    });
+    const rounded = outline([0, 0], [50, 0], [50, 5], ...arc.reverse(), [5, 50], [0, 50]);
+    expect(thicknessAt(4.9, 8.1, rounded)).toBeCloseTo(5);
+    expect(thicknessAt(5, 7.4, rounded)).toBeCloseTo(5.0577 / Math.cos(Math.PI / 32));
+  });
+
+  it('has no thickness for a click exactly on an edge', () => {
+    const edges = cutEdges(trough, null, plane);
+    expect(thicknessOnCut({ x: -10, y: 0, z: 8 }, edges, plane)).toBeNull();
   });
 });
