@@ -10,6 +10,7 @@ import { sameJson } from '@/shared/utils/stableJson';
 import type { BaseplateSetupData, BaseplateSetupInput } from '../contract/baseplateSetup';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { prepareBaseplateChanges } from '../changes/baseplateChanges';
+import { printFileIntro } from './printFileIntro';
 import { splitOutcome } from './splitOutcome';
 
 const MM_PER = { mm: 1, cm: 10, in: 25.4 } as const;
@@ -186,7 +187,7 @@ export async function runBaseplateSetup(
     ...(fileLink === null
       ? []
       : [
-          `For the ${input.exportFormat?.toUpperCase() ?? ''} file, give the person this download link. It works for 24 hours. The download is one file, or a ZIP with a print guide when the plate prints as more than one part. The server makes it on the first open, which can take some minutes for a large plate, with the default print settings: ${fileLink}`,
+          `${printFileIntro(`${input.exportFormat?.toUpperCase() ?? ''} file`, context, 'it', 'plate')} It is one file, or a ZIP with a print guide when the plate prints as more than one part, with the default print settings: ${fileLink}`,
         ]),
     `The settings, as the baseplate generator stores them. ${UNITS}`,
     JSON.stringify(stored),

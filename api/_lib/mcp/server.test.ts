@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { READER_TOOL_NAMES } from '../agent/index.js';
 import { PLAN_APP_META } from './planApp.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
@@ -458,6 +458,50 @@ describe('createMcpServer', () => {
     expect(part.text).not.toContain('?drawer=');
     expect(part.text).toMatch(
       /\nTo plan this drawer in the app, call plan_layout with it and halfGrid: true\.$/
+    );
+  });
+});
+
+describe('a server that makes print files on this computer', () => {
+  const FILE_TOOLS = ['design_bin', 'design_bins', 'baseplate_setup', 'check_layout'];
+
+  async function connectLocal(): Promise<Client> {
+    const server = createMcpServer('https://example.test', 'test', undefined, false, '', () =>
+      Promise.resolve('/home/me/My prints/bin.stl')
+    );
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const client = new Client({ name: 'test', version: '1' });
+    await client.connect(clientSide);
+    return client;
+  }
+
+  it('says which tools write, and serves no photo scan', async () => {
+    vi.stubEnv('MCP_PHOTO_TRACE_ENABLED', 'true');
+    try {
+      const { tools } = await (await connectLocal()).listTools();
+      const writes = tools.filter((tool) => tool.annotations?.readOnlyHint === false);
+      expect(writes.map((tool) => tool.name).sort()).toEqual([...FILE_TOOLS].sort());
+      expect(writes.map((tool) => tool.annotations?.idempotentHint)).toEqual(
+        writes.map(() => false)
+      );
+      expect(tools.filter((tool) => tool.name.includes('photo'))).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('gives the path in the text and a file URI in the resource link', async () => {
+    const result = await (
+      await connectLocal()
+    ).callTool({
+      name: 'design_bin',
+      arguments: { name: 'Cup', set: [{ path: 'width', value: 1 }], exportFormat: 'stl' },
+    });
+    expect(result.structuredContent).toMatchObject({ fileLink: '/home/me/My prints/bin.stl' });
+    expect(JSON.stringify(result.content)).toContain('is on this computer');
+    expect(result.content).toContainEqual(
+      expect.objectContaining({ type: 'resource_link', uri: 'file:///home/me/My%20prints/bin.stl' })
     );
   });
 });

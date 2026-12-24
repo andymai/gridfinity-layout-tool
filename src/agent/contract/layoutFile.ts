@@ -54,7 +54,7 @@ export const checkLayoutData = z.object({
     .string()
     .optional()
     .describe(
-      'With exportFormat, when the server makes print files and a bin has a design: downloads the ZIP of the layout export for 24 hours, with the default print settings. The server makes it on the first open, which can take some minutes for a large layout.'
+      "With exportFormat, when the server makes print files and a bin has a design: downloads the ZIP of the layout export for 24 hours, with the default print settings. The server makes it on the first open, which can take some minutes for a large layout. A server on the person's own computer gives the path of the finished file here instead."
     ),
 });
 export type CheckLayoutData = z.infer<typeof checkLayoutData>;
