@@ -87,6 +87,7 @@ const NEUTRAL_POINTER_UI = {
   pinnedCompartmentId: DEFAULT_UI_STATE.pinnedCompartmentId,
   pinnedCompartmentCells: DEFAULT_UI_STATE.pinnedCompartmentCells,
   hoveredPartKey: DEFAULT_UI_STATE.hoveredPartKey,
+  pointedSettings: DEFAULT_UI_STATE.pointedSettings,
   selectedPartKey: DEFAULT_UI_STATE.selectedPartKey,
   hiddenParts: DEFAULT_UI_STATE.hiddenParts,
   showAllCompartmentSizes: DEFAULT_UI_STATE.showAllCompartmentSizes,

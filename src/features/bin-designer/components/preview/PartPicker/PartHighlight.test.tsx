@@ -22,9 +22,9 @@ const mesh = {
 };
 function wall() {
   const parts = binParts(DEFAULT_BIN_PARAMS);
-  const part = parts.find(({ key }) => key === 'wall:front') ?? parts[0];
+  const own = parts.filter(({ key }) => key === 'wall:front');
   const bin = { mesh, parts, params: DEFAULT_BIN_PARAMS, plates: [] };
-  return { bin, part, color: '#3b82f6', cut: null };
+  return { bin, parts: own, color: '#3b82f6', cut: null };
 }
 
 it('says where the camera sees it, in px of the canvas', () => {

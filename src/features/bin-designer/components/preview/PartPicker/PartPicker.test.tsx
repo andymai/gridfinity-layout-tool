@@ -302,6 +302,50 @@ describe('the thin edge of a wall cutout', () => {
   });
 });
 
+describe('what the panel lights up', () => {
+  const point = (...path: string[]): void =>
+    act(() => useDesignerStore.getState().setPointedSettings(path));
+  const tints = (container: HTMLElement): string[] =>
+    [...container.querySelectorAll('meshbasicmaterial')].map(
+      (el) => el.getAttribute('opacity') ?? ''
+    );
+
+  it('shows the parts of a setting as strong as a selected one, but under the pointer only faintly', () => {
+    const { container } = show();
+    expect(tints(container)).toEqual([]);
+    point('bd-walls');
+    const [strong] = tints(container);
+    pointer('pointermove', MIDDLE);
+    const [faint] = tints(container);
+    expect(Number(strong)).toBeGreaterThan(Number(faint));
+    pointer('pointerout', MIDDLE);
+    point();
+    expect(tints(container)).toEqual([]);
+  });
+
+  it.each([
+    ['two compartments', [0, 1]],
+    ['one, merged from two', [0, 0]],
+  ])('waits for the new compartments after the grid has changed from %s', (_, cells) => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells };
+    build({ ...DEFAULT_BIN_PARAMS, compartments });
+    const { container } = show();
+    point('bd-interior');
+    expect(tints(container)).not.toEqual([]);
+    const wider = { ...compartments, cols: 3, cells: [0, 1, 2] };
+    act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, compartments: wider } })));
+    expect(tints(container)).toEqual([]);
+  });
+
+  it('does not tint the selected part twice', () => {
+    const { container } = show();
+    act(() => useDesignerStore.getState().setSelectedPartKey('lip'));
+    const before = tints(container);
+    point('bd-top-rim');
+    expect(tints(container)).toEqual(before);
+  });
+});
+
 describe('selecting a part', () => {
   it('takes a click, and a second click or one beside the bin lets go', () => {
     show();

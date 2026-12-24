@@ -31,6 +31,7 @@ import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { scanTraceIds, scanTraceReader } from './photoScan';
+import { printFileIntro } from './printFileIntro';
 
 const UNITS =
   'width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.';
@@ -327,7 +328,7 @@ export async function runDesignBin(
     ...(fileLink === null
       ? []
       : [
-          `${fileFormat === input.exportFormat ? '' : `The design shows more than one color, and STL and STEP files carry no colors. `}For the ${fileName} file, give the person this download link. It works for 24 hours. The server makes the file on the first open, which can take some minutes for a large bin, with the default print settings and the whole bin in one piece: ${fileLink}`,
+          `${fileFormat === input.exportFormat ? '' : `The design shows more than one color, and STL and STEP files carry no colors. `}${printFileIntro(`${fileName} file`, context, 'the file', 'bin')} It has the default print settings and the whole bin in one piece: ${fileLink}`,
         ]),
     ...(dialogLink === null
       ? []

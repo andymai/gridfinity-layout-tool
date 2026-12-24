@@ -115,7 +115,7 @@ test.describe('Print List', () => {
     await expect(binListButton).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('copy TSV button works', async ({ page, context }) => {
+  test('copy for a spreadsheet button works', async ({ page, context }) => {
     // Grant clipboard permissions
     await context.grantPermissions(['clipboard-write', 'clipboard-read']);
 
@@ -123,7 +123,7 @@ test.describe('Print List', () => {
     await drawBinOnGrid(page, 50, 50, 100, 100);
 
     // Find copy button by aria-label
-    const copyButton = page.getByRole('button', { name: /copy.*tsv/i });
+    const copyButton = page.getByRole('button', { name: /copy.*spreadsheet/i });
     await expect(copyButton).toBeVisible();
 
     // Click copy button

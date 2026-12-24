@@ -29,16 +29,16 @@ describe('partSurface', () => {
   it('cuts faces off where the part ends', () => {
     const plain = { ...mesh, faceGroups: null };
     const one = part();
-    expect(area(partSurface(plain, one, [one]))).toBeCloseTo(60);
-    expect(area(partSurface(plain, one, [one], [-1, 0, 0, 6]))).toBeCloseTo(20);
+    expect(area(partSurface(plain, [one], [one]))).toBeCloseTo(60);
+    expect(area(partSurface(plain, [one], [one], [-1, 0, 0, 6]))).toBeCloseTo(20);
   });
 
   it('takes only faces that no other part claims', () => {
     const scoop = part({ key: 'scoop', kind: 'scoop', place: [], tagged: new Map([[1, [[]]]]) });
     const rest = part({ place: [[]] });
     const parts = [scoop, rest];
-    expect(area(partSurface(mesh, scoop, parts))).toBeCloseTo(50);
-    expect(area(partSurface(mesh, rest, parts))).toBeCloseTo(50);
+    expect(area(partSurface(mesh, [scoop], parts))).toBeCloseTo(50);
+    expect(area(partSurface(mesh, [rest], parts))).toBeCloseTo(50);
     expect([tagOfTriangle(mesh, 0), tagOfTriangle(mesh, 1)]).toEqual([255, 1]);
     expect(tagOfTriangle({ ...mesh, faceGroups: undefined }, 0)).toBeNull();
   });

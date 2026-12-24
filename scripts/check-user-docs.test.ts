@@ -16,6 +16,7 @@ import {
   collectProblems,
   docsForStagedSources,
   docsNoneReason,
+  GLANCE_SECTION,
   headingAnchors,
   MAX_QUESTION_LENGTH,
   mediaFiles,
@@ -167,15 +168,26 @@ describe('checkRecommendations', () => {
   const section = (title: string, parts: readonly string[]): string =>
     [`## ${title}`, '', ...parts.map((part) => `**${part}**: text.\n`)].join('\n');
   const rules = '## Start with these rules\n\n1. A rule.\n\n## Next steps\n\n- [A](./a)\n';
+  const glance = (anchors: readonly string[]): string =>
+    [
+      `## ${GLANCE_SECTION}`,
+      '',
+      '| Item | Height | Lip | Setup |',
+      '| ---- | ------ | --- | ----- |',
+      ...anchors.map((anchor) => `| [${anchor}](#${anchor}) | 3u | Off | Open bin |`),
+      '',
+    ].join('\n');
 
   it('accepts an item section with the six parts in order', () => {
-    const body = `# T\n\n${rules}\n${section('Pens', RECOMMENDATION_PARTS)}`;
+    const body = `# T\n\n${rules}\n${glance(['pens'])}\n${section('Pens', RECOMMENDATION_PARTS)}`;
     expect(checkRecommendations(page(file, body))).toEqual([]);
   });
 
   it('reports an item section that misses a part', () => {
     const parts = RECOMMENDATION_PARTS.filter((part) => part !== 'Why');
-    const problems = checkRecommendations(page(file, `${rules}\n${section('Pens', parts)}`));
+    const problems = checkRecommendations(
+      page(file, `${rules}\n${glance(['pens'])}\n${section('Pens', parts)}`)
+    );
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain(`${file}: section "Pens" needs the parts`);
     expect(problems[0]).toContain('Lifting things out, When to differ');
@@ -184,11 +196,56 @@ describe('checkRecommendations', () => {
   it('reports an item section with its parts in another order', () => {
     const [first, second, ...rest] = RECOMMENDATION_PARTS;
     const problems = checkRecommendations(
-      page(file, section('Pens', [second, first, ...rest]) + section('Cups', RECOMMENDATION_PARTS))
+      page(
+        file,
+        glance(['pens', 'cups']) +
+          section('Pens', [second, first, ...rest]) +
+          section('Cups', RECOMMENDATION_PARTS)
+      )
     );
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('section "Pens"');
     expect(problems[0]).toContain('it has Stacking lip, Height,');
+  });
+
+  it('reports a page with no table of recommendations', () => {
+    expect(checkRecommendations(page(file, section('Pens', RECOMMENDATION_PARTS)))).toEqual([
+      `${file}: needs a section "${GLANCE_SECTION}" with a table row for each item section`,
+    ]);
+  });
+
+  it('reports an item section that has no row in the table', () => {
+    const problems = checkRecommendations(
+      page(
+        file,
+        glance(['pens']) +
+          section('Pens', RECOMMENDATION_PARTS) +
+          section('Cups', RECOMMENDATION_PARTS)
+      )
+    );
+    expect(problems).toEqual([
+      `${file}: section "Cups" has no row in "${GLANCE_SECTION}"; add a row that links to #cups`,
+    ]);
+  });
+
+  it('reports a row that links to no item section', () => {
+    const problems = checkRecommendations(
+      page(
+        file,
+        `${rules}\n${glance(['pens', 'cups', 'start-with-these-rules'])}\n${section('Pens', RECOMMENDATION_PARTS)}`
+      )
+    );
+    expect(problems).toEqual([
+      `${file}: the row "| [cups](#cups) | 3u | Off | Open bin |" in "${GLANCE_SECTION}" links to no item section`,
+      `${file}: the row "| [start-with-these-rules](#start-with-these-rules) | 3u | Off | Open bin |" in "${GLANCE_SECTION}" links to no item section`,
+    ]);
+  });
+
+  it('reports a row with no link', () => {
+    const body = `${glance(['pens'])}| Mugs | 3u | Off | Open bin |\n\n${section('Pens', RECOMMENDATION_PARTS)}`;
+    expect(checkRecommendations(page(file, body))).toEqual([
+      `${file}: the row "| Mugs | 3u | Off | Open bin |" in "${GLANCE_SECTION}" links to no item section`,
+    ]);
   });
 });
 

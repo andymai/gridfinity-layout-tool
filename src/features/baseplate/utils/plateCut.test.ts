@@ -220,7 +220,7 @@ describe('stackCut', () => {
   /** Where the cuts of a field start in the scene, and what they are measured from. */
   function cutOf(towers: readonly StackPreviewTower[], separationMm = 0) {
     const { towerLayouts, ...field } = buildStackPreviewMeshes(towers, GAP, separationMm, 42);
-    const cut = stackCut({ ...field, towers: towerLayouts });
+    const cut = stackCut({ ...field, towers: towerLayouts, prints: towers });
     const { body, start } = cut;
     const at = (i: 0 | 1, mm = 0): number => Math.round((body.min[i] + mm) * 100) / 100;
     return { cut, body, x: at(0, start.x), y: at(1, start.y), z: start.z, towers: towerLayouts };

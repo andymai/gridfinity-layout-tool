@@ -280,6 +280,8 @@ export interface DesignerUIState {
   readonly pinnedCompartmentCells: readonly number[] | null;
   /** The part of the bin under the pointer in the 3D preview, by its `BinPart` key. */
   readonly hoveredPartKey: string | null;
+  /** The help targets in the panel that the mouse rests on, from the control out to its section. */
+  readonly pointedSettings: readonly string[];
   /** The part of the bin that a click in the 3D preview chose. */
   readonly selectedPartKey: string | null;
   /** Loose parts that the 3D preview leaves out. Pictures and print files still have them. */

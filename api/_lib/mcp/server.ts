@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import {
   baseplateSetupData,
@@ -110,7 +111,8 @@ export function createMcpServer(
   docs: DocsLoader = docsSource,
   // The lists of a signed-in caller depend on its scopes, so no shared cache can keep them.
   listsPerCaller = false,
-  callerInstructions = ''
+  callerInstructions = '',
+  localPrintFiles?: typeof printFileLink
 ): McpServer {
   const server = new McpServer(
     { name: 'gridfinity-layout-tool', title: 'Gridfinity Layout Tool', version },
@@ -132,8 +134,17 @@ export function createMcpServer(
     }
   );
   guardTools(server);
-  const scans = photoScansOn();
-  const context = { origin, printFileLink, ...(scans ? { scanPhotos } : {}) };
+  const local = localPrintFiles !== undefined;
+  const scans = !local && photoScansOn();
+  const makesFiles = local ? { ...COMPUTE, readOnlyHint: false, idempotentHint: false } : COMPUTE;
+  const fileUri = (link: string): string => (local ? pathToFileURL(link).href : link);
+  const fileVerb = local ? 'Open' : 'Download';
+  const context = {
+    origin,
+    printFileLink: localPrintFiles ?? printFileLink,
+    printFilesOnDisk: local,
+    ...(scans ? { scanPhotos } : {}),
+  };
 
   server.registerTool(
     'drawer_fit',
@@ -241,7 +252,7 @@ export function createMcpServer(
         "Check a whole layout file with the Layout Tool's import rules and placement checks. Use it for a layout that plan_layout cannot make: bins at places that you choose, a stash, bin notes or bin designs. Give the file as Export Layout of the app writes it. The app refuses a file with a bin that overlaps another bin on its layer, sits off the drawer or is taller than the drawer, and the tool then lists each error. For a file that the app takes, the tool returns what the placement checks found, such as a stack that is taller than the drawer, a picture of the layers from above when a layer has a bin, and a link that opens the layout in the app as a preview. The app keeps the layout only when the person saves it. The tool does not check a bin size against the things that the bin holds, and it does not check a bin design.",
       inputSchema: checkLayoutInput,
       outputSchema: checkLayoutData,
-      annotations: { ...COMPUTE, title: 'Check a layout file' },
+      annotations: { ...makesFiles, title: 'Check a layout file' },
     },
     async (input) => {
       const run = await runCheckLayout(input, context);
@@ -266,9 +277,9 @@ export function createMcpServer(
             : [
                 {
                   type: 'resource_link' as const,
-                  uri: run.data.fileLink,
+                  uri: fileUri(run.data.fileLink),
                   name: `${run.data.title}.zip`,
-                  title: `Download the print files of “${run.data.title}”`,
+                  title: `${fileVerb} the print files of “${run.data.title}”`,
                   mimeType: 'application/zip',
                 },
               ]),
@@ -299,7 +310,7 @@ export function createMcpServer(
         "Set up the baseplate for a drawer or a grid with the baseplate generator's own code. Give the measured drawer or the grid, the print bed, and the settings to change, each as a path and a value. A measured drawer gets the most whole units that fit, and the spare room becomes padding. Common settings: magnetHoles, the four paddings in mm (paddingLeft, paddingRight, paddingFront, paddingBack), connectorNubs for connectors between the pieces with connectorStyle, overTile to fill the padding with grid, solidFloor and screwHoles. The result lists every setting that the plate stores, and BaseplateParams in the layout JSON Schema resource names all of them. The app refuses a value that it cannot make, and names the setting. Returns the plate size, whether the plate is larger than the drawer, the split for the bed, the settings that moved, and a link that opens the setup on the baseplate page as a new layout.",
       inputSchema: baseplateSetupInput,
       outputSchema: baseplateSetupData,
-      annotations: { ...COMPUTE, title: 'Set up a baseplate' },
+      annotations: { ...makesFiles, title: 'Set up a baseplate' },
     },
     async (input) => {
       const run = await runBaseplateSetup(input, context);
@@ -319,9 +330,9 @@ export function createMcpServer(
             : [
                 {
                   type: 'resource_link' as const,
-                  uri: run.data.fileLink,
+                  uri: fileUri(run.data.fileLink),
                   name: run.data.name,
-                  title: `Download the print file of “${run.data.name}”`,
+                  title: `${fileVerb} the print file of “${run.data.name}”`,
                 },
               ]),
         ],
@@ -363,7 +374,7 @@ export function createMcpServer(
       description: `Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, and the bin design JSON Schema resource names all of them. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. For your own pockets in a solid bin, give pockets: each new pocket with a shape, a place and a size in mm, or with its own outline as points or SVG path data, a change or a removal by pocket id, or one of the cutout editor's arrange tools. The result then lists the pockets with their ids. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print. A warning, such as a bin that prints in pieces, does not.${scans ? SCAN_POCKETS : ''}`,
       inputSchema: designBinInput,
       outputSchema: designBinData,
-      annotations: { ...COMPUTE, title: 'Design a bin' },
+      annotations: { ...makesFiles, title: 'Design a bin' },
       _meta: { ui: { resourceUri: BIN_APP_URI } },
     },
     async (input) => {
@@ -389,9 +400,9 @@ export function createMcpServer(
             : [
                 {
                   type: 'resource_link' as const,
-                  uri: run.data.fileLink,
+                  uri: fileUri(run.data.fileLink),
                   name: run.data.name,
-                  title: `Download the print file of “${run.data.name}”`,
+                  title: `${fileVerb} the print file of “${run.data.name}”`,
                 },
               ]),
         ],
@@ -410,7 +421,7 @@ export function createMcpServer(
         'Design up to 8 custom Gridfinity bins in one call, such as the trays of one drawer. Each design is an input of design_bin, with its name, its settings, its pockets and its base, and gets the result that design_bin gives it. No design reads another design of the call. When the tool refuses a design, it gives the reason for that design and still makes the others. Returns one result for each design in the order of the call, with a drawing and a link for each design that it made.',
       inputSchema: designBinsInput,
       outputSchema: designBinsData,
-      annotations: { ...COMPUTE, title: 'Design several bins' },
+      annotations: { ...makesFiles, title: 'Design several bins' },
     },
     async (input) => {
       const run = await runDesignBins(input, context);

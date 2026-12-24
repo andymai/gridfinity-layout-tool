@@ -36,6 +36,8 @@
     "build:bin-files-server": "tsx scripts/build-bin-files-server.ts",
     "build:trace-finish": "tsx scripts/build-trace-finish.ts",
     "build:agent-skill": "pnpm run build:agent-server && tsx scripts/build-agent-skill.ts",
+    "mcp:setup": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && pnpm run build:bin-files-server && pnpm run docs:build && pnpm run docs:llms",
+    "mcp:stdio": "tsx scripts/mcp-stdio.ts",
     "lint": "oxlint && pnpm run lint:i18n",
     "lint:fix": "oxlint --fix && pnpm run lint:i18n --fix",
     "lint:i18n": "NODE_OPTIONS=--max-old-space-size=8192 eslint src --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",

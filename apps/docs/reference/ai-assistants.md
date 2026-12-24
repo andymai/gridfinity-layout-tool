@@ -185,3 +185,4 @@ Your chat itself goes to the company that runs your assistant, under its own ter
 
 - Each network address can make a set number of calls each hour, and the server has a limit for each day. When the assistant reaches one, it gets a message to try again later.
 - A [self-hosted copy](./self-hosting) has no MCP server. Connect to the address above.
+- An assistant that runs commands on your computer can [run the server there](./local-mcp-server). The local server has no limits, and it writes print files to your disk.

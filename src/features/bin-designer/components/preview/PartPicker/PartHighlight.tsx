@@ -22,9 +22,10 @@ function joined(surfaces: readonly Float32Array[]): Float32Array {
 
 interface PartHighlightProps {
   readonly bin: PickableBin;
-  readonly part: BinPart;
+  readonly parts: readonly BinPart[];
   readonly color: string;
   readonly selected: boolean;
+  readonly strong?: boolean;
   /** Where it shows, each time that the view draws. */
   readonly onPlace?: (place: ScreenRect) => void;
   /** What a cut keeps, in the frame of the mesh. */
@@ -33,21 +34,26 @@ interface PartHighlightProps {
   readonly plateSlideMm?: number;
 }
 
-/** Tints one part of the bin with the label plates that sit in it, and outlines it once selected. */
+/** Tints parts of the bin with the label plates that sit in them, and outlines them once selected. */
 export function PartHighlight({
   bin,
-  part,
+  parts,
   color,
   selected,
+  strong,
   cut,
   onPlace,
   plateSlideMm = 0,
 }: PartHighlightProps) {
-  const own = useMemo(() => partSurface(bin.mesh, part, bin.parts, cut), [bin, part, cut]);
+  const own = useMemo(() => partSurface(bin.mesh, parts, bin.parts, cut), [bin, parts, cut]);
   // A plate hides the socket that it sits in.
   const plates = useMemo(
-    () => bin.plates.filter((plate) => partUnderPlate(plate, bin.parts)?.key === part.key),
-    [bin, part]
+    () =>
+      bin.plates.filter((plate) => {
+        const under = partUnderPlate(plate, bin.parts);
+        return under !== undefined && parts.includes(under);
+      }),
+    [bin, parts]
   );
   const slideMm = plates.length > 0 ? plateSlideMm : 0;
   const surface = useMemo(() => {
@@ -55,13 +61,16 @@ export function PartHighlight({
     const seated = plates.map((plate) => clippedSurface(seatedMesh(plate, slideMm), kept));
     return seated.length > 0 ? joined([own, ...seated]) : own;
   }, [own, plates, slideMm, cut]);
-  const outline = useMemo(() => (selected ? surfaceOutline(own) : null), [own, selected]);
+  // An opening has only the thickness of its wall to tint.
+  const outlined = selected || parts.some(({ kind }) => kind === 'handle' || kind === 'wallCutout');
+  const outline = useMemo(() => (outlined ? surfaceOutline(own) : null), [own, outlined]);
   return (
     <PartTint
       surface={surface}
       outline={outline}
       color={color}
       selected={selected}
+      strong={strong}
       liftMm={PREVIEW_Z_OFFSET}
       onPlace={onPlace}
     />

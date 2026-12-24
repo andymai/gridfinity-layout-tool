@@ -14,7 +14,7 @@ import {
   wallCutoutTarget,
 } from '../search/controlAvailability';
 import type { PanelView } from './partActions';
-import { partControl, partRemoval } from './partActions';
+import { partControl, partRemoval, partsOfSettings } from './partActions';
 import type { BinPart } from './partRegions';
 import { binParts } from './partRegions';
 
@@ -270,5 +270,65 @@ describe('taking a part away', () => {
     ]);
     const below = remove(moved(grid(2, 2, [0, 1, 2, 3]), 0, 2), 'divider:y:1:0');
     expect(below?.compartments.dividerOverrides).toHaveLength(1);
+  });
+});
+
+describe('the parts that a place in the panel is for', () => {
+  const keysOf = (params: BinParams, ...path: string[]): string[] =>
+    partsOfSettings(path, binParts(params), params).map(({ key }) => key);
+
+  it('has each part in the section that Edit leads to, but the room between dividers', () => {
+    for (const part of binParts(EVERYTHING)) {
+      const { controlId } = partControl(part, EVERYTHING, VIEW);
+      const has = keysOf(EVERYTHING, controlId).includes(part.key);
+      expect([part.key, has]).toEqual([part.key, part.kind !== 'compartment']);
+    }
+  });
+
+  it('takes the cutout of one wall, and nothing for a wall without one', () => {
+    const cutoutsOf = (side: 'left' | 'back' | 'linked') =>
+      keysOf(EVERYTHING, wallCutoutTarget(side), 'bd-wall-cutouts');
+    expect(cutoutsOf('left')).toEqual(['wallCutout:left']);
+    expect(cutoutsOf('back')).toEqual([]);
+    expect(cutoutsOf('linked')).toContain('wallCutout:right');
+    const lShape: BinParams = {
+      ...EVERYTHING,
+      width: 2,
+      depth: 2,
+      cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+    };
+    expect(keysOf(lShape, wallCutoutTarget('back'), 'bd-wall-cutouts')).toEqual(['wallCutout']);
+  });
+
+  it('takes the compartments that a size goes for, and the dividers beside the sizes', () => {
+    const tiles = grid(3, 2, [0, 1, 2, 3, 4, 5]);
+    const inList = (target: string) => keysOf(tiles, target, EXACT_SIZES_TARGET, 'bd-interior');
+    expect(inList(exactSizeTarget('columns', 1))).toEqual(['compartment:1', 'compartment:4']);
+    expect(inList(exactSizeTarget('rows', 0)).sort()).toEqual([
+      ...['compartment:0', 'compartment:1', 'compartment:2'],
+    ]);
+    expect(inList('bd-unknown').every((key) => key.startsWith('divider:'))).toBe(true);
+    const overCell = (path: string) =>
+      partsOfSettings([path], binParts(tiles), tiles, 3).map(({ key }) => key);
+    expect(overCell('bd-interior')).toEqual(['compartment:3']);
+    expect(overCell('bd-walls').every((key) => key.startsWith('wall:'))).toBe(true);
+    expect(partsOfSettings([], binParts(tiles), tiles, 3)).toEqual([]);
+    const merged = grid(2, 1, [0, 0]);
+    expect(
+      partsOfSettings(['bd-interior'], binParts(merged), merged, 0).map(({ key }) => key)
+    ).toEqual(['inside']);
+  });
+
+  it('takes one cutout, or all of them', () => {
+    const params = board(drawn('a'), drawn('b'));
+    expect(keysOf(params, cutoutTarget('b'), 'bd-interior')).toEqual(['cutout:b']);
+    expect(keysOf(params, 'bd-interior')).toEqual(['cutout:a', 'cutout:b']);
+    expect(keysOf(params, cutoutTarget('hidden'), 'bd-interior')).toEqual([]);
+  });
+
+  it('has the inside of a bin without anything in it, and none for a setting of no part', () => {
+    expect(keysOf(D, 'bd-interior')).toEqual(['inside']);
+    expect(keysOf(D, 'bd-dimensions')).toEqual([]);
+    expect(keysOf(D)).toEqual([]);
   });
 });

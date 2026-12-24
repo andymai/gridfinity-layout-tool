@@ -13,6 +13,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { usePointedSettings } from '@/shared/hooks/usePointedSettings';
 
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { SetDefaultFooter } from '@/features/bin-designer/components/panel/SetDefaultFooter';
@@ -150,8 +151,9 @@ export function BinScrollPanel({
     </>
   );
 
+  const lightParts = usePointedSettings(useDesignerStore((s) => s.setPointedSettings));
   const column = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" {...lightParts}>
       {searchBar}
       {/* `relative` is the containing block for the `sr-only` (position:absolute)
           toggle inputs the sections render; without it their block is the

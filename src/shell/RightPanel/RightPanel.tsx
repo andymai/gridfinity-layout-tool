@@ -260,8 +260,8 @@ export function RightPanel() {
                           trackEvent('ui.layoutExported', { format: 'tsv' });
                           setTimeout(() => setCopyFeedback(false), 2000);
                         }}
-                        title={t('rightPanel.copyTSV')}
-                        aria-label={t('rightPanel.copyBinListAsTsv')}
+                        title={t('rightPanel.copyForSpreadsheet')}
+                        aria-label={t('rightPanel.copyForSpreadsheet')}
                       >
                         {copyFeedback ? (
                           <svg
