@@ -307,7 +307,9 @@ vi.mock('@/shared/components/preview/cutView/CutView', () => ({
 }));
 
 vi.mock('../preview/MeasureTool', () => ({
-  MeasureTool: () => <div data-testid="measure-tool" />,
+  MeasureTool: ({ arrangement }: { arrangement: string }) => (
+    <div data-testid="measure-tool" data-arrangement={arrangement} />
+  ),
 }));
 
 import { PreviewCanvas } from './PreviewCanvas';
@@ -857,6 +859,21 @@ describe('PreviewCanvas', () => {
       slideTrayOffsets.length = 0;
       expect(shouldGenerateLid(params)).toBe(true);
       renderWithMesh(params);
+      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
+    });
+
+    it('is as if there were no lid once the lid is hidden', () => {
+      useLabsStore.getState().enableFeature('model_editing');
+      renderWithMesh({ ...withTray, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+      expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
+      const arrangement = () => screen.getByTestId('measure-tool').dataset.arrangement;
+      const before = arrangement();
+      act(() => useDesignerStore.getState().setHiddenParts(['lid']));
+      expect(slideTrayOffsets.at(-1)).toBe(0);
+      expect(arrangement(), 'ends a measurement on the lid').not.toBe(before);
+      // Without the view bar, nothing could bring it back.
+      act(() => useLabsStore.getState().disableFeature('model_editing'));
+      expect(useDesignerStore.getState().ui.hiddenParts).toEqual([]);
       expect(slideTrayOffsets.at(-1)).toBe(LID_OFFSET_DEFAULT);
     });
   });

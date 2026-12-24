@@ -32,6 +32,20 @@ describe('ApartMenu', () => {
     expect(screen.getByText('30°')).toBeInTheDocument();
   });
 
+  it('leaves a part out of the view, and offers it again', () => {
+    const onHide = vi.fn();
+    const row = (hidden: boolean) => (
+      <ApartMenu apart={{ parts: [{ ...lid('mm'), hide: { hidden, onChange: onHide } }] }} />
+    );
+    const { rerender } = render(row(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Lid: Hide' }));
+    expect(onHide).toHaveBeenLastCalledWith(true);
+    rerender(row(true));
+    expect(screen.queryByRole('slider')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lid: Show' }));
+    expect(onHide).toHaveBeenLastCalledWith(false);
+  });
+
   it('spreads the pieces of a split model', () => {
     const onChange = vi.fn();
     render(<ApartMenu apart={{ pieces: { apart: false, onChange }, parts: [] }} />);

@@ -242,12 +242,17 @@ describe('DesignerPage', () => {
     expect(screen.getByText(/save failed/i)).toBeInTheDocument();
   });
 
-  it('lets go of the selected part as you leave the page', () => {
+  it('lets go of the selected part and shows hidden ones as you leave the page', () => {
     const { unmount } = render(<DesignerPage />);
-    act(() => useDesignerStore.getState().setSelectedPartKey('wall:front'));
-    expect(useDesignerStore.getState().ui.selectedPartKey).toBe('wall:front');
+    act(() => {
+      useDesignerStore.getState().setSelectedPartKey('wall:front');
+      useDesignerStore.getState().setHiddenParts(['lid']);
+    });
+    const chosen = { selectedPartKey: 'wall:front', hiddenParts: ['lid'] };
+    expect(useDesignerStore.getState().ui).toMatchObject(chosen);
     unmount();
-    expect(useDesignerStore.getState().ui.selectedPartKey).toBeNull();
+    const none = { selectedPartKey: null, hiddenParts: [] };
+    expect(useDesignerStore.getState().ui).toMatchObject(none);
   });
 
   it('shows no restore message while the last design opens', () => {

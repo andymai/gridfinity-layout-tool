@@ -175,6 +175,14 @@ describe('computeContentBox', () => {
     scene.add(new Mesh(new BoxGeometry(10, 10, 10)), cut.add(cap));
     expect(computeContentBox(scene).max.toArray()).toEqual([5, 5, 5]);
   });
+
+  it('leaves out a hidden part', () => {
+    const scene = new Group();
+    const lid = new Group();
+    lid.visible = false;
+    scene.add(new Mesh(new BoxGeometry(10, 10, 10)), lid.add(new Mesh(new BoxGeometry(9, 9, 900))));
+    expect(computeContentBox(scene).max.toArray()).toEqual([5, 5, 5]);
+  });
 });
 
 describe('isScaffoldName', () => {
