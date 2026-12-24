@@ -8,6 +8,7 @@ import {
   lidNeedsStackingLip,
   relieveInteriorLock,
 } from '@/features/bin-designer/utils/controlLocks';
+import { turnOnLid } from '@/features/bin-designer/utils/turnOn';
 import {
   LID_CLICK_RAIL_COVERAGE_OPTIONS,
   LID_TOP_THICKNESS_MIN_MM,
@@ -43,7 +44,6 @@ import {
   LID_GRIP_HEIGHT_MIN_MM,
   LID_GRIP_HEIGHT_MAX_MM,
   LID_GRIP_HEIGHT_STEP_MM,
-  isMagnetStyle,
   type LidAttachment,
   type LidGripConfig,
   type LidGripMode,
@@ -196,11 +196,6 @@ export function useLidSection() {
   // The body renders on the persisted flag alone: the hinge blockers are
   // resolved by controls inside it, so it cannot share the worker's gate.
 
-  // Bin has magnets when its base style includes them. Used as the smart
-  // default for lid magnetHoles each time the lid is enabled (and as a
-  // hint when the user toggles magnets without a stack grid above).
-  const binHasMagnets = isMagnetStyle(base.style);
-
   // Only the three original stops carry copy. The intermediate steps
   // are self-explanatory percentages between them, and inventing a caption for
   // each would put eight more strings into fourteen locales to say nothing.
@@ -229,17 +224,9 @@ export function useLidSection() {
     if (lid.enabled) {
       updateLid({ enabled: false });
     } else {
-      // First enable (or re-enable): turn on the stack grid + magnets when
-      // the bin already uses magnets, so the assembly's natural use case
-      // (stackable lid that grips magnets) lights up without extra clicks.
-      const wantMagnets = binHasMagnets;
-      updateLid({
-        enabled: true,
-        stackableTop: wantMagnets || lid.stackableTop,
-        magnetHoles: wantMagnets,
-      });
+      turnOnLid(useDesignerStore.getState());
     }
-  }, [lid.enabled, lid.stackableTop, binHasMagnets, updateLid]);
+  }, [lid.enabled, updateLid]);
 
   const setAttachment = useCallback(
     (attachment: LidAttachment) => {

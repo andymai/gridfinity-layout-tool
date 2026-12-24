@@ -39,6 +39,7 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
     },
   }));
 
+  // The list of features lights parts too, with the pointer away from the view.
   const part = bin?.parts.find(({ key }) => key === hoveredKey);
   // A rename doesn't build the bin again, so the name is not that of the build.
   const isInDesign =
@@ -49,7 +50,7 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
       ref={tag}
       aria-hidden="true"
       className={`pointer-events-none absolute left-0 top-0 z-30 whitespace-nowrap rounded-md border border-stroke-subtle bg-surface-elevated px-2 py-1 text-label text-content shadow-md ${
-        name ? '' : 'invisible'
+        name ? '[:not(:hover)>&]:invisible' : 'invisible'
       }`}
     >
       {name}

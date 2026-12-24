@@ -38,6 +38,7 @@ import {
   resolveCutoutDrop,
   wallCutterDepthMm,
 } from '@/shared/utils/wallCutoutPosition';
+import { activePullTab } from '@/shared/utils/pullTabPlan';
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
   above,
@@ -117,6 +118,13 @@ function compartmentsBeside(
     : [cells[(boundary - 1) * cols + start], cells[boundary * cols + start]];
 }
 
+/** Whether it is built with dividers between its compartments. */
+export function isDivided(params: BinParams): boolean {
+  return (
+    !hasSolidBody(params) && dividerConstruction(params, compartmentInterior(params)) !== 'none'
+  );
+}
+
 /** In the order in which they win a click. Empty for a slanted bin. */
 export function binParts(params: BinParams): readonly BinPart[] {
   // Its walls lean, so nothing worked out here would be where the mesh is.
@@ -136,11 +144,11 @@ export function binParts(params: BinParams): readonly BinPart[] {
   };
   const radius = GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness;
   const masked = isPartialMask(cellMask);
-  const pulled = params.pullTab?.enabled === true;
+  const pulled = activePullTab(params) !== null;
   const storeys = storeysOf(params, rect);
   const interior = compartmentInterior(params);
   const hollow = !hasSolidBody(params);
-  const divided = hollow && dividerConstruction(params, interior) !== 'none';
+  const divided = isDivided(params);
 
   const parts: BinPart[] = [];
   const addTagged = (
@@ -175,7 +183,10 @@ export function binParts(params: BinParams): readonly BinPart[] {
     ]);
   }
   if (params.scoop.enabled) addTagged('scoop', [[FeatureTag.SCOOP, [[overFloor]]]]);
-  if (params.handles.enabled) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
+  const { handles } = params;
+  const gripped =
+    SIDES.some((side) => handles[side].enabled) || (handles.interior && divided && !masked);
+  if (handles.enabled && gripped) addTagged('handle', [[FeatureTag.HANDLE, [[overFloor]]]]);
   if (!hollow) {
     const { sockets } = planCutoutSocketsForParams(params, innerW, innerD, wallHeight);
     const shown = params.cutouts.filter(({ hidden }) => hidden !== true);

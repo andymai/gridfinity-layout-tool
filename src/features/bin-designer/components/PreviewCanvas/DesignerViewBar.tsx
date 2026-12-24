@@ -11,6 +11,7 @@ import { getCompartmentCount } from '@/features/bin-designer/utils/compartments'
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useTranslation } from '@/i18n';
 import { LID_OFFSET_MAX } from '../preview';
+import { BinFeatureList } from './BinFeatureList';
 import type { CanvasViewState } from './useCanvasViewState';
 
 interface DesignerViewBarProps {
@@ -28,6 +29,8 @@ interface DesignerViewBarProps {
   /** Too large for the print bed, so it prints in pieces. */
   readonly isSplit: boolean;
   readonly offersSizes: boolean;
+  /** Absent for what is not a bin, and beside an editor that has a list of its own. */
+  readonly features?: Pick<Parameters<typeof BinFeatureList>[0], 'lightsParts' | 'onEndTool'>;
 }
 
 export function DesignerViewBar({
@@ -41,6 +44,7 @@ export function DesignerViewBar({
   hasLooseRest,
   isSplit,
   offersSizes,
+  features,
 }: DesignerViewBarProps) {
   const t = useTranslation();
   const { isMobile, isTouchDevice } = useResponsive();
@@ -167,6 +171,16 @@ export function DesignerViewBar({
             }
           : {}),
       }}
+      {...(features
+        ? {
+            features: {
+              label: t('binDesigner.cutoutEditor.binFeatures'),
+              list: (close: () => void) => (
+                <BinFeatureList {...features} onLeave={isMobile ? close : null} />
+              ),
+            },
+          }
+        : {})}
     />
   );
 }

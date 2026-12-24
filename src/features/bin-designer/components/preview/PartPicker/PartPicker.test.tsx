@@ -401,6 +401,18 @@ describe('a new grid of compartments', () => {
     expect(ui().selectedPartKey).toBeNull();
   });
 
+  it('keeps a divider that was selected along with its grid', () => {
+    build(grid(1, 1, [0]));
+    show();
+    act(() => {
+      useDesignerStore.setState({ params: grid(2, 1, [0, 1]) });
+      useDesignerStore.getState().setSelectedPartKey('divider:y:1:0');
+    });
+    expect(ui().selectedPartKey).toBe('divider:y:1:0');
+    act(() => useDesignerStore.setState({ params: grid(3, 1, [0, 1, 2]) }));
+    expect(ui().selectedPartKey).toBeNull();
+  });
+
   it('offers no compartment or divider of the old one while the new one is on its way', () => {
     // From above, onto the floor.
     const above = new PerspectiveCamera(50, 800 / 600, 0.1, 2000);

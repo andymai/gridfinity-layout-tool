@@ -77,6 +77,7 @@ import { useSplitPreview } from '../../hooks/useSplitPreview';
 import { useLayoutPrintBed } from '../../hooks/useLayoutPrintBed';
 import { setPreviewCanvas, clearPreviewCanvas } from '../../utils/thumbnail';
 import { cutStart } from '../../utils/cutStart';
+import { cutoutEditorShows } from '../../utils/cutoutEditorShows';
 import { describeBin, getStatusAnnouncement } from '../../utils/a11y';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { stackJunctionMm, stackPitchMm } from '@/shared/utils/heightUnits';
@@ -538,15 +539,20 @@ function BinPreviewCanvas({
   // cleared on disable, but guard defensively in case state ever drifts.
   const toolActive = colorTool !== null && showColors;
   const toolInUse = measureActive || toolActive;
+  const editorShows = useDisplayedDesigner((s) => cutoutEditorShows(s) || s.ui.bentoWorkspaceOpen);
+  const inWorkspace = isDesktop && editorShows;
   const onePanel = fitsOnePanel(isMobile, viewportHeight);
   /** The bar of a tool in use has the room of the cut panel. */
   const toolInPlaceOfCut = barsShown && onePanel && toolInUse;
   const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen && !toolInPlaceOfCut;
+  const endTool = (): void => {
+    setMeasureActive(false);
+    setPickerOverlay(null);
+    setColorTool(null);
+  };
   const pressCutButton = (): void => {
     if (toolInPlaceOfCut) {
-      setMeasureActive(false);
-      setPickerOverlay(null);
-      setColorTool(null);
+      endTool();
       if (cutView.on && cutView.panelOpen) return;
     }
     pressCut();
@@ -936,6 +942,9 @@ function BinPreviewCanvas({
                 hasLooseRest={showRestSlider}
                 isSplit={needsSplit}
                 offersSizes={!isPreview && isBinKind && !showSplitPieces}
+                {...(!isPreview && isBinKind && !inWorkspace
+                  ? { features: { lightsParts: !showSplitPieces, onEndTool: endTool } }
+                  : {})}
               />
             )}
             {barsShown && (

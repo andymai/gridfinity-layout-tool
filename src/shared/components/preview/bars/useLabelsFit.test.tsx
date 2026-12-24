@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BAR_NEIGHBOR, BAR_ROOM, useLabelsFit } from './useLabelsFit';
+import { BAR_NEIGHBOR, BAR_ROOM, useBarFit, useLabelsFit } from './useLabelsFit';
 
 const LABELED = 300;
 const ICONS = 90;
+const STEPS = [300, 200, 90];
 const size = { room: 0, neighbor: 0 };
 let resized: () => void = () => {};
 const watched = new Set<Element>();
@@ -27,6 +28,7 @@ beforeEach(() => {
     this: HTMLElement
   ) {
     if (this.hasAttribute(BAR_NEIGHBOR)) return size.neighbor;
+    if (this.dataset.step) return STEPS[Number(this.dataset.step)];
     return this.textContent === 'labels' ? LABELED : ICONS;
   });
 });
@@ -85,5 +87,31 @@ describe('useLabelsFit', () => {
     size.room = 400;
     rerender(<Bar name="de" />);
     expect(bar()).toHaveTextContent('labels');
+  });
+});
+
+describe('useBarFit', () => {
+  function Steps() {
+    const [ref, step] = useBarFit('en', 2);
+    return (
+      <div {...{ [BAR_ROOM]: '' }}>
+        <div ref={ref} data-testid="bar" data-step={step} />
+      </div>
+    );
+  }
+  const at = () => Number(bar().dataset.step);
+
+  it('goes only as far as it has to, and back again', () => {
+    size.room = 150;
+    render(<Steps />);
+    expect(at()).toBe(2);
+    resize(200);
+    expect(at()).toBe(1);
+    resize(299);
+    expect(at()).toBe(1);
+    resize(300);
+    expect(at()).toBe(0);
+    resize(250);
+    expect(at()).toBe(1);
   });
 });

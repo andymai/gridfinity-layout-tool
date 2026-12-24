@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import type { CutPlaneEquation } from './cutPlacement';
+import { HOVERED_BIT, SELECTED_BIT } from './stencilBits';
 import { MODEL_PART } from './viewAids';
 import { CutRig, hitsOnKeptHalf, isClosedMesh, mmPerPixel } from './cutRig';
 
@@ -42,6 +43,18 @@ describe('CutRig', () => {
     const label = new Mesh(new InstancedBufferGeometry(), new MeshBasicMaterial());
     cutOf(solid, edges, label);
     expect([solid, edges, label].map(planesOf)).toEqual([1, 1, 0]);
+  });
+
+  it('leaves the marks of the tints alone', () => {
+    const { copies, face } = cutOf(box());
+    const writers = [...copies.children, face]
+      .map((object) => (object as Mesh).material as Material)
+      .filter(({ stencilWrite }) => stencilWrite);
+    expect(writers).toHaveLength(3);
+    const marks = SELECTED_BIT | HOVERED_BIT;
+    for (const { stencilWriteMask, stencilFuncMask } of writers) {
+      expect([stencilWriteMask & marks, stencilFuncMask & marks]).toEqual([0, 0]);
+    }
   });
 
   it('does not draw the same cut again when its plane is resolved again', () => {

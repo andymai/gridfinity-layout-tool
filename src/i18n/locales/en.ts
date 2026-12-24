@@ -2389,6 +2389,10 @@ const en: Record<string, string> = {
   'binDesigner.part.edit': 'Edit',
   'binDesigner.part.remove': 'Remove',
   'binDesigner.part.removed': 'Removed: {name}',
+  'binDesigner.features.on': 'On',
+  'binDesigner.features.off': 'Off',
+  'binDesigner.features.add': 'Add {name}',
+  'binDesigner.features.added': 'Added: {name}',
   'binDesigner.interiorDimensionsHint':
     'Floor to wall top, before dividers, scoops and label tabs. The stacking lip rises above it.',
   'binDesigner.downloadJSON': 'Download JSON',

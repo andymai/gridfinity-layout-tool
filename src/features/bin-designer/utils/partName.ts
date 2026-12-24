@@ -52,6 +52,14 @@ function cutoutName(ids: readonly string[], params: BinParams, t: TFunction): st
   return first.name?.trim() || t(key, values);
 }
 
+/** Its name in a list with others of its kind, where "Divider" says too little. */
+export function listedPartName(part: BinPart, params: BinParams, t: TFunction): string {
+  if (part.kind !== 'divider') return partName(part, params, t);
+  const order = getCompartmentReadingOrder(params.compartments);
+  const [a, b] = part.between.map((id) => order.indexOf(id) + 1).sort((x, y) => x - y);
+  return t('binDesigner.angledDividers.rowLabel', { a, b });
+}
+
 export function partName(part: BinPart, params: BinParams, t: TFunction): string {
   switch (part.kind) {
     case 'wall':

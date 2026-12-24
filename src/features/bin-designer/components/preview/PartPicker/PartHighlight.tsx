@@ -1,7 +1,16 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, DoubleSide, Vector3 } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  GreaterDepth,
+  NotEqualStencilFunc,
+  ReplaceStencilOp,
+  Vector3,
+} from 'three';
 import type { Camera } from 'three';
+import { HOVERED_BIT, SELECTED_BIT } from '@/shared/components/preview/cutView/stencilBits';
 import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -17,8 +26,26 @@ import type { PickableBin } from './usePickableBin';
 
 const HOVER_OPACITY = 0.22;
 const SELECTED_OPACITY = 0.4;
+/** Of what is behind something else. The list can choose a part that is out of sight. */
+const HIDDEN_SHARE = 0.4;
 /** Over the model and its edge lines, under the labels. */
 const ORDER = 2;
+const TINT = {
+  transparent: true,
+  depthWrite: false,
+  // Cut triangles do not land on quite the depth of the faces they lie on.
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -4,
+  side: DoubleSide,
+  toneMapped: false,
+  stencilWrite: true,
+  stencilZPass: ReplaceStencilOp,
+} as const;
+const HIDDEN = {
+  depthFunc: GreaterDepth,
+  stencilFunc: NotEqualStencilFunc,
+} as const;
 
 function geometryOf(positions: Float32Array): BufferGeometry {
   const geometry = new BufferGeometry();
@@ -123,25 +150,35 @@ export function PartHighlight({
     if (place) onPlace(place);
   });
 
+  const opacity = selected ? SELECTED_OPACITY : HOVER_OPACITY;
+  const bit = selected ? SELECTED_BIT : HOVERED_BIT;
+  const tint = {
+    ...TINT,
+    ...{ color, stencilRef: bit, stencilWriteMask: bit, stencilFuncMask: bit },
+  };
   return (
     <group userData={VIEW_AID}>
       <mesh geometry={surface} renderOrder={ORDER}>
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={selected ? SELECTED_OPACITY : HOVER_OPACITY}
-          depthWrite={false}
-          // Cut triangles do not land on quite the depth of the faces they lie on.
-          polygonOffset
-          polygonOffsetFactor={-1}
-          polygonOffsetUnits={-4}
-          side={DoubleSide}
-          toneMapped={false}
-        />
+        <meshBasicMaterial {...tint} opacity={opacity} />
+      </mesh>
+      <mesh geometry={surface} renderOrder={ORDER + 0.1}>
+        <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
       </mesh>
       {outline && (
         <lineSegments geometry={outline} renderOrder={ORDER}>
           <lineBasicMaterial color={color} transparent depthWrite={false} toneMapped={false} />
+        </lineSegments>
+      )}
+      {outline && (
+        <lineSegments geometry={outline} renderOrder={ORDER + 0.1}>
+          <lineBasicMaterial
+            color={color}
+            transparent
+            opacity={HIDDEN_SHARE}
+            depthFunc={GreaterDepth}
+            depthWrite={false}
+            toneMapped={false}
+          />
         </lineSegments>
       )}
     </group>

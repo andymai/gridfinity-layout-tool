@@ -26,7 +26,7 @@ export function PreviewBottom({
 }: PreviewBottomProps) {
   if (taken) {
     return (
-      <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2">
+      <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2 [:has([data-second-row])>&]:top-31">
         {status}
         {notice}
       </div>

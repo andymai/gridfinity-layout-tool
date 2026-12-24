@@ -1,46 +1,70 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FocusEvent, ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
+import type { FocusEvent, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Popover } from '@/design-system/Popover/Popover';
 import type { BarForm } from './BarButton';
 import { BarButton } from './BarButton';
 
-interface BarMenuProps {
+interface MenuButtonProps {
   readonly form: BarForm;
   readonly icon: ReactNode;
   readonly label: string;
+  readonly open: boolean;
   /** Something in it differs from how the page opens. */
   readonly inUse?: boolean;
+  readonly onToggle: () => void;
+}
+
+interface MenuPanelProps {
+  readonly label: string;
+  readonly button: RefObject<HTMLButtonElement | null>;
   /** On a phone it opens from the bottom, over the settings, so that the model stays in view. */
   readonly asSheet: boolean;
-  readonly children: ReactNode;
+  readonly onClose: () => void;
+  readonly children: ReactNode | ((close: () => void) => ReactNode);
 }
+
+type BarMenuProps = Omit<MenuButtonProps, 'open' | 'onToggle'> &
+  Pick<MenuPanelProps, 'asSheet' | 'children'>;
 
 const FOCUSABLE = ':is(button, input):not([disabled], [tabindex="-1"])';
 
-export function BarMenu({ form, icon, label, inUse = false, asSheet, children }: BarMenuProps) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  const Shell = asSheet ? Sheet : Card;
+/** Apart from its panel, so that it can change places while the panel is open. */
+export const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(
+  ({ open, inUse = false, onToggle, ...button }, ref) => (
+    <BarButton
+      ref={ref}
+      {...button}
+      tone={open || inUse ? 'view' : 'off'}
+      expanded={open}
+      opensDialog
+      onClick={onToggle}
+    />
+  )
+);
+MenuButton.displayName = 'MenuButton';
 
+export function MenuPanel({ label, button, asSheet, onClose, children }: MenuPanelProps) {
+  const Shell = asSheet ? Sheet : Card;
+  return (
+    <Shell label={label} button={button} onClose={onClose}>
+      <h2 className="text-xs font-semibold text-content">{label}</h2>
+      {typeof children === 'function' ? children(onClose) : children}
+    </Shell>
+  );
+}
+
+export function BarMenu({ asSheet, children, ...button }: BarMenuProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <BarButton
-        ref={button}
-        form={form}
-        icon={icon}
-        label={label}
-        tone={open || inUse ? 'view' : 'off'}
-        expanded={open}
-        opensDialog
-        onClick={() => setOpen((v) => !v)}
-      />
+      <MenuButton ref={ref} {...button} open={open} onToggle={() => setOpen((v) => !v)} />
       {open && (
-        <Shell label={label} button={button} onClose={close}>
-          <h2 className="text-xs font-semibold text-content">{label}</h2>
+        <MenuPanel label={button.label} button={ref} asSheet={asSheet} onClose={close}>
           {children}
-        </Shell>
+        </MenuPanel>
       )}
     </>
   );
@@ -48,7 +72,7 @@ export function BarMenu({ form, icon, label, inUse = false, asSheet, children }:
 
 interface ShellProps {
   readonly label: string;
-  readonly button: React.RefObject<HTMLButtonElement | null>;
+  readonly button: RefObject<HTMLButtonElement | null>;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -61,12 +85,13 @@ function Body({ button, onClose, children }: Omit<ShellProps, 'label'>) {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = body.current;
-    const opener = button.current;
+    // Read late: the button can change places while this is open.
+    const refocus = (): void => button.current?.focus({ preventScroll: true });
     el?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     return () => {
       const { activeElement } = document;
       if (activeElement === document.body || el?.contains(activeElement)) {
-        opener?.focus({ preventScroll: true });
+        refocus();
       }
     };
   }, [button]);
@@ -90,7 +115,7 @@ function Card({ label, button, onClose, children }: ShellProps) {
       placement="bottom-end"
       offset={10}
       aria-label={label}
-      className="max-h-[calc(100dvh-1rem)] w-64 overflow-y-auto p-3"
+      className="max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto p-3"
     >
       <Body button={button} onClose={onClose}>
         {children}

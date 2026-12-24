@@ -7,6 +7,7 @@ import {
   LABEL_PLATE_HEIGHT_MM,
   effectiveLabelSocketClearance,
 } from '@/shared/constants/labelPlates';
+import { isOk } from '@/core/result';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { floorTextHostBlock } from '@/shared/utils/floorTextHost';
@@ -44,13 +45,19 @@ import type { InteriorCard } from '@/features/bin-designer/types/interior';
 import { INTERIOR_CARDS } from '@/features/bin-designer/types/interior';
 import { isSlideLid, lidHasFill } from '@/features/bin-designer/types/lid';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
-import { dividedInterior } from '@/shared/utils/compartmentCavities';
+import {
+  compartmentInterior,
+  dividedInterior,
+  dividerConstruction,
+} from '@/shared/utils/compartmentCavities';
+import { divideEvenly } from '@/shared/utils/compartmentRemap';
 import { getCompartmentCount } from '@/shared/utils/compartmentGrid';
 import { checkLidCompatibility } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 import { deriveBodyType } from '@/features/bin-designer/components/panel/BaseSection/bodyType';
 import { buildBlockerReason } from '@/features/bin-designer/components/panel/LidSection/useLidSection.helpers';
 import { floorPatternShutsRaisedShapes, raisedShapesFloor } from '@/shared/utils/raisedShapes';
+import { validateParamsCompartments } from './validation';
 
 /** A lock's reason as the panel shows it, or undefined when the control is live. */
 type Lock = string | undefined;
@@ -201,6 +208,30 @@ export function interiorCardLock(params: BinParams, card: InteriorCard, t: TFunc
   // strand a Solid bin with no way back to Removable.
   const status = getFeatureStatus(params, 'style.slotted');
   return status.conflicts.includes('base.lid') && status.reason ? t(status.reason) : undefined;
+}
+
+const EVEN_SPLITS = [
+  { cols: 2, rows: 1 },
+  { cols: 1, rows: 2 },
+] as const;
+
+/** The first way to halve the inside that leaves both compartments large enough. */
+export function firstSplit(params: BinParams): (typeof EVEN_SPLITS)[number] | undefined {
+  const { thickness } = params.compartments;
+  return EVEN_SPLITS.find(({ cols, rows }) => {
+    const split = { ...params, compartments: divideEvenly(params.compartments, cols, rows) };
+    return (
+      isOk(validateParamsCompartments(params, { cols, rows, thickness })) &&
+      dividerConstruction(split, compartmentInterior(split)) !== 'none'
+    );
+  });
+}
+
+/** Why an undivided bin can't be divided. */
+export function firstDividerLock(params: BinParams, t: TFunction): Lock {
+  const barred = engineLock(params, 'compartments', t);
+  if (barred !== undefined || firstSplit(params)) return barred;
+  return t('binDesigner.settingsSync.compartmentsTooSmall');
 }
 
 export const cutoutsLock = (params: BinParams, t: TFunction): Lock =>
