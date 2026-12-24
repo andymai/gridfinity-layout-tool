@@ -44,7 +44,7 @@ const down = (x: number, y: number): PlateRay => ({
 });
 const params = (stored: Partial<typeof DEFAULT_BASEPLATE_PARAMS>, outline?: DrawerOutline) =>
   buildFullParams(
-    { ...DEFAULT_BASEPLATE_PARAMS, ...stored } as typeof DEFAULT_BASEPLATE_PARAMS,
+    { ...DEFAULT_BASEPLATE_PARAMS, ...stored },
     ...([2, 1, 42, 'end', 'end', undefined, outline] as const)
   );
 const padding = (paddingLeft: number, paddingFront: number) =>
@@ -134,7 +134,7 @@ describe('platePicker', () => {
         { x: 42, y: 42 },
         { x: 0, y: 42 },
       ],
-    } as DrawerOutline;
+    };
     const shaped = params({}, outline);
     const mesh = slab(-42, -21, 42, 21);
     const cells = { ...CELLS, padded: [] };
