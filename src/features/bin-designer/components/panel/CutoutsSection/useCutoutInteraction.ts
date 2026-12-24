@@ -200,6 +200,18 @@ export function useCutoutInteraction({
     });
   }, []);
 
+  useEffect(() => {
+    const take = (): void => {
+      const { requested, setGroupContext } = useCutoutSelection.getState();
+      if (!requested) return;
+      useCutoutSelection.setState({ requested: null });
+      setGroupContext(requested.context);
+      selectIds(requested.ids, false);
+    };
+    take();
+    return useCutoutSelection.subscribe(take);
+  }, [selectIds]);
+
   const deselectAll = useCallback(() => {
     setSelection(new Set());
     setActiveGuides([]);

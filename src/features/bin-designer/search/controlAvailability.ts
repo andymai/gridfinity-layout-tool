@@ -9,6 +9,9 @@ export type SizeAxis = 'columns' | 'rows';
 /** The sizes of one wall's cutout, or of all of them while they are linked. */
 export const wallCutoutTarget = (side: WallSide | 'linked'): string => `bd-wall-cutout-${side}`;
 
+/** A cutout in the list that stands in for the editor on a small screen. */
+export const cutoutTarget = (id: string): string => `bd-cutout-${id}`;
+
 /** Marks one size in there, counted from the left or the front. */
 export const exactSizeTarget = (axis: SizeAxis, index: number): string =>
   `${EXACT_SIZES_TARGET}-${axis}-${index}`;

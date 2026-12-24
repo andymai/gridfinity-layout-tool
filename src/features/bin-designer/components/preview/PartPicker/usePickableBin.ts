@@ -7,14 +7,14 @@ import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
-import type { CompartmentConfig } from '@/shared/types/bin';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { FeatureTag } from '@/shared/types/generation';
 
 export interface PickableBin {
   readonly mesh: TaggedMesh;
   readonly parts: readonly BinPart[];
-  readonly compartments: CompartmentConfig;
+  /** What the mesh was built from. */
+  readonly params: BinParams;
   readonly plates: readonly LabelPlateMeshData[];
 }
 
@@ -52,7 +52,7 @@ export function usePickableBin(): PickableBin | null {
     return {
       mesh: { vertices, indices, faceGroups: tagged ? faceGroups : null },
       parts: binParts(built.params),
-      compartments: built.params.compartments,
+      params: built.params,
       plates: (platesShown && labelPlates?.plates) || NO_PLATES,
     };
   }, [built, platesShown]);

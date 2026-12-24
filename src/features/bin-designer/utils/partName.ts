@@ -1,9 +1,12 @@
-import type { CompartmentConfig, WallSide } from '@/shared/types/bin';
+import type { TFunction } from '@/i18n';
+import type { BinParams, WallSide } from '@/shared/types/bin';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
+import { derivedLabel } from '../components/panel/CutoutsSection/shapeListModel';
+import { groupDisplayNames } from '../components/panel/CutoutsSection/toolSets/toolSetName';
 import type { BinSide } from './partGround';
 import type { BinPart } from './partRegions';
 
-type Plain = Exclude<BinPart['kind'], 'wall' | 'wallCutout' | 'compartment'>;
+type Plain = Exclude<BinPart['kind'], 'wall' | 'wallCutout' | 'cutout' | 'compartment'>;
 
 /** The panel's own words, so that a part is called on the model what it is called beside it. */
 const PLAIN: Readonly<Record<Plain, string>> = {
@@ -12,7 +15,6 @@ const PLAIN: Readonly<Record<Plain, string>> = {
   scoop: 'binDesigner.fingerScoop',
   pullTab: 'binDesigner.pullTab.title',
   handle: 'binDesigner.handles',
-  cutout: 'binDesigner.cutoutEditor.boardCutouts',
   lip: 'assembledHeight.stackingLip',
   base: 'binDesigner.colors.base',
   divider: 'binDesigner.part.divider',
@@ -35,19 +37,33 @@ const WALL_CUTOUTS: Readonly<Record<WallSide, string>> = {
   interior: 'binDesigner.part.wallCutout.interior',
 };
 
-export interface PartName {
-  readonly key: string;
-  readonly params?: Readonly<Record<string, number>>;
+/** As in the list of shapes in the cutout editor. */
+function cutoutName(ids: readonly string[], params: BinParams, t: TFunction): string {
+  const own = params.cutouts.filter(({ id }) => ids.includes(id));
+  const [first] = own;
+  if (first.groupId !== null) {
+    const named = groupDisplayNames(params.cutoutGroupNames, params.cutoutToolSets, t);
+    const name = named[first.groupId]?.trim();
+    if (name) return name;
+    if (own.length > 1) return t('binDesigner.shapeList.group', { count: String(own.length) });
+  }
+  const { key, values } = derivedLabel(first);
+  return first.name?.trim() || t(key, values);
 }
 
-export function partName(part: BinPart, compartments: CompartmentConfig): PartName {
-  if (part.kind === 'wall') return { key: WALLS[part.side] };
-  if (part.kind === 'wallCutout') {
-    return { key: part.side ? WALL_CUTOUTS[part.side] : 'binDesigner.wallCutouts' };
+export function partName(part: BinPart, params: BinParams, t: TFunction): string {
+  switch (part.kind) {
+    case 'wall':
+      return t(WALLS[part.side]);
+    case 'wallCutout':
+      return t(part.side ? WALL_CUTOUTS[part.side] : 'binDesigner.wallCutouts');
+    case 'cutout':
+      return cutoutName(part.ids, params, t);
+    case 'compartment': {
+      const number = getCompartmentReadingOrder(params.compartments).indexOf(part.id) + 1;
+      return t('binDesigner.bento.compartmentFallbackName', { number });
+    }
+    default:
+      return t(PLAIN[part.kind]);
   }
-  if (part.kind === 'compartment') {
-    const number = getCompartmentReadingOrder(compartments).indexOf(part.id) + 1;
-    return { key: 'binDesigner.bento.compartmentFallbackName', params: { number } };
-  }
-  return { key: PLAIN[part.kind] };
 }

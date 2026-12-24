@@ -62,6 +62,8 @@ export interface CutoutSocketPlacement {
   readonly widthU: LabelPlateWidthU;
   /** True when the plate runs along Y (a 90° socket). */
   readonly vertical: boolean;
+  /** What the pocket takes up, in the frame of the center. */
+  readonly box: CutoutAabb;
   /** Standard widths that fit here: what the width picker may offer. */
   readonly fittingWidthsU: readonly LabelPlateWidthU[];
   readonly text: string;
@@ -138,7 +140,7 @@ export function isCutoutSocketVertical(cutout: Pick<Cutout, 'textAngle'>): boole
  * describing pockets nothing ever cuts. `base.solid` is forced false for any
  * style but `'solid'`, so reading it is not the same as reading the style.
  */
-function hasSolidBody(params: BinParams): boolean {
+export function hasSolidBody(params: BinParams): boolean {
   return params.base.solid || params.base.tile === true;
 }
 
@@ -301,7 +303,8 @@ export function planCutoutLabelSockets(input: CutoutSocketPlanInput): CutoutSock
     const widthU =
       isLabelPlateWidthU(override) && fittingWidthsU.includes(override) ? override : autoWidthU;
     const icon = cutout.labelIcon;
-    boxes.push(rectFor(widthU));
+    const box = rectFor(widthU);
+    boxes.push(box);
 
     sockets.push({
       cutoutId: cutout.id,
@@ -309,6 +312,7 @@ export function planCutoutLabelSockets(input: CutoutSocketPlanInput): CutoutSock
       centerY,
       widthU,
       vertical,
+      box,
       fittingWidthsU,
       text: cutout.label.trim(),
       ...(isLabelPlateIconId(icon) ? { icon } : {}),

@@ -39,7 +39,7 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
   }));
 
   const part = bin?.parts.find(({ key }) => key === hoveredKey);
-  const name = bin && part && partName(part, bin.compartments);
+  const name = bin && part && partName(part, bin.params, t);
   return (
     <div
       ref={tag}
@@ -48,7 +48,7 @@ export function PartNameTag({ handle }: { readonly handle: RefObject<PartNameTag
         name ? '' : 'invisible'
       }`}
     >
-      {name && t(name.key, name.params)}
+      {name}
     </div>
   );
 }

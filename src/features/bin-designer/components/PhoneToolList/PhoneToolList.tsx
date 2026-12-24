@@ -14,6 +14,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { CutoutDepthControl } from '../panel/CutoutsSection/CutoutDepthControl';
 import { offFloorIds, packIntoBin } from '../panel/CutoutsSection/packIntoBin';
+import { cutoutTarget } from '../../search/controlAvailability';
 import { derivedLabel } from '../panel/CutoutsSection/shapeListModel';
 
 export function PhoneToolList() {
@@ -84,7 +85,11 @@ export function PhoneToolList() {
           const derived = derivedLabel(cutout);
           const label = named ? named : t(derived.key, derived.values);
           return (
-            <li key={cutout.id} className="space-y-1.5 rounded-md border border-stroke-subtle p-2">
+            <li
+              key={cutout.id}
+              data-help-target={cutoutTarget(cutout.id)}
+              className="space-y-1.5 rounded-md border border-stroke-subtle p-2"
+            >
               <div className="flex items-center gap-1">
                 <span className="min-w-0 flex-1 truncate text-xs text-content">{label}</span>
                 <IconButton
@@ -109,12 +114,14 @@ export function PhoneToolList() {
               </div>
               {/* Text is cut to its own style's depth. */}
               {cutout.shape !== 'text' && (
-                <CutoutDepthControl
-                  cutouts={[cutout]}
-                  maxCutDepth={maxCutDepth}
-                  onUpdate={updateCutoutsBatch}
-                  disabled={false}
-                />
+                <div data-help-focus="">
+                  <CutoutDepthControl
+                    cutouts={[cutout]}
+                    maxCutDepth={maxCutDepth}
+                    onUpdate={updateCutoutsBatch}
+                    disabled={false}
+                  />
+                </div>
               )}
             </li>
           );

@@ -20,7 +20,7 @@ import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { FeatureTag } from '@/shared/types/generation';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
-import { socketUnder } from '../LabelPlateMeshes/seatedPlate';
+import { partAtSeat, plateSeatOf } from '../LabelPlateMeshes/seatedPlate';
 import type { PickableBin } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
@@ -117,12 +117,12 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
 
     const partOf = (picked: ModelPick | null): BinPart | null => {
       if (!picked || !bin) return null;
-      const socket = socketUnder(picked.part);
-      if (socket !== null) return bin.parts.find(({ key }) => key === socket) ?? null;
+      const seat = plateSeatOf(picked.part);
+      if (seat) return partAtSeat(seat, bin.parts) ?? null;
       if (!isBinBody(picked.part)) return null;
       const part = partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
       // Until a new grid is built, the bin on screen has the compartments of the old one.
-      const isCurrent = isSameGrid(bin.compartments, getDisplayed().params.compartments);
+      const isCurrent = isSameGrid(bin.params.compartments, getDisplayed().params.compartments);
       return part && isNamedByGrid(part.key) && !isCurrent ? null : part;
     };
 
