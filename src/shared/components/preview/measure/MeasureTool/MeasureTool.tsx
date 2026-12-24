@@ -95,8 +95,6 @@ interface MeasureToolProps {
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut?: CutPlaneEquation | null;
-  /** Names where the parts are. Points are places in the scene, so a move of a part ends them. */
-  readonly arrangement?: string;
 }
 
 export function MeasureTool({
@@ -104,20 +102,12 @@ export function MeasureTool({
   modelRef,
   highlight,
   cut = null,
-  arrangement = '',
 }: MeasureToolProps) {
   const t = useTranslation();
   const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
 
   const [hover, setHover] = useState<MeasurePoint | null>(null);
-
-  const measuredIn = useRef(arrangement);
-  useEffect(() => {
-    if (measuredIn.current === arrangement) return;
-    measuredIn.current = arrangement;
-    if (actions.now().points.length > 0) actions.clear();
-  }, [arrangement, actions]);
 
   const pick = useCallback(
     (screen: Screen): ModelPick | null => {

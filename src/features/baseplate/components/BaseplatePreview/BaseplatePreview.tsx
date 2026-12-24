@@ -55,6 +55,7 @@ import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
+import { useEndMeasure } from '@/shared/components/preview/measure/useEndMeasure';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
 import { PlateMeasureOverlay, PlateMeasureTool } from './PlateMeasure';
@@ -315,15 +316,24 @@ function BaseplatePreviewView({
     centerZ: targetZ,
     shownRef,
   });
+  useEndMeasure(
+    measure.actions,
+    plateParams,
+    [splitViewMode, stackEnabled, separationMm, stackField?.towers.length].join()
+  );
+  // A phone, or a window as narrow, has room for one of the two panels.
+  const pressCutKey = useCallback(() => {
+    if (isMobile && !cutView.on) measure.actions.setActive(false);
+    toggleCut();
+  }, [cutView.on, isMobile, measure, toggleCut]);
   useBaseplateKeyboard({
     onCameraPreset: setCameraPreset,
     onResetView: resetView,
     onToggleWireframe: toggleWireframe,
     onToggleXray: toggleXray,
-    onToggleCut: toggleCut,
+    onToggleCut: pressCutKey,
     onToggleProjection: toggleProjection,
   });
-  // A phone has room for one of the two panels.
   const toggleMeasure = useCallback(() => {
     trackViewToolUsed('baseplate', 'measure');
     const { now, setActive } = measure.actions;
@@ -595,7 +605,6 @@ function BaseplatePreviewView({
                     modelRef={modelRef}
                     highlight={highlight}
                     cut={cut?.plane ?? null}
-                    arrangement={[splitViewMode, stackEnabled, separationMm].join()}
                   />
                 )}
 
