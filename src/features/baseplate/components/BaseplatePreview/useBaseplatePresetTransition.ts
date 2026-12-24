@@ -18,7 +18,8 @@ export interface CameraFrame {
 /** The frame that shows the whole plate in a viewport of this aspect ratio. */
 export type WholeFrame = (aspect: number) => CameraFrame;
 
-export type MoveCamera = (view: CameraView, frame?: CameraFrame) => void;
+/** `frame` is read at every step, because what it shows can move on the way. */
+export type MoveCamera = (view: CameraView, frame?: () => CameraFrame) => void;
 
 interface CameraMoves {
   /** Turns to a view, of the whole plate unless the move asks for a frame of its own. */
@@ -54,7 +55,7 @@ export function useBaseplatePresetTransition(
   const wholeRef = useLatestRef(whole);
 
   const move = useCallback(
-    function run(duration: number, view: CameraView | null, frame?: CameraFrame): void {
+    function run(duration: number, view: CameraView | null, frame?: () => CameraFrame): void {
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
       turnRef.current = view && (frame ? 'part' : 'whole');
       reframeNextRef.current = false;
@@ -77,7 +78,7 @@ export function useBaseplatePresetTransition(
           const { object: camera, target, domElement: viewport } = controls;
           const { clientWidth = 0, clientHeight = 0 } = viewport ?? {};
           const aspect = clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
-          const { center, distance } = frame ?? wholeRef.current(aspect);
+          const { center, distance } = frame?.() ?? wholeRef.current(aspect);
 
           const eyeAngles = (): THREE.Spherical =>
             angles(...camera.position.clone().sub(target).toArray());
