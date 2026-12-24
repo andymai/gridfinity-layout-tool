@@ -105,6 +105,7 @@
   "baseplate.bedLoads_many": "Drukuje się w {count} załadowaniach stołu",
   "baseplate.bedLoads_other": "Drukuje się w {count} załadowaniach stołu",
   "baseplate.brepFinalizeFailed": "Nie udało się sfinalizować wiernego podglądu — wyeksportowany plik może się nieco różnić.",
+  "baseplate.previewWithoutPopOut": "Ten podgląd nie pokazuje otworów do wypychania magnesów. Eksport je zawiera.",
   "baseplate.computingGeometry": "Dopracowywanie...",
   "baseplate.connectorDesc.dovetail": "Drukowane złącze przesuwne",
   "baseplate.connectorDesc.dovetailKey": "Osobny klucz blokujący",

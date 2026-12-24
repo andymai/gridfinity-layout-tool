@@ -1,5 +1,6 @@
 /** Mesh-entry bookkeeping for baseplate generation results: per-piece entries, group fill-in, single-mesh views. */
 
+import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { MarginMeshEntry, PieceMeshEntry } from '../store/baseplatePageStore';
 import type { GenerationResult } from '@/shared/generation/bridge';
 import type { MarginPiece } from '@/shared/types/bin';
@@ -122,4 +123,42 @@ export function hasMeshOnScreen(state: {
   if (state.pieceMeshes.length > 0) return true;
   const mesh = state.generation.mesh;
   return mesh !== null && mesh.vertices !== null;
+}
+
+/**
+ * True when the canvas has nothing to draw for this tiling. Narrower than
+ * `hasMeshOnScreen`: split and unsplit plates render from different slots, so a
+ * mesh in the other slot is not on screen.
+ */
+export function isBlankForTiling(
+  state: Parameters<typeof hasMeshOnScreen>[0],
+  tiling: Pick<BaseplateTiling, 'isSplit'>
+): boolean {
+  return !hasMeshOnScreen(
+    tiling.isSplit
+      ? { ...state, generation: { mesh: null } }
+      : { ...state, pieceMeshes: { length: 0 } }
+  );
+}
+
+type PopOutParams = Pick<ResolvedBaseplateParams, 'magnetHoles' | 'magnetPopOutHoles'>;
+
+export function wantsPopOutHoles(params: PopOutParams): boolean {
+  return params.magnetHoles && params.magnetPopOutHoles === true;
+}
+
+/** True when the plate on screen was drawn without the pop-out holes it should have. */
+export function lacksPopOutHoles(
+  state: { readonly showsPopOutHoles: boolean },
+  params: PopOutParams
+): boolean {
+  return wantsPopOutHoles(params) && !state.showsPopOutHoles;
+}
+
+/** True for a placeholder an edit can replace at once, since it has no detail to lose. */
+export function isReplaceableStandIn(
+  state: { readonly showsStandIn: boolean; readonly showsPopOutHoles: boolean },
+  params: PopOutParams
+): boolean {
+  return state.showsStandIn && lacksPopOutHoles(state, params);
 }

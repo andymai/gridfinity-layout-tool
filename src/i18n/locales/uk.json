@@ -105,6 +105,7 @@
   "baseplate.bedLoads_many": "Друкується за {count} завантажень столу",
   "baseplate.bedLoads_other": "Друкується за {count} завантажень столу",
   "baseplate.brepFinalizeFailed": "Не вдалося фіналізувати високоточний попередній перегляд — експортований файл може дещо відрізнятися.",
+  "baseplate.previewWithoutPopOut": "Цей попередній перегляд не показує отвори для виштовхування магнітів. В експорті вони будуть.",
   "baseplate.computingGeometry": "Уточнення...",
   "baseplate.connectorDesc.dovetail": "Друковане ковзне з’єднання",
   "baseplate.connectorDesc.dovetailKey": "Окрема вставка-метелик",
