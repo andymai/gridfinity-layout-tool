@@ -266,6 +266,19 @@ describe('MeasureTool', () => {
     expect(measure().points).not.toContainEqual(old);
   });
 
+  it('stays cleared when Escape ends a shift+drag that goes on', () => {
+    seedMesh();
+    render(<Tool modelRef={modelRef} />);
+
+    pointer('pointerdown', 400, 300, { shiftKey: true });
+    pointer('pointermove', 430, 320, { shiftKey: true });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    pointer('pointermove', 460, 340, { shiftKey: true });
+    expect(measure().points).toHaveLength(0);
+  });
+
   it('hands orbit back if it unmounts mid-scrub', () => {
     // Otherwise the camera is frozen for good, with nothing on screen naming
     // the measuring tool as the reason.
