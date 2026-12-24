@@ -24,10 +24,6 @@ interface Taken {
   readonly topPx?: number;
 }
 
-/**
- * Above it, or below it where the top is taken, always within the view, over what
- * stands at the bottom and left of what stands at the right. Null without room for it.
- */
 export function placeBeside(
   place: ScreenRect,
   own: Size,
