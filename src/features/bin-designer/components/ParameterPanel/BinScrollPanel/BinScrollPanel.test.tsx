@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { BinScrollPanel } from './BinScrollPanel';
+import { useLabsStore } from '@/core/store/labs';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
@@ -177,5 +178,18 @@ describe('BinScrollPanel', () => {
     });
     const { container } = render(<BinScrollPanel frame="plain" />);
     expect(container.querySelector('[data-help-target="bd-type"]')).not.toBeNull();
+  });
+
+  it('says which section the mouse rests on once parts can be selected', async () => {
+    const pointed = () => useDesignerStore.getState().ui.pointedSettings;
+    const { container } = render(<BinScrollPanel frame="plain" />);
+    const walls = container.querySelector('[data-help-target="bd-walls"]');
+    if (!walls) throw new Error('no walls');
+    fireEvent.pointerOver(walls, { pointerType: 'mouse' });
+    await new Promise((done) => setTimeout(done, 150));
+    expect(pointed()).toEqual([]);
+    act(() => useLabsStore.getState().enableFeature('model_editing'));
+    fireEvent.pointerOver(walls, { pointerType: 'mouse' });
+    await waitFor(() => expect(pointed()).toEqual(['bd-walls']));
   });
 });

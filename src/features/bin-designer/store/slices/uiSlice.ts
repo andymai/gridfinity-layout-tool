@@ -407,6 +407,12 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setPointedSettings: (path: readonly string[]) => {
+      set((state) => {
+        state.ui.pointedSettings = [...path];
+      });
+    },
+
     setSelectedPartKey: (key: string | null) => {
       set((state) => {
         state.ui.selectedPartKey = key;

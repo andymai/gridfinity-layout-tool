@@ -16,6 +16,7 @@ import { Tabs, Tooltip, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { usePointedSettings } from '@/shared/hooks/usePointedSettings';
 import type { DesignerCategory } from '@/features/bin-designer/types';
 import type { PanelGroup } from '@/features/bin-designer/components/ParameterPanel/groupModified';
 import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
@@ -179,8 +180,9 @@ export function BinPanelShell({
     </Tabs.Root>
   );
 
+  const lightParts = usePointedSettings(useDesignerStore((s) => s.setPointedSettings));
   const column = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" {...lightParts}>
       {searchBar}
       {header}
       {body}
