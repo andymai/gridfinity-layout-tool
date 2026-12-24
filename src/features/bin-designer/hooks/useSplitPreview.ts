@@ -36,10 +36,11 @@ import { computeSplitInputs, setLiveExactSplit, toMeshEntries } from '../utils/s
 import { markLiveSplitBuild } from '../utils/bridgeLease';
 
 export function useSplitPreview(): void {
-  const { generationStatus, epoch, params } = useDesignerStore(
+  const { generationStatus, epoch, meshRestores, params } = useDesignerStore(
     useShallow((s) => ({
       generationStatus: s.generation.status,
       epoch: s.generation.epoch,
+      meshRestores: s.generation.meshRestores,
       params: s.params,
     }))
   );
@@ -71,6 +72,7 @@ export function useSplitPreview(): void {
   const prevStatusRef = useRef(generationStatus);
   const prevNeedsSplitRef = useRef(needsSplit);
   const prevEpochRef = useRef(epoch);
+  const prevRestoresRef = useRef(meshRestores);
   const prevSplitModeRef = useRef(splitMode);
   const previewBridgeRef = useRef<GenerationBridge | null>(null);
   // Shared with useGeneration's bin draft: returns the current skip threshold
@@ -184,6 +186,8 @@ export function useSplitPreview(): void {
     prevNeedsSplitRef.current = needsSplit;
     const prevEpoch = prevEpochRef.current;
     prevEpochRef.current = epoch;
+    const restored = prevRestoresRef.current !== meshRestores;
+    prevRestoresRef.current = meshRestores;
     const modeChanged = prevSplitModeRef.current !== splitMode;
     prevSplitModeRef.current = splitMode;
 
@@ -200,11 +204,13 @@ export function useSplitPreview(): void {
     const justCompleted =
       generationStatus === 'complete' && (prevStatus === 'generating' || prevStatus === 'idle');
     // Turning the design's split switch back on, a larger print bed, or a new
-    // split mode (the app's included) leaves the body as it was: no generation
-    // completes, so the cut starts here. An edit that bumped the epoch waits for
-    // its rebuild instead.
+    // split mode (the app's included) leaves the body as it was, and undo can
+    // bring one back: no generation completes, so the cut starts here. An edit
+    // that bumped the epoch waits for its rebuild instead.
     const cutsCompleteBody =
-      generationStatus === 'complete' && (!neededSplit || modeChanged) && epoch === prevEpoch;
+      generationStatus === 'complete' &&
+      (!neededSplit || modeChanged || restored) &&
+      epoch === prevEpoch;
 
     if (!justCompleted && !cutsCompleteBody) return;
 
@@ -262,5 +268,15 @@ export function useSplitPreview(): void {
         if (usingPool) workerPoolManager.release();
         endLiveSplit();
       });
-  }, [needsSplit, generationStatus, epoch, params, maxGrid, nozzleSizeMm, appSplitMode, splitMode]);
+  }, [
+    needsSplit,
+    generationStatus,
+    epoch,
+    meshRestores,
+    params,
+    maxGrid,
+    nozzleSizeMm,
+    appSplitMode,
+    splitMode,
+  ]);
 }

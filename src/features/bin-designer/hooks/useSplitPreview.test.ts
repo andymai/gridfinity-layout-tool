@@ -597,6 +597,35 @@ describe('useSplitPreview', () => {
     });
   });
 
+  it('cuts the exact pieces of the bin that undo brings back without a build', async () => {
+    const finish = () =>
+      useDesignerStore.getState().setGenerationResult({
+        vertices: new Float32Array(9),
+        normals: new Float32Array(9),
+        indices: new Uint32Array(3),
+        edgeVertices: new Float32Array(0),
+        error: null,
+        timingMs: 1,
+      });
+    setOversizedExplodedState();
+    renderHook(() => useSplitPreview());
+    act(finish);
+    await flush();
+    act(() => {
+      useDesignerStore.getState().setParam('width', 10);
+      useDesignerStore.getState().setGenerationStatus('generating');
+    });
+    act(finish);
+    await flush();
+    mockGenerateSplitPreview.mockClear();
+
+    act(() => useDesignerStore.getState().undo());
+    await flush();
+    expect(mockGenerateSplitPreview).toHaveBeenCalledOnce();
+    expect(mockGenerateSplitPreview.mock.calls[0][0]).toMatchObject({ width: 8 });
+    expect(liveExactSplitParams()).toBe(useDesignerStore.getState().params);
+  });
+
   it('waits for the rebuild when a geometry edit makes the bin oversized', async () => {
     useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status: 'complete' } });
     renderHook(() => useSplitPreview());

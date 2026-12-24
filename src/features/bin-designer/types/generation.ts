@@ -78,6 +78,8 @@ export interface GenerationResult {
   readonly typeStem?: TypeStem;
   /** The ids of the STL imprint pockets that this build leaves out, because their files are not on this device yet. */
   readonly pendingCutouts?: string[];
+  /** The nozzle that its label pockets fit, where that changes them. See `withSocketNozzle`. */
+  readonly nozzleSizeMm?: number;
 }
 
 /** Generation state tracked in the store */
@@ -99,6 +101,8 @@ export interface GenerationState {
    * until the first build finishes.
    */
   readonly builtEpoch: number;
+  /** Counts the meshes that undo and redo brought back in place of a build. */
+  readonly meshRestores: number;
   /**
    * Rolling buffer of recent generation timing snapshots (most recent
    * last, capped at PERF_HISTORY_LIMIT). Powers the dev PerfOverlay.
