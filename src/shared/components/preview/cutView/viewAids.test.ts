@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Group, Mesh, Scene } from 'three';
 import type { Object3D, WebGLRenderer } from 'three';
-import { traverseModel, VIEW_AID, withWholeModel } from './viewAids';
+import { BESIDE_MODEL, traverseModel, VIEW_AID, withWholeModel } from './viewAids';
 
 function sceneWithAid() {
   const scene = new Scene();
@@ -34,6 +34,17 @@ it('puts the cut back after a picture that failed, and leaves a hidden aid hidde
     })
   ).toThrow('lost context');
   expect([renderer.localClippingEnabled, aid.visible, hidden.visible]).toEqual([true, true, false]);
+});
+
+it('brings back the parts beside the model that the cut hides, for the picture only', () => {
+  const { scene } = sceneWithAid();
+  const beside = new Group();
+  beside.userData = { ...BESIDE_MODEL };
+  beside.visible = false;
+  scene.add(beside);
+  const renderer = { localClippingEnabled: true } as WebGLRenderer;
+  expect(withWholeModel(renderer, scene, () => beside.visible)).toBe(true);
+  expect(beside.visible).toBe(false);
 });
 
 it('visits the model without anything under an aid', () => {

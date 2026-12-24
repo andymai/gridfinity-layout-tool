@@ -30,7 +30,7 @@ import {
 } from './thumbnail';
 import type { BinFramingDimensions } from './thumbnail';
 import { useSettingsStore } from '@/core/store';
-import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
+import { BESIDE_MODEL, VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { isPreviewCaptureThemeOnly } from '@/shared/components/preview/usePreviewColors';
 
 describe('thumbnail', () => {
@@ -340,6 +340,34 @@ describe('captures on a custom preview background', () => {
     expect(seen).toEqual(['whole', 'cut', 'whole', 'cut', 'whole', 'cut']);
   });
 
+  it('shows in each picture what it would show without the cut', () => {
+    const scene = new Scene();
+    const [pieces, plateRow] = [new Mesh(), new Mesh()];
+    plateRow.renderOrder = 2;
+    for (const part of [pieces, plateRow]) {
+      part.userData = { ...BESIDE_MODEL };
+      part.visible = false;
+      scene.add(part);
+    }
+    const seen: boolean[][] = [];
+    const renderer = {
+      localClippingEnabled: true,
+      render: vi.fn(() => seen.push([pieces.visible, plateRow.visible])),
+    } as unknown as WebGLRenderer;
+    setPreviewContext(renderer, scene, new PerspectiveCamera(45));
+
+    drawCurrentView(() => null);
+    expect(seen.splice(0)).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    drawViewAtPreset(DIMS, { x: 1, y: 0, z: 0 }, () => null);
+    expect(seen).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+  });
+
   it('takes the view on screen as it is while nothing is cut', () => {
     const renderedInTheme = registerRenderer();
     expect(drawCurrentView((canvas) => canvas)).toBe(mockCanvas);
@@ -444,6 +472,17 @@ describe('exportCommunityGlb', () => {
       setPreviewContext(renderer, scene, new PerspectiveCamera(45));
 
       await expect(exportCommunityGlb()).resolves.toBeNull();
+    });
+
+    it('exports the parts beside the model that a cut hides', async () => {
+      const scene = new Scene();
+      const pieces = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+      pieces.userData = { ...BESIDE_MODEL };
+      pieces.visible = false;
+      scene.add(pieces);
+      setPreviewContext({} as WebGLRenderer, scene, new PerspectiveCamera(45));
+
+      expect(await exportCommunityGlb()).not.toBeNull();
     });
 
     it('skips selection chrome marked with renderOrder >= 2', async () => {

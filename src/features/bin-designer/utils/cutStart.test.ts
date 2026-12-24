@@ -49,6 +49,11 @@ describe('cutStart', () => {
     expect(cutStart(bin({ width: 1, cols: 2, cells: [0, 0] })).x).toBe(21);
   });
 
+  it('goes through a pocket and not along a divider when every pocket is narrow', () => {
+    const { x } = cutStart({ ...bin({ width: 1, cols: 6 }), gridUnitMm: 36 });
+    expect(x).toBe(21);
+  });
+
   it('takes the pocket nearest the middle in a bin smaller than one unit', () => {
     expect(cutStart(bin({ width: 0.5 })).x).toBe(10.5);
   });

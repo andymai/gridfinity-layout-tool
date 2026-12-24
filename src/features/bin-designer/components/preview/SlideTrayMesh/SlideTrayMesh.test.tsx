@@ -7,6 +7,8 @@ import {
   DEFAULT_UI_STATE,
   DEFAULT_GENERATION_STATE,
 } from '@/features/bin-designer/constants';
+import { baseFloorZ } from '@/shared/utils/binDimensions';
+import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { SlideTrayMesh } from './SlideTrayMesh';
 
 vi.mock('@react-three/fiber', () => ({
@@ -105,6 +107,16 @@ describe('SlideTrayMesh', () => {
       <SlideTrayMesh color="#cccccc" lidOffsetMm={0} wireframe={false} />
     );
     expect(groupPosition(container).slice(0, 2)).toEqual([3, -2]);
+  });
+
+  it('is lifted as much as the bin it sits in', () => {
+    seedTray(21);
+    const { params } = useDesignerStore.getState();
+    const { container } = render(
+      <SlideTrayMesh color="#cccccc" lidOffsetMm={0} wireframe={false} />
+    );
+    const floorZ = baseFloorZ(params.base, params.heightUnitMm, params.lid, params.cellMask);
+    expect(groupZ(container)).toBeCloseTo(floorZ + 21 + PREVIEW_Z_OFFSET, 6);
   });
 
   it('rides the explode slider so the assembly opens as one', () => {
