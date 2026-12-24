@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { SegmentedControl } from '@/design-system/SegmentedControl/SegmentedControl';
 import { BarMenu } from './BarMenu';
 
 const show = (asSheet: boolean) =>
@@ -59,6 +60,24 @@ describe.each([
     document.removeEventListener('keydown', under);
     expect(under).toHaveReturnedWith(true);
   });
+});
+
+it('puts the keyboard on the choice that is made, not on the first one', () => {
+  render(
+    <BarMenu form="inline" icon={null} label="Display" asSheet={false}>
+      <SegmentedControl
+        aria-label="Look"
+        value="lines"
+        onChange={vi.fn()}
+        options={[
+          { value: 'solid', label: 'Solid' },
+          { value: 'lines', label: 'Lines' },
+        ]}
+      />
+    </BarMenu>
+  );
+  fireEvent.click(opener());
+  expect(screen.getByRole('radio', { name: 'Lines' })).toHaveFocus();
 });
 
 it('closes a sheet at a tap beside it', () => {

@@ -38,6 +38,20 @@ describe('ToolBar', () => {
     expect(button('Select')).toHaveFocus();
   });
 
+  it('leaves the keyboard where it has gone since a press in the bar', () => {
+    const page = (children: React.ReactNode) => (
+      <>
+        {bar(children)}
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = render(page(<button type="button">Clear</button>));
+    fireEvent.click(button('Clear'));
+    button('Elsewhere').focus();
+    rerender(page(null));
+    expect(button('Elsewhere')).toHaveFocus();
+  });
+
   it('leaves the keyboard alone when a shortcut starts the tool', () => {
     const { rerender } = render(bar());
     rerender(bar(<button type="button">Done</button>));

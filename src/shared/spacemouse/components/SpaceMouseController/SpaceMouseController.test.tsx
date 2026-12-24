@@ -152,8 +152,11 @@ describe('SpaceMouseController', () => {
     expect(onMoved).toHaveBeenCalledTimes(1);
     spaceMouseBus.activeNavlib()?.setViewMatrix(rolledPose(h.state.camera as PerspectiveCamera));
     expect(onMoved).toHaveBeenCalledTimes(2);
-    spaceMouseBus.pressButton(0); // fit
+    // How the driver zooms a parallel view.
+    spaceMouseBus.activeNavlib()?.setViewExtents([-1, -1, -1, 1, 1, 1]);
     expect(onMoved).toHaveBeenCalledTimes(3);
+    spaceMouseBus.pressButton(0); // fit
+    expect(onMoved).toHaveBeenCalledTimes(4);
   });
 
   it('leaves motion the host controls disable alone', () => {
