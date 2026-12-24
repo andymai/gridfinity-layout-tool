@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useBaseSection } from './useBaseSection';
 import { useSettingsStore } from '@/core/store/settings';
@@ -796,8 +796,11 @@ describe('useBaseSection — base-only bin residue', () => {
     });
 
     it('reports the filament that a slicer would save, once the mode is on', () => {
+      const { settings, updateSetting } = useSettingsStore.getState();
+      onTestFinished(() => {
+        updateSetting('printSettings', settings.printSettings);
+      });
       const savingAt = (infillPercent: number): number => {
-        const { settings, updateSetting } = useSettingsStore.getState();
         updateSetting('printSettings', { ...settings.printSettings, infillPercent });
         return renderHook(() => useBaseSection()).result.current.state.detachableSavingPercent;
       };

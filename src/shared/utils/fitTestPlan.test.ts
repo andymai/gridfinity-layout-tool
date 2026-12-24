@@ -8,6 +8,7 @@ import {
   canBuildFitTest,
   clampFitTestThicknessMm,
   cutoutDisplacementMm3,
+  cutoutWallAreaMm2,
   deepestCutoutDepthMm,
   defaultFitTestThicknessMm,
   fitTestCutoutSpans,
@@ -16,6 +17,7 @@ import {
   estimateFitTestVolumeMm3,
   fitTestStampLines,
   fitTestThicknessRangeMm,
+  fitTestWallAreaMm2,
   nudgeSeamsClearOfCutouts,
   openingPerimeterMm,
   planFitTestSplit,
@@ -450,6 +452,30 @@ describe('cutoutDisplacementMm3', () => {
       cutout({ shape: 'rectangle', width: 10, depth: 10, cutDepth: 20, cornerRadius: 0 }),
     ]);
     expect(cutoutDisplacementMm3(params, 5)).toBeCloseTo(10 * 10 * 5, 5);
+  });
+});
+
+describe('cutoutWallAreaMm2', () => {
+  const pocket = cutout({
+    ...{ shape: 'rectangle', width: 100, depth: 60, cutDepth: 4, cornerRadius: 0 },
+    split: { a: { x: -25, y: -40 }, b: { x: -25, y: 40 }, cutDepth: 18 },
+  });
+
+  it('takes each side of a split pocket at its own depth, with the step between them', () => {
+    const [shallow, deep, step] = [110 * 4, 210 * 18, 60 * 14];
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 50)).toBeCloseTo(shallow + deep + step, 3);
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 10)).toBeCloseTo(110 * 4 + 210 * 10 + 60 * 6, 3);
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 3)).toBeCloseTo(320 * 3, 3);
+  });
+});
+
+describe('fitTestWallAreaMm2', () => {
+  it('counts a pocket that stops inside the card only as deep as it goes', () => {
+    const pocket = (cutDepth: number) =>
+      cutout({ shape: 'rectangle', width: 20, depth: 10, cutDepth, cornerRadius: 0 });
+    const area = (cutDepth: number): number => fitTestWallAreaMm2(board({}, [pocket(cutDepth)]), 5);
+    expect(area(1) - fitTestWallAreaMm2(board({}, []), 5)).toBeCloseTo(60);
+    expect(area(8) - area(1)).toBeCloseTo(60 * 4);
   });
 });
 

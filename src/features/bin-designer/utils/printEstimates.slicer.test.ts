@@ -245,10 +245,11 @@ describe('estimatePrint against slicers', () => {
     expect(off(estimatePrint(params).printTimeMinutes, minutes)).toBeLessThan(MAX_TIME_OFF);
   });
 
-  it('keeps the feet hollow under pockets that leave no fill', () => {
+  it.each([0.95, 2.4])('weighs a solid bin with no fill left as a hollow one, %f mm', (wall) => {
     const everywhere = [0, 1, 2, 3].map((i) => ({ ...pocket(0, 0, 200, 200, 60), id: `all-${i}` }));
-    const emptied = estimatePrint(solid(3, 2, 4, everywhere), at(15)).gramsFilament;
-    expect(emptied).toBeLessThan(estimatePrint(bin(3, 2, 4), at(15)).gramsFilament * 1.1);
+    const grams = (params: BinParams): number =>
+      estimatePrint({ ...params, wallThickness: wall }, at(15)).gramsFilament;
+    expect(grams(solid(3, 2, 4, everywhere))).toBeCloseTo(grams(bin(3, 2, 4)), 1);
   });
 
   it('counts the wider lines of a wider nozzle', () => {
