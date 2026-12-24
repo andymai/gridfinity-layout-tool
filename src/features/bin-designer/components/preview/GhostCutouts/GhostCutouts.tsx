@@ -24,7 +24,7 @@ import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;

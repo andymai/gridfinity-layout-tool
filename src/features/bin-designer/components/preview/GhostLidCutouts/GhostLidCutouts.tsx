@@ -30,7 +30,7 @@ import { lidGroupPosition } from '../LidMesh/lidAnchorZ';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import type { Cutout } from '@/features/bin-designer/types';
 import { buildCutoutGeometry } from '../GhostCutouts/ghostCutoutGeometry';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
@@ -41,7 +41,7 @@ interface GhostLidCutoutsProps {
 }
 
 export function GhostLidCutouts({ lidOffsetMm }: GhostLidCutoutsProps) {
-  const ghostColor = useSceneHighlight();
+  const ghostColor = useSceneHighlight('lid');
   const { params, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({ params: s.params, generationStatus: s.generation.status }))
   );

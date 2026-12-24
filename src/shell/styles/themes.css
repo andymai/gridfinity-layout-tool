@@ -246,10 +246,19 @@ html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-on-accent: #000000;
   --text-on-accent: #000000;
 }
-html[data-accent='amber'][data-chrome='quiet'] [data-drawing='on-blue'] {
+html[data-theme='light'][data-accent='amber'][data-chrome='quiet'] [data-drawing] {
+  --color-accent: #2563eb;
+  --color-accent-hover: #3b82f6;
+  --color-accent-muted: color-mix(in srgb, #2563eb 20%, transparent);
+  --color-on-accent: #ffffff;
+  --text-on-accent: #ffffff;
+}
+html[data-accent='amber'][data-chrome='quiet'] [data-drawing][data-drawing='on-blue'] {
   --color-accent: #f59e0b;
   --color-accent-hover: #fbbf24;
   --color-accent-muted: color-mix(in srgb, #f59e0b 25%, transparent);
+  --color-on-accent: #000000;
+  --text-on-accent: #000000;
 }
 
 /* =============================================================================

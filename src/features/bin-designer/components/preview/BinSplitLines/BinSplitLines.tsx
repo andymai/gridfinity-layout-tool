@@ -18,7 +18,7 @@ import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useSettingsStore } from '@/core/store';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { resolveSlant } from '@/shared/utils/slantPlan';
-import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
 const NO_CUTS: number[] = [];
 

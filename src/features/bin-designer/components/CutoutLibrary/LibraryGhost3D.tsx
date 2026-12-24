@@ -73,7 +73,7 @@ export function LibraryGhost3D({
       (ring) => new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, p.y)))
     );
     return { lines: ringLines, fill: new THREE.ShapeGeometry(shapes) };
-  }, [ghost]);
+  }, [ghost, accent]);
 
   useEffect(
     () => () => {
