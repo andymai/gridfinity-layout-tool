@@ -451,6 +451,7 @@ describe('design preview', () => {
     };
     const view: CanvasView = {
       pose: { position: [1, 2, 3], target: [0, 0, 0], up: [0, 0, 1] },
+      center: [0, 0, 0],
       framedDistance: 100,
       projection: 'perspective',
       wireframe: false,

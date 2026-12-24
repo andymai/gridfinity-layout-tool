@@ -426,6 +426,70 @@ describe('useDesignerStore', () => {
       useDesignerStore.getState().setGenerationResult(result);
       expect(useDesignerStore.getState().generation.status).toBe('error');
     });
+
+    describe('the last good build', () => {
+      const FAILED = {
+        vertices: null,
+        normals: null,
+        indices: null,
+        edgeVertices: null,
+        error: 'Generation failed',
+        timingMs: 10,
+      };
+      const meshOf = (first: number) => ({
+        ...FAILED,
+        vertices: new Float32Array([first, 0, 0]),
+        normals: new Float32Array([0, 1, 0]),
+        indices: new Uint32Array([0]),
+        edgeVertices: new Float32Array(0),
+        error: null,
+      });
+      const finish = (result: typeof FAILED | ReturnType<typeof meshOf>): void => {
+        useDesignerStore.getState().setGenerationResult(result);
+        useDesignerStore.getState().setBuiltEpoch(1);
+      };
+      const lastGood = () => useDesignerStore.getState().generation.lastGood;
+
+      it('outlives drafts and failures, also of a build that is no undo step', () => {
+        const mesh = meshOf(1);
+        finish(mesh);
+        const { params, designSession: session } = useDesignerStore.getState();
+        expect(lastGood()).toEqual({ params, mesh, session });
+        expect(lastGood()?.mesh.vertices).toBe(mesh.vertices);
+        finish(FAILED);
+        useDesignerStore.getState().setParam('width', 5);
+        useDesignerStore.getState().setDraftResult(meshOf(2));
+        finish(FAILED);
+        expect(lastGood()?.mesh).toBe(mesh);
+        expect(lastGood()?.params.width).toBe(params.width);
+      });
+
+      it('is a draft where no more than that is built', () => {
+        const draft = meshOf(3);
+        useDesignerStore.getState().setDraftResult(draft);
+        expect(lastGood()).toBeNull();
+        useDesignerStore.getState().setGenerationStatus('complete');
+        useDesignerStore.getState().setBuiltEpoch(1);
+        expect(lastGood()?.mesh).toBe(draft);
+      });
+
+      it('is the bin that an undo brings back without a build', () => {
+        const before = meshOf(4);
+        finish(before);
+        const { width } = useDesignerStore.getState().params;
+        useDesignerStore.getState().setParam('width', width + 1);
+        finish(meshOf(5));
+        useDesignerStore.getState().undo();
+        expect(lastGood()?.params.width).toBe(width);
+        expect(lastGood()?.mesh.vertices).toBe(before.vertices);
+      });
+
+      it('is never another kind of item', () => {
+        useDesignerStore.setState({ itemKind: 'importedMesh' });
+        finish(meshOf(6));
+        expect(lastGood()).toBeNull();
+      });
+    });
   });
 
   describe('UI actions', () => {

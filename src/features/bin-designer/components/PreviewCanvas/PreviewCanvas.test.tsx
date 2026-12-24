@@ -8,7 +8,12 @@ import { useLabsStore } from '@/core/store/labs';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
-import { DEFAULT_LID_SLIDE_CONFIG, type BinParams } from '../../types';
+import {
+  DEFAULT_LID_SLIDE_CONFIG,
+  type BinParams,
+  type DesignerState,
+  type GoodBuild,
+} from '../../types';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { framingCenter } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import { previewFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
@@ -21,14 +26,23 @@ vi.mock('@react-three/fiber', () => ({
     children,
     gl,
     onCreated,
+    role,
+    'aria-label': label,
   }: {
     children: ReactNode;
+    role?: string;
+    'aria-label'?: string;
     gl?: { preserveDrawingBuffer?: boolean };
     onCreated?: (state: { gl: { domElement: HTMLCanvasElement } }) => void;
   }) => {
     onCreated?.({ gl: { domElement: document.createElement('canvas') } });
     return (
-      <div data-testid="r3f-canvas" data-preserve-buffer={String(gl?.preserveDrawingBuffer)}>
+      <div
+        role={role}
+        aria-label={label}
+        data-testid="r3f-canvas"
+        data-preserve-buffer={String(gl?.preserveDrawingBuffer)}
+      >
         {children}
       </div>
     );
@@ -587,6 +601,47 @@ describe('PreviewCanvas', () => {
 
       expect(screen.getByText('Generation failed')).toBeInTheDocument();
       expect(screen.getByLabelText('Revert')).toBeInTheDocument();
+    });
+
+    describe('with an earlier bin that did build', () => {
+      const good: GoodBuild = {
+        params: { ...DEFAULT_BIN_PARAMS, width: 3 },
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 0,
+        },
+        session: 4,
+      };
+      const failAfter = (lastGood: GoodBuild | null, more: Partial<DesignerState> = {}): void => {
+        useDesignerStore.setState({
+          wasmStatus: 'ready',
+          designSession: 4,
+          params: { ...DEFAULT_BIN_PARAMS, width: 5 },
+          generation: { ...DEFAULT_GENERATION_STATE, status: 'error', mesh: null, lastGood },
+          ...more,
+        });
+        render(<PreviewCanvas />);
+      };
+
+      it('keeps that one on screen with the message', () => {
+        failAfter(good);
+        expect(screen.getByText('Generation failed')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: /3×2/ })).toBeInTheDocument();
+      });
+
+      it.each<[string, GoodBuild | null, Partial<DesignerState>]>([
+        ['nothing was built yet', null, {}],
+        ['it is of the design before this one', { ...good, session: 3 }, {}],
+        ['the engine does not run', good, { wasmStatus: 'error' }],
+      ])('shows the message alone where %s', (_, lastGood, more) => {
+        failAfter(lastGood, more);
+        expect(screen.getByRole('status')).toBeInTheDocument();
+        expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      });
     });
 
     it('does not show revert button when no history exists', () => {
