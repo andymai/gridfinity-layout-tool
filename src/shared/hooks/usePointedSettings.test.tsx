@@ -48,7 +48,7 @@ it('says nothing of what the mouse only crosses, and says so at once when it lea
   over('Left');
   over('Nothing');
   rest();
-  expect(onPoint.mock.calls).toEqual([[[]]]);
+  expect(onPoint).not.toHaveBeenCalled();
   over('Left');
   rest();
   fireEvent.pointerLeave(screen.getByTestId('panel'));
@@ -66,6 +66,22 @@ it('lets go as the panel goes', () => {
   const { unmount } = render(<Panel />);
   over('Left');
   rest();
+  unmount();
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+});
+
+it('lets go at once from an empty spot too, however it ends', () => {
+  const { unmount } = render(<Panel />);
+  const restThenMoveOff = (): void => {
+    over('Left');
+    rest();
+    over('Nothing');
+    expect(onPoint).toHaveBeenLastCalledWith(['walls-left', 'walls']);
+  };
+  restThenMoveOff();
+  fireEvent.pointerLeave(screen.getByTestId('panel'));
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+  restThenMoveOff();
   unmount();
   expect(onPoint).toHaveBeenLastCalledWith([]);
 });
