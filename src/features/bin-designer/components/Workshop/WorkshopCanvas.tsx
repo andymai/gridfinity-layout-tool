@@ -25,6 +25,7 @@ import '@/shared/webgl/configureTroikaText';
 import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import { clearPreviewCanvas, setPreviewCanvas } from '@/features/bin-designer/utils/thumbnail';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { usePresetTransition } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import { ViewCube } from '@/shared/components/preview/ViewCube';
@@ -88,7 +89,11 @@ export function WorkshopCanvas() {
           { w: envelope.width * envelope.gridUnitMm, d: envelope.depth * envelope.gridUnitMm }
         )
       : 6;
-  const { moveToView: setCameraPreset, turnToView } = usePresetTransition(
+  const {
+    moveToView: setCameraPreset,
+    turnToView,
+    zoomToFit,
+  } = usePresetTransition(
     controlsRef,
     invalidateRef,
     envelope?.width ?? 2,
@@ -103,7 +108,10 @@ export function WorkshopCanvas() {
     if (useDesignerStore.getState().ui.selectedAssemblyPartIds.length > 0) return;
     setCameraPreset('isometric');
   }, [setCameraPreset]);
+  // Each camera gets orbit controls of its own, which start at this target.
+  const [orbitTarget, setOrbitTarget] = useState<CameraDirection>([0, 0, 15]);
   const toggleProjection = useCallback(() => {
+    if (controlsRef.current) setOrbitTarget(controlsRef.current.target.toArray());
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, []);
   const frameSelection = useCallback(() => frameRef.current?.(), []);
@@ -229,6 +237,7 @@ export function WorkshopCanvas() {
             structure={structure}
             envelope={envelope}
             projection={projection}
+            orbitTarget={orbitTarget}
             missFlashAt={missFlashAt}
             controlsRef={controlsRef}
             invalidateRef={invalidateRef}
@@ -237,6 +246,7 @@ export function WorkshopCanvas() {
             onGestureStart={onGestureStart}
             pickRef={pickRef}
             frameRef={frameRef}
+            zoomToFit={zoomToFit}
             onHoverPart={onHoverPart}
           />
           <ViewCube onView={turnToView} alignment="top-right" margin={[56, 56]} />

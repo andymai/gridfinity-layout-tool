@@ -102,6 +102,7 @@ import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
 import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
@@ -291,17 +292,17 @@ function BinPreviewCanvas({
     presetFramingBox
   );
   const modelRef = useRef<Group>(null);
-  const { zoomToFit } = moves;
-  const fitShown = useCallback(() => {
+  const shownBox = useCallback(() => {
     const model = modelRef.current;
-    zoomToFit(model ? boxAround(shownModel(model).solids) : undefined);
-  }, [zoomToFit]);
+    return model ? boxAround(shownModel(model).solids) : undefined;
+  }, []);
 
   const {
     initialView,
     wireframe,
     xray,
     projection,
+    orbitTarget,
     activePreset,
     lidOffsetMm,
     setLidOffsetMm,
@@ -334,7 +335,8 @@ function BinPreviewCanvas({
     stopFramingRef,
     framedDistance,
     ...moves,
-    zoomToFit: fitShown,
+    framingTarget,
+    shownBox,
   });
   const cameraInitialView = useMemo(
     () =>
@@ -592,7 +594,7 @@ function BinPreviewCanvas({
               <CameraRig
                 projection={projection}
                 initialPosition={[100, -100, 80]}
-                target={framingTarget}
+                target={orbitTarget}
                 // Past the far side of the bin from as far away as the controls let it be.
                 far={Math.max(2000, 4 * framedDistance)}
               />
@@ -824,15 +826,14 @@ function BinPreviewCanvas({
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
-                target={framingTarget}
+                target={orbitTarget}
                 enableDamping
                 dampingFactor={0.12}
                 rotateSpeed={isTouchDevice ? 1.0 : 0.8}
                 zoomSpeed={isTouchDevice ? 1.2 : 1.0}
                 minDistance={20}
                 maxDistance={Math.max(800, 3 * framedDistance)}
-                maxPolarAngle={Math.PI * 0.85}
-                minPolarAngle={Math.PI * 0.05}
+                {...ORBIT_LIMITS}
                 enablePan={isDesktop}
                 onStart={handleOrbitStart}
               />

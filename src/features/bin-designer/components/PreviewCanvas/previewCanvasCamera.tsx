@@ -181,7 +181,7 @@ export function CameraController({
   // lets us re-frame whenever the *active* camera changes — except across a
   // projection swap, which CameraRig already pose-copies.
   const framedCameraRef = useRef<Camera | null>(null);
-  const prevProjectionRef = useRef<Projection>(projection);
+  const framedProjectionRef = useRef<Projection>(projection);
 
   const fov = CAMERA_FOV;
   const box = useMemo(
@@ -195,9 +195,11 @@ export function CameraController({
   // Perspective animates position along the current direction; ortho animates
   // zoom toward the value that yields the same on-screen scale.
   useEffect(() => {
-    const projectionChanged = prevProjectionRef.current !== projection;
-    prevProjectionRef.current = projection;
+    const projectionChanged = framedProjectionRef.current !== projection;
     const cameraChanged = framedCameraRef.current !== camera;
+    // drei swaps the camera one render after the projection.
+    if (projectionChanged && !cameraChanged) return;
+    framedProjectionRef.current = projection;
 
     if (cameraChanged && projectionChanged) {
       // Projection toggle swapped the active camera; CameraRig copies the pose
@@ -352,8 +354,8 @@ interface Frame {
 }
 
 export interface CanvasMoves {
-  /** Turns to a view of the whole bin. */
-  readonly moveToView: (view: CameraView) => void;
+  /** Turns to a view of the whole bin, or of all that is in `shown`. */
+  readonly moveToView: (view: CameraView, shown?: Box3) => void;
   /** Turns around what the camera looks at, from as close by. */
   readonly turnToView: (view: CameraView) => void;
   /** Shows the whole bin from the same angle, or all that is in `shown`. */
@@ -467,9 +469,9 @@ export function usePresetTransition(
   );
 
   const moveToView = useCallback(
-    (view: CameraView) => {
+    (view: CameraView, shown?: Box3) => {
       const controls = controlsRef.current;
-      if (controls) move(controls, view, wholeFrame(controls));
+      if (controls) move(controls, view, wholeFrame(controls, shown));
     },
     [controlsRef, move, wholeFrame]
   );

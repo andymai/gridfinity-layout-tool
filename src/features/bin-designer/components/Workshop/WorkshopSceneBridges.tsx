@@ -1,16 +1,12 @@
-import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useThree } from '@react-three/fiber';
-import type { Group, Vector3 } from 'three';
-import { OrthographicCamera, Vector3 as Vector3Impl } from 'three';
-import { CAMERA_FOV } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
+import type { Group } from 'three';
+import { Box3, Vector3 } from 'three';
+import type { CanvasMoves } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { partFootprint } from '@/shared/types/assemblyPlacement';
-import { distanceToOrthoZoom, orthoZoomTo } from '@/shared/utils/cameraProjection';
 import { storeToScene, type PlacedPart } from './workshopPlacement';
-import { sphereFramingDistance } from '@/shared/utils/cameraPresets';
-import { easeOutCubic } from '@/shared/utils/easing';
 
 /** Screen-space rectangle in canvas-relative CSS pixels. */
 export interface MarqueeRect {
@@ -52,7 +48,7 @@ export function ScenePickBridge({
   const { camera, size } = useThree();
   useEffect(() => {
     pickRef.current = (rect: MarqueeRect): string[] => {
-      const point = new Vector3Impl();
+      const point = new Vector3();
       const ids = new Set<string>();
       for (const placed of placements) {
         point.set(
@@ -77,93 +73,59 @@ export function ScenePickBridge({
   return null;
 }
 
-const FRAME_MS = 350;
+/** Half the size of the smallest thing that fills the view. */
+const LEAST_RADIUS_MM = 10;
 
 /**
- * Zoom-to-selection: tween the orbit target to the selection's center and
- * the camera to a distance that fits its bounding sphere, keeping the
- * current view direction. No selection frames the whole build.
+ * Zoom-to-selection: shows the selected parts from the same angle. No selection
+ * shows the whole build.
  */
 export function FrameSelectionBridge({
   frameRef,
-  controlsRef,
+  zoomToFit,
   placements,
   flatFrameRef,
   baseW,
   baseD,
 }: {
   frameRef: RefObject<(() => void) | null>;
-  controlsRef?: RefObject<OrbitControlsType | null>;
+  zoomToFit: CanvasMoves['zoomToFit'];
   placements: PlacedPart[];
   flatFrameRef: RefObject<Group | null>;
   baseW: number;
   baseD: number;
 }) {
-  const { camera, invalidate, size } = useThree();
-  const animRef = useRef<number | null>(null);
   const placementsRef = useRef(placements);
   useEffect(() => {
     placementsRef.current = placements;
   }, [placements]);
 
   const frame = useCallback((): void => {
-    const controls = controlsRef?.current;
-    if (!controls) return;
     const selection = new Set(useDesignerStore.getState().ui.selectedAssemblyPartIds);
     const all = placementsRef.current;
     const targets = selection.size > 0 ? all.filter((p) => selection.has(p.selectId)) : all;
 
-    let center: Vector3;
-    let radius: number;
-    if (targets.length === 0) {
-      center = new Vector3Impl(0, 0, 10);
-      radius = Math.hypot(baseW, baseD) / 2;
-    } else {
-      let minX = Infinity;
-      let minY = Infinity;
-      let minZ = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      let maxZ = -Infinity;
-      for (const placed of targets) {
-        const footprint = partFootprint(placed.node);
-        const half = Math.max(footprint.w, footprint.d) / 2;
-        minX = Math.min(minX, storeToScene(placed.x, baseW) - half);
-        maxX = Math.max(maxX, storeToScene(placed.x, baseW) + half);
-        minY = Math.min(minY, storeToScene(placed.y, baseD) - half);
-        maxY = Math.max(maxY, storeToScene(placed.y, baseD) + half);
-        minZ = Math.min(minZ, placed.z);
-        maxZ = Math.max(maxZ, placed.topZ);
-      }
-      center = new Vector3Impl((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
-      radius = Math.max(10, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) / 2);
+    const box = new Box3();
+    for (const placed of targets) {
+      const footprint = partFootprint(placed.node);
+      const half = Math.max(footprint.w, footprint.d) / 2;
+      const [x, y] = [storeToScene(placed.x, baseW), storeToScene(placed.y, baseD)];
+      box.expandByPoint(new Vector3(x - half, y - half, placed.z));
+      box.expandByPoint(new Vector3(x + half, y + half, placed.topZ));
     }
-    flatFrameRef.current?.localToWorld(center);
-
-    const distance = sphereFramingDistance(radius, CAMERA_FOV);
-    const direction = camera.position.clone().sub(controls.target).normalize();
-    const targetPos = direction.multiplyScalar(distance).add(center);
-
-    const startPos = camera.position.clone();
-    const startTarget = controls.target.clone();
-    const zoomTo =
-      camera instanceof OrthographicCamera && size.height > 0
-        ? orthoZoomTo(camera, distanceToOrthoZoom(distance, CAMERA_FOV, size.height))
-        : null;
-    const startTime = performance.now();
-    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
-    const step = (): void => {
-      const progress = Math.min((performance.now() - startTime) / FRAME_MS, 1);
-      const eased = easeOutCubic(progress);
-      camera.position.lerpVectors(startPos, targetPos, eased);
-      controls.target.lerpVectors(startTarget, center, eased);
-      zoomTo?.(eased);
-      controls.update();
-      invalidate();
-      animRef.current = progress < 1 ? requestAnimationFrame(step) : null;
-    };
-    step();
-  }, [baseD, baseW, camera, controlsRef, flatFrameRef, invalidate, size.height]);
+    if (box.isEmpty()) {
+      box.min.set(-baseW / 2, -baseD / 2, 10);
+      box.max.set(baseW / 2, baseD / 2, 10);
+    }
+    const radius = box.getSize(new Vector3()).length() / 2;
+    if (radius < LEAST_RADIUS_MM) {
+      const side = LEAST_RADIUS_MM / Math.sqrt(3);
+      const center = box.getCenter(new Vector3());
+      box.setFromCenterAndSize(center, new Vector3(2 * side, 2 * side, 2 * side));
+    }
+    if (flatFrameRef.current) box.applyMatrix4(flatFrameRef.current.matrixWorld);
+    zoomToFit(box);
+  }, [baseD, baseW, flatFrameRef, zoomToFit]);
 
   useEffect(() => {
     frameRef.current = frame;
@@ -190,11 +152,5 @@ export function FrameSelectionBridge({
     return () => window.removeEventListener('keydown', down);
   }, [frame]);
 
-  useEffect(
-    () => () => {
-      if (animRef.current !== null) cancelAnimationFrame(animRef.current);
-    },
-    []
-  );
   return null;
 }

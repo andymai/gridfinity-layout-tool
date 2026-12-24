@@ -47,6 +47,7 @@ import {
 import { BaseplateMesh } from './BaseplateMesh';
 import { MarginMeshes } from './MarginMeshes';
 import { SceneLighting } from '@/shared/components/preview/SceneLighting';
+import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
 import { CameraController } from './CameraController';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
@@ -631,8 +632,7 @@ function BaseplatePreviewView({
                   rotateSpeed={0.8}
                   minDistance={20}
                   maxDistance={maxOrbitDistance}
-                  maxPolarAngle={Math.PI * 0.85}
-                  minPolarAngle={Math.PI * 0.05}
+                  {...ORBIT_LIMITS}
                   enablePan={isDesktop}
                   onStart={handleOrbitStart}
                   onEnd={handleOrbitEnd}
