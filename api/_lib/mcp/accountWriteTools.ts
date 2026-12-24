@@ -4,6 +4,7 @@ import {
   cutoutsForLibrary,
   designBinInput,
   isOk,
+  linkSavedDesigns,
   mcpPlanLayoutInput,
   planForSave,
   runDesignBin,
@@ -12,9 +13,11 @@ import {
   savedDesignData,
   savedLayoutData,
 } from '../agent/index.js';
+import type { NoLipDesign } from '../agent/index.js';
 import { cutoutLibrarySyncEnabled } from '../cutoutLibraryValidation.js';
 import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
+import { logger } from '../logger.js';
 import { photoScansOn, scanPhotos } from './photoScans.js';
 import { registerForScope } from './scopeGate.js';
 import { toolFailure } from './toolFailure.js';
@@ -46,6 +49,54 @@ export function registerAccountWriteTools(
   });
 }
 
+// Each design is one write, and the layout must still fit in the account's writes of the minute.
+const NO_LIP_DESIGNS_MAX = 20;
+
+interface SavedNoLip {
+  readonly designs: { readonly designId: string; readonly name: string; readonly bins: string[] }[];
+  readonly links: ReadonlyMap<string, string>;
+  readonly failed: readonly string[];
+  /** Why the first design that failed did not save. */
+  readonly problem: string;
+}
+
+const named = (designs: SavedNoLip['designs']): string =>
+  designs.map(({ designId, name }) => `${name} (id ${JSON.stringify(designId)})`).join('; ');
+
+async function saveNoLipDesigns(
+  store: AccountStore,
+  userId: string,
+  wanted: readonly NoLipDesign[]
+): Promise<SavedNoLip> {
+  const designs: SavedNoLip['designs'] = [];
+  const links = new Map<string, string>();
+  const failed: string[] = [];
+  let problem = '';
+  for (const [index, { name, params, binIds, labels }] of wanted.entries()) {
+    const refusal = await (async (): Promise<string | null> => {
+      if (index >= NO_LIP_DESIGNS_MAX) {
+        return `One save makes at most ${NO_LIP_DESIGNS_MAX} designs.`;
+      }
+      try {
+        const saved = await store.addDesign(userId, { name, params });
+        if (!isOk(saved)) return saved.error.message;
+        designs.push({ designId: saved.value.id, name, bins: [...labels] });
+        for (const id of binIds) links.set(id, saved.value.id);
+        return null;
+      } catch (error) {
+        logger.warn('MCP no-lip design not saved', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return 'The account could not store it.';
+      }
+    })();
+    if (refusal === null) continue;
+    failed.push(...labels);
+    if (problem === '') problem = refusal;
+  }
+  return { designs, links, failed, problem };
+}
+
 function saveTools(
   server: McpServer,
   account: McpAccount,
@@ -57,27 +108,57 @@ function saveTools(
     {
       title: 'Save a planned drawer to my account',
       description:
-        "Plan a drawer as plan_layout does, then save the plan as a new layout in the signed-in maker's account. The input is the input of plan_layout. The save always makes a new layout and never changes one that the maker has. The layout shows in the app on each device where the maker is signed in, after the next sync. Call it only when the maker asked to save: call plan_layout first to show a plan. Each call makes one more layout, so do not call it again for the same plan. Returns the id of the new layout and the plan.",
+        "Plan a drawer as plan_layout does, then save the plan as a new layout in the signed-in maker's account. The input is the input of plan_layout. For the bins with stackingLip false, the save first makes one new bin design with no stacking lip for each size, and links the bins to it. The save always makes a new layout and never changes one that the maker has. The layout shows in the app on each device where the maker is signed in, after the next sync. Call it only when the maker asked to save: call plan_layout first to show a plan. Each call makes one more layout, so do not call it again for the same plan. Returns the id of the new layout, the new designs, the bins that kept the default lip, and the plan.",
       inputSchema: mcpPlanLayoutInput,
       outputSchema: savedLayoutData,
       annotations: { ...WRITE, title: 'Save a planned drawer to my account' },
     },
     async (input) => {
-      const { output, layout } = planForSave(input, { origin });
+      const { output, layout, noLip, noLipStashed } = planForSave(input, { origin });
       if (layout === null || output.data === undefined) {
         return toolFailure('input', output.content);
       }
-      const saved = await store.addLayout(account.userId, layout);
+      const made = await saveNoLipDesigns(store, account.userId, noLip);
+      const saved = await store.addLayout(account.userId, linkSavedDesigns(layout, made.links));
       if (!isOk(saved)) {
-        return toolFailure(saved.error.reason, `The layout was not saved. ${saved.error.message}`);
+        const orphans =
+          made.designs.length === 0
+            ? ''
+            : ` These new bin designs are in the account already: ${named(made.designs)}. Tell the maker, because one more save makes them again.`;
+        return toolFailure(
+          saved.error.reason,
+          `The layout was not saved. ${saved.error.message}${orphans}`
+        );
       }
+      const lines = [
+        ...(made.designs.length === 0
+          ? []
+          : [
+              `New bin designs with no stacking lip, linked to their bins: ${named(made.designs)}.`,
+            ]),
+        ...(made.failed.length === 0
+          ? []
+          : [
+              `These bins are plain bins with the default stacking lip, because their design did not save: ${made.failed.join(', ')}. ${made.problem} Tell the maker.`,
+            ]),
+        ...(noLipStashed.length === 0
+          ? []
+          : [
+              `These bins are in the stash, so they have no design and keep the default stacking lip: ${noLipStashed.join(', ')}.`,
+            ]),
+      ];
       return {
         content: [
           text(
-            `Saved "${output.data.title}" as a new layout in the account (id ${JSON.stringify(saved.value.id)}). It shows in the app after the next sync.\n${output.content}`
+            `Saved "${output.data.title}" as a new layout in the account (id ${JSON.stringify(saved.value.id)}). It shows in the app after the next sync.\n${[...lines, output.content].join('\n')}`
           ),
         ],
-        structuredContent: { layoutId: saved.value.id, plan: output.data },
+        structuredContent: {
+          layoutId: saved.value.id,
+          designs: made.designs,
+          plainBins: [...made.failed, ...noLipStashed],
+          plan: output.data,
+        },
       };
     }
   );

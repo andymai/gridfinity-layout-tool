@@ -11,7 +11,7 @@ import type { PlanMapSource } from '@/shared/plan/planMapView';
 import { PLAN_DRAWERS_LIMITS } from '../contract/planDrawers';
 import type { PlanDrawersData, PlanDrawersInput } from '../contract/planDrawers';
 import type { ToolContext, ToolOutput } from '../contract/tool';
-import { STASH_REASONS } from './planLayout';
+import { STASH_REASONS, noLipLines } from './planLayout';
 
 export interface PlanDrawersOutput extends ToolOutput<PlanDrawersData> {
   /** One map for each drawer with a bin, in the order of the drawers. */
@@ -204,6 +204,7 @@ export function runPlanDrawers(input: PlanDrawersInput, context: ToolContext): P
       `No drawer held each of these categories whole: ${splitCategories.map((split) => `${split.category} (${split.drawers.join(', ')})`).join('; ')}.`
     );
   }
+  lines.push(...noLipLines(input.bins));
   lines.push(
     'Each drawer has its own link. The tool places each bin on the bottom layer. For a drawer with stacked bins, call plan_layout with its bins.'
   );

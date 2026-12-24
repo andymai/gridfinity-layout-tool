@@ -54,6 +54,8 @@ The server also gives three starter prompts: **Plan a drawer**, **Split a basepl
 
 Where it fits, a plan keeps each category together in its own block of straight rows. Tell the assistant what you use every day, and the plan tries to put those bins nearer the front of the drawer.
 
+A plan can also turn off the stacking lip of a bin on its top layer, for example for long utensils that lie across the rim. When you save the plan, the app makes a bin design with no lip for each size of these bins and links the bins to it.
+
 These tools can't see or change your saved layouts. To let an assistant use them, [connect it to your account](#connect-your-account).
 
 A plan opens in the layout editor with a banner at the top. Click <Ui k="share.banner.saveToMyLayouts" /> to keep it, as with a [shared layout](../sharing/share-links). A design link opens the bin designer and saves the design as a new one in your list. It doesn't change a design that you have. When you ask the assistant for a file to print, it can give a link that also opens the export dialog with STL, 3MF or STEP chosen. You then click the download button.

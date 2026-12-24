@@ -52,6 +52,34 @@ describe('runPlanDrawers', () => {
     ]);
   });
 
+  it('keeps a stacking lip that is off in the link of each drawer', async () => {
+    const result = run({
+      ...trolley,
+      bins: [
+        { label: 'Ladle', width: 3, depth: 1, height: 9, stackingLip: false },
+        { label: 'Fork', width: 3, depth: 1, height: 4, drawer: 'Top', stackingLip: false },
+        { label: 'Cup', width: 1, depth: 1, height: 4, drawer: 'Top' },
+      ],
+    });
+    const links = planDrawersData.parse(result.data).drawers.map((drawer) => drawer.link);
+    const lips = await Promise.all(
+      links.map(async (link) => {
+        const decoded = await decodePlanLink(link.slice(link.indexOf('=') + 1));
+        return isOk(decoded)
+          ? decoded.value.input.bins.map((bin) => [bin.label, bin.stackingLip])
+          : null;
+      })
+    );
+    expect(lips).toEqual([
+      [
+        ['Fork', false],
+        ['Cup', undefined],
+      ],
+      [['Ladle', false]],
+    ]);
+    expect(result.content).toContain('No stacking lip: Ladle, Fork.');
+  });
+
   it('gives one color to a category in every drawer', () => {
     const data = run({
       ...trolley,

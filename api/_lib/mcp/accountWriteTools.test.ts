@@ -9,6 +9,11 @@ vi.mock('./photoScans.js', async (importOriginal) => ({
     Promise.resolve(new Map([...scans.open].filter(([id]) => ids.includes(id)))),
 }));
 
+import {
+  resource as designResource,
+  SCHEMA_VERSION as DESIGN_SCHEMA_VERSION,
+} from '../../sync/designs/[id].js';
+import { resource as layoutResource, SCHEMA_VERSION } from '../../sync/layouts/[id].js';
 import type { AccountStore, SaveResult } from './accountStore.js';
 import {
   ACCOUNT_WRITE_TOOL_NAMES,
@@ -116,6 +121,140 @@ describe('save_layout', () => {
       plan: { title: 'Bench drawer', bins: [{ label: 'M3' }] },
     });
     expect(JSON.stringify(result.content)).toContain('as a new layout in the account');
+  });
+
+  describe('with bins that have no stacking lip', () => {
+    const UTENSILS = {
+      title: 'Utensils',
+      grid: { width: 8, depth: 4 },
+      bins: [
+        { label: 'Spatulas', width: 8, depth: 1, height: 8, stackingLip: false },
+        { label: 'Spoons', width: 8, depth: 1, height: 8, stackingLip: false },
+        { label: 'Ladles', width: 4, depth: 2, height: 8, stackingLip: false },
+        { label: 'Clips', width: 1, depth: 1, height: 3 },
+      ],
+    };
+    type SavedBin = { label: string; linkedDesignId?: string };
+
+    async function save(
+      results: readonly SaveResult[],
+      args: object = UTENSILS,
+      layoutResult?: SaveResult
+    ) {
+      const made = fakeStore(layoutResult);
+      const calls: string[] = [];
+      const store: AccountStore = {
+        ...made.store,
+        addDesign: async (userId, design) => {
+          calls.push('design');
+          await made.store.addDesign(userId, design);
+          return results[made.designs.length - 1];
+        },
+        addLayout: (userId, layout) => {
+          calls.push('layout');
+          return made.store.addLayout(userId, layout);
+        },
+      };
+      const client = await connect(['library:write'], store);
+      const result = await client.callTool({
+        name: 'save_layout',
+        arguments: args as Record<string, unknown>,
+      });
+      const links = Object.fromEntries(
+        ((made.saves[0]?.[1].bins ?? []) as SavedBin[]).map((bin) => [
+          bin.label,
+          bin.linkedDesignId,
+        ])
+      );
+      return { ...made, calls, result, links };
+    }
+    const saved = (id: string): SaveResult => ({ ok: true, value: { id, modifiedAt: 5 } });
+    const refused: SaveResult = {
+      ok: false,
+      error: { reason: 'quota', message: 'The account is full of designs.' },
+    };
+
+    it('makes one design for each size before the layout, and links the bins', async () => {
+      const { calls, designs, links, result } = await save([saved('d-long'), saved('d-wide')]);
+      expect(calls).toEqual(['design', 'design', 'layout']);
+      expect(designs.map(([user]) => user)).toEqual(['u1', 'u1']);
+      expect(designs.map(([, { params }]) => params)).toMatchObject([
+        { width: 8, depth: 1, height: 8, base: { stackingLip: false } },
+        { width: 4, depth: 2, height: 8, base: { stackingLip: false } },
+      ]);
+      expect(links).toEqual({
+        Spatulas: 'd-long',
+        Spoons: 'd-long',
+        Ladles: 'd-wide',
+        Clips: undefined,
+      });
+      expect(result.structuredContent).toMatchObject({
+        designs: [
+          { designId: 'd-long', name: '8 × 1 × 8 bin, no lip', bins: ['Spatulas', 'Spoons'] },
+          { designId: 'd-wide', name: '4 × 2 × 8 bin, no lip', bins: ['Ladles'] },
+        ],
+        plainBins: [],
+      });
+      expect(JSON.stringify(result.content)).not.toContain('When the reader saves the plan');
+    });
+
+    it('writes designs and a layout that the account sync takes', async () => {
+      const { designs, saves } = await save([saved('d-long'), saved('d-wide')]);
+      for (const [, design] of designs) {
+        const put = designResource.buildPut({ ...design, tags: [] }, 5, ID, {
+          schemaVersion: DESIGN_SCHEMA_VERSION,
+        });
+        expect(put).toMatchObject({ ok: true });
+      }
+      const put = layoutResource.buildPut(saves[0][1], 5, ID, { schemaVersion: SCHEMA_VERSION });
+      expect(put).toMatchObject({ ok: true });
+      expect(JSON.stringify(put)).toContain('"linkedDesignId":"d-long"');
+    });
+
+    it('saves a bin as a plain bin when its design does not save, and names it', async () => {
+      const { links, result } = await save([refused, saved('d-wide')]);
+      expect(result.isError).toBeFalsy();
+      expect(links).toEqual({
+        Spatulas: undefined,
+        Spoons: undefined,
+        Ladles: 'd-wide',
+        Clips: undefined,
+      });
+      expect(result.structuredContent).toMatchObject({
+        designs: [{ designId: 'd-wide' }],
+        plainBins: ['Spatulas', 'Spoons'],
+      });
+      expect(JSON.stringify(result.content)).toContain(
+        'because their design did not save: Spatulas, Spoons. The account is full of designs.'
+      );
+    });
+
+    it('names the designs that it made when the layout does not save', async () => {
+      const { result } = await save([saved('d-long'), saved('d-wide')], UTENSILS, refused);
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain('d-long');
+    });
+
+    it('makes no design for a bin in the stash, and names it', async () => {
+      const { designs, result } = await save([], {
+        ...UTENSILS,
+        bins: [{ label: 'Rolling pin', width: 9, depth: 1, height: 8, stackingLip: false }],
+      });
+      expect(designs).toEqual([]);
+      expect(result.structuredContent).toMatchObject({ designs: [], plainBins: ['Rolling pin'] });
+    });
+
+    it('refuses a bin with no lip under another layer', async () => {
+      const { calls, result } = await save([], {
+        ...UTENSILS,
+        bins: [
+          { label: 'Low', width: 1, depth: 1, height: 3, stackingLip: false },
+          { label: 'High', width: 1, depth: 1, height: 3, layer: 2 },
+        ],
+      });
+      expect(result.isError).toBe(true);
+      expect(calls).toEqual([]);
+    });
   });
 
   it('saves nothing for a plan that the planner refuses or an input with an account id', async () => {

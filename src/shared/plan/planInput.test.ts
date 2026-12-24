@@ -72,11 +72,11 @@ describe('planInput', () => {
     expect(found.length).toBeLessThan(15);
   });
 
-  it('takes stackingLip at the app and docs doors, not at MCP', () => {
+  it('takes stackingLip at each door', () => {
     const plan = { grid: { width: 8, depth: 6 }, bins: [{ ...bin, stackingLip: false }] };
     expect(planInput.safeParse(plan).success).toBe(true);
     expect(publicPlanInput.safeParse(plan).success).toBe(true);
-    expect(mcpPlanInput.safeParse(plan).success).toBe(false);
+    expect(mcpPlanInput.safeParse(plan).success).toBe(true);
   });
 
   it('refuses no lip on a bin that names a design', () => {
