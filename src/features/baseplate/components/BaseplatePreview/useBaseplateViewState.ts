@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -18,8 +18,8 @@ import type { MoveCamera } from './useBaseplatePresetTransition';
 /** A camera this much further away than the close-up still shows the cut well. */
 const NEAR_ENOUGH = 1.25;
 
-/** Up to here the slider takes the view along; from further away it can stay in place. */
-const FOLLOWS_WITHIN = 2.5;
+/** Up to here the slider takes a close-up along; from further away the cut stays in view. */
+const FOLLOWS_WITHIN = 1.75;
 
 const countCut = (): void => trackViewToolUsed('baseplate', 'cut');
 
@@ -56,6 +56,8 @@ export function useBaseplateViewState({
   // A plate is thin and wide: framed whole, the face of a cut is a line. So the
   // camera also comes close, unless it is there already.
   const placedRef = useRef(DEFAULT_CUT);
+  /** The last view asked for was the cut, and not the plate. */
+  const closeUpRef = useRef(false);
   const focusOf = useCallback(
     (placement: CutPlacement) => {
       const shown = shownRef.current;
@@ -63,51 +65,63 @@ export function useBaseplateViewState({
     },
     [plateCut, shownRef]
   );
+  /** Whether the camera is on a cut, and at most this many close-ups away from it. */
+  const looksAt = useCallback(
+    (controls: OrbitControlsType, placement: CutPlacement, closeUps: number) => {
+      const shown = shownRef.current;
+      const reach = shown?.plate === plateCut ? shown.box : plateCut.body;
+      return (
+        viewDistance(controls) <= sphereFramingDistance(cellMm, CAMERA_FOV) * closeUps &&
+        distanceToCut(controls.target.toArray(), placement, plateCut, reach) <= cellMm / 2
+      );
+    },
+    [cellMm, plateCut, shownRef]
+  );
   const showCut = useCallback(
     (placement: CutPlacement) => {
       placedRef.current = placement;
+      closeUpRef.current = true;
       const controls = controlsRef.current;
       if (!controls) return;
       const { x, y, z } = controls.object.position.clone().sub(controls.target);
       const view = viewOfCut(placement, [x, y, z]);
+      if (!view && looksAt(controls, placement, NEAR_ENOUGH)) return;
       const distance = sphereFramingDistance(cellMm, CAMERA_FOV);
-      const shown = shownRef.current;
-      const reach = shown?.plate === plateCut ? shown.box : plateCut.body;
-      const near =
-        viewDistance(controls) <= distance * NEAR_ENOUGH &&
-        distanceToCut(controls.target.toArray(), placement, plateCut, reach) <= cellMm / 2;
-      if (!view && near) return;
       moveCamera(view ?? [x, y, z], () => ({ center: focusOf(placedRef.current), distance }));
       if (view) setActivePreset(typeof view === 'string' ? view : null);
     },
-    [cellMm, controlsRef, focusOf, moveCamera, plateCut, shownRef]
+    [cellMm, controlsRef, focusOf, looksAt, moveCamera]
   );
   const { setCutView, placeCut, ...cut } = useCutViewState({
     onUse: countCut,
     onNewFace: showCut,
   });
-  const { on: cutOn, placement: placed } = cut.cutView;
+  const { on: cutOn, placement: lastPlaced } = cut.cutView;
+  useEffect(() => {
+    placedRef.current = lastPlaced;
+  }, [lastPlaced]);
   const placeCutInView = useCallback(
     (placement: CutPlacement) => {
+      const placed = placedRef.current;
       placeCut(placement);
+      placedRef.current = placement;
       const controls = controlsRef.current;
       const sameFace = placement.axis === placed.axis && placement.flipped === placed.flipped;
-      if (!controls || !cutOn || !sameFace) return;
-      placedRef.current = placement;
-      if (viewDistance(controls) > sphereFramingDistance(cellMm, CAMERA_FOV) * FOLLOWS_WITHIN)
-        return;
+      const follows = cutOn && sameFace && closeUpRef.current;
+      if (!controls || !follows || !looksAt(controls, placed, FOLLOWS_WITHIN)) return;
       const way = new Vector3(...focusOf(placement)).sub(new Vector3(...focusOf(placed)));
       controls.target.add(way);
       controls.object.position.add(way);
       controls.update();
     },
-    [cellMm, controlsRef, cutOn, focusOf, placeCut, placed]
+    [controlsRef, cutOn, focusOf, looksAt, placeCut]
   );
 
   const setCameraPreset = useCallback(
     (preset: CameraPreset) => {
       trackViewToolUsed('baseplate', 'camera_preset');
       setActivePreset(preset);
+      closeUpRef.current = false;
       moveCamera(preset);
     },
     [moveCamera]
@@ -115,6 +129,7 @@ export function useBaseplateViewState({
   const resetView = useCallback(() => {
     trackViewToolUsed('baseplate', 'reset');
     setActivePreset('top');
+    closeUpRef.current = false;
     moveCamera('top');
     setCutView(NO_CUT);
   }, [moveCamera, setCutView]);
