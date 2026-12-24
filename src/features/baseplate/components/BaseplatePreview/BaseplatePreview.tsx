@@ -547,7 +547,7 @@ function BaseplatePreviewView({
                         xray={xray}
                         wireframe={wireframe}
                         pickable={!measuring && !barsShown}
-                        tinted={barsShown}
+                        tinted={pickingParts}
                       />
                       <ConnectorKeyMeshes wireframe={wireframe} />
                     </>

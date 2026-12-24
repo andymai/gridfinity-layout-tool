@@ -202,6 +202,15 @@ const pieceOrZone = (
   zone: key && zoneOf(key),
 });
 
+const splitPieces = (tiling: BaseplateTiling | null) => (tiling?.isSplit ? tiling.pieces : []);
+
+/** A rebuild has the same pieces, mostly, so only a piece that is gone is let go. */
+function keepPicksOn(state: PickedPart, pieces: readonly { readonly label: string }[]): void {
+  const has = (label: string | null): boolean => pieces.some((piece) => piece.label === label);
+  if (!has(state.hoveredPieceLabel)) state.hoveredPieceLabel = null;
+  if (!has(state.selectedPieceLabel)) state.selectedPieceLabel = null;
+}
+
 export interface PreviewGridShift {
   readonly x: number;
   readonly y: number;
@@ -289,8 +298,11 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set((state) => {
         // Cast needed: immer wraps readonly arrays in BaseplateTiling.pieces
         state.tiling = tiling as typeof state.tiling;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        keepPicksOn(state, splitPieces(tiling));
+        if (tiling?.isSplit) {
+          if (state.hoveredZone === 'grid') state.hoveredZone = null;
+          if (state.selectedZone === 'grid') state.selectedZone = null;
+        }
       });
     },
 
@@ -300,8 +312,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.pieceMeshes = meshes as PieceMeshEntry[];
         if (meshes.length > 0) state.meshSource = state.buildSource;
         else if (!hasMesh(state)) state.meshSource = null;
-        state.hoveredPieceLabel = null;
-        state.selectedPieceLabel = null;
+        // Between two builds there can be no meshes for a moment.
+        keepPicksOn(state, meshes.length > 0 ? meshes : splitPieces(state.tiling));
       });
     },
 
