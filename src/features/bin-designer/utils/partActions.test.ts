@@ -98,6 +98,20 @@ describe('taking a part away', () => {
     expect(left && isOn(left)).toBe(false);
   });
 
+  it('counts only the wall cutouts that open something', () => {
+    const { walls } = EVERYTHING;
+    const unseen = [{ width: 0 }, { depth: 0 }, { widthMm: 0 }].map((size) => ({
+      ...walls.left,
+      ...size,
+    }));
+    for (const left of unseen) {
+      const params = { ...EVERYTHING, walls: { ...walls, left } };
+      expect(binParts(params).map(({ key }) => key)).not.toContain('wallCutout:left');
+      const none = remove(params, 'wallCutout:right');
+      expect(none?.walls).toMatchObject({ enabled: false, right: walls.right });
+    }
+  });
+
   it('takes the cutout of one wall, and turns the feature off with the last one', () => {
     const left = remove(EVERYTHING, 'wallCutout:left');
     expect(left?.walls).toMatchObject({ enabled: true, left: { enabled: false } });
