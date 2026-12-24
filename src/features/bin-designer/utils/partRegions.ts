@@ -26,7 +26,7 @@ import { dividerJogs, dividerRuns } from '@/shared/utils/dividerRuns';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isSlottedBody } from '@/shared/utils/slotFreeWalls';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
-import { wallCutterDepthMm } from '@/shared/utils/wallCutoutPosition';
+import { cutoutOpens, wallCutterDepthMm } from '@/shared/utils/wallCutoutPosition';
 import type { BinSide, Place, Rect, Storey } from './partGround';
 import {
   above,
@@ -213,15 +213,22 @@ export function binParts(params: BinParams): readonly BinPart[] {
     const tagged = new Map([[FeatureTag.WALL_CUTOUT, own]]);
     parts.push({ kind: 'wallCutout', side, key, place: [], tagged });
   };
+  const opens = (side: WallSide): boolean => {
+    const span = side === 'left' || side === 'right' ? innerD : innerW;
+    return (
+      cutouts[side].enabled && cutoutOpens(cutouts[side], span, wallHeight - params.wallThickness)
+    );
+  };
   if (cutouts.enabled && masked) {
-    if (WALL_SIDES.some((side) => cutouts[side].enabled)) addWallCutout(null, [[overFloor]]);
+    if (WALL_SIDES.some(opens)) addWallCutout(null, [[overFloor]]);
   } else if (cutouts.enabled) {
     // The cutter goes on into the inside, and trims the ends of the dividers there.
     const reach = wallCutterDepthMm(params, base.stackingLip) / 2;
     const reached = wallsOf(inset(rect, reach));
-    const cut = SIDES.filter((side) => cutouts[side].enabled);
+    const cut = SIDES.filter(opens);
     for (const side of cut) addWallCutout(side, wallPlace(reached, side, 0, cut));
-    if (cutouts.interior.enabled && divided) {
+    // The openings of the walls carry on through the dividers, whatever size those have.
+    if (cutouts.interior.enabled && divided && (cut.length > 0 || opens('interior'))) {
       addWallCutout('interior', [cut.map((side) => turned(reached[side]))]);
     }
   }
