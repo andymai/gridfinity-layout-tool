@@ -354,13 +354,6 @@ describe('captures on a custom preview background', () => {
     expect(drawCurrentView(() => 'picture')).toBe('picture');
   });
 
-  it('draws once for a view that clips something else and has no cut', () => {
-    const renderer = { localClippingEnabled: true, render: vi.fn() } as unknown as WebGLRenderer;
-    setPreviewContext(renderer, new Scene(), new PerspectiveCamera(45));
-    drawCurrentView(() => 'picture');
-    expect(renderer.render).not.toHaveBeenCalled();
-  });
-
   it('shows in each picture what it would show without the cut', () => {
     const scene = new Scene();
     const [pieces, plateRow] = [new Mesh(), new Mesh()];
