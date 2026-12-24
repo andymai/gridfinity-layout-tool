@@ -487,6 +487,16 @@ describe('PreviewCanvas', () => {
   });
 
   it('has a view cube with a fit button, but not in a picture of the bin', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe: () => void;
+        constructor(onResize: (entries: readonly object[]) => void) {
+          this.observe = () => onResize([{ contentRect: { height: 700 } }]);
+        }
+        disconnect(): void {}
+      }
+    );
     useDesignerStore.setState({
       wasmStatus: 'ready',
       generation: {

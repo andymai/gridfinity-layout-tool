@@ -3,8 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { CameraDirection } from '@/shared/utils/cameraPresets';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
-import { viewDistance } from './cameraUtils';
+import { distanceToOrthoZoom, viewDistance } from '@/shared/utils/cameraProjection';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 
@@ -46,7 +45,7 @@ function closeUp(camera: PerspectiveCamera | OrthographicCamera, whole = 600) {
   const view = () => {
     const { object, target } = controlsRef.current;
     const angle = object.position.clone().sub(target).normalize();
-    return { target: target.toArray(), angle, distance: viewDistance(controlsRef.current) };
+    return { target: target.toArray(), angle, distance: viewDistance(controlsRef.current, 45) };
   };
   return { ...result.current, controls, controlsRef, viewport, rerender, view };
 }

@@ -1,13 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import {
+  distanceToOrthoZoom,
+  orthoZoomToDistance,
+  viewDistance,
+} from '@/shared/utils/cameraProjection';
 import { CAMERA_FOV, usePresetTransition } from './previewCanvasCamera';
 
 const controlsOf = (camera: PerspectiveCamera | OrthographicCamera): OrbitControlsType => {
   camera.position.set(0, -200, 120);
-  return { object: camera, target: new Vector3(), update: vi.fn() } as unknown as OrbitControlsType;
+  const domElement = { clientWidth: 600, clientHeight: 600 };
+  const controls = { object: camera, target: new Vector3(), domElement, update: vi.fn() };
+  return controls as unknown as OrbitControlsType;
 };
 
 function renderTurn(camera: PerspectiveCamera | OrthographicCamera = new PerspectiveCamera(45)) {
@@ -19,7 +25,9 @@ function renderTurn(camera: PerspectiveCamera | OrthographicCamera = new Perspec
     const { object, target } = controlsRef.current ?? controlsOf(new PerspectiveCamera());
     return object.position.clone().sub(target).normalize();
   };
-  return { ...result.current, controlsRef, way };
+  const distance = (): number =>
+    viewDistance(controlsRef.current ?? controlsOf(new PerspectiveCamera()), CAMERA_FOV);
+  return { ...result.current, controlsRef, way, distance };
 }
 
 beforeEach(() => {
@@ -99,6 +107,46 @@ it('frames the bin in a parallel view that was zoomed in', () => {
   );
 });
 
+it.each([
+  ['perspective', () => new PerspectiveCamera(45)],
+  ['parallel', () => new OrthographicCamera(-300, 300, 300, -300)],
+])('turns around a part from as close by as it was, in a %s view', (_name, create) => {
+  const camera = create();
+  const { turnToView, controlsRef, way, distance } = renderTurn(camera);
+  controlsRef.current?.target.set(30, 20, 40);
+  camera.position.set(30, -40, 60);
+  camera.zoom = camera instanceof OrthographicCamera ? 12 : 1;
+  const close = distance();
+  turnToView([1, 0, 0]);
+  vi.advanceTimersByTime(600);
+  expect(way().x).toBeCloseTo(1);
+  expect(controlsRef.current?.target.toArray()).toEqual([30, 20, 40]);
+  expect(distance()).toBeCloseTo(close);
+});
+
+it('still ends on the whole bin when the cube is pressed on the way to that', () => {
+  const { moveToView, turnToView, controlsRef, way } = renderTurn();
+  controlsRef.current?.target.set(60, 0, 0);
+  moveToView([0, -1, 0.3]);
+  vi.advanceTimersByTime(100);
+  turnToView([1, 0, 0]);
+  vi.advanceTimersByTime(600);
+  expect(controlsRef.current?.target.x).toBeCloseTo(0);
+  expect(way().x).toBeCloseTo(1);
+});
+
+it('starts from as far as a parallel view shows when the projection changes on the way', () => {
+  const parallel = new OrthographicCamera(-300, 300, 300, -300);
+  parallel.zoom = 40;
+  const { moveToView, controlsRef } = renderTurn(parallel);
+  const close = orthoZoomToDistance(40, CAMERA_FOV, 600);
+  moveToView([1, 0, 0]);
+  controlsRef.current = controlsOf(new PerspectiveCamera(45));
+  vi.advanceTimersByTime(8);
+  const { object, target } = controlsRef.current;
+  expect(object.position.distanceTo(target)).toBeLessThan(close * 3);
+});
+
 describe('zoom to fit', () => {
   it('shows the whole bin from the same angle', () => {
     const { moveToView, zoomToFit, controlsRef, way } = renderTurn();
@@ -117,12 +165,39 @@ describe('zoom to fit', () => {
     );
   });
 
-  it('lets a turn end, because that shows the whole bin too', () => {
+  it('lets a turn end where it was going', () => {
     const { moveToView, zoomToFit, way } = renderTurn();
     moveToView([1, 0, 0]);
     vi.advanceTimersByTime(100);
     zoomToFit();
     vi.advanceTimersByTime(600);
     expect(way().x).toBeCloseTo(1);
+  });
+
+  it('shows all of the model that is on screen, with its lid high above it', () => {
+    const { moveToView, zoomToFit, distance, controlsRef } = renderTurn();
+    moveToView([1, 0, 0]);
+    vi.advanceTimersByTime(600);
+    const closed = distance();
+    zoomToFit(new Box3(new Vector3(-42, -42, 0), new Vector3(42, 42, 160)));
+    vi.advanceTimersByTime(600);
+    expect(controlsRef.current?.target.z).toBeCloseTo(80);
+    expect(distance()).toBeGreaterThan(closed * 1.3);
+  });
+
+  it('stands back in a window that is narrower than the bin', () => {
+    const { zoomToFit, distance, controlsRef } = renderTurn();
+    zoomToFit();
+    vi.advanceTimersByTime(600);
+    const square = distance();
+    Object.assign(controlsRef.current?.domElement ?? {}, { clientWidth: 450 });
+    zoomToFit();
+    vi.advanceTimersByTime(600);
+    expect(distance()).toBeCloseTo(square);
+    Object.assign(controlsRef.current?.domElement ?? {}, { clientWidth: 240 });
+    zoomToFit();
+    vi.advanceTimersByTime(600);
+    const halfWidth = Math.atan(Math.tan(Math.PI / 8) * 0.4);
+    expect(distance() * Math.sin(halfWidth)).toBeGreaterThan(Math.hypot(42, 42, 10.5));
   });
 });

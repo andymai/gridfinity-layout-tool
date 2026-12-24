@@ -38,7 +38,7 @@ describe('useDoubleTapReset', () => {
     vi.useRealTimers();
   });
 
-  function render(opts: { disabled?: boolean; windowMs?: number } = {}) {
+  function render(opts: Partial<Parameters<typeof useDoubleTapReset>[0]> = {}) {
     return renderHook(() => useDoubleTapReset({ onDoubleTap, ...opts }));
   }
 
@@ -53,6 +53,22 @@ describe('useDoubleTapReset', () => {
       result.current.onPointerDown(pointerEvent({ pointerId: 1 }));
       result.current.onPointerUp(pointerEvent({ pointerId: 1 }));
     });
+    expect(onDoubleTap).toHaveBeenCalledOnce();
+  });
+
+  it('leaves two quick taps on something else in the canvas alone', () => {
+    const { result } = render({ ignores: (e) => e.clientX > 500 });
+    const tapTwice = (clientX: number): void => {
+      for (let i = 0; i < 2; i++) {
+        act(() => {
+          result.current.onPointerDown(pointerEvent({ pointerId: 1, clientX }));
+          result.current.onPointerUp(pointerEvent({ pointerId: 1, clientX }));
+        });
+      }
+    };
+    tapTwice(600);
+    expect(onDoubleTap).not.toHaveBeenCalled();
+    tapTwice(100);
     expect(onDoubleTap).toHaveBeenCalledOnce();
   });
 

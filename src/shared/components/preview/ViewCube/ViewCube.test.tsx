@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Vector3 } from 'three';
 import { ViewCube } from './ViewCube';
@@ -13,11 +13,12 @@ vi.mock('@react-three/drei', () => ({
   GizmoHelper: ({ children }: { children: ReactNode }) => children,
   GizmoViewcube: (props: CubeProps) => {
     cube.props = props;
-    return null;
+    return <output />;
   },
 }));
 
 const onView = vi.fn();
+const onPressBehind = vi.fn();
 const stopPropagation = vi.fn();
 const click = (at: { face?: number[]; part?: number[]; delta?: number }): void => {
   cube.props?.onClick({
@@ -31,7 +32,11 @@ const click = (at: { face?: number[]; part?: number[]; delta?: number }): void =
 
 beforeEach(() => {
   onView.mockClear();
-  render(<ViewCube onView={onView} />);
+  render(
+    <div onPointerDown={onPressBehind}>
+      <ViewCube onView={onView} />
+    </div>
+  );
 });
 
 it('names its faces for a scene whose up is z', () => {
@@ -52,4 +57,9 @@ it.each([
 it('takes a drag that ends on it for no click', () => {
   click({ face: [1, 0, 0], delta: 30 });
   expect(onView).not.toHaveBeenCalled();
+});
+
+it('keeps a press from what is behind it', () => {
+  fireEvent.pointerDown(screen.getByRole('status'));
+  expect(onPressBehind).not.toHaveBeenCalled();
 });
