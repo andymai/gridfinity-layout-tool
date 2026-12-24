@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGeneration } from './useGeneration';
 import { useDesignerStore } from '../store';
+import {
+  INITIAL_LABEL_LIST_PREVIEW_STATE,
+  useLabelListPreviewStore,
+} from '../store/labelListPreview';
+import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_GENERATION_STATE } from '../constants';
 import { buildsHosted } from '../utils/buildHost';
 import type { GenerationBridge, KernelName } from '@/shared/generation/bridge';
@@ -902,6 +907,212 @@ describe('useGeneration', () => {
       resolveAcquire(mockBridge);
       await vi.advanceTimersByTimeAsync(1);
     });
+  });
+
+  describe('undo while the undone edit still builds', () => {
+    const meshOf = (x: number): { mesh: MeshData; timingMs: number } => ({
+      mesh: {
+        vertices: new Float32Array([0, 0, 0, x, 0, 0, 0, x, 0]),
+        normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        indices: new Uint32Array([0, 1, 2]),
+        edgeVertices: new Float32Array(0),
+        triangleCount: 1,
+      },
+      timingMs: 5,
+    });
+    const settle = () => act(() => vi.advanceTimersByTimeAsync(1));
+
+    /** Undoes an edit whose build, or draft, then ends with `end`. */
+    const undoThen = async (
+      slow: 'generate' | 'draft',
+      end: (settleBuild: {
+        resolve: (r: ReturnType<typeof meshOf>) => void;
+        reject: (e: Error) => void;
+      }) => void
+    ): Promise<Float32Array | null | undefined> => {
+      const generate = mockBridge.generate as ReturnType<typeof vi.fn>;
+      const drafts = vi.fn().mockReturnValue(new Promise(() => {}));
+      if (slow === 'draft') {
+        mockAcquirePreview.mockResolvedValue({
+          isDestroyed: false,
+          generateImmediate: drafts,
+        } as unknown as GenerationBridge);
+      }
+      // A scoop takes the bin off the direct mesh, so the Manifold draft runs.
+      useDesignerStore.setState({
+        params: { ...PRISTINE_PARAMS, scoop: { ...PRISTINE_PARAMS.scoop, enabled: true } },
+      });
+      generate.mockResolvedValue(meshOf(1));
+      renderHook(() => useGeneration());
+      await settle();
+      const before = useDesignerStore.getState().generation.mesh?.vertices;
+      const build = Promise.withResolvers<ReturnType<typeof meshOf>>();
+      generate.mockReturnValue(slow === 'generate' ? build.promise : new Promise(() => {}));
+      if (slow === 'draft') drafts.mockReturnValue(build.promise);
+      act(() => useDesignerStore.getState().setParam('width', 5));
+      await settle();
+      act(() => useDesignerStore.getState().undo());
+      end(build);
+      await settle();
+      return before;
+    };
+
+    it.each(['generate', 'draft'] as const)(
+      'keeps the bin that undo brought back when the %s of the other lands',
+      async (slow) => {
+        const before = await undoThen(slow, ({ resolve }) => resolve(meshOf(9)));
+        const { generation } = useDesignerStore.getState();
+        expect(before).toBeDefined();
+        expect(generation.mesh?.vertices).toBe(before);
+        expect(generation).toMatchObject({ status: 'complete', isDraft: false });
+        expect(generation.builtEpoch, 'nothing is left to wait for').toBe(generation.epoch);
+      }
+    );
+
+    it('takes no error of the undone edit', async () => {
+      const before = await undoThen('generate', ({ reject }) => reject(new Error('too deep')));
+      const { generation } = useDesignerStore.getState();
+      expect(generation.status).toBe('complete');
+      expect(generation.mesh?.vertices).toBe(before);
+    });
+
+    it('leaves the model of the undone edit out of the history', async () => {
+      const before = await undoThen('generate', ({ resolve }) => resolve(meshOf(9)));
+      (mockBridge.generate as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await settle();
+      act(() => useDesignerStore.getState().undo());
+      expect(useDesignerStore.getState().generation.mesh?.vertices).toBe(before);
+    });
+
+    it('leaves the timeout of the undone build running, for a worker that is stuck', async () => {
+      const cancel = mockBridge.cancel as ReturnType<typeof vi.fn>;
+      cancel.mockClear();
+      await undoThen('generate', () => {});
+      expect(cancel).not.toHaveBeenCalled();
+    });
+
+    describe('with a pocket that fits to the nozzle', () => {
+      const generate = mockBridge.generate as ReturnType<typeof vi.fn>;
+      const setNozzle = (nozzleSizeMm: number): void => {
+        useSettingsStore.setState(({ settings }) => ({
+          settings: { ...settings, printSettings: { ...settings.printSettings, nozzleSizeMm } },
+        }));
+      };
+      const before = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+      afterEach(() => setNozzle(before));
+
+      /** A bin of the 0.4 mm nozzle, edited to 5 wide and then set to 0.8 mm. */
+      const editThenWiden = async (rebuilt: Promise<ReturnType<typeof meshOf>>): Promise<void> => {
+        setNozzle(0.4);
+        useDesignerStore.setState({
+          params: {
+            ...PRISTINE_PARAMS,
+            label: { ...PRISTINE_PARAMS.label, enabled: true, mode: 'socket' },
+          },
+        });
+        generate.mockResolvedValue(meshOf(1));
+        renderHook(() => useGeneration());
+        await settle();
+        act(() => useDesignerStore.getState().setParam('width', 5));
+        await settle();
+        generate.mockReturnValue(rebuilt);
+        act(() => setNozzle(0.8));
+        await settle();
+        generate.mockClear();
+        generate.mockResolvedValue(meshOf(2));
+      };
+
+      it.each([
+        ['still builds', () => new Promise<ReturnType<typeof meshOf>>(() => {})],
+        ['is built', () => Promise.resolve(meshOf(9))],
+      ])('builds what undo brings back for the new nozzle when that %s', async (_, rebuilt) => {
+        await editThenWiden(rebuilt());
+        act(() => useDesignerStore.getState().undo());
+        await settle();
+        const { width } = PRISTINE_PARAMS;
+        expect(generate).toHaveBeenCalledOnce();
+        expect(generate.mock.calls[0][0]).toMatchObject({ width, nozzleSizeMm: 0.8 });
+        const { mesh, status } = useDesignerStore.getState().generation;
+        expect(mesh?.vertices?.[3]).toBe(2);
+        expect(status).toBe('complete');
+      });
+
+      it('builds nothing again when the nozzle is the same', async () => {
+        await editThenWiden(Promise.resolve(meshOf(9)));
+        act(() => useDesignerStore.getState().setParam('width', 4));
+        await settle();
+        generate.mockClear();
+        act(() => useDesignerStore.getState().undo());
+        await settle();
+        expect(generate).not.toHaveBeenCalled();
+      });
+    });
+
+    it('builds what undo brings back with the previewed line of a label list', async () => {
+      const generate = mockBridge.generate as ReturnType<typeof vi.fn>;
+      useDesignerStore.setState({
+        params: { ...PRISTINE_PARAMS, label: { ...PRISTINE_PARAMS.label, enabled: true } },
+      });
+      generate.mockResolvedValue(meshOf(1));
+      renderHook(() => useGeneration());
+      await settle();
+      act(() => useDesignerStore.getState().setParam('width', 5));
+      await settle();
+      act(() => useLabelListPreviewStore.setState({ line: ['M3'] }));
+      await settle();
+      generate.mockClear();
+      act(() => useDesignerStore.getState().undo());
+      await settle();
+      act(() => useLabelListPreviewStore.setState(INITIAL_LABEL_LIST_PREVIEW_STATE));
+      expect(generate).toHaveBeenCalledOnce();
+      expect(generate.mock.calls[0][0]).toMatchObject({
+        width: PRISTINE_PARAMS.width,
+        compartments: { compartmentTexts: ['M3'] },
+      });
+    });
+
+    it('builds the next edit as ever', async () => {
+      await undoThen('generate', ({ resolve }) => resolve(meshOf(9)));
+      const next = meshOf(3);
+      (mockBridge.generate as ReturnType<typeof vi.fn>).mockResolvedValue(next);
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await settle();
+      expect(useDesignerStore.getState().generation.mesh?.vertices).toBe(next.mesh.vertices);
+    });
+  });
+
+  it('keeps the error of compartments that are too small when an older build lands', async () => {
+    const generate = mockBridge.generate as ReturnType<typeof vi.fn>;
+    const settle = () => act(() => vi.advanceTimersByTimeAsync(1));
+    renderHook(() => useGeneration());
+    await settle();
+    const built = await (generate.mock.results[0].value as Promise<unknown>);
+    const older = Promise.withResolvers<unknown>();
+    generate.mockReturnValue(older.promise);
+    act(() => useDesignerStore.getState().setParam('height', 5));
+    await settle();
+    const cols = 30;
+    act(() => {
+      useDesignerStore.setState((s) => ({
+        params: {
+          ...s.params,
+          compartments: {
+            ...s.params.compartments,
+            cols,
+            rows: 1,
+            cells: Array.from({ length: cols }, (_, i) => i),
+          },
+        },
+        generation: { ...s.generation, epoch: s.generation.epoch + 1 },
+      }));
+    });
+    await settle();
+    expect(useDesignerStore.getState().generation.status).toBe('error');
+    older.resolve(built);
+    await settle();
+    expect(useDesignerStore.getState().generation.status).toBe('error');
+    expect(useDesignerStore.getState().generation.mesh?.vertices).toBeNull();
   });
 
   describe('builtEpoch', () => {
