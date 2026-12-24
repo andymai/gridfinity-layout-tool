@@ -8,13 +8,19 @@ import {
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
 import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
+import { partsOfSettings } from '@/features/bin-designer/utils/partActions';
+import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { isNamedByGrid, isSameGrid } from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import { CompartmentPicker } from '../CompartmentPicker';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import { PartHighlight } from './PartHighlight';
 import { usePartPointer } from './usePartPointer';
+import type { PickableBin } from './usePickableBin';
 import { usePickableBin } from './usePickableBin';
+
+const named = (bin: PickableBin | null, key: string | null): readonly BinPart[] =>
+  bin?.parts.filter((part) => part.key === key) ?? [];
 
 export interface PartPickerProps {
   readonly modelRef: RefObject<Object3D | null>;
@@ -64,10 +70,14 @@ export function PartPicker({
       setPinned: s.setPinnedCompartmentId,
     }))
   );
+  const { cellId, pointed } = useDisplayedDesigner(
+    useShallow((s) => ({ cellId: s.ui.hoveredCompartmentId, pointed: s.ui.pointedSettings }))
+  );
   usePartPointer({ bin, modelRef, cut, viewCube, onPoint });
 
   const hovered = bin?.parts.find(({ key }) => key === hoveredKey);
-  const selected = bin?.parts.find(({ key }) => key === selectedKey);
+  const selectedParts = useMemo(() => named(bin, selectedKey), [bin, selectedKey]);
+  const selected = selectedParts.at(0);
 
   // The sizes of a compartment show for the one under the pointer and the selected one.
   const hoveredId = hovered?.kind === 'compartment' ? hovered.id : null;
@@ -102,14 +112,24 @@ export function PartPicker({
     return [normal.x, normal.y, normal.z, constant + normal.z * PREVIEW_Z_OFFSET];
   }, [cut]);
 
+  const lit = useMemo(() => {
+    if (!bin) return [];
+    if (hovered) return [hovered];
+    const own = partsOfSettings(pointed, bin.parts, bin.params, cellId);
+    if (isSameGrid(bin.params.compartments, { cols, cells })) return own;
+    // Until the bin is built again, its compartments are not the ones in the panel.
+    return own.filter(({ key, kind }) => kind !== 'inside' && !isNamedByGrid(key));
+  }, [bin, hovered, cellId, pointed, cols, cells]);
+  const others = useMemo(() => lit.filter(({ key }) => key !== selectedKey), [lit, selectedKey]);
+
   // Without a list of parts, the openings still show their sizes.
   if (!bin || bin.parts.length === 0) return <CompartmentPicker />;
   const shared = { bin, color: highlight, cut: kept, plateSlideMm };
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET]}>
-      {selected && <PartHighlight {...shared} part={selected} selected onPlace={onPlace} />}
-      {hovered && hovered !== selected && (
-        <PartHighlight {...shared} part={hovered} selected={false} />
+      {selected && <PartHighlight {...shared} parts={selectedParts} selected onPlace={onPlace} />}
+      {others.length > 0 && (
+        <PartHighlight {...shared} parts={others} selected={false} strong={!hovered} />
       )}
     </group>
   );

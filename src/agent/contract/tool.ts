@@ -16,6 +16,8 @@ export interface ToolContext {
     format: DesignExportFormat,
     kind: PrintFileKind
   ) => Promise<string | null>;
+  /** `printFileLink` made the file already and gives its path on this computer. */
+  readonly printFilesOnDisk?: boolean;
   /**
    * The photos of each scan that is still open, by scan id: the SVG that its
    * page sent for each one, oldest first. A door without it reads no scan.

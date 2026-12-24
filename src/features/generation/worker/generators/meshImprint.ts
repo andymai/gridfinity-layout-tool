@@ -70,6 +70,8 @@ function disposeTool(tool: PreparedTool | undefined): void {
   tool.manifold?.delete();
   for (const dilated of tool.dilations.values()) dilated.delete();
   tool.dilations.clear();
+  for (const swept of tool.sweeps.values()) swept.delete();
+  tool.sweeps.clear();
 }
 
 /**
@@ -148,7 +150,7 @@ export async function prepareMeshImprints(
     }
 
     trimPreparedTools(needed, keep - 1);
-    preparedTools.set(key, { manifold, topShoulder, dilations: new Map() });
+    preparedTools.set(key, { manifold, topShoulder, dilations: new Map(), sweeps: new Map() });
   }
 }
 

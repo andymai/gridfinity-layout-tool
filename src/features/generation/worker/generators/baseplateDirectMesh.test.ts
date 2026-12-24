@@ -16,6 +16,8 @@ import {
 } from '@/shared/generation/screwHolePlan';
 import { resolveScrewHoles, screwFloorCandidates } from '@/shared/generation/screwHolePlacement';
 import type { ResolvedScrewHole } from '@/shared/generation/screwHolePlacement';
+import { directMeshWeighsRight } from '@/features/baseplate/utils/previewComplexity';
+import { measureMesh } from '@/shared/printSettings/meshPrintVolume';
 import { initTestKernel } from '@/test/initTestKernel';
 import { columnCrossings } from './__kernel-tests__/meshAssertions';
 import { forEachCell } from '@/shared/generation/cellDecomposition';
@@ -299,11 +301,41 @@ describe('baseplateDirectMesh', () => {
     expect(directBB.maxZ).toBeCloseTo(PLATE_PROFILE_HEIGHT + 0.8, 1);
   });
 
+  const SCREWS: ScrewHoleParams = { enabled: true, diameter: mm(3.4), headStyle: 'countersink' };
+  const JOINED = {
+    connectorNubs: true,
+    edges: { left: 'exterior', right: 'join', front: 'exterior', back: 'join' },
+  } as const;
+
+  // ─── Comparison: volume and surface ──────────────────────────────────────
+  // The print estimate measures this mesh until the exact one is there.
+  it.each([
+    ['plain', {}],
+    ['with padding', { paddingLeft: mm(12), paddingBack: mm(7) }],
+    ['with a solid floor', { solidFloor: true }],
+    ['with magnets in a full floor', { magnetHoles: true, lightweight: false }],
+    ['with a floor and screws', { solidFloor: true, screwHoles: SCREWS, screwPadThicknessMm: 3 }],
+    ['trimmed for a stack', { stackSeamTrimMm: 0.4 }],
+    ['with grooves for keys', { ...JOINED, connectorStyle: 'dovetailKey' }],
+    ['with pockets for clips', { ...JOINED, connectorStyle: 'snapClip' }],
+  ] as const)('2×2 %s: has the volume of the exact plate', (_, rest) => {
+    const params = defaults(rest);
+    expect(directMeshWeighsRight(params)).toBe(true);
+    const exact = measureMesh(generateBrep(params, noop, true));
+    const direct = measureMesh(generateDirect(params, noop));
+    expect(Math.abs(direct.volumeMm3 / exact.volumeMm3 - 1)).toBeLessThan(0.03);
+    expect(Math.abs(direct.areaMm2 / exact.areaMm2 - 1)).toBeLessThan(0.1);
+  });
+
+  it('has far more material than a plate with a floor for its screws only', () => {
+    const params = defaults({ width: 3, depth: 3, screwHoles: SCREWS, screwPadThicknessMm: 3 });
+    expect(directMeshWeighsRight(params)).toBe(false);
+    const exact = measureMesh(generateBrep(params, noop, true));
+    const direct = measureMesh(generateDirect(params, noop));
+    expect(direct.volumeMm3).toBeGreaterThan(1.5 * exact.volumeMm3);
+  });
+
   // ─── Comparison: triangle counts ─────────────────────────────────────────
-  // Volume comparison is unreliable because the direct mesh uses cancellation
-  // polygons (overlapping faces with opposite normals) rather than being a true
-  // manifold. This inflates the signed-volume computation. Instead, compare
-  // triangle counts and bounding boxes as geometric similarity metrics.
   it('2×2 no magnets: triangle count in same order of magnitude as BREP', () => {
     const params = defaults();
     const brep = generateBrep(params, noop, false);

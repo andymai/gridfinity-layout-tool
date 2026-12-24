@@ -2,7 +2,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { ManifoldToplevel } from 'manifold-3d';
+import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Cutout } from '@/features/bin-designer/types';
 import { buildInstanceTool } from '@/features/generation/worker/generators/meshImprintTools';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
@@ -84,12 +84,14 @@ describe('meshOpeningRings against the worker', () => {
     const manifold = new module.Manifold(mesh);
     const solidTopZ = 20;
     const cutout = { x: 0, y: 0, width: 20, depth: 20, rotation: 0, cutDepth, clearance } as Cutout;
-    const tool = buildInstanceTool(
-      module,
-      { manifold, topShoulder: minTopShoulder(positions, indices), dilations: new Map() },
-      flared,
-      cutout,
-      {
+    const prepared = {
+      manifold,
+      topShoulder: minTopShoulder(positions, indices),
+      dilations: new Map<string, Manifold>(),
+      sweeps: new Map<string, Manifold>(),
+    };
+    try {
+      const tool = buildInstanceTool(module, prepared, flared, cutout, {
         originX: 0,
         originY: 0,
         solidTopZ,
@@ -97,14 +99,17 @@ describe('meshOpeningRings against the worker', () => {
         innerD: 100,
         wallThickness: 1,
         breachTopZ: 30,
-      }
-    );
-    const section = tool?.slice(solidTopZ - OPENING_PROBE_MM);
-    const box = section?.bounds();
-    section?.delete();
-    tool?.delete();
-    manifold.delete();
-    return box ? box.max[0] - box.min[0] : 0;
+      });
+      const section = tool?.slice(solidTopZ - OPENING_PROBE_MM);
+      const box = section?.bounds();
+      section?.delete();
+      tool?.delete();
+      return box ? box.max[0] - box.min[0] : 0;
+    } finally {
+      for (const shape of prepared.dilations.values()) shape.delete();
+      for (const shape of prepared.sweeps.values()) shape.delete();
+      manifold.delete();
+    }
   }
 
   it.each([

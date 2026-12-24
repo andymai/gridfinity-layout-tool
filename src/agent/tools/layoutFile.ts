@@ -10,6 +10,7 @@ import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 import { checkLayout } from '../changes/layoutChecks';
+import { printFileIntro } from './printFileIntro';
 import {
   buildableLayout,
   countLabelPlates,
@@ -82,7 +83,7 @@ async function layoutFileLink(
     link,
     lines: [
       ...refusals,
-      `For the ZIP of the print files in ${format.toUpperCase()}, give the person this download link. It works for 24 hours. It holds each bin with a design, their label plates, the baseplate and a manifest, as the export of the app with the default print settings. A bin with no design is not in it: design_bin gives the file of such a bin. The server makes the ZIP on the first open, which can take some minutes for a large layout: ${link}`,
+      `${printFileIntro(`ZIP of the print files in ${format.toUpperCase()}`, context, 'the ZIP', 'layout')} It holds each bin with a design, their label plates, the baseplate and a manifest, as the export of the app with the default print settings. A bin with no design is not in it, and design_bin gives the file of such a bin: ${link}`,
     ],
   };
 }

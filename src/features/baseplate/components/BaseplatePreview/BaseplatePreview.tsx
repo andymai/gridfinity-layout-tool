@@ -23,6 +23,7 @@ import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
 import { BinAxisLabels } from '@/shared/components/preview/BinAxisLabels';
 import { GradientBackground } from '@/shared/components/preview/GradientBackground';
 import type { DrawerOutline } from '@/core/types';
+import { STACK_PRINT_DEFAULT_COPIES } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
 import {
   isPreviewShowing,
@@ -38,6 +39,7 @@ import { PlateBuildStatus } from './PlateBuildStatus';
 import { PlatePartBar } from './PlatePartBar';
 import { PlatePartNameTag } from './PlatePartNameTag';
 import { PlatePartPicker } from './PlatePartPicker';
+import { PlateEstimateLine } from './PlateEstimateLine';
 import { PlateToolBar } from './PlateToolBar';
 import { PlateViewBar } from './PlateViewBar';
 import { ConnectorKeyMeshes } from './ConnectorKeyMeshes';
@@ -427,6 +429,7 @@ function BaseplatePreviewView({
     />
   );
   const cornerButton = showViewCube && showScene;
+  const bottomTaken = isMobile && cutPanelShown;
 
   const nameTagRef = useRef<NameTagHandle>(null);
   const moveNameTag = useCallback((x: number, y: number) => nameTagRef.current?.moveTo(x, y), []);
@@ -678,8 +681,25 @@ function BaseplatePreviewView({
                       : {})}
                   />
                   <PreviewBottom
-                    taken={isMobile && cutPanelShown}
-                    status={buildStatus}
+                    taken={bottomTaken}
+                    status={
+                      <>
+                        {buildStatus}
+                        {!bottomTaken && (!stackEnabled || stackField) && (
+                          <PlateEstimateLine
+                            params={plateParams}
+                            {...(stackField
+                              ? {
+                                  stack: {
+                                    towers: stackField.prints,
+                                    copies: stackPrint?.copies ?? STACK_PRINT_DEFAULT_COPIES,
+                                  },
+                                }
+                              : {})}
+                          />
+                        )}
+                      </>
+                    }
                     notice={<MissingDetailNotice />}
                     tools={
                       !(onePanel && cutPanelShown) && (

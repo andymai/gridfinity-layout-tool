@@ -18,17 +18,18 @@ const EDGE_PX = 8;
 /** The view's own toolbar has this much at the top, unless it is taller. */
 const TOP_PX = 48;
 
-/**
- * Above it, or below it where the top is taken, always within the view and over
- * `atBottom`, what already stands at the bottom of the view.
- */
+interface Taken {
+  readonly atBottom?: readonly ScreenRect[];
+  readonly atRight?: readonly ScreenRect[];
+  readonly topPx?: number;
+}
+
 export function placeBeside(
   place: ScreenRect,
   own: Size,
   view: Size,
-  atBottom: readonly ScreenRect[] = [],
-  topPx = TOP_PX
-): { readonly x: number; readonly y: number } {
+  { atBottom = [], atRight = [], topPx = TOP_PX }: Taken = {}
+): { readonly x: number; readonly y: number } | null {
   const lowestAt = (x: number): number => {
     const under = atBottom.filter(
       ({ left, right }) => left < x + own.width + EDGE_PX && right > x - EDGE_PX
@@ -42,9 +43,25 @@ export function placeBeside(
   }
   const middle = (place.left + place.right - own.width) / 2;
   const x = Math.max(EDGE_PX, Math.min(middle, view.width - own.width - EDGE_PX));
-  const lowest = lowestAt(x);
-  const over = place.top - GAP_PX - own.height;
-  if (over >= topPx) return { x, y: Math.min(over, lowest) };
-  const under = place.bottom + GAP_PX;
-  return { x, y: under <= lowest ? under : Math.min(topPx, lowest) };
+  const heightAt = (left: number): number => {
+    const lowest = lowestAt(left);
+    const over = place.top - GAP_PX - own.height;
+    if (over >= topPx) return Math.min(over, lowest);
+    const under = place.bottom + GAP_PX;
+    return under <= lowest ? under : Math.min(topPx, lowest);
+  };
+  const y = heightAt(x);
+  const inTheWay = atRight.filter(
+    ({ left, right, top, bottom }) =>
+      left < x + own.width + EDGE_PX &&
+      right > x - EDGE_PX &&
+      top < y + own.height + EDGE_PX &&
+      bottom > y - EDGE_PX
+  );
+  if (inTheWay.length === 0) return { x, y };
+  const beside = Math.min(...inTheWay.map(({ left }) => left)) - own.width - EDGE_PX;
+  if (beside >= EDGE_PX) return { x: beside, y: heightAt(beside) };
+  const below = Math.max(...inTheWay.map(({ bottom }) => bottom)) + EDGE_PX;
+  const free = [x, EDGE_PX].find((left) => below <= lowestAt(left));
+  return free === undefined ? null : { x: free, y: below };
 }
