@@ -4,8 +4,8 @@
  * from the design, so only a generated mesh can say whether they are where it is.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
+import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin';
+import type { BinParams, CompartmentConfig, WallCutout, WallSide } from '@/shared/types/bin';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
@@ -138,6 +138,22 @@ function area(surface: Float32Array): number {
   }
   return sum;
 }
+
+const CUT = { ...DISABLED_WALL_CUTOUT, enabled: true, width: 70, depth: 50 };
+/** Only the walls named, whatever a new bin starts with. */
+function cutIn(...sides: WallSide[]): BinParams['walls'] {
+  const cutFor = (side: WallSide): WallCutout =>
+    sides.includes(side) ? CUT : DISABLED_WALL_CUTOUT;
+  return {
+    ...{ ...D.walls, enabled: true, front: cutFor('front'), back: cutFor('back') },
+    ...{ left: cutFor('left'), right: cutFor('right'), interior: cutFor('interior') },
+  };
+}
+const EVERY_SIDE = cutIn('front', 'back', 'left', 'right', 'interior');
+const everySide = (cut: Partial<WallCutout>): BinParams['walls'] => {
+  const own = { ...CUT, ...cut };
+  return { ...EVERY_SIDE, front: own, back: own, left: own, right: own, interior: own };
+};
 
 describe('a plain bin', () => {
   let bin: Bin;
@@ -279,11 +295,9 @@ describe('shaped parts', () => {
     expect(socketed - plain).toBeGreaterThan(100);
   });
 
-  it('finds handles, wall cutouts and a pull tab by their faces', () => {
+  it('finds handles and a pull tab by their faces', () => {
     const handles = build(design({ handles: { ...D.handles, enabled: true } }));
     expect(area(surfaceOf(handles, 'handle'))).toBeGreaterThan(5);
-    const cutouts = build(design({ walls: { ...D.walls, enabled: true } }));
-    expect(area(surfaceOf(cutouts, 'wallCutout'))).toBeGreaterThan(5);
     const tab = build(
       design({
         base: { ...D.base, stackingLip: false },
@@ -293,6 +307,44 @@ describe('shaped parts', () => {
     expect(area(surfaceOf(tab, 'pullTab'))).toBeGreaterThan(20);
     expect(pick(tab, [0, -200, 50], [0, 0, 50])).toBe('pullTab');
     expect(pick(tab, [0, -200, 12], [0, 0, 12])).toBe('wall:front');
+  });
+});
+
+describe('wall cutouts', () => {
+  it('tells the cutout of each wall and those of the dividers apart', () => {
+    const bin = build(design({ walls: cutIn('front', 'left', 'interior') }, GRID));
+    const keys = bin.parts.filter(({ kind }) => kind === 'wallCutout').map(({ key }) => key);
+    expect(keys).toEqual(['wallCutout:front', 'wallCutout:left', 'wallCutout:interior']);
+    const { innerW, innerD } = cutoutInterior(bin.params);
+    const front = extent(surfaceOf(bin, 'wallCutout:front'));
+    expect(front.max[1]).toBeLessThan(-innerD / 2 + 5);
+    expect(front.max[0] - front.min[0]).toBeGreaterThan(innerW / 3);
+    const left = extent(surfaceOf(bin, 'wallCutout:left'));
+    expect(left.max[0]).toBeLessThan(-innerW / 2 + 5);
+    expect(left.max[1] - left.min[1]).toBeGreaterThan(innerD / 3);
+    const between = extent(surfaceOf(bin, 'wallCutout:interior'));
+    expect(between.min[1]).toBeGreaterThan(-innerD / 2 - 0.1);
+    expect(between.min[0]).toBeGreaterThan(-innerW / 2 - 0.1);
+    expect(down(bin, 0, -innerD / 2 - 0.5)).toBe('wallCutout:front');
+  });
+
+  it('finds them in a bin whose dividers have none', () => {
+    const bin = build(design({ walls: cutIn('front', 'left') }, GRID));
+    const { innerW, innerD } = cutoutInterior(bin.params);
+    expect(down(bin, 0, -innerD / 2 - 0.5)).toBe('wallCutout:front');
+    expect(down(bin, -innerW / 2 - 0.5, 0)).toBe('wallCutout:left');
+  });
+
+  it('has none for a wall without one, or for dividers that are not there', () => {
+    const named = (walls: BinParams['walls']): string[] =>
+      binParts(design({ walls })).flatMap(({ kind, key }) => (kind === 'wallCutout' ? [key] : []));
+    expect(named(cutIn('back', 'interior'))).toEqual(['wallCutout:back']);
+    expect(named({ ...cutIn('back'), enabled: false })).toEqual([]);
+  });
+
+  it('takes those of a custom shape as one', () => {
+    const bin = build(design({ cellMask: L_SHAPE, walls: cutIn('front', 'back') }));
+    expect(area(surfaceOf(bin, 'wallCutout'))).toBeGreaterThan(5);
   });
 });
 
@@ -422,6 +474,42 @@ describe('every face belongs to exactly one part', () => {
       ),
     ],
     ['an L-shaped compartment', design({}, { cols: 2, rows: 2, cells: [0, 1, 0, 0] })],
+    ['cutouts in every wall and divider', design({ walls: EVERY_SIDE }, GRID)],
+    [
+      'cutouts as wide and as deep as they go',
+      design({ walls: everySide({ width: 100, depth: 100 }) }, GRID),
+    ],
+    [
+      'one cutout as wide as it goes',
+      design({ walls: { ...cutIn('front'), front: { ...CUT, width: 100, depth: 100 } } }, GRID),
+    ],
+    ['cutouts in dividers only', design({ walls: cutIn('interior') }, GRID)],
+    ['cutouts in walls that lean', design({ walls: EVERY_SIDE, overhang: taper('fillet') }, TWO)],
+    [
+      'cutouts without a lip',
+      design({ walls: EVERY_SIDE, base: { ...D.base, stackingLip: false } }, GRID),
+    ],
+    ['cutouts under raised walls', design({ walls: EVERY_SIDE, extraWallHeightMm: 10 }, GRID)],
+    [
+      'cutouts beside scoops and label tabs',
+      design(
+        {
+          walls: EVERY_SIDE,
+          scoop: { ...D.scoop, enabled: true },
+          label: { ...D.label, enabled: true },
+        },
+        GRID
+      ),
+    ],
+    [
+      'one cutout beside a scoop',
+      design({ walls: cutIn('front'), scoop: { ...D.scoop, enabled: true } }),
+    ],
+    [
+      'cutouts in dividers thicker than the walls',
+      design({ walls: EVERY_SIDE }, { ...GRID, thickness: 2.4 }),
+    ],
+    ['cutouts in a custom shape', design({ walls: EVERY_SIDE, cellMask: L_SHAPE })],
     ['lip notches', design({ height: 3, base: { ...D.base, lipNotches: true } })],
     ['a custom shape', design({ cellMask: L_SHAPE })],
     [

@@ -224,6 +224,59 @@ describe('pointing at a part', () => {
   });
 });
 
+describe('the thin edge of a wall cutout', () => {
+  /** A strip about 2 px high, level with the middle of the view. */
+  function addEdge(side: 'front' | 'back'): void {
+    const { walls } = DEFAULT_BIN_PARAMS;
+    const params = {
+      ...DEFAULT_BIN_PARAMS,
+      walls: { ...walls, enabled: true, [side]: { ...walls.left, enabled: true } },
+    };
+    build(params, FeatureTag.UNKNOWN);
+    const block = useDesignerStore.getState().generation.mesh;
+    if (!block?.vertices || !block.indices) throw new Error('no block');
+    const y = (binDimensions(params).outerD / 2 + 0.01) * (side === 'front' ? -1 : 1);
+    const strip = [-9, y, 12, 9, y, 12, 9, y, 12.8, -9, y, 12, 9, y, 12.8, -9, y, 12.8];
+    const vertices = Float32Array.from([...block.vertices, ...strip]);
+    const indices = Uint32Array.from({ length: vertices.length / 3 }, (_, i) => i);
+    const solid = block.indices.length;
+    const faceGroups = [
+      { start: 0, count: solid, tag: FeatureTag.BASE },
+      { start: solid, count: 6, tag: FeatureTag.WALL_CUTOUT },
+    ];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(vertices, 3));
+    model.clear();
+    model.add(Object.assign(new Mesh(geometry), { userData: BIN_BODY }));
+    const mesh = { ...block, vertices, indices, faceGroups } as GenerationResult;
+    useDesignerStore.setState((s) => ({ generation: { ...s.generation, mesh } }));
+  }
+  const below = (px: number) => [MIDDLE[0], MIDDLE[1] + px] as const;
+
+  it('takes a pointer that just misses it', () => {
+    addEdge('front');
+    show();
+    pointer('pointermove', below(4));
+    expect(ui().hoveredPartKey).toBe('wallCutout:front');
+    pointer('pointermove', below(9));
+    expect(ui().hoveredPartKey).not.toBe('wallCutout:front');
+  });
+
+  it('gives a finger more room', () => {
+    addEdge('front');
+    show();
+    click(below(9), { pointerType: 'touch' });
+    expect(ui().selectedPartKey).toBe('wallCutout:front');
+  });
+
+  it('stays out of reach behind the bin', () => {
+    addEdge('back');
+    show();
+    pointer('pointermove', below(1));
+    expect(ui().hoveredPartKey).not.toBe('wallCutout:back');
+  });
+});
+
 describe('selecting a part', () => {
   it('takes a click, and a second click or one beside the bin lets go', () => {
     show();
