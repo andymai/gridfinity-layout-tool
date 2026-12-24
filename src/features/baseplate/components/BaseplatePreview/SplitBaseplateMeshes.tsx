@@ -21,6 +21,7 @@ import {
   desaturateColor,
 } from './materialProps';
 import { useMeshGeometry } from './useMeshGeometry';
+import { pieceHitBox } from './pieceHitBox';
 import { computePiecePlacement } from './pieceLayout';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useSettingsStore } from '@/core/store';
@@ -121,41 +122,38 @@ function PieceMesh({
     splitViewMode,
   });
 
-  // Invisible hit-test plane covering the full piece footprint.
-  // Catches pointer events over socket holes and empty areas within the piece.
-  const { widthMm: pieceWidthMm, depthMm: pieceDepthMm } = placement;
-
-  const hitPlaneGeometry = useMemo(
-    () => new THREE.PlaneGeometry(pieceWidthMm, pieceDepthMm),
-    [pieceWidthMm, pieceDepthMm]
+  const { widthMm, depthMm } = placement;
+  const { vertices } = entry.mesh;
+  const hitBox = useMemo(
+    () => vertices && pieceHitBox(vertices, widthMm, depthMm),
+    [vertices, widthMm, depthMm]
   );
 
   useEffect(() => {
     return () => {
-      hitPlaneGeometry.dispose();
+      hitBox?.dispose();
     };
-  }, [hitPlaneGeometry]);
+  }, [hitBox]);
 
-  if (!geometry) return null;
+  if (!geometry || !hitBox) return null;
 
   const { x, y } = placement;
 
   // 180°-rotated placement keeps a single canonical mesh shared between
   // opposite-corner pieces (preferIdenticalPieces). Rotation is around the
   // piece center, applied via the inner group so the outer group still owns
-  // the world translation and the hit plane stays axis-aligned for the picker.
+  // the world translation and the hit box stays axis-aligned for the picker.
   const rotZ = entry.placementRotationDeg === 180 ? Math.PI : 0;
 
   return (
     <group position={[x, y, 0.1]}>
-      {/* Invisible hit plane for continuous hover over socket holes */}
       <mesh
-        geometry={hitPlaneGeometry}
+        geometry={hitBox}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
         onClick={handleClick}
       >
-        <meshBasicMaterial visible={false} />
+        <meshBasicMaterial visible={false} side={THREE.DoubleSide} />
       </mesh>
       <group rotation={[0, 0, rotZ]}>
         <mesh geometry={geometry}>
