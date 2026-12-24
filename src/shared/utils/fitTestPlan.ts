@@ -24,7 +24,7 @@ import {
 import { regularPolygonPoints } from '@/shared/utils/cutoutPolygon';
 import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { deeperDepth, sideBShare } from '@/shared/utils/cutoutSplit';
+import { deeperDepth, effectiveSplit, sideBShare, splitSides } from '@/shared/utils/cutoutSplit';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
@@ -683,10 +683,19 @@ export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity):
 
 /** The walls of the same pockets, which a slicer prints as walls. */
 export function cutoutWallAreaMm2(params: BinParams, maxDepthMm: number): number {
-  return sumOverCutouts(
-    params,
-    (cutout) => openingPerimeterMm(cutout) * meanCutDepthMm(cutout, maxDepthMm)
-  );
+  return sumOverCutouts(params, (cutout) => {
+    const rim = openingPerimeterMm(cutout);
+    const depth = Math.min(cutout.cutDepth, maxDepthMm);
+    const split = effectiveSplit(cutout);
+    const sides = split && splitSides(cutout, split);
+    if (!split || !sides || typeof sides === 'string') return rim * depth;
+    const depthB = Math.min(split.cutDepth, maxDepthMm);
+    const [from, to] = sides.ends;
+    const step = Math.hypot(to.x - from.x, to.y - from.y);
+    const rimA = polygonPerimeter(sides.a) - step;
+    const rimB = polygonPerimeter(sides.b) - step;
+    return (rim * (rimA * depth + rimB * depthB)) / (rimA + rimB) + step * Math.abs(depth - depthB);
+  });
 }
 
 function meanCutDepthMm(cutout: Cutout, maxDepthMm: number): number {
@@ -756,8 +765,7 @@ export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number)
 /** The sides of the card and of its openings, which a slicer prints as walls. */
 export function fitTestWallAreaMm2(params: BinParams, thicknessMm: number): number {
   const { width, depth } = fitTestFootprintMm(params);
-  const openings = sumOverCutouts(params, openingPerimeterMm);
-  return (2 * (width + depth) + openings) * thicknessMm;
+  return 2 * (width + depth) * thicknessMm + cutoutWallAreaMm2(params, thicknessMm);
 }
 
 /** What the underside stamp needs beyond the params: the design's name, which

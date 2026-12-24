@@ -285,7 +285,6 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   // shadow board reported the same figure however much was carved out of it.
   const fill = solidFill(params, outerW, outerD, wallThickness, walls);
   volume += fill.volumeMm3;
-  core += Math.max(0, fill.volumeMm3 - fill.areaMm2 * missingShellMm - fill.pocketWallMm2 * sideMm);
 
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
@@ -341,8 +340,16 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   core -= floorHoles * floorHoleCore;
 
   const wallArea = floorArea - footprint.section(wallThickness, innerCornerRadius(wallThickness));
-  // The wall around a fill is one with it, so only its outside has a shell.
-  core += wallArea * fill.heightMm * (1 - sideMm / wallThickness);
+  const filledWall = wallArea * fill.heightMm;
+  // The wall around a fill is one with it, so only its outside has a shell. Pockets
+  // can leave no fill, but the wall has its own core all the same.
+  core += Math.max(
+    filledWall * wallShare,
+    filledWall * (1 - sideMm / wallThickness) +
+      fill.volumeMm3 -
+      fill.areaMm2 * missingShellMm -
+      fill.pocketWallMm2 * sideMm
+  );
   core += wallArea * Math.max(0, wallTop - floorThickness - fill.heightMm) * wallShare;
   return { volumeMm3: Math.max(0, volume), coreMm3: Math.max(0, core) };
 }
