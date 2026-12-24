@@ -1,6 +1,7 @@
-import { act, render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { useLabsStore } from '@/core/store/labs';
 import { useLayoutStore } from '@/core/store/layout';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';
@@ -8,7 +9,8 @@ import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { buildFullParams } from '../../utils/buildFullParams';
 import { computeBaseplateTiling } from '../../utils/splitPlanner';
 import { DimensionsSection } from './DimensionsSection';
-import { PLATE_CONTROL, paddingControl } from './plateControls';
+import { BaseplatePanel } from './BaseplatePanel';
+import { PLATE_CONTROL, paddingControl, partsOfSettings } from './plateControls';
 import { SplitViewStrip } from './SplitViewStrip';
 
 const jump = async (controlId: string): Promise<void> =>
@@ -57,5 +59,43 @@ describe('a jump into the panel puts the keyboard', () => {
     );
     await jump(PLATE_CONTROL.pieces);
     expect(document.activeElement).toHaveAccessibleName('Piece B1');
+  });
+});
+
+describe('the mouse on a setting', () => {
+  const lit = () => useBaseplatePageStore.getState().litParts;
+  const restOn = (el: HTMLElement): void => {
+    fireEvent.pointerOver(el, { pointerType: 'mouse' });
+    act(() => void vi.advanceTimersByTime(200));
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sync(false);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('lights the part that it is for, and nothing once it leaves', () => {
+    useLabsStore.getState().enableFeature('model_editing');
+    render(<BaseplatePanel />);
+    restOn(screen.getByRole('spinbutton', { name: 'Left' }));
+    expect(lit()).toEqual(['padding:left']);
+    restOn(screen.getByRole('spinbutton', { name: 'Width (u)' }));
+    expect(lit()).toEqual(['grid']);
+    restOn(screen.getByRole('button', { name: 'Reset to defaults' }));
+    expect(lit()).toEqual([]);
+  });
+
+  it('lights nothing without the Labs flag', () => {
+    render(<BaseplatePanel />);
+    restOn(screen.getByRole('spinbutton', { name: 'Left' }));
+    expect(lit()).toEqual([]);
+  });
+
+  it('goes by the innermost setting that has a part', () => {
+    expect(partsOfSettings([paddingControl('back'), PLATE_CONTROL.padding])).toEqual([
+      'padding:back',
+    ]);
+    expect(partsOfSettings(['bp-other', PLATE_CONTROL.padding])).toHaveLength(4);
+    expect(partsOfSettings([PLATE_CONTROL.pieces])).toEqual([]);
   });
 });
