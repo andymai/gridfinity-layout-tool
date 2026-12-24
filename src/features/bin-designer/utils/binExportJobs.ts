@@ -15,6 +15,7 @@ import { binCompanions } from './binParts';
 import { runSplitBinExport } from './splitBinExport';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
+import type { ResilienceAttempts } from '@/features/bin-designer/utils/exportWithResilience';
 import { exportLabelList } from '@/features/bin-designer/utils/labelListExport';
 import type {
   LabelListExportRequest,
@@ -60,11 +61,26 @@ export function labelListExport(
   params: BinParams,
   format: ExportFileFormat,
   bed: LayoutPrintBed,
-  options: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'onProgress'>
+  {
+    onAttempt,
+    ...options
+  }: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'onProgress'> & {
+    readonly onAttempt?: (attempts: ResilienceAttempts) => void;
+  }
 ): Promise<LabelListExportResult> {
   const { printSettings } = useSettingsStore.getState().settings;
-  const resilient = <T>(run: (bridge: GenerationBridge) => Promise<T>): Promise<T> =>
-    exportWithResilience(() => run(activeBridge())).then((outcome) => outcome.result);
+  const total = { retryCount: 0, restartCount: 0 };
+  const resilient = async <T>(run: (bridge: GenerationBridge) => Promise<T>): Promise<T> => {
+    const before = { ...total };
+    const outcome = await exportWithResilience(() => run(activeBridge()), {
+      onAttempt: (attempts) => {
+        total.retryCount = before.retryCount + attempts.retryCount;
+        total.restartCount = before.restartCount + attempts.restartCount;
+        onAttempt?.({ ...total });
+      },
+    });
+    return outcome.result;
+  };
   return exportLabelList({
     ...options,
     params,

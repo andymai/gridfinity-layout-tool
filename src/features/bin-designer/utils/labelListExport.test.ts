@@ -167,6 +167,31 @@ describe('exportLabelList', () => {
     ]);
   });
 
+  it('keeps every file when a line name meets the companion of another line', async () => {
+    const b = bridge({
+      exportCombined: vi.fn(async () => ({
+        pieces: [
+          { data: oneTriangleStl(), label: 'bin' },
+          { data: oneTriangleStl(), label: 'lid' },
+        ],
+        format: 'stl' as const,
+      })),
+    });
+    const result = await exportLabelList(
+      request({ ...printed, labelList: [['M3'], ['M3_lid'], ['m3_LID']] }, { bridge: b })
+    );
+    const names = (await zipNames(result)).filter((n) => n.endsWith('.stl'));
+    expect(names).toHaveLength(6);
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(6);
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    const manifest = strFromU8(
+      unzipSync(new Uint8Array(await result.zip.arrayBuffer()))['manifest.txt']
+    );
+    const listed = [...manifest.matchAll(/-> (.+)$/gm)].map((m) => m[1]);
+    expect(listed).toHaveLength(3);
+    for (const path of listed) expect(names).toContain(path);
+  });
+
   it('exports a line whose label does not fit and names it', async () => {
     const b = bridge({
       exportCombined: vi.fn(async (params: BinParams) => ({

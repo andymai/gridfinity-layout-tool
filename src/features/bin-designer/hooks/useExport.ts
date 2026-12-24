@@ -404,15 +404,26 @@ export function useExport(): UseExportReturn {
               baseName: fileName.replace(/\.[^.]+$/, ''),
               signal: controller.signal,
               onProgress: ({ current, total }) => setExportProgress(current / total),
+              onAttempt: (attempts) => {
+                retryCount = attempts.retryCount;
+                restartCount = attempts.restartCount;
+              },
             }
           );
           if (outcome.kind === 'cancelled') return false;
           if (outcome.kind === 'nothing') throw new Error('Every line of the label list failed');
           void deliverExport(outcome.zip, outcome.fileName);
           trackBinExportSucceeded(
-            buildExportTelemetry(format, performance.now() - startTime, 0, 0, false)
+            buildExportTelemetry(
+              format,
+              performance.now() - startTime,
+              retryCount,
+              restartCount,
+              false
+            )
           );
           attributeExport(false);
+          offerPlannerBridge();
           return true;
         }
         const exportBin = wholeBinExport(params, format, { printBedSize, printBedDepth });

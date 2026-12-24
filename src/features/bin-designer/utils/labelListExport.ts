@@ -1,6 +1,5 @@
 import type { CombinedExportResult, GenerationBridge } from '@/shared/generation/bridge';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
-import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
@@ -77,6 +76,39 @@ function extensionOf(format: ExportFileFormat): string {
   return format === 'step' ? '.step' : format === '3mf' ? '.3mf' : '.stl';
 }
 
+function withSuffix(path: string, n: number): string {
+  if (n === 1) return path;
+  const dot = path.lastIndexOf('.');
+  return `${path.slice(0, dot)}-${n}${path.slice(dot)}`;
+}
+
+function piecePaths(
+  result: CombinedExportResult,
+  format: ExportFileFormat,
+  path: string
+): string[] {
+  if (format !== 'stl') return [path];
+  const base = path.replace(/\.stl$/, '');
+  return result.pieces.map((piece) =>
+    piece.label === 'bin' ? path : `${base}_${piece.label}.stl`
+  );
+}
+
+function claimPath(
+  used: Set<string>,
+  candidate: string,
+  pathsFor: (path: string) => readonly string[]
+): string {
+  for (let n = 1; ; n++) {
+    const path = withSuffix(candidate, n);
+    const keys = pathsFor(path).map((p) => p.toLowerCase());
+    if (keys.every((key) => !used.has(key))) {
+      for (const key of keys) used.add(key);
+      return path;
+    }
+  }
+}
+
 async function binFiles(
   result: CombinedExportResult,
   request: LabelListExportRequest,
@@ -85,11 +117,8 @@ async function binFiles(
 ): Promise<ZipBinaryFile[]> {
   const { format } = request;
   if (format === 'stl') {
-    const base = path.replace(/\.stl$/, '');
-    return result.pieces.map((piece) => ({
-      path: piece.label === 'bin' ? path : `${base}_${piece.label}.stl`,
-      data: piece.data,
-    }));
+    const paths = piecePaths(result, format, path);
+    return result.pieces.map((piece, i) => ({ path: paths[i], data: piece.data }));
   }
   const { blob } = buildBinDownloadPayload(
     format,
@@ -133,14 +162,7 @@ export async function exportLabelList(
   const plates = usesPlates(params);
   const ext = extensionOf(format);
 
-  const paths = dedupeFileNames(
-    lines.map((line, i) =>
-      plates
-        ? `labels/${lineFileText(line, i)}${ext}`
-        : `${baseName}_${lineFileText(line, i)}${ext}`
-    )
-  );
-
+  const used = new Set<string>(['manifest.txt']);
   const files: ZipBinaryFile[] = [];
   const shipped: { line: LabelListLine; path: string }[] = [];
   const failedLines: LabelListLine[] = [];
@@ -153,7 +175,8 @@ export async function exportLabelList(
       workerFormat,
       request.bedFit ? { bedFit: request.bedFit } : undefined
     );
-    files.push(...(await binFiles(result, request, design, `${baseName}${ext}`)));
+    const path = claimPath(used, `${baseName}${ext}`, (p) => piecePaths(result, format, p));
+    files.push(...(await binFiles(result, request, design, path)));
   }
 
   onProgress?.({ current: 0, total: lines.length });
@@ -161,7 +184,11 @@ export async function exportLabelList(
     if (signal?.aborted) return { kind: 'cancelled' };
     const line: LabelListLine = { index: i, name: lineName(lines[i]) };
     const lineParams = withLabelListLine(params, i, nozzle);
+    const candidate = plates
+      ? `labels/${lineFileText(lines[i], i)}${ext}`
+      : `${baseName}_${lineFileText(lines[i], i)}${ext}`;
     try {
+      let path: string;
       if (plates) {
         const specs = designLabelPlates(lineParams, nozzle).map((p) => ({
           widthU: p.widthU,
@@ -174,16 +201,17 @@ export async function exportLabelList(
           labelPlateExportOptions(lineParams.textDefaults, printSettings.layerHeightMm),
           workerFormat
         );
+        path = claimPath(used, candidate, (p) => [p]);
         const data =
           format === '3mf'
             ? await buildLabelPlates3MF(
                 result,
                 lineParams.featureColors,
-                paths[i].replace(/^labels\/|\.3mf$/g, ''),
+                path.replace(/^labels\/|\.3mf$/g, ''),
                 buildThreeMFPrintSettings(printSettings)
               ).arrayBuffer()
             : result.data;
-        files.push({ path: paths[i], data });
+        files.push({ path, data });
         if ((result.textOverflowCount ?? 0) > 0) unfitLines.push(line);
       } else {
         const result = await bridge.exportCombined(
@@ -191,10 +219,11 @@ export async function exportLabelList(
           workerFormat,
           request.bedFit ? { bedFit: request.bedFit } : undefined
         );
-        files.push(...(await binFiles(result, request, lineParams, paths[i])));
+        path = claimPath(used, candidate, (p) => piecePaths(result, format, p));
+        files.push(...(await binFiles(result, request, lineParams, path)));
         if ((result.labelTextOverflow?.length ?? 0) > 0) unfitLines.push(line);
       }
-      shipped.push({ line, path: paths[i] });
+      shipped.push({ line, path });
     } catch {
       failedLines.push(line);
     }

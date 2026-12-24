@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import { syncDesignerFirstRunFlags } from '@/features/bin-designer/hooks/useDesignerFirstRun';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { mm } from '@/core/types';
@@ -325,6 +326,72 @@ describe('useExport', () => {
     expect(succeeded).toBe(true);
     expect(mockExportCombined).toHaveBeenCalledTimes(2);
     expect(mockAnchor.download).toMatch(/_labels\.zip$/);
+  });
+
+  describe('with a label list', () => {
+    const listParams = {
+      ...DEFAULT_BIN_PARAMS,
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+      labelList: [['M3'], ['M4']],
+    };
+
+    beforeEach(() => {
+      localStorage.clear();
+      syncDesignerFirstRunFlags();
+      useDesignerStore.setState({ params: listParams });
+      const originalCreateElement = document.createElement.bind(document);
+      vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+        tag === 'a'
+          ? ({ href: '', download: '', click: vi.fn() } as unknown as HTMLAnchorElement)
+          : originalCreateElement(tag)
+      );
+      vi.spyOn(document.body, 'appendChild').mockImplementation((node) => node);
+      vi.spyOn(document.body, 'removeChild').mockImplementation((node) => node);
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+      syncDesignerFirstRunFlags();
+    });
+
+    it('offers the planner after the export', async () => {
+      mockExportCombined.mockResolvedValue({
+        pieces: [{ data: new ArrayBuffer(100), label: 'bin' }],
+        format: 'stl',
+      });
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', {
+          style: 'compact',
+          customName: '',
+          format: 'stl',
+        });
+      });
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+        'Bin exported! Organizing a whole drawer?'
+      );
+    });
+
+    it('reports the worker restarts of every line when the export fails', async () => {
+      Object.defineProperty(globalThis, 'URL', { value: originalURL, writable: true });
+      mockExportCombined.mockRejectedValue(
+        Object.assign(new Error('Combined export failed: table index is out of bounds'), {
+          code: 'KERNEL_CRASHED',
+        })
+      );
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', {
+          style: 'compact',
+          customName: '',
+          format: 'stl',
+        });
+      });
+      expect(mockExportCombined).toHaveBeenCalledTimes(4);
+      expect(mockTrackBinExportFailure).toHaveBeenCalledWith(
+        expect.objectContaining({ retry_count: 0, restart_count: 2 })
+      );
+    });
   });
 
   it('downloadBin with step format calls bridge with step', async () => {
