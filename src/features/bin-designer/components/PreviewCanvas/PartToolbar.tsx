@@ -40,7 +40,6 @@ export interface PartToolbarHandle {
 const BUTTON =
   'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
 
-/** The name of the selected part and what can be done with it, beside the part. */
 export function PartToolbar({
   handle,
   away = false,

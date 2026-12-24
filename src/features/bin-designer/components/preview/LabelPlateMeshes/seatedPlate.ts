@@ -4,7 +4,6 @@ import { MODEL_PART } from '@/shared/components/preview/cutView/viewAids';
 import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { seatedPose } from './platePoses';
 
-/** The key of the part of the bin that holds a plate. */
 type PlateSocket = 'labelSlot' | 'labelTab' | 'cutout';
 
 /** A slot holds its plate on edge. The sockets of a shadow board let theirs out upwards. */

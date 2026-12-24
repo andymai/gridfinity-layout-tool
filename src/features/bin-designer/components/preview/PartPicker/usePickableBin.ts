@@ -15,7 +15,6 @@ export interface PickableBin {
   readonly mesh: TaggedMesh;
   readonly parts: readonly BinPart[];
   readonly compartments: CompartmentConfig;
-  /** The label plates that show in its sockets. */
   readonly plates: readonly LabelPlateMeshData[];
 }
 

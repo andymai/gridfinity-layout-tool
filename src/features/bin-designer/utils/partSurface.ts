@@ -74,7 +74,6 @@ export function partSurface(
 
 const ALL_OF_IT: BinPart = { kind: 'body', key: 'body', place: [[]] };
 
-/** All of a mesh that a cut view shows. */
 export const wholeSurface = (mesh: TaggedMesh, cut: Bound | null): Float32Array =>
   partSurface(mesh, ALL_OF_IT, [ALL_OF_IT], cut);
 

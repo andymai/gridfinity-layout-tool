@@ -1,5 +1,3 @@
-/** Where a small toolbar goes beside something in the 3D view. */
-
 /** In px of the view. */
 export interface ScreenRect {
   readonly left: number;

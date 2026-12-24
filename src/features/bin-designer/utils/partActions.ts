@@ -1,5 +1,3 @@
-/** What a selected part of the bin leads to: its settings, and what takes it away. */
-
 import { EXACT_SIZES_TARGET } from '@/features/bin-designer/search/controlAvailability';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
