@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, EventDispatcher, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { BoxGeometry, EventDispatcher, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams } from '@/core/types';
 import { mm } from '@/core/types';
@@ -22,6 +22,7 @@ const scene = {
   ...{ camera, gl: { domElement: canvasEl }, raycaster: new Raycaster() },
   ...{ controls: new EventDispatcher<{ change: object }>(), size: { width: 800, height: 600 } },
   invalidate: vi.fn(),
+  scene: new Scene(),
 };
 vi.mock('@react-three/fiber', () => ({ useThree: () => scene, useFrame: () => {} }));
 const jump = vi.hoisted(() => vi.fn<typeof Dispatcher.jumpToHelpTarget>());

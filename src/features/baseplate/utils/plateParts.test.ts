@@ -82,6 +82,9 @@ describe('plateParts', () => {
     ]);
     expect(parts[0].sizeMm).toEqual([52, 50]);
     expect(parts[1].sizeMm).toEqual([42, 50]);
+    const joined = params({ ...padding(10, 8), connectorNubs: true, connectorStyle: 'dovetail' });
+    const [, withTongue] = plateParts(joined, computeBaseplateTiling(joined, 60).pieces);
+    expect(withTongue.sizeMm).toEqual([43.5, 50]);
   });
 
   it('tells a piece by its label', () => {
@@ -160,6 +163,28 @@ describe('platePicker', () => {
     // Over the empty corner, onto the round wall behind it.
     const low = { origin: { x: 200, y: 20, z: 2 }, direction: { x: -1, y: 0, z: 0 } };
     expect(at(low, null)).toBe('grid');
+  });
+
+  it('finds the square corners of a body whose padding is a rail', () => {
+    const railed = params({ ...padding(10, 0), cornerRadius: mm(10), detachMargins: true });
+    const cells = { ...CELLS, padded: [] };
+    const at = platePicker([cellsBody(slab(-42, -21, 42, 21), { x: 0, y: 0 }, cells)], railed);
+    expect(at(down(-41, 20), null)).toBe('grid');
+    expect(at(down(41, 20), null)).toBeNull();
+  });
+
+  it('gives a tongue to the piece that it reaches into, unless the pieces are apart', () => {
+    const piece = (key: PlatePartKey, x: number, mesh: PlateMesh, seams: BodyCells['seams']) =>
+      cellsBody(mesh, { x, y: 0 }, { ...CELLS, key, x, widthMm: 42, padded: [], seams });
+    const left = slab(-21, -21, 24, 21);
+    const right = slab(-21, -21, 21, 21);
+    const plain = params({});
+    const b = piece('piece:B1', 21, right, ['left']);
+    const together = platePicker([piece('piece:A1', -21, left, ['right']), b], plain);
+    expect(together(down(1, 0), null)).toBe('piece:B1');
+    expect(together(down(-1, 0), null)).toBe('piece:A1');
+    const alone = platePicker([piece('piece:A1', -21, left, [])], plain);
+    expect(alone(down(1, 0), null)).toBe('piece:A1');
   });
 
   it('meets an arm of the plate however narrow it is', () => {

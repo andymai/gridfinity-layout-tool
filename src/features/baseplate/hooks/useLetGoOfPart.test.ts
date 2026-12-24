@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import { useLayoutStore } from '@/core/store/layout';
-import type { Layout } from '@/core/types';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import type { StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId, layoutId } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { hoveredPart, selectedPart, useBaseplatePageStore } from '../store/baseplatePageStore';
@@ -11,8 +12,13 @@ const picked = () => {
   const state = useBaseplatePageStore.getState();
   return [hoveredPart(state), selectedPart(state)];
 };
-const setPlate = (activeBaseplateId: Layout['activeBaseplateId']): void =>
-  act(() => useLayoutStore.setState((s) => ({ layout: { ...s.layout, activeBaseplateId } })));
+const setPlate = (id: string | null, settings?: StoredBaseplateParams): void =>
+  act(() => {
+    const { layout, setActiveBaseplateLocal } = useLayoutStore.getState();
+    const params = settings ?? layout.baseplateParams;
+    if (!params) throw new Error('no settings');
+    setActiveBaseplateLocal(id === null ? null : baseplateDesignId(id), params);
+  });
 
 beforeEach(() => {
   resetAllStores();
@@ -34,10 +40,17 @@ it('lets go with another layout', () => {
   expect(picked()).toEqual([null, null]);
 });
 
-it('lets go with another plate, and not when a new plate is saved', () => {
+it.each([null, 'a'])('lets go with another plate, coming from %s', (from) => {
+  setPlate(from, DEFAULT_BASEPLATE_PARAMS);
   renderHook(() => useLetGoOfPart());
-  setPlate(baseplateDesignId('a'));
-  expect(picked()).toEqual(['grid', 'padding:left']);
-  setPlate(baseplateDesignId('b'));
+  setPlate('b', { ...DEFAULT_BASEPLATE_PARAMS });
   expect(picked()).toEqual([null, null]);
+});
+
+it('keeps the part when the plate is saved, or gets a copy of its own', () => {
+  setPlate(null, DEFAULT_BASEPLATE_PARAMS);
+  renderHook(() => useLetGoOfPart());
+  setPlate('a');
+  setPlate('copy');
+  expect(picked()).toEqual(['grid', 'padding:left']);
 });

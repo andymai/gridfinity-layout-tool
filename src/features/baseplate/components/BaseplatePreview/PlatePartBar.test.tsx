@@ -12,7 +12,7 @@ import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
 import { resetAllStores } from '@/test/testUtils';
 import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlatePart } from '../../utils/plateParts';
-import { updateBaseplateParams } from '../BaseplatePanel/panelState';
+import { previewBaseplateParams, updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { PlatePartBar } from './PlatePartBar';
 
 const jump = vi.hoisted(() => vi.fn<typeof Dispatcher.jumpToHelpTarget>());
@@ -105,10 +105,14 @@ describe('Remove', () => {
     expect(params()).toEqual(before);
   });
 
-  it('offers no way back once there is a later edit', () => {
+  it.each([
+    ['a later edit', updateBaseplateParams],
+    ['a slider that moves', previewBaseplateParams],
+  ])('offers no way back once there is %s', (_, edit) => {
     show(LEFT);
     press('Remove');
-    act(() => updateBaseplateParams({ paddingRight: mm(4) }));
+    expect(toasts()).toHaveLength(1);
+    act(() => edit({ paddingRight: mm(4) }));
     expect(toasts()).toEqual([]);
   });
 });
