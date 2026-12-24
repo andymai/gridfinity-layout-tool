@@ -28,7 +28,7 @@ import type { BaseplatePiece } from '../types/tiling';
 import type { StackPreviewTowerLayout } from './stackPreview';
 
 /** How far the preview lifts a plate off the grid lines under it. */
-const PLATE_LIFT_MM = 0.1;
+export const PLATE_LIFT_MM = 0.1;
 
 /** What a cut is measured from, and where it starts. */
 export interface PlateCut {

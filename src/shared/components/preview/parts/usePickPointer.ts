@@ -12,6 +12,7 @@ export type Aim = (x: number, y: number) => Ray;
 
 /** What is hovered and selected, by key. */
 export interface Picks {
+  readonly hovered: () => string | null;
   readonly hover: (key: string | null) => void;
   readonly selected: () => string | null;
   readonly select: (key: string | null) => void;
@@ -38,6 +39,7 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
   const { camera, gl, raycaster, controls } = useThree();
   const press = useRef({ id: -1, x: 0, y: 0, moved: false });
   const frame = useRef(0);
+  const lastHovered = useRef<string | null>(null);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -60,7 +62,10 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       onCube(e.clientX, e.clientY) ? null : keyAt(e, aim);
 
     const hover = (key: string | null): void => {
-      picks.hover(key);
+      // React tells a panel that the pointer came in before the canvas hears that it left.
+      const isOurs = picks.hovered() === lastHovered.current;
+      if (key !== null || isOurs) picks.hover(key);
+      lastHovered.current = key;
       el.style.cursor = key === null ? '' : 'pointer';
     };
 

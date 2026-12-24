@@ -11,6 +11,8 @@ import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
 import type { StoredBaseplateParams } from '@/core/types';
+import type { PlatePartKey, PlateZoneKey } from '../utils/plateParts';
+import { pieceKey, pieceLabelOf, zoneOf } from '../utils/plateParts';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
 type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
@@ -114,6 +116,9 @@ interface BaseplatePageState {
   hoveredPieceLabel: string | null;
   /** Currently selected (sticky) piece label */
   selectedPieceLabel: string | null;
+  /** The part under the pointer or selected, where that is not a piece. Use `hoveredPart` and `selectedPart`. */
+  hoveredZone: PlateZoneKey | null;
+  selectedZone: PlateZoneKey | null;
 
   /** Whether the export dialog is open */
   exportDialogOpen: boolean;
@@ -164,6 +169,8 @@ interface BaseplatePageState {
   setSplitProgress: (progress: { current: number; total: number } | null) => void;
   setHoveredPieceLabel: (label: string | null) => void;
   setSelectedPieceLabel: (label: string | null) => void;
+  setHoveredPart: (key: PlatePartKey | null) => void;
+  setSelectedPart: (key: PlatePartKey | null) => void;
   setExportDialogOpen: (open: boolean) => void;
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
   setSplitExport: (split: boolean) => void;
@@ -177,6 +184,23 @@ interface BaseplatePageState {
   ) => void;
   clearPreview: () => void;
 }
+
+type PickedPart = Pick<
+  BaseplatePageState,
+  'hoveredPieceLabel' | 'hoveredZone' | 'selectedPieceLabel' | 'selectedZone'
+>;
+
+export const hoveredPart = (state: PickedPart): PlatePartKey | null =>
+  state.hoveredPieceLabel === null ? state.hoveredZone : pieceKey(state.hoveredPieceLabel);
+export const selectedPart = (state: PickedPart): PlatePartKey | null =>
+  state.selectedPieceLabel === null ? state.selectedZone : pieceKey(state.selectedPieceLabel);
+
+const pieceOrZone = (
+  key: PlatePartKey | null
+): { readonly label: string | null; readonly zone: PlateZoneKey | null } => ({
+  label: key && pieceLabelOf(key),
+  zone: key && zoneOf(key),
+});
 
 export interface PreviewGridShift {
   readonly x: number;
@@ -211,6 +235,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     dedupStats: null,
     hoveredPieceLabel: null,
     selectedPieceLabel: null,
+    hoveredZone: null,
+    selectedZone: null,
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     splitExport: true,
@@ -307,12 +333,30 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     setHoveredPieceLabel: (label) => {
       set((state) => {
         state.hoveredPieceLabel = label;
+        state.hoveredZone = null;
       });
     },
 
     setSelectedPieceLabel: (label) => {
       set((state) => {
         state.selectedPieceLabel = label;
+        state.selectedZone = null;
+      });
+    },
+
+    setHoveredPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.hoveredPieceLabel = label;
+        state.hoveredZone = zone;
+      });
+    },
+
+    setSelectedPart: (key) => {
+      const { label, zone } = pieceOrZone(key);
+      set((state) => {
+        state.selectedPieceLabel = label;
+        state.selectedZone = zone;
       });
     },
 

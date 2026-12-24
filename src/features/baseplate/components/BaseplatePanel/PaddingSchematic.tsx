@@ -5,8 +5,17 @@ import { PaddingAnchor } from '../PaddingAnchor';
 import type { StoredBaseplateParams, PaddingAnchor as PaddingAnchorValue } from '@/core/types';
 import { mm } from '@/core/types';
 import { computeAnchoredPaddings } from '@/shared/utils/computeAnchoredPaddings';
+import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
+import type { PlateSide } from '../../utils/plateParts';
+import { PADDING } from '../../utils/plateParts';
+import { paddingControl } from './plateControls';
 
-type PaddingKey = 'paddingLeft' | 'paddingRight' | 'paddingFront' | 'paddingBack';
+const LABELS: Readonly<Record<PlateSide, string>> = {
+  left: 'baseplate.paddingLeft',
+  right: 'baseplate.paddingRight',
+  front: 'baseplate.paddingFront',
+  back: 'baseplate.paddingBack',
+};
 
 interface PaddingSchematicProps {
   readonly baseplateParams: StoredBaseplateParams;
@@ -46,7 +55,7 @@ export function PaddingSchematic({
   );
 
   const handlePaddingChange = useCallback(
-    (key: PaddingKey, value: number) => {
+    (key: (typeof PADDING)[PlateSide], value: number) => {
       setShowClampWarning(false);
       if (anchor === 'custom') {
         updateParam(key, mm(value));
@@ -57,26 +66,26 @@ export function PaddingSchematic({
     [anchor, updateParam, updateParams]
   );
 
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-center">
+  const stepper = (side: PlateSide, orientation: 'horizontal' | 'vertical') => (
+    <HelpTargetMarker id={paddingControl(side)}>
+      <div data-help-focus="">
         <PaddingStepper
-          orientation="horizontal"
-          label={t('baseplate.paddingBack')}
-          aria-label={t('baseplate.paddingBack')}
-          value={baseplateParams.paddingBack}
-          onChange={(v) => handlePaddingChange('paddingBack', v)}
+          orientation={orientation}
+          label={t(LABELS[side])}
+          aria-label={t(LABELS[side])}
+          value={baseplateParams[PADDING[side]]}
+          onChange={(v) => handlePaddingChange(PADDING[side], v)}
         />
       </div>
+    </HelpTargetMarker>
+  );
+
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-center">{stepper('back', 'horizontal')}</div>
 
       <div className="flex items-stretch gap-1.5">
-        <PaddingStepper
-          orientation="vertical"
-          label={t('baseplate.paddingLeft')}
-          aria-label={t('baseplate.paddingLeft')}
-          value={baseplateParams.paddingLeft}
-          onChange={(v) => handlePaddingChange('paddingLeft', v)}
-        />
+        {stepper('left', 'vertical')}
         <div className="flex flex-1 flex-col justify-center rounded-md border border-stroke-subtle bg-surface-secondary/50">
           <div className="flex-1">
             <PaddingAnchor
@@ -91,24 +100,10 @@ export function PaddingSchematic({
             {anchor === 'custom' ? t('baseplate.paddingAnchor.custom') : ' '}
           </div>
         </div>
-        <PaddingStepper
-          orientation="vertical"
-          label={t('baseplate.paddingRight')}
-          aria-label={t('baseplate.paddingRight')}
-          value={baseplateParams.paddingRight}
-          onChange={(v) => handlePaddingChange('paddingRight', v)}
-        />
+        {stepper('right', 'vertical')}
       </div>
 
-      <div className="flex justify-center">
-        <PaddingStepper
-          orientation="horizontal"
-          label={t('baseplate.paddingFront')}
-          aria-label={t('baseplate.paddingFront')}
-          value={baseplateParams.paddingFront}
-          onChange={(v) => handlePaddingChange('paddingFront', v)}
-        />
-      </div>
+      <div className="flex justify-center">{stepper('front', 'horizontal')}</div>
     </div>
   );
 }
