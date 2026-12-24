@@ -16,8 +16,8 @@ it('goes under a part that reaches the toolbar at the top', () => {
 
 it('goes under a part that reaches a taller toolbar', () => {
   const place = { left: 400, top: 108, right: 600, bottom: 300 };
-  expect(placeBeside(place, OWN, VIEW, []).y).toBe(56);
-  expect(placeBeside(place, OWN, VIEW, [], 70).y).toBe(312);
+  expect(placeBeside(place, OWN, VIEW)?.y).toBe(56);
+  expect(placeBeside(place, OWN, VIEW, { topPx: 70 })?.y).toBe(312);
 });
 
 it('stays in the view beside a part that fills it or has left it', () => {
@@ -31,9 +31,33 @@ it('stays clear of what is at the bottom of the view', () => {
   const phone = { width: 390, height: 330 };
   const panel = { left: 8, right: 382, top: 230, bottom: 322 };
   const corner = { left: 300, right: 382, top: 294, bottom: 322 };
-  expect(placeBeside(place, OWN, phone, [panel])).toEqual({ x: 95, y: 182 });
-  expect(placeBeside(place, { ...OWN, width: 260 }, phone, [corner])).toEqual({ x: 65, y: 246 });
-  expect(placeBeside(place, { ...OWN, width: 100 }, phone, [corner])).toEqual({ x: 145, y: 282 });
+  expect(placeBeside(place, OWN, phone, { atBottom: [panel] })).toEqual({ x: 95, y: 182 });
+  expect(placeBeside(place, { ...OWN, width: 260 }, phone, { atBottom: [corner] })).toEqual({
+    x: 65,
+    y: 246,
+  });
+  expect(placeBeside(place, { ...OWN, width: 100 }, phone, { atBottom: [corner] })).toEqual({
+    x: 145,
+    y: 282,
+  });
+});
+
+it('goes left of a panel at the right, or under it where there is no room', () => {
+  const place = { left: 600, top: 200, right: 900, bottom: 400 };
+  const panel = { left: 752, right: 992, top: 48, bottom: 284 };
+  expect(placeBeside(place, OWN, VIEW, { atRight: [panel] })).toEqual({ x: 544, y: 148 });
+  const lower = { ...place, top: 360, bottom: 500 };
+  expect(placeBeside(lower, OWN, VIEW, { atRight: [panel] })).toEqual({ x: 650, y: 308 });
+  const wide = { ...OWN, width: 750 };
+  expect(placeBeside(place, wide, VIEW, { atRight: [panel] })).toEqual({ x: 242, y: 292 });
+  const small = { width: 500, height: 480 };
+  const taken = {
+    atRight: [{ left: 252, right: 492, top: 48, bottom: 300 }],
+    atBottom: [{ left: 388, right: 500, top: 340, bottom: 480 }],
+  };
+  const atSide = { left: 300, right: 480, top: 200, bottom: 300 };
+  expect(placeBeside(atSide, { ...OWN, width: 270 }, small, taken)).toEqual({ x: 8, y: 308 });
+  expect(placeBeside(atSide, { ...OWN, width: 400 }, small, taken)).toBeNull();
 });
 
 it('keeps to the bottom of a narrow view', () => {
