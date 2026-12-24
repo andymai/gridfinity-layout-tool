@@ -33,18 +33,21 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
 
 const SHOWN = new Box3(new Vector3(-21, -21, 0), new Vector3(21, 21, 90));
 const MIDDLE: CameraDirection = [0, 0, 20];
+const FAR_IN_FRONT = new Vector3(0, -200, 120);
 
 function renderView(
   role: CanvasRole,
   framedDistance: number,
   controls: OrbitControlsType,
-  slowly = false
+  /** Where a move ends. Without it, each one is over at once. */
+  endsAt: Vector3 | null = null
 ) {
   const moveToView = vi.fn();
   const heading = (): CameraDirection | null => {
     const move = moveToView.mock.lastCall;
-    return slowly && move ? viewDirection(move[0]) : null;
+    return endsAt && move ? viewDirection(move[0]) : null;
   };
+  const landing = (): Vector3 | null => (moveToView.mock.lastCall ? endsAt : null);
   const zoomToFit = vi.fn();
   const stopFraming = vi.fn();
   const view = renderHook(
@@ -61,6 +64,7 @@ function renderView(
         moveToView,
         zoomToFit,
         heading,
+        landing,
       }),
     { initialProps: { framingTarget: MIDDLE } }
   );
@@ -378,7 +382,12 @@ describe('cut view', () => {
   it('turns back to the face when the other half is undone on the way', () => {
     const camera = new PerspectiveCamera();
     camera.position.set(0, -120, 80);
-    const { result, moveToView, unmount } = renderView('live', 200, controlsFor(camera), true);
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(camera),
+      FAR_IN_FRONT
+    );
     act(() => result.current.toggleCut());
     act(() => result.current.placeCut({ ...DEFAULT_CUT, flipped: true }));
     act(() => result.current.placeCut(DEFAULT_CUT));
@@ -424,12 +433,27 @@ describe('cut view', () => {
     unmount();
   });
 
+  it('frames the cut as well when the view on its way ends past it', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera()),
+      new Vector3(0, -120, 65)
+    );
+    act(() => result.current.placeCut({ axis: 'z', offsetMm: 80, flipped: false }));
+    act(() => result.current.setCameraPreset('isometric'));
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledTimes(2);
+    expect(moveToView).toHaveBeenLastCalledWith(viewDirection('isometric'), SHOWN);
+    unmount();
+  });
+
   it('leaves a view alone that is on its way and shows the face', () => {
     const { result, moveToView, unmount } = renderView(
       'live',
       200,
       controlsFor(new PerspectiveCamera()),
-      true
+      FAR_IN_FRONT
     );
     act(() => result.current.setCameraPreset('front'));
     act(() => result.current.toggleCut());

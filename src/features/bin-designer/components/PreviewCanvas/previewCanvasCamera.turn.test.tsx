@@ -51,14 +51,18 @@ it('turns the camera of the other projection when that takes over on the way', (
   expect(way().x).toBeCloseTo(1);
 });
 
-it('knows where it is heading', () => {
-  const { moveToView, heading } = renderTurn();
+it('knows where it is heading, and where it will stand', () => {
+  const { moveToView, heading, landing, controlsRef } = renderTurn();
   expect(heading()).toBeNull();
-  moveToView([1, 0, 0]);
+  expect(landing()).toBeNull();
+  moveToView([2, 0, 0]);
   vi.advanceTimersByTime(100);
-  expect(heading()).toEqual([1, 0, 0]);
+  expect(heading()).toEqual([2, 0, 0]);
+  const spot = landing();
   vi.advanceTimersByTime(600);
   expect(heading()).toBeNull();
+  expect(landing()).toBeNull();
+  expect(spot?.distanceTo(controlsRef.current?.object.position ?? new Vector3())).toBeCloseTo(0);
 });
 
 it('goes around the bin to its back, not over the top', () => {
