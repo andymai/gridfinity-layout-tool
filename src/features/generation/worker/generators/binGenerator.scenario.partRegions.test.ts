@@ -31,6 +31,7 @@ function design(over: Partial<BinParams> = {}, grid?: Partial<CompartmentConfig>
 }
 
 const ALL_WALLS = { front: true, back: true, left: true, right: true };
+const SPARSE = { enabled: true, sides: ALL_WALLS, everyCells: 2 };
 const SLOTTED_WALLS: Partial<BinParams> = {
   label: { ...D.label, enabled: true },
   wallLabelSlots: { enabled: true, sides: ALL_WALLS, everyCells: 1 },
@@ -261,6 +262,12 @@ describe('shaped parts', () => {
     expect(area(surfaceOf(bin, 'labelTab'))).toBeGreaterThan(500);
   });
 
+  it('leaves the shelf of a tab over a cell without a slot to the tab', () => {
+    const bin = build(design({ ...SLOTTED_WALLS, wallLabelSlots: SPARSE }));
+    expect(down(bin, 0, 38.5)).toBe('labelTab');
+    expect(down(bin, 42, 38.5)).toBe('labelSlot');
+  });
+
   it('leaves the label sockets of a shadow board to its cutouts', () => {
     const bin = build(BOARD);
     expect(bin.parts.some(({ kind }) => kind === 'labelTab')).toBe(false);
@@ -388,6 +395,12 @@ describe('every face belongs to exactly one part', () => {
     ],
     ['label slots in every wall', design({ ...SLOTTED_WALLS, label: D.label })],
     ['label slots and label tabs', design(SLOTTED_WALLS, GRID)],
+    ['label slots in every other cell', design({ wallLabelSlots: SPARSE })],
+    ['the same with label tabs', design({ ...SLOTTED_WALLS, wallLabelSlots: SPARSE })],
+    [
+      'label slots beside half a cell',
+      design({ width: 2.5, wallLabelSlots: { ...SPARSE, everyCells: 1 }, fractionalEdgeX: 'end' }),
+    ],
     ['a shadow board with label sockets', BOARD],
     ['walls with a chamfer', design({ overhang: taper('chamfer') }, TWO)],
     ['walls with a fillet', design({ overhang: taper('fillet') })],

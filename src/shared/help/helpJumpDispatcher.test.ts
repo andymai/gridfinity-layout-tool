@@ -30,6 +30,18 @@ describe('helpJumpDispatcher', () => {
     expect(helpJumpEventName('sidebar:physical-units')).toBe('help-jump:sidebar:physical-units');
   });
 
+  it('takes the first control of a section over the marked one of a target inside it', async () => {
+    document.body.innerHTML = `
+      <section ${HELP_TARGET_ATTR}="outer">
+        <button id="first"></button>
+        <div ${HELP_TARGET_ATTR}="inner"><button></button><input ${HELP_FOCUS_ATTR} id="size" /></div>
+      </section>`;
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'outer' });
+    expect(document.activeElement?.id).toBe('first');
+    await jumpToHelpTarget({ surface: 'binDesigner', controlId: 'inner' });
+    expect(document.activeElement?.id).toBe('size');
+  });
+
   it('fires the surface-open event before searching for the control', async () => {
     const handler = vi.fn();
     window.addEventListener('help-jump:sidebar:grid-size', handler);
