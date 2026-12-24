@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { cutStart } from './cutStart';
 
-const bin = (over: { width?: number; depth?: number; cols?: number; rows?: number }) => ({
+const bin = ({
+  width = 1,
+  depth = 1,
+  cols = 1,
+  rows = 1,
+  cells = Array.from({ length: cols * rows }, (_, i) => i),
+  dividerOverrides,
+}: { width?: number; depth?: number } & Partial<CompartmentConfig>) => ({
   ...DEFAULT_BIN_PARAMS,
-  width: over.width ?? 1,
-  depth: over.depth ?? 1,
-  compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: over.cols ?? 1, rows: over.rows ?? 1 },
+  width,
+  depth,
+  compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols, rows, cells, dividerOverrides },
 });
+const shifted = (offsetStart: number, offsetEnd = offsetStart) => [
+  { compartmentA: 0, compartmentB: 1, offsetStart, offsetEnd },
+];
 
 describe('cutStart', () => {
   it('goes through the middle foot of an odd number of units', () => {
@@ -22,6 +33,20 @@ describe('cutStart', () => {
     const { x, y } = cutStart(bin({ width: 1, depth: 2, cols: 2, rows: 4 }));
     expect([10.5, 31.5]).toContain(x);
     expect([31.5, 52.5]).toContain(y);
+  });
+
+  it('keeps clear of a divider that was moved onto a foot', () => {
+    const { y } = cutStart(bin({ depth: 2, rows: 2, dividerOverrides: shifted(-21) }));
+    expect(y).toBe(63);
+  });
+
+  it('keeps clear of everything that an angled divider crosses', () => {
+    const { x } = cutStart(bin({ width: 1, cols: 2, dividerOverrides: shifted(-9, 5) }));
+    expect(x).toBeCloseTo(34);
+  });
+
+  it('goes through the foot where merged compartments leave no divider', () => {
+    expect(cutStart(bin({ width: 1, cols: 2, cells: [0, 0] })).x).toBe(21);
   });
 
   it('takes the pocket nearest the middle in a bin smaller than one unit', () => {

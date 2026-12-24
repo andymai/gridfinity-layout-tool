@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { PerspectiveCamera, Vector3 } from 'three';
-import type { Intersection } from 'three';
+import type { Group, Intersection } from 'three';
 import { DEFAULT_CUT, cutPlane } from '../cutPlacement';
 import type { ResolvedCut } from '../useCut';
 import { CutView } from './CutView';
@@ -49,7 +49,11 @@ function setUp(): FakeState {
   return state;
 }
 
-const props = { highlight: '#3b82f6', onModelBox: vi.fn() };
+const props = {
+  modelRef: { current: null as Group | null },
+  highlight: '#3b82f6',
+  onModelBox: vi.fn(),
+};
 const hit = (x: number) =>
   ({
     point: new Vector3(x, 0, 0),
@@ -146,6 +150,19 @@ describe('CutView', () => {
     onMove.mockClear();
     drag(100);
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('leaves a press alone where the handle is hidden', () => {
+    const { container } = render(
+      <CutView cut={at(63)} {...props} onMove={vi.fn()}>
+        bin
+      </CutView>
+    );
+    const grip = container.querySelector('spheregeometry, sphereGeometry')?.parentElement;
+    if (!grip?.parentElement) throw new Error('no handle');
+    Object.assign(grip.parentElement, { visible: false });
+    fireEvent.pointerDown(grip, { button: 0, clientX: 200, clientY: 200 });
+    expect(state.controls.enabled).toBe(true);
   });
 
   it('gives orbiting back when the cut ends in the middle of a drag', () => {

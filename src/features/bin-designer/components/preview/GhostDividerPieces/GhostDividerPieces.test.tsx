@@ -204,6 +204,12 @@ describe('GhostDividerPieces', () => {
       expect(container.querySelectorAll('mesh')).toHaveLength(3);
     });
 
+    it('keeps the ghosts in the bin when the pieces beside it are hidden', () => {
+      useDesignerStore.setState({ params: bothAxesParams({ crossStyle: 'lap' }) });
+      const { container } = render(<GhostDividerPieces hideReference />);
+      expect(container.querySelectorAll('mesh')).toHaveLength(1);
+    });
+
     it('insert mode renders the long reference plus interior and edge short pieces', () => {
       useDesignerStore.setState({
         params: bothAxesParams({ crossStyle: 'insert', longAxis: 'y' }),

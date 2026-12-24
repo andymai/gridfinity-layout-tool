@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import type { CutPlaneEquation } from './cutPlacement';
+import { MODEL_PART } from './viewAids';
 import { CutRig, hitsOnKeptHalf, isClosedMesh, mmPerPixel } from './cutRig';
 
 const KEEP_LEFT: CutPlaneEquation = { normal: { x: -1, y: 0, z: 0 }, constant: 2 };
@@ -47,6 +48,15 @@ describe('CutRig', () => {
     const materials = [new MeshBasicMaterial(), new MeshBasicMaterial()];
     cutOf(new Mesh(new BoxGeometry(20, 10, 8), materials));
     expect(materials.map((m) => m.clippingPlanes?.length)).toEqual([1, 1]);
+  });
+
+  it('clips a part of the model that draws among the chrome', () => {
+    const [plate, ring] = [box(), box()];
+    plate.renderOrder = 2;
+    plate.userData = MODEL_PART;
+    ring.renderOrder = 2;
+    cutOf(plate, ring);
+    expect([plate, ring].map(planesOf)).toEqual([1, 0]);
   });
 
   it('fills a closed mesh, and only ghosts an open one', () => {
@@ -118,6 +128,15 @@ describe('isClosedMesh', () => {
     open.setIndex(Array.from(open.index?.array ?? []).slice(6));
     expect(isClosedMesh(whole)).toBe(true);
     expect(isClosedMesh(open)).toBe(false);
+  });
+
+  it.each([0, 1, 2])('is not taken in by a tube that is open at both ends of axis %i', (axis) => {
+    const tube = new BoxGeometry(20, 10, 8).translate(40, -30, 12);
+    const pairOfFaces = 12;
+    const index = Array.from(tube.index?.array ?? []);
+    index.splice(axis * pairOfFaces, pairOfFaces);
+    tube.setIndex(index);
+    expect(isClosedMesh(tube)).toBe(false);
   });
 });
 
