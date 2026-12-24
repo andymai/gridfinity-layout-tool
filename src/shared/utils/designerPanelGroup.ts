@@ -28,6 +28,7 @@ const GROUP_OF: Partial<Record<keyof BinParams, DesignerPanelGroup>> = {
   scoop: 'interior',
   interiorFilletMm: 'interior',
   label: 'interior',
+  labelList: 'interior',
   slotConfig: 'interior',
   dividerPieces: 'interior',
   inserts: 'interior',

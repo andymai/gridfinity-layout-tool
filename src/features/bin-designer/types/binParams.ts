@@ -119,6 +119,7 @@ export interface BinParams {
    * metadata: the generator reads the cutouts, never this.
    */
   readonly cutoutToolSets?: Record<string, ToolSetSpec>;
+  readonly labelList?: string[][];
   readonly wallPattern: WallPatternConfig;
   /**
    * Drainage / ventilation perforation of the bin floor. The cut passes

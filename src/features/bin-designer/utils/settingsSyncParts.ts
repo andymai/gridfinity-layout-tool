@@ -192,10 +192,11 @@ export const holdsWords = (target: BinParams, source: BinParams): boolean =>
   );
 
 /** The words without their places: a new grid moves a label and may not lose one. */
-export const readWords = ({ surfaceText, label, compartments }: BinParams): unknown => [
+export const readWords = ({ surfaceText, label, compartments, labelList }: BinParams): unknown => [
   surfaceText,
   words(label.rowTexts),
   words(compartments.compartmentTexts),
+  labelList,
 ];
 
 export const withLabels = (
@@ -206,8 +207,9 @@ export const withLabels = (
 export const hasDividers = (params: BinParams): boolean =>
   getCompartmentCount(params.compartments) > 1;
 
-export function hasWords({ surfaceText, label, compartments }: BinParams): boolean {
+export function hasWords({ surfaceText, label, compartments, labelList }: BinParams): boolean {
   return (
+    (labelList?.length ?? 0) > 0 ||
     words(compartments.compartmentTexts).length > 0 ||
     words(label.rowTexts).length > 0 ||
     Boolean(surfaceText?.lidText) ||

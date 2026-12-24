@@ -3,6 +3,8 @@
  * Uses blocklist + pattern matching on user-generated text fields.
  */
 
+import { CONSTRAINTS } from './designerValidationConstants.js';
+
 // Matched as whole words in normalized text, so a term inside a longer word
 // ("spic" in "Spices", "retard" in "retardant") never blocks. An inflected
 // form only matches if it is listed here.
@@ -429,7 +431,34 @@ export function filterDesignParamsContent(params: unknown): ContentFilterResult 
     const result = checkText(text);
     if (!result.passed) return result;
   }
+
+  const listTexts = collectLabelListText(params);
+  if (listTexts === null) {
+    return { passed: false, reason: 'contains too many text fields to moderate' };
+  }
+  for (const text of listTexts) {
+    const result = checkText(text);
+    if (!result.passed) return result;
+  }
   return { passed: true };
+}
+
+const MAX_LABEL_LIST_FIELDS = CONSTRAINTS.MAX_LABEL_LIST_LINES * CONSTRAINTS.MAX_LABEL_LIST_TEXTS;
+
+function collectLabelListText(params: unknown): string[] | null {
+  if (typeof params !== 'object' || params === null) return [];
+  const list: unknown = (params as { labelList?: unknown }).labelList;
+  if (!Array.isArray(list)) return [];
+  const out: string[] = [];
+  for (const line of list as unknown[]) {
+    if (!Array.isArray(line)) continue;
+    for (const text of line as unknown[]) {
+      if (typeof text !== 'string') continue;
+      if (out.length >= MAX_LABEL_LIST_FIELDS) return null;
+      out.push(text);
+    }
+  }
+  return out;
 }
 
 /**

@@ -450,6 +450,28 @@
           },
           "description": "What each tool set was generated from, keyed by the id of its arrange-only container (the id in its pockets' parentGroups). Lets Edit set rebuild the set. Omit when the bin has no set."
         },
+        "labelList": {
+          "type": "array",
+          "maxItems": 100,
+          "x-constant": {
+            "maxItems": "LABEL_LIST_MAX_LINES"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 144,
+            "x-constant": {
+              "maxItems": "LABEL_LIST_MAX_TEXTS"
+            },
+            "items": {
+              "type": "string",
+              "maxLength": 50,
+              "x-constant": {
+                "maxLength": "TEXT_MAX_LENGTH"
+              }
+            }
+          },
+          "description": "Captions for variants of this design, one line per variant. Each line holds one text per label in the order the label list of the panel numbers them: per compartment, top row first and left to right, or per caption row from the front when the labels take a full row. A missing text is a blank label, and a text with no label has no effect. Lines with no text are dropped on load. Omit for no list."
+        },
         "wallPattern": {
           "$ref": "#/$defs/WallPatternConfig"
         },

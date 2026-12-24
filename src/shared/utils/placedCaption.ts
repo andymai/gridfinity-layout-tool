@@ -11,11 +11,10 @@
  * slant: nothing here is persisted onto the design or the bin.
  */
 
-import type { BinParams, LabelTabFit } from '@/shared/types/bin';
-import { spanningTabEligible } from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-import { cutoutInterior } from './binDimensions';
 import { isPartialMask } from './cellMask';
+import { captionRows } from '@/shared/utils/labelList';
 import { labelTabsSpanRows } from './labelSocketPlan';
 import { isSlottedBody } from './slotFreeWalls';
 
@@ -40,7 +39,7 @@ export function blankCaptionSlot(
 
   const clearanceMm = effectiveLabelSocketClearance(nozzleSizeMm, label.plateFitOffset);
   if (labelTabsSpanRows(params, clearanceMm)) {
-    const row = soleTabRow(params, cutoutInterior(params).innerD);
+    const row = soleTabRow(params);
     if (row === null || (label.rowTexts?.[row] ?? '').trim() !== '') return null;
     return { scope: 'row', index: row };
   }
@@ -72,29 +71,9 @@ export function engravedCaptions(
     : (compartments.compartmentTexts ?? []);
 }
 
-// Judged by the worker's own eligibility, as the designer's row list is, so the
-// one row it offers a caption field for is the one this fills.
-function soleTabRow(params: BinParams, innerDmm: number): number | null {
-  const { label, compartments } = params;
-  const edges = label.edges ?? 'back';
-  const fit: LabelTabFit = {
-    tabDepth: label.depth,
-    inset: label.inset ?? 0,
-    cellD: innerDmm / compartments.rows,
-    bothEdges: edges === 'both',
-  };
-  let sole: number | null = null;
-  for (let row = 0; row < compartments.rows; row++) {
-    const hosts =
-      ((edges === 'back' || edges === 'both') &&
-        spanningTabEligible(compartments, row, 'back', fit)) ||
-      ((edges === 'front' || edges === 'both') &&
-        spanningTabEligible(compartments, row, 'front', fit));
-    if (!hosts) continue;
-    if (sole !== null) return null;
-    sole = row;
-  }
-  return sole;
+function soleTabRow(params: BinParams): number | null {
+  const rows = captionRows(params);
+  return rows.length === 1 ? rows[0] : null;
 }
 
 export function placementCaption(binLabel: string): string | null {

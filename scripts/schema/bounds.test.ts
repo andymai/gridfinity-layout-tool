@@ -151,6 +151,7 @@ import {
   TRAY_ATTACHMENTS,
 } from '@/features/bin-designer/types/lid';
 import { MAX_RAISED_SHAPES } from '@/features/bin-designer/types/raisedShape';
+import { LABEL_LIST_MAX_LINES, LABEL_LIST_MAX_TEXTS } from '@/shared/utils/labelList';
 import {
   KNIFE_REST_DEFAULT_GAP_MM,
   KNIFE_REST_MAX_DEPTH_U,
@@ -308,6 +309,8 @@ const SOURCES: Record<string, unknown> = {
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
   MAX_RAISED_SHAPES,
+  LABEL_LIST_MAX_LINES,
+  LABEL_LIST_MAX_TEXTS,
   MAX_CUTOUT_CORNER_RADIUS,
   MAX_MASK_DIMENSION,
   MAX_POLYGON_SIDES,
@@ -382,7 +385,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 309;
+const MIN_ANNOTATED_BOUNDS = 312;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

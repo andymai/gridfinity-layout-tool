@@ -103,6 +103,7 @@ export const BIN_PARAMS_KEYS = [
   'meshAssets',
   'cutoutGroupNames',
   'cutoutToolSets',
+  'labelList',
   'wallPattern',
   'floorPattern',
   'splitConnectors',

@@ -344,7 +344,7 @@ export const SYNC_SETTING_LIST = [
     'words',
     'text',
     'binDesigner.settingsSync.words',
-    ['surfaceText', 'label', 'compartments'],
+    ['surfaceText', 'label', 'compartments', 'labelList'],
     {
       perBin: true,
       read: readWords,
@@ -352,6 +352,7 @@ export const SYNC_SETTING_LIST = [
       write: (target, source) =>
         set(target, {
           surfaceText: source.surfaceText,
+          labelList: source.labelList,
           label: withoutUndefined({ ...target.label, rowTexts: source.label.rowTexts }),
           compartments: withLabels(
             target.compartments,
