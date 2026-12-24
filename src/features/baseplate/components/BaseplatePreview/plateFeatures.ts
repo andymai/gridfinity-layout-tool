@@ -99,7 +99,6 @@ export interface MissingPlateFeature extends Listed {
   readonly patch: Partial<StoredBaseplateParams>;
 }
 
-/** What a plate has, and what it could have. */
 export function plateFeatures(
   params: StoredBaseplateParams,
   parts: readonly PlatePart[],

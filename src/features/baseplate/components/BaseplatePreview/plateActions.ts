@@ -39,7 +39,6 @@ export function removePadding(
   offerPlateUndo(message, undoLabel);
 }
 
-/** Says what a click just did to the plate, with a way back. */
 export function offerPlateUndo(message: string, undoLabel: string): void {
   const { past } = useHistoryStore.getState();
   const { baseplateParams } = useLayoutStore.getState().layout;

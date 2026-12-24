@@ -484,12 +484,11 @@ function BaseplatePreviewView({
       {!webgl.available && webgl.reason ? (
         <WebGLFallback />
       ) : (
-        <div
-          className={`h-full w-full transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
-        >
+        <div className="h-full w-full">
           <PanelErrorBoundary panelName="3D Preview">
             <WebGLErrorBoundary>
               <Canvas
+                className={`transition-opacity duration-500 ${showScene ? 'opacity-100' : 'opacity-0'}`}
                 frameloop="demand"
                 // preserveDrawingBuffer keeps the framebuffer readable after
                 // compositing so the library thumbnail can be captured from it.
