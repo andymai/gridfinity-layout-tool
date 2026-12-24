@@ -4,6 +4,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  EventDispatcher,
   Group,
   Mesh,
   PerspectiveCamera,
@@ -33,7 +34,9 @@ camera.position.set(0, -300, 12);
 camera.lookAt(0, 0, 12);
 camera.updateMatrixWorld(true);
 
+const controls = new EventDispatcher<{ change: object }>();
 const scene = {
+  controls,
   camera,
   gl: { domElement: canvasEl },
   size: { width: 800, height: 600 },
@@ -144,6 +147,13 @@ describe('pointing at a part', () => {
     expect(ui().selectedPartKey).toBe('wall:front');
     unmount();
     expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, null]);
+  });
+
+  it('forgets it when a view button or a key turns the bin under a still pointer', () => {
+    show();
+    pointer('pointermove', MIDDLE);
+    act(() => controls.dispatchEvent({ type: 'change' }));
+    expect(ui().hoveredPartKey).toBeNull();
   });
 
   it('sees nothing through a lid', () => {

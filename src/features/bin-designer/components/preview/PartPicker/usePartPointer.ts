@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { Object3D } from 'three';
 import { Vector2 } from 'three';
+import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
 import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
@@ -53,7 +54,7 @@ interface PartPointerInput {
  * scene's events only while a color tool needs its clicks.
  */
 export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPointerInput): void {
-  const { camera, gl, raycaster } = useThree();
+  const { camera, gl, raycaster, controls } = useThree();
   const getDisplayed = useGetDisplayed();
   const press = useRef({ id: -1, x: 0, y: 0, moved: false });
   const frame = useRef(0);
@@ -136,6 +137,10 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       hover(null);
     };
 
+    // The bin turned under a pointer that did not move.
+    const onTurn = (): void => hover(null);
+    const turning = controls as OrbitControlsType | null;
+
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (isTextEntryTarget(e.target) || isKeyClaimed(e)) return;
@@ -148,7 +153,9 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
     el.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('keydown', onKeyDown);
+    turning?.addEventListener('change', onTurn);
     return () => {
+      turning?.removeEventListener('change', onTurn);
       stop();
       el.style.cursor = '';
       el.removeEventListener('pointerdown', onPointerDown);
@@ -157,5 +164,5 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [bin, camera, cut, getDisplayed, gl, modelRef, onPoint, raycaster, viewCube]);
+  }, [bin, camera, controls, cut, getDisplayed, gl, modelRef, onPoint, raycaster, viewCube]);
 }
