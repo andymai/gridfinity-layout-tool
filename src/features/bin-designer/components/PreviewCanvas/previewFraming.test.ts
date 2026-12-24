@@ -18,6 +18,7 @@ import {
 } from '@/features/bin-designer/components/PreviewCanvas/previewCanvasCamera';
 import {
   binFramingBox,
+  itemFramingBox,
   previewFramingBox,
   shownFramingBox,
   shownSize,
@@ -139,5 +140,23 @@ describe('shownSize', () => {
 
   it('takes a bin from its params', () => {
     expect(shownSize(bin(3, 2, 20), null, null)).toMatchObject({ width: 3, depth: 2, height: 20 });
+  });
+});
+
+describe('itemFramingBox', () => {
+  const envelope = { width: 2, depth: 2, gridUnitMm: 42, heightUnitMm: 7 } as ItemEnvelope;
+  const structure = { kind: 'importedMesh', heightUnits: 143 } as ImportedMeshStructure;
+
+  it('frames a tall imported model at its own height, not that of the bin before it', () => {
+    const before = withLid(bin(3, 3, 3), 'hinge');
+    expect(itemFramingBox(before, envelope, structure)).toEqual({
+      min: [-42, -42, 0],
+      max: [42, 42, 1001],
+    });
+  });
+
+  it('frames a bin as before, hinged lid included', () => {
+    const params = withLid(bin(3, 3, 3), 'hinge');
+    expect(itemFramingBox(params, null, null)).toEqual(previewFramingBox(params));
   });
 });

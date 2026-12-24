@@ -2,11 +2,14 @@ import { OrthographicCamera, PerspectiveCamera, Spherical, Vector3 } from 'three
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import { turntableOffset } from '@/shared/utils/turntable';
 import { describe, it, expect } from 'vitest';
+import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
+import type { CameraDirection } from '@/shared/utils/cameraPresets';
 import { FRAME_FILL } from '@/shared/utils/cameraPresets';
 
 const {
   calculateIdealDistance,
   distanceToShowPlate,
+  wholePlateFrame,
   calculateStackIdealDistance,
   calculateMaxOrbitDistance,
   calculateFarPlane,
@@ -191,4 +194,33 @@ describe('distanceToShowPlate', () => {
   it('asks for nothing straight from above', () => {
     expect(distanceToShowPlate(WIDTH, DEPTH, [0, 0, 1], 45, 2)).toBe(0);
   });
+});
+
+describe('wholePlateFrame', () => {
+  const plates: [string, CutBox][] = [
+    ['a small plate with a wide edge on one side', { min: [-21, -21, 0], max: [121, 21, 5] }],
+    ['a long plate in five separated pieces', { min: [-210, -21, 0], max: [250, 21, 5] }],
+  ];
+  const eyes: [string, CameraDirection | undefined][] = [
+    ['above', undefined],
+    ['the front', [0, -1, 0.3]],
+    ['a corner', [1, -1, 0.8]],
+  ];
+
+  it.each(plates.flatMap(([plate, body]) => eyes.map((eye) => [plate, ...eye, body] as const)))(
+    'keeps %s in the window, seen from %s',
+    (_, __, eye, body) => {
+      const { center, distance } = wholePlateFrame(body, 2.5, 45, 1.5, eye);
+      const camera = new PerspectiveCamera(45, 1.5, 0.1, 9000);
+      camera.up.set(0, eye ? 0 : 1, eye ? 1 : 0);
+      const away = new Vector3(...(eye ?? [0, 0, 1])).setLength(distance);
+      camera.position.set(...center).add(away);
+      camera.lookAt(...center);
+      camera.updateMatrixWorld();
+      const seen = [body.min[0], body.max[0]].flatMap((x) =>
+        [body.min[1], body.max[1]].map((y) => new Vector3(x, y, 2.5).project(camera))
+      );
+      for (const { x, y } of seen) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.95);
+    }
+  );
 });
