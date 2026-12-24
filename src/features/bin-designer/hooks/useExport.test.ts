@@ -6,6 +6,7 @@ import { useDesignPreviewStore } from '@/features/bin-designer/store/designPrevi
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { mm } from '@/core/types';
+import { resetAllStores } from '@/test/testUtils';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
@@ -68,6 +69,7 @@ const mockRevokeObjectURL = vi.fn();
 
 describe('useExport', () => {
   beforeEach(() => {
+    resetAllStores();
     vi.clearAllMocks();
     mockExportBin.mockReset();
     mockExportCombined.mockReset();
