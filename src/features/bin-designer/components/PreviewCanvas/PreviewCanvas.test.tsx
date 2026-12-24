@@ -84,6 +84,8 @@ vi.mock('@react-three/drei', () => ({
   PerspectiveCamera: () => <div data-testid="perspective-camera" />,
   OrthographicCamera: () => <div data-testid="orthographic-camera" />,
   Detailed: ({ children }: { children: ReactNode }) => <>{children}</>,
+  GizmoHelper: () => <div data-testid="view-cube" />,
+  GizmoViewcube: () => null,
 }));
 
 vi.mock('three', async (importOriginal) => {
@@ -482,6 +484,32 @@ describe('PreviewCanvas', () => {
     render(<PreviewCanvas />);
 
     expect(screen.queryByText('Updating')).not.toBeInTheDocument();
+  });
+
+  it('has a view cube with a fit button, but not in a picture of the bin', () => {
+    useDesignerStore.setState({
+      wasmStatus: 'ready',
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 50,
+        },
+        progress: 0,
+        epoch: 0,
+      },
+    });
+    const { rerender } = render(<PreviewCanvas />);
+    expect(screen.getByTestId('view-cube')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fit to view/i })).toBeInTheDocument();
+    rerender(<PreviewCanvas hideChrome />);
+    expect(screen.queryByTestId('view-cube')).toBeNull();
+    expect(screen.queryByRole('button', { name: /fit to view/i })).toBeNull();
   });
 
   it('renders preview control buttons when mesh is available', () => {

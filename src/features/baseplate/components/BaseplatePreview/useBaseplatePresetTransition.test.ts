@@ -181,6 +181,18 @@ describe.each([
     expect(view().distance).toBeCloseTo(600);
   });
 
+  it('goes around the plate to its back, not over the top', () => {
+    const { moveCamera, controls, view } = closeUp(create());
+    controls.object.position.set(80, -140, 62.5);
+    const height = view().angle.z;
+    moveCamera([0, 1, 0.3]);
+    for (let ms = 0; ms < 700; ms += FRAME_MS) {
+      wait(FRAME_MS);
+      expect(view().angle.z).toBeLessThan(height + 0.05);
+    }
+    expect(view().angle.y).toBeGreaterThan(0.9);
+  });
+
   it('turns over the top without a stop', () => {
     const { moveCamera, controls, view } = closeUp(create());
     controls.object.position.set(80, 60 + 95, 2.5 + 30);

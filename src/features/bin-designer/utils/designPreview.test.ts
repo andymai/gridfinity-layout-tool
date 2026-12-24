@@ -443,6 +443,7 @@ describe('design preview', () => {
     const commands = {
       setCameraPreset: vi.fn(),
       resetView: vi.fn(),
+      fitView: vi.fn(),
       toggleWireframe: vi.fn(),
       toggleXray: vi.fn(),
       toggleCut: vi.fn(),

@@ -38,6 +38,7 @@ function renderView(
     const move = moveToView.mock.lastCall;
     return slowly && move ? viewDirection(move[0]) : null;
   };
+  const zoomToFit = vi.fn();
   const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
@@ -47,10 +48,11 @@ function renderView(
       stopFramingRef: { current: stopFraming },
       framedDistance,
       moveToView,
+      zoomToFit,
       heading,
     })
   );
-  return { ...view, moveToView, stopFraming };
+  return { ...view, moveToView, zoomToFit, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -228,6 +230,35 @@ describe('starting view', () => {
 
     act(() => result.current.resetView());
     expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'reset']]);
+  });
+});
+
+describe('view cube and fit', () => {
+  it('turns to what is clicked, names only a preset, and keeps the cut', () => {
+    const { result, moveToView, unmount } = renderView(
+      'live',
+      200,
+      controlsFor(new PerspectiveCamera())
+    );
+    act(() => result.current.toggleCut());
+    act(() => result.current.turnToCubeView([1, 0, 0]));
+    expect(moveToView).toHaveBeenLastCalledWith([1, 0, 0]);
+    expect(result.current.activePreset).toBeNull();
+    act(() => result.current.turnToCubeView('top'));
+    expect(result.current.activePreset).toBe('top');
+    expect(result.current.cutView.on).toBe(true);
+    unmount();
+  });
+
+  it('fits without a turn, so the view keeps its name', () => {
+    const view = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => view.result.current.fitView());
+    expect(view.zoomToFit).toHaveBeenCalledOnce();
+    expect(view.moveToView).not.toHaveBeenCalled();
+    expect(view.result.current.activePreset).toBe('isometric');
+    expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([['designer', 'fit_view']]);
+    view.unmount();
   });
 });
 

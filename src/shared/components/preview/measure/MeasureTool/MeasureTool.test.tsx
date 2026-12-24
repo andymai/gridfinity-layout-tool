@@ -143,6 +143,24 @@ describe('MeasureTool', () => {
     expect(measure().points).toHaveLength(1);
   });
 
+  it('leaves a click on the view cube to the cube, also with the model behind it', () => {
+    seedMesh();
+    store.actions.setActive(true);
+    // So small that the cube is in the middle, in front of the model.
+    const canvas = vi
+      .spyOn(canvasEl, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(340, 212, 120, 176));
+    const { rerender } = render(<Tool modelRef={modelRef} viewCube />);
+    pointer('pointerdown', 400, 300);
+    pointer('pointerup', 400, 300);
+    expect(measure().points).toHaveLength(0);
+    rerender(<Tool modelRef={modelRef} />);
+    pointer('pointerdown', 400, 300);
+    pointer('pointerup', 400, 300);
+    expect(measure().points).toHaveLength(1);
+    canvas.mockRestore();
+  });
+
   it('labels a distance once there is one', () => {
     store.actions.setActive(true);
     const { queryAllByTestId } = render(<Tool modelRef={modelRef} />);
