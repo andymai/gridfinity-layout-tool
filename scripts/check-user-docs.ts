@@ -358,6 +358,36 @@ export function headingList(body: string): DocHeading[] {
   return headings;
 }
 
+export const RECOMMENDATION_PAGE = `${DOCS_DIR}/concepts/choose-a-bin.md`;
+export const RECOMMENDATION_PARTS: readonly string[] = [
+  'Height',
+  'Stacking lip',
+  'Footprint',
+  'Lifting things out',
+  'Why',
+  'When to differ',
+];
+const GENERAL_SECTIONS: ReadonlySet<string> = new Set(['Start with these rules', 'Next steps']);
+const PART_LABEL = /^\*\*([^*]+)\*\*/;
+
+export function checkRecommendations(page: DocPage): string[] {
+  const lines = page.body.split('\n');
+  const sections = headingList(page.body).filter((heading) => heading.depth <= 2);
+  const problems: string[] = [];
+  sections.forEach((heading, index) => {
+    if (heading.depth !== 2 || GENERAL_SECTIONS.has(heading.text)) return;
+    const end = sections[index + 1]?.line ?? lines.length;
+    const parts = lines
+      .slice(heading.line + 1, end)
+      .flatMap((line) => PART_LABEL.exec(line)?.[1] ?? []);
+    if (parts.join('|') !== RECOMMENDATION_PARTS.join('|'))
+      problems.push(
+        `${page.file}: section "${heading.text}" needs the parts ${RECOMMENDATION_PARTS.join(', ')}, each as a bold label at the start of a line, in this order; it has ${parts.join(', ') || 'none'}`
+      );
+  });
+  return problems;
+}
+
 export function headingAnchors(body: string): Set<string> {
   return new Set(headingList(body).map((heading) => heading.anchor));
 }
@@ -508,6 +538,7 @@ export function collectProblems(pages: readonly DocPage[] = readDocPages()): str
       const problem = checkAppLink(url, exists);
       return problem ? [`${NAV_LINKS.file}: ${problem}`] : [];
     });
+  const recommendations = pages.find((p) => p.file === RECOMMENDATION_PAGE);
   return [
     ...navAppLinks,
     ...pages.flatMap((p) => checkPage(p, exists)),
@@ -517,6 +548,9 @@ export function collectProblems(pages: readonly DocPage[] = readDocPages()): str
       sidebarLinks()
     ),
     ...checkScreenshotIds(pages),
+    ...(recommendations
+      ? checkRecommendations(recommendations)
+      : [`${RECOMMENDATION_PAGE}: the page is missing`]),
     ...checkDiagrams(
       pages,
       fs.readdirSync(path.join(ROOT, DIAGRAMS_DIR)).filter((f) => f.endsWith('.svg'))
