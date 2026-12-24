@@ -291,10 +291,12 @@ vi.mock('@/shared/spacemouse/components/SpaceMouseController', () => ({
   SpaceMouseController: () => <div data-testid="spacemouse" />,
 }));
 const slideTrayOffsets = vi.hoisted((): number[] => []);
+const slideTrayInPictures = vi.hoisted((): number[] => []);
 vi.mock('../preview', async (importOriginal) => ({
   ...(await importOriginal<typeof PreviewModule>()),
-  SlideTrayMesh: ({ lidOffsetMm }: { lidOffsetMm: number }) => {
-    slideTrayOffsets.push(lidOffsetMm);
+  SlideTrayMesh: (props: { lidOffsetMm: number; pictureOffsetMm: number }) => {
+    slideTrayOffsets.push(props.lidOffsetMm);
+    slideTrayInPictures.push(props.pictureOffsetMm);
     return null;
   },
   LidGuideLine: () => null,
@@ -870,6 +872,7 @@ describe('PreviewCanvas', () => {
       const before = arrangement();
       act(() => useDesignerStore.getState().setHiddenParts(['lid']));
       expect(slideTrayOffsets.at(-1)).toBe(0);
+      expect(slideTrayInPictures.at(-1)).toBe(LID_OFFSET_DEFAULT);
       expect(arrangement(), 'ends a measurement on the lid').not.toBe(before);
       // Without the view bar, nothing could bring it back.
       act(() => useLabsStore.getState().disableFeature('model_editing'));
