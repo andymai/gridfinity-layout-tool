@@ -38,11 +38,12 @@ const REACH_DEPTH_MM = 5;
 /** Each one walks every triangle of the bin. */
 const MAX_NEAR_PICKS = 3;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-/** Spread evenly over a circle of 1, from the middle out. */
-const AROUND = Array.from({ length: 40 }, (_, i) => {
-  const r = Math.sqrt((i + 1) / 40);
-  return [r * Math.cos(i * GOLDEN_ANGLE), r * Math.sin(i * GOLDEN_ANGLE)] as const;
-});
+const onCircle = (r: number, angle: number) => [r * Math.cos(angle), r * Math.sin(angle)] as const;
+/** Spread evenly over a circle of 1, from the middle out, and then along its rim. */
+const AROUND = [
+  ...Array.from({ length: 40 }, (_, i) => onCircle(Math.sqrt((i + 1) / 40), i * GOLDEN_ANGLE)),
+  ...Array.from({ length: 16 }, (_, i) => onCircle(1, (i * Math.PI) / 8)),
+];
 
 /** The faces of the wall cutouts, as triangles of the same vertices. */
 function cutoutEdges({ indices, faceGroups }: TaggedMesh): readonly number[] {
@@ -130,6 +131,8 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       const body = shownModel(model).solids.find(isBinBody);
       if (!bin || !body) return null;
       const toBin = body.matrixWorld.clone().invert();
+      const { geometry } = body;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
       const { x: nx, y: ny, z: nz } = cut?.normal ?? { x: 0, y: 0, z: 0 };
       const plane = cut && new Plane(new Vector3(nx, ny, nz), cut.constant).applyMatrix4(toBin);
       let picks = 0;
@@ -138,6 +141,7 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
         const ray = aim(...at)
           .clone()
           .applyMatrix4(toBin);
+        if (geometry.boundingBox && !ray.intersectsBox(geometry.boundingBox)) continue;
         const [from, to] = keptAlong(ray, plane);
         const { origin, direction } = ray;
         const edge = raycastTriangles(origin, direction, bin.mesh.vertices, edges, from);
