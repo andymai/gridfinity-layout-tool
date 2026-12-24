@@ -191,8 +191,7 @@ export function ExportDialog() {
     [listPlates, params, printSettings.nozzleSizeMm]
   );
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
-  const offerSplit =
-    !listExport && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
+  const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
   // The search builds the export that failed, which another choice here would not send.
   const findCauseTrial =
@@ -352,20 +351,25 @@ export function ExportDialog() {
     // resolution alone does not imply success since the hook returns false
     // on caught failures and on engine-warmup queueing.
     const started = session.current;
-    const succeeded = useSplitExport
-      ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
-      : params.labelList
-        ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
-            labelList: listExport,
-          })
-        : await downloadBin(activeFormat, exportFileNameConfig, designName);
+    const succeeded = listExport
+      ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+          labelList: true,
+          ...(useSplitExport ? { split: true } : {}),
+        })
+      : useSplitExport
+        ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
+        : params.labelList
+          ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+              labelList: false,
+            })
+          : await downloadBin(activeFormat, exportFileNameConfig, designName);
 
     if (!succeeded) return;
     recordExport();
     if (started !== session.current) return;
 
     // Split exports always surface their piece count, support view or not.
-    if (useSplitExport) {
+    if (useSplitExport && !listExport) {
       addToast({
         message: t('binDesigner.splitExport.success', { count: splitPieceCount }),
         type: 'success',
@@ -380,7 +384,7 @@ export function ExportDialog() {
       }
       return;
     }
-    finishExport(!useSplitExport);
+    finishExport(!useSplitExport || listExport);
   }, [
     useSplitExport,
     downloadSplit,

@@ -948,6 +948,23 @@ describe('ExportDialog', () => {
       ).toBeInTheDocument();
     });
 
+    it('splits each bin of the list when the bin is larger than the bed', async () => {
+      withList('text');
+      mockSplitState = { ...mockSplitState, needsSplit: true, splitPieceCount: 2 };
+      mockDownloadBin.mockResolvedValue(true);
+      render(<ExportDialog />);
+
+      expect(screen.getByLabelText(/split into pieces/i)).toBeChecked();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download split stl/i }));
+      });
+      expect(mockDownloadSplit).not.toHaveBeenCalled();
+      expect(mockDownloadBin).toHaveBeenCalledWith('stl', expect.anything(), 'Untitled Bin', {
+        labelList: true,
+        split: true,
+      });
+    });
+
     it('exports only this bin when the list is turned off', async () => {
       withList('text');
       mockDownloadBin.mockResolvedValue(true);

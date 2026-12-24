@@ -140,6 +140,7 @@ export interface ExportCauseSearch {
 /** Args of the most recent export click — replayed when the engine becomes ready. */
 export interface BinExportOptions {
   readonly labelList?: boolean;
+  readonly split?: boolean;
 }
 
 interface QueuedExport {
@@ -414,6 +415,7 @@ export function useExport(): UseExportReturn {
             { printBedSize, printBedDepth },
             {
               baseName: fileName.replace(/\.[^.]+$/, ''),
+              split: options?.split === true,
               signal: controller.signal,
               onProgress: ({ current, total }) => setExportProgress(current / total),
               onAttempt: (attempts) => {
@@ -431,10 +433,10 @@ export function useExport(): UseExportReturn {
               performance.now() - startTime,
               retryCount,
               restartCount,
-              false
+              options?.split === true
             )
           );
-          attributeExport(false);
+          attributeExport(options?.split === true);
           offerPlannerBridge();
           return true;
         }
@@ -498,7 +500,7 @@ export function useExport(): UseExportReturn {
           performance.now() - startTime,
           retryCount,
           restartCount,
-          false
+          options?.split === true
         );
         return false;
       } finally {
