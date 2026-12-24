@@ -205,6 +205,11 @@ export function useCutoutInteraction({
       const { requested, setGroupContext } = useCutoutSelection.getState();
       if (!requested) return;
       useCutoutSelection.setState({ requested: null });
+      setMode({ type: 'idle' });
+      setPreview(new Map());
+      setDrawingPreview(null);
+      setPathDrawingPreview(null);
+      setSegmentHover(null);
       setGroupContext(requested.context);
       selectIds(requested.ids, false);
     };

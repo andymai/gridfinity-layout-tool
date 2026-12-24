@@ -134,8 +134,16 @@ export function PartToolbar({
     const selected = binParts(now).find(({ key }) => key === selectedKey);
     if (!selected) return;
     if (onBoard) {
-      if (selected.kind === 'cutout') selectOnBoard(selected.ids, now);
-      return;
+      if (selected.kind !== 'cutout') return;
+      const { ids } = selected;
+      selectOnBoard(ids, now);
+      const isIn = (chosen: ReadonlySet<string>): boolean => ids.some((id) => chosen.has(id));
+      return useCutoutSelection.subscribe((board, before) => {
+        if (!isIn(before.selectedIds) || isIn(board.selectedIds)) return;
+        // As the editor closes, it empties its selection.
+        const store = getDisplayed();
+        if (cutoutEditorShows(store)) store.setSelectedPartKey(null);
+      });
     }
     const waiting = new AbortController();
     const { controlId, target } = partControl(selected, now, panelView(!isDesktop));
