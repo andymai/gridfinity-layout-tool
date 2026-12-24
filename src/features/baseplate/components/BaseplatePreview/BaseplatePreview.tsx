@@ -32,7 +32,7 @@ import { GhostPaddingOutline } from './GhostPaddingOutline';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
-import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { trackSplitView, trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import { calculateIdealDistance, calculateMaxOrbitDistance } from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
@@ -199,10 +199,10 @@ function BaseplatePreviewView({
 
   const changeViewMode = useCallback(
     (mode: SplitViewMode) => {
-      trackViewToolUsed('baseplate', 'exploded');
+      trackSplitView('baseplate', splitViewMode, mode);
       setSplitViewMode(mode);
     },
-    [setSplitViewMode]
+    [splitViewMode, setSplitViewMode]
   );
 
   const handleOrbitStart = useCallback(() => {

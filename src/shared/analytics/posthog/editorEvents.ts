@@ -18,7 +18,8 @@ export type ViewTool =
   | 'measure'
   | 'sizes'
   | 'color'
-  | 'exploded'
+  | 'split_assembled'
+  | 'split_exploded'
   | 'parts_apart';
 
 export type SizeField = 'width' | 'depth' | 'height' | 'extra_wall_height' | 'padding';
@@ -39,6 +40,13 @@ export function trackViewToolUsed(surface: EditorSurface, tool: ViewTool): void 
   trackEvent('view_tool_used', { surface, tool });
 }
 
+type SplitView = 'assembled' | 'exploded';
+
+/** Pages open exploded, so which way someone switched is the whole answer. */
+export function trackSplitView(surface: EditorSurface, from: SplitView, to: SplitView): void {
+  if (from !== to) trackViewToolUsed(surface, `split_${to}`);
+}
+
 const SIZE_RUN_IDLE_MS = 5000;
 
 interface SizeRun {
@@ -55,6 +63,7 @@ function takeRun(): SizeRun | null {
   run = null;
   if (taken) clearTimeout(taken.timer);
   document.removeEventListener('visibilitychange', sendRunWhenHidden);
+  window.removeEventListener('pagehide', sendRun, { capture: true });
   return taken;
 }
 
@@ -80,6 +89,9 @@ export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: S
     clearTimeout(run.timer);
   } else {
     document.addEventListener('visibilitychange', sendRunWhenHidden);
+    // A closing tab fires this first, and PostHog empties its queue on it.
+    // Capture puts the run into that queue in time.
+    window.addEventListener('pagehide', sendRun, { capture: true });
   }
   const timer = setTimeout(sendRun, SIZE_RUN_IDLE_MS);
   run = run ?? { surface, fields: new Set(), counts: { typed: 0, stepped: 0 }, timer };
