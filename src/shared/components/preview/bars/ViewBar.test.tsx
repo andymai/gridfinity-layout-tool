@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViewBar } from './ViewBar';
 
 type Props = Parameters<typeof ViewBar>[0];
@@ -35,6 +35,78 @@ describe('ViewBar', () => {
     expect(names()).toEqual(['Reset view', 'Views', 'Cut view', 'Display', 'Take apart']);
     fireEvent.click(bar().getByRole('button', { name: 'Reset view' }));
     expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  describe('where not all of it fits', () => {
+    let room = 0;
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe(): void {}
+          disconnect(): void {}
+        }
+      );
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room);
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return this.querySelectorAll('button').length * 60;
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('gives Reset view, then the features, a row of their own before any label goes', () => {
+      const features = { label: 'Bin features', list: () => null };
+      const rowsIn = (px: number, isMobile = true) => {
+        room = px;
+        const { unmount } = render(
+          <ViewBar {...props({ onReset: vi.fn(), features, isMobile })} />
+        );
+        const inBar = names();
+        const all = screen.getAllByRole('button').map((el) => el.textContent);
+        unmount();
+        return [inBar, all.filter((name) => !inBar.includes(name))];
+      };
+      const three = ['Views', 'Cut view', 'Display'];
+      expect(rowsIn(300)).toEqual([['Reset view', ...three, 'Bin features'], []]);
+      expect(rowsIn(299)).toEqual([[...three, 'Bin features'], ['Reset view']]);
+      expect(rowsIn(239)).toEqual([three, ['Reset view', 'Bin features']]);
+      expect(rowsIn(179)[0]).toEqual(['', '', '']);
+      // With a pointer, the icons have tooltips.
+      expect(rowsIn(299, false)).toEqual([['', '', '', '', ''], []]);
+    });
+
+    it('keeps the list open, and the keyboard in it, while its button changes rows', () => {
+      room = 240;
+      const features = { label: 'Bin features', list: () => <button type="button">Add</button> };
+      const { rerender } = render(<ViewBar {...props({ features, isMobile: true })} />);
+      expect(names()).toContain('Bin features');
+      fireEvent.click(screen.getByRole('button', { name: 'Bin features' }));
+      const add = screen.getByRole('button', { name: 'Add' });
+      expect(add).toHaveFocus();
+      const apart = { parts: [], pieces: { apart: false, onChange: vi.fn() } };
+      rerender(<ViewBar {...props({ features, isMobile: true, apart })} />);
+      expect(names()).not.toContain('Bin features');
+      expect(screen.getByRole('button', { name: 'Add' })).toBe(add);
+      expect(add).toHaveFocus();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Bin features' })).toHaveFocus();
+    });
+
+    it('does not open the list again after it was away', () => {
+      const features = { label: 'Bin features', list: () => null };
+      const { rerender } = render(<ViewBar {...props({ features })} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Bin features' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      rerender(<ViewBar {...props()} />);
+      rerender(<ViewBar {...props({ features })} />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('has a list of features last, which can close itself', () => {
