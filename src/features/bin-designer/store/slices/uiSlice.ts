@@ -400,6 +400,18 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setHoveredPartKey: (key: string | null) => {
+      set((state) => {
+        state.ui.hoveredPartKey = key;
+      });
+    },
+
+    setSelectedPartKey: (key: string | null) => {
+      set((state) => {
+        state.ui.selectedPartKey = key;
+      });
+    },
+
     setShowAllCompartmentSizes: (on: boolean) => {
       set((state) => {
         state.ui.showAllCompartmentSizes = on;

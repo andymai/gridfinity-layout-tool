@@ -275,6 +275,10 @@ export interface DesignerUIState {
   readonly pinnedCompartmentId: number | null;
   /** The grid the pin was made on: a new grid, or another design, has new cells and drops the pin. */
   readonly pinnedCompartmentCells: readonly number[] | null;
+  /** The part of the bin under the pointer in the 3D preview, by its `BinPart` key. */
+  readonly hoveredPartKey: string | null;
+  /** The part of the bin that a click in the 3D preview chose. */
+  readonly selectedPartKey: string | null;
   /** Draw every compartment's sizes in the 3D preview at once. */
   readonly showAllCompartmentSizes: boolean;
   /**

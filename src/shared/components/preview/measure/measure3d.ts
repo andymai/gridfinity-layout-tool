@@ -47,6 +47,8 @@ export interface TriangleHit {
   readonly distance: number;
   /** Unit face normal, oriented by winding (not flipped toward the ray). */
   readonly normal: Vec3;
+  /** Its place in the list of triangles. On the face of a cut, that of the next one behind. */
+  readonly triangle: number;
 }
 
 /** Rays that start exactly on a surface re-hit the triangle they left. */
@@ -279,6 +281,7 @@ function hitsAlong(
       },
       distance,
       normal: { x: nx / nLen, y: ny / nLen, z: nz / nLen },
+      triangle: t,
     });
   }
 
@@ -326,6 +329,7 @@ export function raycastCutModel(
     point,
     distance: toPlane,
     normal: { x: -normal.x, y: -normal.y, z: -normal.z },
+    triangle: next.triangle,
     onCut: true,
   };
 }

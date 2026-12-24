@@ -1,0 +1,42 @@
+import type { CompartmentConfig } from '@/shared/types/bin';
+import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
+import type { BinSide } from './partGround';
+import type { BinPart } from './partRegions';
+
+type Plain = Exclude<BinPart['kind'], 'wall' | 'compartment'>;
+
+/** The panel's own words, so that a part is called on the model what it is called beside it. */
+const PLAIN: Readonly<Record<Plain, string>> = {
+  labelTab: 'binDesigner.colors.labelTab',
+  scoop: 'binDesigner.colors.scoop',
+  pullTab: 'binDesigner.pullTab.title',
+  handle: 'binDesigner.handles',
+  wallCutout: 'binDesigner.wallCutouts',
+  cutout: 'binDesigner.cutoutEditor.boardCutouts',
+  lip: 'binDesigner.colors.lip',
+  base: 'binDesigner.colors.base',
+  divider: 'binDesigner.part.divider',
+  body: 'help.target.binDesigner.walls.title',
+  inside: 'binDesigner.interiorDimensions',
+};
+
+const WALLS: Readonly<Record<BinSide, string>> = {
+  front: 'binDesigner.part.wall.front',
+  back: 'binDesigner.part.wall.back',
+  left: 'binDesigner.part.wall.left',
+  right: 'binDesigner.part.wall.right',
+};
+
+export interface PartName {
+  readonly key: string;
+  readonly params?: Readonly<Record<string, number>>;
+}
+
+export function partName(part: BinPart, compartments: CompartmentConfig): PartName {
+  if (part.kind === 'wall') return { key: WALLS[part.side] };
+  if (part.kind === 'compartment') {
+    const number = getCompartmentReadingOrder(compartments).indexOf(part.id) + 1;
+    return { key: 'binDesigner.bento.compartmentFallbackName', params: { number } };
+  }
+  return { key: PLAIN[part.kind] };
+}

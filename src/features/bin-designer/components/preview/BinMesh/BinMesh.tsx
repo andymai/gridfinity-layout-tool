@@ -21,6 +21,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useCoarseGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
+import { BIN_BODY } from './binBody';
 import { nextEdgeFade } from './edgeFade';
 
 const EDGE_COLOR = '#000000';
@@ -137,9 +138,15 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
   // to a memoized MeshBasicMaterial after the child-material attach has run,
   // clobbering the new material — no emissive glow, color picker stuck.
   const fineMesh = materials ? (
-    <mesh key="multi-color" geometry={geometry} material={materials} {...meshProps} />
+    <mesh
+      key="multi-color"
+      userData={BIN_BODY}
+      geometry={geometry}
+      material={materials}
+      {...meshProps}
+    />
   ) : (
-    <mesh key="single-color" geometry={geometry} {...meshProps}>
+    <mesh key="single-color" userData={BIN_BODY} geometry={geometry} {...meshProps}>
       <meshStandardMaterial {...singleMatProps} />
     </mesh>
   );

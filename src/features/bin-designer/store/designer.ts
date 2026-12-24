@@ -72,13 +72,14 @@ export const useDesignerStore = create<DesignerState>()(
       ...createHistorySlice(set, get),
       ...createUISlice(set),
       ...persistenceSlice,
-      // An import's thickness prompt and a body-type switch's cleared settings
-      // belong to the design they were made in.
+      // An import's thickness prompt, a body-type switch's cleared settings and a
+      // selected part belong to the design they were made in.
       newDesign: (kind) => {
         persistenceSlice.newDesign(kind);
         set((state) => {
           state.ui.depthPromptIds = [];
           state.ui.bodyTypeMemory = null;
+          state.ui.selectedPartKey = null;
         });
       },
       loadDesign: (design: SavedDesign) => {
@@ -86,6 +87,7 @@ export const useDesignerStore = create<DesignerState>()(
         set((state) => {
           state.ui.depthPromptIds = [];
           state.ui.bodyTypeMemory = null;
+          state.ui.selectedPartKey = null;
         });
         void reconcilePublishedId(design);
       },

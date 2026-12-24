@@ -103,7 +103,7 @@ export interface CompartmentInterior extends InteriorSize {
   readonly collarHeight: number;
 }
 
-function compartmentInterior(params: BinParams): CompartmentInterior {
+export function compartmentInterior(params: BinParams): CompartmentInterior {
   const { innerW, innerD } = cutoutInterior(params);
   return {
     innerW,
