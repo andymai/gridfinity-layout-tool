@@ -1,0 +1,24 @@
+api/_lib/mcp/accountWriteTools.test.ts
+  s_0cdb0d9d5c1db8::t_73c96ad156ccec 17-22,220-248
+  s_0cdb0d9d5c1db8::t_b6c73bf5acd08d 249-250
+src/agent/contract/results.ts
+  s_0cdb0d9d5c1db8::t_73c96ad156ccec 140
+src/agent/tools/saveLayout.ts
+  s_0cdb0d9d5c1db8::t_73c96ad156ccec 9,13,33-37,46-51,54-58,60-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "327e834f46970cd92ee60ded58ccc63b0ee7d24d",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
