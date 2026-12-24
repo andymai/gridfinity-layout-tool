@@ -13,18 +13,21 @@ import { useResponsive } from '@/shared/hooks/useResponsive';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useTranslation } from '@/i18n';
 
-export function TouchHint() {
+export function TouchHint({
+  docked = false,
+  turned = false,
+}: {
+  readonly docked?: boolean;
+  /** The view was turned by hand, so there is nothing left to say. */
+  readonly turned?: boolean;
+}) {
   const t = useTranslation();
   const { isTouchDevice, isDesktop } = useResponsive();
-  const [dismissed, setDismissed] = useState(false);
-  const alreadyDismissed = useSettingsStore((s) =>
-    s.settings.dismissedHints.includes('designer-touch')
-  );
+  const dismissed = useSettingsStore((s) => s.settings.dismissedHints.includes('designer-touch'));
 
-  const visible = !dismissed && isTouchDevice && !isDesktop && !alreadyDismissed;
+  const visible = isTouchDevice && !isDesktop && !dismissed;
 
   const dismiss = useCallback(() => {
-    setDismissed(true);
     const { settings, updateSetting } = useSettingsStore.getState();
     // Dedupe — multiple tabs / stale local state could otherwise push the
     // same id repeatedly and bloat the persisted list.
@@ -32,11 +35,16 @@ export function TouchHint() {
     updateSetting('dismissedHints', [...settings.dismissedHints, 'designer-touch']);
   }, []);
 
-  if (!visible) return null;
+  // A preset turns the view back, and the hint must not come back with it.
+  useEffect(() => {
+    if (turned && visible) dismiss();
+  }, [turned, visible, dismiss]);
+
+  if (!visible || turned) return null;
 
   return (
     <div
-      className="absolute inset-x-0 bottom-3 flex justify-center"
+      className={docked ? 'pointer-events-auto' : 'absolute inset-x-0 bottom-3 flex justify-center'}
       role="status"
       aria-label={t('binDesigner.touchGestureHints')}
     >
@@ -78,7 +86,7 @@ const LOADING_MESSAGE_COUNT = 12;
  * Nostalgic loading indicator that cycles through SimCity-style messages.
  * Shows at the bottom center of the 3D preview during mesh regeneration.
  */
-export function GeneratingIndicator() {
+export function GeneratingIndicator({ docked = false }: { readonly docked?: boolean }) {
   const t = useTranslation();
   const prefersReducedMotion = usePrefersReducedMotion();
   const reduceMotionSetting = useSettingsStore((s) => s.settings.reduceMotion);
@@ -105,11 +113,17 @@ export function GeneratingIndicator() {
 
   return (
     <div
-      className="absolute inset-x-0 bottom-4 flex justify-center"
+      className={docked ? undefined : 'absolute inset-x-0 bottom-4 flex justify-center'}
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-4 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
+      <div
+        className={
+          docked
+            ? 'flex items-center gap-2 rounded-md bg-surface-elevated/80 px-2 py-1 text-label'
+            : 'flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-4 py-2 font-mono text-xs shadow-lg backdrop-blur-sm'
+        }
+      >
         <svg
           className="h-4 w-4 shrink-0 text-accent animate-spin motion-reduce:animate-none"
           viewBox="0 0 24 24"

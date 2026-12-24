@@ -10,6 +10,7 @@ export type AskAiWay =
   | 'warning'
   | 'scan'
   | 'part'
+  | 'toolbar'
   | 'whatsNew';
 
 // The command lives in the Ask AI feature, which code out here cannot import.

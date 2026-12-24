@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react';
+import { BAR_NEIGHBOR, BAR_ROOM } from './useLabelsFit';
+
+interface PreviewBottomProps {
+  /** What the model is doing, such as building. */
+  readonly status?: ReactNode;
+  /** Something to read, over the tools. */
+  readonly notice?: ReactNode;
+  readonly tools?: ReactNode;
+  /** Goes under the view cube. */
+  readonly corner?: ReactNode;
+}
+
+/**
+ * The bottom of a 3D preview. The tools are in the middle, or left of the corner
+ * where there is no room beside it. In a narrow one the status is over them.
+ */
+export function PreviewBottom({ status, notice, tools, corner }: PreviewBottomProps) {
+  return (
+    <div
+      {...{ [BAR_ROOM]: '' }}
+      className="@container pointer-events-none absolute inset-x-2 bottom-2 z-20"
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] items-end gap-2">
+        <div className="col-start-1 row-start-2 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1">
+          {status}
+        </div>
+        <div className="col-start-2 row-start-2 flex min-w-0 flex-col items-center gap-2">
+          {notice}
+          {tools}
+        </div>
+        <div {...{ [BAR_NEIGHBOR]: '' }} className="col-start-3 row-start-2 justify-self-end">
+          {corner}
+        </div>
+      </div>
+    </div>
+  );
+}

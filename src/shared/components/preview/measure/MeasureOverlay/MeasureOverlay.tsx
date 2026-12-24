@@ -11,10 +11,12 @@
  */
 
 import { Button, IconButton, XIcon } from '@/design-system';
+import { cn } from '@/design-system/cn';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
+import { DoneButton } from '@/shared/components/preview/bars/DoneButton';
 import { measureBetween } from '../measure3d';
 import type { MeasureControl, MeasureMode } from '../measureControl';
 
@@ -25,8 +27,11 @@ const TEXT_LINE = '@max-[600px]:order-last @max-[600px]:basis-full @max-[600px]:
 
 export function MeasureOverlay({
   measure: { active, mode, points, actions },
+  docked = false,
 }: {
   readonly measure: MeasureControl;
+  /** Inside a bar that has a surface of its own. */
+  readonly docked?: boolean;
 }) {
   const t = useTranslation();
   const { format, symbol, mmTitle } = useMeasureUnit();
@@ -50,7 +55,13 @@ export function MeasureOverlay({
           : t('binDesigner.measure.hintShift');
 
   return (
-    <div className="pointer-events-auto flex items-center justify-center gap-x-3 gap-y-1 rounded-3xl border @max-[600px]:flex-wrap border-accent/30 bg-surface-elevated/95 px-4 py-2 text-xs font-medium text-content shadow-lg backdrop-blur">
+    <div
+      className={cn(
+        'pointer-events-auto flex items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-content @max-[600px]:flex-wrap',
+        !docked &&
+          'rounded-3xl border border-accent/30 bg-surface-elevated/95 px-4 py-2 shadow-lg backdrop-blur'
+      )}
+    >
       <div
         role="group"
         aria-label={t('binDesigner.measure.mode')}
@@ -124,17 +135,21 @@ export function MeasureOverlay({
         </Button>
       )}
 
-      <IconButton
-        variant="ghost"
-        size="sm"
-        touchTarget={false}
-        type="button"
-        onClick={() => actions.setActive(false)}
-        className="-mr-1 h-6 w-6 rounded-full text-content-tertiary hover:bg-surface-hover hover:text-content"
-        aria-label={t('binDesigner.measure.exit')}
-      >
-        <XIcon size="sm" />
-      </IconButton>
+      {docked ? (
+        <DoneButton onClick={() => actions.setActive(false)} />
+      ) : (
+        <IconButton
+          variant="ghost"
+          size="sm"
+          touchTarget={false}
+          type="button"
+          onClick={() => actions.setActive(false)}
+          className="-mr-1 h-6 w-6 rounded-full text-content-tertiary hover:bg-surface-hover hover:text-content"
+          aria-label={t('binDesigner.measure.exit')}
+        >
+          <XIcon size="sm" />
+        </IconButton>
+      )}
     </div>
   );
 }

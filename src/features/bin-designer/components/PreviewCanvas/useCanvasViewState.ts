@@ -9,10 +9,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Box3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
+import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import type { CameraDirection, CameraPreset, CameraView } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
@@ -139,6 +142,14 @@ export function useCanvasViewState({
     },
     [moveToView, nameView, shownBox]
   );
+  const turnToSide = useCallback(
+    (view: CameraView) => {
+      trackBinTool('camera_preset');
+      moveToView(view, shownBox());
+      nameView(view);
+    },
+    [moveToView, nameView, shownBox]
+  );
   const fitView = useCallback(() => {
     trackBinTool('fit_view');
     zoomToFit(shownBox());
@@ -151,13 +162,22 @@ export function useCanvasViewState({
     trackBinTool('reset');
     showStartingView();
   }, [showStartingView]);
+  // The bars offer one look at a time, so there the keys do too.
+  const oneLook = useFeatureFlag('model_editing');
   const toggleWireframe = useCallback(() => {
     trackBinTool('wireframe');
     setWireframe((w) => !w);
-  }, []);
+    if (oneLook) setXray(false);
+  }, [oneLook]);
   const toggleXray = useCallback(() => {
     trackBinTool('xray');
     setXray((x) => !x);
+    if (oneLook) setWireframe(false);
+  }, [oneLook]);
+  const setLook = useCallback((look: ModelLook) => {
+    if (look !== 'solid') trackBinTool(look === 'lines' ? 'wireframe' : 'xray');
+    setWireframe(look === 'lines');
+    setXray(look === 'xray');
   }, []);
   const toggleProjection = useCallback(() => {
     trackBinTool('projection');
@@ -177,8 +197,7 @@ export function useCanvasViewState({
     trackBinTool('parts_apart');
     setRestOffsetMm(mm);
   }, []);
-  // Clear active preset when user manually orbits
-  const handleOrbitStart = useCallback(() => setActivePreset(null), []);
+  const turnEvents = useTurnEvents(() => setActivePreset(null));
 
   // The handle outlives renders, so it reads the latest values through a ref.
   const latestRef = useRef({
@@ -304,14 +323,18 @@ export function useCanvasViewState({
     closeCutPanel,
     setCameraPreset,
     turnToCubeView,
+    turnToSide,
     fitView,
     resetView,
     /** The same move without counting it: a double-tap can be two quick taps on a button. */
     showStartingView,
     toggleWireframe,
     toggleXray,
+    setLook,
     toggleCut,
     toggleProjection,
-    handleOrbitStart,
+    turnEvents,
   };
 }
+
+export type CanvasViewState = ReturnType<typeof useCanvasViewState>;

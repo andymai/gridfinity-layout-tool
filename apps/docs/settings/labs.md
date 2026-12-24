@@ -61,7 +61,7 @@ See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboa
 
 ## Edit on the Model
 
-This feature lets you select the parts of a bin in the 3D view of the bin designer. More ways to edit on the model will follow.
+This feature lets you select the parts of a bin in the 3D view of the bin designer, and puts the controls of that view in two bars. More ways to edit on the model will follow.
 
 - Point at the bin. The part under the pointer lights up, and a tag shows its name, for example <Ui k="binDesigner.part.wall.front" />, <Ui k="binDesigner.part.divider" /> or <Ui k="binDesigner.colors.lip" />.
 - Click a part to select it. On a phone or a tablet, tap it. A selected compartment also shows its inside sizes.
@@ -70,6 +70,21 @@ This feature lets you select the parts of a bin in the 3D view of the bin design
   - <Ui k="askAi.title" /> starts a question about the part. You see it only when Ask AI is available.
   - <Ui k="binDesigner.part.remove" /> takes the part away, for example a scoop, the stacking lip or one divider. The message that follows has an <Ui k="common.undo" /> button. A part that the bin can't do without, such as a wall, has no such button. Neither do cutouts.
 - To let go of the part, click it again, click beside the bin, or press <kbd>Esc</kbd>.
+
+The bar at the top right changes how the bin looks, and never the bin or your print files:
+
+- <Ui k="previewBar.resetView" /> shows once you turn the view or turn on the cut view.
+- <Ui k="previewBar.views" /> turns the bin to a side, fits it to the view and switches the perspective.
+- <Ui k="previewCut.title" /> cuts the bin open so you can look inside.
+- <Ui k="previewBar.display" /> draws the bin solid, see-through or as lines. It also has the compartment sizes and the preview colors.
+- <Ui k="previewBar.takeApart" /> moves the lid, the loose feet or the handle rest away from the bin, and the pieces of a large bin apart. It shows only for a bin that comes apart.
+
+The bar at the bottom sets what a click on the bin does:
+
+- <Ui k="binDesigner.select" /> selects a part.
+- <Ui k="binDesigner.measure.short" /> measures between two points, or the thickness of a wall.
+- <Ui k="previewBar.recolor" /> changes the color of the zone that you click. <Ui k="previewBar.swapTwo" /> trades the colors of two zones. The tool shows only when the bin has more than one color.
+- <Ui k="askAi.title" /> opens Ask AI, when it is available.
 
 You can't select the parts of a slanted bin, or of a large bin that the view shows in separate pieces. A lid, loose feet and a tray can't be selected yet.
 

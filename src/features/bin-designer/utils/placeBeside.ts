@@ -15,7 +15,7 @@ const GAP_PX = 12;
 const EDGE_PX = 8;
 /** The view's own toolbar has this much at the top. */
 const TOP_PX = 48;
-/** In a view narrower than this the toolbar keeps to the bottom, clear of the model. */
+/** In a view narrower than this the toolbar keeps to the bottom, clear of the model, in the place of `ToolBar`. */
 const NARROW_PX = 480;
 
 /**
