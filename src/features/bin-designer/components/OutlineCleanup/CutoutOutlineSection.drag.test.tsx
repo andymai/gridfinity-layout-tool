@@ -58,6 +58,7 @@ function StoredCutout() {
 describe('CutoutOutlineSection drag', () => {
   beforeEach(() => {
     resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
     useDesignerStore.getState().addCutout(CUTOUT);
   });
 

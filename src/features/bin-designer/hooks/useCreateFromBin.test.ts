@@ -454,8 +454,16 @@ describe('useCreateFromBin', () => {
     });
   });
 
-  it('ends an undo step that the previous design left open', async () => {
+  it('leaves the open undo step and the model of the previous design behind', async () => {
     useDesignerStore.getState().startTransaction();
+    useDesignerStore.getState().setGenerationResult({
+      vertices: new Float32Array(9),
+      normals: new Float32Array(9),
+      indices: new Uint32Array(3),
+      edgeVertices: new Float32Array(0),
+      error: null,
+      timingMs: 1,
+    });
     setUrlParams({
       createFrom: 'bin',
       linkBin: 'bin-123',
@@ -468,7 +476,7 @@ describe('useCreateFromBin', () => {
     await waitFor(() => expect(useDesignerStore.getState().params.width).toBe(2));
 
     useDesignerStore.getState().setParam('width', 4);
-    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    expect(useDesignerStore.getState().history.past).toMatchObject([{ mesh: null }]);
   });
 
   it('keeps a name with percent signs and other URL characters as written', async () => {
