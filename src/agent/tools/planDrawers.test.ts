@@ -59,6 +59,7 @@ describe('runPlanDrawers', () => {
         { label: 'Ladle', width: 3, depth: 1, height: 9, stackingLip: false },
         { label: 'Fork', width: 3, depth: 1, height: 4, drawer: 'Top', stackingLip: false },
         { label: 'Cup', width: 1, depth: 1, height: 4, drawer: 'Top' },
+        { label: 'Oar', width: 9, depth: 1, height: 4, stackingLip: false },
       ],
     });
     const links = planDrawersData.parse(result.data).drawers.map((drawer) => drawer.link);
@@ -77,7 +78,7 @@ describe('runPlanDrawers', () => {
       ],
       [['Ladle', false]],
     ]);
-    expect(result.content).toContain('No stacking lip: Ladle, Fork.');
+    expect(result.content).toContain('No stacking lip: Fork, Ladle.');
   });
 
   it('gives one color to a category in every drawer', () => {

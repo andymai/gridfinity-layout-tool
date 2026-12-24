@@ -204,7 +204,13 @@ export function runPlanDrawers(input: PlanDrawersInput, context: ToolContext): P
       `No drawer held each of these categories whole: ${splitCategories.map((split) => `${split.category} (${split.drawers.join(', ')})`).join('; ')}.`
     );
   }
-  lines.push(...noLipLines(input.bins));
+  lines.push(
+    ...noLipLines(
+      plans.flatMap((plan, at) =>
+        plan === null ? [] : [{ layout: plan.layout, bins: drawerPlan(input, at, held[at]).bins }]
+      )
+    )
+  );
   lines.push(
     'Each drawer has its own link. The tool places each bin on the bottom layer. For a drawer with stacked bins, call plan_layout with its bins.'
   );

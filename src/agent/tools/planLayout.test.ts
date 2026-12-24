@@ -115,6 +115,18 @@ describe('runPlanLayout', () => {
     expect(runPlanLayout(plan, context).content).not.toContain('No stacking lip');
   });
 
+  it('promises no design for a bin with no lip in the stash', () => {
+    const { content } = runPlanLayout(
+      planInput.parse({
+        grid: { width: 4, depth: 2 },
+        bins: [{ label: 'Rolling pin', width: 9, depth: 1, height: 6, stackingLip: false }],
+      }),
+      context
+    );
+    expect(content).toContain('before the save: Rolling pin.');
+    expect(content).not.toContain('No stacking lip:');
+  });
+
   it('names the categories with their colors when the plan gives them', () => {
     const result = runPlanLayout(
       planInput.parse({ ...plan, categories: ['Meters', 'Probes'] }),

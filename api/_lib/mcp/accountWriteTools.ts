@@ -55,9 +55,8 @@ const NO_LIP_DESIGNS_MAX = 20;
 interface SavedNoLip {
   readonly designs: { readonly designId: string; readonly name: string; readonly bins: string[] }[];
   readonly links: ReadonlyMap<string, string>;
-  readonly failed: readonly string[];
-  /** Why the first design that failed did not save. */
-  readonly problem: string;
+  /** The labels of the bins with no design, by the reason. */
+  readonly failed: ReadonlyMap<string, readonly string[]>;
 }
 
 const named = (designs: SavedNoLip['designs']): string =>
@@ -70,31 +69,34 @@ async function saveNoLipDesigns(
 ): Promise<SavedNoLip> {
   const designs: SavedNoLip['designs'] = [];
   const links = new Map<string, string>();
-  const failed: string[] = [];
-  let problem = '';
+  const failed = new Map<string, string[]>();
+  let full: string | null = null;
   for (const [index, { name, params, binIds, labels }] of wanted.entries()) {
-    const refusal = await (async (): Promise<string | null> => {
-      if (index >= NO_LIP_DESIGNS_MAX) {
-        return `One save makes at most ${NO_LIP_DESIGNS_MAX} designs.`;
-      }
+    let refusal: string | null =
+      full ??
+      (index >= NO_LIP_DESIGNS_MAX
+        ? `One save makes at most ${NO_LIP_DESIGNS_MAX} designs.`
+        : null);
+    if (refusal === null) {
       try {
         const saved = await store.addDesign(userId, { name, params });
-        if (!isOk(saved)) return saved.error.message;
-        designs.push({ designId: saved.value.id, name, bins: [...labels] });
-        for (const id of binIds) links.set(id, saved.value.id);
-        return null;
+        if (isOk(saved)) {
+          designs.push({ designId: saved.value.id, name, bins: [...labels] });
+          for (const id of binIds) links.set(id, saved.value.id);
+          continue;
+        }
+        refusal = saved.error.message;
+        if (saved.error.reason !== 'invalid') full = refusal;
       } catch (error) {
         logger.warn('MCP no-lip design not saved', {
           error: error instanceof Error ? error.message : String(error),
         });
-        return 'The account could not store it.';
+        refusal = 'The account storage failed, so a design with no link may be in the account.';
       }
-    })();
-    if (refusal === null) continue;
-    failed.push(...labels);
-    if (problem === '') problem = refusal;
+    }
+    failed.set(refusal, [...(failed.get(refusal) ?? []), ...labels]);
   }
-  return { designs, links, failed, problem };
+  return { designs, links, failed };
 }
 
 function saveTools(
@@ -148,11 +150,10 @@ function saveTools(
           : [
               `New bin designs with no stacking lip, linked to their bins: ${named(made.designs)}.`,
             ]),
-        ...(made.failed.length === 0
-          ? []
-          : [
-              `These bins are plain bins with the default stacking lip, because their design did not save: ${made.failed.join(', ')}. ${made.problem} Tell the maker.`,
-            ]),
+        ...[...made.failed].map(
+          ([reason, labels]) =>
+            `These bins are plain bins with the default stacking lip, because their design did not save: ${labels.join(', ')}. ${reason} Tell the maker.`
+        ),
         ...(noLipStashed.length === 0
           ? []
           : [
@@ -168,7 +169,7 @@ function saveTools(
         structuredContent: {
           layoutId: saved.value.id,
           designs: made.designs,
-          plainBins: [...made.failed, ...noLipStashed],
+          plainBins: [...[...made.failed.values()].flat(), ...noLipStashed],
           plan: output.data,
         },
       };

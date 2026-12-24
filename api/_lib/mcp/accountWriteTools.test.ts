@@ -180,6 +180,11 @@ describe('save_layout', () => {
       error: { reason: 'quota', message: 'The account is full of designs.' },
     };
 
+    const invalid: SaveResult = {
+      ok: false,
+      error: { reason: 'invalid', message: 'The design is not valid.' },
+    };
+
     it('makes one design for each size before the layout, and links the bins', async () => {
       const { calls, designs, links, result } = await save([saved('d-long'), saved('d-wide')]);
       expect(calls).toEqual(['design', 'design', 'layout']);
@@ -249,7 +254,7 @@ describe('save_layout', () => {
     });
 
     it('saves a bin as a plain bin when its design does not save, and names it', async () => {
-      const { links, result } = await save([refused, saved('d-wide')]);
+      const { links, result } = await save([invalid, saved('d-wide')]);
       expect(result.isError).toBeFalsy();
       expect(links).toEqual({
         Spatulas: undefined,
@@ -262,8 +267,24 @@ describe('save_layout', () => {
         plainBins: ['Spatulas', 'Spoons'],
       });
       expect(JSON.stringify(result.content)).toContain(
-        'because their design did not save: Spatulas, Spoons. The account is full of designs.'
+        'because their design did not save: Spatulas, Spoons. The design is not valid.'
       );
+    });
+
+    it('asks for no more designs when the account takes none', async () => {
+      const { calls, result } = await save([refused, saved('d-wide')]);
+      expect(calls).toEqual(['design', 'layout']);
+      expect(result.structuredContent).toMatchObject({
+        designs: [],
+        plainBins: ['Spatulas', 'Spoons', 'Ladles'],
+      });
+    });
+
+    it('gives each bin the reason of its own design', async () => {
+      const { result } = await save([invalid, refused]);
+      const content = JSON.stringify(result.content);
+      expect(content).toContain('Spatulas, Spoons. The design is not valid.');
+      expect(content).toContain('Ladles. The account is full of designs.');
     });
 
     it('names the designs that it made when the layout does not save', async () => {
