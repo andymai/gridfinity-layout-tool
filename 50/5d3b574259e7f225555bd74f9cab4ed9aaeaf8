@@ -1,0 +1,56 @@
+src/shared/plan/planInput.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 243,251
+api/_lib/mcp/prompts.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 39-40
+src/agent/contract/tool.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 7-8
+apps/docs/reference/ai-assistants.md
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 57-58
+src/agent/tools/saveLayout.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 1,3-4,7,12-19,23-59,64-77
+  s_0cdb0d9d5c1db8::t_c05d11f22a9aac 5
+src/shared/plan/planInput.test.ts
+  s_0cdb0d9d5c1db8::t_c05d11f22a9aac 75,79
+skills/gridfinity-layout-tool/references/tools.md
+  s_0cdb0d9d5c1db8::t_c05d11f22a9aac 135-166,172-201
+api/_lib/mcp/accountWriteTools.test.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 126-259
+  s_0cdb0d9d5c1db8::t_8438c555c88950 12-16
+src/agent/tools/planLayout.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 104-122,233
+api/_lib/mcp/accountWriteTools.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 7,16,20,52-99,111,117,121-122,124-131,133-135,139-149,153,156-161
+  s_0cdb0d9d5c1db8::t_c05d11f22a9aac 136-138
+api/_lib/agent/index.ts
+  s_0cdb0d9d5c1db8::t_c05d11f22a9aac 153,236
+src/agent/tools/planDrawers.test.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 55-82
+src/agent/contract/results.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 129-148
+skills/gridfinity-layout-tool/SKILL.md
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 24
+src/agent/server.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 8-9
+api/_lib/mcp/server.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 76
+src/agent/tools/planDrawers.ts
+  s_0cdb0d9d5c1db8::t_0da8273ac9809a 14,207
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_0cdb0d9d5c1db8::t_ba139f699c3196 286-289,796-799
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "505d3b574259e7f225555bd74f9cab4ed9aaeaf8",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
