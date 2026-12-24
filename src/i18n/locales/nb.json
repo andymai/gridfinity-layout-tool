@@ -5199,6 +5199,8 @@
   "share.banner.discardMessage": "Alle endringer du gjorde vil bli tapt. Du vil returnere til din forrige layout.",
   "share.banner.discardTitle": "Forkast delt layout?",
   "share.banner.discarded": "Delt layout forkastet",
+  "share.banner.noLipDesignName": "{width} × {depth} × {height} bin uten stablekant",
+  "share.banner.noLipDesignsFailed": "Noen bins uten stablekant fikk ikke designet sitt. De forblir vanlige bins.",
   "share.banner.saveToMyLayouts": "Lagre til Mine layouts",
   "share.banner.viewingLayout": "Viser \"{name}\"",
   "share.button.manageShare": "Håndter delt layout",

@@ -146,6 +146,8 @@ In the layout editor, the `/plan` command plans a drawer from its size and what 
 
 The plan can turn a bin where it packs better. When a bin must run one way, say so, for example "cutlery front to back", and the plan keeps that bin as you said.
 
+A plan can also turn off the stacking lip of a bin on its top layer, for example for long utensils that lie across the rim. The answer names those bins. When you save the plan, the app makes a bin design with no lip for each size of these bins and links the bins to it.
+
 The answer holds a map of the plan. Click <Ui k="askAi.plan.open" /> to see the plan in the layout editor. It opens as a preview, and your own layout doesn't change. Save the preview to keep it as a new layout. Ask AI can read the preview and give a new plan. It can also change the open plan in place, for example move or add a bin, before you save it. Save keeps the plan with those changes.
 
 You don't need the command. A question such as "Fill this drawer with bins for pens, screws and tape" gives a change to the open layout.

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useSharedPreviewStore, isPlanPreview } from '@/core/store/sharedPreview';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { binId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 
 describe('sharedPreviewStore', () => {
@@ -63,6 +64,15 @@ describe('sharedPreviewStore', () => {
         designIds
       );
       expect(useSharedPreviewStore.getState().sharedPreview?.designIds).toEqual(designIds);
+    });
+
+    it('keeps the bins of a plan that have no stacking lip, only when there are some', () => {
+      const store = useSharedPreviewStore.getState();
+      const args = [undefined, undefined, undefined, undefined, undefined, 'plan'] as const;
+      store.setSharedLayoutPreview(createTestLayout(), 'Plan', ...args, []);
+      expect(useSharedPreviewStore.getState().sharedPreview?.noLipBins).toBeUndefined();
+      store.setSharedLayoutPreview(createTestLayout(), 'Plan', ...args, [binId('spoons')]);
+      expect(useSharedPreviewStore.getState().sharedPreview?.noLipBins).toEqual(['spoons']);
     });
 
     it('clears preview when null is passed', () => {

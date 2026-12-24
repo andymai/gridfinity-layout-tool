@@ -77,8 +77,23 @@ export function SharedLayoutBanner() {
 
   const handleSave = async () => {
     const fromPlan = sharedPreview?.source === 'plan';
+    const noLipBins = fromPlan ? (sharedPreview.noLipBins ?? []) : [];
+    let edited = layout;
+    let noLipFailed = 0;
+    if (noLipBins.length > 0) {
+      try {
+        const { linkNoLipDesigns } = await import('@/core/storage/planNoLipDesigns');
+        const linked = await linkNoLipDesigns(layout, noLipBins, ({ width, depth, height }) =>
+          t('share.banner.noLipDesignName', { width, depth, height })
+        );
+        edited = linked.layout;
+        noLipFailed = linked.failed;
+      } catch {
+        noLipFailed = noLipBins.length;
+      }
+    }
     const savedLayout = {
-      ...layout, // Use current layout state (user may have made edits)
+      ...edited, // Use current layout state (user may have made edits)
       name: t('layouts.importedName', { name: sharedLayoutOriginalName || layout.name }),
     };
 
@@ -104,6 +119,7 @@ export function SharedLayoutBanner() {
     if (fromPlan) trackPlanLinkSaved(savedLayout.bins.length);
     // Show feedback
     addToast(t('toast.savedToLayouts', { name: savedLayout.name }), 'success');
+    if (noLipFailed > 0) addToast(t('share.banner.noLipDesignsFailed'), 'error');
     announceToScreenReader(t('cloudShare.announce.layoutSaved', { name: savedLayout.name }));
   };
 

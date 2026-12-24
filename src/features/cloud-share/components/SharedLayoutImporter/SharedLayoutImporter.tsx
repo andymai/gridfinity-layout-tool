@@ -15,7 +15,7 @@ import {
 } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
 import { isOk, getUserMessage } from '@/core/result';
-import type { Layout, SharePermission, LayoutPreview } from '@/core/types';
+import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
@@ -118,7 +118,8 @@ export function SharedLayoutImporter() {
       permission?: 'view' | 'edit',
       linkUpdatedAt?: string,
       designIds?: Readonly<Record<string, string>>,
-      source?: 'plan'
+      source?: 'plan',
+      noLipBins?: readonly BinId[]
     ) => {
       activateLayout(layout, SHARED_PREVIEW_ID, `Viewing shared layout: ${layout.name}`);
       setSharedLayoutPreview(
@@ -129,7 +130,8 @@ export function SharedLayoutImporter() {
         permission,
         linkUpdatedAt,
         designIds,
-        source
+        source,
+        noLipBins
       );
     },
     [activateLayout, setSharedLayoutPreview]
@@ -151,7 +153,11 @@ export function SharedLayoutImporter() {
     hasProcessedUrlShare.current = true;
 
     const open = (
-      { layout, errors }: { layout: Layout | null; errors: string[] },
+      {
+        layout,
+        errors,
+        noLipBins,
+      }: { layout: Layout | null; errors: string[]; noLipBins?: readonly BinId[] },
       source?: 'plan'
     ): void => {
       if (errors.length > 0 || !layout) {
@@ -175,7 +181,16 @@ export function SharedLayoutImporter() {
         addToast(t('toast.sharedLayoutFailed', { error: errorMessage }), 'error');
         return;
       }
-      loadLayoutPreview(layout, undefined, undefined, undefined, undefined, undefined, source);
+      loadLayoutPreview(
+        layout,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        source,
+        noLipBins
+      );
       clearSharedLayoutFromURL();
     };
 

@@ -5199,6 +5199,8 @@
   "share.banner.discardMessage": "Alle Änderungen gehen verloren. Sie kehren zu Ihrem vorherigen Layout zurück.",
   "share.banner.discardTitle": "Geteiltes Layout verwerfen?",
   "share.banner.discarded": "Geteiltes Layout verworfen",
+  "share.banner.noLipDesignName": "{width} × {depth} × {height} Bin, ohne Stapelrand",
+  "share.banner.noLipDesignsFailed": "Einige Bins ohne Stapelrand haben ihr Design nicht bekommen. Sie bleiben einfache Bins.",
   "share.banner.saveToMyLayouts": "In meinen Layouts speichern",
   "share.banner.viewingLayout": "\"{name}\" wird angezeigt",
   "share.button.manageShare": "Geteiltes Layout verwalten",

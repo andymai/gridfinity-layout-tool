@@ -9,11 +9,13 @@ import type { PlanInput } from './planInput';
  * The newest link version that this app reads. A link opens with the
  * placement of its own version, as the answer that gave it drew: largest
  * first before v3, and zones without gathered free space at v3. A plan writes
- * v7 only when a bin sets `turn`, v6 only when it names a print bed and v5
- * only when a bin names a design, so an older app asks for an update instead
- * of refusing the field, and every other plan still opens there.
+ * v8 only when a bin sets `stackingLip`, v7 only when a bin sets `turn`, v6
+ * only when it names a print bed and v5 only when a bin names a design, so an
+ * older app asks for an update instead of refusing the field, and every other
+ * plan still opens there.
  */
-export const PLAN_LINK_VERSION = 7;
+export const PLAN_LINK_VERSION = 8;
+const PLAN_LINK_VERSION_TURN = 7;
 const PLAN_LINK_VERSION_BED = 6;
 const PLAN_LINK_VERSION_DESIGNS = 5;
 const PLAN_LINK_VERSION_PLAIN = 4;
@@ -51,13 +53,15 @@ export interface DecodedPlanLink {
 }
 
 export function encodePlanLink(input: PlanInput): Result<string, PlanTooLarge> {
-  const version = input.bins.some((bin) => bin.turn !== undefined)
+  const version = input.bins.some((bin) => bin.stackingLip !== undefined)
     ? PLAN_LINK_VERSION
-    : input.bed !== undefined
-      ? PLAN_LINK_VERSION_BED
-      : input.bins.some((bin) => bin.design !== undefined)
-        ? PLAN_LINK_VERSION_DESIGNS
-        : PLAN_LINK_VERSION_PLAIN;
+    : input.bins.some((bin) => bin.turn !== undefined)
+      ? PLAN_LINK_VERSION_TURN
+      : input.bed !== undefined
+        ? PLAN_LINK_VERSION_BED
+        : input.bins.some((bin) => bin.design !== undefined)
+          ? PLAN_LINK_VERSION_DESIGNS
+          : PLAN_LINK_VERSION_PLAIN;
   const encoded = `v${version}.${toBase64Url(deflateSync(strToU8(JSON.stringify(input))))}`;
   return encoded.length > PLAN_LINK_MAX_CHARS
     ? err({ kind: 'too-large', chars: encoded.length })

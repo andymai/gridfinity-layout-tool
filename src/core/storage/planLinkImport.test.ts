@@ -57,6 +57,26 @@ describe('importPlanLink', () => {
     }
   });
 
+  it('names the bins with no stacking lip by their fresh ids', async () => {
+    const lipless = encodePlanLink(
+      planInput.parse({
+        grid: { width: 4, depth: 3 },
+        bins: [
+          { label: 'Spoons', width: 1, depth: 1, height: 3, stackingLip: false, count: 2 },
+          { label: 'Forks', width: 1, depth: 1, height: 3, stackingLip: true },
+          { label: 'Knives', width: 2, depth: 1, height: 3 },
+        ],
+      })
+    );
+    if (!isOk(lipless)) throw new Error('plan too large');
+    const opened = await importPlanLink(lipless.value);
+    const spoons = opened.layout?.bins.filter((bin) => bin.label === 'Spoons').map((bin) => bin.id);
+    expect(spoons).toHaveLength(2);
+    expect(opened.noLipBins).toEqual(spoons);
+    expect(spoons).not.toContain('plan-bin-1');
+    expect((await importPlanLink(link)).noLipBins).toEqual([]);
+  });
+
   it('opens a drawer without bins at its grid and height', async () => {
     const drawer = encodePlanLink(
       planInput.parse({ drawer: { width: 52, depth: 44, height: 8, unit: 'cm' }, bins: [] })

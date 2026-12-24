@@ -5471,6 +5471,8 @@
   "share.banner.discardMessage": "Wszystkie wprowadzone zmiany zostaną utracone. Wrócisz do poprzedniego układu.",
   "share.banner.discardTitle": "Odrzucić udostępniony układ?",
   "share.banner.discarded": "Udostępniony układ odrzucony",
+  "share.banner.noLipDesignName": "Bin {width} × {depth} × {height} bez kołnierza",
+  "share.banner.noLipDesignsFailed": "Niektóre biny bez kołnierza sztaplującego nie dostały swojego projektu. Pozostają zwykłymi binami.",
   "share.banner.saveToMyLayouts": "Zapisz w Moich układach",
   "share.banner.viewingLayout": "Wyświetlasz \"{name}\"",
   "share.button.manageShare": "Zarządzaj udostępnionym układem",

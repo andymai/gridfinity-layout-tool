@@ -1,7 +1,7 @@
 import { getUserMessage, isOk } from '@/core/result';
-import type { Layout } from '@/core/types';
+import type { BinId, Layout } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
-import { linkPlanDesigns, planDesigns } from '@/shared/plan/planDesignLinks';
+import { linkPlanDesigns, planDesigns, planNoLipBins } from '@/shared/plan/planDesignLinks';
 import { decodePlanLink } from '@/shared/plan/planLink';
 import { importLayoutJSON } from './ShareService';
 import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
@@ -11,11 +11,15 @@ import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
  * used, links the bins that name a design this device holds, then imports it
  * like any shared layout, which validates it and gives it fresh ids. Loaded on
  * demand: plan links are rare, and startup stays small. `unlinked` counts the
- * bins that named a design and open as plain bins.
+ * bins that named a design and open as plain bins. `noLipBins` names, by their
+ * fresh ids, the bins that the plan gives no stacking lip.
  */
-export async function importPlanLink(
-  value: string
-): Promise<{ layout: Layout | null; errors: string[]; unlinked: number }> {
+export async function importPlanLink(value: string): Promise<{
+  layout: Layout | null;
+  errors: string[];
+  unlinked: number;
+  noLipBins?: BinId[];
+}> {
   const decoded = await decodePlanLink(value);
   if (!isOk(decoded)) {
     const { error } = decoded;
@@ -37,5 +41,12 @@ export async function importPlanLink(
   const built = buildPlanLayout(decoded.value.input, decoded.value.arrangement);
   if (!isOk(built)) return { layout: null, errors: [getUserMessage(built.error)], unlinked: 0 };
   const linked = linkPlanDesigns(built.value.layout, planDesigns(decoded.value.input.bins));
-  return { ...importLayoutJSON(JSON.stringify(linked.layout)), unlinked: linked.unlinked };
+  const imported = importLayoutJSON(JSON.stringify(linked.layout));
+  const noLip = planNoLipBins(decoded.value.input.bins);
+  const fresh = imported.layout?.bins ?? [];
+  const noLipBins = linked.layout.bins.flatMap((bin, index) => {
+    const id = fresh.at(index)?.id;
+    return noLip.has(bin.id) && id !== undefined ? [id] : [];
+  });
+  return { ...imported, unlinked: linked.unlinked, noLipBins };
 }

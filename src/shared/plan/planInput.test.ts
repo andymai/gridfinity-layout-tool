@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planInput } from './planInput';
+import { mcpPlanInput, planInput, publicPlanInput } from '@/shared/plan/planInput';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 
 const bin = { label: 'M3', width: 1, depth: 1, height: 3 };
@@ -70,6 +70,53 @@ describe('planInput', () => {
     });
     expect(cpuTimeMs() - started).toBeLessThan(timeBudget(500));
     expect(found.length).toBeLessThan(15);
+  });
+
+  it('takes stackingLip at the app and docs doors, not at MCP', () => {
+    const plan = { grid: { width: 8, depth: 6 }, bins: [{ ...bin, stackingLip: false }] };
+    expect(planInput.safeParse(plan).success).toBe(true);
+    expect(publicPlanInput.safeParse(plan).success).toBe(true);
+    expect(mcpPlanInput.safeParse(plan).success).toBe(false);
+  });
+
+  it('refuses no lip on a bin that names a design', () => {
+    expect(
+      issues({
+        grid: { width: 8, depth: 6 },
+        bins: [{ ...bin, label: 'Pens', design: 'pens', stackingLip: false }],
+      })
+    ).toEqual([
+      'Bin "Pens" names a design, which sets its own stacking lip. Leave out stackingLip.',
+    ]);
+    expect(
+      issues({
+        grid: { width: 8, depth: 6 },
+        bins: [{ ...bin, design: 'pens', stackingLip: true }],
+      })
+    ).toEqual([]);
+  });
+
+  it('refuses no lip on a bin below the top layer', () => {
+    expect(
+      issues({
+        grid: { width: 8, depth: 6 },
+        bins: [
+          { ...bin, label: 'Spoons', stackingLip: false },
+          { ...bin, label: 'Lid tray', layer: 2 },
+        ],
+      })
+    ).toEqual([
+      'Bin "Spoons" is on layer 1, below the top layer 2, so bins rest on it and it needs its stacking lip.',
+    ]);
+    expect(
+      issues({
+        grid: { width: 8, depth: 6 },
+        bins: [
+          { ...bin, label: 'Spoons' },
+          { ...bin, label: 'Lid tray', layer: 2, stackingLip: false },
+        ],
+      })
+    ).toEqual([]);
   });
 
   it('fills layers from 1 up', () => {

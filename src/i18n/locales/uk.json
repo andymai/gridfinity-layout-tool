@@ -5471,6 +5471,8 @@
   "share.banner.discardMessage": "Усі ваші зміни буде втрачено. Ви повернетеся до попередньої розкладки.",
   "share.banner.discardTitle": "Скасувати спільну розкладку?",
   "share.banner.discarded": "Спільну розкладку скасовано",
+  "share.banner.noLipDesignName": "Контейнер {width} × {depth} × {height} без бортика",
+  "share.banner.noLipDesignsFailed": "Деякі контейнери без бортика для штабелювання не отримали свій дизайн. Вони лишаються звичайними контейнерами.",
   "share.banner.saveToMyLayouts": "Зберегти до моїх розкладок",
   "share.banner.viewingLayout": "Перегляд «{name}»",
   "share.button.manageShare": "Керувати спільним доступом",

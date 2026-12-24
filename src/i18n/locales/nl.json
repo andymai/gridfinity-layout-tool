@@ -5199,6 +5199,8 @@
   "share.banner.discardMessage": "Alle wijzigingen gaan verloren. Je keert terug naar je vorige layout.",
   "share.banner.discardTitle": "Gedeelde layout verwijderen?",
   "share.banner.discarded": "Gedeelde layout verwijderd",
+  "share.banner.noLipDesignName": "Bak {width} × {depth} × {height}, zonder stapelrand",
+  "share.banner.noLipDesignsFailed": "Sommige bakken zonder stapelrand kregen hun ontwerp niet. Ze blijven gewone bakken.",
   "share.banner.saveToMyLayouts": "Opslaan in Mijn Layouts",
   "share.banner.viewingLayout": "\"{name}\" bekijken",
   "share.button.manageShare": "Gedeelde layout beheren",

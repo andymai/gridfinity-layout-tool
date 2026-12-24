@@ -21,6 +21,15 @@ export function planDesigns(bins: readonly PlanBin[]): ReadonlyMap<BinId, Design
   return designs;
 }
 
+/** The ids that the plan gives its bins with `stackingLip: false`. */
+export function planNoLipBins(bins: readonly PlanBin[]): ReadonlySet<BinId> {
+  return new Set(
+    bins
+      .flatMap((bin) => Array.from({ length: bin.count ?? 1 }, () => bin.stackingLip === false))
+      .flatMap((noLip, index) => (noLip ? [planBinId(index)] : []))
+  );
+}
+
 /**
  * Links each planned bin to the design that it names, where this device holds
  * that design at the bin's size and the layout takes the bin with the

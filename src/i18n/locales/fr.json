@@ -5199,6 +5199,8 @@
   "share.banner.discardMessage": "Toutes les modifications seront perdues. Vous reviendrez à votre layout précédent.",
   "share.banner.discardTitle": "Supprimer le layout partagé ?",
   "share.banner.discarded": "Layout partagé supprimé",
+  "share.banner.noLipDesignName": "Bac {width} × {depth} × {height}, sans rebord",
+  "share.banner.noLipDesignsFailed": "Certains bacs sans rebord d'empilage n'ont pas reçu leur design. Ils restent des bacs simples.",
   "share.banner.saveToMyLayouts": "Enregistrer dans Mes Layouts",
   "share.banner.viewingLayout": "Consultation de \"{name}\"",
   "share.button.manageShare": "Gérer le layout partagé",

@@ -62,7 +62,9 @@ export function useOpenPlan(): OpenPlan {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
       const { importPlanLink } = await import('@/core/storage/planLinkImport');
-      const { layout, unlinked } = await importPlanLink(plan.link.slice(at + PLAN_HASH.length));
+      const { layout, unlinked, noLipBins } = await importPlanLink(
+        plan.link.slice(at + PLAN_HASH.length)
+      );
       if (layout === null) {
         addToast(t('askAi.plan.failed'), 'error');
         return false;
@@ -81,7 +83,8 @@ export function useOpenPlan(): OpenPlan {
           undefined,
           undefined,
           undefined,
-          'plan'
+          'plan',
+          noLipBins
         );
       });
       if (isErr(left)) {

@@ -5063,6 +5063,8 @@
   "share.banner.discardMessage": "行った変更は失われます。元のレイアウトに戻ります。",
   "share.banner.discardTitle": "共有レイアウトを破棄しますか?",
   "share.banner.discarded": "共有レイアウトを破棄しました",
+  "share.banner.noLipDesignName": "{width} × {depth} × {height} ビン(リップなし)",
+  "share.banner.noLipDesignsFailed": "スタッキングリップのない一部のビンはデザインを保存できませんでした。通常のビンのままです。",
   "share.banner.saveToMyLayouts": "マイレイアウトに保存",
   "share.banner.viewingLayout": "「{name}」を閲覧中",
   "share.button.manageShare": "共有レイアウトを管理",

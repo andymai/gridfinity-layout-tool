@@ -5199,6 +5199,8 @@
   "share.banner.discardMessage": "Tutte le modifiche apportate andranno perse. Tornerai al tuo layout precedente.",
   "share.banner.discardTitle": "Scartare il layout condiviso?",
   "share.banner.discarded": "Layout condiviso scartato",
+  "share.banner.noLipDesignName": "Bin {width} × {depth} × {height}, senza bordo",
+  "share.banner.noLipDesignsFailed": "Alcuni bin senza bordo di impilamento non hanno ricevuto il loro design. Restano bin semplici.",
   "share.banner.saveToMyLayouts": "Salva in I miei layout",
   "share.banner.viewingLayout": "Visualizzazione di \"{name}\"",
   "share.button.manageShare": "Gestisci layout condiviso",

@@ -219,8 +219,12 @@ describe('contextMessage', () => {
         "Give the advice as a recommendation: the reader's own wishes and the height of their drawer come first."
       );
       expect(context).toContain(
-        'A plan cannot turn off the stacking lip or add wall cutouts, so say in one line that the reader sets both in the bin design.'
+        'When the page recommends no stacking lip for an item, set stackingLip false on its bins in the plan: the app makes their designs when the reader saves the plan.'
       );
+      expect(context).toContain(
+        'A plan cannot add wall cutouts, so say in one line that the reader adds them in the bin design.'
+      );
+      expect(context).not.toContain('A plan cannot turn off the stacking lip');
     }
   );
 

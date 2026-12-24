@@ -1003,6 +1003,9 @@ const en: Record<string, string> = {
   'share.button.manageShare': 'Manage shared layout',
   'share.banner.saveToMyLayouts': 'Save to My Layouts',
   'share.banner.discarded': 'Shared layout discarded',
+  'share.banner.noLipDesignName': '{width} × {depth} × {height} bin, no lip',
+  'share.banner.noLipDesignsFailed':
+    'Some bins with no stacking lip did not get their design. They stay plain bins.',
   'share.banner.discardTitle': 'Discard shared layout?',
   'share.banner.discardMessage':
     "Any changes you made will be lost. You'll return to your previous layout.",
