@@ -28,7 +28,6 @@ export interface MeasureControl extends MeasureState {
   readonly actions: MeasureActions;
 }
 
-/** A pick past the second starts a new measurement, so the tool needs no action for that. */
 export function withPoint(
   points: readonly MeasurePoint[],
   point: MeasurePoint

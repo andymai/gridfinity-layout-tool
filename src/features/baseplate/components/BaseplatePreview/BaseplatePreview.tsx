@@ -322,6 +322,7 @@ function BaseplatePreviewView({
     [splitViewMode, stackEnabled, separationMm, stackField?.towers.length].join()
   );
   // A phone, or a window as narrow, has room for one of the two panels.
+  const measureInPlaceOfCut = isMobile && measuring && cutView.on && cutView.panelOpen;
   const pressCutKey = useCallback(() => {
     if (isMobile && !cutView.on) measure.actions.setActive(false);
     toggleCut();
@@ -342,8 +343,8 @@ function BaseplatePreviewView({
   }, [closeCutPanel, isMobile, measure]);
   const pressCutButton = useCallback(() => {
     if (isMobile) measure.actions.setActive(false);
-    pressCut();
-  }, [isMobile, measure, pressCut]);
+    if (!measureInPlaceOfCut) pressCut();
+  }, [isMobile, measure, measureInPlaceOfCut, pressCut]);
   const modelRef = useRef<Group>(null);
   const { cut, setModelBox } = useCut(
     cutView.on ? cutView.placement : null,
@@ -388,7 +389,7 @@ function BaseplatePreviewView({
   // its dimensions reported — otherwise the gradient background shows through
   // while StackedBaseplateMeshes is still constructing or returns null.
   const hasAnyMesh = stackEnabled ? stackBounds !== null : isSplit ? hasSplitMeshes : hasMesh;
-  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh;
+  const cutPanelShown = !!cut && cutView.panelOpen && hasAnyMesh && !measureInPlaceOfCut;
   const panelPlace = cutPanelPlace(isMobile, [stackEnabled]);
   const hasError =
     wasmStatus === 'error' || wasmStatus === 'unsupported' || generationStatus === 'error';
