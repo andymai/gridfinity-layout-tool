@@ -98,6 +98,10 @@ interface BaseplatePageState {
   pieceMeshes: readonly PieceMeshEntry[];
   /** Generated meshes for detached margin rails (empty unless detachMargins) */
   marginMeshes: readonly MarginMeshEntry[];
+  /** The mesh on screen leaves out detail that the draft kernel would draw. */
+  showsStandIn: boolean;
+  /** The plate on screen was drawn with pop-out holes, whatever the settings say now. */
+  showsPopOutHoles: boolean;
   connectorKeyMesh: ConnectorKeyMesh | null;
   /** View mode for split preview */
   splitViewMode: SplitViewMode;
@@ -199,6 +203,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     tiling: null,
     pieceMeshes: [],
     marginMeshes: [],
+    showsStandIn: false,
+    showsPopOutHoles: false,
     connectorKeyMesh: null,
     splitViewMode: 'exploded',
     splitProgress: null,

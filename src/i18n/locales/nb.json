@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Skrives ut på {count} platelasting",
   "baseplate.bedLoads_other": "Skrives ut på {count} platelastinger",
   "baseplate.brepFinalizeFailed": "Kunne ikke fullføre høyoppløst forhåndsvisning — den eksporterte filen kan avvike litt.",
+  "baseplate.previewWithoutPopOut": "Denne forhåndsvisningen viser ikke utskyvingshullene for magneter. Eksporten har dem med.",
   "baseplate.computingGeometry": "Forfiner...",
   "baseplate.connectorDesc.dovetail": "Trykt skyveskjøt",
   "baseplate.connectorDesc.dovetailKey": "Separat sommerfuglkile",

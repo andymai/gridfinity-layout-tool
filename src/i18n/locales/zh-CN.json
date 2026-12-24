@@ -96,6 +96,7 @@
   "auth.signOut": "退出登录",
   "baseplate.bedLoads_other": "{count} 次上板打印完成",
   "baseplate.brepFinalizeFailed": "无法完成高保真预览 — 导出的文件可能略有差异。",
+  "baseplate.previewWithoutPopOut": "此预览未显示磁铁顶出孔。导出文件会包含这些孔。",
   "baseplate.computingGeometry": "精修中…",
   "baseplate.connectorDesc.dovetail": "打印的滑动接头",
   "baseplate.connectorDesc.dovetailKey": "单独的锁定键",

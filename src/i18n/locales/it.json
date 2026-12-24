@@ -99,6 +99,7 @@
   "baseplate.bedLoads_one": "Si stampa in {count} caricamento del piano",
   "baseplate.bedLoads_other": "Si stampa in {count} caricamenti del piano",
   "baseplate.brepFinalizeFailed": "Impossibile finalizzare l'anteprima ad alta fedeltà; il file esportato potrebbe differire leggermente.",
+  "baseplate.previewWithoutPopOut": "Questa anteprima non mostra i fori di espulsione dei magneti. L’esportazione li include.",
   "baseplate.computingGeometry": "Perfezionamento...",
   "baseplate.connectorDesc.dovetail": "Giunto scorrevole stampato",
   "baseplate.connectorDesc.dovetailKey": "Chiave a farfalla separata",

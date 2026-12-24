@@ -4626,6 +4626,7 @@
   "baseplate.loadingEngine": "ძრავის ჩატვირთვა...",
   "baseplate.computingGeometry": "დახვეწა...",
   "baseplate.brepFinalizeFailed": "მაღალი სიზუსტის გადახედვის დასრულება ვერ მოხერხდა — ექსპორტირებული ფაილი შეიძლება ოდნავ განსხვავდებოდეს.",
+  "baseplate.previewWithoutPopOut": "ეს გადახედვა არ აჩვენებს მაგნიტის ამოსაწევ ხვრელებს. ექსპორტში ისინი იქნება.",
   "baseplate.elapsed": "{seconds}წმ",
   "baseplate.xray": "რენტგენი",
   "baseplate.toggleXray": "რენტგენის გადართვა (X)",
