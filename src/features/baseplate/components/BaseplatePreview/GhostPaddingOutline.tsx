@@ -48,7 +48,7 @@ export function GhostPaddingOutline({
   const { invalidate, size } = useThree();
   const backdrop = usePreviewBackgroundSwatch();
   const ghostColor = useSettingsStore((s) =>
-    sceneHighlight(backdrop, s.settings.baseplateFilamentColor)
+    sceneHighlight(s.settings.baseplateFilamentColor, backdrop)
   );
   const lineRef = useRef<LineSegments2 | null>(null);
   const materialRef = useRef<LineMaterial | null>(null);

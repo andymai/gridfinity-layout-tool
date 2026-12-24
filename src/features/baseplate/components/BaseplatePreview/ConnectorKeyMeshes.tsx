@@ -229,7 +229,7 @@ export function ConnectorKeyMeshes() {
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const backdrop = usePreviewBackgroundSwatch();
   const keyColor = useSettingsStore((s) =>
-    sceneHighlight(backdrop, s.settings.baseplateFilamentColor)
+    sceneHighlight(s.settings.baseplateFilamentColor, backdrop)
   );
   const fullParams = useShownPlateParams();
 

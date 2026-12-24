@@ -24,4 +24,12 @@ describe('sceneHighlight', () => {
       expect(distance, color).toBeGreaterThan(90);
     }
   });
+
+  it('stands out from the body when every highlight clashes with some part', () => {
+    const [blue, amber, pink, green] = ['#3b82f6', '#f97316', '#d946ef', '#22c55e'];
+    expect(sceneHighlight(blue, amber, pink, green)).toBe(sceneHighlight(blue, amber, pink));
+    expect(sceneHighlight(blue, amber, pink, green)).not.toBe(SCENE_HIGHLIGHT);
+    expect(sceneHighlight(pink, blue, amber)).not.toBe(pink);
+    expect(sceneHighlight(amber, green, green, blue)).toBe(sceneHighlight(amber, green, blue));
+  });
 });
