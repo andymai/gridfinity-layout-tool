@@ -237,6 +237,22 @@ describe('exportLabelList', () => {
     expect(strFromU8(zip['manifest.txt'])).toContain('M4');
   });
 
+  it('names a line whose plate file cannot be read as 3MF', async () => {
+    const b = bridge({
+      exportLabelPlates: vi.fn(async (specs) => ({
+        ...(await plateResult()),
+        ...(specs[0].text === 'M4' ? { data: new ArrayBuffer(4) } : {}),
+      })),
+    });
+    const result = await exportLabelList(request(swappable, { bridge: b, format: '3mf' }));
+    const names = await zipNames(result);
+    expect(names).toContain('labels/M3-M3 nut.3mf');
+    expect(names).toContain('labels/M5-M5 nut.3mf');
+    expect(names).not.toContain('labels/M4-M4 nut.3mf');
+    if (result.kind !== 'zip') throw new Error('No ZIP');
+    expect(result.failedLines).toEqual([{ index: 1, name: 'M4, M4 nut' }]);
+  });
+
   it('reports nothing when every line fails', async () => {
     const b = bridge({ exportCombined: vi.fn(async () => Promise.reject(new Error('boom'))) });
     const result = await exportLabelList(request(printed, { bridge: b }));

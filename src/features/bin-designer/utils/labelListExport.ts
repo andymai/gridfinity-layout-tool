@@ -1,3 +1,4 @@
+import { isErr } from '@/core/result';
 import type { CombinedExportResult, GenerationBridge } from '@/shared/generation/bridge';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
@@ -202,15 +203,21 @@ export async function exportLabelList(
           workerFormat
         );
         path = claimPath(used, candidate, (p) => [p]);
-        const data =
-          format === '3mf'
-            ? await buildLabelPlates3MF(
-                result,
-                lineParams.featureColors,
-                path.replace(/^labels\/|\.3mf$/g, ''),
-                buildThreeMFPrintSettings(printSettings)
-              ).arrayBuffer()
-            : result.data;
+        let data: ArrayBuffer = result.data;
+        if (format === '3mf') {
+          const built = buildLabelPlates3MF(
+            result,
+            lineParams.featureColors,
+            path.replace(/^labels\/|\.3mf$/g, ''),
+            buildThreeMFPrintSettings(printSettings)
+          );
+          if (isErr(built)) {
+            failedLines.push(line);
+            onProgress?.({ current: i + 1, total: lines.length });
+            continue;
+          }
+          data = await built.value.arrayBuffer();
+        }
         files.push({ path, data });
         if ((result.textOverflowCount ?? 0) > 0) unfitLines.push(line);
       } else {

@@ -15,7 +15,8 @@ import { FeatureTag } from '@/shared/types/generation';
 import type { ThreeMFColorConfig, ThreeMFPrintSettings } from '@/shared/generation/export';
 import { export3MF } from '@/shared/generation/export';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
-import { getUserMessage, isErr } from '@/core/result';
+import { isErr, ok } from '@/core/result';
+import type { Result, ValidationError } from '@/core/result';
 import type { FeatureColorConfig } from '../types';
 import { getZoneColor, normalizeHex } from '../types/featureColors';
 
@@ -32,15 +33,21 @@ export function buildLabelPlates3MF(
   featureColors: FeatureColorConfig | undefined,
   name: string,
   printSettings: ThreeMFPrintSettings
-): Blob {
+): Result<Blob, ValidationError> {
   const parsed = parseSTLBinary(plates.data);
-  if (isErr(parsed)) throw new Error(getUserMessage(parsed.error));
+  if (isErr(parsed)) return parsed;
   const { vertices, normals } = parsed.value;
-  return export3MF(vertices, normals, {
-    name,
-    colorConfig: buildLabelPlateColorConfig(plates.faceGroups, vertices.length / 9, featureColors),
-    printSettings,
-  });
+  return ok(
+    export3MF(vertices, normals, {
+      name,
+      colorConfig: buildLabelPlateColorConfig(
+        plates.faceGroups,
+        vertices.length / 9,
+        featureColors
+      ),
+      printSettings,
+    })
+  );
 }
 
 export function buildLabelPlateColorConfig(

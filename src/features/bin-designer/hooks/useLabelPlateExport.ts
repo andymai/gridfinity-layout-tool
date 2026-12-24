@@ -19,6 +19,7 @@ import { useTranslation } from '@/i18n';
 import { getActiveBridge, type ExportFormat } from '@/shared/generation/bridge';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { getErrorMessage } from '@/shared/utils/errors';
+import { getUserMessage, isErr } from '@/core/result';
 import { trackToolConverted } from '@/shared/analytics/posthog';
 import { FORMAT_MIME_TYPES, FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
@@ -91,13 +92,18 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
         if (format === '3mf') {
           const stlResult = await runExport('stl');
           const printSettings = useSettingsStore.getState().settings.printSettings;
-          const blob = buildLabelPlates3MF(
+          const built = buildLabelPlates3MF(
             stlResult,
             params.featureColors,
             baseName,
             buildThreeMFPrintSettings(printSettings)
           );
-          if (!(await deliverExport(blob, `${baseName}${FORMAT_EXTENSIONS['3mf']}`))) return false;
+          if (isErr(built)) {
+            useToastStore.getState().addToast(getUserMessage(built.error), 'error');
+            return false;
+          }
+          if (!(await deliverExport(built.value, `${baseName}${FORMAT_EXTENSIONS['3mf']}`)))
+            return false;
         } else {
           const result = await runExport(format);
           const blob = new Blob([result.data], { type: FORMAT_MIME_TYPES[format] });
