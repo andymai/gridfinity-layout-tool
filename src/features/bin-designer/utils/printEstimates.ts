@@ -286,13 +286,14 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
   const fill = solidFill(params, outerW, outerD, wallThickness, walls);
   volume += fill.volumeMm3;
 
+  const dividerShare = wallCoreShare(params.compartments.thickness, sideMm);
   // Divider volumes (standard style only — slotted/solid don't use interior dividers)
   if (params.style === 'standard') {
     const dividers = computeDividerVolume(params, walls, interior, floorThickness, wallTop);
     const raised = raisedFloors(params, outerW, outerD, wallThickness);
     const room = interior.interiorHeight - floorThickness;
     volume += dividers + raised.volumeMm3 + raisedShapesVolume(params, room);
-    core += dividers * wallCoreShare(params.compartments.thickness, sideMm);
+    core += dividers * dividerShare;
     core += Math.max(0, raised.volumeMm3 - raised.areaMm2 * missingShellMm);
     core += raisedShapesCore(params, room, sideMm, missingShellMm);
   }
@@ -324,8 +325,9 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
       wallThickness,
       GRIDFINITY.BASE_HEIGHT
     );
-    volume -= openings;
-    core -= openings * wallShare * HOLE_CORE;
+    volume -= openings.wallsMm3 + openings.dividersMm3;
+    core -= openings.wallsMm3 * wallShare * HOLE_CORE;
+    core -= openings.dividersMm3 * dividerShare * HOLE_CORE;
   }
 
   const floorHoles = computeFloorPatternReduction(

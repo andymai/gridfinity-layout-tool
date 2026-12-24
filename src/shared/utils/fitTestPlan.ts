@@ -26,6 +26,7 @@ import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { deeperDepth, effectiveSplit, sideBShare, splitSides } from '@/shared/utils/cutoutSplit';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
+import { plateCoreShare } from '@/shared/printSettings/filament';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { overhangExpansion, resolveOverhang } from '@/shared/utils/overhang';
 import { countFilled, isPartialMask } from '@/shared/utils/cellMask';
@@ -677,7 +678,7 @@ export function openingPerimeterMm(cutout: Cutout): number {
 export function cutoutDisplacementMm3(params: BinParams, maxDepthMm = Infinity): number {
   return sumOverCutouts(
     params,
-    (cutout) => openingAreaMm2(cutout) * meanCutDepthMm(cutout, maxDepthMm)
+    (cutout) => openingAreaMm2(cutout) * meanOverSides(cutout, maxDepthMm, (depthMm) => depthMm)
   );
 }
 
@@ -698,12 +699,15 @@ export function cutoutWallAreaMm2(params: BinParams, maxDepthMm: number): number
   });
 }
 
-function meanCutDepthMm(cutout: Cutout, maxDepthMm: number): number {
+/** The mean over an opening's area of what `valueOf` makes of its depth. */
+function meanOverSides(
+  cutout: Cutout,
+  maxDepthMm: number,
+  valueOf: (depthMm: number) => number
+): number {
+  const at = (depthMm: number): number => valueOf(Math.min(depthMm, maxDepthMm));
   const shareB = sideBShare(cutout);
-  const depthB = cutout.split?.cutDepth ?? 0;
-  return (
-    (1 - shareB) * Math.min(cutout.cutDepth, maxDepthMm) + shareB * Math.min(depthB, maxDepthMm)
-  );
+  return (1 - shareB) * at(cutout.cutDepth) + shareB * at(cutout.split?.cutDepth ?? 0);
 }
 
 /**
@@ -747,6 +751,11 @@ export function sumOverCutoutList(
  * against `meshVolume` of real generated cards.
  */
 export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number): number {
+  const slab = slabAreaMm2(params) * thicknessMm;
+  return Math.max(0, slab - cutoutDisplacementMm3(params, thicknessMm));
+}
+
+function slabAreaMm2(params: BinParams): number {
   const { width, depth } = fitTestFootprintMm(params);
   const r = GRIDFINITY_SPEC.BOX_CORNER_RADIUS;
   let slabArea = width * depth - (4 - Math.PI) * r * r;
@@ -759,7 +768,21 @@ export function estimateFitTestVolumeMm3(params: BinParams, thicknessMm: number)
     if (cells > 0) slabArea *= countFilled(params.cellMask) / cells;
   }
 
-  return Math.max(0, slabArea * thicknessMm - cutoutDisplacementMm3(params, thicknessMm));
+  return slabArea;
+}
+
+/** What the shells of the card leave to the infill. A thin floor under a pocket is all shell. */
+export function fitTestCoreMm3(params: BinParams, thicknessMm: number, sideMm: number): number {
+  const heightIn = (plateMm: number): number => plateMm * plateCoreShare(plateMm);
+  const height = heightIn(thicknessMm);
+  const pockets = sumOverCutouts(
+    params,
+    (cutout) =>
+      openingAreaMm2(cutout) *
+      meanOverSides(cutout, thicknessMm, (depthMm) => height - heightIn(thicknessMm - depthMm))
+  );
+  const walls = fitTestWallAreaMm2(params, thicknessMm) * sideMm * plateCoreShare(thicknessMm);
+  return Math.max(0, slabAreaMm2(params) * height - pockets - walls);
 }
 
 /** The sides of the card and of its openings, which a slicer prints as walls. */

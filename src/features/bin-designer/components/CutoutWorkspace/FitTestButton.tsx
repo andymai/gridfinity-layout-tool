@@ -35,7 +35,7 @@ import {
   canBuildFitTest,
   estimateFitTestVolumeMm3,
   planFitTestSplit,
-  fitTestWallAreaMm2,
+  fitTestCoreMm3,
 } from '@/shared/utils/fitTestPlan';
 import {
   FIT_TEST_OUTLINE_HEIGHT_MM,
@@ -153,7 +153,7 @@ export function FitTestButton() {
     const side = sideShellMm(printSettings.nozzleSizeMm);
     const coreMm3 = isOutline
       ? volumeMm3 * wallCoreShare(outline.wallMm, side) * plateCoreShare(outline.heightMm)
-      : (volumeMm3 - fitTestWallAreaMm2(params, thicknessMm) * side) * plateCoreShare(thicknessMm);
+      : fitTestCoreMm3(params, thicknessMm, side);
     const card = estimateFilament({ volumeMm3, coreMm3 }, printSettings);
     return [
       {
