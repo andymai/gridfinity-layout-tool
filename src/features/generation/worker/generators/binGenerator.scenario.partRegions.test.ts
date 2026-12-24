@@ -117,7 +117,7 @@ const down = (bin: Bin, x: number, y: number): string | null =>
 const surfaceOf = (bin: Bin, key: string): Float32Array => {
   const part = bin.parts.find((p) => p.key === key);
   if (!part) throw new Error(`no part ${key} in ${bin.parts.map((p) => p.key).join()}`);
-  return partSurface(bin.mesh, part, bin.parts);
+  return partSurface(bin.mesh, [part], bin.parts);
 };
 
 function extent(surface: Float32Array): { min: number[]; max: number[] } {

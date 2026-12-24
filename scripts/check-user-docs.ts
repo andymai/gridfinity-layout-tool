@@ -367,25 +367,68 @@ export const RECOMMENDATION_PARTS: readonly string[] = [
   'Why',
   'When to differ',
 ];
-const GENERAL_SECTIONS: ReadonlySet<string> = new Set(['Start with these rules', 'Next steps']);
+export const GLANCE_SECTION = 'Recommendations at a glance';
+const GENERAL_SECTIONS: ReadonlySet<string> = new Set([
+  'Start with these rules',
+  GLANCE_SECTION,
+  'Next steps',
+]);
 const PART_LABEL = /^\*\*([^*]+)\*\*/;
+const TABLE_ROW = /^\s*\|/;
+const ROW_LINK = /^\s*\|\s*\[[^\]]*\]\(#([^)\s]+)\)/;
+
+function glanceProblems(
+  page: DocPage,
+  rows: readonly string[] | null,
+  items: readonly DocHeading[]
+): string[] {
+  if (!rows)
+    return [
+      `${page.file}: needs a section "${GLANCE_SECTION}" with a table row for each item section`,
+    ];
+  const itemAnchors = new Set(items.map((item) => item.anchor));
+  const linked = new Set<string>();
+  const problems: string[] = [];
+  for (const row of rows) {
+    const anchor = ROW_LINK.exec(row)?.[1];
+    if (anchor && itemAnchors.has(anchor)) linked.add(anchor);
+    else
+      problems.push(
+        `${page.file}: the row "${row.trim()}" in "${GLANCE_SECTION}" links to no item section`
+      );
+  }
+  for (const item of items) {
+    if (!linked.has(item.anchor))
+      problems.push(
+        `${page.file}: section "${item.text}" has no row in "${GLANCE_SECTION}"; add a row that links to #${item.anchor}`
+      );
+  }
+  return problems;
+}
 
 export function checkRecommendations(page: DocPage): string[] {
   const lines = page.body.split('\n');
   const sections = headingList(page.body).filter((heading) => heading.depth <= 2);
   const problems: string[] = [];
+  const items: DocHeading[] = [];
+  let rows: string[] | null = null;
   sections.forEach((heading, index) => {
-    if (heading.depth !== 2 || GENERAL_SECTIONS.has(heading.text)) return;
+    if (heading.depth !== 2) return;
     const end = sections[index + 1]?.line ?? lines.length;
-    const parts = lines
-      .slice(heading.line + 1, end)
-      .flatMap((line) => PART_LABEL.exec(line)?.[1] ?? []);
+    const content = lines.slice(heading.line + 1, end);
+    if (heading.text === GLANCE_SECTION) {
+      rows = content.filter((line) => TABLE_ROW.test(line)).slice(2);
+      return;
+    }
+    if (GENERAL_SECTIONS.has(heading.text)) return;
+    items.push(heading);
+    const parts = content.flatMap((line) => PART_LABEL.exec(line)?.[1] ?? []);
     if (parts.join('|') !== RECOMMENDATION_PARTS.join('|'))
       problems.push(
         `${page.file}: section "${heading.text}" needs the parts ${RECOMMENDATION_PARTS.join(', ')}, each as a bold label at the start of a line, in this order; it has ${parts.join(', ') || 'none'}`
       );
   });
-  return problems;
+  return [...problems, ...glanceProblems(page, rows, items)];
 }
 
 export function headingAnchors(body: string): Set<string> {

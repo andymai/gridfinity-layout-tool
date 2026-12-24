@@ -29,12 +29,10 @@ const TINT = {
   polygonOffsetUnits: -4,
   side: DoubleSide,
   toneMapped: false,
+  // One layer a pixel, as parts can share a surface and a hidden one can have several.
   stencilWrite: true,
-  stencilZPass: ReplaceStencilOp,
-} as const;
-const HIDDEN = {
-  depthFunc: GreaterDepth,
   stencilFunc: NotEqualStencilFunc,
+  stencilZPass: ReplaceStencilOp,
 } as const;
 
 function geometryOf(positions: Float32Array): BufferGeometry {
@@ -83,6 +81,8 @@ interface PartTintProps {
   readonly selected: boolean;
   /** Also shows where something is in front of it. */
   readonly seeThrough?: boolean;
+  /** As strong as a selected part, for one that is lit from outside the view. */
+  readonly strong?: boolean;
   /** How far the scene lifts the surface. */
   readonly liftMm?: number;
   /** Where it shows, each time that the view draws. */
@@ -96,6 +96,7 @@ export function PartTint({
   color,
   selected,
   seeThrough = true,
+  strong = selected,
   liftMm = 0,
   onPlace,
 }: PartTintProps) {
@@ -120,7 +121,7 @@ export function PartTint({
     if (place) onPlace(place);
   });
 
-  const opacity = selected ? SELECTED_OPACITY : HOVER_OPACITY;
+  const opacity = strong ? SELECTED_OPACITY : HOVER_OPACITY;
   const bit = selected ? SELECTED_BIT : HOVERED_BIT;
   const tint = {
     ...TINT,
@@ -133,7 +134,7 @@ export function PartTint({
       </mesh>
       {seeThrough && (
         <mesh geometry={surface} renderOrder={ORDER + 0.1}>
-          <meshBasicMaterial {...tint} {...HIDDEN} opacity={opacity * HIDDEN_SHARE} />
+          <meshBasicMaterial {...tint} depthFunc={GreaterDepth} opacity={opacity * HIDDEN_SHARE} />
         </mesh>
       )}
       {outline && (

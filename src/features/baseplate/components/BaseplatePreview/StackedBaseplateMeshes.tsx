@@ -186,17 +186,19 @@ export function StackedBaseplateMeshes({
       towerPlan && {
         meshes: buildStackPreviewMeshes(towerPlan.towers, stack, separationMm, gridUnitMm),
         plan: towerPlan.plan,
+        prints: towerPlan.towers,
       },
     [towerPlan, stack, separationMm, gridUnitMm]
   );
 
   const meshResult = preview?.meshes ?? null;
   const plan = preview?.plan ?? [];
+  const prints = preview?.prints;
   useEffect(() => {
-    if (!meshResult || !onBounds) return;
+    if (!meshResult || !prints || !onBounds) return;
     const { widthMm, depthMm, heightMm, towerLayouts } = meshResult;
-    onBounds({ widthMm, depthMm, heightMm, towers: towerLayouts });
-  }, [meshResult, onBounds]);
+    onBounds({ widthMm, depthMm, heightMm, towers: towerLayouts, prints });
+  }, [meshResult, prints, onBounds]);
 
   const plateGeo = useMeshGeometry(meshResult ? meshResult.plates : EMPTY_GEO);
 

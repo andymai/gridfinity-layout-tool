@@ -14,10 +14,10 @@ function topOf(view: HTMLElement): number | undefined {
   return bar?.height ? bar.bottom - view.getBoundingClientRect().top + 8 : undefined;
 }
 
-/** What stands at the bottom of the view carries the attribute, and the toolbar stays clear of it. */
-function atBottomOf(view: HTMLElement): readonly ScreenRect[] {
+/** What stands at an edge of the view carries the attribute, and the toolbar stays clear of it. */
+function standingAt(edge: 'bottom' | 'right', view: HTMLElement): readonly ScreenRect[] {
   const { left, top } = view.getBoundingClientRect();
-  return [...view.querySelectorAll('[data-at-bottom]')]
+  return [...view.querySelectorAll(`[data-at-${edge}]`)]
     .map((el) => el.getBoundingClientRect())
     .filter((box) => box.width > 0)
     .map((box) => ({
@@ -94,15 +94,18 @@ export function PartBar({
     if (!el || !view) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
-    const taken = [...atBottomOf(view), ...(viewCube ? [viewCubeRoom(size)] : [])];
-    const { x, y } = placeBeside(place, own, size, taken, topOf(view));
-    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    el.style.visibility = 'visible';
+    const spot = placeBeside(place, own, size, {
+      atBottom: [...standingAt('bottom', view), ...(viewCube ? [viewCubeRoom(size)] : [])],
+      atRight: standingAt('right', view),
+      topPx: topOf(view),
+    });
+    el.style.visibility = spot ? 'visible' : 'hidden';
+    if (spot) el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
   };
   useImperativeHandle(handle, () => ({ moveTo: move }));
-  // Its size follows its buttons and the language. A new one waits for the next frame.
+  // Its size follows its buttons and the language, and its room the panel at the right.
   useLayoutEffect(() => {
-    if (lastPlace.current && bar.current?.style.visibility === 'visible') move(lastPlace.current);
+    if (lastPlace.current) move(lastPlace.current);
   });
 
   return (

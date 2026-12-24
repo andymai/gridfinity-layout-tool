@@ -38,7 +38,7 @@ A row can also show the number of label plates for the bins, or the warning <Ui 
 
 Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. When you need more than one spool, it shows the number of spools, rounded up to the next tenth. See [Filament and time estimates](./estimates).
 
-Want the list in a spreadsheet? Click the copy button in the list header. It copies the list as TSV.
+Want the list in a spreadsheet? Click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header), then paste. Each value goes into its own cell.
 
 <Screenshot id="printing-print-list" alt="The bin list in the right panel with four rows and the summary below them." spec="Layout editor with a 6 by 4 drawer and about ten bins of three sizes, one bin larger than the print bed. Right panel with the Bin list expanded, the Pcs column visible, and the summary at the bottom. Crop to the right panel." />
 

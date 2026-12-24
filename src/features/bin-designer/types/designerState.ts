@@ -552,6 +552,7 @@ export interface DesignerState {
   setHoveredCompartmentId: (id: number | null) => void;
   setPinnedCompartmentId: (id: number | null) => void;
   setHoveredPartKey: (key: string | null) => void;
+  setPointedSettings: (path: readonly string[]) => void;
   setSelectedPartKey: (key: string | null) => void;
   setHiddenParts: (parts: readonly HideablePart[]) => void;
   setShowAllCompartmentSizes: (on: boolean) => void;

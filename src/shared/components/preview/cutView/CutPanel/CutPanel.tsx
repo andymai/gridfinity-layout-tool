@@ -168,6 +168,7 @@ function Frame({
   return (
     <section
       aria-label={t('previewCut.title')}
+      data-at-right=""
       className={`rounded-lg border border-stroke-subtle bg-surface-elevated text-content shadow-xl ${className}`}
     >
       {children}

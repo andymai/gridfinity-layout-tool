@@ -107,7 +107,7 @@ The <Ui k="rightPanel.binList" /> section in the right panel is your print list.
 
 <Screenshot id="getting-started-first-drawer-bin-list" alt="The bin list in the right panel, with rows for each bin size and the summary of filament, time and cost." spec="Layout editor, desktop 1440 px, about six bins in three sizes, no selection. Crop to the bin list and its summary in the right panel." />
 
-- To paste the list into a spreadsheet, click <Ui k="rightPanel.copyBinListAsTsv" /> (the copy icon in the list header).
+- To paste the list into a spreadsheet, click <Ui k="rightPanel.copyForSpreadsheet" /> (the copy icon in the list header).
 - To print a paper plan of the drawer, click <Ui k="header.print" /> in the header.
 
 ## Step 7: Get the print files
