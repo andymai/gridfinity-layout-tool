@@ -16,6 +16,7 @@ import {
 } from '@/features/bin-designer/utils/partSurface';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { FeatureTag } from '@/shared/types/generation';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
@@ -341,6 +342,26 @@ describe('wall cutouts', () => {
     expect(named(cutIn('back', 'interior'))).toEqual(['wallCutout:back']);
     expect(named({ ...cutIn('back'), enabled: false })).toEqual([]);
   });
+
+  it.each([5, 15, 25, 26, 30])(
+    'has one for the dividers when a %i mm drop cuts them',
+    (depthMm) => {
+      const walls = cutIn('front', 'interior');
+      const bin = build(
+        design(
+          { walls: { ...walls, front: { ...walls.front, depthMm } } },
+          { ...GRID, dividerHeight: 15 }
+        )
+      );
+      const { innerD } = cutoutInterior(bin.params);
+      const { vertices, indices, faceGroups = [] } = bin.mesh;
+      const cutsDividers = faceGroups
+        .filter(({ tag }) => tag === FeatureTag.WALL_CUTOUT)
+        .flatMap(({ start, count }) => Array.from(indices.slice(start, start + count)))
+        .some((i) => vertices[i * 3 + 1] > -innerD / 2 + 5);
+      expect(bin.parts.some(({ key }) => key === 'wallCutout:interior')).toBe(cutsDividers);
+    }
+  );
 
   it('takes those of a custom shape as one', () => {
     const bin = build(design({ cellMask: L_SHAPE, walls: cutIn('front', 'back') }));

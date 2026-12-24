@@ -121,6 +121,24 @@ describe('taking a part away', () => {
     expect(none?.walls).toMatchObject({ enabled: false, right: { enabled: true } });
   });
 
+  it.each([
+    ['go with the opening of the wall', {}, { width: 0 }],
+    ['would begin to be cut without it', { depthMm: 1 }, { width: 60, depth: 60 }],
+  ])('turns the feature off with the last wall when the dividers %s', (_, wall, divider) => {
+    const { left } = EVERYTHING.walls;
+    const right = { ...left, enabled: true, ...wall };
+    const params: BinParams = {
+      ...EVERYTHING,
+      compartments: { ...EVERYTHING.compartments, dividerHeight: 15 },
+      walls: {
+        ...EVERYTHING.walls,
+        ...{ right, left: { ...left, enabled: false } },
+        interior: { ...left, enabled: true, ...divider },
+      },
+    };
+    expect(remove(params, 'wallCutout:right')?.walls).toEqual({ ...params.walls, enabled: false });
+  });
+
   it('does not count a cutout of dividers that the bin does not have', () => {
     const { walls } = EVERYTHING;
     const interior = { ...walls.left, enabled: true };
