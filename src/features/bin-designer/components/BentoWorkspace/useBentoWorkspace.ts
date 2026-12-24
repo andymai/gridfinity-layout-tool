@@ -20,6 +20,7 @@ import { useCutoutWorkspaceCamera } from '@/features/bin-designer/components/Cut
 import { type ContextMenuAction } from '@/features/bin-designer/components/panel/CutoutsSection/CutoutContextMenu';
 import { useCutoutContextMenu } from '@/features/bin-designer/components/panel/CutoutsSection/useCutoutContextMenu';
 import { useCanvasPan } from '@/features/bin-designer/hooks/useCanvasPan';
+import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { useBentoInteraction } from './useBentoInteraction';
 
 /** A field takes its own keys, and so does an open popover (an info dot's panel). */
@@ -341,6 +342,12 @@ export function useBentoWorkspace() {
     setSelectedBentoCompartmentId,
     removeBentoCompartment,
   ]);
+
+  const unwinds = interaction.gesture !== null || selectedId !== null;
+  useEffect(
+    () => claimKeys((e) => unwinds && e.key === 'Escape' && !isEditableTarget(e.target)),
+    [unwinds]
+  );
 
   // Keyboard: Escape unwinds (gesture → selection → workspace); Delete
   // removes; arrows nudge the selection a cell at a time.
