@@ -323,6 +323,17 @@ describe('what the panel lights up', () => {
     expect(tints(container)).toEqual([]);
   });
 
+  it('waits for the new compartments after the grid has changed', () => {
+    const compartments = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+    build({ ...DEFAULT_BIN_PARAMS, compartments });
+    const { container } = show();
+    point('bd-interior');
+    expect(tints(container)).not.toEqual([]);
+    const wider = { ...compartments, cols: 3, cells: [0, 1, 2] };
+    act(() => useDesignerStore.setState((s) => ({ params: { ...s.params, compartments: wider } })));
+    expect(tints(container)).toEqual([]);
+  });
+
   it('does not tint the selected part twice', () => {
     const { container } = show();
     act(() => useDesignerStore.getState().setSelectedPartKey('lip'));
