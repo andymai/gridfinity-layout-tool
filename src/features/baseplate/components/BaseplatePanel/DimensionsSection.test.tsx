@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { DimensionsSection } from './DimensionsSection';
 import { useLayoutStore } from '@/core/store/layout';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
@@ -10,6 +11,7 @@ import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { drawerFrameOverhang } from '@/shared/utils/outlineFrame';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackSizeEdit: vi.fn() }));
 
 describe('DimensionsSection', () => {
   beforeEach(() => {
@@ -71,6 +73,14 @@ describe('DimensionsSection', () => {
       fireEvent.change(depth, { target: { value: depthMm } });
       fireEvent.keyDown(depth, { key: 'Enter' });
     }
+
+    it('counts only the sides that were typed over', () => {
+      vi.mocked(trackSizeEdit).mockClear();
+      render(<DimensionsSection />);
+      const { drawer, gridUnitMm } = useLayoutStore.getState().layout;
+      commitMm(String(drawer.width * gridUnitMm), '502');
+      expect(vi.mocked(trackSizeEdit).mock.calls).toEqual([['baseplate', 'depth', 'typed']]);
+    });
 
     it('takes the half unit that fits instead of burying it in padding', () => {
       render(<DimensionsSection />);

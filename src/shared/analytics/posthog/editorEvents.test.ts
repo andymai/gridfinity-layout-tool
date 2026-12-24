@@ -78,4 +78,22 @@ describe('editorEvents', () => {
     vi.advanceTimersByTime(5000);
     expect(sent).toHaveBeenCalledTimes(1);
   });
+
+  it('sends nothing that was done while analytics was off', async () => {
+    const { trackSizeEdit, trackViewToolUsed } = await load();
+    const { useSettingsStore } = await import('@/core/store/settings');
+    const setAnalytics = (analyticsEnabled: boolean): void =>
+      useSettingsStore.setState((s) => ({ settings: { ...s.settings, analyticsEnabled } }));
+
+    trackSizeEdit('designer', 'width', 'typed');
+    setAnalytics(false);
+    trackSizeEdit('designer', 'depth', 'typed');
+    trackViewToolUsed('designer', 'xray');
+    setAnalytics(true);
+    vi.advanceTimersByTime(5000);
+    expect(sent).not.toHaveBeenCalled();
+
+    trackViewToolUsed('designer', 'xray');
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
 });

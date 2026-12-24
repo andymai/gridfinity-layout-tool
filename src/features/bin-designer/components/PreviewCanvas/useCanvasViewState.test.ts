@@ -164,7 +164,7 @@ describe('view tool events', () => {
       result.current.resetView();
       result.current.setCameraPreset('isometric');
       result.current.toggleWireframe();
-      result.current.setFeetOffsetMm(4);
+      result.current.separateFeet(4);
     });
     expect(vi.mocked(trackViewToolUsed).mock.calls).toEqual([
       ['designer', 'reset'],
@@ -183,5 +183,17 @@ describe('view tool events', () => {
     expect(trackViewToolUsed).not.toHaveBeenCalled();
     preview.unmount();
     live.unmount();
+  });
+
+  it('does not count the reset that turning on a lid or a rest makes', () => {
+    const { result, unmount } = renderView('live', 200, controlsFor(new PerspectiveCamera()));
+    vi.mocked(trackViewToolUsed).mockClear();
+    act(() => {
+      result.current.setLidOffsetMm(12);
+      result.current.setRestOffsetMm(3);
+    });
+    expect(result.current.lidOffsetMm).toBe(12);
+    expect(trackViewToolUsed).not.toHaveBeenCalled();
+    unmount();
   });
 });
