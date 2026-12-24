@@ -18,7 +18,6 @@ const EDGE_PX = 8;
 /** The view's own toolbar has this much at the top, unless it is taller. */
 const TOP_PX = 48;
 
-/** What already stands in the view. */
 interface Taken {
   readonly atBottom?: readonly ScreenRect[];
   readonly atRight?: readonly ScreenRect[];
