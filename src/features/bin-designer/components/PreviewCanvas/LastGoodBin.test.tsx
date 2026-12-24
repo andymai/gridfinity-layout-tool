@@ -5,9 +5,12 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import type { GoodBuild } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
-import type { CanvasView, CanvasViewHandle } from './canvasViews';
-import { registerCanvasView } from './canvasViews';
-import { LastGoodBin } from './LastGoodBin';
+import type {
+  CanvasView,
+  CanvasViewHandle,
+} from '@/features/bin-designer/components/PreviewCanvas/canvasViews';
+import { registerCanvasView } from '@/features/bin-designer/components/PreviewCanvas/canvasViews';
+import { LastGoodBin } from '@/features/bin-designer/components/PreviewCanvas/LastGoodBin';
 
 const build: GoodBuild = {
   params: { ...DEFAULT_BIN_PARAMS, width: 3 },

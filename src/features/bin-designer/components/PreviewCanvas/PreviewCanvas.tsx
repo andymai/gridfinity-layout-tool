@@ -144,7 +144,7 @@ import {
 } from '@/shared/webgl';
 import { WorkshopCanvas } from '../Workshop/WorkshopCanvas';
 import { ColorToolOverlay } from './ColorToolOverlay';
-import { LastGoodBin } from './LastGoodBin';
+import { LastGoodBin } from '@/features/bin-designer/components/PreviewCanvas/LastGoodBin';
 import { DesignerToolBar } from './DesignerToolBar';
 import { DesignerViewBar } from './DesignerViewBar';
 import { MeasureOverlay } from './MeasureOverlay';
@@ -414,7 +414,6 @@ function BinPreviewCanvas({
   });
   const session = useDisplayedDesigner((s) => s.designSession);
   const [openedIn, setOpenedIn] = useState(session);
-  // Another design opens as a new page does.
   if (!isPreview && openedIn !== session) {
     setOpenedIn(session);
     setOpeningView(null);

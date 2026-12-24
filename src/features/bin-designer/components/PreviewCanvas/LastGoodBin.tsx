@@ -6,7 +6,7 @@ import {
   DisplayedDesignProvider,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
-import { canvasView } from './canvasViews';
+import { canvasView } from '@/features/bin-designer/components/PreviewCanvas/canvasViews';
 
 interface LastGoodBinProps {
   readonly build: GoodBuild;
