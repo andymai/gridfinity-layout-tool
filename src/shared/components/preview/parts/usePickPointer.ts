@@ -4,6 +4,7 @@ import type { Ray } from 'three';
 import { Vector2 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
+import { isOnCutHandle } from '../cutView/cutHandle';
 import { isDrag } from '../pointerTravel';
 import { isOnViewCube } from '../ViewCube';
 
@@ -34,7 +35,7 @@ interface PickPointerInput {
  * tool, it casts its own ray, so it works on meshes that the scene's events skip.
  */
 export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: PickPointerInput) {
-  const { camera, gl, raycaster, controls } = useThree();
+  const { camera, gl, raycaster, controls, scene } = useThree();
   const press = useRef({ id: -1, x: 0, y: 0, moved: false });
   const frame = useRef(0);
   const lastHovered = useRef<string | null>(null);
@@ -56,15 +57,23 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       return raycaster.ray;
     };
 
-    const keyUnder = (e: PointerEvent): string | null =>
-      onCube(e.clientX, e.clientY) ? null : keyAt(e, aim);
+    /** On something that shows in front of the model and has clicks of its own. */
+    const onControl = ({ clientX: x, clientY: y }: PointerEvent): boolean => {
+      if (onCube(x, y)) return true;
+      aim(x, y);
+      return isOnCutHandle(scene, raycaster);
+    };
+
+    const keyUnder = (e: PointerEvent): string | null => (onControl(e) ? null : keyAt(e, aim));
 
     const hover = (key: string | null): void => {
       // Something else on the page may have a part hovered now.
       if (key === null && lastHovered.current === null) return;
       picks.hover(key);
       lastHovered.current = key;
-      el.style.cursor = key === null ? '' : 'pointer';
+      if (key !== null) el.style.cursor = 'pointer';
+      // The handle of a cut sets a cursor of its own.
+      else if (el.style.cursor === 'pointer') el.style.cursor = '';
     };
 
     const stop = (): void => {
@@ -79,7 +88,7 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
         return;
       }
       // Shift and drag measures, and the other buttons move the view.
-      if (e.button !== 0 || e.shiftKey || onCube(e.clientX, e.clientY)) return;
+      if (e.button !== 0 || e.shiftKey || onControl(e)) return;
       Object.assign(down, { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false });
     };
 
@@ -145,5 +154,5 @@ export function usePickPointer({ keyAt, picks, viewCube, onPoint, ownsKey }: Pic
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [camera, controls, gl, keyAt, onPoint, ownsKey, picks, raycaster, viewCube]);
+  }, [camera, controls, gl, keyAt, onPoint, ownsKey, picks, raycaster, scene, viewCube]);
 }

@@ -9,6 +9,8 @@ import type { MarginPiece, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { BOUNDARY_EPS } from '@/shared/utils/drawerOutlineGeometry';
 import type { BaseplatePiece } from '../types/tiling';
 import { plateFootprint } from './plateFootprint';
+import { printedSizeMm } from './printedSize';
+import { bodyParamsForDetach, pieceToBaseplateParams } from './splitPlanner';
 
 export type PlateSide = MarginPiece['side'];
 /** The grid of a plate in one piece, or the padding along one side of any plate. */
@@ -44,7 +46,7 @@ export const PADDING = {
   right: 'paddingRight',
 } as const satisfies Record<PlateSide, keyof ResolvedBaseplateParams>;
 /** The front and the back take the corners, as the rails of a detached margin do. */
-const SIDES: readonly PlateSide[] = ['front', 'back', 'left', 'right'];
+export const SIDES: readonly PlateSide[] = ['front', 'back', 'left', 'right'];
 
 /** `pieces` is empty for a plate that prints whole. */
 export function plateParts(
@@ -58,10 +60,7 @@ export function plateParts(
           key: `piece:${p.label}`,
           kind: 'piece',
           label: p.label,
-          sizeMm: [
-            p.widthUnits * gridUnitMm + p.paddingLeft + p.paddingRight,
-            p.depthUnits * gridUnitMmY + p.paddingFront + p.paddingBack,
-          ],
+          sizeMm: printedSizeMm(pieceToBaseplateParams(p, params), params),
         }))
       : [{ key: 'grid', kind: 'grid', sizeMm: [width * gridUnitMm, depth * gridUnitMmY] }];
   const padding = SIDES.flatMap((side): readonly PlatePart[] => {
@@ -111,16 +110,21 @@ export interface BodyCells {
   readonly widthMm: number;
   readonly depthMm: number;
   readonly padded: readonly PlateSide[];
+  /** Where another piece lies against it, and has the tongue that reaches over there. */
+  readonly seams?: readonly PlateSide[];
 }
 
-function zonesOf({ key, x, y, widthMm, depthMm, padded }: BodyCells): PlateBody['zones'] {
-  const past: Record<PlateSide, Bound> = {
-    left: [-1, 0, 0, x - widthMm / 2],
-    right: [1, 0, 0, -x - widthMm / 2],
-    front: [0, -1, 0, y - depthMm / 2],
-    back: [0, 1, 0, -y - depthMm / 2],
-  };
-  const short = ([nx, ny, nz, d]: Bound): Bound => [-nx, -ny, -nz, -d];
+const pastCells = ({ x, y, widthMm, depthMm }: BodyCells): Record<PlateSide, Bound> => ({
+  left: [-1, 0, 0, x - widthMm / 2],
+  right: [1, 0, 0, -x - widthMm / 2],
+  front: [0, -1, 0, y - depthMm / 2],
+  back: [0, 1, 0, -y - depthMm / 2],
+});
+const short = ([nx, ny, nz, d]: Bound): Bound => [-nx, -ny, -nz, -d];
+
+function zonesOf(body: BodyCells): PlateBody['zones'] {
+  const { key, padded } = body;
+  const past = pastCells(body);
   const sides = SIDES.filter((side) => padded.includes(side));
   // Each one ends where the ones before it begin.
   const cells = sides.map((side) => short(past[side]));
@@ -160,7 +164,9 @@ export function cellsBody(
   cells: BodyCells,
   apart: PlateBody['apart'] = HOME
 ): PlateBody {
-  return { mesh, at, zones: zonesOf(cells), box: boxOf(mesh, at), apart, isRail: false };
+  const past = pastCells(cells);
+  const box = [...boxOf(mesh, at), ...(cells.seams ?? []).map((side) => short(past[side]))];
+  return { mesh, at, zones: zonesOf(cells), box, apart, isRail: false };
 }
 
 export function railBody(mesh: PlateMesh, at: Placed, side: PlateSide): PlateBody {
@@ -203,7 +209,7 @@ export function platePicker(
   bodies: readonly PlateBody[],
   params: ResolvedBaseplateParams
 ): (ray: PlateRay, cut: Bound | null) => PlatePartKey | null {
-  const footprint = plateFootprint(params);
+  const footprint = plateFootprint(bodyParamsForDetach(params));
 
   return ({ origin, direction }, cut) => {
     const at = (distance: number): Corner => [

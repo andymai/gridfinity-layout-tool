@@ -30,6 +30,7 @@ export function removePadding(
 ): void {
   updateBaseplateParams({ [PADDING[side]]: mm(0), paddingAnchor: 'custom' });
   const { past } = useHistoryStore.getState();
+  const { baseplateParams } = useLayoutStore.getState().layout;
   offerUndo({
     ...{ message, undoLabel },
     key: 'plate-part-removed',
@@ -37,9 +38,17 @@ export function removePadding(
       finishBaseplateParamsDrag();
       useHistoryStore.getState().undo();
     },
-    onNextEdit: (then) =>
-      useHistoryStore.subscribe((now) => {
-        if (now.past !== past) then();
-      }),
+    onNextEdit: (then) => {
+      const stops = [
+        useHistoryStore.subscribe((now) => {
+          if (now.past !== past) then();
+        }),
+        // A slider changes the plate long before it adds a step.
+        useLayoutStore.subscribe(({ layout }) => {
+          if (layout.baseplateParams !== baseplateParams) then();
+        }),
+      ];
+      return () => stops.forEach((stop) => stop());
+    },
   });
 }

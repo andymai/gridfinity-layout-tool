@@ -2,19 +2,25 @@ import { useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 
-const letGo = (): void => {
+function letGo(): void {
   const { setHoveredPart, setSelectedPart } = useBaseplatePageStore.getState();
   setHoveredPart(null);
   setSelectedPart(null);
-};
+}
 
 /** A selected part belongs to the plate on screen, so leaving that plate lets go of it. */
 export function useLetGoOfPart(): void {
-  const layoutId = useLayoutStore((s) => s.activeLayoutId);
-  const plateId = useLayoutStore((s) => s.layout.activeBaseplateId);
-  useEffect(() => letGo, [layoutId]);
   useEffect(() => {
-    // Saving gives a plate its first id, and it stays the same plate.
-    return plateId ? letGo : undefined;
-  }, [plateId]);
+    const stop = useLayoutStore.subscribe((now, before) => {
+      // Saving a plate, or a copy of it, changes its id and keeps its settings.
+      const isOtherPlate =
+        now.layout.activeBaseplateId !== before.layout.activeBaseplateId &&
+        now.layout.baseplateParams !== before.layout.baseplateParams;
+      if (now.activeLayoutId !== before.activeLayoutId || isOtherPlate) letGo();
+    });
+    return () => {
+      stop();
+      letGo();
+    };
+  }, []);
 }

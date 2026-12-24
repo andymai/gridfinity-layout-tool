@@ -4,7 +4,8 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { PieceMeshEntry } from '../../store/baseplatePageStore';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlateBody, PlateMesh, PlateSide } from '../../utils/plateParts';
-import { PADDING, cellsBody, pieceKey, railBody } from '../../utils/plateParts';
+import { PADDING, SIDES, cellsBody, pieceKey, railBody } from '../../utils/plateParts';
+import { bodyParamsForDetach } from '../../utils/splitPlanner';
 import { computePiecePlacement } from './pieceLayout';
 import { railPosition } from './railPosition';
 
@@ -28,10 +29,9 @@ export function usePlateBodies(params: ResolvedBaseplateParams): readonly PlateB
     const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm } = params;
     const totalWidthMm = width * gridUnitMm;
     const totalDepthMm = depth * gridUnitMmY;
+    const body = bodyParamsForDetach(params);
     const padded = (sides: Readonly<Record<PlateSide, boolean>>): readonly PlateSide[] =>
-      (['left', 'right', 'front', 'back'] as const).filter(
-        (side) => sides[side] && params[PADDING[side]] > 0
-      );
+      SIDES.filter((side) => sides[side] && body[PADDING[side]] > 0);
 
     const pieceBody = (piece: PieceMeshEntry): PlateBody | null => {
       const of = meshOf(piece.mesh);
@@ -39,17 +39,19 @@ export function usePlateBodies(params: ResolvedBaseplateParams): readonly PlateB
       const size = { totalWidthMm, totalDepthMm, gridUnitMm, gridUnitMmY };
       const { x, y, widthMm, depthMm } = computePiecePlacement(piece, { ...size, splitViewMode });
       const onPlate = computePiecePlacement(piece, { ...size, splitViewMode: 'assembled' });
+      const isOuter = {
+        left: piece.offsetX === 0,
+        right: piece.offsetX + piece.widthUnits === width,
+        front: piece.offsetY === 0,
+        back: piece.offsetY + piece.depthUnits === depth,
+      };
       return cellsBody(
         of,
         { x, y, turned: piece.placementRotationDeg === 180 },
         {
           ...{ key: pieceKey(piece.label), x, y, widthMm, depthMm },
-          padded: padded({
-            left: piece.offsetX === 0,
-            right: piece.offsetX + piece.widthUnits === width,
-            front: piece.offsetY === 0,
-            back: piece.offsetY + piece.depthUnits === depth,
-          }),
+          padded: padded(isOuter),
+          seams: splitViewMode === 'assembled' ? SIDES.filter((side) => !isOuter[side]) : [],
         },
         { x: x - onPlate.x, y: y - onPlate.y }
       );
