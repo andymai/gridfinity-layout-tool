@@ -93,6 +93,7 @@ const SCREWS: ScrewHoleParams = {
   headStyle: 'countersink',
 };
 const COUNTERBORES: ScrewHoleParams = { ...SCREWS, headStyle: 'counterbore', headDiameter: mm(6) };
+const WIDE_SCREWS: ScrewHoleParams = { ...SCREWS, headDiameter: mm(12) };
 const SCREWED = { screwHoles: SCREWS, screwPadThicknessMm: screwPadThicknessMm(SCREWS, 0) };
 const UNDERSIDE_MAGNETS = { enabled: true, diameter: mm(6.5), depth: mm(2.5), chamfer: true };
 const INNER_PIECE = { left: 'join', right: 'join', front: 'join', back: 'join' } as const;
@@ -116,6 +117,28 @@ describe('a baseplate draft is a solid', () => {
       { ...SCREWED, magnetHoles: true, magnetDiameter: 5, magnetDepth: 1 },
     ],
     [
+      'screws in ribbed magnet holes with a chamfer',
+      {
+        ...SCREWED,
+        magnetHoles: true,
+        magnetCrushRibs: true,
+        magnetChamfer: true,
+        solidFloor: true,
+      },
+    ],
+    [
+      'a wide screw between two magnet holes',
+      {
+        width: 0.5,
+        depth: 1,
+        gridUnitMm: 60,
+        magnetHoles: true,
+        solidFloor: true,
+        screwHoles: WIDE_SCREWS,
+        screwPadThicknessMm: screwPadThicknessMm(WIDE_SCREWS, 0),
+      },
+    ],
+    [
       'counterbores in wider and deeper magnet holes',
       {
         screwHoles: COUNTERBORES,
@@ -134,6 +157,37 @@ describe('a baseplate draft is a solid', () => {
     expect(brokenLines(mesh).slice(0, 5)).toEqual([]);
   });
 });
+
+it.each([undefined, 6, 8])(
+  'keeps the ribs and the chamfer of a magnet hole with a %s mm screw head in it',
+  (head) => {
+    const screws = head ? { ...SCREWS, headDiameter: mm(head) } : SCREWS;
+    const { vertices: v } = generateBaseplateDirect(
+      {
+        ...PLATE,
+        magnetHoles: true,
+        magnetCrushRibs: true,
+        magnetChamfer: true,
+        solidFloor: true,
+        screwHoles: screws,
+        screwPadThicknessMm: screwPadThicknessMm(screws, 0),
+      },
+      () => {}
+    );
+    const rings: { depth: number; radius: number }[] = [];
+    for (let i = 0; i < v.length; i += 3) {
+      rings.push({ depth: -v[i + 2], radius: Math.hypot(v[i] + 55, v[i + 1] + 34) });
+    }
+    const near = rings.filter(({ radius }) => radius < 5.5);
+    const floor = Math.min(...near.map(({ depth }) => depth));
+    const radii = (depth: number): number[] =>
+      near
+        .filter((ring) => Math.abs(ring.depth - floor - depth) < 1e-3)
+        .map(({ radius }) => +radius.toFixed(2));
+    expect(Math.max(...radii(0))).toBe(4.05);
+    expect(radii(2)).toEqual(expect.arrayContaining([2.95, 3.25]));
+  }
+);
 
 describe('a round connector is a solid', () => {
   const [RADIUS, DEPTH] = [1.5, 2];
