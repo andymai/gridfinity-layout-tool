@@ -426,7 +426,7 @@ describe('RightPanel', () => {
     it('hides copy button when empty', () => {
       render(<RightPanel />);
 
-      expect(screen.queryByLabelText('Copy bin list as TSV')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Copy the list for a spreadsheet')).not.toBeInTheDocument();
     });
   });
 
@@ -650,13 +650,13 @@ describe('RightPanel', () => {
     it('shows copy button when rows exist', () => {
       render(<RightPanel />);
 
-      expect(screen.getByLabelText('Copy bin list as TSV')).toBeInTheDocument();
+      expect(screen.getByLabelText('Copy the list for a spreadsheet')).toBeInTheDocument();
     });
 
     it('copies TSV to clipboard when copy clicked', async () => {
       render(<RightPanel />);
 
-      fireEvent.click(screen.getByLabelText('Copy bin list as TSV'));
+      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
 
       expect(mockExportPrintListTSV).toHaveBeenCalled();
       expect(mockWriteText).toHaveBeenCalledWith('Size\tHeight\tQty\n2×2\t3\t1');
@@ -666,10 +666,10 @@ describe('RightPanel', () => {
       vi.useFakeTimers();
       render(<RightPanel />);
 
-      fireEvent.click(screen.getByLabelText('Copy bin list as TSV'));
+      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
 
       // The checkmark SVG has text-success class
-      const copyButton = screen.getByLabelText('Copy bin list as TSV');
+      const copyButton = screen.getByLabelText('Copy the list for a spreadsheet');
       const svg = copyButton.querySelector('svg');
       expect(svg).toHaveClass('text-success');
 
@@ -1069,7 +1069,9 @@ describe('RightPanel', () => {
 
       render(<RightPanel />);
 
-      expect(screen.getByRole('button', { name: 'Copy bin list as TSV' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Copy the list for a spreadsheet' })
+      ).toBeInTheDocument();
     });
   });
 });
