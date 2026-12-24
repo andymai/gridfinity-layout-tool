@@ -246,6 +246,10 @@ html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-on-accent: #000000;
   --text-on-accent: #000000;
 }
+/* Toasts and hints over the canvas stay dark in the light theme. */
+html[data-accent='amber'][data-chrome='quiet'] [data-dark-surface] {
+  --focus-ring: #ffffff;
+}
 /* A cell filled with the bin color can hide a ring of any one color, so it gets
    two tones. Cells draw their borders with an inline box-shadow, hence !important.
    A pressed cell keeps its mark between the tones. */

@@ -68,9 +68,10 @@ export function VertexMagnifier3D({ at }: VertexMagnifier3DProps) {
           (o.material as THREE.Material).dispose();
         }
       });
+      overlay.current = null;
       invalidate();
     },
-    [invalidate]
+    [color, invalidate]
   );
 
   useFrame(({ gl, scene, camera, size }) => {

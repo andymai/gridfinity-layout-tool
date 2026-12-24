@@ -30,10 +30,15 @@ const HIGHLIGHTS = [
   { color: '#22c55e', from: 90, to: 170 },
 ] as const;
 
-/** The highlight that the fewest of the colors around it would swallow. */
+/**
+ * A highlight that stands out from the colors around it. List them with the most
+ * important first: when every highlight clashes with one, the clash that counts
+ * least decides.
+ */
 export function sceneHighlight(...around: readonly string[]): string {
-  const clashes = HIGHLIGHTS.map(
-    ({ from, to }) => around.filter((color) => hasHueBetween(color, from, to)).length
-  );
-  return HIGHLIGHTS[clashes.indexOf(Math.min(...clashes))].color;
+  const clearUntil = HIGHLIGHTS.map(({ from, to }) => {
+    const clash = around.findIndex((color) => hasHueBetween(color, from, to));
+    return clash === -1 ? around.length : clash;
+  });
+  return HIGHLIGHTS[clearUntil.indexOf(Math.max(...clearUntil))].color;
 }

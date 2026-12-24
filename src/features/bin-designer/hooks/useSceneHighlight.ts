@@ -5,16 +5,18 @@ import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePrevi
 import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { usePreviewColor } from './usePreviewColor';
 
+/** Every color on the bin, the largest parts first. */
 function paintedColors({ featureColors, cutouts, compartments }: BinParams): string[] {
-  const { body, labelTab, base, scoop, dividers, text, lid, lip, lidLip } = featureColors;
+  const { body, lid, base, lip, dividers, scoop, labelTab, text, lidLip } = featureColors;
   const bands = [featureColors.topAccent, featureColors.bottomAccent];
   return [
-    ...[body, labelTab, base, scoop, dividers, text, lid],
+    ...[body, lid, base, dividers, scoop, labelTab],
     ...Object.values(lip.cells),
-    ...Object.values(lidLip?.cells ?? {}),
-    ...bands.flatMap((band) => (band?.enabled ? [band.color] : [])),
     ...cutouts.flatMap((cutout) => cutout.color ?? []),
     ...(compartments.compartmentColors ?? []).flatMap((color) => color ?? []),
+    ...bands.flatMap((band) => (band?.enabled ? [band.color] : [])),
+    ...Object.values(lidLip?.cells ?? {}),
+    text,
   ];
 }
 
@@ -26,9 +28,11 @@ export function useSceneHighlight(): string {
   const previewColor = usePreviewColor();
   const backdrop = usePreviewBackgroundSwatch();
   return useDisplayedDesigner(({ params }) =>
+    // Slide trays, divider pieces and some lids keep the preview color even then.
     sceneHighlight(
-      backdrop,
-      ...(isMultiColorDesign(params) ? paintedColors(params) : [previewColor])
+      ...(isMultiColorDesign(params) ? paintedColors(params) : []),
+      previewColor,
+      backdrop
     )
   );
 }
