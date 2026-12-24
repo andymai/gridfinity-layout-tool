@@ -4,7 +4,7 @@ import { effectiveGridUnitMmY } from '@/core/types';
 import type { BinId, LayerId, Layout } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import type { StashReason } from '@/shared/plan/buildPlanLayout';
-import { planDesigns } from '@/shared/plan/planDesignLinks';
+import { planDesigns, planNoLipBins } from '@/shared/plan/planDesignLinks';
 import { PLAN_LINK_MAX_CHARS, planLinkUrl } from '@/shared/plan/planLink';
 import type { PlanInput } from '@/shared/plan/planInput';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
@@ -99,6 +99,35 @@ function binsInPieces(
     });
   }
   return [...kinds.values()];
+}
+
+export function noLipLines(
+  plans: readonly { readonly layout: Layout; readonly bins: PlanInput['bins'] }[]
+): string[] {
+  const placed = new Map<string, number>();
+  const stashed = new Map<string, number>();
+  for (const { layout, bins } of plans) {
+    const noLip = planNoLipBins(bins);
+    for (const bin of layout.bins) {
+      if (!noLip.has(bin.id)) continue;
+      const counts = bin.layerId === STAGING_ID ? stashed : placed;
+      counts.set(bin.label, (counts.get(bin.label) ?? 0) + 1);
+    }
+  }
+  const named = (counts: ReadonlyMap<string, number>): string =>
+    [...counts].map(([label, n]) => (n > 1 ? `${n} x ${label}` : label)).join(', ');
+  return [
+    ...(placed.size === 0
+      ? []
+      : [
+          `No stacking lip: ${named(placed)}. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links the bins to it.`,
+        ]),
+    ...(stashed.size === 0
+      ? []
+      : [
+          `In the stash, so with the default stacking lip until the reader places them before the save: ${named(stashed)}.`,
+        ]),
+  ];
 }
 
 export function runPlanLayout(
@@ -211,16 +240,7 @@ export function runPlanLayout(
         : `Each bin fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece.`
     );
   }
-  const noLip = new Map<string, number>();
-  for (const bin of input.bins) {
-    if (bin.stackingLip === false)
-      noLip.set(bin.label, (noLip.get(bin.label) ?? 0) + (bin.count ?? 1));
-  }
-  if (noLip.size > 0) {
-    lines.push(
-      `No stacking lip: ${[...noLip].map(([label, n]) => (n > 1 ? `${n} x ${label}` : label)).join(', ')}. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links the bins to it.`
-    );
-  }
+  if (context.savesPlan !== true) lines.push(...noLipLines([{ layout, bins: input.bins }]));
   const designBins = linked.size;
   if (designBins > 0) {
     lines.push(

@@ -4,6 +4,8 @@ import type { DrawerFitData, PlanLayoutData } from './results';
 
 /** What every tool handler gets from the door that runs it. */
 export interface ToolContext {
+  /** The door saves the plan itself, with the designs of its bins with no stacking lip. */
+  readonly savesPlan?: boolean;
   /** The app origin that links in a result point to. */
   readonly origin: string;
   /**

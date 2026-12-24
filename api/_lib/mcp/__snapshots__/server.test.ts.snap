@@ -283,6 +283,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "minimum": 1,
                 "type": "integer",
               },
+              "stackingLip": {
+                "description": "false gives the bin no stacking lip, for long items such as utensils that lie across the rim. Only on the top layer, and not with design. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links them to it. Leave it out for the default lip.",
+                "type": "boolean",
+              },
               "turn": {
                 "description": "false keeps the bin as given: its width runs left to right and its depth front to back. Set it when a bin must run one way, such as cutlery front to back. Leave it out to let the plan turn the bin where it packs better.",
                 "type": "boolean",
@@ -788,6 +792,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                 "maxLength": 24,
                 "minLength": 1,
                 "type": "string",
+              },
+              "stackingLip": {
+                "description": "false gives the bin no stacking lip, for long items such as utensils that lie across the rim. Only on the top layer, and not with design. When the reader saves the plan, the app makes a design with no stacking lip for each size of these bins and links them to it. Leave it out for the default lip.",
+                "type": "boolean",
               },
               "turn": {
                 "description": "false keeps the bin as given: its width runs left to right and its depth front to back. Set it when a bin must run one way, such as cutlery front to back. Leave it out to let the plan turn the bin where it packs better.",
