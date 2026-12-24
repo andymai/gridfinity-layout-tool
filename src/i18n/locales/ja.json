@@ -2972,6 +2972,8 @@
   "previewBar.views": "ビュー",
   "previewBar.corner": "斜め",
   "previewBar.display": "表示",
+  "previewBar.estimate": "プリント 約{time} · {weight} g",
+  "previewBar.estimateWithoutLid": "プリント 約{time} · {weight} g（ふたを除く）",
   "previewBar.look": "モデルの描画方法",
   "previewBar.solid": "ソリッド",
   "previewBar.lines": "線",

@@ -3030,6 +3030,8 @@
   "previewBar.views": "Viste",
   "previewBar.corner": "Angolo",
   "previewBar.display": "Aspetto",
+  "previewBar.estimate": "Circa {time} di stampa · {weight} g",
+  "previewBar.estimateWithoutLid": "Circa {time} di stampa · {weight} g, senza il coperchio",
   "previewBar.look": "Come viene disegnato il modello",
   "previewBar.solid": "Pieno",
   "previewBar.lines": "Linee",

@@ -3030,6 +3030,8 @@
   "previewBar.views": "Ansichten",
   "previewBar.corner": "Ecke",
   "previewBar.display": "Darstellung",
+  "previewBar.estimate": "Etwa {time} Druckzeit · {weight} g",
+  "previewBar.estimateWithoutLid": "Etwa {time} Druckzeit · {weight} g, ohne Deckel",
   "previewBar.look": "Darstellung des Modells",
   "previewBar.solid": "Flächen",
   "previewBar.lines": "Linien",

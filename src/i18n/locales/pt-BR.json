@@ -3030,6 +3030,8 @@
   "previewBar.views": "Vistas",
   "previewBar.corner": "Canto",
   "previewBar.display": "Aparência",
+  "previewBar.estimate": "Cerca de {time} de impressão · {weight} g",
+  "previewBar.estimateWithoutLid": "Cerca de {time} de impressão · {weight} g, sem a tampa",
   "previewBar.look": "Como o modelo é desenhado",
   "previewBar.solid": "Sólido",
   "previewBar.lines": "Linhas",

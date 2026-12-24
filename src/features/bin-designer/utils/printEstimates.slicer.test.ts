@@ -225,6 +225,19 @@ const BINS: Record<string, Omit<Sliced, 'name'>> = {
     grams: [64, 66.3],
     minutes: 104,
   },
+  // Too wide for a 256 mm bed: the sum of their pieces, as the app cuts them.
+  '8 x 4 x 6 in 2 pieces': {
+    params: bin(8, 4, 6, grid(3, 2, { cells: [0, 1, 2, 0, 3, 4] })),
+    grams: [277.9, 347.2],
+    minutes: 446,
+  },
+  '9 x 3 x 6 in 2 pieces': { params: bin(9, 3, 6), grams: [222.2, 280.4], minutes: 364 },
+  '7 x 7 x 8 in 4 pieces': { params: bin(7, 7, 8), grams: [391.4, 496], minutes: 699 },
+  '8 x 2 x 3, solid, in 2 pieces': {
+    params: solid(8, 2, 3),
+    grams: [186.9, 335.2],
+    minutes: 323,
+  },
 };
 const SLICED: readonly Sliced[] = Object.entries(BINS).map(([name, bin]) => ({ name, ...bin }));
 

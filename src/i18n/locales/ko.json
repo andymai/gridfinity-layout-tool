@@ -2972,6 +2972,8 @@
   "previewBar.views": "보기",
   "previewBar.corner": "모서리",
   "previewBar.display": "표시",
+  "previewBar.estimate": "출력 약 {time} · {weight} g",
+  "previewBar.estimateWithoutLid": "출력 약 {time} · {weight} g, 뚜껑 제외",
   "previewBar.look": "모델 표시 방식",
   "previewBar.solid": "솔리드",
   "previewBar.lines": "선",

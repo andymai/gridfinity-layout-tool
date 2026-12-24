@@ -3030,6 +3030,8 @@
   "previewBar.views": "Vistas",
   "previewBar.corner": "Esquina",
   "previewBar.display": "Aspecto",
+  "previewBar.estimate": "Unas {time} de impresión · {weight} g",
+  "previewBar.estimateWithoutLid": "Unas {time} de impresión · {weight} g, sin la tapa",
   "previewBar.look": "Cómo se dibuja el modelo",
   "previewBar.solid": "Sólido",
   "previewBar.lines": "Líneas",

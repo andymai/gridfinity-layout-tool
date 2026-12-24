@@ -3146,6 +3146,8 @@
   "previewBar.views": "Widoki",
   "previewBar.corner": "Narożnik",
   "previewBar.display": "Wygląd",
+  "previewBar.estimate": "Około {time} druku · {weight} g",
+  "previewBar.estimateWithoutLid": "Około {time} druku · {weight} g, bez pokrywy",
   "previewBar.look": "Sposób rysowania modelu",
   "previewBar.solid": "Pełny",
   "previewBar.lines": "Linie",

@@ -3088,6 +3088,8 @@
   "previewBar.views": "Pohledy",
   "previewBar.corner": "Roh",
   "previewBar.display": "Zobrazení",
+  "previewBar.estimate": "Tisk asi {time} · {weight} g",
+  "previewBar.estimateWithoutLid": "Tisk asi {time} · {weight} g, bez víka",
   "previewBar.look": "Jak se model vykresluje",
   "previewBar.solid": "Plný",
   "previewBar.lines": "Čáry",
