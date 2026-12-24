@@ -1,4 +1,4 @@
-import type { Object3D, Scene, WebGLRenderer } from 'three';
+import type { Intersection, Mesh, Object3D, Scene, WebGLRenderer } from 'three';
 
 /**
  * `userData` for a scene object that helps the reader look at the model but is
@@ -8,6 +8,11 @@ export const VIEW_AID = { viewAid: true } as const;
 
 export function isViewAid(object: Object3D): boolean {
   return object.userData.viewAid === true;
+}
+
+export function isPartOfViewAid(object: Object3D): boolean {
+  for (let o: Object3D | null = object; o; o = o.parent) if (isViewAid(o)) return true;
+  return false;
 }
 
 /**
@@ -40,6 +45,14 @@ export function traverseModel(object: Object3D, visit: (object: Object3D) => voi
 /** Whether the view on screen shows less than the whole model. */
 export function isModelCut(renderer: WebGLRenderer): boolean {
   return renderer.localClippingEnabled;
+}
+
+/** Whether a cut hides the surface that a ray hit. */
+export function isCutAway({ object, point }: Intersection): boolean {
+  const { material = [] } = object as Partial<Mesh>;
+  return [material]
+    .flat()
+    .some(({ clippingPlanes }) => clippingPlanes?.some((p) => p.distanceToPoint(point) < 0));
 }
 
 /** Runs `draw` with the whole model showing, the parts beside it too, and no view aids. */

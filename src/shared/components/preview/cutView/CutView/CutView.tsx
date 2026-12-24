@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ReactNode, RefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { Group, WebGLRenderer } from 'three';
+import type { Group, Intersection, Object3D, Raycaster, WebGLRenderer } from 'three';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { usePreviewColors } from '../../usePreviewColors';
 import type { CutAxis, CutBox } from '../cutPlacement';
@@ -52,6 +52,22 @@ function setClipping(renderer: WebGLRenderer, enabled: boolean): void {
   renderer.localClippingEnabled = enabled;
 }
 
+/**
+ * Fiber keeps only the first hit on each mesh, so its own event filter is too
+ * late: the hit it would leave out is the only one left.
+ */
+function filterHits(
+  raycaster: Raycaster,
+  keep: (hits: Intersection[]) => Intersection[]
+): () => void {
+  const original = raycaster.intersectObject.bind(raycaster);
+  raycaster.intersectObject = <T extends Object3D>(object: Object3D, recursive?: boolean) =>
+    keep(original(object, recursive)) as Intersection<T>[];
+  return () => {
+    raycaster.intersectObject = original;
+  };
+}
+
 function CutScene({
   modelRef,
   cut,
@@ -59,7 +75,7 @@ function CutScene({
   onModelBox,
   onMove,
 }: CutSceneProps & { readonly modelRef: RefObject<Group | null> }) {
-  const { gl, invalidate, set } = useThree();
+  const { gl, invalidate, raycaster } = useThree();
   const colors = usePreviewColors();
   const [rig] = useState(() => new CutRig());
   const { plane } = cut;
@@ -91,12 +107,10 @@ function CutScene({
     invalidate();
   }, [rig, colors, highlight, invalidate]);
 
-  useEffect(() => {
-    set((state) => ({
-      events: { ...state.events, filter: (hits) => hitsOnKeptHalf(hits, planeRef.current) },
-    }));
-    return () => set((state) => ({ events: { ...state.events, filter: undefined } }));
-  }, [set]);
+  useEffect(
+    () => filterHits(raycaster, (hits) => hitsOnKeptHalf(hits, planeRef.current)),
+    [raycaster]
+  );
 
   useFrame(({ camera, size }) => {
     if (!modelRef.current) return;

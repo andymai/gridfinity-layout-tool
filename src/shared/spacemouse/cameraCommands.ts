@@ -8,6 +8,7 @@ import {
   Spherical,
   Vector3,
 } from 'three';
+import { traverseModel } from '@/shared/components/preview/cutView/viewAids';
 import { MIN_POLAR, PAN_LEASH_RADII, PAN_LEASH_VIEWPORT_FRACTION } from './constants';
 import type { CameraViewPreset, FrameMotion } from './types';
 
@@ -49,7 +50,7 @@ export function isScaffoldName(name: string): boolean {
 /** Content bounding box: meshes only, so a fit frames the model, not the scaffolding. */
 export function computeContentBox(scene: Object3D): Box3 {
   const box = new Box3();
-  scene.traverse((obj) => {
+  traverseModel(scene, (obj) => {
     const isMesh = (obj as { isMesh?: boolean }).isMesh === true;
     if (isMesh && !isScaffoldName(obj.name)) box.expandByObject(obj);
   });

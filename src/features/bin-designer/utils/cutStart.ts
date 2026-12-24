@@ -1,5 +1,6 @@
 import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import type { CutStart } from '@/shared/components/preview/cutView/cutPlacement';
+import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import {
   buildOverrideLookup,
   findPairAwareRuns,
@@ -48,14 +49,13 @@ function pocketCenters(walls: readonly WallSpan[], lengthMm: number, leastMm: nu
 
 function startAlong(
   lengthMm: number,
-  unitMm: number,
+  feet: readonly number[],
   walls: readonly WallSpan[],
   prefer: 'near' | 'far'
 ): number {
   const middle = lengthMm / 2;
   const clearOfDividers = (mm: number): boolean =>
     walls.every(({ from, to }) => mm < from - DIVIDER_REACH_MM || mm > to + DIVIDER_REACH_MM);
-  const feet = Array.from({ length: Math.floor(lengthMm / unitMm) }, (_, i) => (i + 0.5) * unitMm);
   const nearestToMiddle = (a: number, b: number): number =>
     Math.abs(a - middle) - Math.abs(b - middle) || (prefer === 'near' ? a - b : b - a);
   const nearest = (places: number[]): number | undefined => places.sort(nearestToMiddle).at(0);
@@ -69,22 +69,52 @@ function startAlong(
   );
 }
 
+/** The middle of each foot under the bin, from its front left corner. */
+function footCenters(params: CutStartParams): { readonly x: number[]; readonly y: number[] } {
+  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, base, cellMask } = params;
+  const { halfSockets, footLatticeX, footLatticeY } = base;
+  const x = new Set<number>();
+  const y = new Set<number>();
+  forEachSocketCell(
+    width,
+    depth,
+    cellMask,
+    { x: gridUnitMm, y: gridUnitMmY },
+    resolveSocketCellPlan(halfSockets, footLatticeX, footLatticeY, cellMask, width, depth),
+    (foot) => {
+      x.add(foot.centerX + (width * gridUnitMm) / 2);
+      y.add(foot.centerY + (depth * gridUnitMmY) / 2);
+    },
+    { x: params.fractionalEdgeX, y: params.fractionalEdgeY }
+  );
+  return { x: [...x], y: [...y] };
+}
+
+type CutStartParams = Pick<
+  BinParams,
+  | 'width'
+  | 'depth'
+  | 'gridUnitMm'
+  | 'gridUnitMmY'
+  | 'compartments'
+  | 'base'
+  | 'cellMask'
+  | 'fractionalEdgeX'
+  | 'fractionalEdgeY'
+>;
+
 /**
  * Where a bin's cut starts: through the middle of a foot and of the pockets
  * above it, as near to the bin's own middle as that allows. Of two equal
  * places it takes the one that leaves more of the bin.
  */
-export function cutStart({
-  width,
-  depth,
-  gridUnitMm,
-  gridUnitMmY = gridUnitMm,
-  compartments,
-}: Pick<BinParams, 'width' | 'depth' | 'gridUnitMm' | 'gridUnitMmY' | 'compartments'>): CutStart {
+export function cutStart(params: CutStartParams): CutStart {
+  const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, compartments } = params;
   const widthMm = width * gridUnitMm;
   const depthMm = depth * gridUnitMmY;
+  const feet = footCenters(params);
   return {
-    x: startAlong(widthMm, gridUnitMm, wallSpans(compartments, 'x', widthMm), 'far'),
-    y: startAlong(depthMm, gridUnitMmY, wallSpans(compartments, 'y', depthMm), 'near'),
+    x: startAlong(widthMm, feet.x, wallSpans(compartments, 'x', widthMm), 'far'),
+    y: startAlong(depthMm, feet.y, wallSpans(compartments, 'y', depthMm), 'near'),
   };
 }

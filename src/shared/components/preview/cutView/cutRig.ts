@@ -1,4 +1,4 @@
-import type { Camera, Intersection, Object3D } from 'three';
+import type { Camera, Intersection, Material, Object3D } from 'three';
 import {
   AlwaysStencilFunc,
   BackSide,
@@ -28,7 +28,7 @@ import type { CutBox, CutPlaneEquation } from './cutPlacement';
 import { sideOfCut } from './cutPlacement';
 import type { ShownModel } from './shownModel';
 import { shownModel } from './shownModel';
-import { isViewAid, VIEW_AID } from './viewAids';
+import { isPartOfViewAid, VIEW_AID } from './viewAids';
 
 export interface CutColors {
   readonly face: string;
@@ -125,10 +125,7 @@ export function isClosedMesh(geometry: BufferGeometry): boolean {
 
 /** Hides hits on the half that the cut took away, but not on the cut's own handle. */
 export function hitsOnKeptHalf(hits: Intersection[], plane: CutPlaneEquation): Intersection[] {
-  return hits.filter((hit) => {
-    for (let o: Object3D | null = hit.object; o; o = o.parent) if (isViewAid(o)) return true;
-    return sideOfCut(plane, hit.point) >= 0;
-  });
+  return hits.filter((hit) => isPartOfViewAid(hit.object) || sideOfCut(plane, hit.point) >= 0);
 }
 
 /**
@@ -140,6 +137,7 @@ export class CutRig {
   /** Where the drag handle goes: the middle of the frame's top, or of its right side. */
   readonly handleAt = new Vector3();
 
+  private readonly clipped = new Set<Material>();
   private readonly kept = new Plane();
   private readonly gone = new Plane();
   private readonly keptPlanes = [this.kept];
@@ -222,7 +220,10 @@ export class CutRig {
    */
   sync(model: Object3D): CutBox | null {
     const found = shownModel(model, (materials) => {
-      for (const material of materials) material.clippingPlanes = this.keptPlanes;
+      for (const material of materials) {
+        material.clippingPlanes = this.keptPlanes;
+        this.clipped.add(material);
+      }
     });
     const signature: number[] = [];
     for (const object of [...found.solids, ...found.lines]) {
@@ -258,6 +259,8 @@ export class CutRig {
   dispose(): void {
     this.signature = [];
     this.copies.clear();
+    for (const material of this.clipped) material.clippingPlanes = null;
+    this.clipped.clear();
     for (const material of [this.stencilBack, this.stencilFront, this.ghostFace, this.ghostLine]) {
       material.dispose();
     }
