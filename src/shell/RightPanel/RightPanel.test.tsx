@@ -206,7 +206,6 @@ describe('RightPanel', () => {
       filamentCostPerKg: 25,
       metersPerKg: 330,
     },
-    nozzleSizeMm: 0.4,
     setFilamentCostPerKg: vi.fn(),
     selectBinsByRow: mockSelectBinsByRow,
     categories: mockLayout.categories,

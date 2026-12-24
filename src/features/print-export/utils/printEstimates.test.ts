@@ -143,32 +143,18 @@ describe('printEstimates', () => {
   });
 
   describe('calcPrintTimeHours', () => {
-    it('calculates time for single job at baseline settings', () => {
-      // Model: time = (1 × 16 min) + (0 × 3.6 × 1.0 × 1.0 × 1.0) = 16 min = 0.3h
+    it('is the warm-up alone without filament', () => {
       expect(calcPrintTimeHours(0, 1)).toBe(0.3);
     });
 
-    it('calculates time based on filament at baseline', () => {
-      // 2.3m: overhead=16 + extrusion=2.3×3.6×1.0×1.0×1.0 = 16 + 8.28 = 24.28 min = 0.4h
-      expect(calcPrintTimeHours(2.3)).toBe(0.4);
-    });
-
-    it('calibrates correctly against real print data (1x1x3u)', () => {
-      // 1×1×3u (2.3m) = 24 min according to calibration
-      const hours = calcPrintTimeHours(2.3);
-      expect(hours * 60).toBeCloseTo(24, 0);
-    });
-
-    it('calibrates correctly against real print data (2x2x3u)', () => {
-      // 2×2×3u (5.6m) = 35 min according to calibration
-      const hours = calcPrintTimeHours(5.6);
-      expect(hours * 60).toBeCloseTo(36, 1); // Allow slight variance
-    });
-
-    it('calibrates correctly against real print data (3x3x3u)', () => {
-      // 3×3×3u (9.9m) = ~52 min according to calibration
-      const hours = calcPrintTimeHours(9.9);
-      expect(hours * 60).toBeCloseTo(54, 0); // Allow for rounding
+    // Meters and minutes of the app's own exports in slicers: printEstimates.slicer.test.ts.
+    it.each([
+      ['1 x 1 x 3', 3.6, 31],
+      ['2 x 2 x 6', 14.3, 78],
+      ['3 x 2 x 6 with dividers', 24.8, 123],
+    ])('is close to the time that a slicer gives a bin of %s', (_, meters, minutes) => {
+      const hours = calcPrintTimeHours(meters);
+      expect(Math.abs((hours * 60) / minutes - 1)).toBeLessThan(0.1);
     });
 
     it('accounts for multiple print jobs', () => {
@@ -177,8 +163,7 @@ describe('printEstimates', () => {
     });
 
     it('defaults to 1 print job', () => {
-      // 10m at baseline: 16 + 10×3.6 = 52 min = 0.9h
-      expect(calcPrintTimeHours(10)).toBe(0.9);
+      expect(calcPrintTimeHours(10)).toBe(calcPrintTimeHours(10, 1));
     });
 
     it('handles 0 filament and 0 jobs', () => {
@@ -199,13 +184,9 @@ describe('printEstimates', () => {
       expect(thinTime).toBeGreaterThan(baseTime * 1.5);
     });
 
-    it('scales time for higher infill', () => {
-      const baseTime = calcPrintTimeHours(10, 1);
-      const denseTime = calcPrintTimeHours(10, 1, {
-        ...DEFAULT_PRINT_SETTINGS,
-        infillPercent: 100,
-      });
-      expect(denseTime).toBeGreaterThan(baseTime);
+    it('leaves infill to the length of the filament', () => {
+      const dense = { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 };
+      expect(calcPrintTimeHours(10, 1, dense)).toBe(calcPrintTimeHours(10, 1));
     });
 
     it('larger nozzle reduces extrusion time', () => {
