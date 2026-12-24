@@ -56,6 +56,7 @@ function renderView(
         stopFramingRef: { current: stopFraming },
         framedDistance,
         framingTarget,
+        cutFrame: { body: { min: [-21, -21, 0], max: [21, 21, 40] }, start: {} },
         shownBox: () => SHOWN,
         moveToView,
         zoomToFit,
@@ -383,6 +384,43 @@ describe('cut view', () => {
     act(() => result.current.placeCut(DEFAULT_CUT));
     expect(moveToView.mock.calls.map(([view]) => view)).toEqual([[0.6, 0.6, 0.5], 'isometric']);
     expect(result.current.activePreset).toBe('isometric');
+    unmount();
+  });
+
+  it('steps back from a camera that is past the cut, and keeps its angle', () => {
+    const camera = new PerspectiveCamera();
+    const controls = controlsFor(camera);
+    controls.target.set(0, 15, 20);
+    camera.position.set(0, 5, 25);
+    const { result, moveToView, unmount } = renderView('live', 200, controls);
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledExactlyOnceWith([0, -10, 5]);
+    expect(result.current.activePreset).toBeNull();
+    unmount();
+  });
+
+  it.each([
+    ['a close camera that is still before the cut', new PerspectiveCamera(), 5],
+    ['a parallel view, which has no place of its own', new OrthographicCamera(), 15],
+  ])('leaves alone %s', (_, camera, y) => {
+    const controls = controlsFor(camera);
+    controls.target.set(0, y, 20);
+    camera.position.set(0, y - 10, 25);
+    const { result, moveToView, unmount } = renderView('live', 200, controls);
+    act(() => result.current.toggleCut());
+    expect(moveToView).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('knows a cut through a raised lid, above the bin', () => {
+    const camera = new PerspectiveCamera();
+    const controls = controlsFor(camera);
+    controls.target.set(0, 0, 40);
+    camera.position.set(0, 0, 70);
+    const { result, moveToView, unmount } = renderView('live', 200, controls);
+    act(() => result.current.placeCut({ axis: 'z', offsetMm: 80, flipped: false }));
+    act(() => result.current.toggleCut());
+    expect(moveToView).toHaveBeenCalledOnce();
     unmount();
   });
 
