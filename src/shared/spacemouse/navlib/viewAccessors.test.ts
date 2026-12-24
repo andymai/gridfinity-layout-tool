@@ -1,13 +1,16 @@
 import {
   BoxGeometry,
   type Camera,
+  DoubleSide,
   Frustum,
+  Group,
   type Intersection,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   OrthographicCamera,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
   Quaternion,
   type Raycaster,
@@ -16,6 +19,7 @@ import {
 } from 'three';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
 import { describe, expect, it } from 'vitest';
+import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import { computeContentBox, type OrbitLike } from '../cameraCommands';
 import { MIN_POLAR } from '../constants';
 import { createNavlibViewAccessors, type NavlibViewDeps } from './viewAccessors';
@@ -191,6 +195,22 @@ describe('createNavlibViewAccessors', () => {
     acc.setLookFrom([0, 0, 10]);
     acc.setLookDirection([0, 0, -1]);
     expect(acc.getLookAt()?.[2]).toBeCloseTo(1, 5);
+  });
+
+  it('pivots on the half that a cut leaves, through the cut face', () => {
+    const camera = new PerspectiveCamera(45, 4 / 3, 0.1, 1000);
+    const scene = new Scene();
+    const material = new MeshBasicMaterial({ side: DoubleSide });
+    material.clippingPlanes = [new Plane(new Vector3(0, 0, -1), 0)];
+    const cap = new Mesh(new PlaneGeometry(50, 50), new MeshBasicMaterial());
+    const cut = new Group();
+    cut.userData = VIEW_AID;
+    scene.add(new Mesh(new BoxGeometry(2, 2, 2), material), cut.add(cap));
+    scene.updateMatrixWorld(true);
+    const acc = createNavlibViewAccessors(() => deps(camera, scene));
+    acc.setLookFrom([0, 0, 10]);
+    acc.setLookDirection([0, 0, -1]);
+    expect(acc.getLookAt()?.[2]).toBeCloseTo(-1, 5);
   });
 
   it('degrades safely when no canvas is active', () => {

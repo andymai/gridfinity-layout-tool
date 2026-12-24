@@ -1,13 +1,17 @@
 import {
   Box3,
+  BoxGeometry,
   type Camera,
   Frustum,
+  Group,
   Matrix4,
+  Mesh,
   OrthographicCamera,
   PerspectiveCamera,
   Vector3,
 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import {
   applyFrameMotion,
   boundingSphere,
@@ -161,6 +165,15 @@ describe('computeContentBox', () => {
     const scene = new PerspectiveCamera(); // any Object3D with no meshes
     const box = computeContentBox(scene);
     expect(box.isEmpty()).toBe(true);
+  });
+
+  it('leaves out what a cut adds to the scene', () => {
+    const scene = new Group();
+    const cap = new Mesh(new BoxGeometry(900, 1, 900));
+    const cut = new Group();
+    cut.userData = VIEW_AID;
+    scene.add(new Mesh(new BoxGeometry(10, 10, 10)), cut.add(cap));
+    expect(computeContentBox(scene).max.toArray()).toEqual([5, 5, 5]);
   });
 });
 

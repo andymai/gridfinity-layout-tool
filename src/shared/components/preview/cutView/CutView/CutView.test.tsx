@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
-import { PerspectiveCamera, Vector3 } from 'three';
-import type { Group, Intersection } from 'three';
+import {
+  BoxGeometry,
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from 'three';
+import type { Group } from 'three';
 import { DEFAULT_CUT, cutPlane } from '../cutPlacement';
 import type { ResolvedCut } from '../useCut';
 import { CutView } from './CutView';
@@ -11,7 +19,7 @@ interface FakeState {
   camera: PerspectiveCamera;
   size: { width: number; height: number };
   controls: { enabled: boolean };
-  events: { filter?: (hits: Intersection[]) => Intersection[] };
+  raycaster: Raycaster;
   invalidate: () => void;
   get: () => FakeState;
   set: (next: (state: FakeState) => Partial<FakeState>) => void;
@@ -40,7 +48,7 @@ function setUp(): FakeState {
     camera,
     size: { width: 400, height: 400 },
     controls: { enabled: true },
-    events: {},
+    raycaster: new Raycaster(new Vector3(200, 0, 10), new Vector3(-1, 0, 0)),
     invalidate: vi.fn(),
     get: () => state,
     set: (next) => void Object.assign(state, next(state)),
@@ -54,11 +62,11 @@ const props = {
   highlight: '#3b82f6',
   onModelBox: vi.fn(),
 };
-const hit = (x: number) =>
-  ({
-    point: new Vector3(x, 0, 0),
-    object: { userData: {}, parent: null },
-  }) as unknown as Intersection;
+/** Where a click from the right meets the two walls of one mesh, nearest first. */
+function wallsHit({ raycaster }: FakeState): number[] {
+  const walls = new Mesh(new BoxGeometry(20, 20, 20), new MeshBasicMaterial({ side: DoubleSide }));
+  return raycaster.intersectObject(walls, true).map(({ point }) => Math.round(point.x));
+}
 
 describe('CutView', () => {
   let state: FakeState;
@@ -74,7 +82,7 @@ describe('CutView', () => {
       </CutView>
     );
     expect(state.gl.localClippingEnabled).toBe(false);
-    expect(state.events.filter).toBeUndefined();
+    expect(wallsHit(state)).toEqual([10, -10]);
 
     rerender(
       <CutView cut={at(63)} {...props}>
@@ -82,7 +90,7 @@ describe('CutView', () => {
       </CutView>
     );
     expect(state.gl.localClippingEnabled).toBe(true);
-    expect(state.events.filter?.([hit(-10), hit(10)])).toHaveLength(1);
+    expect(wallsHit(state)).toEqual([-10]);
 
     rerender(
       <CutView cut={null} {...props}>
@@ -90,7 +98,7 @@ describe('CutView', () => {
       </CutView>
     );
     expect(state.gl.localClippingEnabled).toBe(false);
-    expect(state.events.filter).toBeUndefined();
+    expect(wallsHit(state)).toEqual([10, -10]);
   });
 
   it('filters clicks by where the cut is now', () => {
@@ -104,7 +112,7 @@ describe('CutView', () => {
         bin
       </CutView>
     );
-    expect(state.events.filter?.([hit(-10), hit(10)])).toHaveLength(2);
+    expect(wallsHit(state)).toEqual([10, -10]);
   });
 
   it('has a handle only where it can be dragged', () => {

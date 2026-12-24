@@ -29,6 +29,21 @@ describe('cutStart', () => {
     expect(cutStart(bin({ width: 2, depth: 2 }))).toEqual({ x: 63, y: 21 });
   });
 
+  it('goes through a half foot and not the gap between two', () => {
+    const { base } = DEFAULT_BIN_PARAMS;
+    expect(cutStart({ ...bin({}), base: { ...base, halfSockets: true } })).toEqual({
+      x: 31.5,
+      y: 10.5,
+    });
+    const wide = { ...bin({ width: 2 }), base: { ...base, footLatticeX: 'half' as const } };
+    expect(cutStart(wide).x).toBe(42);
+  });
+
+  it('goes through the whole foot after a half one', () => {
+    const { x } = cutStart({ ...bin({ width: 1.5 }), fractionalEdgeX: 'start' });
+    expect(x).toBe(42);
+  });
+
   it('goes through the pockets when a divider runs over every foot', () => {
     const { x, y } = cutStart(bin({ width: 1, depth: 2, cols: 2, rows: 4 }));
     expect([10.5, 31.5]).toContain(x);

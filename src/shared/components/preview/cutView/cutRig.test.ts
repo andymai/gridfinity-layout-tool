@@ -85,6 +85,17 @@ describe('CutRig', () => {
     expect(rig.sync(model)?.max).toEqual([10, 5, 54]);
   });
 
+  it('leaves the materials of the model as they were', () => {
+    const rig = new CutRig();
+    const model = new Group();
+    const material = new MeshBasicMaterial();
+    model.add(new Mesh(new BoxGeometry(), material));
+    rig.sync(model);
+    expect(material.clippingPlanes).toHaveLength(1);
+    rig.dispose();
+    expect(material.clippingPlanes).toBeNull();
+  });
+
   it('draws again after it was disposed', () => {
     const { rig, model, copies } = cutOf(box());
     rig.dispose();
