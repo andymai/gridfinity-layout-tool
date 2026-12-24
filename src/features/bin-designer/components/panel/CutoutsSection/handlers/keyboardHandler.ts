@@ -96,8 +96,13 @@ function isHistoryKey(e: KeyboardEvent): boolean {
 }
 
 /** Keys that act in the cutout editor in this mode, so must not also reach the 3D view. */
-export function cutoutEditorOwnsKey(e: KeyboardEvent, mode: InteractionMode): boolean {
+export function cutoutEditorOwnsKey(
+  e: KeyboardEvent,
+  mode: InteractionMode,
+  hasSelection: boolean
+): boolean {
   if (focusOwnsKeys(e.target)) return false;
+  if (e.key === 'Escape') return mode.type !== 'idle' || hasSelection;
   if (isHistoryKey(e)) return true;
   const editsPath = mode.type === 'path-drawing' || mode.type === 'vertex-editing';
   return !e.metaKey && !e.ctrlKey && !editsPath && PLAIN_KEYS.has(e.key);
