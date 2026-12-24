@@ -22,6 +22,7 @@ import {
   cornerSlackFor,
   cutoutFloorRise,
   cutoutOpens,
+  MIN_LOWERING_MM,
   wallCutoutPathsActive,
   resolveCutoutCornerRadii,
   resolveCutoutDrop,
@@ -243,9 +244,6 @@ export interface DividerPathCut {
 
 /** A lowered top within this of the opening's floor is taken down onto it. */
 const FLOOR_SNAP_MM = 0.05;
-
-/** A cut shallower than this leaves the divider standing as it was. */
-const MIN_LOWERING_MM = 0.5;
 
 /** Distance under which an end point counts as lying on a wall face. */
 const WALL_END_TOL = 1e-3;

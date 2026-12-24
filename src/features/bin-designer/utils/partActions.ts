@@ -5,7 +5,7 @@ import {
 } from '@/features/bin-designer/search/controlAvailability';
 import { DISABLED_WALL_CUTOUT } from '@/features/bin-designer/constants/defaults';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
-import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
+import type { BinParams, CompartmentConfig, WallSide } from '@/shared/types/bin';
 import {
   compartmentsAreAdjacent,
   isRectangularCompartment,
@@ -127,6 +127,16 @@ function mergedCells(
   return merged && !movesPullTab(params, merged) ? cells : null;
 }
 
+const wallCutoutKeys = (params: BinParams): readonly string[] =>
+  binParts(params).flatMap(({ kind, key }) => (kind === 'wallCutout' ? [key] : []));
+
+/** Dividers can lose their cuts with the wall that those follow, or only then get cuts of their own. */
+function othersStay(params: BinParams, side: WallSide): boolean {
+  const before = wallCutoutKeys(params);
+  const walls = { ...params.walls, [side]: DISABLED_WALL_CUTOUT };
+  return wallCutoutKeys({ ...params, walls }).some((key) => before.includes(key));
+}
+
 /** Takes away what is lit up and nothing else, or null for a part that can't go like that. */
 export function partRemoval(part: BinPart, params: BinParams): Removal | null {
   switch (part.kind) {
@@ -140,10 +150,7 @@ export function partRemoval(part: BinPart, params: BinParams): Removal | null {
       return (store) => store.updateHandles({ enabled: false });
     case 'wallCutout': {
       const { side } = part;
-      const others = binParts(params).some(
-        ({ kind, key }) => kind === part.kind && key !== part.key
-      );
-      return side && others
+      return side && othersStay(params, side)
         ? (store) => store.updateWallSide(side, DISABLED_WALL_CUTOUT)
         : (store) => store.updateWalls({ enabled: false });
     }

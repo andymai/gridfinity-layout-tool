@@ -65,6 +65,9 @@ export function resolveCutoutDrop(cfg: CutoutDropSource, wallRun: number): numbe
 /** A span or drop under this cuts nothing, so the builders skip the cutout. */
 export const MIN_CUTOUT_SIZE_MM = 0.1;
 
+/** A cut shallower than this leaves the divider standing as it was. */
+export const MIN_LOWERING_MM = 0.5;
+
 /** Whether a cutout spans and drops far enough to be cut at all. */
 export function cutoutOpens(
   cfg: CutoutSpanSource & CutoutDropSource,
