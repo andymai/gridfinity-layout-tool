@@ -19,6 +19,7 @@ export { BinAxisLabels } from '@/shared/components/preview/BinAxisLabels';
 export { BinDimensions, AssembledBinDimensions } from './BinDimensions';
 export { CompartmentDimensions } from './CompartmentDimensions/CompartmentDimensions';
 export { CompartmentPicker } from './CompartmentPicker';
+export { PartPicker } from './PartPicker';
 export { MeasureTool } from './MeasureTool';
 export { BinNameLabel } from '@/shared/components/preview/BinNameLabel';
 export { PreviewControls } from './PreviewControls';

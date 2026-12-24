@@ -1,6 +1,6 @@
 ---
 title: Labs
-description: 'Try early features in Settings > Labs: bin contents search, a sliding tray, a second 3D engine and a speed overlay.'
+description: 'Try early features in Settings > Labs: bin contents search, parts you select in 3D, a sliding tray and a second 3D engine.'
 questions:
   - 'Can I search all 30 of my drawers for the one with my hex keys?'
   - 'My wall pattern export runs out of memory. Try the second 3D engine?'
@@ -13,6 +13,8 @@ sources:
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
+  - src/features/bin-designer/components/preview/PartPicker/
+  - src/features/bin-designer/utils/partRegions.ts
   - src/core/constants.ts
 ---
 
@@ -54,6 +56,16 @@ Forgot which drawer holds the hex keys? With this feature, you write down what e
 To change the kind, click the swap button (<Ui k="places.kind.change" />) next to the folder. On a computer, the header of the layout editor shows where the open layout is.
 
 See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboard and command palette](./keyboard-and-command-palette) for the palette.
+
+## Edit on the Model
+
+This feature lets you select the parts of a bin in the 3D view of the bin designer. More ways to edit on the model will follow.
+
+- Point at the bin. The part under the pointer lights up, and a tag shows its name, for example <Ui k="binDesigner.part.wall.front" />, <Ui k="binDesigner.part.divider" /> or <Ui k="binDesigner.colors.lip" />.
+- Click a part to select it. On a phone or a tablet, tap it. A selected compartment also shows its inside sizes.
+- To let go of the part, click it again, click beside the bin, or press <kbd>Esc</kbd>.
+
+You can't select the parts of a slanted bin, or of a large bin that the view shows in separate pieces. A lid, loose feet and a tray can't be selected yet.
 
 ## Sliding tray
 

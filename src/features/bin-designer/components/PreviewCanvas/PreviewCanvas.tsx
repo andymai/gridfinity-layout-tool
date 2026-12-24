@@ -21,6 +21,7 @@ import {
   useDisplayedDesigner,
   useGetDisplayed,
 } from '@/features/bin-designer/store/displayedDesign';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -42,6 +43,7 @@ import {
   AssembledBinDimensions,
   CompartmentDimensions,
   CompartmentPicker,
+  PartPicker,
   MeasureTool,
   BinNameLabel,
   PreviewControls,
@@ -131,6 +133,8 @@ import {
 import { WorkshopCanvas } from '../Workshop/WorkshopCanvas';
 import { ColorToolOverlay } from './ColorToolOverlay';
 import { MeasureOverlay } from './MeasureOverlay';
+import type { PartNameTagHandle } from './PartNameTag';
+import { PartNameTag } from './PartNameTag';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
@@ -554,6 +558,14 @@ function BinPreviewCanvas({
   // cleared on disable, but guard defensively in case state ever drifts.
   const toolActive = colorTool !== null && showColors;
 
+  const modelEditing = useFeatureFlag('model_editing');
+  const tagRef = useRef<PartNameTagHandle>(null);
+  const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
+  // Measure and the color tool take clicks on the bin, and a proposed design must
+  // not pin the live one.
+  const clicksFree = isBinKind && !isPreview && !measureActive && !toolActive && !showSplitPieces;
+  const pickingParts = modelEditing && clicksFree && !hideChrome;
+
   return (
     <div
       ref={previewRef}
@@ -812,9 +824,7 @@ function BinPreviewCanvas({
                         <>
                           {/* Active-compartment cavity dimensions (hover/select driven) */}
                           <CompartmentDimensions />
-                          {/* Measure and the colour tool take clicks on the bin, and a
-                              proposed design must not pin the live one. */}
-                          {!isPreview && !measureActive && !toolActive && <CompartmentPicker />}
+                          {clicksFree && !pickingParts && <CompartmentPicker />}
                         </>
                       )}
                     </>
@@ -843,6 +853,16 @@ function BinPreviewCanvas({
                     ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
                     piecesApart && splitPieceMeshes.length,
                   ].join()}
+                />
+              )}
+
+              {pickingParts && (
+                <PartPicker
+                  modelRef={modelRef}
+                  highlight={highlight}
+                  cut={cut?.plane ?? null}
+                  viewCube={showViewCube}
+                  onPoint={movePartTag}
                 />
               )}
 
@@ -1002,6 +1022,8 @@ function BinPreviewCanvas({
           {/* Measuring tool chrome. Renders its own null when inactive, and is
               not gated on `showColors` because the two tools are exclusive. */}
           {!isPreview && <MeasureOverlay />}
+
+          {pickingParts && <PartNameTag handle={tagRef} />}
 
           {/* Touch gesture hint (mobile/tablet first visit) */}
           {!isPreview && <TouchHint />}

@@ -2376,6 +2376,11 @@ const en: Record<string, string> = {
     'A custom shape needs {max} grid units or less on each axis.',
   'binDesigner.shape.section.footprint': 'Footprint',
   'binDesigner.interiorDimensions': 'Inside',
+  'binDesigner.part.divider': 'Divider',
+  'binDesigner.part.wall.front': 'Front wall',
+  'binDesigner.part.wall.back': 'Back wall',
+  'binDesigner.part.wall.left': 'Left wall',
+  'binDesigner.part.wall.right': 'Right wall',
   'binDesigner.interiorDimensionsHint':
     'Floor to wall top, before dividers, scoops and label tabs. The stacking lip rises above it.',
   'binDesigner.downloadJSON': 'Download JSON',

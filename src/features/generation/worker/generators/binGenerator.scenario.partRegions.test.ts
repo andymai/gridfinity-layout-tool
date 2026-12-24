@@ -1,0 +1,303 @@
+// @vitest-environment node
+/**
+ * The parts that the preview picks and lights up, on real bins. Their places come
+ * from the design, so only a generated mesh can say whether they are where it is.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams, CompartmentConfig } from '@/shared/types/bin';
+import type { BinPart } from '@/features/bin-designer/utils/partRegions';
+import { binParts, partAt } from '@/features/bin-designer/utils/partRegions';
+import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
+import {
+  partSurface,
+  surfaceOutline,
+  tagOfTriangle,
+} from '@/features/bin-designer/utils/partSurface';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
+import { resolveSlant } from '@/shared/utils/slantPlan';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
+
+beforeAll(initBrepjs, 30_000);
+
+type Vec = readonly [number, number, number];
+const D = DEFAULT_BIN_PARAMS;
+
+function design(over: Partial<BinParams> = {}, grid?: Partial<CompartmentConfig>): BinParams {
+  const compartments = grid ? { ...D.compartments, ...grid } : D.compartments;
+  return { ...D, width: 3, depth: 2, height: 6, compartments, ...over };
+}
+
+const GRID = { cols: 3, rows: 2, cells: [0, 1, 2, 0, 3, 4] };
+
+interface Bin {
+  readonly params: BinParams;
+  readonly mesh: TaggedMesh;
+  readonly parts: readonly BinPart[];
+}
+
+function build(params: BinParams): Bin {
+  const { vertices, indices, faceGroups } = getGenerateBin()(params);
+  return { params, mesh: { vertices, indices, faceGroups }, parts: binParts(params) };
+}
+
+/** The part that a ray meets first, as a click would find it. */
+function pick({ mesh, parts }: Bin, from: Vec, towards: Vec): string | null {
+  const { vertices, indices } = mesh;
+  const dir = towards.map((v, i) => v - from[i]);
+  let best = Infinity;
+  let found: { triangle: number; point: number[]; normal: number[] } | null = null;
+  for (let t = 0; t < indices.length / 3; t++) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const i = indices[t * 3 + k] * 3;
+      return [vertices[i], vertices[i + 1], vertices[i + 2]];
+    });
+    const sub = (p: readonly number[], q: readonly number[]) => p.map((v, i) => v - q[i]);
+    const cross = (p: readonly number[], q: readonly number[]) => [
+      p[1] * q[2] - p[2] * q[1],
+      p[2] * q[0] - p[0] * q[2],
+      p[0] * q[1] - p[1] * q[0],
+    ];
+    const dot = (p: readonly number[], q: readonly number[]) =>
+      p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const [e1, e2] = [sub(b, a), sub(c, a)];
+    const h = cross(dir, e2);
+    const det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const s = sub(from, a);
+    const u = dot(s, h) / det;
+    const q = cross(s, e1);
+    const v = dot(dir, q) / det;
+    const at = dot(e2, q) / det;
+    if (u < 0 || v < 0 || u + v > 1 || at <= 0 || at >= best) continue;
+    const n = cross(e1, e2);
+    const size = Math.hypot(...n);
+    best = at;
+    found = {
+      triangle: t,
+      point: dir.map((d, i) => from[i] + d * at),
+      normal: n.map((x) => x / size),
+    };
+  }
+  if (!found) return null;
+  const vec = ([x, y, z]: readonly number[]) => ({ x, y, z });
+  const hit = { point: vec(found.point), normal: vec(found.normal) };
+  return partAt(parts, hit, tagOfTriangle(mesh, found.triangle))?.key ?? null;
+}
+
+const down = (bin: Bin, x: number, y: number): string | null =>
+  pick(bin, [x, y, 200], [x + 0.001, y + 0.001, 0]);
+
+const surfaceOf = (bin: Bin, key: string): Float32Array => {
+  const part = bin.parts.find((p) => p.key === key);
+  if (!part) throw new Error(`no part ${key} in ${bin.parts.map((p) => p.key).join()}`);
+  return partSurface(bin.mesh, part, bin.parts);
+};
+
+function extent(surface: Float32Array): { min: number[]; max: number[] } {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  surface.forEach((v, i) => {
+    min[i % 3] = Math.min(min[i % 3], v);
+    max[i % 3] = Math.max(max[i % 3], v);
+  });
+  return { min, max };
+}
+
+function area(surface: Float32Array): number {
+  let sum = 0;
+  for (let t = 0; t < surface.length; t += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = surface.subarray(t, t + 9);
+    sum +=
+      Math.hypot(
+        (by - ay) * (cz - az) - (bz - az) * (cy - ay),
+        (bz - az) * (cx - ax) - (bx - ax) * (cz - az),
+        (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+      ) / 2;
+  }
+  return sum;
+}
+
+describe('a plain bin', () => {
+  let bin: Bin;
+  beforeAll(() => {
+    bin = build(design());
+  });
+
+  it('tells its walls, lip, inside and base apart', () => {
+    expect(pick(bin, [0, -200, 20], [0, 0, 20])).toBe('wall:front');
+    expect(pick(bin, [0, 200, 20], [0, 0, 20])).toBe('wall:back');
+    expect(pick(bin, [-200, 0, 20], [0, 0, 20])).toBe('wall:left');
+    expect(pick(bin, [200, 0, 20], [0, 0, 20])).toBe('wall:right');
+    // From above, over the rim, to the inner face of the wall.
+    expect(pick(bin, [0, -60, 80], [0, 41, 20])).toBe('wall:back');
+    expect(pick(bin, [0, -200, 45], [0, 0, 45])).toBe('lip');
+    expect(down(bin, 5, 5)).toBe('inside');
+    expect(pick(bin, [21, 21, -50], [21, 21, 0])).toBe('base');
+    expect(pick(bin, [0, -200, 2], [10, 0, 2])).toBe('base');
+  });
+
+  it('leaves the rounded corners of the inside to the walls', () => {
+    const { min, max } = extent(surfaceOf(bin, 'inside'));
+    expect(max[2] - min[2]).toBeLessThan(1);
+    const { innerW, innerD } = cutoutInterior(bin.params);
+    const [x, y] = [innerW / 2 - 0.8, innerD / 2 - 0.8];
+    expect(pick(bin, [x - 20, y - 21, 30], [x, y, 25])).toBe('wall:back');
+    expect(pick(bin, [x - 21, y - 20, 30], [x, y, 25])).toBe('wall:right');
+  });
+
+  it('gives every face to exactly one part', () => {
+    const whole = area(
+      Float32Array.from(
+        [...bin.mesh.indices].flatMap((i) => [...bin.mesh.vertices.subarray(i * 3, i * 3 + 3)])
+      )
+    );
+    const shared = bin.parts.reduce((sum, { key }) => sum + area(surfaceOf(bin, key)), 0);
+    expect(shared / whole).toBeCloseTo(1, 2);
+  });
+});
+
+describe('dividers and compartments', () => {
+  it.each([
+    ['full height', {}],
+    ['low', { dividerHeight: 20 }],
+  ])('finds each one: %s', (_, more) => {
+    const params = design({}, { ...GRID, ...more });
+    const bin = build(params);
+    const { innerW } = cutoutInterior(params);
+    const line = innerW / 6;
+    expect(down(bin, -line, -20)).toBe('divider:y:1:0');
+    expect(down(bin, line, -20)).toBe('divider:y:2:0');
+    expect(down(bin, 0, 0)).toBe('divider:x:1:1');
+    expect(down(bin, -2 * line, 10)).toBe('compartment:0');
+    expect(down(bin, 0, 20)).toBe('compartment:3');
+    // The side of the divider, seen over the front wall.
+    expect(pick(bin, [0, -60, 100], [0, 0, 15])).toBe('divider:x:1:1');
+  });
+
+  it('lights up one divider from the floor to its top, and no more', () => {
+    const params = design({}, GRID);
+    const bin = build(params);
+    const { innerW, innerD } = cutoutInterior(params);
+    const { totalH } = binDimensions(params);
+    const { min, max } = extent(surfaceOf(bin, 'divider:y:1:0'));
+    const t = params.compartments.thickness;
+    expect(max[0] - min[0]).toBeCloseTo(t + 0.1, 1);
+    expect((max[0] + min[0]) / 2).toBeCloseTo(-innerW / 6, 2);
+    // From the front wall to the far side of the divider that it meets.
+    expect(max[1] - min[1]).toBeCloseTo((innerD + t) / 2, 1);
+    expect(max[2]).toBeCloseTo(totalH, 1);
+    expect(min[2]).toBeCloseTo(extent(surfaceOf(bin, 'compartment:0')).min[2], 1);
+  });
+
+  it('follows an angled and a leaning divider', () => {
+    const two = { cols: 2, rows: 1, cells: [0, 1] };
+    const override = { compartmentA: 0, compartmentB: 1 };
+    const angled = build(
+      design({}, { ...two, dividerOverrides: [{ ...override, offsetStart: -12, offsetEnd: 12 }] })
+    );
+    expect(down(angled, -9.5, -33)).toBe('divider:y:1:0');
+    expect(down(angled, 9.5, 33)).toBe('divider:y:1:0');
+    expect(down(angled, 9.5, -33)).toBe('compartment:1');
+    const leaning = build(
+      design(
+        {},
+        { ...two, dividerOverrides: [{ ...override, offsetStart: 0, offsetEnd: 0, rakeDeg: 20 }] }
+      )
+    );
+    const { min, max } = extent(surfaceOf(leaning, 'divider:y:1:0'));
+    const { floorZ, totalH } = binDimensions(leaning.params);
+    expect(max[0] - min[0]).toBeGreaterThan(Math.tan(Math.PI / 9) * (totalH - floorZ) * 0.8);
+    expect(max[2]).toBeGreaterThan(totalH - 6);
+  });
+
+  it('knows an L-shaped compartment as one', () => {
+    const bin = build(design({}, { cols: 2, rows: 2, cells: [0, 1, 0, 0] }));
+    expect(down(bin, -30, -20)).toBe('compartment:0');
+    expect(down(bin, 30, 20)).toBe('compartment:0');
+    expect(down(bin, 30, -20)).toBe('compartment:1');
+  });
+});
+
+describe('shaped parts', () => {
+  it('tells the scoop and the label tab from the compartments they are in', () => {
+    const bin = build(
+      design({ scoop: { ...D.scoop, enabled: true }, label: { ...D.label, enabled: true } }, GRID)
+    );
+    expect(down(bin, 0, -36)).toBe('scoop');
+    expect(down(bin, 0, 34)).toBe('labelTab');
+    expect(down(bin, 0, 22)).toBe('compartment:3');
+    expect(area(surfaceOf(bin, 'scoop'))).toBeGreaterThan(500);
+    expect(area(surfaceOf(bin, 'labelTab'))).toBeGreaterThan(500);
+  });
+
+  it('finds handles, wall cutouts and a pull tab by their faces', () => {
+    const handles = build(design({ handles: { ...D.handles, enabled: true } }));
+    expect(area(surfaceOf(handles, 'handle'))).toBeGreaterThan(5);
+    const cutouts = build(design({ walls: { ...D.walls, enabled: true } }));
+    expect(area(surfaceOf(cutouts, 'wallCutout'))).toBeGreaterThan(5);
+    const tab = build(
+      design({
+        base: { ...D.base, stackingLip: false },
+        pullTab: { ...DEFAULT_PULL_TAB, enabled: true },
+      })
+    );
+    expect(area(surfaceOf(tab, 'pullTab'))).toBeGreaterThan(20);
+    expect(pick(tab, [0, -200, 50], [0, 0, 50])).toBe('pullTab');
+    expect(pick(tab, [0, -200, 12], [0, 0, 12])).toBe('wall:front');
+  });
+});
+
+it('follows an interior that an overhang moves off the middle', () => {
+  const params = design(
+    { overhang: { enabled: true, left: 0, right: 12, front: 0, back: 0 } },
+    { cols: 2, rows: 1, cells: [0, 1] }
+  );
+  const bin = build(params);
+  expect(down(bin, 6, 0)).toBe('divider:y:1:0');
+  expect(down(bin, 0, 0)).toBe('compartment:0');
+  expect(pick(bin, [200, 0, 20], [0, 0, 20])).toBe('wall:right');
+});
+
+it('finds the lip above walls that are raised', () => {
+  const bin = build(design({ extraWallHeightMm: 10 }));
+  expect(pick(bin, [0, -200, 55], [0, 0, 55])).toBe('lip');
+  expect(pick(bin, [0, -200, 47], [0, 0, 47])).toBe('wall:front');
+});
+
+it('takes the walls of a custom shape as one part', () => {
+  // An L in half units: the whole front, and only the left third behind it.
+  const cells = Array.from({ length: 24 }, (_, i): 0 | 1 => (i < 12 || i % 6 < 2 ? 1 : 0));
+  const cellMask = { cols: 6, rows: 4, cells };
+  const bin = build(design({ cellMask }));
+  expect(pick(bin, [0, -200, 20], [0, 0, 20])).toBe('body');
+  expect(pick(bin, [-42, -21, -50], [-42, -21, 0])).toBe('base');
+  expect(pick(bin, [0, -200, 45], [0, 0, 45])).toBe('lip');
+  expect(bin.parts.some(({ kind }) => kind === 'wall')).toBe(false);
+});
+
+it('has no parts for a slanted bin, whose walls lean', () => {
+  const params = design({
+    base: { ...D.base, stackingLip: false },
+    slant: { angleDeg: 15, side: 'back' },
+  });
+  expect(resolveSlant(params)).not.toBeNull();
+  expect(binParts(params)).toEqual([]);
+});
+
+it('keeps to its places on a mesh without tags', () => {
+  const bin = build(design({ scoop: { ...D.scoop, enabled: true } }, GRID));
+  const draft: Bin = { ...bin, mesh: { ...bin.mesh, faceGroups: null } };
+  expect(pick(draft, [0, -200, 45], [0, 0, 45])).toBe('lip');
+  expect(down(draft, 0, 0)).toBe('divider:x:1:1');
+  expect(surfaceOf(draft, 'scoop')).toHaveLength(0);
+});
+
+it('outlines a part where it ends and where it folds', () => {
+  const bin = build(design({}, GRID));
+  const outline = surfaceOutline(surfaceOf(bin, 'divider:y:1:0'));
+  expect(outline.length % 6).toBe(0);
+  expect(outline.length).toBeGreaterThan(0);
+  expect(outline.every(Number.isFinite)).toBe(true);
+});

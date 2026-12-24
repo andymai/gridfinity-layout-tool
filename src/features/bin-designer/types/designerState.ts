@@ -549,6 +549,8 @@ export interface DesignerState {
   setDividerTiltPreview: (preview: DividerTiltPreview | null) => void;
   setHoveredCompartmentId: (id: number | null) => void;
   setPinnedCompartmentId: (id: number | null) => void;
+  setHoveredPartKey: (key: string | null) => void;
+  setSelectedPartKey: (key: string | null) => void;
   setShowAllCompartmentSizes: (on: boolean) => void;
   /** Switch the compartment grid between editing dividers and picking a label. */
   setCompartmentLabelMode: (on: boolean) => void;

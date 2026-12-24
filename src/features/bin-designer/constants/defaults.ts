@@ -325,6 +325,8 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   hoveredCompartmentId: null,
   pinnedCompartmentId: null,
   pinnedCompartmentCells: null,
+  hoveredPartKey: null,
+  selectedPartKey: null,
   showAllCompartmentSizes: false,
   compartmentLabelMode: false,
   labelFocusCompartmentId: null,

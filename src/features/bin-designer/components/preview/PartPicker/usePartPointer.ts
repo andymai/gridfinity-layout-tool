@@ -1,0 +1,143 @@
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
+import { useThree } from '@react-three/fiber';
+import type { Object3D } from 'three';
+import { Vector2 } from 'three';
+import { useGetDisplayed } from '@/features/bin-designer/store/displayedDesign';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
+import type { BinPart } from '@/features/bin-designer/utils/partRegions';
+import { partAt } from '@/features/bin-designer/utils/partRegions';
+import { tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import { pickModel } from '@/shared/components/preview/measure/measureModel';
+import { isDrag } from '@/shared/components/preview/pointerTravel';
+import { isOnViewCube } from '@/shared/components/preview/ViewCube';
+import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
+import { isBinBody } from '../BinMesh/binBody';
+import type { PickableBin } from './usePickableBin';
+
+interface PartPointerInput {
+  readonly bin: PickableBin | null;
+  readonly modelRef: RefObject<Object3D | null>;
+  readonly cut: CutPlaneEquation | null;
+  readonly viewCube: boolean;
+  readonly onPoint: (x: number, y: number) => void;
+}
+
+/**
+ * Reads the pointer over the bin into the part it hovers and the one it selects.
+ * Like the measuring tool, it casts its own ray: the mesh takes part in the
+ * scene's events only while a color tool needs its clicks.
+ */
+export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPointerInput): void {
+  const { camera, gl, raycaster } = useThree();
+  const getDisplayed = useGetDisplayed();
+  const press = useRef({ id: -1, x: 0, y: 0, moved: false });
+  const frame = useRef(0);
+
+  useEffect(() => {
+    const el = gl.domElement;
+    const down = press.current;
+
+    const partUnder = (x: number, y: number): BinPart | null => {
+      const model = modelRef.current;
+      if (!model || !bin) return null;
+      const rect = el.getBoundingClientRect();
+      if (viewCube && isOnViewCube({ x, y }, rect)) return null;
+      const ndc = new Vector2(
+        ((x - rect.left) / rect.width) * 2 - 1,
+        -((y - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      const picked = pickModel(model, raycaster.ray, cut);
+      if (!picked || !isBinBody(picked.part)) return null;
+      const { index, attributes } = picked.part.geometry;
+      const { hit } = picked;
+      // Corner colors split the lip into triangles that the tags do not count.
+      const asBuilt = (index ?? attributes.position).count === bin.mesh.indices.length;
+      const tag = asBuilt && !hit.onCut ? tagOfTriangle(bin.mesh, hit.triangle) : null;
+      return partAt(bin.parts, hit, tag);
+    };
+
+    const hover = (part: BinPart | null): void => {
+      const { ui, setHoveredPartKey } = getDisplayed();
+      const key = part?.key ?? null;
+      if (ui.hoveredPartKey !== key) setHoveredPartKey(key);
+      el.style.cursor = part ? 'pointer' : '';
+    };
+
+    const stop = (): void => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
+
+    const onPointerDown = (e: PointerEvent): void => {
+      // A second finger makes it a pinch, however little either of them moves.
+      if (!e.isPrimary) {
+        down.moved = true;
+        return;
+      }
+      // Shift and drag measures, and the other buttons move the view.
+      if (e.button !== 0 || e.shiftKey) return;
+      Object.assign(down, { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false });
+    };
+
+    const onPointerMove = (e: PointerEvent): void => {
+      const touch = e.pointerType === 'touch';
+      if (
+        down.id === e.pointerId &&
+        isDrag(Math.hypot(e.clientX - down.x, e.clientY - down.y), touch)
+      ) {
+        down.moved = true;
+      }
+      if (touch) return;
+      if (e.buttons !== 0) {
+        if (down.moved) hover(null);
+        return;
+      }
+      onPoint(e.clientX, e.clientY);
+      // The ray walks every triangle, so one a frame at most.
+      if (frame.current !== 0) return;
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        hover(partUnder(e.clientX, e.clientY));
+      });
+    };
+
+    const onPointerUp = (e: PointerEvent): void => {
+      if (down.id !== e.pointerId) return;
+      down.id = -1;
+      if (down.moved) return;
+      const key = partUnder(e.clientX, e.clientY)?.key ?? null;
+      const { ui, setSelectedPartKey } = getDisplayed();
+      setSelectedPartKey(key === ui.selectedPartKey ? null : key);
+    };
+
+    const onPointerLeave = (): void => {
+      stop();
+      hover(null);
+    };
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (isTextEntryTarget(e.target) || isKeyClaimed(e)) return;
+      const { ui, setSelectedPartKey } = getDisplayed();
+      if (ui.selectedPartKey !== null) setSelectedPartKey(null);
+    };
+
+    el.addEventListener('pointerdown', onPointerDown);
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      stop();
+      el.style.cursor = '';
+      el.removeEventListener('pointerdown', onPointerDown);
+      el.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [bin, camera, cut, getDisplayed, gl, modelRef, onPoint, raycaster, viewCube]);
+}
