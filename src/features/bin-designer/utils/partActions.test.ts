@@ -122,22 +122,30 @@ describe('taking a part away', () => {
   });
 
   it.each([
-    ['go with the opening of the wall', {}, { width: 0 }],
-    ['would begin to be cut without it', { depthMm: 1 }, { width: 60, depth: 60 }],
-  ])('turns the feature off with the last wall when the dividers %s', (_, wall, divider) => {
-    const { left } = EVERYTHING.walls;
-    const right = { ...left, enabled: true, ...wall };
-    const params: BinParams = {
-      ...EVERYTHING,
-      compartments: { ...EVERYTHING.compartments, dividerHeight: 15 },
-      walls: {
-        ...EVERYTHING.walls,
-        ...{ right, left: { ...left, enabled: false } },
-        interior: { ...left, enabled: true, ...divider },
-      },
-    };
-    expect(remove(params, 'wallCutout:right')?.walls).toEqual({ ...params.walls, enabled: false });
-  });
+    ['are cut along its opening', {}, { width: 60, depth: 60 }],
+    ['are cut along its opening and have no size of their own', {}, { width: 0 }],
+    ['stand under its opening', { depthMm: 1 }, { width: 60, depth: 60 }],
+    ['stand beside its opening', { widthMm: 10, alignment: 'left' }, { width: 60, depth: 60 }],
+  ] as const)(
+    'turns the feature off with the last wall when the dividers %s',
+    (_, wall, divider) => {
+      const { left } = EVERYTHING.walls;
+      const right = { ...left, enabled: true, ...wall };
+      const params: BinParams = {
+        ...EVERYTHING,
+        compartments: { ...EVERYTHING.compartments, dividerHeight: 15 },
+        walls: {
+          ...EVERYTHING.walls,
+          ...{ right, left: { ...left, enabled: false } },
+          interior: { ...left, enabled: true, ...divider },
+        },
+      };
+      expect(remove(params, 'wallCutout:right')?.walls).toEqual({
+        ...params.walls,
+        enabled: false,
+      });
+    }
+  );
 
   it('does not count a cutout of dividers that the bin does not have', () => {
     const { walls } = EVERYTHING;

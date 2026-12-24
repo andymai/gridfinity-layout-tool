@@ -343,14 +343,17 @@ describe('wall cutouts', () => {
     expect(named({ ...cutIn('back'), enabled: false })).toEqual([]);
   });
 
-  it.each([5, 15, 25, 26, 30])(
-    'has one for the dividers when a %i mm drop cuts them',
-    (depthMm) => {
+  it.each([
+    ...([5, 15, 25, 26, 30] as const).map((depthMm) => [depthMm, 15] as const),
+    ...([0.4, 0.6, 1, 1.3] as const).map((depthMm) => [depthMm, 'auto'] as const),
+  ])(
+    'has one for the dividers when a drop of %d mm cuts those of height %s',
+    (depthMm, dividerHeight) => {
       const walls = cutIn('front', 'interior');
       const bin = build(
         design(
           { walls: { ...walls, front: { ...walls.front, depthMm } } },
-          { ...GRID, dividerHeight: 15 }
+          { ...GRID, dividerHeight }
         )
       );
       const { innerD } = cutoutInterior(bin.params);
