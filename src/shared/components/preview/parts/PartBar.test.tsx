@@ -35,6 +35,31 @@ it('stays off a panel at the right of the view', () => {
   height.mockRestore();
 });
 
+it('steps aside for a panel that leaves it no room, and is back once that closes', () => {
+  const size = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  const view = () => (
+    <>
+      <PartBar handle={handle} label="Scoop" />
+      <div data-at-right="" data-testid="panel" />
+    </>
+  );
+  const { rerender } = render(view());
+  const showPanel = (width: number): void => {
+    screen.getByTestId('panel').getBoundingClientRect = () => new DOMRect(4, 48, width, 548);
+    rerender(view());
+  };
+  act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+  expect(screen.getByRole('toolbar')).toBeVisible();
+  showPanel(990);
+  act(() => handle.current?.moveTo({ left: 700, right: 900, top: 200, bottom: 300 }));
+  expect(screen.getByRole('toolbar', { hidden: true })).not.toBeVisible();
+  showPanel(0);
+  expect(screen.getByRole('toolbar')).toBeVisible();
+  size.mockRestore();
+  height.mockRestore();
+});
+
 it('stays off the view cube, which is not part of the page', () => {
   const size = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
   const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);

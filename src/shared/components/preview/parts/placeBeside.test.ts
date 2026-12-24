@@ -16,8 +16,8 @@ it('goes under a part that reaches the toolbar at the top', () => {
 
 it('goes under a part that reaches a taller toolbar', () => {
   const place = { left: 400, top: 108, right: 600, bottom: 300 };
-  expect(placeBeside(place, OWN, VIEW).y).toBe(56);
-  expect(placeBeside(place, OWN, VIEW, { topPx: 70 }).y).toBe(312);
+  expect(placeBeside(place, OWN, VIEW)?.y).toBe(56);
+  expect(placeBeside(place, OWN, VIEW, { topPx: 70 })?.y).toBe(312);
 });
 
 it('stays in the view beside a part that fills it or has left it', () => {
@@ -57,6 +57,7 @@ it('goes left of a panel at the right, or under it where there is no room', () =
   };
   const atSide = { left: 300, right: 480, top: 200, bottom: 300 };
   expect(placeBeside(atSide, { ...OWN, width: 270 }, small, taken)).toEqual({ x: 8, y: 308 });
+  expect(placeBeside(atSide, { ...OWN, width: 400 }, small, taken)).toBeNull();
 });
 
 it('keeps to the bottom of a narrow view', () => {
