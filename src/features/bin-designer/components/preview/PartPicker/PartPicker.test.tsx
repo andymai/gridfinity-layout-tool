@@ -275,10 +275,10 @@ describe('the thin edge of a wall cutout', () => {
     expect(ui().hoveredPartKey).not.toBe('wallCutout:front');
   });
 
-  it('gives a finger more room', () => {
+  it.each([9, 12, -12])('gives a finger more room, %i px off', (px) => {
     addEdge('front');
     show();
-    click(below(9), { pointerType: 'touch' });
+    click(below(px), { pointerType: 'touch' });
     expect(ui().selectedPartKey).toBe('wallCutout:front');
   });
 
