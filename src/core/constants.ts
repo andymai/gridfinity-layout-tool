@@ -558,6 +558,7 @@ export const SHORTCUTS = {
   TOGGLE_XRAY: 'x',
   TOGGLE_CUT: 's',
   TOGGLE_PROJECTION: 'p',
+  FIT_VIEW: 'f',
   // Half-bin mode
   HALF_BIN_TOGGLE: 'h',
   TOGGLE_PAINT_MODE: 'p',

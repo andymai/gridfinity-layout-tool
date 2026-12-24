@@ -7,6 +7,7 @@ import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { viewDirection } from '@/shared/utils/cameraPresets';
 import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import { easeOutCubic } from '@/shared/utils/easing';
+import { shortWay, turntableAngles, turntableOffset } from '@/shared/utils/turntable';
 import { CAMERA_FOV, REFRAME_DURATION, TRANSITION_DURATION } from './cameraUtils';
 
 /** What fills the view: a place to look at, and how far away the camera stands. */
@@ -33,13 +34,6 @@ export interface CameraMoves {
   readonly reframe: (sizeChanged: boolean) => void;
 }
 
-/** The angles from a target to an eye. */
-const angles = (x: number, y: number, z: number): THREE.Spherical =>
-  new THREE.Spherical().setFromCartesianCoords(x, y, z);
-
-/** The same turn, by the short way around. */
-const shortWay = (theta: number): number => Math.atan2(Math.sin(theta), Math.cos(theta));
-
 /**
  * Everything that moves the camera by itself, so that two moves never pull at it at
  * once. Each step closes a share of what is left from where the camera is now, so an
@@ -63,7 +57,7 @@ export function useBaseplatePresetTransition(
       turnRef.current = view && (frame ? 'part' : 'whole');
       reframeNextRef.current = false;
       endRef.current = view;
-      const end = view && angles(...viewDirection(view));
+      const end = view && turntableAngles(...viewDirection(view));
       // The controls push an eye off the pole, so a turn over the top keeps its own
       // angles. It adds what an orbit changes between two steps.
       let turn: { aim: THREE.Spherical; left: THREE.Spherical } | null = null;
@@ -87,7 +81,7 @@ export function useBaseplatePresetTransition(
           const distance = Math.min(wanted, all.distance);
 
           const eyeAngles = (): THREE.Spherical =>
-            angles(...camera.position.clone().sub(target).toArray());
+            turntableAngles(...camera.position.clone().sub(target).toArray());
           const eye = eyeAngles();
           eye.radius = toward(eye.radius, distance);
           const aim = turn?.aim ?? eye.clone();
@@ -99,7 +93,7 @@ export function useBaseplatePresetTransition(
             eye.theta = aim.theta;
           }
           target.lerp(new THREE.Vector3(...center), share);
-          camera.position.setFromSpherical(eye).add(target);
+          camera.position.copy(target).add(turntableOffset(eye));
           camera.up.set(0, 0, 1);
           camera.lookAt(target);
           if (camera instanceof THREE.OrthographicCamera) {

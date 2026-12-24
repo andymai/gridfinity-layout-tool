@@ -32,7 +32,6 @@
     "binDesigner.cutoutEditor.checks.fewer",
     "binDesigner.cutoutEditor.delete",
     "binDesigner.cutoutEditor.duplicate",
-    "binDesigner.cutoutEditor.fitToView",
     "binDesigner.cutoutEditor.redo",
     "binDesigner.cutoutEditor.showHelp",
     "binDesigner.cutoutEditor.undo",

@@ -8,6 +8,7 @@ import { isFormControlTarget, isTextEntryTarget } from '@/shared/utils/formContr
 export function useBaseplateKeyboard({
   onCameraPreset,
   onResetView,
+  onFitView,
   onToggleWireframe,
   onToggleXray,
   onToggleCut,
@@ -20,6 +21,7 @@ export function useBaseplateKeyboard({
       runPreviewKey(e, {
         onCameraPreset,
         onResetView,
+        onFitView,
         onToggleWireframe,
         onToggleXray,
         onToggleCut,
@@ -32,6 +34,7 @@ export function useBaseplateKeyboard({
   }, [
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
     onToggleCut,

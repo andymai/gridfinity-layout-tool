@@ -20,6 +20,7 @@ import {
 import { CAMERA_PRESETS, sphereFramingDistance, viewDirection } from '@/shared/utils/cameraPresets';
 import type { CameraDirection, CameraView } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
+import { shortWay, turntableAngles, turntableOffset } from '@/shared/utils/turntable';
 import type { Projection } from '../preview';
 import type { CameraPose } from './canvasViews';
 import { binFramingBox } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
@@ -323,14 +324,30 @@ export function CameraController({
   return null;
 }
 
+const eyeAngles = ({ object, target }: OrbitControlsType): Spherical =>
+  turntableAngles(...object.position.clone().sub(target).toArray());
+
+/** A parallel view shows its size by zoom, not by distance. */
+function zoomToFrame(camera: Camera, distance: number): ((progress: number) => void) | null {
+  if (!(camera instanceof OrthographicCamera)) return null;
+  const height = camera.top - camera.bottom;
+  return height > 0 ? orthoZoomTo(camera, distanceToOrthoZoom(distance, CAMERA_FOV, height)) : null;
+}
+
+export interface CanvasMoves {
+  /** Turns to a view of the whole bin. */
+  readonly moveToView: (view: CameraView) => void;
+  /** Shows the whole bin from the same angle. */
+  readonly zoomToFit: () => void;
+  /** The direction of the view that a move ends with, while one is going on. */
+  readonly heading: () => CameraDirection | null;
+}
+
 /**
- * Manages smooth camera preset transitions using spherical coordinate interpolation.
+ * Manages smooth camera transitions, around the vertical axis like a turntable.
  *
- * Position animation works for both projections — for ortho, the "distance"
- * component is invisible but kept in sync so a later projection swap reads the
- * correct direction. Zoom is unaffected by presets.
- *
- * `heading` is the direction of the view that a move ends with, while one is going on.
+ * The distance is kept in sync for a parallel view too, where it is invisible, so a
+ * later projection swap reads the correct direction.
  */
 export function usePresetTransition(
   controlsRef: React.RefObject<OrbitControlsType | null>,
@@ -342,10 +359,7 @@ export function usePresetTransition(
   heightUnitMm: number,
   gridUnitMmY?: number,
   framingBox?: FramingBox
-): {
-  readonly moveToView: (view: CameraView) => void;
-  readonly heading: () => CameraDirection | null;
-} {
+): CanvasMoves {
   const animFrameRef = useRef<number | null>(null);
 
   const endRef = useRef<CameraView>('isometric');
@@ -365,18 +379,13 @@ export function usePresetTransition(
       const binCenter = framingCenter(box);
       const idealDistance = framingDistance(box, CAMERA_FOV);
 
-      const direction = new Vector3(...viewDirection(view)).normalize();
-      const targetPosition = direction.multiplyScalar(idealDistance).add(binCenter);
-
-      const startPosition = controls.object.position.clone();
-      const target = binCenter.clone();
-
-      // Convert to spherical for smooth arc interpolation
-      const startSpherical = new Spherical().setFromVector3(startPosition.clone().sub(target));
-      const targetSpherical = new Spherical().setFromVector3(targetPosition.clone().sub(target));
-
+      const start = eyeAngles(controls);
+      const end = turntableAngles(...viewDirection(view));
+      const turn = shortWay(end.theta - start.theta);
+      const startTarget = controls.target.clone();
       const startTime = performance.now();
       endRef.current = view;
+      let zoomed: { camera: Camera; to: ((progress: number) => void) | null } | null = null;
 
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
 
@@ -385,22 +394,23 @@ export function usePresetTransition(
         const progress = Math.min(elapsed / TRANSITION_DURATION, 1);
         // Ease-out cubic for natural deceleration
         const eased = easeOutCubic(progress);
-
-        // Interpolate in spherical coordinates for smooth arc
-        const currentSpherical = new Spherical(
-          startSpherical.radius + (targetSpherical.radius - startSpherical.radius) * eased,
-          startSpherical.phi + (targetSpherical.phi - startSpherical.phi) * eased,
-          startSpherical.theta + (targetSpherical.theta - startSpherical.theta) * eased
+        const eye = new Spherical(
+          start.radius + (idealDistance - start.radius) * eased,
+          start.phi + (end.phi - start.phi) * eased,
+          start.theta + turn * eased
         );
 
         // The other projection brings its own camera and controls, also on the way.
         const live = controlsRef.current;
         if (live) {
-          const { object: camera } = live;
-          camera.position.setFromSpherical(currentSpherical).add(target);
+          const { object: camera, target } = live;
+          target.lerpVectors(startTarget, binCenter, eased);
+          camera.position.copy(target).add(turntableOffset(eye));
           camera.up.set(0, 0, 1);
           camera.lookAt(target);
-          live.target.copy(target);
+          if (zoomed?.camera !== camera)
+            zoomed = { camera, to: zoomToFrame(camera, idealDistance) };
+          zoomed.to?.(eased);
           live.update();
           invalidateRef.current?.();
         }
@@ -434,5 +444,13 @@ export function usePresetTransition(
     []
   );
 
-  return { moveToView, heading };
+  const zoomToFit = useCallback(() => {
+    const controls = controlsRef.current;
+    // Every move ends on the whole bin.
+    if (!controls || animFrameRef.current !== null) return;
+    const [x, y, z] = controls.object.position.clone().sub(controls.target).toArray();
+    moveToView([x, y, z]);
+  }, [controlsRef, moveToView]);
+
+  return { moveToView, zoomToFit, heading };
 }

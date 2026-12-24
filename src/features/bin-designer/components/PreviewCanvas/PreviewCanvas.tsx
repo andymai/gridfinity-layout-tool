@@ -107,6 +107,7 @@ import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
 import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { FitViewButton, hasRoomForViewCube, ViewCube } from '@/shared/components/preview/ViewCube';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
 import {
@@ -173,6 +174,7 @@ function DesignerKeyboard({
     [visible]
   );
   const onResetView = useCallback(() => visible().resetView(), [visible]);
+  const onFitView = useCallback(() => visible().fitView(), [visible]);
   const onToggleWireframe = useCallback(() => visible().toggleWireframe(), [visible]);
   const onToggleXray = useCallback(() => visible().toggleXray(), [visible]);
   const onToggleCut = useCallback(() => visible().toggleCut(), [visible]);
@@ -180,6 +182,7 @@ function DesignerKeyboard({
   useDesignerKeyboard({
     onCameraPreset,
     onResetView,
+    onFitView,
     onToggleWireframe,
     onToggleXray,
     onToggleCut,
@@ -269,7 +272,7 @@ function BinPreviewCanvas({
   const framedDistance = framingDistance(framingBox, CAMERA_FOV);
 
   // Smooth camera preset transitions
-  const { moveToView, heading } = usePresetTransition(
+  const moves = usePresetTransition(
     controlsRef,
     invalidateRef,
     params.width,
@@ -302,6 +305,8 @@ function BinPreviewCanvas({
     turnCutOff,
     closeCutPanel,
     setCameraPreset,
+    turnToCubeView,
+    fitView,
     resetView,
     showStartingView,
     toggleWireframe,
@@ -315,8 +320,7 @@ function BinPreviewCanvas({
     invalidateRef,
     stopFramingRef,
     framedDistance,
-    moveToView,
-    heading,
+    ...moves,
   });
   const cameraInitialView = useMemo(
     () =>
@@ -329,12 +333,13 @@ function BinPreviewCanvas({
     () => ({
       setCameraPreset,
       resetView,
+      fitView,
       toggleWireframe,
       toggleXray,
       toggleCut,
       toggleProjection,
     }),
-    [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
+    [setCameraPreset, resetView, fitView, toggleWireframe, toggleXray, toggleCut, toggleProjection]
   );
 
   const { gridUnitMm, gridUnitMmY, heightUnitMm } = params;
@@ -468,7 +473,8 @@ function BinPreviewCanvas({
   const showColors = params.featureColors.enabled;
 
   // Responsive state for touch optimizations
-  const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const { isDesktop, isMobile, isTouchDevice, viewportHeight } = useResponsive();
+  const showViewCube = !hideChrome && hasRoomForViewCube(isMobile, viewportHeight);
   const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
   const panelPlace = cutPanelPlace(isMobile, [showLidSlider, showFeetSlider, showRestSlider]);
 
@@ -783,12 +789,15 @@ function BinPreviewCanvas({
                   modelRef={modelRef}
                   cut={cut?.plane ?? null}
                   inPieces={showSplitPieces}
+                  viewCube={showViewCube}
                   arrangement={[
                     ...[lidOffsetMm, feetOffsetMm, restOffsetMm],
                     piecesApart && splitPieceMeshes.length,
                   ].join()}
                 />
               )}
+
+              {showViewCube && <ViewCube onView={turnToCubeView} />}
 
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls
@@ -874,6 +883,8 @@ function BinPreviewCanvas({
               />
             </div>
           )}
+
+          {showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
 
           {/* Control buttons */}
           {!hideChrome && (
