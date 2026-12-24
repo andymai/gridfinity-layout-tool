@@ -3,6 +3,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DESIGNER_SETTINGS } from '@/features/bin-designer/settingsManifest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/shared/types/bin';
+import type { PullTabWall } from '@/features/bin-designer/types/pullTab';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { DEFAULT_WALL_LABEL_SLOTS, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { resetAllStores } from '@/test/testUtils';
 import { partControl, partRemoval } from './partActions';
@@ -87,6 +89,26 @@ describe('taking a part away', () => {
     expect(remove(grid(2, 2, [0, 1, 0, 2]), 'divider:y:1:0')).toBeNull();
     // An L round a corner touches its neighbour along two dividers.
     expect(remove(grid(2, 2, [0, 0, 0, 1]), 'divider:y:1:1')).toBeNull();
+  });
+
+  it('is not offered between a raised floor and another one', () => {
+    const raised = (...floorRaises: (number | null)[]): BinParams => {
+      const params = grid(2, 1, [0, 1]);
+      return { ...params, compartments: { ...params.compartments, floorRaises } };
+    };
+    expect(remove(raised(null, 8), 'divider:y:1:0')).toBeNull();
+    expect(remove(raised(8, null), 'divider:y:1:0')).toBeNull();
+    expect(remove(raised(8, 8), 'divider:y:1:0')?.compartments.floorRaises).toEqual([8]);
+  });
+
+  it('is not offered on the divider that a pull tab stands on', () => {
+    const tabbed = (walls: PullTabWall[]): BinParams => ({
+      ...grid(3, 1, [0, 1, 2]),
+      pullTab: { ...DEFAULT_PULL_TAB, enabled: true, walls },
+    });
+    expect(remove(tabbed(['center']), 'divider:y:1:0')).toBeNull();
+    expect(remove(tabbed(['center']), 'divider:y:2:0')).not.toBeNull();
+    expect(remove(tabbed(['front']), 'divider:y:1:0')).not.toBeNull();
   });
 
   it('is not offered where another moved divider would change', () => {
