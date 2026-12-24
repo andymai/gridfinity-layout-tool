@@ -1,0 +1,71 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { usePointedSettings } from './usePointedSettings';
+
+const onPoint = vi.fn();
+
+function Panel() {
+  return (
+    <div data-help-target="outside">
+      <div data-testid="panel" {...usePointedSettings(onPoint)}>
+        <section data-help-target="walls">
+          <span>Thickness</span>
+          <div data-help-target="walls-left">
+            <b>Left</b>
+          </div>
+        </section>
+        <p>Nothing</p>
+      </div>
+    </div>
+  );
+}
+const over = (text: string, pointerType = 'mouse'): void =>
+  void fireEvent.pointerOver(screen.getByText(text), { pointerType });
+const rest = (): void => act(() => void vi.advanceTimersByTime(200));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  onPoint.mockClear();
+});
+afterEach(() => vi.useRealTimers());
+
+it('names the control under the mouse and the sections round it, up to the panel', () => {
+  render(<Panel />);
+  over('Left');
+  expect(onPoint).not.toHaveBeenCalled();
+  rest();
+  expect(onPoint.mock.calls).toEqual([[['walls-left', 'walls']]]);
+  over('Thickness');
+  rest();
+  expect(onPoint).toHaveBeenLastCalledWith(['walls']);
+  over('Nothing');
+  rest();
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+});
+
+it('says nothing of what the mouse only crosses, and says so at once when it leaves', () => {
+  render(<Panel />);
+  over('Left');
+  over('Nothing');
+  rest();
+  expect(onPoint.mock.calls).toEqual([[[]]]);
+  over('Left');
+  rest();
+  fireEvent.pointerLeave(screen.getByTestId('panel'));
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+});
+
+it('takes no notice of a finger', () => {
+  render(<Panel />);
+  over('Left', 'touch');
+  rest();
+  expect(onPoint).not.toHaveBeenCalled();
+});
+
+it('lets go as the panel goes', () => {
+  const { unmount } = render(<Panel />);
+  over('Left');
+  rest();
+  unmount();
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+});
