@@ -77,6 +77,7 @@ export function useCanvasViewState({
   moveToView,
   zoomToFit,
   heading,
+  landing,
 }: CanvasViewStateArgs) {
   const [initialView] = useState<CanvasView | null>(() =>
     role === 'preview' ? (canvasView('live')?.read() ?? null) : null
@@ -129,19 +130,18 @@ export function useCanvasViewState({
       const controls = controlsRef.current;
       if (!controls) return;
       const camera = controls.object;
-      const going = heading();
-      const eye = going ?? camera.position.clone().sub(controls.target).toArray();
+      const eye = heading() ?? camera.position.clone().sub(controls.target).toArray();
       const shown = shownBox();
       const reach: CutBox = shown
         ? { min: shown.min.toArray(), max: shown.max.toArray() }
         : cutFrame.body;
-      const isPast = !going && isPastCut(camera, placement, cutFrame, reach);
+      const isPast = isPastCut(camera, placement, cutFrame, reach, landing() ?? undefined);
       const view = viewOfCut(placement, eye) ?? (isPast ? eye : null);
       if (!view) return;
       moveToView(view, shown);
       nameView(view);
     },
-    [controlsRef, cutFrame, heading, moveToView, nameView, shownBox]
+    [controlsRef, cutFrame, heading, landing, moveToView, nameView, shownBox]
   );
   const { cutView, setCutView, toggleCut, pressCut, placeCut, moveCut, turnCutOff, closeCutPanel } =
     useCutViewState({

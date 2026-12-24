@@ -362,6 +362,8 @@ export interface CanvasMoves {
   readonly zoomToFit: (shown?: Box3) => void;
   /** The direction of the view that a move ends with, while one is going on. */
   readonly heading: () => CameraDirection | null;
+  /** Where the camera stands when that move ends. */
+  readonly landing: () => Vector3 | null;
 }
 
 /**
@@ -392,6 +394,13 @@ export function usePresetTransition(
   const heading = useCallback(() => {
     const end = destination();
     return end && viewDirection(end.view);
+  }, [destination]);
+
+  const landing = useCallback(() => {
+    const end = destination();
+    if (!end) return null;
+    const { center, distance } = end.frame;
+    return new Vector3(...viewDirection(end.view)).setLength(distance).add(center);
   }, [destination]);
 
   const move = useCallback(
@@ -496,5 +505,5 @@ export function usePresetTransition(
     [controlsRef, destination, move, wholeFrame]
   );
 
-  return { moveToView, turnToView, zoomToFit, heading };
+  return { moveToView, turnToView, zoomToFit, heading, landing };
 }
