@@ -15,6 +15,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS, MARGIN_MIN_DETACH_MM } from '@/core/baseplateDefaults';
 import { RulerIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { SubHeader } from '@/shared/components/PanelText';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
@@ -345,6 +346,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
         />
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <GridDimensionStepper
+            onEdited={(input) => trackSizeEdit('baseplate', 'width', input)}
             label={t('common.widthUnits')}
             value={effectiveWidth}
             onChange={(v) => updateParam('baseplateWidth', gridUnits(v))}
@@ -352,6 +354,7 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
             disabled={synced}
           />
           <GridDimensionStepper
+            onEdited={(input) => trackSizeEdit('baseplate', 'depth', input)}
             label={t('common.depthUnits')}
             value={effectiveDepth}
             onChange={(v) => updateParam('baseplateDepth', gridUnits(v))}

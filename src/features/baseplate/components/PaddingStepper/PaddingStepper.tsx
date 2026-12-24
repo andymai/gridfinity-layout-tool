@@ -16,6 +16,7 @@ import { forwardRef, useId } from 'react';
 import { cn } from '@/design-system/cn';
 import { Stepper } from '@/design-system/Stepper';
 import { useTranslation } from '@/i18n';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
 import { PADDING_BUTTON_STEP, PADDING_MAX, PADDING_MIN, roundMm } from './constants';
 
 interface PaddingStepperProps {
@@ -43,14 +44,18 @@ export const PaddingStepper = forwardRef<HTMLDivElement, PaddingStepperProps>(
         size={orientation === 'vertical' ? 'sm' : 'md'}
         orientation={orientation}
         value={value}
-        onChange={(v) => onChange(roundMm(v))}
-        onStep={(delta) =>
+        onChange={(v) => {
+          trackSizeEdit('baseplate', 'padding', 'typed');
+          onChange(roundMm(v));
+        }}
+        onStep={(delta) => {
+          trackSizeEdit('baseplate', 'padding', 'stepped');
           onChange(
             roundMm(
               Math.max(PADDING_MIN, Math.min(PADDING_MAX, value + delta * PADDING_BUTTON_STEP))
             )
-          )
-        }
+          );
+        }}
         min={PADDING_MIN}
         max={PADDING_MAX}
         step={PADDING_BUTTON_STEP}

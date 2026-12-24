@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { Button, IconButton } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { IconSizes } from '@/shared/components/preview/previewIcons';
 import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
@@ -26,7 +27,10 @@ export function SizesToggle({
   const common = {
     type: 'button' as const,
     touchTarget: false,
-    onClick: () => setShowAll(!showAll),
+    onClick: () => {
+      trackViewToolUsed('designer', 'sizes');
+      setShowAll(!showAll);
+    },
     title: t('binDesigner.compartmentSizes.toggle'),
     'aria-label': t('binDesigner.compartmentSizes.toggleAria'),
   };

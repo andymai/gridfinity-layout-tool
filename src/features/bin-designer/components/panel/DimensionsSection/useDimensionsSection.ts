@@ -11,6 +11,14 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { binInteriorDimensions } from '@/shared/utils/interiorDimensions';
 import { isFractional } from '@/core/constants';
 import { useTranslation } from '@/i18n';
+import { trackSizeEdit } from '@/shared/analytics/posthog/editorEvents';
+
+const SIZE_FIELDS = {
+  width: 'width',
+  depth: 'depth',
+  height: 'height',
+  extraWallHeightMm: 'extra_wall_height',
+} as const;
 
 export function useDimensionsSection() {
   const {
@@ -106,17 +114,24 @@ export function useDimensionsSection() {
   );
 
   const handleWidthStep = useCallback(
-    (delta: number) => stepDimension('width', width, delta, maxWidth),
+    (delta: number) => {
+      trackSizeEdit('designer', 'width', 'stepped');
+      stepDimension('width', width, delta, maxWidth);
+    },
     [stepDimension, width, maxWidth]
   );
 
   const handleDepthStep = useCallback(
-    (delta: number) => stepDimension('depth', depth, delta, maxDepth),
+    (delta: number) => {
+      trackSizeEdit('designer', 'depth', 'stepped');
+      stepDimension('depth', depth, delta, maxDepth);
+    },
     [stepDimension, depth, maxDepth]
   );
 
   const handleHeightStep = useCallback(
     (delta: number) => {
+      trackSizeEdit('designer', 'height', 'stepped');
       const next = height + delta * DESIGNER_CONSTRAINTS.HEIGHT_STEP;
       const clamped = Math.min(DESIGNER_CONSTRAINTS.MAX_HEIGHT, Math.max(minHeight, next));
       setParam('height', clamped);
@@ -126,6 +141,7 @@ export function useDimensionsSection() {
 
   const handleExtraWallHeightStep = useCallback(
     (delta: number) => {
+      trackSizeEdit('designer', 'extra_wall_height', 'stepped');
       const next = extraWallHeightMm + delta * DESIGNER_CONSTRAINTS.EXTRA_WALL_HEIGHT_STEP;
       const clamped = Math.min(
         DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT,
@@ -147,9 +163,10 @@ export function useDimensionsSection() {
     });
   }, [width, depth, fractionalEdgeX, fractionalEdgeY, setParams]);
 
-  const handleSetParam = useCallback(
-    <K extends keyof BinParams>(key: K, value: BinParams[K]) => {
-      if ((key === 'width' || key === 'depth') && isFractional(value as number) && !halfGridMode) {
+  const handleTypedSize = useCallback(
+    (key: keyof typeof SIZE_FIELDS, value: number) => {
+      trackSizeEdit('designer', SIZE_FIELDS[key], 'typed');
+      if ((key === 'width' || key === 'depth') && isFractional(value) && !halfGridMode) {
         toggleHalfGridMode();
       }
       setParam(key, value);
@@ -202,7 +219,7 @@ export function useDimensionsSection() {
       hasFractionalDepth: isFractional(depth) && !baseHalfSockets,
     },
     handlers: {
-      setParam: handleSetParam,
+      setParam: handleTypedSize,
       handleWidthStep,
       handleDepthStep,
       handleHeightStep,

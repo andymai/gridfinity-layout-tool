@@ -23,6 +23,7 @@ import { GradientBackground } from '@/shared/components/preview/GradientBackgrou
 import type { DrawerOutline } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import type { SplitViewMode } from '../../store/baseplatePageStore';
 import { SplitBaseplateMeshes } from './SplitBaseplateMeshes';
 import { StackedBaseplateMeshes } from './StackedBaseplateMeshes';
 import { StackSeparationSlider } from './StackSeparationSlider';
@@ -31,6 +32,7 @@ import { GhostPaddingOutline } from './GhostPaddingOutline';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import { calculateIdealDistance, calculateMaxOrbitDistance } from './cameraUtils';
 import { BaseplateMesh } from './BaseplateMesh';
@@ -154,9 +156,11 @@ function BaseplatePreviewView({
   const [xray, setXray] = useState(false);
 
   const toggleProjection = useCallback(() => {
+    trackViewToolUsed('baseplate', 'projection');
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, []);
   const toggleXray = useCallback(() => {
+    trackViewToolUsed('baseplate', 'xray');
     setXray((x) => !x);
   }, []);
 
@@ -180,6 +184,7 @@ function BaseplatePreviewView({
 
   const handleCameraPreset = useCallback(
     (preset: CameraPreset) => {
+      trackViewToolUsed('baseplate', 'camera_preset');
       setActivePreset(preset);
       setCameraPreset(preset);
     },
@@ -187,9 +192,18 @@ function BaseplatePreviewView({
   );
 
   const handleResetView = useCallback(() => {
+    trackViewToolUsed('baseplate', 'reset');
     setActivePreset('top');
     setCameraPreset('top');
   }, [setActivePreset, setCameraPreset]);
+
+  const changeViewMode = useCallback(
+    (mode: SplitViewMode) => {
+      trackViewToolUsed('baseplate', 'exploded');
+      setSplitViewMode(mode);
+    },
+    [setSplitViewMode]
+  );
 
   const handleOrbitStart = useCallback(() => {
     setActivePreset(null);
@@ -202,6 +216,7 @@ function BaseplatePreviewView({
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const handleColorChange = useCallback(
     (color: string) => {
+      trackViewToolUsed('baseplate', 'color');
       updateSetting('baseplateFilamentColor', color);
     },
     [updateSetting]
@@ -213,6 +228,10 @@ function BaseplatePreviewView({
   const stackPrint = useLayoutStore((s) => s.layout.baseplateParams?.stackPrint);
   const stackEnabled = stackPrint?.enabled === true;
   const [separationMm, setSeparationMm] = useState(0);
+  const separateStack = useCallback((mm: number) => {
+    trackViewToolUsed('baseplate', 'parts_apart');
+    setSeparationMm(mm);
+  }, []);
   const [stackBounds, setStackBounds] = useState<{
     widthMm: number;
     depthMm: number;
@@ -478,7 +497,7 @@ function BaseplatePreviewView({
           </PanelErrorBoundary>
 
           {stackEnabled && hasAnyMesh && (
-            <StackSeparationSlider value={separationMm} onChange={setSeparationMm} />
+            <StackSeparationSlider value={separationMm} onChange={separateStack} />
           )}
         </div>
       )}
@@ -495,7 +514,7 @@ function BaseplatePreviewView({
         xray={xray}
         onCameraPreset={handleCameraPreset}
         onResetView={handleResetView}
-        onViewModeChange={setSplitViewMode}
+        onViewModeChange={changeViewMode}
         onColorChange={handleColorChange}
         onToggleProjection={toggleProjection}
         onToggleXray={toggleXray}

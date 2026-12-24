@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
@@ -74,20 +75,48 @@ export function useCanvasViewState({
   // spacing nobody chose.
   const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
 
-  const setCameraPreset = useCallback(
+  const showPreset = useCallback(
     (preset: CameraPreset) => {
       moveToPreset(preset);
       setActivePreset(preset);
     },
     [moveToPreset]
   );
-  const resetView = useCallback(() => setCameraPreset('isometric'), [setCameraPreset]);
-  const toggleWireframe = useCallback(() => setWireframe((w) => !w), []);
-  const toggleXray = useCallback(() => setXray((x) => !x), []);
-  const toggleProjection = useCallback(
-    () => setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective')),
-    []
+  const setCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      trackViewToolUsed('designer', 'camera_preset');
+      showPreset(preset);
+    },
+    [showPreset]
   );
+  const resetView = useCallback(() => {
+    trackViewToolUsed('designer', 'reset');
+    showPreset('isometric');
+  }, [showPreset]);
+  const toggleWireframe = useCallback(() => {
+    trackViewToolUsed('designer', 'wireframe');
+    setWireframe((w) => !w);
+  }, []);
+  const toggleXray = useCallback(() => {
+    trackViewToolUsed('designer', 'xray');
+    setXray((x) => !x);
+  }, []);
+  const toggleProjection = useCallback(() => {
+    trackViewToolUsed('designer', 'projection');
+    setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
+  }, []);
+  const separateLid = useCallback((mm: number) => {
+    trackViewToolUsed('designer', 'parts_apart');
+    setLidOffsetMm(mm);
+  }, []);
+  const separateFeet = useCallback((mm: number) => {
+    trackViewToolUsed('designer', 'parts_apart');
+    setFeetOffsetMm(mm);
+  }, []);
+  const separateRest = useCallback((mm: number) => {
+    trackViewToolUsed('designer', 'parts_apart');
+    setRestOffsetMm(mm);
+  }, []);
   // Clear active preset when user manually orbits
   const handleOrbitStart = useCallback(() => setActivePreset(null), []);
 
@@ -180,11 +209,11 @@ export function useCanvasViewState({
     projection,
     activePreset,
     lidOffsetMm,
-    setLidOffsetMm,
+    setLidOffsetMm: separateLid,
     feetOffsetMm,
-    setFeetOffsetMm,
+    setFeetOffsetMm: separateFeet,
     restOffsetMm,
-    setRestOffsetMm,
+    setRestOffsetMm: separateRest,
     setCameraPreset,
     resetView,
     toggleWireframe,

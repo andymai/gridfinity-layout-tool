@@ -268,7 +268,7 @@ export function useDividerTiltSubsection() {
 
   // Commit: clamp, write the real override (one history entry), drop preview.
   const commitTilt = useCallback(
-    (row: TiltRow, next: AngleShift, source: 'panel_input' | 'canvas_drag' = 'panel_input') => {
+    (row: TiltRow, next: AngleShift) => {
       if (!row.geometry) return;
       const result = applyAngleShift(next, row.geometry);
       setDividerTiltPreview(null);
@@ -284,7 +284,7 @@ export function useDividerTiltSubsection() {
         offset_start_mm: result.offsetStart,
         offset_end_mm: result.offsetEnd,
         lean_deg: result.rakeDeg,
-        source,
+        source: 'panel_input',
       });
     },
     [setDividerOverride, setDividerTiltPreview, dividerTrack]

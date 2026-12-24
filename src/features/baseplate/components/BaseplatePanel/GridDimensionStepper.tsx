@@ -1,5 +1,6 @@
 import { CONSTRAINTS } from '@/core/constants';
 import { Stepper } from '@/design-system/Stepper';
+import type { SizeInput } from '@/shared/analytics/posthog/editorEvents';
 
 interface GridDimensionStepperProps {
   readonly label: string;
@@ -7,6 +8,7 @@ interface GridDimensionStepperProps {
   readonly onChange: (value: number) => void;
   readonly halfGridMode: boolean;
   readonly disabled: boolean;
+  readonly onEdited?: (input: SizeInput) => void;
 }
 
 /** Compact stepper for a custom grid width or depth dimension (grid units). */
@@ -16,6 +18,7 @@ export function GridDimensionStepper({
   onChange,
   halfGridMode,
   disabled,
+  onEdited,
 }: GridDimensionStepperProps) {
   const step = halfGridMode ? 0.5 : 1;
   return (
@@ -24,12 +27,16 @@ export function GridDimensionStepper({
       <Stepper
         size="md"
         value={value}
-        onChange={onChange}
-        onStep={(delta) =>
+        onChange={(v) => {
+          onEdited?.('typed');
+          onChange(v);
+        }}
+        onStep={(delta) => {
+          onEdited?.('stepped');
           onChange(
             Math.min(CONSTRAINTS.GRID_MAX, Math.max(CONSTRAINTS.GRID_MIN, value + delta * step))
-          )
-        }
+          );
+        }}
         disabled={disabled}
         min={CONSTRAINTS.GRID_MIN}
         max={CONSTRAINTS.GRID_MAX}

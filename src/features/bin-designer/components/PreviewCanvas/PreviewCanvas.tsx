@@ -62,6 +62,7 @@ import {
   BinSplitLines,
   SplitBinMeshes,
 } from '../preview';
+import type { SplitViewMode } from '../preview/PreviewControls';
 import { GradientBackground } from '../preview/GradientBackground';
 import { FindCause } from '../FindCause';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
@@ -109,6 +110,7 @@ import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -378,10 +380,21 @@ function BinPreviewCanvas({
 
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
-  const toggleMeasure = useCallback(
-    () => setMeasureActive(!measureActive),
-    [measureActive, setMeasureActive]
+  const toggleMeasure = useCallback(() => {
+    trackViewToolUsed('designer', 'measure');
+    setMeasureActive(!measureActive);
+  }, [measureActive, setMeasureActive]);
+  const changeSplitView = useCallback(
+    (mode: SplitViewMode) => {
+      trackViewToolUsed('designer', 'exploded');
+      setSplitViewMode(mode);
+    },
+    [setSplitViewMode]
   );
+  const changePreviewColor = useCallback((color: string) => {
+    trackViewToolUsed('designer', 'color');
+    savePreviewColor(color);
+  }, []);
 
   const undo = useDisplayedDesigner((s) => s.undo);
   const redo = useDisplayedDesigner((s) => s.redo);
@@ -792,12 +805,12 @@ function BinPreviewCanvas({
               onWireframeToggle={toggleWireframe}
               onXrayToggle={toggleXray}
               onProjectionToggle={toggleProjection}
-              onColorChange={savePreviewColor}
+              onColorChange={changePreviewColor}
               onCameraPreset={setCameraPreset}
               onResetView={resetView}
               needsSplit={needsSplit}
               splitViewMode={splitViewMode}
-              onSplitViewModeChange={setSplitViewMode}
+              onSplitViewModeChange={changeSplitView}
               hideColorPicker={isPreview}
               backgroundOnly={showColors}
               {...(isPreview
