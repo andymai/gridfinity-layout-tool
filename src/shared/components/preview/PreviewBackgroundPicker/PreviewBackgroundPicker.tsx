@@ -3,7 +3,7 @@ import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { Input, cn } from '@/design-system';
 import { PipetteIcon } from '@/design-system/Icon';
-import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
+import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
 import {
   PREVIEW_BACKGROUND_PRESETS,
   isPreviewBackground,

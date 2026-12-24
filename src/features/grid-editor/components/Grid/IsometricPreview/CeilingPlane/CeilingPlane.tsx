@@ -1,6 +1,6 @@
 import { Text } from '@react-three/drei';
 import { useTranslation } from '@/i18n';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 /** Neutral when the layout clears it, warning when something pokes through. */
 const FITS_COLOR = '#22d3ee';

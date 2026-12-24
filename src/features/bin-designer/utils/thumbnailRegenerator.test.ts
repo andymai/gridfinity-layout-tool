@@ -42,7 +42,7 @@ vi.mock('@/shared/generation/bridge', () => ({
   },
 }));
 
-vi.mock('@/shared/hooks/useThemeEffect', () => ({
+vi.mock('@/shared/hooks/useThreeColors', () => ({
   THREE_COLORS: {
     light: { gradientTop: '#ffffff', groundBounce: '#cccccc' },
     dark: { gradientTop: '#000000', groundBounce: '#222222' },

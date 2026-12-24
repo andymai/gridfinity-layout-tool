@@ -4,7 +4,7 @@
  * drag, which is what keeps a one-finger drag on the part itself free to
  * orbit the camera on touch devices.
  */
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { PlacedPart } from './workshopPlacement';
 import { storeToScene } from './workshopPlacement';
 

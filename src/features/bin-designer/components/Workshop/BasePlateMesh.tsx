@@ -9,7 +9,7 @@ import type { Vector3 } from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useThreeColors } from '@/shared/hooks/useThreeColors';
 import type { ItemEnvelope } from '@/shared/types/item';
 import type { AssemblyBase } from '@/shared/types/assembly';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
