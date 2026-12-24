@@ -19,6 +19,7 @@ import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
 import { placeBeside } from '@/features/bin-designer/utils/placeBeside';
 import { useTranslation } from '@/i18n';
+import { viewCubeRoom } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -43,10 +44,13 @@ const BUTTON =
 export function PartToolbar({
   handle,
   away = false,
+  viewCube = false,
 }: {
   readonly handle: RefObject<PartToolbarHandle | null>;
   /** Something else has its room for now. The part stays selected. */
   readonly away?: boolean;
+  /** The cube is in its corner, drawn by the 3D view and not part of the page. */
+  readonly viewCube?: boolean;
 }) {
   const t = useTranslation();
   const { selectedKey, params, designId, workspaceOpen } = useDisplayedDesigner(
@@ -74,7 +78,8 @@ export function PartToolbar({
     if (!el || !view) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
-    const { x, y } = placeBeside(place, own, size, atBottomOf(view));
+    const taken = [...atBottomOf(view), ...(viewCube ? [viewCubeRoom(size)] : [])];
+    const { x, y } = placeBeside(place, own, size, taken);
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     el.style.visibility = 'visible';
   };

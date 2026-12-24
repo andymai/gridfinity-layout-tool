@@ -8,6 +8,9 @@ import {
   isRectangularCompartment,
   isRectangularSelection,
 } from '@/shared/utils/compartmentGrid';
+import { pullTabCenterDivider } from '@/shared/utils/pullTabCenterPlan';
+import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
+import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
 
 export interface PartControl {
@@ -53,15 +56,29 @@ function changesMovedWall(config: CompartmentConfig, between: readonly [number, 
   });
 }
 
-/** The cells that become one compartment without the divider, when that changes no other divider. */
+/** A center pull tab stands on the first divider that runs from wall to wall. */
+function movesPullTab({ pullTab, compartments }: BinParams, merged: CompartmentConfig): boolean {
+  if (!pullTab?.enabled || !resolvePullTabWalls(pullTab).includes('center')) return false;
+  const [before, after] = [compartments, merged].map((config) =>
+    pullTabCenterDivider({ pullTab, compartments: config })
+  );
+  return before?.axis !== after?.axis || before?.at !== after?.at;
+}
+
+/** The cells that become one compartment without the divider, when that changes nothing else. */
 function mergedCells(
-  { compartments }: BinParams,
+  params: BinParams,
   between: readonly [number, number]
 ): readonly number[] | null {
+  const { compartments } = params;
   if (!between.every((id) => isRectangularCompartment(compartments, id))) return null;
   if (changesMovedWall(compartments, between)) return null;
+  const [a, b] = between.map((id) => compartments.floorRaises?.[id] ?? 0);
+  if (a !== b) return null;
   const cells = compartments.cells.flatMap((id, i) => (between.includes(id) ? [i] : []));
-  return isRectangularSelection(compartments.cols, cells) ? cells : null;
+  if (!isRectangularSelection(compartments.cols, cells)) return null;
+  const merged = mergeCells(compartments, cells);
+  return merged && !movesPullTab(params, merged) ? cells : null;
 }
 
 /** Takes away what is lit up and nothing else, or null for a part that can't go like that. */

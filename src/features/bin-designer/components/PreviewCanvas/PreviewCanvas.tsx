@@ -1040,7 +1040,11 @@ function BinPreviewCanvas({
             <>
               <PartNameTag handle={tagRef} />
               {/* On a phone the two would leave little of the model to see. */}
-              <PartToolbar handle={partToolbarRef} away={isMobile && cutPanelShown} />
+              <PartToolbar
+                handle={partToolbarRef}
+                away={isMobile && cutPanelShown}
+                viewCube={showViewCube}
+              />
             </>
           )}
 
