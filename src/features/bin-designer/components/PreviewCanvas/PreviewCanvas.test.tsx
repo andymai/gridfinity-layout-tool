@@ -808,6 +808,18 @@ describe('PreviewCanvas', () => {
         width.mockRestore();
       });
 
+      it('still says that a bin is being built with the Cut view panel open on a short screen', () => {
+        const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(390);
+        renderWithMesh(DEFAULT_BIN_PARAMS);
+        const building = () => screen.queryByRole('status');
+        act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+        expect(building()).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cut view' }));
+        expect(toolBar()).toBeNull();
+        expect(building()).toBeInTheDocument();
+        height.mockRestore();
+      });
+
       it('leaves both out of a picture of the bin', () => {
         renderWithMesh(DEFAULT_BIN_PARAMS);
         cleanup();
