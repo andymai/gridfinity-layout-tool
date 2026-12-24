@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Bound } from './partGround';
+import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
 import type { BinPart } from './partRegions';
-import { partSurface, surfaceOutline, tagOfTriangle } from './partSurface';
+import { partSurface, tagOfTriangle } from './partSurface';
 
 /** A 10 mm square on the ground, as two triangles with a tag each. */
 const mesh = {
@@ -41,18 +41,5 @@ describe('partSurface', () => {
     expect(area(partSurface(mesh, rest, parts))).toBeCloseTo(50);
     expect([tagOfTriangle(mesh, 0), tagOfTriangle(mesh, 1)]).toEqual([255, 1]);
     expect(tagOfTriangle({ ...mesh, faceGroups: undefined }, 0)).toBeNull();
-  });
-});
-
-describe('surfaceOutline', () => {
-  it('draws the rim of a flat part and not the seam between its triangles', () => {
-    const one = part({ place: [[]] });
-    const outline = surfaceOutline(partSurface({ ...mesh, faceGroups: null }, one, [one]));
-    expect(outline.length / 6).toBe(4);
-  });
-
-  it('draws a fold between two faces', () => {
-    const folded = new Float32Array([0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 0, 0, 10, 0, 0, 10, 0, 10]);
-    expect(surfaceOutline(folded).length / 6).toBe(5);
   });
 });

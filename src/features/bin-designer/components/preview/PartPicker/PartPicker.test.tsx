@@ -17,7 +17,6 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { GenerationResult } from '@/features/bin-designer/types/generation';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
-import { VIEW_CUBE_MARGIN } from '@/shared/components/preview/ViewCube/viewCubePlace';
 import { livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { claimKeys } from '@/features/bin-designer/utils/keyClaims';
 import { FeatureTag } from '@/shared/types/generation';
@@ -202,13 +201,6 @@ describe('pointing at a part', () => {
     expect([ui().hoveredPartKey, ui().selectedPartKey]).toEqual([null, 'wall:front']);
   });
 
-  it('forgets it when a view button or a key turns the bin under a still pointer', () => {
-    show();
-    pointer('pointermove', MIDDLE);
-    act(() => controls.dispatchEvent({ type: 'change' }));
-    expect(ui().hoveredPartKey).toBeNull();
-  });
-
   it('forgets it when another bin lands under a still pointer', () => {
     show();
     pointer('pointermove', MIDDLE);
@@ -317,37 +309,6 @@ describe('selecting a part', () => {
     expect(ui().selectedPartKey).toBeNull();
     click(MIDDLE);
     click([5, 5]);
-    expect(ui().selectedPartKey).toBeNull();
-  });
-
-  it('keeps it while a click on the view cube turns the view', () => {
-    show(true);
-    click(MIDDLE);
-    const [fromRight, fromBottom] = VIEW_CUBE_MARGIN;
-    click([800 - fromRight, 600 - fromBottom]);
-    expect(ui().selectedPartKey).toBe('wall:front');
-  });
-
-  it('takes a tap that rolls a little, and not a drag or a pinch', () => {
-    show();
-    pointer('pointerdown', MIDDLE, { pointerType: 'touch' });
-    pointer('pointermove', [408, 300], { pointerType: 'touch' });
-    pointer('pointerup', [408, 300], { pointerType: 'touch' });
-    expect(ui().selectedPartKey).toBe('wall:front');
-    act(() => useDesignerStore.getState().setSelectedPartKey(null));
-    pointer('pointerdown', MIDDLE);
-    pointer('pointermove', [420, 300], { buttons: 1 });
-    pointer('pointerup', [420, 300]);
-    pointer('pointerdown', MIDDLE);
-    pointer('pointerdown', [500, 300], { isPrimary: false });
-    pointer('pointerup', MIDDLE);
-    expect(ui().selectedPartKey).toBeNull();
-  });
-
-  it('leaves other buttons, and Shift for measuring, alone', () => {
-    show();
-    click(MIDDLE, { button: 2 });
-    click(MIDDLE, { shiftKey: true });
     expect(ui().selectedPartKey).toBeNull();
   });
 

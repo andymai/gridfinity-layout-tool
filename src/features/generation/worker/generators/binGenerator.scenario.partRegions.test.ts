@@ -16,11 +16,8 @@ import { partUnderPlate } from '@/features/bin-designer/components/preview/Label
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts, partAt } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
-import {
-  partSurface,
-  surfaceOutline,
-  tagOfTriangle,
-} from '@/features/bin-designer/utils/partSurface';
+import { partSurface, tagOfTriangle } from '@/features/bin-designer/utils/partSurface';
+import { surfaceOutline } from '@/shared/components/preview/parts/surfaceOutline';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';

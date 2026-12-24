@@ -139,13 +139,13 @@ import { ColorToolOverlay } from './ColorToolOverlay';
 import { DesignerToolBar } from './DesignerToolBar';
 import { DesignerViewBar } from './DesignerViewBar';
 import { MeasureOverlay } from './MeasureOverlay';
-import type { PartNameTagHandle } from './PartNameTag';
 import { PartNameTag } from './PartNameTag';
-import type { PartToolbarHandle } from './PartToolbar';
 import { PartToolbar } from './PartToolbar';
 import { useHiddenParts } from './useHiddenParts';
 import { useLetGoOfPart } from './useLetGoOfPart';
-import type { ScreenRect } from '../../utils/placeBeside';
+import type { NameTagHandle } from '@/shared/components/preview/parts/NameTag';
+import type { PartBarHandle } from '@/shared/components/preview/parts/PartBar';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
 import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
@@ -605,9 +605,9 @@ function BinPreviewCanvas({
   // geometry is still computing, not just during 'generating'.
   const showOverlay = (generationStatus === 'generating' || isDraft) && hasMesh;
 
-  const tagRef = useRef<PartNameTagHandle>(null);
+  const tagRef = useRef<NameTagHandle>(null);
   const movePartTag = useCallback((x: number, y: number) => tagRef.current?.moveTo(x, y), []);
-  const partToolbarRef = useRef<PartToolbarHandle>(null);
+  const partToolbarRef = useRef<PartBarHandle>(null);
   const placePartToolbar = useCallback(
     (place: ScreenRect) => partToolbarRef.current?.moveTo(place),
     []
