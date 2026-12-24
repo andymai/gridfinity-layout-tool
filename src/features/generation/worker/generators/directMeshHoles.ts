@@ -21,23 +21,6 @@ export interface Stretch {
 /** Below this a face has no area. */
 const MIN_FEATURE_MM = 1e-6;
 
-/** The far side of a closed outline from the origin, per direction. 0 where it is not in the way. */
-export function reachOf(outline: Ring, directions: Ring): Reach {
-  return directions.map(([ux, uy]) => {
-    let far = 0;
-    for (let i = 0; i < outline.length; i++) {
-      const [ax, ay] = outline[i];
-      const [bx, by] = outline[(i + 1) % outline.length];
-      const [ex, ey] = [bx - ax, by - ay];
-      const across = ux * ey - uy * ex;
-      if (Math.abs(across) < 1e-12) continue;
-      const along = (ax * uy - ay * ux) / across;
-      if (along > -1e-9 && along < 1 + 1e-9) far = Math.max(far, (ax * ey - ay * ex) / across);
-    }
-    return far;
-  });
-}
-
 function reachAt({ top, zTop, bottom, zBottom }: Stretch, z: number): Reach {
   const share = (zTop - z) / (zTop - zBottom);
   return top.map((r, i) => r + (bottom[i] - r) * share);

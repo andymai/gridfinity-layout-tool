@@ -28,7 +28,7 @@ import {
 import type { MeshBuilder } from './directMeshBuilder';
 import { CIRCLE_SEGMENTS } from './directMeshBuilder';
 import type { Reach, Stretch } from './directMeshHoles';
-import { addHoleDisc, addHoleWalls, mergeHoles, reachOf } from './directMeshHoles';
+import { addHoleDisc, addHoleWalls, mergeHoles } from './directMeshHoles';
 import { circlePoints } from './directMeshShapes';
 import type { MagnetHoleStyle } from '@/shared/generation/magnetHoleStyle';
 import {
@@ -53,10 +53,10 @@ export interface JunctionBore {
 }
 
 /**
- * Radius of the cut where the screw enters, matching the BREP template: the head
- * when there is a recess to cut, else the shaft.
+ * Radius of the cut that opens at the top face over a junction, matching the
+ * BREP template: the head when there is a recess to cut, else the shaft.
  */
-export function screwEntryRadius(params: ScrewHoleParams): number {
+export function junctionBoreRadius(params: ScrewHoleParams): number {
   const shaftRadius = params.diameter / 2;
   const headRadius = resolveScrewHeadDiameter(params.headStyle, params.headDiameter) / 2;
   return headRadius > shaftRadius && screwHeadRecessDepth(params) > 0 ? headRadius : shaftRadius;
@@ -67,7 +67,7 @@ export function junctionBores(
   params: ScrewHoleParams | undefined
 ): JunctionBore[] {
   if (params === undefined) return [];
-  const radius = screwEntryRadius(params);
+  const radius = junctionBoreRadius(params);
   return holes.filter((h) => h.site === 'junction').map(({ x, y }) => ({ x, y, radius }));
 }
 
@@ -106,32 +106,22 @@ function addJunctionBore(
   }
 }
 
-/** The pocket of a magnet that a screw goes through or cuts into. */
+/** The pocket of the magnet that a screw goes through. Both have the same center. */
 export interface MagnetPocket {
-  readonly x: number;
-  readonly y: number;
   readonly radius: number;
   readonly depth: number;
   readonly style: MagnetHoleStyle;
 }
 
-/** A magnet pocket as a hole around a screw's axis. */
-function pocketAround(
-  [sx, sy]: readonly [number, number],
-  { x, y, radius, depth, style }: MagnetPocket,
+function pocketStretches(
+  { radius, depth, style }: MagnetPocket,
   zEntry: number,
-  directions: UnitCircle
+  segments: number
 ): Stretch[] {
-  const outline = (ring: UnitCircle): Reach =>
-    reachOf(
-      ring.map(([px, py]) => [px + x - sx, py + y - sy]),
-      directions
-    );
-  const segments = directions.length;
-  const bore = outline(magnetBoreProfile(radius, style, segments));
+  const bore = magnetBoreProfile(radius, style, segments).map(([x, y]) => Math.hypot(x, y));
   const zFloor = zEntry - depth;
   if (!style.chamfer) return [{ top: bore, zTop: zEntry, bottom: bore, zBottom: zFloor }];
-  const mouth = outline(circlePoints(radius + MAGNET_CHAMFER_MM, segments));
+  const mouth = bore.map(() => radius + MAGNET_CHAMFER_MM);
   const zBore = zEntry - MAGNET_CHAMFER_MM;
   return [
     { top: mouth, zTop: zEntry, bottom: bore, zBottom: zBore },
@@ -144,8 +134,8 @@ function pocketAround(
  *
  * `totalHeightMm` is the plate's printed height, so the entry plane lands on the
  * top face for a margin site, at the head seat for a junction site and on the
- * pocket floor for a floor site. `magnets` are the pockets that a floor site shares
- * space with: together they are one hole.
+ * pocket floor for a floor site. `magnet` is the pocket around a floor site, if any:
+ * the two are one hole.
  */
 export function addScrewHoleAt(
   mb: MeshBuilder,
@@ -153,7 +143,7 @@ export function addScrewHoleAt(
   params: ScrewHoleParams,
   totalHeightMm: number,
   profileHeightMm: number,
-  magnets: readonly MagnetPocket[] = []
+  magnet?: MagnetPocket
 ): void {
   const { x: sx, y: sy, site } = hole;
   const { entryBelowTop, recessDepth, throughDepth } = screwCutDepths(
@@ -184,7 +174,7 @@ export function addScrewHoleAt(
   const axis = [sx, sy] as const;
   const unit = circlePoints(
     1,
-    magnetBoreSegments(magnets[0]?.style ?? PLAIN_MAGNET_HOLE, CIRCLE_SEGMENTS)
+    magnetBoreSegments(magnet?.style ?? PLAIN_MAGNET_HOLE, CIRCLE_SEGMENTS)
   );
   const round = (radius: number): Reach => unit.map(() => radius);
   const screw: Stretch[] = [];
@@ -205,17 +195,16 @@ export function addScrewHoleAt(
     });
   }
   if (screw.length === 0) return;
-  const stretches = magnets.reduce(
-    (hole, magnet) => mergeHoles(hole, pocketAround(axis, magnet, zEntry, unit)),
-    screw
-  );
+  const stretches = magnet
+    ? mergeHoles(screw, pocketStretches(magnet, zEntry, unit.length))
+    : screw;
 
   if (site === 'junction') {
     addJunctionBore(
       mb,
       sx,
       sy,
-      screwEntryRadius(params),
+      junctionBoreRadius(params),
       totalHeightMm,
       zEntry,
       profileHeightMm,

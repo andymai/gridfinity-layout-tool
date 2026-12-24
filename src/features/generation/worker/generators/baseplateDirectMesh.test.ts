@@ -7,7 +7,7 @@ import { mm } from '@/core/types';
 import { pocketCornerRadius, MAGNET_FLOOR } from './generatorConstants';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
 import { CIRCLE_SEGMENTS } from './directMeshBuilder';
-import { screwEntryRadius } from './directMeshScrews';
+import { junctionBoreRadius } from './directMeshScrews';
 import {
   effectiveMarginBands,
   planPieceScrews,
@@ -1103,7 +1103,7 @@ describe('junction screws in the draft', () => {
     const { vertices: v, indices } = draft;
     let topZ = -Infinity;
     for (let i = 2; i < v.length; i += 3) topZ = Math.max(topZ, v[i]);
-    const rim = screwEntryRadius(m3);
+    const rim = junctionBoreRadius(m3);
     const intrusions: number[] = [];
     for (let t = 0; t < indices.length; t += 3) {
       const corners = [indices[t], indices[t + 1], indices[t + 2]];
