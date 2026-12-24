@@ -88,8 +88,12 @@ export function useCutoutKeyboardShortcuts(deps: UseCutoutKeyboardShortcutsOptio
   } = deps;
 
   useEffect(
-    () => claimKeys((e) => !isLocked(scope) && cutoutEditorOwnsKey(e, mode)),
-    [mode, scope]
+    () =>
+      claimKeys((e) => {
+        const inGroup = useCutoutSelection.getState().groupContext.length > 0;
+        return !isLocked(scope) && cutoutEditorOwnsKey(e, mode, selection.size > 0 || inGroup);
+      }),
+    [mode, scope, selection]
   );
 
   useEffect(() => {

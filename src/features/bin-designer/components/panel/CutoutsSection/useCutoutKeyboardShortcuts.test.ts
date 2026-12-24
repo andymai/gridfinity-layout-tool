@@ -1,6 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { render, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesignerKeyboard } from '@/features/bin-designer/hooks/useDesignerKeyboard';
+import { isKeyClaimed } from '@/features/bin-designer/utils/keyClaims';
+import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
+import type { ResolvedCut } from '@/shared/components/preview/cutView/useCut';
 import type { InteractionMode } from './useCutoutInteraction';
 import { useCutoutKeyboardShortcuts } from './useCutoutKeyboardShortcuts';
 
@@ -166,4 +170,45 @@ it('gives up its keys while the design is locked', () => {
   expect(view.onUndo).toHaveBeenCalledOnce();
   expect(editor.setMode).not.toHaveBeenCalled();
   expect(editor.undoWithToast).not.toHaveBeenCalled();
+});
+
+describe('Escape beside an open Cut view panel', () => {
+  const cut: ResolvedCut = {
+    placement: { axis: 'y', offsetMm: null, flipped: false },
+    range: { min: 0, max: 84 },
+    offsetMm: 21,
+    centerMm: 42,
+    plane: { normal: { x: 0, y: 1, z: 0 }, constant: 21 },
+  };
+  const closePanel = vi.fn();
+  const open = (over: Partial<typeof editor> & { mode: InteractionMode }) => {
+    const ownsKey = (e: KeyboardEvent): boolean => !isKeyClaimed(e);
+    const props = { cut, ownsKey, onChange: vi.fn(), onTurnOff: vi.fn(), onDone: closePanel };
+    render(createElement(CutPanel, props));
+    renderHook(() => useCutoutKeyboardShortcuts({ ...editor, ...over }));
+  };
+
+  it.each([
+    ['a path that is being drawn', { mode: DRAWING }],
+    ['the points of a path', { mode: { type: 'vertex-editing', cutoutId: 'c1' } }],
+    ['a drag', { mode: { type: 'dragging' } }],
+  ])('ends %s and leaves the panel open', (_, over) => {
+    open({ cutouts: [{ id: 'c1' }], ...over } as unknown as Parameters<typeof open>[0]);
+    press('Escape');
+    expect(editor.setMode).toHaveBeenCalledWith({ type: 'idle' });
+    expect(closePanel).not.toHaveBeenCalled();
+  });
+
+  it('clears a selection and leaves the panel open', () => {
+    open({ mode: IDLE, selection: new Set(['c1']) });
+    press('Escape');
+    expect(editor.deselectAll).toHaveBeenCalledOnce();
+    expect(closePanel).not.toHaveBeenCalled();
+  });
+
+  it('closes the panel when the editor has nothing to end', () => {
+    open({ mode: IDLE });
+    press('Escape');
+    expect(closePanel).toHaveBeenCalledOnce();
+  });
 });
