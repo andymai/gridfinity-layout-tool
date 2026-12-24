@@ -39,12 +39,15 @@ export function CameraController({
   controlsRef,
   invalidateRef,
   whole,
+  plateSize,
   reframe,
 }: {
   readonly controlsRef: RefObject<OrbitControlsType | null>;
   readonly invalidateRef: RefObject<(() => void) | null>;
   readonly whole: WholeFrame;
-  readonly reframe: () => void;
+  /** Differs when the plate itself does, and not for a stack that is pulled apart. */
+  readonly plateSize: string;
+  readonly reframe: (sizeChanged: boolean) => void;
 }) {
   const { camera, invalidate, size, get } = useThree();
   const initializedRef = useRef(false);
@@ -72,10 +75,10 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  const framedRef = useRef({ distance: idealDistance, aspect });
+  const framedRef = useRef({ distance: idealDistance, plateSize });
   useEffect(() => {
     const framed = framedRef.current;
-    framedRef.current = { distance: idealDistance, aspect };
+    framedRef.current = { distance: idealDistance, plateSize };
     const controls = controlsRef.current;
     if (!initializedRef.current) {
       // Read the live default camera, not the closure value. drei's
@@ -102,13 +105,14 @@ export function CameraController({
 
     const change = Math.abs(idealDistance - framed.distance) / framed.distance;
     if (change <= REFRAME_THRESHOLD) return;
-    // Only another shape of the window: a close-up of some place stays there.
+    // The same plate in another window, or a stack pulled apart: a close-up stays there.
+    const sizeChanged = plateSize !== framed.plateSize;
     const closeUp =
       !isCentered(controls.target, binCenter) &&
       viewDistance(controls) < framed.distance * (1 - REFRAME_THRESHOLD);
-    if (aspect !== framed.aspect && closeUp) return;
-    reframe();
-  }, [aspect, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
+    if (!sizeChanged && closeUp) return;
+    reframe(sizeChanged);
+  }, [plateSize, idealDistance, binCenter, controlsRef, reframe, size.height, get]);
 
   const centeredOnRef = useRef(binCenter);
   useEffect(() => {

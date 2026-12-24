@@ -15,6 +15,7 @@ import {
   IconOrthographic,
 } from '@/shared/components/preview/previewIcons';
 import { PRESET_KEYS } from '@/shared/components/preview/previewKeys';
+import { TOOLBAR_SCROLL } from '@/shared/components/preview/toolbarStyles';
 import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
@@ -229,8 +230,14 @@ export function BaseplatePreviewControls({
   if (!isMobile) {
     return (
       <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-end">
-        <div className="pointer-events-auto relative" ref={desktopPickerRef}>
-          <div className="flex items-center gap-2 whitespace-nowrap" ref={barRef}>
+        <div
+          className={`pointer-events-auto relative ${fitted === 1 ? TOOLBAR_SCROLL.wrapper : ''}`}
+          ref={desktopPickerRef}
+        >
+          <div
+            className={`flex items-center gap-2 whitespace-nowrap ${fitted === 1 ? TOOLBAR_SCROLL.bar : ''}`}
+            ref={barRef}
+          >
             {viewModes}
             <div className={PILL}>{tools}</div>
           </div>

@@ -24,6 +24,7 @@ import {
   type StackMeshArrays,
 } from '../../utils/stackPrint';
 import type { StackField } from '../../utils/plateCut';
+import { cutPlaces } from '../../utils/plateCut';
 import { buildStackPreviewMeshes, type StackPreviewTower } from '../../utils/stackPreview';
 
 const EMPTY_GEO = { vertices: null, normals: null, indices: null, edgeVertices: null } as const;
@@ -95,9 +96,8 @@ export function StackedBaseplateMeshes({
     // The unsplit mesh is generated from the detach-adjusted body params
     // (padding-free on detached sides), so the flip must be planned from the
     // same params or flipped copies re-seat off-axis by the removed padding.
-    const singleFlip = isSplit
-      ? DEFAULT_PLATE_FLIP
-      : planPlateFlip(bodyParamsForDetach(fullParams));
+    const bodyParams = bodyParamsForDetach(fullParams);
+    const singleFlip = isSplit ? DEFAULT_PLATE_FLIP : planPlateFlip(bodyParams);
 
     // Index pieces/meshes by label once: the loop and the spatial-positioning
     // pass below both look up by label, so a per-tower find() would be O(n²).
@@ -123,10 +123,12 @@ export function StackedBaseplateMeshes({
             rotationDeg: layer.rotationDeg,
           };
         });
-        if (layers.every((layer) => layer !== null) && layers[0]) {
+        const bottom = pieceByLabel.get(physical.layers[0]?.sourceLabel);
+        if (layers.every((layer) => layer !== null) && layers[0] && bottom) {
           towers.push({
             mesh: layers[0].mesh,
             flip: layers[0].flip,
+            places: cutPlaces(pieceToBaseplateParams(bottom, fullParams)),
             copies: physical.copies,
             layers,
           });
@@ -136,6 +138,7 @@ export function StackedBaseplateMeshes({
       }
       let source: Parameters<typeof toMeshArrays>[0] | null = singleMesh;
       let flip = singleFlip;
+      let params = bodyParams;
       if (isSplit) {
         source = meshByLabel.get(physical.label) ?? null;
         const piece = pieceByLabel.get(physical.label);
@@ -144,12 +147,18 @@ export function StackedBaseplateMeshes({
           // pieceToBaseplateParams swaps front/back padding for
           // preferIdenticalPieces 180° pieces, so raw piece padding would give
           // the wrong sign (the export path already uses these rotated params).
-          flip = planPlateFlip(pieceToBaseplateParams(piece, fullParams));
+          params = pieceToBaseplateParams(piece, fullParams);
+          flip = planPlateFlip(params);
         }
       }
       const arrays = source ? toMeshArrays(source) : null;
       if (arrays) {
-        towers.push({ mesh: arrays, copies: physical.copies, flip });
+        towers.push({
+          mesh: arrays,
+          copies: physical.copies,
+          flip,
+          places: cutPlaces(params),
+        });
         filteredPlan.push(physical);
       }
     }

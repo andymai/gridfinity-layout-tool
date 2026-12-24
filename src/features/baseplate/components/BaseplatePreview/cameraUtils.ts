@@ -90,9 +90,8 @@ export function calculateFarPlane(maxOrbitDistance: number): number {
 export function viewDistance({
   object: camera,
   target,
-  domElement,
-}: Pick<OrbitControls, 'object' | 'target' | 'domElement'>): number {
-  return camera instanceof OrthographicCamera && domElement?.clientHeight
-    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, domElement.clientHeight)
+}: Pick<OrbitControls, 'object' | 'target'>): number {
+  return camera instanceof OrthographicCamera
+    ? orthoZoomToDistance(camera.zoom, CAMERA_FOV, camera.top - camera.bottom)
     : camera.position.distanceTo(target);
 }

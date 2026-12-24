@@ -23,9 +23,19 @@ export type MoveCamera = (view: CameraView, frame?: CameraFrame) => void;
 interface CameraMoves {
   /** Turns to a view, of the whole plate unless the move asks for a frame of its own. */
   readonly moveCamera: MoveCamera;
-  /** Shows the whole plate from the same angle, unless the camera is on its way to a view. */
-  readonly reframe: () => void;
+  /**
+   * Shows the whole plate from the same angle. A move to a part of the plate goes on
+   * first, and is all there is when only the window has changed.
+   */
+  readonly reframe: (sizeChanged: boolean) => void;
 }
+
+/** The angles from a target to an eye. */
+const angles = (x: number, y: number, z: number): THREE.Spherical =>
+  new THREE.Spherical().setFromCartesianCoords(x, y, z);
+
+/** The same turn, by the short way around. */
+const shortWay = (theta: number): number => Math.atan2(Math.sin(theta), Math.cos(theta));
 
 /**
  * Everything that moves the camera by itself, so that two moves never pull at it at
@@ -39,17 +49,19 @@ export function useBaseplatePresetTransition(
   whole: WholeFrame
 ): CameraMoves {
   const animFrameRef = useRef<number | null>(null);
-  const turningRef = useRef(false);
+  const turnRef = useRef<'whole' | 'part' | null>(null);
+  const reframeNextRef = useRef(false);
   const wholeRef = useLatestRef(whole);
 
   const move = useCallback(
-    (duration: number, view: CameraView | null, frame?: CameraFrame) => {
+    function run(duration: number, view: CameraView | null, frame?: CameraFrame): void {
       if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-      turningRef.current = view !== null;
-      const end =
-        view === null
-          ? null
-          : new THREE.Spherical().setFromVector3(new THREE.Vector3(...viewDirection(view)));
+      turnRef.current = view && (frame ? 'part' : 'whole');
+      reframeNextRef.current = false;
+      const end = view && angles(...viewDirection(view));
+      // The controls push an eye off the pole, so a turn over the top keeps its own
+      // angles. It adds what an orbit changes between two steps.
+      let turn: { aim: THREE.Spherical; left: THREE.Spherical } | null = null;
       const startTime = performance.now();
       let done = 0;
 
@@ -63,30 +75,44 @@ export function useBaseplatePresetTransition(
         const controls = controlsRef.current;
         if (controls) {
           const { object: camera, target, domElement: viewport } = controls;
-          const height = viewport?.clientHeight ?? 0;
-          const aspect = viewport && height > 0 ? viewport.clientWidth / height : 1;
+          const { clientWidth = 0, clientHeight = 0 } = viewport ?? {};
+          const aspect = clientWidth > 0 && clientHeight > 0 ? clientWidth / clientHeight : 1;
           const { center, distance } = frame ?? wholeRef.current(aspect);
 
-          const eye = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target));
+          const eyeAngles = (): THREE.Spherical =>
+            angles(...camera.position.clone().sub(target).toArray());
+          const eye = eyeAngles();
           eye.radius = toward(eye.radius, distance);
+          const aim = turn?.aim ?? eye.clone();
           if (end) {
-            eye.phi = toward(eye.phi, end.phi);
-            eye.theta = toward(eye.theta, end.theta);
+            const left = turn?.left ?? eye;
+            aim.phi = toward(aim.phi + eye.phi - left.phi, end.phi);
+            aim.theta = toward(aim.theta + shortWay(eye.theta - left.theta), end.theta);
+            eye.phi = aim.phi;
+            eye.theta = aim.theta;
           }
           target.lerp(new THREE.Vector3(...center), share);
           camera.position.setFromSpherical(eye).add(target);
           camera.up.set(0, 0, 1);
           camera.lookAt(target);
-          if (camera instanceof THREE.OrthographicCamera && height > 0) {
+          if (camera instanceof THREE.OrthographicCamera) {
+            // Its own height: a new one of the canvas scales the zoom when it gets here.
+            const height = camera.top - camera.bottom;
             camera.zoom = toward(camera.zoom, distanceToOrthoZoom(distance, CAMERA_FOV, height));
             camera.updateProjectionMatrix();
           }
           controls.update();
+          turn = { aim, left: eyeAngles() };
           invalidateRef.current?.();
         }
 
-        animFrameRef.current = progress < 1 ? requestAnimationFrame(step) : null;
-        if (progress >= 1) turningRef.current = false;
+        if (progress < 1) {
+          animFrameRef.current = requestAnimationFrame(step);
+          return;
+        }
+        animFrameRef.current = null;
+        turnRef.current = null;
+        if (reframeNextRef.current) run(REFRAME_DURATION, null);
       };
 
       step();
@@ -98,9 +124,14 @@ export function useBaseplatePresetTransition(
     (view, frame) => move(TRANSITION_DURATION, view, frame),
     [move]
   );
-  const reframe = useCallback(() => {
-    if (!turningRef.current) move(REFRAME_DURATION, null);
-  }, [move]);
+  const reframe = useCallback(
+    (sizeChanged: boolean) => {
+      if (turnRef.current === null) move(REFRAME_DURATION, null);
+      // A turn to the whole plate looks at its size at every step.
+      else if (turnRef.current === 'part' && sizeChanged) reframeNextRef.current = true;
+    },
+    [move]
+  );
 
   useEffect(() => {
     return () => {

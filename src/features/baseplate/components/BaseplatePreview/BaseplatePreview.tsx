@@ -264,6 +264,14 @@ function BaseplatePreviewView({
       paddingBack,
     ]
   );
+  const plateSize = (
+    stackField
+      ? ['stack', stackField.widthMm, stackField.depthMm]
+      : [
+          ...[width, depth, gridUnitMm, gridUnitMmY],
+          ...[paddingLeft, paddingRight, paddingFront, paddingBack],
+        ]
+  ).join(' ');
   const { moveCamera, reframe } = useBaseplatePresetTransition(
     controlsRef,
     invalidateRef,
@@ -273,7 +281,7 @@ function BaseplatePreviewView({
   const plateParams = useShownPlateParams();
   const apart = isSplit && splitViewMode === 'exploded' ? pieces : NO_PIECES;
   const cutBounds = useMemo(
-    () => (stackField ? stackCut(stackField, plateParams) : plateCut(plateParams, apart)),
+    () => (stackField ? stackCut(stackField) : plateCut(plateParams, apart)),
     [apart, plateParams, stackField]
   );
   const shownRef = useRef<ShownPlate | null>(null);
@@ -445,6 +453,7 @@ function BaseplatePreviewView({
                   controlsRef={controlsRef}
                   invalidateRef={invalidateRef}
                   whole={wholeFrame}
+                  plateSize={plateSize}
                   reframe={reframe}
                 />
 

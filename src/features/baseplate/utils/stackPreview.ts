@@ -46,6 +46,8 @@ export interface StackPreviewTower {
   }[];
   /** How the plate's flipped copies are turned over (see `planPlateFlip`). */
   readonly flip: PlateFlip;
+  /** Where a cut shows a pocket of the bottom plate (see `cutPlaces`). */
+  readonly places: Float32Array;
   /**
    * Tiling grid position of the piece this tower prints. Set only when towers
    * map 1:1 to split pieces ("no stacks"); when every tower carries both, the
@@ -61,6 +63,10 @@ export interface StackPreviewTowerLayout {
   readonly widthMm: number;
   readonly depthMm: number;
   readonly heightMm: number;
+  /** The bottom plate's cut places, where the scene shows them. */
+  readonly places: Float32Array;
+  /** Half way up the copy nearest the middle, because a gap can be in the middle itself. */
+  readonly plateMiddleMm: number;
 }
 
 export interface StackPreviewResult {
@@ -146,6 +152,13 @@ export function buildStackPreviewMeshes(
 
     const n = Math.max(1, Math.floor(m.tower.copies));
     const towerHeight = (n - 1) * stride + m.plateHeight;
+    const marks: StackMeshArrays = { ...EMPTY, vertices: m.tower.places };
+    const [bottom] = m.tower.layers
+      ? buildMixedTowerLayers(
+          m.tower.layers.map((layer) => ({ ...layer, mesh: marks })),
+          stride
+        )
+      : buildTowerLayers(marks, m.tower.copies, stride, m.tower.flip);
     maxHeight = Math.max(maxHeight, towerHeight);
     towerLayouts.push({
       centerX,
@@ -153,6 +166,8 @@ export function buildStackPreviewMeshes(
       widthMm: m.width,
       depthMm: m.depth,
       heightMm: towerHeight,
+      places: translateMesh(bottom, centerX - midX, centerY - midY, 0).vertices,
+      plateMiddleMm: Math.floor((n - 1) / 2) * stride + m.plateHeight / 2,
     });
   });
 
