@@ -1,14 +1,20 @@
 import { expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_FLOOR_PATTERN_CONFIG } from '@/features/bin-designer/types/floor';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams, Cutout } from '@/shared/types/bin';
+import { resolvePullTab } from '@/shared/utils/pullTabPlan';
 import { resetAllStores } from '@/test/testUtils';
 import { binFeatures } from './binFeatures';
 
 const D = DEFAULT_BIN_PARAMS;
 const t = (key: string): string => key;
 const listed = (over: Partial<BinParams> = {}) =>
-  binFeatures({ ...D, ...over }, t, { nozzleSizeMm: 0.4, shapeEditorOpen: false });
+  binFeatures({ ...D, ...over }, t, {
+    nozzleSizeMm: 0.4,
+    shapeEditorOpen: false,
+    hasTraySettings: true,
+  });
 const ids = (rows: readonly { readonly controlId: string }[]): string[] =>
   rows.map(({ controlId }) => controlId);
 const grid = (cols: number, rows: number): BinParams['compartments'] => ({
@@ -163,4 +169,56 @@ it('adds each feature that is offered, so that it is listed as on', () => {
       controlId
     ).not.toContain(name);
   }
+});
+
+it('divides a compartment into ones with the same floor and color', () => {
+  resetAllStores();
+  const compartments = {
+    ...grid(1, 1),
+    ...{ floorRaises: [6], compartmentColors: ['#333333'], compartmentTexts: ['M3'] },
+  };
+  useDesignerStore.setState({ params: { ...D, compartments } });
+  const row = listed({ compartments }).off.find(({ name }) => name === DIVIDERS);
+  row?.add(useDesignerStore.getState());
+  expect(useDesignerStore.getState().params.compartments).toMatchObject({
+    ...{ cols: 2, rows: 1, cells: [0, 1] },
+    ...{ floorRaises: [6, 6], compartmentColors: ['#333333', '#333333'] },
+    compartmentTexts: ['M3', ''],
+  });
+});
+
+it('has no part for a pull tab that handles take the place of', () => {
+  const pullTab = { ...resolvePullTab(undefined), enabled: true };
+  const tabOf = (over: Partial<BinParams>) =>
+    listed({ pullTab, ...over }).on.find(({ controlId }) => controlId === 'bd-pull-tab');
+  expect(tabOf({})?.parts).toHaveLength(1);
+  expect(tabOf({ handles: { ...D.handles, enabled: true } })?.parts).toEqual([]);
+});
+
+it.each<[string, Partial<BinParams>]>([
+  ['binDesigner.slideTray.title', { slide: { ...D.slide, enabled: true } }],
+  ['binDesigner.knifeRest.title', { knifeRest: { enabled: true } }],
+  ['binDesigner.interior.slotted.title', { style: 'slotted' }],
+  ['binDesigner.base.screwHoles', { base: { ...D.base, style: 'screw' } }],
+  ['help.target.binDesigner.wallStyle.title', { wallPattern: { ...D.wallPattern, enabled: true } }],
+  [
+    'help.target.binDesigner.floorPattern.title',
+    { floorPattern: { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true } },
+  ],
+  ['help.target.binDesigner.wallText.title', { surfaceText: { walls: { front: 'M3' } } }],
+  ['help.target.binDesigner.floorText.title', { surfaceText: { floorText: 'M3' } }],
+])('lists %s only where the bin has it', (name, over) => {
+  expect(names(listed(over).on)).toContain(name);
+  const { on, off } = listed();
+  expect(names([...on, ...off])).not.toContain(name);
+});
+
+it('lists what leads to a setting only while that is there', () => {
+  const caption = { surfaceText: { lidText: 'Bolts' } };
+  const lidText = 'help.target.binDesigner.lidText.title';
+  expect(names(listed(caption).on)).not.toContain(lidText);
+  expect(names(listed({ ...caption, lid: { ...D.lid, enabled: true } }).on)).toContain(lidText);
+  const facts = { nozzleSizeMm: 0.4, shapeEditorOpen: false, hasTraySettings: false };
+  const { on } = binFeatures({ ...D, slide: { ...D.slide, enabled: true } }, t, facts);
+  expect(names(on)).not.toContain('binDesigner.slideTray.title');
 });
