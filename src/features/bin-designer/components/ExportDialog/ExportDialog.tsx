@@ -45,6 +45,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
+import { Checkbox } from '@/design-system';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
@@ -126,6 +127,7 @@ export function ExportDialog() {
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const [justExported, setJustExported] = useState(false);
   const [severalSizes, setSeveralSizes] = useState(false);
+  const [exportList, setExportList] = useState(true);
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
   const taken = useRef({ bin: false, plates: false });
@@ -168,8 +170,12 @@ export function ExportDialog() {
   }, [designName, params, addToast, t]);
 
   const activeFormat: ExportFileFormat = exportFileNameConfig.format ?? 'stl';
+  const listLines = params.label.enabled ? (params.labelList?.length ?? 0) : 0;
+  const listExport = listLines > 0 && exportList;
+  const listPlates = (params.label.mode ?? 'text') === 'socket';
   // With the design's switch off nothing is cut, so a diagonal fit is a reminder.
-  const offerSplit = params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
+  const offerSplit =
+    !listExport && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
   // The search builds the export that failed, which another choice here would not send.
   const findCauseTrial =
@@ -244,7 +250,7 @@ export function ExportDialog() {
 
   // STL + dividers = ZIP; split export = ZIP; otherwise format extension
   const displayExtension =
-    useSplitExport || (activeFormat === 'stl' && hasDividers)
+    listExport || useSplitExport || (activeFormat === 'stl' && hasDividers)
       ? '.zip'
       : FORMAT_EXTENSIONS[activeFormat];
 
@@ -331,7 +337,11 @@ export function ExportDialog() {
     const started = session.current;
     const succeeded = useSplitExport
       ? await downloadSplit(activeFormat, exportFileNameConfig, designName)
-      : await downloadBin(activeFormat, exportFileNameConfig, designName);
+      : params.labelList
+        ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+            labelList: listExport,
+          })
+        : await downloadBin(activeFormat, exportFileNameConfig, designName);
 
     if (!succeeded) return;
     recordExport();
@@ -347,7 +357,7 @@ export function ExportDialog() {
     }
 
     taken.current.bin = true;
-    if (plates.length > 0 && !taken.current.plates) {
+    if (!listExport && plates.length > 0 && !taken.current.plates) {
       if (!useSplitExport) {
         addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
       }
@@ -363,6 +373,8 @@ export function ExportDialog() {
     designName,
     splitPieceCount,
     addToast,
+    listExport,
+    params.labelList,
     plates.length,
     finishExport,
     t,
@@ -415,7 +427,7 @@ export function ExportDialog() {
         label: t('binDesigner.plates.downloadFormat', { format: activeFormat.toUpperCase() }),
         isExporting: isExportingPlates,
         onClick: handleDownloadPlates,
-        visible: plates.length > 0 && engineReady,
+        visible: !listExport && plates.length > 0 && engineReady,
       }}
       splitBanner={
         offerSplit
@@ -453,8 +465,24 @@ export function ExportDialog() {
               : null
       }
       extras={
-        showHandoff || hingePins.length > 0 || findCauseTrial ? (
+        showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (
           <>
+            {listLines > 0 && (
+              <div className="space-y-1">
+                <Checkbox
+                  checked={exportList}
+                  onChange={setExportList}
+                  label={t('binDesigner.export.labelList')}
+                />
+                <p className="text-xs text-content-secondary">
+                  {listExport
+                    ? listPlates
+                      ? t('binDesigner.export.labelListPlates', { count: listLines })
+                      : t('binDesigner.export.labelListBins', { count: listLines })
+                    : t('binDesigner.export.labelListOff')}
+                </p>
+              </div>
+            )}
             {findCauseTrial && (
               <div className="mb-4 rounded-lg border border-error bg-error-muted p-3 text-center">
                 <p className="text-xs text-error">{t('binDesigner.findCause.exportFailed')}</p>

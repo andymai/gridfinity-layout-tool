@@ -906,6 +906,57 @@ describe('ExportDialog', () => {
     expect(screen.queryByLabelText(/split into pieces/i)).not.toBeInTheDocument();
   });
 
+  describe('a design with a label list', () => {
+    const LIST = Array.from({ length: 12 }, (_, i) => [`A${i}`, `B${i}`, `C${i}`]);
+    const withList = (mode: 'text' | 'socket') =>
+      setupStore({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode },
+          labelList: LIST,
+        },
+      });
+
+    it('says what the list export gives and exports it', async () => {
+      withList('text');
+      mockDownloadBin.mockResolvedValue(true);
+      render(<ExportDialog />);
+
+      expect(screen.getByText('You get 12 bins in one ZIP file.')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download stl/i }));
+      });
+      expect(mockDownloadBin).toHaveBeenCalledWith('stl', expect.anything(), 'Untitled Bin', {
+        labelList: true,
+      });
+    });
+
+    it('counts one bin and the plates of each line with swappable labels', () => {
+      withList('socket');
+      render(<ExportDialog />);
+      expect(
+        screen.getByText('You get 1 bin and 12 label plates in one ZIP file.')
+      ).toBeInTheDocument();
+    });
+
+    it('exports only this bin when the list is turned off', async () => {
+      withList('text');
+      mockDownloadBin.mockResolvedValue(true);
+      render(<ExportDialog />);
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Export the label list' }));
+      expect(
+        screen.getByText('You get this bin with the labels of the panel.')
+      ).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /download stl/i }));
+      });
+      expect(mockDownloadBin).toHaveBeenCalledWith('stl', expect.anything(), 'Untitled Bin', {
+        labelList: false,
+      });
+    });
+  });
+
   describe('hinge hardware', () => {
     it('quotes the pin the design needs, cut to length', () => {
       // The pin is hardware the user supplies, so it is a part of this design

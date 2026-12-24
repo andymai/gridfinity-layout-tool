@@ -4,6 +4,11 @@ import { isErr } from '@/core/result';
 import { useDesignerStore } from '../store';
 import { useSettingsStore } from '@/core/store';
 import {
+  recordLabelListReport,
+  useLabelListPreviewStore,
+  withPreviewLine,
+} from '@/features/bin-designer/store/labelListPreview';
+import {
   bridgeManager,
   createDraftSkipGate,
   getActiveKernel,
@@ -165,9 +170,11 @@ export function useGeneration(): void {
       // generation-affecting call below (worker, direct mesh, estimate, cache
       // key, export warm) so a socket's clearance scales with the nozzle. The
       // persisted design (autosave) keeps using `currentParams` — nozzle-free.
+      const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+      const previewLine = useLabelListPreviewStore.getState().line;
       const genParams = withSocketNozzle(
-        currentParams,
-        useSettingsStore.getState().settings.printSettings.nozzleSizeMm
+        withPreviewLine(currentParams, previewLine, nozzle),
+        nozzle
       );
 
       // Instant synchronous draft (best-effort): for the common rectangular bin,
@@ -261,6 +268,9 @@ export function useGeneration(): void {
         setGenerationResult(toMeshPayload(result));
         setGenerationStatus('complete');
         setBuiltEpoch(epoch);
+        if (previewLine !== null && genParams.label.enabled) {
+          recordLabelListReport(epoch, previewLine, result.mesh.labelTextOverflow ?? []);
+        }
 
         // Persist the exact preview mesh so reopening this design next session
         // paints instantly (pre-draft) instead of re-paying the cold start.
@@ -482,6 +492,15 @@ export function useGeneration(): void {
       void (item ? runItemGeneration(item) : runGeneration(params));
     });
   }, [itemKind, params, structure, envelope, runGeneration, runItemGeneration]);
+
+  const previewLine = useLabelListPreviewStore((state) => state.line);
+  const prevPreviewLineRef = useRef(previewLine);
+  useEffect(() => {
+    if (prevPreviewLineRef.current === previewLine) return;
+    prevPreviewLineRef.current = previewLine;
+    if (!initializedRef.current || itemKind !== 'bin') return;
+    void runGeneration(useDesignerStore.getState().params);
+  }, [previewLine, itemKind, runGeneration]);
 
   // Re-generate when the print nozzle changes. Nozzle is not part of the design
   // (so it doesn't bump the epoch), but a socket bin's pocket clearance scales
