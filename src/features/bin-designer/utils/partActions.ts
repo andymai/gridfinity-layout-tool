@@ -9,6 +9,7 @@ import {
   isRectangularSelection,
 } from '@/shared/utils/compartmentGrid';
 import { pullTabCenterDivider } from '@/shared/utils/pullTabCenterPlan';
+import { SLOT_FIELDS } from '@/shared/utils/compartmentRemap';
 import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
@@ -56,6 +57,22 @@ function changesMovedWall(config: CompartmentConfig, between: readonly [number, 
   });
 }
 
+/** A label can take over an empty neighbor. A floor or a color would spread to it. */
+const LABEL_FIELDS: ReadonlySet<string> = new Set([
+  'compartmentTexts',
+  'labelPlateWidths',
+  'labelIcons',
+]);
+
+/** Whether two compartments become one with all that was set for either. The lower id stays. */
+function mergesWhole(config: CompartmentConfig, between: readonly [number, number]): boolean {
+  return SLOT_FIELDS.every((field) => {
+    const kept = config[field]?.[Math.min(...between)] || null;
+    const gone = config[field]?.[Math.max(...between)] || null;
+    return gone === kept || (gone === null && LABEL_FIELDS.has(field));
+  });
+}
+
 /** A center pull tab stands on the first divider that runs from wall to wall. */
 function movesPullTab({ pullTab, compartments }: BinParams, merged: CompartmentConfig): boolean {
   if (!pullTab?.enabled || !resolvePullTabWalls(pullTab).includes('center')) return false;
@@ -72,9 +89,7 @@ function mergedCells(
 ): readonly number[] | null {
   const { compartments } = params;
   if (!between.every((id) => isRectangularCompartment(compartments, id))) return null;
-  if (changesMovedWall(compartments, between)) return null;
-  const [a, b] = between.map((id) => compartments.floorRaises?.[id] ?? 0);
-  if (a !== b) return null;
+  if (changesMovedWall(compartments, between) || !mergesWhole(compartments, between)) return null;
   const cells = compartments.cells.flatMap((id, i) => (between.includes(id) ? [i] : []));
   if (!isRectangularSelection(compartments.cols, cells)) return null;
   const merged = mergeCells(compartments, cells);
