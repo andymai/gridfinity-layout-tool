@@ -119,7 +119,7 @@ import { PipetteIcon } from '@/design-system/Icon';
 import { IconButton } from '@/design-system';
 import { useSwapZoneWithToast } from '../../hooks/useSwapZoneWithToast';
 import { savePreviewColor, usePreviewColor } from '../../hooks/usePreviewColor';
-import { trackSplitView, trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { trackBinSplitView, trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import { PreviewBackgroundScope } from '@/shared/components/preview/usePreviewColors';
 
 interface PreviewCanvasProps {
@@ -418,12 +418,12 @@ function BinPreviewCanvas({
   const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
   const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
   const toggleMeasure = useCallback(() => {
-    trackViewToolUsed('designer', 'measure');
+    trackBinTool('measure');
     setMeasureActive(!measureActive);
   }, [measureActive, setMeasureActive]);
   const changeSplitView = useCallback(
     (mode: SplitViewMode) => {
-      trackSplitView('designer', splitViewMode, mode);
+      trackBinSplitView(splitViewMode, mode);
       setSplitViewMode(mode);
     },
     [splitViewMode, setSplitViewMode]

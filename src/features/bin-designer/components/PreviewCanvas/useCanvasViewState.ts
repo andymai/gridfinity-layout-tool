@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
 import type { CutViewState } from '@/shared/components/preview/cutView/cutViewState';
 import {
@@ -92,7 +92,7 @@ export function useCanvasViewState({
   );
   const setCameraPreset = useCallback(
     (preset: CameraPreset) => {
-      trackViewToolUsed('designer', 'camera_preset');
+      trackBinTool('camera_preset');
       showPreset(preset);
     },
     [showPreset]
@@ -102,23 +102,23 @@ export function useCanvasViewState({
     setCutView(NO_CUT);
   }, [showPreset]);
   const resetView = useCallback(() => {
-    trackViewToolUsed('designer', 'reset');
+    trackBinTool('reset');
     showStartingView();
   }, [showStartingView]);
   const toggleWireframe = useCallback(() => {
-    trackViewToolUsed('designer', 'wireframe');
+    trackBinTool('wireframe');
     setWireframe((w) => !w);
   }, []);
   const toggleXray = useCallback(() => {
-    trackViewToolUsed('designer', 'xray');
+    trackBinTool('xray');
     setXray((x) => !x);
   }, []);
   const toggleCut = useCallback(() => {
-    trackViewToolUsed('designer', 'cut');
+    trackBinTool('cut');
     setCutView(toggled);
   }, []);
   const pressCut = useCallback(() => {
-    trackViewToolUsed('designer', 'cut');
+    trackBinTool('cut');
     setCutView(pressCutButton);
   }, []);
   const placeCut = useCallback(
@@ -139,19 +139,19 @@ export function useCanvasViewState({
     []
   );
   const toggleProjection = useCallback(() => {
-    trackViewToolUsed('designer', 'projection');
+    trackBinTool('projection');
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, []);
   const separateLid = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setLidOffsetMm(mm);
   }, []);
   const separateFeet = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setFeetOffsetMm(mm);
   }, []);
   const separateRest = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setRestOffsetMm(mm);
   }, []);
   // Clear active preset when user manually orbits

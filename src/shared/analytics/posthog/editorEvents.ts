@@ -56,6 +56,7 @@ interface SizeRun {
   readonly surface: EditorSurface;
   readonly fields: Set<SizeField>;
   readonly counts: Record<SizeInput, number>;
+  readonly stopWatchingConsent: () => void;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -64,7 +65,10 @@ let run: SizeRun | null = null;
 function takeRun(): SizeRun | null {
   const taken = run;
   run = null;
-  if (taken) clearTimeout(taken.timer);
+  if (taken) {
+    clearTimeout(taken.timer);
+    taken.stopWatchingConsent();
+  }
   document.removeEventListener('visibilitychange', sendRunWhenHidden);
   window.removeEventListener('pagehide', sendRun, { capture: true });
   return taken;
@@ -72,7 +76,7 @@ function takeRun(): SizeRun | null {
 
 function sendRun(): void {
   const taken = takeRun();
-  if (!taken || !mayRecord()) return;
+  if (!taken) return;
   const { surface, fields, counts } = taken;
   trackEvent('size_edited', { surface, fields: [...fields].sort().join(','), ...counts });
 }
@@ -83,10 +87,7 @@ function sendRunWhenHidden(): void {
 
 /** Sums a run of edits into one event, because every click on a stepper is an edit. */
 export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: SizeInput): void {
-  if (!mayRecord()) {
-    takeRun();
-    return;
-  }
+  if (!mayRecord()) return;
   if (run && run.surface !== surface) sendRun();
   if (run) {
     clearTimeout(run.timer);
@@ -97,7 +98,16 @@ export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: S
     window.addEventListener('pagehide', sendRun, { capture: true });
   }
   const timer = setTimeout(sendRun, SIZE_RUN_IDLE_MS);
-  run = run ?? { surface, fields: new Set(), counts: { in_field: 0, by_button: 0 }, timer };
+  run = run ?? {
+    surface,
+    fields: new Set(),
+    counts: { in_field: 0, by_button: 0 },
+    // At once, so that turning it off and on again does not bring the run back.
+    stopWatchingConsent: useSettingsStore.subscribe(() => {
+      if (!mayRecord()) takeRun();
+    }),
+    timer,
+  };
   run.timer = timer;
   run.fields.add(field);
   run.counts[input] += 1;
