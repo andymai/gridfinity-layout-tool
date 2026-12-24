@@ -22,6 +22,7 @@ const engine = vi.hoisted(() => {
     draftBuilds: [] as unknown[],
     finishDrafts: false,
     finishExact: false,
+    failExact: false,
   };
   return state;
 });
@@ -40,6 +41,7 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => {
     isDestroyed: false,
     generateBaseplate: (params: unknown) => {
       engine.exactBuilds.push(params);
+      if (engine.failExact) return Promise.reject(new Error('Timed out'));
       return engine.finishExact ? Promise.resolve({ mesh, timingMs: 1 }) : pending;
     },
   };
@@ -110,6 +112,7 @@ describe('useBaseplateGeneration first load', () => {
     engine.draftBuilds = [];
     engine.finishDrafts = false;
     engine.finishExact = false;
+    engine.failExact = false;
   });
 
   it('paints a split pop-out plate before any kernel is up', () => {
@@ -236,6 +239,57 @@ describe('useBaseplateGeneration first load', () => {
     await land(() => engine.landDraft(true));
 
     expect(page().pieceMeshes[0].mesh.vertices?.[0]).toBe(7);
+  });
+
+  describe('when the exact build fails', () => {
+    beforeEach(() => {
+      engine.failExact = true;
+    });
+
+    it('says so instead of passing off a stand-in as the plate', async () => {
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+
+      expect(page().generation.status).toBe('error');
+      expect(hasMeshOnScreen(page())).toBe(false);
+    });
+
+    it('recovers when the draft kernel arrives later', async () => {
+      engine.finishDrafts = true;
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
+
+    it('keeps a draft that shows the pop-out holes', async () => {
+      engine.failExact = false;
+      engine.finishDrafts = true;
+      openPlate(POP_OUT_PLATE);
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      await land(() => engine.landDraft(true));
+
+      engine.failExact = true;
+      engine.finishDrafts = false;
+      await land(() => openPlate({ ...POP_OUT_PLATE, paddingLeft: mm(16) }));
+
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
+
+    it('keeps a plate whose first paint draws everything', async () => {
+      openPlate({ ...POP_OUT_PLATE, magnetPopOutHoles: false, ecoPlate: false });
+      renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+
+      expect(page().generation.status).toBe('complete');
+      expect(hasMeshOnScreen(page())).toBe(true);
+    });
   });
 
   /** The canvas reads split and unsplit meshes from different slots. */
