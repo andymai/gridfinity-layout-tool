@@ -16,7 +16,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { useSettingsStore } from '@/core/store';
-import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 
 const GHOST_OPACITY = 0.85;
@@ -46,7 +46,7 @@ export function GhostPaddingOutline({
   isGenerating,
 }: GhostPaddingOutlineProps) {
   const { invalidate, size } = useThree();
-  const backdrop = usePreviewBackgroundSwatch();
+  const backdrop = useShownBackdrop();
   const ghostColor = useSettingsStore((s) =>
     sceneHighlight(s.settings.baseplateFilamentColor, backdrop)
   );

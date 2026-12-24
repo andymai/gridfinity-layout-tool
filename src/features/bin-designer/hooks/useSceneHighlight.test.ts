@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from '@/core/store/settings';
+import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
 import { SCENE_HIGHLIGHT, SCENE_HIGHLIGHT_ON_BLUE } from '@/shared/utils/sceneHighlight';
 import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '../store/designer';
@@ -37,6 +38,14 @@ describe('useSceneHighlight', () => {
     expect(result.current).toBe(SCENE_HIGHLIGHT);
     act(() => savePreviewColor(BLUE));
     expect(result.current).toBe(SCENE_HIGHLIGHT_ON_BLUE);
+  });
+
+  it('follows a backdrop that Ask AI shows before it is applied', () => {
+    const { result } = renderHook(() => useSceneHighlight());
+    act(() => setAppearancePreview({ previewBackground: BLUE }));
+    expect(result.current).toBe(SCENE_HIGHLIGHT_ON_BLUE);
+    act(() => setAppearancePreview(null));
+    expect(result.current).toBe(SCENE_HIGHLIGHT);
   });
 
   it('stands out from parts that keep the preview color on a bin with several colors', () => {
