@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { plateCoreShare } from '@/shared/printSettings/filament';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import {
@@ -12,6 +13,7 @@ import {
   deepestCutoutDepthMm,
   defaultFitTestThicknessMm,
   fitTestCutoutSpans,
+  fitTestCoreMm3,
   fitTestCutouts,
   fitTestFootprintMm,
   estimateFitTestVolumeMm3,
@@ -476,6 +478,25 @@ describe('fitTestWallAreaMm2', () => {
     const area = (cutDepth: number): number => fitTestWallAreaMm2(board({}, [pocket(cutDepth)]), 5);
     expect(area(1) - fitTestWallAreaMm2(board({}, []), 5)).toBeCloseTo(60);
     expect(area(8) - area(1)).toBeCloseTo(60 * 4);
+  });
+});
+
+describe('fitTestCoreMm3', () => {
+  const pocket = (cutDepth: number, split?: Cutout['split']): Cutout =>
+    cutout({ shape: 'rectangle', width: 20, depth: 10, cutDepth, cornerRadius: 0, split });
+  const taken = (from: Cutout): number =>
+    fitTestCoreMm3(board({}, []), 5, 0) - fitTestCoreMm3(board({}, [from]), 5, 0);
+  const inPlate = (thicknessMm: number): number => plateCoreShare(thicknessMm) * thicknessMm;
+
+  it('leaves a floor under a pocket only the core that is left between its own shells', () => {
+    expect(taken(pocket(2))).toBeCloseTo(200 * (inPlate(5) - inPlate(3)));
+    expect(taken(pocket(4))).toBeCloseTo(200 * inPlate(5));
+    expect(taken(pocket(8))).toBeCloseTo(200 * inPlate(5));
+  });
+
+  it('takes the floor of each side of a split pocket on its own', () => {
+    const halves = pocket(1, { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 4 });
+    expect(taken(halves)).toBeCloseTo(100 * (inPlate(5) - inPlate(4)) + 100 * inPlate(5));
   });
 });
 

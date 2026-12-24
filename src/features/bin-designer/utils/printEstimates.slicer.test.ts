@@ -252,6 +252,18 @@ describe('estimatePrint against slicers', () => {
     expect(grams(solid(3, 2, 4, everywhere))).toBeCloseTo(grams(bin(3, 2, 4)), 1);
   });
 
+  it('takes holes in dividers from the core of the dividers, not from that of the walls', () => {
+    const sides = { left: false, right: false, front: false, back: false };
+    const open = { ...wallPattern, sides, dividers: true };
+    const saved = (wall: number, infill: number): number => {
+      const divided = bin(4, 4, 8, { ...grid(4, 4), wallThickness: wall });
+      const grams = (params: BinParams): number => estimatePrint(params, at(infill)).gramsFilament;
+      return grams(divided) - grams({ ...divided, wallPattern: open });
+    };
+    expect(saved(2.4, 100)).toBeGreaterThan(20);
+    expect(saved(2.4, 15)).toBeCloseTo(saved(2.4, 100), 0);
+  });
+
   it('counts the wider lines of a wider nozzle', () => {
     const grams = (nozzleSizeMm: number): number =>
       estimatePrint(solid(3, 2, 4), { ...at(15), nozzleSizeMm }).gramsFilament;
