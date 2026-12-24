@@ -62,6 +62,16 @@ describe('useToolPanelFit', () => {
     expect(view().leftPanelPeek).toBe(true);
   });
 
+  it('leaves a panel open that something else opened for the same jump', () => {
+    renderHook(() => useToolPanelFit());
+    act(() => view().setLeftPanelYielded(true));
+    act(() => {
+      view().toggleLeftPanel();
+      helpJump();
+    });
+    expect(view().leftPanelPeek).toBe(true);
+  });
+
   it('stops its Help listener when the panel leaves', () => {
     const { unmount } = renderHook(() => useToolPanelFit());
     act(() => view().setLeftPanelYielded(true));
