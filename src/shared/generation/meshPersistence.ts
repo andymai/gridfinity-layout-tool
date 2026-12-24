@@ -100,8 +100,6 @@ const MESH_CACHE_VERSION = 'v32';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
- * `bin62`: the edge of an outer wall cutout is colored as the wall in a bin with dividers,
- * where it took the dividers' color.
  * `bin61`: a cutout or raised shape in a corner takes the cavity's curve, and its scoop
  * follows that curve.
  * `bin60`: an insert stays inside the rounded corners of the cavity and inside a wall that
