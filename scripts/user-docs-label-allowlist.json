@@ -255,5 +255,9 @@
     "workshop.repeat.dy",
     "your2026.empty.sample"
   ],
-  "exempt": {}
+  "exempt": {
+    "previewBar.recolor": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed.",
+    "previewBar.swapTwo": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed.",
+    "previewBar.takeApart": "Only behind the Edit on the Model Labs flag. Name it on a page when the flag is removed."
+  }
 }
