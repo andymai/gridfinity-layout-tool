@@ -5,7 +5,7 @@ import { useToastStore } from '@/core/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type * as Manifest from '@/features/bin-designer/settingsManifest';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { resetAllStores } from '@/test/testUtils';
 import type { PartToolbarHandle } from './PartToolbar';
@@ -98,6 +98,28 @@ describe('the settings of the part', () => {
     expect(waiting?.aborted).toBe(false);
     select('wall:front');
     expect(waiting?.aborted).toBe(true);
+  });
+
+  it('do not come back into view when the design changes', () => {
+    const { compartments } = DEFAULT_BIN_PARAMS;
+    const setGrid = (own: Partial<CompartmentConfig>) =>
+      act(() =>
+        useDesignerStore.getState().setParam('compartments', {
+          ...compartments,
+          cols: 2,
+          cells: [0, 1],
+          ...own,
+        })
+      );
+    setGrid({});
+    show();
+    select('divider:y:1:0');
+    expect(jump).toHaveBeenCalledTimes(1);
+    setGrid({
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 2, offsetEnd: -2 }],
+    });
+    expect(bar()).toBeVisible();
+    expect(jump).toHaveBeenCalledTimes(1);
   });
 
   it('take the keyboard on Edit', () => {
