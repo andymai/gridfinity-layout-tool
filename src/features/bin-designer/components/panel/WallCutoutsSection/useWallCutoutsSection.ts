@@ -4,6 +4,11 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
 import { wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
+import {
+  DEFAULT_CUTOUT_HEIGHT,
+  DEFAULT_CUTOUT_SPAN,
+  turnOnWallCutouts,
+} from '@/features/bin-designer/utils/turnOn';
 import { getFeatureStatus } from '@/shared/constraints';
 import { isLidBlockedBySection } from '@/shared/utils/lidCompatibility';
 import type {
@@ -19,10 +24,7 @@ import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import type { SectionMeta } from '../types';
 
 const ALL_SIDES: readonly WallSide[] = ['front', 'back', 'left', 'right', 'interior'];
-const OUTER_SIDES: readonly WallSide[] = ['front', 'back', 'left', 'right'];
 const STEP = 5;
-const DEFAULT_SPAN = 70;
-const DEFAULT_HEIGHT = 50;
 /** Stepper granularity for the two corner radii, in mm. */
 const CORNER_STEP = 0.5;
 /**
@@ -48,13 +50,12 @@ function interiorFollowsPaths(params: BinParams): boolean {
 }
 
 export function useWallCutoutsSection() {
-  const { walls, updateWalls, updateWallSide, params, interiorCutoutChosen } = useDesignerStore(
+  const { walls, updateWalls, updateWallSide, params } = useDesignerStore(
     useShallow((s) => ({
       walls: s.params.walls,
       updateWalls: s.updateWalls,
       updateWallSide: s.updateWallSide,
       params: s.params,
-      interiorCutoutChosen: s.ui.interiorCutoutChosen,
     }))
   );
   const t = useTranslation();
@@ -81,29 +82,8 @@ export function useWallCutoutsSection() {
       updateWalls({ enabled: false });
       return;
     }
-    // Enabling on a multi-compartment bin: also cut the interior dividers so
-    // the opening carries through the bin instead of leaving full-height
-    // dividers behind notched outer walls. Skipped once the user
-    // has made an explicit interior choice, so turning it off stays off.
-    const hasDividers = params.compartments.cols > 1 || params.compartments.rows > 1;
-    if (hasDividers && !walls.interior.enabled && !interiorCutoutChosen) {
-      const source = OUTER_SIDES.map((s) => walls[s]).find((c) => c.enabled);
-      updateWalls({
-        enabled: true,
-        interior: {
-          enabled: true,
-          width: source?.width ?? DEFAULT_SPAN,
-          depth: source?.depth ?? DEFAULT_HEIGHT,
-          alignment: source?.alignment ?? 'center',
-          offset: source?.offset ?? 0,
-          widthMm: source?.widthMm ?? null,
-          depthMm: source?.depthMm,
-        },
-      });
-      return;
-    }
-    updateWalls({ enabled: true });
-  }, [walls, updateWalls, params.compartments, interiorCutoutChosen]);
+    turnOnWallCutouts(useDesignerStore.getState());
+  }, [walls.enabled, updateWalls]);
 
   const toggleSide = useCallback(
     (side: WallSide) => {
@@ -113,8 +93,8 @@ export function useWallCutoutsSection() {
       } else {
         // When linked, copy values from first active side; otherwise use defaults
         const fallback: Omit<WallCutout, 'enabled'> = {
-          width: DEFAULT_SPAN,
-          depth: DEFAULT_HEIGHT,
+          width: DEFAULT_CUTOUT_SPAN,
+          depth: DEFAULT_CUTOUT_HEIGHT,
           alignment: 'center',
           offset: 0,
           widthMm: null,
