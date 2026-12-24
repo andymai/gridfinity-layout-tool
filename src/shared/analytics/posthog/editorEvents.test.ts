@@ -122,6 +122,16 @@ describe('editorEvents', () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
+  it('drops a waiting run for good, even when analytics comes back on before it is sent', async () => {
+    const { trackSizeEdit } = await load();
+    const setAnalytics = await analyticsSwitch();
+    trackSizeEdit('designer', 'width', 'in_field');
+    setAnalytics(false);
+    setAnalytics(true);
+    vi.advanceTimersByTime(60_000);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
   it('sends nothing that was done while analytics was off', async () => {
     const { trackSizeEdit, trackViewToolUsed } = await load();
     const setAnalytics = await analyticsSwitch();

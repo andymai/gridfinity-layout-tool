@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
+import { trackBinTool } from '@/features/bin-designer/utils/binEvents';
 import type { CameraPreset } from '@/shared/utils/cameraPresets';
 import type { Projection } from '../preview';
 import { LID_OFFSET_DEFAULT } from '../preview';
@@ -84,38 +84,38 @@ export function useCanvasViewState({
   );
   const setCameraPreset = useCallback(
     (preset: CameraPreset) => {
-      trackViewToolUsed('designer', 'camera_preset');
+      trackBinTool('camera_preset');
       showPreset(preset);
     },
     [showPreset]
   );
   const showStartingView = useCallback(() => showPreset('isometric'), [showPreset]);
   const resetView = useCallback(() => {
-    trackViewToolUsed('designer', 'reset');
+    trackBinTool('reset');
     showStartingView();
   }, [showStartingView]);
   const toggleWireframe = useCallback(() => {
-    trackViewToolUsed('designer', 'wireframe');
+    trackBinTool('wireframe');
     setWireframe((w) => !w);
   }, []);
   const toggleXray = useCallback(() => {
-    trackViewToolUsed('designer', 'xray');
+    trackBinTool('xray');
     setXray((x) => !x);
   }, []);
   const toggleProjection = useCallback(() => {
-    trackViewToolUsed('designer', 'projection');
+    trackBinTool('projection');
     setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
   }, []);
   const separateLid = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setLidOffsetMm(mm);
   }, []);
   const separateFeet = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setFeetOffsetMm(mm);
   }, []);
   const separateRest = useCallback((mm: number) => {
-    trackViewToolUsed('designer', 'parts_apart');
+    trackBinTool('parts_apart');
     setRestOffsetMm(mm);
   }, []);
   // Clear active preset when user manually orbits

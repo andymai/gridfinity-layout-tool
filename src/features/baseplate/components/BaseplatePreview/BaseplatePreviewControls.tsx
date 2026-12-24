@@ -12,10 +12,13 @@ import {
   IconPerspective,
   IconOrthographic,
 } from '@/shared/components/preview/previewIcons';
+import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
 import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
+
+const countColorMenu = (): void => trackViewToolUsed('baseplate', 'color');
 
 const WIDE_LABEL = 'hidden whitespace-nowrap @[50rem]:inline';
 
@@ -55,7 +58,7 @@ export function BaseplatePreviewControls({
     open: colorPickerOpen,
     setOpen: setColorPickerOpen,
     desktopRef: desktopPickerRef,
-  } = usePreviewColorMenu('baseplate', !isMobile);
+  } = usePreviewColorMenu(countColorMenu, !isMobile);
 
   const handleColorSelect = useCallback(
     (color: string) => {

@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { trackViewToolUsed } from '@/shared/analytics/posthog/editorEvents';
-import type { EditorSurface } from '@/shared/analytics/posthog/editorEvents';
 
 /**
  * Open state of a 3D preview toolbar's Color popover. Escape closes it. As a
  * popover, a click outside `desktopRef` closes it too; as a sheet, its backdrop
- * does.
+ * does. `onOpened` has to be the same function on every render.
  */
-export function usePreviewColorMenu(surface: EditorSurface, isPopover: boolean) {
+export function usePreviewColorMenu(onOpened: () => void, isPopover: boolean) {
   const [open, setOpen] = useState(false);
   const desktopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) trackViewToolUsed(surface, 'color');
-  }, [open, surface]);
+    if (open) onOpened();
+  }, [open, onOpened]);
 
   useEffect(() => {
     if (!open || !isPopover) return;
