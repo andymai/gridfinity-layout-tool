@@ -43,6 +43,7 @@ import { DimensionLabels } from './DimensionLabels';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
 import { BaseplatePreviewError } from './BaseplatePreviewError';
+import { isFirstPlateBuild } from './isFirstPlateBuild';
 import { MissingDetailNotice } from './MissingDetailNotice';
 import { overlayStatusText } from './overlayStatusText';
 import { useGenerationElapsed } from './useGenerationElapsed';
@@ -277,11 +278,11 @@ function BaseplatePreviewView({
    * blocking spinner into a subtle pill.
    */
   const hasDirectPreview = hasAnyMesh && isGenerating;
-  /**
-   * The first build of a plate with no draft, such as a shaped one. The scene
-   * shows with the plate's outline, because the exact mesh can be a long wait.
-   */
-  const isFirstBuild = isGenerating && !hasError && !(isSplit ? hasSplitMeshes : hasMesh);
+  const isFirstBuild = isFirstPlateBuild({
+    hasPlateMesh: isSplit ? hasSplitMeshes : hasMesh,
+    isGenerating,
+    hasError,
+  });
   const showScene = hasAnyMesh || isFirstBuild;
   const showInitSkeleton = isWasmLoading && !showScene;
 
@@ -291,7 +292,7 @@ function BaseplatePreviewView({
   return (
     <div
       className="@container relative h-full w-full touch-manipulation"
-      role="img"
+      role="group"
       aria-label={t('baseplate.title')}
     >
       {/* Initial load skeleton -- matches bin designer PreviewSkeleton. */}
