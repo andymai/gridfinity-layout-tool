@@ -94,18 +94,18 @@ export function PartBar({
     if (!el || !view) return;
     const own = { width: el.offsetWidth, height: el.offsetHeight };
     const size = { width: view.clientWidth, height: view.clientHeight };
-    const { x, y } = placeBeside(place, own, size, {
+    const spot = placeBeside(place, own, size, {
       atBottom: [...standingAt('bottom', view), ...(viewCube ? [viewCubeRoom(size)] : [])],
       atRight: standingAt('right', view),
       topPx: topOf(view),
     });
-    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    el.style.visibility = 'visible';
+    el.style.visibility = spot ? 'visible' : 'hidden';
+    if (spot) el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
   };
   useImperativeHandle(handle, () => ({ moveTo: move }));
-  // Its size follows its buttons and the language. A new one waits for the next frame.
+  // Its size follows its buttons and the language, and its room the panel at the right.
   useLayoutEffect(() => {
-    if (lastPlace.current && bar.current?.style.visibility === 'visible') move(lastPlace.current);
+    if (lastPlace.current) move(lastPlace.current);
   });
 
   return (

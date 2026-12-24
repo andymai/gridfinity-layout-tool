@@ -26,14 +26,14 @@ interface Taken {
 
 /**
  * Above it, or below it where the top is taken, always within the view, over what
- * stands at the bottom and left of what stands at the right.
+ * stands at the bottom and left of what stands at the right. Null without room for it.
  */
 export function placeBeside(
   place: ScreenRect,
   own: Size,
   view: Size,
   { atBottom = [], atRight = [], topPx = TOP_PX }: Taken = {}
-): { readonly x: number; readonly y: number } {
+): { readonly x: number; readonly y: number } | null {
   const lowestAt = (x: number): number => {
     const under = atBottom.filter(
       ({ left, right }) => left < x + own.width + EDGE_PX && right > x - EDGE_PX
@@ -67,5 +67,5 @@ export function placeBeside(
   if (beside >= EDGE_PX) return { x: beside, y: heightAt(beside) };
   const below = Math.max(...inTheWay.map(({ bottom }) => bottom)) + EDGE_PX;
   const free = [x, EDGE_PX].find((left) => below <= lowestAt(left));
-  return free === undefined ? { x, y } : { x: free, y: below };
+  return free === undefined ? null : { x: free, y: below };
 }
