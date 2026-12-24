@@ -44,6 +44,7 @@ import {
   CompartmentDimensions,
   CompartmentPicker,
   PartPicker,
+  SupportAreas,
   MeasureTool,
   BinNameLabel,
   PreviewControls,
@@ -103,7 +104,8 @@ import {
   shownFramingBox,
   shownSize,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
-import { useSceneHighlight } from '../../hooks/useSceneHighlight';
+import { useSceneHighlight, useSceneWarning } from '../../hooks/useSceneHighlight';
+import { useSupportAreas } from '../../hooks/useSupportAreas';
 import { PreviewContextSync } from './PreviewContextSync';
 import { useCanvasViewState } from './useCanvasViewState';
 import { isCanvasOnTop, visibleCanvasView } from './canvasViews';
@@ -111,6 +113,7 @@ import type { CanvasRole, CanvasViewCommands } from './canvasViews';
 import { PreviewBottom } from '@/shared/components/preview/bars/PreviewBottom';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { ORBIT_LIMITS } from '@/shared/utils/cameraPresets';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
@@ -413,6 +416,7 @@ function BinPreviewCanvas({
   const cutStartsAt = useMemo(() => (envelope ? {} : cutStart(params)), [envelope, params]);
   const { cut, setModelBox } = useCut(cutView.on ? cutView.placement : null, cutBody, cutStartsAt);
   const highlight = useSceneHighlight();
+  const warning = useSceneWarning();
 
   const swapZoneWithToast = useSwapZoneWithToast();
 
@@ -533,6 +537,8 @@ function BinPreviewCanvas({
   const modelEditing = useFeatureFlag('model_editing');
   /** The view bar and the tool bar, in place of the older controls. */
   const barsShown = modelEditing && !hideChrome;
+  const canCheckSupports = barsShown && isBinKind && !needsSplit && !resolveSlant(params);
+  const supports = useSupportAreas(canCheckSupports && view.supportsShown);
   const hiddenParts = useHiddenParts({
     canHide: { lid: showLidSlider, feet: showFeetSlider, rest: showRestSlider },
     barsShown,
@@ -920,6 +926,10 @@ function BinPreviewCanvas({
                 />
               )}
 
+              {supports && (
+                <SupportAreas surface={supports} color={warning} cut={cut?.plane ?? null} />
+              )}
+
               {pickingParts && (
                 <PartPicker
                   modelRef={modelRef}
@@ -963,6 +973,9 @@ function BinPreviewCanvas({
                 hasLooseRest={showRestSlider}
                 isSplit={needsSplit}
                 offersSizes={!isPreview && isBinKind && !showSplitPieces}
+                {...(canCheckSupports
+                  ? { supports: { color: warning, found: supports && supports.length > 0 } }
+                  : {})}
                 {...(!isPreview && isBinKind && !inWorkspace
                   ? { features: { lightsParts: !showSplitPieces, onEndTool: endTool } }
                   : {})}

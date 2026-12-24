@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
 import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
+import { boundOf } from '@/shared/components/preview/parts/clippedSurface';
 import { PartTint } from '@/shared/components/preview/parts/PartTint';
 import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
 import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
@@ -63,11 +64,7 @@ export function PlatePartPicker({
 }: PlatePartPickerProps) {
   const bodies = usePlateBodies(params);
   const parts = usePlateParts(params);
-  const kept = useMemo<Bound | null>(() => {
-    if (!cut) return null;
-    const { normal, constant } = cut;
-    return [normal.x, normal.y, normal.z, constant + normal.z * PLATE_LIFT_MM];
-  }, [cut]);
+  const kept = useMemo(() => cut && boundOf(cut, PLATE_LIFT_MM), [cut]);
 
   const pick = useMemo(() => platePicker(bodies, params), [bodies, params]);
   const keyAt = useCallback(

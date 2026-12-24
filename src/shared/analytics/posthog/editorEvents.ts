@@ -21,6 +21,7 @@ export type ViewTool =
   | 'projection'
   | 'measure'
   | 'sizes'
+  | 'supports'
   | 'color'
   | 'split_assembled'
   | 'split_exploded'

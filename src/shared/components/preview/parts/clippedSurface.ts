@@ -1,5 +1,12 @@
+import type { CutPlaneEquation } from '../cutView/cutPlacement';
+
 /** Inside where `nx·x + ny·y + nz·z + d >= 0`, in mm in the frame of the mesh. */
 export type Bound = readonly [nx: number, ny: number, nz: number, d: number];
+
+/** The side that a cut keeps, for a mesh that the scene lifts. */
+export function boundOf({ normal, constant }: CutPlaneEquation, liftMm: number): Bound {
+  return [normal.x, normal.y, normal.z, constant + normal.z * liftMm];
+}
 
 /** Within all of its bounds, so it is convex. */
 export type Piece = readonly Bound[];
