@@ -12,7 +12,11 @@
 
 import type { FaceGroupData } from '@/shared/types/generation';
 import { FeatureTag } from '@/shared/types/generation';
-import type { ThreeMFColorConfig } from '@/shared/generation/export';
+import type { ThreeMFColorConfig, ThreeMFPrintSettings } from '@/shared/generation/export';
+import { export3MF } from '@/shared/generation/export';
+import { parseSTLBinary } from '@/shared/generation/stlParser';
+import { isErr, ok } from '@/core/result';
+import type { Result, ValidationError } from '@/core/result';
 import type { FeatureColorConfig } from '../types';
 import { getZoneColor, normalizeHex } from '../types/featureColors';
 
@@ -22,6 +26,28 @@ export function labelPlateColorKey(featureColors: FeatureColorConfig | undefined
   const bodyHex = normalizeHex(getZoneColor(featureColors, 'labelTab'));
   const textHex = normalizeHex(getZoneColor(featureColors, 'text'));
   return bodyHex === textHex ? '' : `${bodyHex}|${textHex}`;
+}
+
+export function buildLabelPlates3MF(
+  plates: { readonly data: ArrayBuffer; readonly faceGroups?: readonly FaceGroupData[] },
+  featureColors: FeatureColorConfig | undefined,
+  name: string,
+  printSettings: ThreeMFPrintSettings
+): Result<Blob, ValidationError> {
+  const parsed = parseSTLBinary(plates.data);
+  if (isErr(parsed)) return parsed;
+  const { vertices, normals } = parsed.value;
+  return ok(
+    export3MF(vertices, normals, {
+      name,
+      colorConfig: buildLabelPlateColorConfig(
+        plates.faceGroups,
+        vertices.length / 9,
+        featureColors
+      ),
+      printSettings,
+    })
+  );
 }
 
 export function buildLabelPlateColorConfig(

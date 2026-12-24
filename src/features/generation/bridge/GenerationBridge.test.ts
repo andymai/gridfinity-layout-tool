@@ -707,6 +707,61 @@ describe('GenerationBridge', () => {
       expect(result.lidFaceGroups).toEqual(lidFaceGroups);
     });
 
+    it('resolves with the labels that do not fit', async () => {
+      const initPromise = bridge.init();
+      await vi.advanceTimersByTimeAsync(10);
+      await initPromise;
+
+      const combinedPromise = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl');
+      await vi.advanceTimersByTimeAsync(0);
+      const msg = getWorker().messages.find(
+        (m) => (m as { type: string }).type === 'EXPORT_COMBINED'
+      ) as { type: string; payload: { requestId: string } };
+
+      const labelTextOverflow = [{ scope: 'compartment' as const, index: 1 }];
+      getWorker().simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: msg.payload.requestId,
+        pieces: [{ data: new ArrayBuffer(84), label: 'bin' }],
+        format: 'stl',
+        labelTextOverflow,
+      });
+
+      expect((await combinedPromise).labelTextOverflow).toEqual(labelTextOverflow);
+    });
+
+    it('resolves a plate export with the count of texts that do not fit', async () => {
+      const initPromise = bridge.init();
+      await vi.advanceTimersByTimeAsync(10);
+      await initPromise;
+
+      const platesPromise = bridge.exportLabelPlates(
+        [{ widthU: 1, text: 'M3' }],
+        {
+          textMode: 'flat',
+          textDepthMm: 0.4,
+          textDefaults: DEFAULT_BIN_PARAMS.textDefaults,
+          v1Channels: true,
+        },
+        'stl'
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      const msg = getWorker().messages.find(
+        (m) => (m as { type: string }).type === 'EXPORT_LABEL_PLATES'
+      ) as { type: string; payload: { requestId: string } };
+
+      getWorker().simulateResponse({
+        type: 'BASEPLATE_EXPORT_RESULT',
+        requestId: msg.payload.requestId,
+        data: new ArrayBuffer(84),
+        format: 'stl',
+        fileName: 'plates.stl',
+        textOverflowCount: 1,
+      });
+
+      expect((await platesPromise).textOverflowCount).toBe(1);
+    });
+
     type CombinedRequest = { type: string; payload: { requestId: string; only?: string } };
 
     function combinedRequests(worker: MockWorker): CombinedRequest[] {

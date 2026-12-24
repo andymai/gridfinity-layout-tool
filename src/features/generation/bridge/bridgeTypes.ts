@@ -14,6 +14,7 @@ import type {
   CombinedExportPiece,
   FaceGroupData,
   KernelName,
+  LabelTextOverflow,
   PerfSnapshot,
 } from './types';
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
@@ -83,6 +84,7 @@ export interface CombinedExportResult {
    * list — indices from one cannot address the other.
    */
   readonly lidFaceGroups?: readonly FaceGroupData[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 /** Result from a successful split export */
@@ -113,6 +115,7 @@ export interface BaseplateExportResult {
    * exports populate this today (two-color plates).
    */
   readonly faceGroups?: readonly FaceGroupData[];
+  readonly textOverflowCount?: number;
 }
 
 /** Information about the WASM threading capabilities */

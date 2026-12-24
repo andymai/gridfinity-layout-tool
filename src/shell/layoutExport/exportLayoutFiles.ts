@@ -40,11 +40,7 @@ import {
 } from '@/shared/generation/buildProjectFile';
 import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
-import {
-  LABEL_PLATE_V1_CHANNELS,
-  labelPlateTextMode,
-  snapTextDepthToLayers,
-} from '@/shared/constants/labelPlates';
+import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
@@ -322,13 +318,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       const sheetTotal = platePlan.groups.reduce((sum, g) => sum + g.sheets.length, 0);
       if (sheetTotal > 0) onProgress?.({ phase: 'labels', current: 0, total: sheetTotal });
       for (const group of platePlan.groups) {
-        const options = {
-          textMode: labelPlateTextMode(group.textDefaults.mode),
-          textDepthMm: snapTextDepthToLayers(group.textDefaults.depth, printSettings.layerHeightMm),
-          textDefaults: group.textDefaults,
-          v1Channels: LABEL_PLATE_V1_CHANNELS,
-          textSizeCaptions: group.textSizeCaptions,
-        };
+        const options = labelPlateExportOptions(
+          group.textDefaults,
+          printSettings.layerHeightMm,
+          group.textSizeCaptions
+        );
         const sheetPaths: string[] = [];
         for (const sheet of group.sheets) {
           const path = `labels/${sheetNames[nameIndex++]}`;
