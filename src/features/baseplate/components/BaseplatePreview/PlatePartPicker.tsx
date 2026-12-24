@@ -1,0 +1,112 @@
+import { useCallback, useMemo } from 'react';
+import type { CutPlaneEquation } from '@/shared/components/preview/cutView/cutPlacement';
+import type { Bound } from '@/shared/components/preview/parts/clippedSurface';
+import { PartTint } from '@/shared/components/preview/parts/PartTint';
+import type { ScreenRect } from '@/shared/components/preview/parts/placeBeside';
+import type { Aim, Picks } from '@/shared/components/preview/parts/usePickPointer';
+import { usePickPointer } from '@/shared/components/preview/parts/usePickPointer';
+import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { usePlateParts } from '../../hooks/usePlateParts';
+import { hoveredPart, selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { PLATE_LIFT_MM } from '../../utils/plateCut';
+import type { PlateBody, PlatePartKey } from '../../utils/plateParts';
+import { platePicker, plateShape } from '../../utils/plateParts';
+import { showPlateSettings } from './plateActions';
+import { usePlateBodies } from './usePlateBodies';
+
+interface PartHighlightProps {
+  readonly bodies: readonly PlateBody[];
+  readonly partKey: PlatePartKey;
+  readonly cut: Bound | null;
+  readonly color: string;
+  readonly selected: boolean;
+  readonly onPlace?: (place: ScreenRect) => void;
+}
+
+function PartHighlight({ bodies, partKey, cut, selected, ...tint }: PartHighlightProps) {
+  const { surface, edges } = useMemo(
+    () => plateShape(bodies, partKey, cut),
+    [bodies, partKey, cut]
+  );
+  if (surface.length === 0) return null;
+  return (
+    <PartTint
+      {...tint}
+      surface={surface}
+      outline={selected ? edges : null}
+      selected={selected}
+      // A plate hides none of its parts, and all its pockets would show in its walls.
+      seeThrough={false}
+      liftMm={PLATE_LIFT_MM}
+    />
+  );
+}
+
+interface PlatePartPickerProps {
+  readonly params: ResolvedBaseplateParams;
+  /** The plane that cuts the plate on screen, so picks land on what shows. */
+  readonly cut: CutPlaneEquation | null;
+  readonly highlight: string;
+  /** The cube is in its corner, and clicks there are its own. */
+  readonly viewCube: boolean;
+  /** Where the pointer is, in px of the window. */
+  readonly onPoint: (x: number, y: number) => void;
+  /** Where the selected part is, in px of the canvas. */
+  readonly onPlace: (place: ScreenRect) => void;
+}
+
+export function PlatePartPicker({
+  params,
+  cut,
+  highlight,
+  viewCube,
+  onPoint,
+  onPlace,
+}: PlatePartPickerProps) {
+  const bodies = usePlateBodies(params);
+  const parts = usePlateParts(params);
+  const kept = useMemo<Bound | null>(() => {
+    if (!cut) return null;
+    const { normal, constant } = cut;
+    return [normal.x, normal.y, normal.z, constant + normal.z * PLATE_LIFT_MM];
+  }, [cut]);
+
+  const pick = useMemo(() => platePicker(bodies, params), [bodies, params]);
+  const keyAt = useCallback(
+    (e: PointerEvent, aim: Aim): string | null => {
+      const { origin, direction } = aim(e.clientX, e.clientY);
+      const { x, y, z } = origin;
+      return pick({ origin: { x, y, z: z - PLATE_LIFT_MM }, direction }, kept);
+    },
+    [pick, kept]
+  );
+  const picks = useMemo<Picks>(() => {
+    const store = useBaseplatePageStore.getState;
+    const partOf = (key: string | null) => parts.find((part) => part.key === key);
+    return {
+      hover: (key) => {
+        const next = partOf(key)?.key ?? null;
+        if (next !== hoveredPart(store())) store().setHoveredPart(next);
+      },
+      selected: () => selectedPart(store()),
+      select: (key) => {
+        const part = partOf(key);
+        store().setSelectedPart(part?.key ?? null);
+        if (part) showPlateSettings(part, { focus: false });
+      },
+    };
+  }, [parts]);
+  usePickPointer({ keyAt, picks, viewCube, onPoint });
+
+  const selected = useBaseplatePageStore(selectedPart);
+  const hovered = useBaseplatePageStore(hoveredPart);
+  const shared = { bodies, cut: kept, color: highlight };
+  return (
+    <group position={[0, 0, PLATE_LIFT_MM]}>
+      {selected && <PartHighlight {...shared} partKey={selected} selected onPlace={onPlace} />}
+      {hovered && hovered !== selected && (
+        <PartHighlight {...shared} partKey={hovered} selected={false} />
+      )}
+    </group>
+  );
+}

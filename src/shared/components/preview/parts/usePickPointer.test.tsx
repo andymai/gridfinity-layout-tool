@@ -1,6 +1,15 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { EventDispatcher, PerspectiveCamera, Raycaster } from 'three';
+import {
+  EventDispatcher,
+  Group,
+  Mesh,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  SphereGeometry,
+} from 'three';
+import { CUT_HANDLE } from '../cutView/cutHandle';
 import { VIEW_CUBE_MARGIN } from '../ViewCube/viewCubePlace';
 import { usePickPointer } from './usePickPointer';
 
@@ -12,6 +21,7 @@ const scene = {
   camera: new PerspectiveCamera(50, 800 / 600, 0.1, 2000),
   gl: { domElement: canvasEl },
   raycaster: new Raycaster(),
+  scene: new Scene(),
 };
 vi.mock('@react-three/fiber', () => ({ useThree: () => scene }));
 
@@ -61,11 +71,31 @@ it('hovers what is under the pointer, until it leaves or the view turns', () => 
   pointer('pointermove', MIDDLE);
   expect([hovered, canvasEl.style.cursor]).toEqual(['right', 'pointer']);
   expect(onPoint).toHaveBeenLastCalledWith(400, 300);
-  pointer('pointerleave', MIDDLE);
+  pointer('pointerout', MIDDLE);
   expect([hovered, canvasEl.style.cursor]).toEqual([null, '']);
   pointer('pointermove', MIDDLE);
   act(() => controls.dispatchEvent({ type: 'change' }));
   expect(hovered).toBeNull();
+});
+
+it('leaves a list that the pointer goes to with what it hovers, also the same part', () => {
+  render(
+    <>
+      <div data-testid="view" />
+      <button type="button" onPointerEnter={() => picks.hover('right')}>
+        Right
+      </button>
+    </>
+  );
+  screen.getByTestId('view').append(canvasEl);
+  const { rerender } = show();
+  pointer('pointermove', MIDDLE);
+  const relatedTarget = screen.getByText('Right');
+  fireEvent(canvasEl, new MouseEvent('pointerout', { bubbles: true, relatedTarget }));
+  canvasEl.dispatchEvent(new MouseEvent('pointerleave', { relatedTarget }));
+  expect(hovered).toBe('right');
+  rerender({ keyAt: () => null });
+  expect(hovered).toBe('right');
 });
 
 it('hovers nothing once there is another model', () => {
@@ -114,6 +144,25 @@ it('keeps the selection while a click on the view cube turns the view', () => {
   const [fromRight, fromBottom] = VIEW_CUBE_MARGIN;
   click([800 - fromRight, 600 - fromBottom]);
   expect(selected).toBe('right');
+});
+
+it('leaves the handle of a cut alone, with the cursor that it sets', () => {
+  const handle = new Group().add(Object.assign(new Mesh(new SphereGeometry(1)), CUT_HANDLE));
+  handle.position.set(0, 0, -20);
+  scene.scene.add(handle);
+  scene.scene.updateMatrixWorld();
+  show();
+  click([100, 300]);
+  pointer('pointermove', [100, 300]);
+  canvasEl.style.cursor = 'grab';
+  pointer('pointermove', MIDDLE);
+  expect([hovered, canvasEl.style.cursor]).toEqual([null, 'grab']);
+  click(MIDDLE);
+  expect(selected).toBe('left');
+  handle.visible = false;
+  click(MIDDLE);
+  expect(selected).toBe('right');
+  scene.scene.clear();
 });
 
 it('lets go on Escape, unless something else needs the key', () => {

@@ -1,0 +1,8 @@
+import type { PlateSide } from '../../utils/plateParts';
+
+export const PLATE_CONTROL = {
+  sync: 'bp-sync',
+  size: 'bp-size',
+  pieces: 'bp-pieces',
+} as const;
+export const paddingControl = (side: PlateSide): string => `bp-padding-${side}`;

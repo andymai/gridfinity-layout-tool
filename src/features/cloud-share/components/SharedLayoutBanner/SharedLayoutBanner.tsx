@@ -8,8 +8,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
-import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
-import { linkNoLipDesigns } from '@/core/storage/planNoLipDesigns';
+import { createLayoutEntry, initializeLayoutLibrary, linkNoLipDesigns } from '@/core/storage';
 import { isErr, isOk } from '@/core/result';
 import { useResultToast } from '@/shared/hooks';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -91,8 +90,12 @@ export function SharedLayoutBanner() {
       let keptLip = 0;
       if (noLipBins.length > 0) {
         try {
-          const linked = await linkNoLipDesigns(edited, noLipBins, ({ width, depth, height }) =>
-            t('share.banner.noLipDesignName', { width, depth, height })
+          const linked = await linkNoLipDesigns(
+            edited,
+            noLipBins,
+            ({ width, depth, height }) =>
+              t('share.banner.noLipDesignName', { width, depth, height }),
+            () => useLayoutStore.getState().layout
           );
           edited = linked.layout;
           noLipFailed = linked.failed;
