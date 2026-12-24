@@ -6,15 +6,19 @@ const LABELED = 300;
 const ICONS = 90;
 const size = { room: 0, neighbor: 0 };
 let resized: () => void = () => {};
+const watched = new Set<Element>();
 
 beforeEach(() => {
+  watched.clear();
   vi.stubGlobal(
     'ResizeObserver',
     class {
       constructor(fit: () => void) {
         resized = fit;
       }
-      observe(): void {}
+      observe(el: Element): void {
+        watched.add(el);
+      }
       disconnect(): void {}
     }
   );
@@ -66,6 +70,12 @@ describe('useLabelsFit', () => {
     expect(bar()).toHaveTextContent('icons');
     resize(400, 92);
     expect(bar()).toHaveTextContent('labels');
+  });
+
+  it('hears of a change of what is beside the bar, which can leave the view and the bar as they are', () => {
+    size.room = 400;
+    render(<Bar />);
+    expect([...watched].some((el) => el.hasAttribute(BAR_NEIGHBOR))).toBe(true);
   });
 
   it('measures again in another language', () => {
