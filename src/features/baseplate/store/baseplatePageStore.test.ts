@@ -81,13 +81,31 @@ describe('baseplatePageStore', () => {
       expect(hoveredPart(store())).toBeNull();
     });
 
-    it('keeps selected padding when the plate splits, and lets go of a piece', () => {
-      store().setSelectedPart('padding:left');
-      store().setTiling(null);
-      expect(selectedPart(store())).toBe('padding:left');
-      store().setSelectedPart('piece:A1');
-      store().setTiling(null);
+    it('stays through a rebuild, unless the part is gone', () => {
+      const split = (...labels: string[]) =>
+        ({
+          isSplit: true,
+          pieces: labels.map((label) => ({ label })),
+        }) as unknown as BaseplateTiling;
+      const meshes = (...labels: string[]) => labels.map((label) => ({ label }) as PieceMeshEntry);
+      store().setSelectedPart('grid');
+      store().setTiling(split('A1', 'B1'));
       expect(selectedPart(store())).toBeNull();
+
+      store().setSelectedPart('padding:left');
+      store().setTiling(split('A1', 'B1'));
+      expect(selectedPart(store())).toBe('padding:left');
+
+      store().setSelectedPart('piece:B1');
+      store().setHoveredPart('piece:A1');
+      store().setTiling(split('A1', 'B1'));
+      store().setPieceMeshes([]);
+      store().setPieceMeshes(meshes('A1', 'B1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', 'piece:B1']);
+      store().setTiling(split('A1'));
+      expect([hoveredPart(store()), selectedPart(store())]).toEqual(['piece:A1', null]);
+      store().setTiling(null);
+      expect(hoveredPart(store())).toBeNull();
     });
   });
 

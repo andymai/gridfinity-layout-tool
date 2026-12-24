@@ -44,7 +44,7 @@ beforeEach(() => {
   resetAllStores();
   useBaseplatePageStore.setState(useBaseplatePageStore.getInitialState(), true);
   useAskAiEntry.setState({ ask: null });
-  setParams({ syncWithLayout: false, paddingLeft: mm(15), paddingAnchor: 'center' });
+  setParams({ syncWithLayout: false, paddingLeft: mm(15), paddingAnchor: 'c' });
   jump.mockClear();
 });
 

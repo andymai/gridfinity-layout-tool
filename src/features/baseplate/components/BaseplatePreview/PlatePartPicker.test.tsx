@@ -41,7 +41,7 @@ function slab(x0: number, y0: number, x1: number, y1: number) {
   return {
     vertices: box.getAttribute('position').array as Float32Array,
     ...{ indices: Uint32Array.from(box.getIndex()?.array ?? []), normals: null },
-    edgeVertices: null,
+    ...{ edgeVertices: null, error: null, timingMs: 0 },
   };
 }
 

@@ -49,11 +49,10 @@ describe('a jump into the panel puts the keyboard', () => {
     render(
       <SplitViewStrip
         tiling={computeBaseplateTiling(params, 100)}
-        {...{ gridUnitMm: 42, gridUnitMmY: 42 }}
-        hoveredPieceLabel={null}
-        selectedPieceLabel="B1"
-        {...{ onHoverPiece: vi.fn(), onSelectPiece: vi.fn() }}
-        {...{ onToggleSeam: vi.fn(), onResetSplit: vi.fn() }}
+        {...{ gridUnitMm: 42, gridUnitMmY: 42, printBedSize: 100 }}
+        {...{ fractionalEdgeX: 'end', fractionalEdgeY: 'end' }}
+        {...{ hoveredPieceLabel: null, selectedPieceLabel: 'B1' }}
+        {...{ onHoverPiece: vi.fn(), onSelectPiece: vi.fn(), onChangeSplit: vi.fn() }}
       />
     );
     await jump(PLATE_CONTROL.pieces);
