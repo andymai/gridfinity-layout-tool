@@ -5,6 +5,10 @@ export const SCAN_TOOL_TARGET = 'bd-scan-tool';
 export const TOOL_SET_TARGET = 'bd-tool-set';
 /** Marks the exact sizes fold, which only fixed dividers have. */
 export const EXACT_SIZES_TARGET = 'bd-exact-sizes';
+export type SizeAxis = 'columns' | 'rows';
+/** Marks one size in there, counted from the left or the front. */
+export const exactSizeTarget = (axis: SizeAxis, index: number): string =>
+  `${EXACT_SIZES_TARGET}-${axis}-${index}`;
 /** Markers inside Dimensions (the units fold) and Print fit (the bed and nozzle rows). */
 export const UNITS_TARGET = 'bd-units';
 export const PRINT_BED_TARGET = 'bd-print-bed';

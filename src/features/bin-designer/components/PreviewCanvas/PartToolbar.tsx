@@ -107,19 +107,25 @@ export function PartToolbar({
   const label = name ? t(name.key, name.params) : '';
 
   // Its settings come into view beside the model. The keyboard stays where it is.
-  const control = part && partControl(part);
-  const { controlId, target } = control ?? {};
   useEffect(() => {
-    if (selectedKey === null || controlId === undefined || inWorkspace) return;
+    if (inWorkspace) return;
+    const { params: now } = getDisplayed();
+    const selected = binParts(now).find(({ key }) => key === selectedKey);
+    if (!selected) return;
     const waiting = new AbortController();
+    const { controlId, target } = partControl(selected, now);
     jumpToDesignerControl(controlId, target, { focus: false, signal: waiting.signal });
     return () => waiting.abort();
-  }, [selectedKey, controlId, target, inWorkspace]);
+  }, [selectedKey, inWorkspace, getDisplayed]);
 
-  if (!part || !control) return null;
+  if (!part) return null;
 
   const remove = editable ? partRemoval(part, params) : null;
   const canEdit = editable && !inWorkspace;
+  const onEdit = (): void => {
+    const { controlId, target } = partControl(part, params);
+    jumpToDesignerControl(controlId, target);
+  };
   const onRemove = (): void => {
     if (!remove) return;
     const store = getDisplayed();
@@ -171,7 +177,7 @@ export function PartToolbar({
               touchTarget={false}
               className={BUTTON}
               leftIcon={<PencilIcon size="xs" />}
-              onClick={() => jumpToDesignerControl(control.controlId, control.target)}
+              onClick={onEdit}
             >
               {t('binDesigner.part.edit')}
             </Button>

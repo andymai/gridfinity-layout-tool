@@ -716,6 +716,8 @@
   "binDesigner.exactSizes.tapered": "Con paredes inclinadas no hay una medida única. Usa paredes rectas.",
   "binDesigner.exactSizes.noInside": "Esta base no tiene interior que dividir.",
   "binDesigner.exactSizes.notColumns": "Los compartimentos unidos o inclinados no tienen medidas únicas.",
+  "binDesigner.exactSizes.widthLocked": "Aquí no se puede cambiar el ancho. Hace falta un compartimento al lado con la misma profundidad.",
+  "binDesigner.exactSizes.depthLocked": "Aquí no se puede cambiar la profundidad. Hace falta un compartimento delante o detrás con el mismo ancho.",
   "binDesigner.exactSizes.notBuilt": "Los divisores no pueden quedar en estas medidas.",
   "binDesigner.compartmentEditor.modeDividers": "Editar divisores",
   "binDesigner.compartmentEditor.modeLabel": "Modo de edición de compartimentos",

@@ -734,6 +734,8 @@
   "binDesigner.exactSizes.tapered": "Zkosené stěny nedávají přihrádce jeden rozměr. Použijte rovné stěny.",
   "binDesigner.exactSizes.noInside": "Tato základna nemá vnitřek k rozdělení.",
   "binDesigner.exactSizes.notColumns": "Sloučené nebo šikmé přihrádky nemají jednotné rozměry sloupců a řad.",
+  "binDesigner.exactSizes.widthLocked": "Šířku tady nelze změnit. Vedle musí být přihrádka se stejnou hloubkou.",
+  "binDesigner.exactSizes.depthLocked": "Hloubku tady nelze změnit. Vpředu nebo vzadu musí být přihrádka se stejnou šířkou.",
   "binDesigner.exactSizes.notBuilt": "Přepážky nemohou stát v těchto rozměrech.",
   "binDesigner.compartmentEditor.modeDividers": "Upravit přepážky",
   "binDesigner.compartmentEditor.modeLabel": "Režim úpravy přihrádek",

@@ -716,6 +716,8 @@
   "binDesigner.exactSizes.tapered": "Paredes afuniladas não dão uma medida única. Use paredes retas.",
   "binDesigner.exactSizes.noInside": "Esta base não tem interior para dividir.",
   "binDesigner.exactSizes.notColumns": "Compartimentos mesclados ou inclinados não têm medidas únicas.",
+  "binDesigner.exactSizes.widthLocked": "A largura não pode mudar aqui. É preciso um compartimento ao lado com a mesma profundidade.",
+  "binDesigner.exactSizes.depthLocked": "A profundidade não pode mudar aqui. É preciso um compartimento na frente ou atrás com a mesma largura.",
   "binDesigner.exactSizes.notBuilt": "Os divisores não podem ficar nestas medidas.",
   "binDesigner.compartmentEditor.modeDividers": "Editar divisores",
   "binDesigner.compartmentEditor.modeLabel": "Modo de edição de compartimentos",

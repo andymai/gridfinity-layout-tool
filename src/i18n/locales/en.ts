@@ -7405,6 +7405,10 @@ const en: Record<string, string> = {
   'binDesigner.exactSizes.noInside': 'This base has no inside to divide.',
   'binDesigner.exactSizes.notColumns':
     'Merged or tilted compartments have no single column and row sizes.',
+  'binDesigner.exactSizes.widthLocked':
+    "The width can't change here. It needs a compartment beside it with the same depth.",
+  'binDesigner.exactSizes.depthLocked':
+    "The depth can't change here. It needs a compartment in front of or behind it with the same width.",
   'binDesigner.exactSizes.notBuilt': 'The dividers cannot stand at these sizes.',
 
   // Handles aria-labels

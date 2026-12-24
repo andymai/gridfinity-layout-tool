@@ -1,6 +1,6 @@
 /**
- * Exact width and depth for the Bento compartment inspector. A typed size
- * moves the walls the compartment shares with other drawn compartments, so a
+ * Exact width and depth of one compartment. A typed size
+ * moves the walls it shares with other compartments, so a
  * pocket can be 23 mm whatever the grid pitch is.
  */
 
@@ -25,17 +25,22 @@ export interface BentoCompartmentSizeControlsProps {
   readonly config: CompartmentConfig;
   readonly compartmentId: number;
   readonly interior: DividedInterior;
-  /** Walls this compartment may move: only those shared with drawn compartments. */
+  /** The only walls that may move. */
   readonly walls: readonly ResizeWall[];
+  readonly axes?: readonly ResizeAxis[];
+  /** Why a size can't change, in place of the note for Bento. */
+  readonly lockedNotes?: Readonly<Record<ResizeAxis, string>>;
 }
 
-const AXES: readonly ResizeAxis[] = ['width', 'depth'];
+const BOTH_AXES: readonly ResizeAxis[] = ['width', 'depth'];
 
 export function BentoCompartmentSizeControls({
   config,
   compartmentId,
   interior,
   walls,
+  axes = BOTH_AXES,
+  lockedNotes,
 }: BentoCompartmentSizeControlsProps) {
   const t = useTranslation();
   const setDividerOverrides = useDesignerStore((s) => s.setDividerOverrides);
@@ -61,10 +66,12 @@ export function BentoCompartmentSizeControls({
     setDividerOverrides(resizedDividerOverrides(config, plan, targetMm, sizeOf));
   };
 
+  const locked = axes.filter((axis) => !plans[axis]);
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-2 gap-2">
-        {AXES.map((axis) => {
+        {axes.map((axis) => {
           const plan = plans[axis];
           const label = t(
             axis === 'width' ? 'binDesigner.bento.widthField' : 'binDesigner.bento.depthField'
@@ -74,6 +81,7 @@ export function BentoCompartmentSizeControls({
             <label
               key={axis}
               htmlFor={`${idBase}-${axis}`}
+              data-help-focus={plan ? '' : undefined}
               className="flex flex-col gap-0.5 text-micro text-content-tertiary"
             >
               {label}
@@ -98,9 +106,11 @@ export function BentoCompartmentSizeControls({
           );
         })}
       </div>
-      {(!plans.width || !plans.depth) && (
+      {locked.length > 0 && (
         <p className="text-micro leading-relaxed text-content-tertiary">
-          {t('binDesigner.bento.sizeLockedHint')}
+          {lockedNotes
+            ? locked.map((axis) => t(lockedNotes[axis])).join(' ')
+            : t('binDesigner.bento.sizeLockedHint')}
         </p>
       )}
     </div>
