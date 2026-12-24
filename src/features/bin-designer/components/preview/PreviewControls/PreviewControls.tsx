@@ -111,12 +111,15 @@ export function PreviewControls({
   // side panel and the bento workspace both narrow it. Below that the bar is
   // icons with tooltips. The split toggle widens the bar, so it needs more room.
   const labelClass = needsSplit ? 'hidden @min-[60rem]:inline' : 'hidden @min-[48rem]:inline';
-  const { isDesktop } = useResponsive();
+  // The only switch between the two toolbars. A CSS breakpoint on top of it would
+  // be measured in rem, so the toolbar shown and the way its color list closes
+  // could disagree.
+  const { isMobile } = useResponsive();
   const {
     open: colorPickerOpen,
     setOpen: setColorPickerOpen,
     desktopRef: desktopPickerRef,
-  } = usePreviewColorMenu(isDesktop);
+  } = usePreviewColorMenu(!isMobile);
   const backgroundSwatch = usePreviewBackgroundSwatch();
   const colorButtonLabel = backgroundOnly
     ? t('previewBackground.title')
@@ -145,7 +148,7 @@ export function PreviewControls({
     <>
       {/* Desktop: horizontal toolbar in top-right */}
       <div
-        className="absolute right-2 top-2 hidden md:flex items-center gap-2 whitespace-nowrap"
+        className={`absolute right-2 top-2 ${isMobile ? 'hidden' : 'flex'} items-center gap-2 whitespace-nowrap`}
         ref={desktopPickerRef}
       >
         {/* Assembled / Exploded toggle — separate pill (only when split) */}
@@ -353,7 +356,7 @@ export function PreviewControls({
       </div>
 
       {/* Mobile: single compact horizontal strip at top edge */}
-      <div className="absolute inset-x-2 top-2 z-30 md:hidden space-y-1.5">
+      <div className={`absolute inset-x-2 top-2 z-30 space-y-1.5 ${isMobile ? '' : 'hidden'}`}>
         {/* Assembled / Exploded toggle (mobile, only when split) */}
         {needsSplit && splitViewMode && onSplitViewModeChange && (
           <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden w-fit">
@@ -519,8 +522,8 @@ export function PreviewControls({
       </div>
 
       {/* Mobile color picker — bottom sheet style overlay */}
-      {!hideColorPicker && colorPickerOpen && !isDesktop && (
-        <div className="fixed inset-0 z-50 md:hidden">
+      {!hideColorPicker && colorPickerOpen && isMobile && (
+        <div className="fixed inset-0 z-50">
           {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- decorative backdrop, keyboard users dismiss via Escape */}
           <div className="absolute inset-0 bg-black/40" onClick={() => setColorPickerOpen(false)} />
           {/* Sheet */}

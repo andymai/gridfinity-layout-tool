@@ -75,6 +75,32 @@ describe('PreviewControls', () => {
     expect(screen.getAllByRole('listbox').length).toBeGreaterThan(0);
   });
 
+  describe('at each window width', () => {
+    const originalWidth = window.innerWidth;
+    const setWindowWidth = (value: number) =>
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value });
+    afterEach(() => setWindowWidth(originalWidth));
+
+    it('closes the color list on an outside click on a tablet', () => {
+      setWindowWidth(800);
+      render(<PreviewControls {...defaultProps} />);
+      fireEvent.click(screen.getAllByLabelText(/Change preview color/)[0]);
+      expect(screen.queryAllByRole('listbox')).not.toHaveLength(0);
+      fireEvent.mouseDown(document.body);
+      expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    });
+
+    it.each([1200, 800, 600])('shows exactly one toolbar at %i px', (width) => {
+      setWindowWidth(width);
+      render(<PreviewControls {...defaultProps} />);
+      const toolbars = screen
+        .getAllByLabelText(/Reset camera view/)
+        .map((button) => button.closest('.absolute'));
+      expect(toolbars.filter((bar) => !bar?.classList.contains('hidden'))).toHaveLength(1);
+      expect(toolbars.filter((bar) => bar?.className.includes('md:'))).toHaveLength(0);
+    });
+  });
+
   it('closes color picker on outside click', () => {
     render(<PreviewControls {...defaultProps} />);
     const colorButtons = screen.getAllByLabelText(/Change preview color/);
