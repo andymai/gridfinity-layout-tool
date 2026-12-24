@@ -25,6 +25,7 @@ export type ViewTool =
   | 'split_assembled'
   | 'split_exploded'
   | 'parts_apart'
+  | 'hide_part'
   | 'features';
 
 export type SizeField = 'width' | 'depth' | 'height' | 'extra_wall_height' | 'padding';

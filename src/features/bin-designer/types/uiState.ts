@@ -73,6 +73,9 @@ export type DesignerSelection =
 /** View mode for split bin preview: assembled (no gaps) or exploded (gaps between pieces). */
 export type SplitViewMode = 'assembled' | 'exploded';
 
+/** A part that comes off the bin, so the bin is still whole without it. */
+export type HideablePart = 'lid' | 'feet' | 'rest';
+
 /**
  * Which part the cutout editor is drawing on.
  *
@@ -279,6 +282,8 @@ export interface DesignerUIState {
   readonly hoveredPartKey: string | null;
   /** The part of the bin that a click in the 3D preview chose. */
   readonly selectedPartKey: string | null;
+  /** Loose parts that the 3D preview leaves out. Pictures and print files still have them. */
+  readonly hiddenParts: readonly HideablePart[];
   /** The user turned the cutouts of the dividers on or off, so nothing else does it for them. */
   readonly interiorCutoutChosen: boolean;
   /** Draw every compartment's sizes in the 3D preview at once. */

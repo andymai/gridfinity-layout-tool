@@ -3154,6 +3154,8 @@
   "previewBar.pieces": "Części",
   "previewBar.together": "Razem",
   "previewBar.apart": "Osobno",
+  "previewBar.hide": "Ukryj",
+  "previewBar.show": "Pokaż",
   "previewBar.viewOnly": "Zmienia tylko widok, a nie pliki do druku.",
   "previewBar.resetView": "Zresetuj widok",
   "previewBar.recolor": "Zmień kolory",

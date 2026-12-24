@@ -5912,6 +5912,8 @@
   "previewBar.pieces": "ნაწილები",
   "previewBar.together": "ერთად",
   "previewBar.apart": "ცალ-ცალკე",
+  "previewBar.hide": "დამალვა",
+  "previewBar.show": "ჩვენება",
   "previewBar.viewOnly": "ცვლის მხოლოდ ხედს და არა საბეჭდ ფაილებს.",
   "previewBar.resetView": "ხედის საწყისზე დაბრუნება",
   "previewBar.recolor": "გადაღებვა",

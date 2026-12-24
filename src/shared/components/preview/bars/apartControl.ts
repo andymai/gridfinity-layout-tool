@@ -10,6 +10,8 @@ export interface LoosePart {
   /** What the slider does, for a screen reader. */
   readonly action: string;
   readonly onChange: (value: number) => void;
+  /** Absent for one that can't be left out of the view. */
+  readonly hide?: { readonly hidden: boolean; readonly onChange: (hidden: boolean) => void };
 }
 
 export interface ApartControl {

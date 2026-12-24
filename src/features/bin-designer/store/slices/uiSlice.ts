@@ -20,6 +20,7 @@ import type {
   DividerTiltPreview,
   OverhangHighlightSide,
   InteriorCard,
+  HideablePart,
 } from '../../types';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { SizeRanges } from '../../types/sizeRanges';
@@ -409,6 +410,12 @@ export function createUISlice(set: Set) {
     setSelectedPartKey: (key: string | null) => {
       set((state) => {
         state.ui.selectedPartKey = key;
+      });
+    },
+
+    setHiddenParts: (parts: readonly HideablePart[]) => {
+      set((state) => {
+        state.ui.hiddenParts = [...parts];
       });
     },
 

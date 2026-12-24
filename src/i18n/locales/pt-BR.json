@@ -3038,6 +3038,8 @@
   "previewBar.pieces": "Peças",
   "previewBar.together": "Juntas",
   "previewBar.apart": "Separadas",
+  "previewBar.hide": "Ocultar",
+  "previewBar.show": "Mostrar",
   "previewBar.viewOnly": "Muda só a vista, não seus arquivos de impressão.",
   "previewBar.resetView": "Redefinir vista",
   "previewBar.recolor": "Recolorir",

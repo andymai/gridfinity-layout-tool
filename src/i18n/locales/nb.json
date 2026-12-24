@@ -3038,6 +3038,8 @@
   "previewBar.pieces": "Deler",
   "previewBar.together": "Samlet",
   "previewBar.apart": "Hver for seg",
+  "previewBar.hide": "Skjul",
+  "previewBar.show": "Vis",
   "previewBar.viewOnly": "Endrer bare visningen, ikke utskriftsfilene.",
   "previewBar.resetView": "Tilbakestill visning",
   "previewBar.recolor": "Endre farger",
