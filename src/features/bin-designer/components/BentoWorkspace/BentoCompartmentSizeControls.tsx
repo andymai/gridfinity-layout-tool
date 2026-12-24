@@ -28,8 +28,8 @@ export interface BentoCompartmentSizeControlsProps {
   /** The only walls that may move. */
   readonly walls: readonly ResizeWall[];
   readonly axes?: readonly ResizeAxis[];
-  /** Why a size can't change, in place of the note for Bento. */
-  readonly lockedNotes?: Readonly<Record<ResizeAxis, string>>;
+  /** Why a size can't change, in place of the note for Bento. The keyboard can be led to it. */
+  readonly lockedNote?: (axis: ResizeAxis) => string;
 }
 
 const BOTH_AXES: readonly ResizeAxis[] = ['width', 'depth'];
@@ -40,7 +40,7 @@ export function BentoCompartmentSizeControls({
   interior,
   walls,
   axes = BOTH_AXES,
-  lockedNotes,
+  lockedNote,
 }: BentoCompartmentSizeControlsProps) {
   const t = useTranslation();
   const setDividerOverrides = useDesignerStore((s) => s.setDividerOverrides);
@@ -107,9 +107,12 @@ export function BentoCompartmentSizeControls({
         })}
       </div>
       {locked.length > 0 && (
-        <p className="text-micro leading-relaxed text-content-tertiary">
-          {lockedNotes
-            ? locked.map((axis) => t(lockedNotes[axis])).join(' ')
+        <p
+          {...(lockedNote ? { 'data-help-focus': '', tabIndex: -1 } : {})}
+          className="text-micro leading-relaxed text-content-tertiary outline-none"
+        >
+          {lockedNote
+            ? [...new Set(locked.map(lockedNote))].join(' ')
             : t('binDesigner.bento.sizeLockedHint')}
         </p>
       )}

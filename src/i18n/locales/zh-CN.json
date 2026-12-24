@@ -700,6 +700,8 @@
   "binDesigner.exactSizes.notColumns": "合并或倾斜的隔间没有统一的行列尺寸。",
   "binDesigner.exactSizes.widthLocked": "这里无法更改宽度。旁边需要有一个深度相同的隔间。",
   "binDesigner.exactSizes.depthLocked": "这里无法更改深度。前面或后面需要有一个宽度相同的隔间。",
+  "binDesigner.exactSizes.widthHeld": "这里无法更改宽度。旁边的隔板已移动或倾斜，或者没有剩余空间。",
+  "binDesigner.exactSizes.depthHeld": "这里无法更改深度。旁边的隔板已移动或倾斜，或者没有剩余空间。",
   "binDesigner.exactSizes.notBuilt": "隔板无法放在这些尺寸处。",
   "binDesigner.compartmentEditor.modeDividers": "编辑隔板",
   "binDesigner.compartmentEditor.modeLabel": "隔间编辑模式",

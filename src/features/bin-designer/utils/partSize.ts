@@ -1,18 +1,24 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
+import { isRectangularCompartment } from '@/shared/utils/compartmentGrid';
 import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
 import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import type { ResizeAxis, ResizeWall } from './compartmentResize';
+import { hasOwnWall } from './compartmentResize';
 import { getEligibleDividers } from './compartments';
 import type { DividerEnvelopeParams } from './dividerAngle';
 import { getDividerGeometry } from './dividerAngle';
 import { binParts } from './partRegions';
+
+/** Why a size can't change, where it can't. */
+export type SizeLock = 'noNeighbor' | 'labelTabs' | 'dividers';
 
 export interface PartSize {
   readonly compartmentId: number;
   readonly axes: readonly ResizeAxis[];
   /** The only walls that a new size can move. */
   readonly walls: readonly ResizeWall[];
+  readonly locks: Readonly<Record<ResizeAxis, SizeLock>>;
 }
 
 /** A leaning divider pivots on its top, so how far it can go depends on its height. */
@@ -39,14 +45,27 @@ export function partSize(params: BinParams, partKey: string | null): PartSize | 
     ...divider,
     geometry: getDividerGeometry(envelope, compartments, divider),
   }));
-  if (part.kind === 'compartment') {
-    return { compartmentId: part.id, axes: ['width', 'depth'], walls };
-  }
-  const [a, b] = [Math.min(...part.between), Math.max(...part.between)];
-  const own = walls.filter((wall) => wall.compartmentA === a && wall.compartmentB === b);
+  const compartmentId = part.kind === 'compartment' ? part.id : part.between[0];
+  if (!isRectangularCompartment(compartments, compartmentId)) return null;
+  const own =
+    part.kind === 'compartment'
+      ? walls
+      : walls.filter((wall) =>
+          part.between.every((id) => id === wall.compartmentA || id === wall.compartmentB)
+        );
+  // A label tab can't hang on a divider that stands off the grid.
+  const tabbed = params.label.enabled;
+  const lockOf = (axis: ResizeAxis): SizeLock => {
+    if (!hasOwnWall(compartments, compartmentId, axis, own)) return 'noNeighbor';
+    return tabbed && axis === 'depth' ? 'labelTabs' : 'dividers';
+  };
   return {
-    compartmentId: part.between[0],
-    axes: [part.key.startsWith('divider:y') ? 'width' : 'depth'],
-    walls: own,
+    compartmentId,
+    axes:
+      part.kind === 'compartment'
+        ? ['width', 'depth']
+        : [part.key.startsWith('divider:y') ? 'width' : 'depth'],
+    walls: tabbed ? own.filter(({ axis }) => axis === 'vertical') : own,
+    locks: { width: lockOf('width'), depth: lockOf('depth') },
   };
 }

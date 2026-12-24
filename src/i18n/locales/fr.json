@@ -718,6 +718,8 @@
   "binDesigner.exactSizes.notColumns": "Les compartiments fusionnés ou inclinés n'ont pas de dimensions uniques.",
   "binDesigner.exactSizes.widthLocked": "La largeur ne peut pas changer ici. Il faut à côté un compartiment de même profondeur.",
   "binDesigner.exactSizes.depthLocked": "La profondeur ne peut pas changer ici. Il faut devant ou derrière un compartiment de même largeur.",
+  "binDesigner.exactSizes.widthHeld": "La largeur ne peut pas changer ici. Une cloison voisine a été déplacée ou inclinée, ou il n’y a plus de place.",
+  "binDesigner.exactSizes.depthHeld": "La profondeur ne peut pas changer ici. Une cloison voisine a été déplacée ou inclinée, ou il n’y a plus de place.",
   "binDesigner.exactSizes.notBuilt": "Les séparateurs ne peuvent pas tenir à ces dimensions.",
   "binDesigner.compartmentEditor.modeDividers": "Modifier les séparateurs",
   "binDesigner.compartmentEditor.modeLabel": "Mode d'édition des compartiments",

@@ -31,6 +31,8 @@ export const HELP_JUMP_ANY_EVENT = 'help-jump:any';
 
 export interface HelpJumpEventDetail {
   controlId: string;
+  /** Whether the keyboard goes to the control. */
+  focus?: boolean;
 }
 
 function helpJumpEvent(surface: string, detail: HelpJumpEventDetail): CustomEvent {
@@ -50,17 +52,16 @@ export function isAside(el: Element): boolean {
 
 /** Whether a marker is that of a target inside `el`, which says nothing about `el`. */
 function belongsWithin(marker: Element, el: Element): boolean {
-  const owner = marker.closest(`[${HELP_TARGET_ATTR}]`);
-  return owner !== null && owner !== el && owner !== marker && el.contains(owner);
+  const holder = marker.hasAttribute(HELP_TARGET_ATTR) ? marker.parentElement : marker;
+  const owner = holder?.closest(`[${HELP_TARGET_ATTR}]`);
+  return owner instanceof Element && owner !== el && el.contains(owner);
 }
 
 export function findFocusTarget(el: HTMLElement): HTMLElement {
   // The marker often wraps the control (e.g., a div around <PrintBedInput>),
   // so look inside before walking outward.
   const markers = [...el.querySelectorAll<HTMLElement>(`[${HELP_FOCUS_ATTR}]`)];
-  const focusables = [...el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (node) => !node.matches(':disabled')
-  );
+  const focusables = [...el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
   const descendant =
     markers.find((node) => !belongsWithin(node, el)) ??
     focusables.find((node) => !isAside(node)) ??
@@ -177,7 +178,7 @@ export async function jumpToHelpTarget(
 
   window.dispatchEvent(helpJumpEvent(target.surface, { controlId: target.controlId }));
   window.dispatchEvent(
-    new CustomEvent(HELP_JUMP_ANY_EVENT, { detail: { controlId: target.controlId } })
+    new CustomEvent(HELP_JUMP_ANY_EVENT, { detail: { controlId: target.controlId, focus } })
   );
 
   const selector = `[${HELP_TARGET_ATTR}="${CSS.escape(target.controlId)}"]`;

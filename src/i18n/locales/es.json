@@ -718,6 +718,8 @@
   "binDesigner.exactSizes.notColumns": "Los compartimentos unidos o inclinados no tienen medidas únicas.",
   "binDesigner.exactSizes.widthLocked": "Aquí no se puede cambiar el ancho. Hace falta un compartimento al lado con la misma profundidad.",
   "binDesigner.exactSizes.depthLocked": "Aquí no se puede cambiar la profundidad. Hace falta un compartimento delante o detrás con el mismo ancho.",
+  "binDesigner.exactSizes.widthHeld": "Aquí no se puede cambiar el ancho. Un divisor contiguo está movido o inclinado, o ya no queda espacio.",
+  "binDesigner.exactSizes.depthHeld": "Aquí no se puede cambiar la profundidad. Un divisor contiguo está movido o inclinado, o ya no queda espacio.",
   "binDesigner.exactSizes.notBuilt": "Los divisores no pueden quedar en estas medidas.",
   "binDesigner.compartmentEditor.modeDividers": "Editar divisores",
   "binDesigner.compartmentEditor.modeLabel": "Modo de edición de compartimentos",

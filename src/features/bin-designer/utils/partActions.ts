@@ -12,7 +12,7 @@ import {
 import { pullTabCenterDivider } from '@/shared/utils/pullTabCenterPlan';
 import { SLOT_FIELDS } from '@/shared/utils/compartmentRemap';
 import { resolvePullTabWalls } from '@/shared/utils/pullTabPlan';
-import { compartmentSizeTable } from './compartmentSizePlan';
+import { compartmentSizeBlocker, compartmentSizeTable } from './compartmentSizePlan';
 import { mergeCells } from './compartments';
 import type { BinPart } from './partRegions';
 
@@ -43,7 +43,7 @@ const CONTROLS: Readonly<Record<BinPart['kind'], string>> = {
 /** The size that moves the divider or the walls of the compartment. Without a list, the note that says why. */
 function sizeTarget(part: BinPart, params: BinParams): string | undefined {
   if (part.kind !== 'divider' && part.kind !== 'compartment') return undefined;
-  const table = compartmentSizeTable(params);
+  const table = compartmentSizeBlocker(params) ? null : compartmentSizeTable(params);
   if (!table) return EXACT_SIZES_TARGET;
   const count = table.columns.length;
   const placeOf = (id: number): { readonly column: number; readonly row: number } => {

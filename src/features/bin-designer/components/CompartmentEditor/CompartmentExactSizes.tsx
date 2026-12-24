@@ -31,7 +31,10 @@ import type { HelpJumpEventDetail } from '@/shared/help/helpJumpDispatcher';
 import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import { getCompartmentReadingOrder } from '@/shared/utils/compartmentGrid';
+import type { ResizeAxis } from '@/features/bin-designer/utils/compartmentResize';
+import type { SizeLock } from '@/features/bin-designer/utils/partSize';
 import { partSize } from '@/features/bin-designer/utils/partSize';
+import { flushSync } from 'react-dom';
 import { BentoCompartmentSizeControls } from '../BentoWorkspace/BentoCompartmentSizeControls';
 import { FieldLabel, Hint } from '../panel/shared';
 
@@ -57,10 +60,20 @@ const AXES = {
   },
 } as const satisfies Record<Axis, Record<string, string>>;
 
-const LOCKED_NOTES = {
-  width: 'binDesigner.exactSizes.widthLocked',
-  depth: 'binDesigner.exactSizes.depthLocked',
-} as const;
+const LOCKED_NOTES: Readonly<Record<SizeLock, Readonly<Record<ResizeAxis, string>>>> = {
+  noNeighbor: {
+    width: 'binDesigner.exactSizes.widthLocked',
+    depth: 'binDesigner.exactSizes.depthLocked',
+  },
+  labelTabs: {
+    width: 'binDesigner.exactSizes.labelTabs',
+    depth: 'binDesigner.exactSizes.labelTabs',
+  },
+  dividers: {
+    width: 'binDesigner.exactSizes.widthHeld',
+    depth: 'binDesigner.exactSizes.depthHeld',
+  },
+};
 
 const SIZE_AXES = ['columns', 'rows'] as const satisfies readonly Axis[];
 
@@ -204,26 +217,25 @@ export function CompartmentExactSizes() {
     () => (blocker === null && !table ? partSize(params, selectedPartKey) : null),
     [params, blocker, table, selectedPartKey]
   );
-  const [open, setOpen] = useState(false);
-  // The size that takes the rest has no field. Its neighbor takes over, so that it gets one.
+  // The size that takes the rest has no field. To type one, its neighbor takes over.
   useEffect(() => {
     if (!table) return;
     const onJump = (event: Event): void => {
-      const { controlId } = (event as CustomEvent<HelpJumpEventDetail>).detail;
+      const { controlId, focus } = (event as CustomEvent<HelpJumpEventDetail>).detail;
+      if (!focus) return;
       for (const axis of SIZE_AXES) {
         const count = table[axis].length;
         const index = table[axis].findIndex((_, i) => exactSizeTarget(axis, i) === controlId);
         if (index === -1) continue;
-        setOpen(true);
-        setChosenRest((prev) => {
-          if (count < 2 || restIn(prev[axis], count) !== index) return prev;
-          return { ...prev, [axis]: index + 1 < count ? index + 1 : index - 1 };
-        });
+        if (count < 2 || restIn(chosenRest[axis], count) !== index) continue;
+        const next = index + 1 < count ? index + 1 : index - 1;
+        // The jump looks for the field as soon as this returns.
+        flushSync(() => setChosenRest((prev) => ({ ...prev, [axis]: next })));
       }
     };
     window.addEventListener(HELP_JUMP_ANY_EVENT, onJump);
     return () => window.removeEventListener(HELP_JUMP_ANY_EVENT, onJump);
-  }, [table]);
+  }, [table, chosenRest]);
 
   if (blocker?.refusal.kind === 'notDivided') return null;
 
@@ -315,6 +327,7 @@ export function CompartmentExactSizes() {
                 </span>
                 {i === rest ? (
                   <output
+                    data-help-target={exactSizeTarget(axis, i)}
                     aria-label={t(keys.field, { n })}
                     className="flex h-7 w-24 items-center justify-end px-2 text-xs tabular-nums text-content-secondary"
                   >
@@ -388,7 +401,7 @@ export function CompartmentExactSizes() {
   };
 
   return (
-    <MoreDisclosure label={t('binDesigner.exactSizes.title')} open={open} onOpenChange={setOpen}>
+    <MoreDisclosure label={t('binDesigner.exactSizes.title')}>
       {/* Inside the fold, so that a jump waits for it to open. Focus lands here without a field. */}
       <div data-help-target={EXACT_SIZES_TARGET} tabIndex={-1} className="outline-none">
         {table ? (
@@ -408,7 +421,7 @@ export function CompartmentExactSizes() {
               interior={dividedInterior(params)}
               walls={selected.walls}
               axes={selected.axes}
-              lockedNotes={LOCKED_NOTES}
+              lockedNote={(axis) => t(LOCKED_NOTES[selected.locks[axis]][axis])}
             />
           </div>
         ) : (

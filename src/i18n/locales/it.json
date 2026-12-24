@@ -718,6 +718,8 @@
   "binDesigner.exactSizes.notColumns": "Gli scomparti uniti o inclinati non hanno misure uniche.",
   "binDesigner.exactSizes.widthLocked": "Qui la larghezza non si può cambiare. Serve accanto uno scomparto con la stessa profondità.",
   "binDesigner.exactSizes.depthLocked": "Qui la profondità non si può cambiare. Serve davanti o dietro uno scomparto con la stessa larghezza.",
+  "binDesigner.exactSizes.widthHeld": "Qui la larghezza non si può cambiare. Un divisorio vicino è spostato o inclinato, oppure non c’è più spazio.",
+  "binDesigner.exactSizes.depthHeld": "Qui la profondità non si può cambiare. Un divisorio vicino è spostato o inclinato, oppure non c’è più spazio.",
   "binDesigner.exactSizes.notBuilt": "I divisori non possono stare a queste misure.",
   "binDesigner.compartmentEditor.modeDividers": "Modifica divisori",
   "binDesigner.compartmentEditor.modeLabel": "Modalità modifica scomparto",

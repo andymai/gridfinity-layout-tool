@@ -700,6 +700,8 @@
   "binDesigner.exactSizes.notColumns": "병합되거나 기울어진 칸에는 일정한 열과 행 크기가 없습니다.",
   "binDesigner.exactSizes.widthLocked": "여기서는 너비를 바꿀 수 없습니다. 옆에 깊이가 같은 칸이 있어야 합니다.",
   "binDesigner.exactSizes.depthLocked": "여기서는 깊이를 바꿀 수 없습니다. 앞이나 뒤에 너비가 같은 칸이 있어야 합니다.",
+  "binDesigner.exactSizes.widthHeld": "여기서는 너비를 바꿀 수 없습니다. 옆 칸막이가 이동했거나 기울어졌거나, 남은 공간이 없습니다.",
+  "binDesigner.exactSizes.depthHeld": "여기서는 깊이를 바꿀 수 없습니다. 옆 칸막이가 이동했거나 기울어졌거나, 남은 공간이 없습니다.",
   "binDesigner.exactSizes.notBuilt": "이 크기에는 칸막이를 세울 수 없습니다.",
   "binDesigner.compartmentEditor.modeDividers": "칸막이 편집",
   "binDesigner.compartmentEditor.modeLabel": "칸 편집 모드",

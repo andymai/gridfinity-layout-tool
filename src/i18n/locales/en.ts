@@ -7409,6 +7409,10 @@ const en: Record<string, string> = {
     "The width can't change here. It needs a compartment beside it with the same depth.",
   'binDesigner.exactSizes.depthLocked':
     "The depth can't change here. It needs a compartment in front of or behind it with the same width.",
+  'binDesigner.exactSizes.widthHeld':
+    "The width can't change here. A divider next to it was moved or tilted, or there is no room left.",
+  'binDesigner.exactSizes.depthHeld':
+    "The depth can't change here. A divider next to it was moved or tilted, or there is no room left.",
   'binDesigner.exactSizes.notBuilt': 'The dividers cannot stand at these sizes.',
 
   // Handles aria-labels

@@ -736,6 +736,8 @@
   "binDesigner.exactSizes.notColumns": "Sloučené nebo šikmé přihrádky nemají jednotné rozměry sloupců a řad.",
   "binDesigner.exactSizes.widthLocked": "Šířku tady nelze změnit. Vedle musí být přihrádka se stejnou hloubkou.",
   "binDesigner.exactSizes.depthLocked": "Hloubku tady nelze změnit. Vpředu nebo vzadu musí být přihrádka se stejnou šířkou.",
+  "binDesigner.exactSizes.widthHeld": "Šířku tady nelze změnit. Sousední přepážka je posunutá nebo nakloněná, nebo už není místo.",
+  "binDesigner.exactSizes.depthHeld": "Hloubku tady nelze změnit. Sousední přepážka je posunutá nebo nakloněná, nebo už není místo.",
   "binDesigner.exactSizes.notBuilt": "Přepážky nemohou stát v těchto rozměrech.",
   "binDesigner.compartmentEditor.modeDividers": "Upravit přepážky",
   "binDesigner.compartmentEditor.modeLabel": "Režim úpravy přihrádek",

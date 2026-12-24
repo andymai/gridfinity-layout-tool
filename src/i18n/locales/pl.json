@@ -754,6 +754,8 @@
   "binDesigner.exactSizes.notColumns": "Scalone lub ukośne przegrody nie mają jednolitych wymiarów.",
   "binDesigner.exactSizes.widthLocked": "Tutaj nie można zmienić szerokości. Obok musi być przegroda o tej samej głębokości.",
   "binDesigner.exactSizes.depthLocked": "Tutaj nie można zmienić głębokości. Z przodu lub z tyłu musi być przegroda o tej samej szerokości.",
+  "binDesigner.exactSizes.widthHeld": "Tutaj nie można zmienić szerokości. Sąsiednia przegródka jest przesunięta lub pochylona albo nie ma już miejsca.",
+  "binDesigner.exactSizes.depthHeld": "Tutaj nie można zmienić głębokości. Sąsiednia przegródka jest przesunięta lub pochylona albo nie ma już miejsca.",
   "binDesigner.exactSizes.notBuilt": "Przegródki nie mogą stać przy tych wymiarach.",
   "binDesigner.compartmentEditor.modeDividers": "Edytuj przegródki",
   "binDesigner.compartmentEditor.modeLabel": "Tryb edycji przegród",
