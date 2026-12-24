@@ -11,6 +11,7 @@ sources:
   - src/shared/printSettings/gridfinityGeometry.ts
   - src/features/bin-designer/types/base.ts
   - src/features/bin-designer/types/cutout.ts
+  - src/features/bin-designer/types/knifeBlock.ts
 ---
 
 # Choose a bin for your things
@@ -35,16 +36,19 @@ One height unit is 7 mm, and the stacking lip adds 4.4 mm on top. [Units and siz
 
 Each row links to the full advice for that kind of thing.
 
-| Things                                                        | Height                        | Stacking lip | Setup                                               |
-| ------------------------------------------------------------- | ----------------------------- | ------------ | --------------------------------------------------- |
-| [Kitchen utensils and cutlery](#kitchen-utensils-and-cutlery) | 8u                            | Off          | Open bin, 35 mm cutouts in the left and right walls |
-| [Screws and small parts](#screws-and-small-parts)             | 3u                            | Off          | Open bin or compartments, finger scoop at the front |
-| [Hand tools](#hand-tools)                                     | 3u                            | Off          | Solid bin, a pocket shaped like each tool           |
-| [Trading cards](#trading-cards)                               | 6u                            | Off          | 2 × 3 open bin, label tab at the front              |
-| [Electronics and craft parts](#electronics-and-craft-parts)   | 3u                            | Off          | Trays with compartments of about 40 × 40 mm         |
-| [Batteries](#batteries)                                       | 5u                            | Off          | Solid bin, one hole about 25 mm deep for each       |
-| [Pens and desk items](#pens-and-desk-items)                   | 3u                            | Off          | 2 × 4 open bin, 10 mm cutouts in the side walls     |
-| [Sockets and bits](#sockets-and-bits)                         | 3u for bits, more for sockets | Off          | Solid bin, one labeled hole for each size           |
+| Things                                                        | Height                             | Stacking lip | Setup                                               |
+| ------------------------------------------------------------- | ---------------------------------- | ------------ | --------------------------------------------------- |
+| [Kitchen utensils and cutlery](#kitchen-utensils-and-cutlery) | 8u                                 | Off          | Open bin, 35 mm cutouts in the left and right walls |
+| [Screws and small parts](#screws-and-small-parts)             | 3u                                 | Off          | Open bin or compartments, finger scoop at the front |
+| [Hand tools](#hand-tools)                                     | 3u                                 | Off          | Solid bin, a pocket shaped like each tool           |
+| [Trading cards](#trading-cards)                               | 6u                                 | Off          | 2 × 3 open bin, label tab at the front              |
+| [Electronics and craft parts](#electronics-and-craft-parts)   | 3u                                 | Off          | Trays with compartments of about 40 × 40 mm         |
+| [Batteries](#batteries)                                       | 5u                                 | Off          | Solid bin, one hole about 25 mm deep for each       |
+| [Pens and desk items](#pens-and-desk-items)                   | 3u                                 | Off          | 2 × 4 open bin, 10 mm cutouts in the side walls     |
+| [Sockets and bits](#sockets-and-bits)                         | 3u for bits, more for sockets      | Off          | Solid bin, one labeled hole for each size           |
+| [Bathroom and makeup](#bathroom-and-makeup)                   | 3u, taller for tubes               | Off          | Trays with compartments, interior fillet            |
+| [Cables and chargers](#cables-and-chargers)                   | 6u                                 | Off          | 2 × 2 or 2 × 3 open bin, one kind of cable in each  |
+| [Kitchen knives](#kitchen-knives)                             | From the heel of the largest knife | Off          | Knife block, one slot for each knife, handle rest   |
 
 ## Kitchen utensils and cutlery
 
@@ -67,7 +71,7 @@ A 35 mm cut in an 8u bin leaves 21 mm of the 56 mm wall. [Walls](../designer/wal
 
 **Why**: the plain rim gives a clean look. The cutouts make it easy to lift utensils out, and the same position in every bin gives a consistent look.
 
-**When to differ**: in a lower bin, make the cutouts less deep, so that enough wall stays to hold the utensils. Use one depth for all bins in the drawer.
+**When to differ**: in a lower bin, make the cutouts less deep, so that enough wall stays to hold the utensils. Use one depth for all bins in the drawer. Sharp kitchen knives go in a knife block, as [Kitchen knives](#kitchen-knives) says.
 
 ## Screws and small parts
 
@@ -197,6 +201,54 @@ For hex bits, sockets and drives that stand in a row, each in its own hole.
 **Why**: each size has a label beside its hole, so you see a missing piece at once.
 
 **When to differ**: loose or mixed bits go in an open bin with a <Ui k="binDesigner.fingerScoop" />. [Add a finger scoop](../designer/getting-things-out#add-a-finger-scoop) shows how.
+
+## Bathroom and makeup
+
+For hair ties, clips, makeup, and the tubes and bottles that stand in a bathroom drawer.
+
+**Height**: 3u for small items. Tubes and bottles that stand go in a taller bin, with at least half of each item below the rim, so that it does not fall over.
+
+**Stacking lip**: off, unless a bin or a lid goes on top.
+
+**Footprint**: trays with compartments for the small items, and one bin for the things that stand. To divide a tray, pick <Ui k="binDesigner.interior.standard.title" /> in the <Ui k="binDesigner.group.interior" /> group, and set <Ui k="binDesigner.columns" /> and <Ui k="binDesigner.rows" />. [Set up the compartment grid](../designer/compartments#set-up-the-compartment-grid) shows how.
+
+**Lifting things out**: in the <Ui k="binDesigner.group.interior" /> group, turn on <Ui k="binDesigner.interiorFillet.label" />, so that small items slide out. A solid bin cannot have the fillet, so the trays are open bins. [Round the inside with an interior fillet](../designer/getting-things-out#round-the-inside-with-an-interior-fillet) explains the radius.
+
+**Why**: the compartments keep small items apart, and the rounded inside has no sharp corners, so it is easy to clean.
+
+**When to differ**: for things that come in wet, turn on <Ui k="binDesigner.base.floorPattern" /> in the <Ui k="binDesigner.group.base" /> group, so that the water runs out. [Add drainage holes](../designer/walls#add-drainage-holes) shows how.
+
+## Cables and chargers
+
+For coiled cables, chargers and adapters, with one kind of cable in each bin.
+
+**Height**: 6u. An open 6u bin is 42 mm tall, and the feet and the floor take 7 mm, so it has about 35 mm of room.
+
+**Stacking lip**: off, unless a bin or a lid goes on top.
+
+**Footprint**: 2 × 2 or 2 × 3, with one kind of cable in each bin.
+
+**Lifting things out**: stand each coiled cable on its edge, so that you can pull one out without the others.
+
+**Why**: you see each kind of cable from above, and you can move one bin without the others.
+
+**When to differ**: memory cards and flash drives go in small 3u bins with compartments. [Compartments and dividers](../designer/compartments) shows how to divide a bin. In a low drawer, lay the coils flat.
+
+## Kitchen knives
+
+For chef's knives, santoku knives and other sharp kitchen knives in a knife block, with one slot for each knife. [Make a knife block](../designer/special-bins#make-a-knife-block) gives the steps.
+
+**Height**: take it from the heel of the largest knife. A slot is as deep as the <Ui k="binDesigner.cutouts.knifeHeelHeight" /> plus 4 mm. If the bin is too short, the bin designer says how many height units it needs.
+
+**Stacking lip**: off, because the handles come out of the block.
+
+**Footprint**: take it from the longest blade and the number of knives, with one slot for each knife. A slot is as long as the <Ui k="binDesigner.cutouts.knifeBladeLength" /> plus 10 mm.
+
+**Lifting things out**: set <Ui k="binDesigner.cutouts.knifeOpenEnd" /> of each slot to the end where the handle comes out, and turn on <Ui k="binDesigner.knifeRest.title" />, so that a rest carries the handles. [Add a handle rest](../designer/special-bins#add-a-handle-rest) explains each style.
+
+**Why**: each blade has its own slot, and the edge does not touch the plastic.
+
+**When to differ**: table knives and butter knives go in open bins, as [Kitchen utensils and cutlery](#kitchen-utensils-and-cutlery) says.
 
 ## Next steps
 
