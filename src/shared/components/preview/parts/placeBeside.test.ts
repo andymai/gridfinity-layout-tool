@@ -78,6 +78,14 @@ it('keeps to the bottom of a narrow view', () => {
   ).toEqual({ x: 18, y: 552 });
 });
 
+it('goes beside a menu and under a panel at once', () => {
+  const place = { left: 300, top: 200, right: 500, bottom: 400 };
+  const menu = { left: 200, right: 456, top: 48, bottom: 592 };
+  const panel = { left: 552, right: 792, top: 48, bottom: 284 };
+  const view = { width: 800, height: 600 };
+  expect(placeBeside(place, OWN, view, { atRight: [panel, menu] })).toEqual({ x: 464, y: 292 });
+});
+
 it('goes right of a menu that has more room there', () => {
   const place = { left: 160, top: 200, right: 360, bottom: 300 };
   const menu = { left: 80, right: 336, top: 48, bottom: 350 };
