@@ -21,6 +21,8 @@ export interface PartPickerProps {
   readonly highlight: string;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut: CutPlaneEquation | null;
+  /** How far the label plates are out of their sockets. */
+  readonly plateSlideMm: number;
   /** The cube is in its corner, and clicks there are its own. */
   readonly viewCube: boolean;
   /** Where the pointer is over a part, in px of the window. */
@@ -34,6 +36,7 @@ export function PartPicker({
   modelRef,
   highlight,
   cut,
+  plateSlideMm,
   viewCube,
   onPoint,
   onPlace,
@@ -106,7 +109,7 @@ export function PartPicker({
 
   // Without a list of parts, the openings still show their sizes.
   if (!bin || bin.parts.length === 0) return <CompartmentPicker />;
-  const shared = { bin, color: highlight, cut: kept };
+  const shared = { bin, color: highlight, cut: kept, plateSlideMm };
   return (
     <group position={[0, 0, PREVIEW_Z_OFFSET]}>
       {selected && <PartHighlight {...shared} part={selected} selected onPlace={onPlace} />}

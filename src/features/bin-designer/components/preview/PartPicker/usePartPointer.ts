@@ -18,6 +18,7 @@ import { isDrag } from '@/shared/components/preview/pointerTravel';
 import { isOnViewCube } from '@/shared/components/preview/ViewCube';
 import { isTextEntryTarget } from '@/shared/utils/formControlTarget';
 import { isBinBody } from '../BinMesh/binBody';
+import { socketUnder } from '../LabelPlateMeshes/seatedPlate';
 import type { PickableBin } from './usePickableBin';
 
 const BACK_OFF_MM = 0.05;
@@ -77,7 +78,10 @@ export function usePartPointer({ bin, modelRef, cut, viewCube, onPoint }: PartPo
       );
       raycaster.setFromCamera(ndc, camera);
       const picked = pickModel(model, raycaster.ray, cut);
-      if (!picked || !isBinBody(picked.part)) return null;
+      if (!picked) return null;
+      const socket = socketUnder(picked.part);
+      if (socket !== null) return bin.parts.find(({ key }) => key === socket) ?? null;
+      if (!isBinBody(picked.part)) return null;
       return partAt(bin.parts, picked.hit, tagUnder(picked, bin.mesh));
     };
 

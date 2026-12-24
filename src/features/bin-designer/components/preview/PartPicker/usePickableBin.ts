@@ -6,13 +6,18 @@ import type { BinPart } from '@/features/bin-designer/utils/partRegions';
 import { binParts } from '@/features/bin-designer/utils/partRegions';
 import type { TaggedMesh } from '@/features/bin-designer/utils/partSurface';
 import type { CompartmentConfig } from '@/shared/types/bin';
+import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { FeatureTag } from '@/shared/types/generation';
 
 export interface PickableBin {
   readonly mesh: TaggedMesh;
   readonly parts: readonly BinPart[];
   readonly compartments: CompartmentConfig;
+  /** The label plates that show in its sockets. */
+  readonly plates: readonly LabelPlateMeshData[];
 }
+
+const NO_PLATES: readonly LabelPlateMeshData[] = [];
 
 /**
  * The bin on screen and its parts. An edit changes the design at once and the
@@ -21,11 +26,12 @@ export interface PickableBin {
  * leave the mesh of an older design on screen until it is done.
  */
 export function usePickableBin(): PickableBin | null {
-  const { mesh, params, building } = useDisplayedDesigner(
+  const { mesh, params, building, platesShown } = useDisplayedDesigner(
     useShallow((s) => ({
       mesh: s.generation.mesh,
       params: s.params,
       building: s.generation.status === 'generating',
+      platesShown: s.ui.showLabelPlates,
     }))
   );
   const [built, setBuilt] = useState<{ mesh: typeof mesh; params: BinParams | null }>({
@@ -35,7 +41,7 @@ export function usePickableBin(): PickableBin | null {
   if (built.mesh !== mesh) setBuilt({ mesh, params });
 
   return useMemo(() => {
-    const { vertices, indices, faceGroups } = built.mesh ?? {};
+    const { vertices, indices, faceGroups, labelPlates } = built.mesh ?? {};
     if (!vertices || !indices || !built.params) return null;
     // A fast draft marks every face as unknown, which says no more than no tags.
     const tagged = faceGroups?.some(({ tag }) => tag !== FeatureTag.UNKNOWN) === true;
@@ -43,6 +49,7 @@ export function usePickableBin(): PickableBin | null {
       mesh: { vertices, indices, faceGroups: tagged ? faceGroups : null },
       parts: binParts(built.params),
       compartments: built.params.compartments,
+      plates: (platesShown && labelPlates?.plates) || NO_PLATES,
     };
-  }, [built]);
+  }, [built, platesShown]);
 }

@@ -5,8 +5,13 @@ import type { Camera } from 'three';
 import { VIEW_AID } from '@/shared/components/preview/cutView/viewAids';
 import type { Bound } from '@/features/bin-designer/utils/partGround';
 import type { BinPart } from '@/features/bin-designer/utils/partRegions';
-import { partSurface, surfaceOutline } from '@/features/bin-designer/utils/partSurface';
+import {
+  partSurface,
+  surfaceOutline,
+  wholeSurface,
+} from '@/features/bin-designer/utils/partSurface';
 import type { ScreenRect } from '@/features/bin-designer/utils/placeBeside';
+import { plateSocket, seatedMesh } from '../LabelPlateMeshes/seatedPlate';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 import type { PickableBin } from './usePickableBin';
 
@@ -19,6 +24,16 @@ function geometryOf(positions: Float32Array): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   return geometry;
+}
+
+function joined(surfaces: readonly Float32Array[]): Float32Array {
+  const all = new Float32Array(surfaces.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const surface of surfaces) {
+    all.set(surface, at);
+    at += surface.length;
+  }
+  return all;
 }
 
 const corner = new Vector3();
@@ -60,18 +75,32 @@ interface PartHighlightProps {
   readonly onPlace?: (place: ScreenRect) => void;
   /** What a cut keeps, in the frame of the mesh. */
   readonly cut: Bound | null;
+  /** How far the label plates are out of their sockets. */
+  readonly plateSlideMm?: number;
 }
 
 /** Tints one part on its own surface, and outlines it once it is selected. */
-export function PartHighlight({ bin, part, color, selected, cut, onPlace }: PartHighlightProps) {
+export function PartHighlight({
+  bin,
+  part,
+  color,
+  selected,
+  cut,
+  onPlace,
+  plateSlideMm = 0,
+}: PartHighlightProps) {
   const { invalidate } = useThree();
   const { surface, outline } = useMemo(() => {
     const positions = partSurface(bin.mesh, part, bin.parts, cut);
+    // A plate hides the socket that it sits in.
+    const plates = bin.plates
+      .filter((plate) => plateSocket(plate) === part.key)
+      .map((plate) => wholeSurface(seatedMesh(plate, plateSlideMm), cut));
     return {
-      surface: geometryOf(positions),
+      surface: geometryOf(plates.length > 0 ? joined([positions, ...plates]) : positions),
       outline: selected ? geometryOf(surfaceOutline(positions)) : null,
     };
-  }, [bin, part, cut, selected]);
+  }, [bin, part, cut, selected, plateSlideMm]);
 
   useEffect(() => {
     invalidate();

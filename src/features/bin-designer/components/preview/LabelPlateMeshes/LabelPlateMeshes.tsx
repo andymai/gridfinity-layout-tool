@@ -26,6 +26,7 @@ import type { LabelPlateMeshData } from '@/shared/types/generation';
 import { getZoneColor, normalizeHex } from '@/features/bin-designer/types/featureColors';
 import { referenceRowPoses, seatedPose } from './platePoses';
 import type { Pose } from './platePoses';
+import { seatedPlate } from './seatedPlate';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
 
 const ROW_PART = { ...MODEL_PART, ...IN_PICTURES };
@@ -99,7 +100,7 @@ function PlateInstance({
           rotation={[(pose.pitchDeg * Math.PI) / 180, 0, (pose.yawDeg * Math.PI) / 180, 'ZYX']}
           renderOrder={2}
           visible={pose === seated || !hideInRow}
-          userData={pose === seated ? MODEL_PART : ROW_PART}
+          userData={pose === seated ? seatedPlate(plate) : ROW_PART}
         />
       ))}
     </>

@@ -871,6 +871,7 @@ function BinPreviewCanvas({
                   modelRef={modelRef}
                   highlight={highlight}
                   cut={cut?.plane ?? null}
+                  plateSlideMm={showLidSlider ? lidOffsetMm : 0}
                   viewCube={showViewCube}
                   onPoint={movePartTag}
                   onPlace={placePartToolbar}
@@ -951,7 +952,7 @@ function BinPreviewCanvas({
           </div>
 
           {cutPanelShown && (
-            <div className={panelPlace.panel} data-at-bottom={isMobile ? '' : undefined}>
+            <div className={panelPlace.panel}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}
@@ -1038,7 +1039,8 @@ function BinPreviewCanvas({
           {pickingParts && (
             <>
               <PartNameTag handle={tagRef} />
-              <PartToolbar handle={partToolbarRef} />
+              {/* On a phone the two would leave little of the model to see. */}
+              <PartToolbar handle={partToolbarRef} away={isMobile && cutPanelShown} />
             </>
           )}
 

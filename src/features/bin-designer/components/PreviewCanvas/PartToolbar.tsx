@@ -40,7 +40,14 @@ const BUTTON =
   'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
 
 /** The name of the selected part and what can be done with it, beside the part. */
-export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbarHandle | null> }) {
+export function PartToolbar({
+  handle,
+  away = false,
+}: {
+  readonly handle: RefObject<PartToolbarHandle | null>;
+  /** Something else has its room for now. The part stays selected. */
+  readonly away?: boolean;
+}) {
   const t = useTranslation();
   const { selectedKey, params, designId, workspaceOpen } = useDisplayedDesigner(
     useShallow((s) => ({
@@ -96,7 +103,8 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
 
   if (!part || !control) return null;
 
-  const remove = partRemoval(part, params);
+  const remove = editable ? partRemoval(part, params) : null;
+  const canEdit = editable && !inWorkspace;
   const onRemove = (): void => {
     if (!remove) return;
     const store = getDisplayed();
@@ -115,6 +123,7 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
     <div
       ref={bar}
       role="toolbar"
+      hidden={away}
       aria-label={label}
       style={{ visibility: 'hidden' }}
       className="absolute left-0 top-0 z-30 flex w-max max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-lg border border-stroke-subtle bg-surface-elevated p-1 shadow-lg"
@@ -137,8 +146,10 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
         </>
       ) : (
         <>
-          <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
-          {editable && !inWorkspace && (
+          {(canEdit || ask || remove) && (
+            <span aria-hidden="true" className="h-4 w-px bg-stroke-subtle" />
+          )}
+          {canEdit && (
             <Button
               variant="ghost"
               size="sm"
@@ -168,7 +179,7 @@ export function PartToolbar({ handle }: { readonly handle: RefObject<PartToolbar
               {t('askAi.title')}
             </Button>
           )}
-          {editable && remove && (
+          {remove && (
             <Button
               variant="ghost"
               size="sm"
