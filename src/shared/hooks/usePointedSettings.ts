@@ -1,5 +1,5 @@
 import type { PointerEvent } from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { HELP_TARGET_ATTR } from '@/shared/help/helpJumpDispatcher';
 import { useLatestRef } from './useLatestRef';
 
@@ -26,26 +26,32 @@ export function usePointedSettings(onPoint: (path: readonly string[]) => void) {
   const point = useLatestRef(onPoint);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const next = useRef('');
+  const said = useRef('');
 
-  const say = (path: readonly string[], afterMs: number): void => {
-    if (path.join() === next.current) return;
-    next.current = path.join();
-    clearTimeout(timer.current);
-    if (afterMs === 0) point.current(path);
-    else timer.current = setTimeout(() => point.current(path), afterMs);
-  };
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      if (next.current !== '') point.current(NOWHERE);
+  const say = useCallback(
+    (path: readonly string[]): void => {
+      if (path.join() === said.current) return;
+      said.current = path.join();
+      point.current(path);
     },
     [point]
   );
+  const leave = useCallback((): void => {
+    clearTimeout(timer.current);
+    next.current = '';
+    say(NOWHERE);
+  }, [say]);
+  useEffect(() => leave, [leave]);
 
   return {
     onPointerOver: ({ target, currentTarget, pointerType }: PointerEvent): void => {
-      if (pointerType !== 'touch') say(pathOf(target, currentTarget), REST_MS);
+      if (pointerType === 'touch') return;
+      const path = pathOf(target, currentTarget);
+      if (path.join() === next.current) return;
+      next.current = path.join();
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => say(path), REST_MS);
     },
-    onPointerLeave: (): void => say(NOWHERE, 0),
+    onPointerLeave: leave,
   };
 }
