@@ -40,6 +40,7 @@ import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
 import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
+import { useLetGoOfPart } from '../../hooks/useLetGoOfPart';
 import { usePlateLayout } from '@/features/baseplate/hooks/usePlateLayout';
 import { useShownPlateParams } from '@/features/baseplate/hooks/useShownPlateParams';
 import { BaseplateMenuItems, BaseplateSelector } from '../BaseplateSelector';
@@ -116,6 +117,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   useEndPreviewOnRestore();
+  useLetGoOfPart();
   useEffect(() => {
     return () => useBaseplatePageStore.getState().clearPreview();
   }, [activeLayoutId]);

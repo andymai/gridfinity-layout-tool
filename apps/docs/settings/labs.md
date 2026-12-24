@@ -13,10 +13,6 @@ sources:
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
-  - src/features/bin-designer/components/preview/PartPicker/
-  - src/features/bin-designer/utils/partRegions.ts
-  - src/features/bin-designer/utils/partActions.ts
-  - src/features/bin-designer/components/PreviewCanvas/PartToolbar.tsx
   - src/core/constants.ts
 ---
 
@@ -61,35 +57,7 @@ See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboa
 
 ## Edit on the Model
 
-This feature lets you select the parts of a bin in the 3D view of the bin designer, and puts the controls of the 3D view in two bars, for bins and for baseplates. More ways to edit on the model will follow.
-
-- Point at the bin. The part under the pointer lights up, and a tag shows its name, for example <Ui k="binDesigner.part.wall.front" />, <Ui k="binDesigner.part.divider" /> or <Ui k="binDesigner.colors.lip" />.
-- Click a part to select it. On a phone or a tablet, tap it. A selected compartment also shows its inside sizes.
-- The settings panel scrolls to the settings of the part, and a small toolbar shows beside the part:
-  - <Ui k="binDesigner.part.edit" /> moves the keyboard to those settings, so you can type a value. For a divider or a compartment, that is its own size in <Ui k="binDesigner.exactSizes.title" />. For the cutout of one wall, such as <Ui k="binDesigner.part.wallCutout.front" />, that is its <Ui k="binDesigner.wallCutouts.span" />. For a cutout that you drew, it opens the cutout editor with that cutout selected. A phone or a tablet has no cutout editor, so there it leads to the cutout in the list of the panel.
-  - <Ui k="askAi.title" /> starts a question about the part. You see it only when Ask AI is available.
-  - <Ui k="binDesigner.part.remove" /> takes the part away, for example a scoop, the stacking lip or one divider. The message that follows has an <Ui k="common.undo" /> button. When you take away the last cutout in a wall, the openings that it made in the dividers go with it. A part that the bin can't do without, such as a wall, has no such button. Neither does a cutout that you locked in the cutout editor.
-- To let go of the part, click it again, click beside the bin, or press <kbd>Esc</kbd>.
-
-The bar at the top right changes how the bin or the baseplate looks. Only the list of features in it can change your print files:
-
-- <Ui k="previewBar.resetView" /> shows once you turn the view, turn on the cut view or hide a part. It takes all of these back.
-- <Ui k="previewBar.views" /> turns the model to a side, fits it to the view and switches the perspective.
-- <Ui k="previewCut.title" /> cuts the model open so you can look inside.
-- <Ui k="previewBar.display" /> draws the model solid, see-through or as lines. It also has the preview colors, and the compartment sizes of a bin.
-- <Ui k="previewBar.takeApart" /> moves the lid, the loose feet or the handle rest away from the bin, and the pieces of a large bin or baseplate apart. For a <Ui k="baseplate.stackPrint.enable" /> it lifts the plates off each other. It shows only for a model that comes apart. <Ui k="previewBar.hide" /> leaves the lid, the feet or the handle rest of a bin out of the view, and <Ui k="previewBar.show" /> brings it back. Your pictures and print files still have it.
-- <Ui k="binDesigner.cutoutEditor.binFeatures" /> lists what a bin has:
-  - Under <Ui k="binDesigner.features.on" />, choose a feature to select it on the bin. One that you can't see from this side shows through the walls. A feature with several parts, such as the dividers, opens a list of them, and each divider is named after the compartments beside it. A feature that isn't one part of the bin, such as magnet holes, leads to its settings.
-  - Under <Ui k="binDesigner.features.off" />, <Ui k="common.add" /> puts a feature on the bin, with an <Ui k="common.undo" /> button. When the bin can't have a feature, the list says why. A linked variant has no such list, because its values come from its parent.
-
-The bar at the bottom sets what a click on the model does:
-
-- <Ui k="binDesigner.select" /> selects a part of a bin, or a piece of a baseplate that prints in pieces.
-- <Ui k="binDesigner.measure.short" /> measures between two points, or the thickness of a wall.
-- <Ui k="previewBar.recolor" /> changes the color of the zone that you click. <Ui k="previewBar.swapTwo" /> trades the colors of two zones. The tool shows only when the bin has more than one color.
-- <Ui k="askAi.title" /> opens Ask AI, when it is available.
-
-You can't select the parts of a slanted bin, or of a large bin that the view shows in separate pieces. A lid, loose feet and a tray can't be selected yet. In the list of features, all of these lead to their settings.
+This feature changes the 3D views of bins and baseplates. Click a part of a bin to see its name and go to its settings, and click it again to let go. The controls of the 3D view move into two bars: the one at the top changes how the model looks, and the one at the bottom sets what a click does. The feature still changes often, so buttons can move or get other names.
 
 ## Sliding tray
 

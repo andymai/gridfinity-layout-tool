@@ -10,6 +10,7 @@ export const VALID_TEXT_FONTS = [
   'jetbrains-mono-bold',
   'barlow-condensed',
   'poppins',
+  'osifont',
   'allerta-stencil',
 ] as const;
 

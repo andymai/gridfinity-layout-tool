@@ -26,10 +26,13 @@ export function PreviewBottom({
 }: PreviewBottomProps) {
   if (taken) {
     return (
-      <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2 [:has([data-second-row])>&]:top-31">
-        {status}
-        {notice}
-      </div>
+      <>
+        <div className="pointer-events-none absolute inset-x-2 top-17 z-20 flex flex-col items-start gap-2 [:has([data-second-row])>&]:top-31">
+          {status}
+          {notice}
+        </div>
+        <div className="pointer-events-none absolute bottom-2 right-2 z-20">{corner}</div>
+      </>
     );
   }
   return (
@@ -38,7 +41,10 @@ export function PreviewBottom({
       className="@container pointer-events-none absolute inset-x-2 bottom-2 z-20"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(min-content,1fr)] items-end gap-2">
-        <div className="col-start-1 row-start-2 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1">
+        <div
+          data-at-bottom=""
+          className="col-start-1 row-start-2 flex flex-col items-start gap-1 justify-self-start @max-[720px]:col-span-3 @max-[720px]:row-start-1"
+        >
           {status}
         </div>
         <div className="col-start-2 row-start-2 flex min-w-0 flex-col items-center gap-2">

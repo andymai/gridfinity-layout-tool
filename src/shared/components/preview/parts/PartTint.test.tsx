@@ -37,6 +37,14 @@ it('shows a part that is behind something, fainter', () => {
   expect(hidden.opacity).toBeLessThan(seen.opacity);
 });
 
+it('stays out of sight there where nothing hides a part for long', () => {
+  const { container } = render(
+    <PartTint surface={WALL} outline={EDGE} color="#3b82f6" selected seeThrough={false} />
+  );
+  expect(container.querySelectorAll('meshbasicmaterial')).toHaveLength(1);
+  expect(container.querySelectorAll('linebasicmaterial')).toHaveLength(1);
+});
+
 it('marks what has its tint apart from the other tint, so one shows through the other', () => {
   const bitsOf = (selected: boolean) =>
     [

@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { IconButton } from '@/design-system';
+import { cn } from '@/design-system/cn';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -125,7 +126,10 @@ export function GeneratingIndicator({ docked = false }: { readonly docked?: bool
         }
       >
         <svg
-          className="h-4 w-4 shrink-0 text-accent animate-spin motion-reduce:animate-none"
+          className={cn(
+            'shrink-0 animate-spin motion-reduce:animate-none',
+            docked ? 'h-3 w-3 text-content-secondary' : 'h-4 w-4 text-accent'
+          )}
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
