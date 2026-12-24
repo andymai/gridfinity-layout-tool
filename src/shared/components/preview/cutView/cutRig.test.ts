@@ -15,7 +15,7 @@ import {
   Vector3,
 } from 'three';
 import type { CutPlaneEquation } from './cutPlacement';
-import { TINTED_BIT } from './stencilBits';
+import { HOVERED_BIT, SELECTED_BIT } from './stencilBits';
 import { MODEL_PART } from './viewAids';
 import { CutRig, hitsOnKeptHalf, isClosedMesh, mmPerPixel } from './cutRig';
 
@@ -51,8 +51,9 @@ describe('CutRig', () => {
       .map((object) => (object as Mesh).material as Material)
       .filter(({ stencilWrite }) => stencilWrite);
     expect(writers).toHaveLength(3);
+    const marks = SELECTED_BIT | HOVERED_BIT;
     for (const { stencilWriteMask, stencilFuncMask } of writers) {
-      expect([stencilWriteMask & TINTED_BIT, stencilFuncMask & TINTED_BIT]).toEqual([0, 0]);
+      expect([stencilWriteMask & marks, stencilFuncMask & marks]).toEqual([0, 0]);
     }
   });
 

@@ -222,3 +222,29 @@ it('lists what leads to a setting only while that is there', () => {
   const { on } = binFeatures({ ...D, slide: { ...D.slide, enabled: true } }, t, facts);
   expect(names(on)).not.toContain('binDesigner.slideTray.title');
 });
+
+it('has no part for handles that no wall gets', () => {
+  const { front, back, left, right } = D.handles;
+  const handles = {
+    ...{ ...D.handles, enabled: true, interior: false },
+    ...{ front: { ...front, enabled: false }, back: { ...back, enabled: false } },
+    ...{ left: { ...left, enabled: false }, right: { ...right, enabled: false } },
+  };
+  const partsOf = (over: Partial<BinParams>) =>
+    listed(over).on.find(({ controlId }) => controlId === 'bd-handles')?.parts;
+  expect(partsOf({ handles })).toEqual([]);
+  const interior = { ...handles, interior: true };
+  expect(partsOf({ handles: interior })).toEqual([]);
+  expect(partsOf({ handles: interior, compartments: grid(2, 1) })).toHaveLength(1);
+  expect(
+    partsOf({ handles: { ...handles, left: { ...handles.left, enabled: true } } })
+  ).toHaveLength(1);
+});
+
+it('offers no dividers that would not be built', () => {
+  const narrow = { width: 0.5, depth: 2, gridUnitMm: 20, wallThickness: 2.4 };
+  const compartments = { ...grid(1, 1), thickness: 2.4 };
+  const row = (over: Partial<BinParams>) => listed(over).off.find(({ name }) => name === DIVIDERS);
+  expect(row({ ...narrow, compartments })?.lock).toBeDefined();
+  expect(row({ compartments })?.lock).toBeUndefined();
+});

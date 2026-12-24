@@ -51,6 +51,22 @@ it('shows a part that is behind something, fainter', () => {
   expect(hidden.opacity).toBeLessThan(seen.opacity);
 });
 
+it('marks what has its tint apart from the other tint, so one shows through the other', () => {
+  const bitsOf = (selected: boolean) =>
+    [
+      ...render(<PartHighlight {...wall()} selected={selected} />).container.querySelectorAll(
+        'meshbasicmaterial'
+      ),
+    ].map((material) =>
+      ['stencilref', 'stencilwritemask', 'stencilfuncmask'].map((name) =>
+        Number(material.getAttribute(name))
+      )
+    );
+  const [selected, hovered] = [bitsOf(true).flat(), bitsOf(false).flat()];
+  expect([new Set(selected).size, new Set(hovered).size]).toEqual([1, 1]);
+  expect(selected[0] & hovered[0]).toBe(0);
+});
+
 it('says where the camera sees it, in px of the canvas', () => {
   // Four px for each mm.
   const camera = new OrthographicCamera(-100, 100, 50, -50, 1, 500);
