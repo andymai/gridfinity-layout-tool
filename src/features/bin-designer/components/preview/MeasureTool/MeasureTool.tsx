@@ -67,7 +67,6 @@ function toVector3(p: Vec3): Vector3 {
 }
 
 interface MeasureToolProps {
-  /** Holds the parts to measure. */
   readonly modelRef: RefObject<Object3D | null>;
   /** The plane that cuts the model on screen, so picks land on what shows. */
   readonly cut?: CutPlaneEquation | null;

@@ -20,13 +20,10 @@ const STEP_MM = 0.1;
 interface CutPanelProps {
   readonly cut: ResolvedCut;
   readonly onChange: (placement: CutPlacement) => void;
-  /** Puts the whole model back. */
   readonly onTurnOff: () => void;
-  /** Closes the panel and keeps the cut. */
   readonly onDone: () => void;
   /** Two rows, for a phone's preview, which the full panel would cover. */
   readonly compact?: boolean;
-  /** The key that turns the cut on and off, on a device that has keys. */
   readonly shortcut?: string;
 }
 
