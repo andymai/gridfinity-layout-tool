@@ -13,6 +13,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
+import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { PerspectiveCamera } from 'three';
 import type { Group } from 'three';
@@ -53,8 +54,10 @@ import { cutPanelPlace, PREVIEW_SIDE } from '@/shared/components/preview/cutView
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
+import { createMeasureStore } from '@/shared/components/preview/measure/measureStore';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { DimensionLabels } from './DimensionLabels';
+import { PlateMeasureOverlay, PlateMeasureTool } from './PlateMeasure';
 import type { WholeFrame } from './useBaseplatePresetTransition';
 import { useBaseplatePresetTransition } from './useBaseplatePresetTransition';
 import type { ShownPlate } from './useBaseplateViewState';
@@ -170,9 +173,11 @@ function BaseplatePreviewView({
 
   const setSplitViewMode = useBaseplatePageStore((s) => s.setSplitViewMode);
   const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
+  const [measure] = useState(createMeasureStore);
+  const measuring = useStore(measure.state, (s) => s.active);
   const handlePointerMissed = useCallback(() => {
-    setSelectedPieceLabel(null);
-  }, [setSelectedPieceLabel]);
+    if (!measure.actions.now().active) setSelectedPieceLabel(null);
+  }, [measure, setSelectedPieceLabel]);
 
   const changeViewMode = useCallback(
     (mode: SplitViewMode) => {
@@ -318,6 +323,17 @@ function BaseplatePreviewView({
     onToggleCut: toggleCut,
     onToggleProjection: toggleProjection,
   });
+  // A phone has room for one of the two panels.
+  const toggleMeasure = useCallback(() => {
+    trackViewToolUsed('baseplate', 'measure');
+    const { now, setActive } = measure.actions;
+    setActive(!now().active);
+    if (isMobile) closeCutPanel();
+  }, [closeCutPanel, isMobile, measure]);
+  const pressCutButton = useCallback(() => {
+    if (isMobile) measure.actions.setActive(false);
+    pressCut();
+  }, [isMobile, measure, pressCut]);
   const modelRef = useRef<Group>(null);
   const { cut, setModelBox } = useCut(
     cutView.on ? cutView.placement : null,
@@ -493,6 +509,7 @@ function BaseplatePreviewView({
                         isPreview={hasDirectPreview}
                         xray={xray}
                         wireframe={wireframe}
+                        pickable={!measuring}
                       />
                       <ConnectorKeyMeshes wireframe={wireframe} />
                     </>
@@ -572,6 +589,16 @@ function BaseplatePreviewView({
                   </>
                 )}
 
+                {hasAnyMesh && (
+                  <PlateMeasureTool
+                    store={measure}
+                    modelRef={modelRef}
+                    highlight={highlight}
+                    cut={cut?.plane ?? null}
+                    arrangement={[splitViewMode, stackEnabled, separationMm].join()}
+                  />
+                )}
+
                 <OrbitControls
                   ref={controlsRef}
                   makeDefault
@@ -634,7 +661,9 @@ function BaseplatePreviewView({
         onToggleProjection={toggleProjection}
         onToggleWireframe={toggleWireframe}
         onToggleXray={toggleXray}
-        onCutPress={pressCut}
+        measuring={measuring}
+        onCutPress={pressCutButton}
+        onToggleMeasure={toggleMeasure}
       />
 
       {hasError && <BaseplatePreviewError wasmStatus={wasmStatus} />}
@@ -643,13 +672,14 @@ function BaseplatePreviewView({
           two preview signals reinforce each other (geometry says "draft," chip
           spells out why). Suppressed when the canvas is blank — the initial
           skeleton already conveys "loading." */}
-      {isGenerating && !showInitSkeleton && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
+      <div className="pointer-events-none absolute inset-x-2 bottom-4 z-20 flex flex-col items-center gap-2">
+        <PlateMeasureOverlay store={measure} />
+        {isGenerating && !showInitSkeleton && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm"
+          >
             <svg
               className="h-4 w-4 shrink-0 text-accent animate-spin"
               viewBox="0 0 24 24"
@@ -678,8 +708,8 @@ function BaseplatePreviewView({
               )}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
