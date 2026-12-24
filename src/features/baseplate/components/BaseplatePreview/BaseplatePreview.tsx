@@ -516,7 +516,7 @@ function BaseplatePreviewView({
           role="status"
           aria-live="polite"
         >
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-accent/40 bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-stroke-subtle bg-surface-elevated/95 px-3 py-2 font-mono text-xs shadow-lg backdrop-blur-sm">
             <svg
               className="h-4 w-4 shrink-0 text-accent animate-spin"
               viewBox="0 0 24 24"

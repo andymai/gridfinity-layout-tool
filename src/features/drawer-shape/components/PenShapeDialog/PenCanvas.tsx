@@ -72,6 +72,7 @@ export function PenCanvas({
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drawing surface: role="application" sends the keys to its own handlers
     <svg
+      data-drawing=""
       ref={svgRef}
       viewBox={viewBox}
       className="h-auto w-full cursor-crosshair touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

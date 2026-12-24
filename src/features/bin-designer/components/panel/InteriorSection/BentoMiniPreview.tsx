@@ -41,6 +41,7 @@ export function BentoMiniPreview({ compartments, aspectRatio }: BentoMiniPreview
       viewBox={`0 0 ${VIEW_W} ${viewH}`}
       className="w-full rounded-md border border-stroke-subtle bg-surface-elevated"
       aria-hidden
+      data-drawing=""
       data-testid="bento-mini-preview"
     >
       {/* Background pockets, same visual language as the workspace canvas */}

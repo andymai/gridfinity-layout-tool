@@ -198,6 +198,86 @@ html[data-theme='light'][data-accent='violet'] {
 }
 
 /* =============================================================================
+   QUIET CHROME
+   Neutral controls for the 3D pages (useQuietChrome), where the model should
+   carry the color. Only replaces the default accent: any other accent is one
+   the person picked.
+   ============================================================================= */
+html[data-accent='amber'][data-chrome='quiet'] {
+  --color-primary: #e4e4e9;
+  --color-primary-hover: #fafafa;
+  --text-on-accent: #0f0f12;
+  --accent-knob: #1a1a1f;
+}
+html[data-theme='light'][data-accent='amber'][data-chrome='quiet'] {
+  --color-primary: #1c1b18;
+  --color-primary-hover: #3b3934;
+  --text-on-accent: #ffffff;
+  --accent-knob: #ffffff;
+}
+/* Parts that keep the brand color. The first-visit cards, and the glow where one
+   lands, are under an A/B test (flag first-visit-chooser): leave them as they are
+   until it ends. The --color-* aliases resolve on :root, so they
+   have to be overridden here themselves. */
+html[data-accent='amber'][data-chrome='quiet']
+  :is([data-brand], [data-chooser-card], .tool-switcher-glow) {
+  --color-accent: #f59e0b;
+  --color-accent-hover: #fbbf24;
+  --color-accent-muted: color-mix(in srgb, #f59e0b 15%, transparent);
+  --color-on-accent: #000000;
+  --text-on-accent: #000000;
+  --focus-ring: #f59e0b;
+}
+html[data-theme='light'][data-accent='amber'][data-chrome='quiet']
+  :is([data-brand], [data-chooser-card], .tool-switcher-glow) {
+  --color-accent: #b45309;
+  --color-accent-hover: #d97706;
+  --color-accent-muted: color-mix(in srgb, #b45309 9%, transparent);
+  --color-on-accent: #ffffff;
+  --text-on-accent: #ffffff;
+  --focus-ring: #b45309;
+}
+/* 2D drawings mark a selection the way the 3D scene does (SCENE_HIGHLIGHT): a
+   neutral one disappears against a neutral bin. */
+html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
+  --color-accent: #3b82f6;
+  --color-accent-hover: #60a5fa;
+  --color-accent-muted: color-mix(in srgb, #3b82f6 25%, transparent);
+  --color-on-accent: #000000;
+  --text-on-accent: #000000;
+}
+/* Toasts and hints over the canvas stay dark in the light theme. */
+html[data-accent='amber'][data-chrome='quiet'] [data-dark-surface] {
+  --focus-ring: #ffffff;
+}
+/* A cell filled with the bin color can hide a ring of any one color, so it gets
+   two tones. Cells draw their borders with an inline box-shadow, hence !important.
+   A pressed cell keeps its mark between the tones. */
+html[data-accent='amber'][data-chrome='quiet'] [data-bin-cell]:focus-visible {
+  --focus-ring: #000000;
+  box-shadow: inset 0 0 0 4px #ffffff !important;
+}
+html[data-accent='amber'][data-chrome='quiet'] [data-bin-cell][aria-pressed='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 4px var(--color-accent),
+    inset 0 0 0 6px #ffffff !important;
+}
+html[data-theme='light'][data-accent='amber'][data-chrome='quiet'] [data-drawing] {
+  --color-accent: #2563eb;
+  --color-accent-hover: #3b82f6;
+  --color-accent-muted: color-mix(in srgb, #2563eb 20%, transparent);
+  --color-on-accent: #ffffff;
+  --text-on-accent: #ffffff;
+}
+html[data-accent='amber'][data-chrome='quiet'] [data-drawing][data-drawing='on-blue'] {
+  --color-accent: #f59e0b;
+  --color-accent-hover: #fbbf24;
+  --color-accent-muted: color-mix(in srgb, #f59e0b 25%, transparent);
+  --color-on-accent: #000000;
+  --text-on-accent: #000000;
+}
+
+/* =============================================================================
    UI DENSITY
    Overrides spacing and base font size. Default density uses :root values.
    ============================================================================= */

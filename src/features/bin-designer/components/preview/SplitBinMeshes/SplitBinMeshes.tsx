@@ -10,9 +10,8 @@ import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import { useThreeColors } from '@/shared/hooks/useThreeColors';
+import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { getAccentHex } from '@/shared/utils/color';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import type { ZoneClickHandler } from '@/features/bin-designer/hooks/useZoneColoredMesh';
 import { colorFrameOf, mergeColorFrameParts } from '@/features/bin-designer/utils/colorFrame';
@@ -68,8 +67,7 @@ function PieceMesh({
   size,
   onZoneClick,
 }: PieceMeshProps) {
-  const colors = useThreeColors();
-  const accentHex = useMemo(() => getAccentHex(), []);
+  const colors = usePreviewColors();
 
   const { geometry, edgesGeometry, materials, singleMatProps, meshProps } = useZoneColoredMesh({
     ...mesh,
@@ -104,7 +102,7 @@ function PieceMesh({
         <Text
           position={[center.x, center.y, labelZ]}
           fontSize={5}
-          color={accentHex}
+          color={colors.labelColor}
           anchorX="center"
           anchorY="middle"
           outlineWidth={0.3}

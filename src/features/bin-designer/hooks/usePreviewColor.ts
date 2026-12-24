@@ -5,6 +5,7 @@
  */
 
 import { relativeLuminance } from '@/shared/utils/color';
+import { isHighlightLost } from '@/shared/utils/sceneHighlight';
 import { useEffect, useState } from 'react';
 
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
@@ -55,6 +56,11 @@ export function usePreviewColor(): string {
   }, []);
 
   return color;
+}
+
+/** `data-drawing` value for a 2D drawing filled with the preview color. */
+export function drawingTone(previewColor: string): '' | 'on-blue' {
+  return isHighlightLost(previewColor) ? 'on-blue' : '';
 }
 
 /** Convert hex color to HSL components. */

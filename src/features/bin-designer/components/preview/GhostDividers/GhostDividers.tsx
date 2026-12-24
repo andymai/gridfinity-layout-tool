@@ -15,14 +15,14 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-/** Ghost line color (matches selection ring yellow used in 2D grid editor) */
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.75;
 /** Line width in pixels */
 const LINE_WIDTH = 2;
 
 export function GhostDividers() {
+  const ghostColor = useSceneHighlight();
   const { params, height, heightUnitMm, cols, rows, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,
@@ -75,7 +75,7 @@ export function GhostDividers() {
   }, [shouldShow, cols, rows, innerW, innerD, offsetX, offsetY, topZ]);
 
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
   });

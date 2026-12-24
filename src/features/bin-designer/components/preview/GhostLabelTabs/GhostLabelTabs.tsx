@@ -1,7 +1,7 @@
 /**
  * Renders ghost label tab shelf planes in the 3D preview during mesh regeneration.
  *
- * Shows translucent amber quads at the top of each compartment's back edge where
+ * Shows translucent blue quads at the top of each compartment's back edge where
  * label tabs will appear. Provides immediate visual feedback when the user changes
  * label tab width, depth, alignment, or support style.
  *
@@ -31,11 +31,12 @@ import {
   compartmentTabXSpan,
   spanningTabEligible,
 } from '@/features/bin-designer/utils/compartments';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.45;
 
 export function GhostLabelTabs() {
+  const ghostColor = useSceneHighlight();
   const {
     height,
     heightUnitMm,
@@ -322,7 +323,7 @@ export function GhostLabelTabs() {
     label.lipHeight,
   ]);
 
-  const material = useGhostMeshMaterial(geometry, { color: GHOST_COLOR, opacity: GHOST_OPACITY });
+  const material = useGhostMeshMaterial(geometry, { color: ghostColor, opacity: GHOST_OPACITY });
 
   if (!geometry || !material) return null;
 

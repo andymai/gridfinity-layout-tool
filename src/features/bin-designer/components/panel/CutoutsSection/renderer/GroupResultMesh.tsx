@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { applyGroupOp } from '../booleanGeometry';
 import { RENDER_ORDER } from './constants';
-import { STROKE_SELECTED, useShapeColors } from './shapeInteraction';
+import { useShapeColors } from './shapeInteraction';
 
 interface GroupResultMeshProps {
   readonly members: readonly Cutout[];
@@ -47,7 +47,7 @@ export const GroupResultMesh = memo(function GroupResultMesh({
   // of shape: a pocket on the bin and lid boards, a raised shape on its own.
   const colors = useShapeColors(binColor);
   const fillColor = colors.cutFillColor;
-  const strokeColor = isSelected ? STROKE_SELECTED : colors.strokeDefault;
+  const strokeColor = isSelected ? colors.strokeSelected : colors.strokeDefault;
 
   const { shapes, strokes } = useMemo(() => {
     if (!result) return { shapes: [] as THREE.Shape[], strokes: [] as THREE.BufferGeometry[] };

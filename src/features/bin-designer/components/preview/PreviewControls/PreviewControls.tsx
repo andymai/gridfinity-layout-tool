@@ -26,6 +26,7 @@ import {
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
+import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { SizesToggle } from './SizesToggle';
@@ -170,9 +171,7 @@ export function PreviewControls({
                   touchTarget={false}
                   onClick={() => onSplitViewModeChange(mode)}
                   className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors min-h-[28px] touch-manipulation ${
-                    isActive
-                      ? 'bg-accent text-on-accent hover:bg-accent'
-                      : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                    isActive ? TOOLBAR_ON : TOOLBAR_OFF
                   }`}
                   aria-pressed={isActive}
                   aria-label={modeLabel}
@@ -201,9 +200,7 @@ export function PreviewControls({
                 touchTarget={false}
                 onClick={() => onCameraPreset(key)}
                 className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors min-h-[28px] touch-manipulation ${
-                  isActive
-                    ? 'bg-accent text-on-accent hover:bg-accent'
-                    : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
                 }`}
                 title={`${label} (${shortcut})`}
                 aria-label={t('binDesigner.cameraPresetAria', { view: label, key: shortcut })}
@@ -212,7 +209,7 @@ export function PreviewControls({
                 <Icon />
                 <span className={labelClass}>{label}</span>
                 <kbd
-                  className={`${labelClass} text-micro font-normal ${isActive ? 'text-on-accent/60' : 'text-content-tertiary'}`}
+                  className={`${labelClass} text-micro font-normal ${isActive ? 'text-content-secondary' : 'text-content-tertiary'}`}
                 >
                   {shortcut}
                 </kbd>
@@ -243,9 +240,7 @@ export function PreviewControls({
             touchTarget={false}
             onClick={onWireframeToggle}
             className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors min-h-[28px] touch-manipulation ${
-              wireframe
-                ? 'bg-accent text-on-accent hover:bg-accent'
-                : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+              wireframe ? TOOLBAR_ON : TOOLBAR_OFF
             }`}
             title={t('binDesigner.toggleWireframe')}
             aria-label={t('binDesigner.toggleWireframeModeKeyboardShortcut')}
@@ -263,9 +258,7 @@ export function PreviewControls({
             touchTarget={false}
             onClick={onXrayToggle}
             className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors min-h-[28px] touch-manipulation ${
-              xray
-                ? 'bg-accent text-on-accent hover:bg-accent'
-                : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+              xray ? TOOLBAR_ON : TOOLBAR_OFF
             }`}
             title={t('binDesigner.toggleXray')}
             aria-label={t('binDesigner.toggleXrayKeyboardShortcut')}
@@ -286,9 +279,7 @@ export function PreviewControls({
               touchTarget={false}
               onClick={onMeasureToggle}
               className={`flex items-center gap-1 rounded-none px-2.5 py-1.5 text-label font-medium transition-colors min-h-[28px] touch-manipulation ${
-                measureActive
-                  ? 'bg-accent text-on-accent hover:bg-accent'
-                  : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                measureActive ? TOOLBAR_ON : TOOLBAR_OFF
               }`}
               title={t('binDesigner.measure.toggle')}
               aria-label={t('binDesigner.measure.toggleAria')}
@@ -371,9 +362,7 @@ export function PreviewControls({
                   touchTarget={false}
                   onClick={() => onSplitViewModeChange(mode)}
                   className={`flex items-center justify-center gap-1 rounded-none min-w-[44px] min-h-[44px] px-3 py-2 text-label font-medium transition-colors touch-manipulation ${
-                    isActive
-                      ? 'bg-accent text-on-accent hover:bg-accent'
-                      : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                    isActive ? TOOLBAR_ON : TOOLBAR_OFF
                   }`}
                   aria-pressed={isActive}
                 >
@@ -403,9 +392,7 @@ export function PreviewControls({
                 pressed={isActive}
                 onClick={() => onCameraPreset(key)}
                 className={`flex items-center justify-center rounded-none min-w-[44px] min-h-[44px] p-2 transition-colors touch-manipulation ${
-                  isActive
-                    ? 'bg-accent text-on-accent hover:bg-accent'
-                    : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                  isActive ? TOOLBAR_ON : TOOLBAR_OFF
                 }`}
                 title={`${label} (${shortcut})`}
                 aria-label={t('binDesigner.cameraPresetShortAria', { view: label })}
@@ -435,9 +422,7 @@ export function PreviewControls({
             pressed={wireframe}
             onClick={onWireframeToggle}
             className={`flex items-center justify-center rounded-none min-w-[44px] min-h-[44px] p-2 transition-colors touch-manipulation ${
-              wireframe
-                ? 'bg-accent text-on-accent hover:bg-accent'
-                : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+              wireframe ? TOOLBAR_ON : TOOLBAR_OFF
             }`}
             title={t('binDesigner.toggleWireframe')}
             aria-label={t('binDesigner.toggleWireframeModeKeyboardShortcut')}
@@ -453,9 +438,7 @@ export function PreviewControls({
               pressed={measureActive === true}
               onClick={onMeasureToggle}
               className={`flex items-center justify-center rounded-none min-w-[44px] min-h-[44px] p-2 transition-colors touch-manipulation ${
-                measureActive
-                  ? 'bg-accent text-on-accent hover:bg-accent'
-                  : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+                measureActive ? TOOLBAR_ON : TOOLBAR_OFF
               }`}
               title={t('binDesigner.measure.toggle')}
               aria-label={t('binDesigner.measure.toggleAria')}
@@ -473,9 +456,7 @@ export function PreviewControls({
             pressed={xray}
             onClick={onXrayToggle}
             className={`flex items-center justify-center rounded-none min-w-[44px] min-h-[44px] p-2 transition-colors touch-manipulation ${
-              xray
-                ? 'bg-accent text-on-accent hover:bg-accent'
-                : 'text-content-secondary hover:bg-surface-hover hover:text-content'
+              xray ? TOOLBAR_ON : TOOLBAR_OFF
             }`}
             title={t('binDesigner.toggleXray')}
             aria-label={t('binDesigner.toggleXrayKeyboardShortcut')}

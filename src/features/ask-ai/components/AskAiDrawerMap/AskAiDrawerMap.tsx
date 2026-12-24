@@ -45,6 +45,7 @@ export function AskAiDrawerMap({
     .join(' ');
   return (
     <svg
+      data-drawing=""
       className={cn('block w-full max-h-72', className)}
       viewBox={`${left - 2} ${top - 2} ${right - left + 4} ${bottom - top + 4}`}
       role="img"
@@ -151,7 +152,7 @@ export function AskAiDrawerMap({
                   strokeWidth={plan ? 2 : 0}
                   paintOrder="stroke"
                   className={cn(
-                    tone === 'change' && (changed ? 'fill-accent' : 'fill-content-tertiary')
+                    tone === 'change' && (changed ? 'fill-content' : 'fill-content-tertiary')
                   )}
                   textAnchor="middle"
                   dominantBaseline="central"

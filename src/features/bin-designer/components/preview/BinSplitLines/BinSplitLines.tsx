@@ -1,5 +1,5 @@
 /**
- * Renders dashed amber split lines on the 3D preview of oversized bins.
+ * Renders dashed blue split lines on the 3D preview of oversized bins.
  *
  * Uses the same greedy halving algorithm as the Grid Planner's SplitLineOverlay
  * to show where the bin will be cut for printing. Lines are drawn on the top face
@@ -10,7 +10,6 @@
 
 import { memo, useMemo } from 'react';
 import { Line } from '@react-three/drei';
-import { Color } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
@@ -19,12 +18,11 @@ import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { useSettingsStore } from '@/core/store';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-const AMBER_COLOR = new Color(0xfbbf24);
 const NO_CUTS: number[] = [];
 
 const DASHED_LINE_SHARED = {
-  color: AMBER_COLOR,
   dashed: true,
   dashScale: 8,
   dashSize: 0.5,
@@ -33,6 +31,7 @@ const DASHED_LINE_SHARED = {
 } as const;
 
 export const BinSplitLines = memo(function BinSplitLines() {
+  const lineColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -127,6 +126,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [splitX, halfD, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={2}
             opacity={0.9}
           />
@@ -136,6 +136,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [splitX, -halfD, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={1.5}
             opacity={0.5}
           />
@@ -145,6 +146,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [splitX, halfD, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={1.5}
             opacity={0.5}
           />
@@ -159,6 +161,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [halfW, splitY, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={2}
             opacity={0.9}
           />
@@ -168,6 +171,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [-halfW, splitY, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={1.5}
             opacity={0.5}
           />
@@ -177,6 +181,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
               [halfW, splitY, totalH],
             ]}
             {...DASHED_LINE_SHARED}
+            color={lineColor}
             lineWidth={1.5}
             opacity={0.5}
           />

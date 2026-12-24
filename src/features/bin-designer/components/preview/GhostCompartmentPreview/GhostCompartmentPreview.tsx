@@ -1,7 +1,7 @@
 /**
  * Renders ghost preview during drag-to-merge/split operations.
  *
- * For merge: Shows a flat amber rectangle covering the selected cells
+ * For merge: Shows a flat blue rectangle covering the selected cells
  * For split: Shows cyan divider lines where walls will appear
  */
 
@@ -17,9 +17,8 @@ import { useLineMaterialResolution } from '../useLineMaterialResolution';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cellIndex } from '@/features/bin-designer/utils/compartments';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-/** Amber color for merge preview */
-const MERGE_COLOR = '#f59e0b';
 const MERGE_OPACITY = 0.4;
 
 /** Cyan color for split preview lines */
@@ -29,6 +28,7 @@ const LINE_WIDTH = 3;
 
 export function GhostCompartmentPreview() {
   const { invalidate } = useThree();
+  const mergeColor = useSceneHighlight();
   const lineRef = useRef<LineSegments2 | null>(null);
 
   const { params, height, heightUnitMm, cols, rows, previewCompartments, previewSelection } =
@@ -131,13 +131,13 @@ export function GhostCompartmentPreview() {
   const mergeMaterial = useMemo(() => {
     if (!shouldShow || !isMerge) return null;
     return new THREE.MeshBasicMaterial({
-      color: new THREE.Color(MERGE_COLOR),
+      color: mergeColor,
       transparent: true,
       opacity: MERGE_OPACITY,
       side: THREE.DoubleSide,
       depthTest: true,
     });
-  }, [shouldShow, isMerge]);
+  }, [shouldShow, isMerge, mergeColor]);
 
   const splitMaterial = useMemo(() => {
     if (!shouldShow || isMerge) return null;
@@ -177,7 +177,7 @@ export function GhostCompartmentPreview() {
 
   if (!shouldShow) return null;
 
-  // Render merge preview (flat amber plane)
+  // Render merge preview (flat blue plane)
   if (isMerge && mergePlane && mergeMaterial) {
     return (
       <mesh

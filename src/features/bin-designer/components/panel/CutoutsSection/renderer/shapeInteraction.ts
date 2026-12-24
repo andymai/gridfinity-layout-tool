@@ -1,9 +1,9 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { ACCENT_COLOR_HEX } from './constants';
+import { HIGHLIGHT, highlightFor } from './highlight';
 
-export const STROKE_SELECTED = new THREE.Color(ACCENT_COLOR_HEX);
+export const STROKE_SELECTED = HIGHLIGHT.accent;
 
 export interface ShapeColors {
   readonly cutFillColor: THREE.Color;
@@ -12,6 +12,7 @@ export interface ShapeColors {
   readonly strokeDefault: THREE.Color;
   readonly strokeGrouped: THREE.Color;
   readonly strokeHover: THREE.Color;
+  readonly strokeSelected: THREE.Color;
 }
 
 /** Whether shapes on the board are pockets, drawn darker than the bin, or raised, drawn lighter. */
@@ -30,6 +31,7 @@ export function useShapeColors(binColor: string): ShapeColors {
       strokeDefault: base.clone().multiplyScalar(0.5),
       strokeGrouped: base.clone().multiplyScalar(0.35),
       strokeHover: base.clone().multiplyScalar(0.4),
+      strokeSelected: highlightFor(binColor).accent,
     };
   }, [binColor, tone]);
 }
@@ -44,7 +46,7 @@ export function pickStrokeColor(
   { isSelected, isHovered, isGrouped }: StrokeState,
   colors: ShapeColors
 ): THREE.Color {
-  if (isSelected) return STROKE_SELECTED;
+  if (isSelected) return colors.strokeSelected;
   if (isHovered) return colors.strokeHover;
   if (isGrouped) return colors.strokeGrouped;
   return colors.strokeDefault;

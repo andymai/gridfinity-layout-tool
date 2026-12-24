@@ -1,7 +1,7 @@
 /**
  * Renders ghost slot position lines in the 3D preview during mesh regeneration.
  *
- * Shows translucent amber line segments at each slot position on opposing walls.
+ * Shows translucent blue line segments at each slot position on opposing walls.
  * Provides immediate visual feedback when slot parameters change.
  *
  * Pattern matches GhostDividers.tsx (LineSegments2 with LineMaterial).
@@ -19,12 +19,13 @@ import {
   getEffectiveSlotDimensions,
   MIN_WALL_FOR_SLOTS,
 } from '@/shared/utils/slotMath';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/useSceneHighlight';
 
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostSlotLines() {
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -153,7 +154,7 @@ export function GhostSlotLines() {
   ]);
 
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
   });

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
+import { DEFAULT_PREVIEW_COLOR } from '@/features/bin-designer/hooks/usePreviewColor';
+import { SCENE_HIGHLIGHT } from '@/shared/utils/sceneHighlight';
 import { describe, it, expect } from 'vitest';
 
 const SRC_DIR = resolve(import.meta.dirname, '../..');
@@ -61,4 +63,53 @@ describe('theme text contrast', () => {
       }
     }
   );
+});
+
+describe('quiet chrome', () => {
+  const QUIET = "html[data-accent='amber'][data-chrome='quiet']";
+  const CASES = [
+    { ...THEMES[0], quiet: QUIET },
+    { ...THEMES[1], quiet: "html[data-theme='light'][data-accent='amber'][data-chrome='quiet']" },
+  ];
+
+  it.each(CASES)('keeps controls readable on the $name theme', ({ file, selector, quiet }) => {
+    const theme = tokens(file, selector);
+    const chrome = tokens('shell/styles/themes.css', quiet);
+    for (const fill of ['--color-primary', '--color-primary-hover']) {
+      expect(contrast(chrome['--text-on-accent'], chrome[fill]), fill).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(chrome['--accent-knob'], chrome[fill]), fill).toBeGreaterThanOrEqual(3);
+      for (const surface of ['--bg-primary', '--bg-secondary', '--bg-elevated']) {
+        expect(contrast(chrome[fill], theme[surface]), `${fill} on ${surface}`).toBeGreaterThan(3);
+      }
+    }
+  });
+
+  it('marks a selection in 2D drawings with the 3D highlight', () => {
+    const drawing = tokens('shell/styles/themes.css', `${QUIET} [data-drawing]`);
+    expect(drawing['--color-accent']).toBe(SCENE_HIGHLIGHT);
+  });
+
+  it('keeps the focus ring visible on toasts, which are dark in both themes', () => {
+    const surface = tokens('shell/styles/themes.css', `${QUIET} [data-dark-surface]`);
+    expect(contrast(surface['--focus-ring'], '#1c1b18')).toBeGreaterThanOrEqual(3);
+    expect(contrast(surface['--focus-ring'], '#7f1d1d')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('rings a focused cell in two tones, so one shows on any bin color', () => {
+    const focus = tokens('shell/styles/themes.css', `${QUIET} [data-bin-cell]:focus-visible`);
+    expect(focus['--focus-ring']).toBe('#000000');
+  });
+
+  it.each([
+    { name: 'dark', selector: `${QUIET} [data-drawing]` },
+    { name: 'light', selector: `${CASES[1].quiet} [data-drawing]` },
+    { name: 'on a blue bin', selector: `${QUIET} [data-drawing][data-drawing='on-blue']` },
+  ])('keeps a mark in a 2D drawing visible: $name', ({ name, selector }) => {
+    const drawing = tokens('shell/styles/themes.css', selector);
+    const accent = drawing['--color-accent'];
+    expect(contrast(drawing['--color-on-accent'], accent)).toBeGreaterThanOrEqual(4.5);
+    if (name === 'light') {
+      expect(contrast(accent, DEFAULT_PREVIEW_COLOR)).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

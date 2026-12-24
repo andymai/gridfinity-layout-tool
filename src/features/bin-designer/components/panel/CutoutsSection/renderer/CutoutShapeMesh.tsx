@@ -23,7 +23,7 @@ import {
   STROKE_WIDTH_HOVER_PX,
   STROKE_WIDTH_GROUPED_PX,
 } from './constants';
-import { useShapePointerHandlers, useShapeColors, STROKE_SELECTED } from './shapeInteraction';
+import { useShapePointerHandlers, useShapeColors } from './shapeInteraction';
 import { shapePosZ, shapeRenderOrder } from './zLayer';
 import { PathShapeMesh } from './PathShapeMesh';
 import { PolygonShapeMesh } from './PolygonShapeMesh';
@@ -171,11 +171,12 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   );
 
   // Cutout colors derived from the bin surface color
-  const { cutFillColor, strokeDefault, strokeHover, shade } = useShapeColors(binColor);
+  const { cutFillColor, strokeDefault, strokeHover, strokeSelected, shade } =
+    useShapeColors(binColor);
 
   // Visual styling — screen-space stroke width converted to world mm
   const fillOpacity = isDragging ? 0.85 : 0.95; // Opaque — these are physical cuts
-  const strokeColor = isSelected ? STROKE_SELECTED : isHovered ? strokeHover : strokeDefault;
+  const strokeColor = isSelected ? strokeSelected : isHovered ? strokeHover : strokeDefault;
   const strokeWidthPx = isSelected
     ? STROKE_WIDTH_SELECTED_PX
     : isHovered

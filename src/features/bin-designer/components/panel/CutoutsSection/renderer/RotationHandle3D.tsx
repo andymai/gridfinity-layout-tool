@@ -10,23 +10,19 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Cutout } from '@/features/bin-designer/types';
-import {
-  RENDER_ORDER,
-  ROTATION_HANDLE_OFFSET_PX,
-  ROTATION_HANDLE_RADIUS_PX,
-  HANDLE_COLOR,
-} from './constants';
+import { RENDER_ORDER, ROTATION_HANDLE_OFFSET_PX, ROTATION_HANDLE_RADIUS_PX } from './constants';
+import { useHighlight } from './highlight';
 
 interface RotationHandle3DProps {
   readonly cutout: Cutout;
   readonly onRotateStart: (id: string, startAngle: number) => void;
 }
 
-const handleColor = new THREE.Color(HANDLE_COLOR);
 const CIRCLE_SEGMENTS = 16;
 
 export function RotationHandle3D({ cutout, onRotateStart }: RotationHandle3DProps) {
   const { camera } = useThree();
+  const { handle } = useHighlight();
   const zoom = camera.zoom;
 
   // Cutout center in world coords
@@ -70,7 +66,7 @@ export function RotationHandle3D({ cutout, onRotateStart }: RotationHandle3DProp
     <group renderOrder={RENDER_ORDER.ROTATION_HANDLE}>
       {/* Connector line — thin and subtle */}
       <lineSegments geometry={lineGeometry} renderOrder={RENDER_ORDER.ROTATION_HANDLE}>
-        <lineBasicMaterial color={handleColor} transparent opacity={0.3} depthTest={false} />
+        <lineBasicMaterial color={handle} transparent opacity={0.3} depthTest={false} />
       </lineSegments>
 
       {/* Handle circle */}
@@ -80,7 +76,7 @@ export function RotationHandle3D({ cutout, onRotateStart }: RotationHandle3DProp
         onPointerDown={handlePointerDown}
       >
         <primitive object={circleGeometry} attach="geometry" />
-        <meshBasicMaterial color={handleColor} depthTest={false} />
+        <meshBasicMaterial color={handle} depthTest={false} />
       </mesh>
     </group>
   );

@@ -12,11 +12,12 @@ import { useThree, useFrame } from '@react-three/fiber';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { useSettingsStore } from '@/core/store';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
+import { useShownBackdrop } from '@/shared/components/preview/usePreviewBackgroundSwatch';
+import { sceneHighlight } from '@/shared/utils/sceneHighlight';
 import { ghostOutlinePositions, type GhostPlate } from './ghostOutlinePositions';
 
-/** Ghost line color — matches bin designer ghost wireframe (amber) */
-const GHOST_COLOR = '#fbbf24';
 const GHOST_OPACITY = 0.85;
 const LINE_WIDTH = 2;
 
@@ -41,6 +42,10 @@ export function GhostPaddingOutline({
 }: GhostPaddingOutlineProps) {
   const { invalidate, size } = useThree();
   const { labelColor } = usePreviewColors();
+  const backdrop = useShownBackdrop();
+  const ghostColor = useSettingsStore((s) =>
+    sceneHighlight(s.settings.baseplateFilamentColor, backdrop)
+  );
   const lineRef = useRef<LineSegments2 | null>(null);
   const materialRef = useRef<LineMaterial | null>(null);
 
@@ -49,7 +54,7 @@ export function GhostPaddingOutline({
 
   const hasPadding = paddingLeft > 0 || paddingRight > 0 || paddingFront > 0 || paddingBack > 0;
   const shouldShow = isGenerating && (hasPadding || isFirstBuild);
-  const color = isFirstBuild ? labelColor : GHOST_COLOR;
+  const color = isFirstBuild ? labelColor : ghostColor;
 
   const geometry = useMemo(() => {
     if (!shouldShow) return null;
