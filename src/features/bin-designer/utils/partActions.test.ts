@@ -313,6 +313,10 @@ describe('the parts that a place in the panel is for', () => {
     expect(overCell('bd-interior')).toEqual(['compartment:3']);
     expect(overCell('bd-walls').every((key) => key.startsWith('wall:'))).toBe(true);
     expect(partsOfSettings([], binParts(tiles), tiles, 3)).toEqual([]);
+    const merged = grid(2, 1, [0, 0]);
+    expect(
+      partsOfSettings(['bd-interior'], binParts(merged), merged, 0).map(({ key }) => key)
+    ).toEqual(['inside']);
   });
 
   it('takes one cutout, or all of them', () => {

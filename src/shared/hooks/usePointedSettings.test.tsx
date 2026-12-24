@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useLabsStore } from '@/core/store/labs';
 import { usePointedSettings } from './usePointedSettings';
 
 const onPoint = vi.fn();
@@ -26,6 +27,7 @@ const rest = (): void => act(() => void vi.advanceTimersByTime(200));
 beforeEach(() => {
   vi.useFakeTimers();
   onPoint.mockClear();
+  useLabsStore.getState().enableFeature('model_editing');
 });
 afterEach(() => vi.useRealTimers());
 
@@ -68,6 +70,25 @@ it('lets go as the panel goes', () => {
   rest();
   unmount();
   expect(onPoint).toHaveBeenLastCalledWith([]);
+});
+
+it('lets go as the feature goes off, also of what the mouse has only begun to rest on', () => {
+  render(<Panel />);
+  const setOn = (on: boolean): void =>
+    act(() => {
+      const { enableFeature, disableFeature } = useLabsStore.getState();
+      (on ? enableFeature : disableFeature)('model_editing');
+    });
+  over('Left');
+  rest();
+  setOn(false);
+  expect(onPoint).toHaveBeenLastCalledWith([]);
+  setOn(true);
+  over('Left');
+  setOn(false);
+  onPoint.mockClear();
+  rest();
+  expect(onPoint).not.toHaveBeenCalled();
 });
 
 it('lets go at once from an empty spot too, however it ends', () => {
