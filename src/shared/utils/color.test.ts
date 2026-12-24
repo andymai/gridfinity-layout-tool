@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { FILAMENT_PRESET_COLORS } from '@/core/constants';
 import { getContrastColor, getBinPatternColor } from '@/shared/utils';
+import { SCENE_HIGHLIGHT, sceneHighlight } from './color';
 
 describe('getContrastColor', () => {
   describe('light backgrounds should return dark text', () => {
@@ -86,5 +88,29 @@ describe('getBinPatternColor', () => {
   it('handles 3-char hex colors', () => {
     expect(getBinPatternColor('#fff')).toBe('rgba(0, 0, 0, 0.42)');
     expect(getBinPatternColor('#000')).toBe('rgba(255, 255, 255, 0.48)');
+  });
+});
+
+describe('sceneHighlight', () => {
+  const isMoved = (hex: string): boolean => sceneHighlight(hex) !== SCENE_HIGHLIGHT;
+
+  it.each(['#3b82f6', '#0ea5e9', '#06b6d4', '#1e3a8a'])('moves off blue on a %s model', (color) => {
+    expect(isMoved(color)).toBe(true);
+  });
+
+  it.each(['#d4d8dc', '#f5f5f5', '#6b7280', '#1f2937', '#a855f7', '#22c55e', '#ef4444', '#f97316'])(
+    'stays blue on a %s model',
+    (color) => {
+      expect(isMoved(color)).toBe(false);
+    }
+  );
+
+  it('is easy to tell from every preset filament', () => {
+    const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (const { color, name } of FILAMENT_PRESET_COLORS) {
+      const other = channels(color);
+      const distance = Math.hypot(...channels(sceneHighlight(color)).map((v, i) => v - other[i]));
+      expect(distance, name).toBeGreaterThan(90);
+    }
   });
 });
