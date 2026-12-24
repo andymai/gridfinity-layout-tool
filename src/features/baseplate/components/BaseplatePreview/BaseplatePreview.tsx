@@ -74,7 +74,7 @@ import { useGenerationElapsed } from './useGenerationElapsed';
 import { useBaseplateKeyboard } from '../../hooks/useBaseplateKeyboard';
 import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import type { StackField } from '../../utils/plateCut';
-import { plateCut, stackCut } from '../../utils/plateCut';
+import { plateCut, stackCut, topCutHeight } from '../../utils/plateCut';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import {
   detectWebGL,
@@ -500,7 +500,7 @@ function BaseplatePreviewView({
                   plateSize={plateSize}
                   copies={(stackField?.towers ?? []).map((tower) => tower.copies).join()}
                   strideMm={stackField?.towers[0]?.strideMm ?? 0}
-                  topCutMm={cut?.placement.axis === 'z' ? cut.offsetMm : null}
+                  topCutMm={cutView.on ? topCutHeight(cutView.placement, cutBounds) : null}
                   reframe={reframe}
                 />
 
