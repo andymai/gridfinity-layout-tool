@@ -24,12 +24,12 @@ import { expandInteriorForOverhang } from '@/shared/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
 import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.6;
 const LINE_WIDTH = 2;
 export function GhostCutouts() {
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -129,7 +129,7 @@ export function GhostCutouts() {
 
   // Drawn through the walls so the cutout depth reads from any angle.
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
     throughSolid: true,

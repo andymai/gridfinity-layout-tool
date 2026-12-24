@@ -31,12 +31,12 @@ import {
   compartmentTabXSpan,
   spanningTabEligible,
 } from '@/features/bin-designer/utils/compartments';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.45;
 
 export function GhostLabelTabs() {
+  const ghostColor = useSceneHighlight();
   const {
     height,
     heightUnitMm,
@@ -323,7 +323,7 @@ export function GhostLabelTabs() {
     label.lipHeight,
   ]);
 
-  const material = useGhostMeshMaterial(geometry, { color: GHOST_COLOR, opacity: GHOST_OPACITY });
+  const material = useGhostMeshMaterial(geometry, { color: ghostColor, opacity: GHOST_OPACITY });
 
   if (!geometry || !material) return null;
 

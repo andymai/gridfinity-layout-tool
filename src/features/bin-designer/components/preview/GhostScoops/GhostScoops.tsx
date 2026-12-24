@@ -34,13 +34,13 @@ import {
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveOverhang, taperInsetAt } from '@/shared/utils/overhang';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.35;
 const ARC_SEGMENTS = 16;
 
 export function GhostScoops() {
+  const ghostColor = useSceneHighlight();
   const {
     params,
     height,
@@ -243,7 +243,7 @@ export function GhostScoops() {
     cellMask,
   ]);
 
-  const material = useGhostMeshMaterial(geometry, { color: GHOST_COLOR, opacity: GHOST_OPACITY });
+  const material = useGhostMeshMaterial(geometry, { color: ghostColor, opacity: GHOST_OPACITY });
 
   if (!geometry || !material) return null;
 

@@ -109,6 +109,7 @@ export function ExportSupportPrompt({
 
           <Button
             variant="primary"
+            data-brand=""
             fullWidth
             onClick={handleKofi}
             leftIcon={

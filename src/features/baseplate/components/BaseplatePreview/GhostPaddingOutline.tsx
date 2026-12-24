@@ -15,9 +15,9 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSettingsStore } from '@/core/store';
+import { sceneHighlight } from '@/shared/utils/color';
 
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.85;
 const LINE_WIDTH = 2;
 
@@ -45,6 +45,7 @@ export function GhostPaddingOutline({
   isGenerating,
 }: GhostPaddingOutlineProps) {
   const { invalidate, size } = useThree();
+  const ghostColor = useSettingsStore((s) => sceneHighlight(s.settings.baseplateFilamentColor));
   const lineRef = useRef<LineSegments2 | null>(null);
   const materialRef = useRef<LineMaterial | null>(null);
 
@@ -162,14 +163,14 @@ export function GhostPaddingOutline({
     if (!shouldShow) return null;
 
     return new LineMaterial({
-      color: new THREE.Color(GHOST_COLOR).getHex(),
+      color: ghostColor,
       linewidth: LINE_WIDTH,
       transparent: true,
       opacity: GHOST_OPACITY,
       depthTest: true,
       resolution: new THREE.Vector2(canvasWidth, canvasHeight),
     });
-  }, [shouldShow, canvasWidth, canvasHeight]);
+  }, [shouldShow, ghostColor, canvasWidth, canvasHeight]);
 
   useEffect(() => {
     materialRef.current = material;

@@ -13,7 +13,8 @@ import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { PathPoint } from '@/features/bin-designer/types';
 import { flattenPath, MIN_PATH_POINTS } from '../pathGeometry';
-import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
 interface PathDrawingPreview3DProps {
   readonly points: readonly PathPoint[];
@@ -27,7 +28,6 @@ interface PathDrawingPreview3DProps {
 /** Figma-style: blue border, white fill — pops on any background */
 const HANDLE_BORDER = new THREE.Color('#0d99ff');
 const HANDLE_FILL = new THREE.Color('#ffffff');
-const LINE_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
 const CURSOR_LINE_COLOR = new THREE.Color('#888888');
 const Z = 0.04;
 const VERTEX_OUTER_RADIUS_PX = 5;
@@ -44,6 +44,7 @@ export function PathDrawingPreview3D({
   onVertexDown,
 }: PathDrawingPreview3DProps) {
   const { camera } = useThree();
+  const { accent } = useHighlight();
   const zoom = camera.zoom;
 
   const vOuter = VERTEX_OUTER_RADIUS_PX / zoom;
@@ -62,7 +63,7 @@ export function PathDrawingPreview3D({
     const linePoints = flatPoints.map((p) => new THREE.Vector3(p.x, p.y, Z));
     const geo = new THREE.BufferGeometry().setFromPoints(linePoints);
     const mat = new THREE.LineBasicMaterial({
-      color: LINE_COLOR,
+      color: accent,
       transparent: true,
       opacity: 0.8,
       depthTest: false,
@@ -70,7 +71,7 @@ export function PathDrawingPreview3D({
     const obj = new THREE.Line(geo, mat);
     obj.renderOrder = RENDER_ORDER.DRAWING_PREVIEW;
     return obj;
-  }, [flatPoints]);
+  }, [flatPoints, accent]);
 
   useEffect(() => {
     return () => {
@@ -93,7 +94,7 @@ export function PathDrawingPreview3D({
     ];
     const geo = new THREE.BufferGeometry().setFromPoints(linePoints);
     const mat = new THREE.LineBasicMaterial({
-      color: canClose ? LINE_COLOR : CURSOR_LINE_COLOR,
+      color: canClose ? accent : CURSOR_LINE_COLOR,
       transparent: true,
       opacity: canClose ? 0.8 : 0.5,
       depthTest: false,
@@ -101,7 +102,7 @@ export function PathDrawingPreview3D({
     const obj = new THREE.Line(geo, mat);
     obj.renderOrder = RENDER_ORDER.DRAWING_PREVIEW;
     return obj;
-  }, [points, cursorX, cursorY, canClose]);
+  }, [points, cursorX, cursorY, canClose, accent]);
 
   useEffect(() => {
     return () => {

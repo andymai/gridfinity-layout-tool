@@ -243,6 +243,13 @@ html[data-accent='amber'][data-chrome='quiet'] [data-drawing] {
   --color-accent: #3b82f6;
   --color-accent-hover: #60a5fa;
   --color-accent-muted: color-mix(in srgb, #3b82f6 25%, transparent);
+  --color-on-accent: #000000;
+  --text-on-accent: #000000;
+}
+html[data-accent='amber'][data-chrome='quiet'] [data-drawing='on-blue'] {
+  --color-accent: #f59e0b;
+  --color-accent-hover: #fbbf24;
+  --color-accent-muted: color-mix(in srgb, #f59e0b 25%, transparent);
 }
 
 /* =============================================================================

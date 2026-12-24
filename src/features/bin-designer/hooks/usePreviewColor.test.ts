@@ -7,6 +7,7 @@ import {
   readPreviewColor,
   savePreviewColor,
   usePreviewColor,
+  drawingTone,
 } from './usePreviewColor';
 
 const DARK = 'hsl(0, 0%, 13%)';
@@ -68,5 +69,12 @@ describe('the preview color', () => {
       localStorage.setItem('gridfinity-designer-preview-color', '#0000ff');
       expect(readPreviewColor()).toBe('#0000ff');
     });
+  });
+});
+
+describe('drawingTone', () => {
+  it('marks only a drawing filled with a blue the highlight would vanish on', () => {
+    expect(drawingTone('#3b82f6')).toBe('on-blue');
+    expect(drawingTone('#d4d8dc')).toBe('');
   });
 });

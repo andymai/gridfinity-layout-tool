@@ -6,7 +6,8 @@
 
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { RENDER_ORDER, HANDLE_COLOR } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 
 interface GroupBounds3DProps {
   readonly x: number;
@@ -15,9 +16,8 @@ interface GroupBounds3DProps {
   readonly depth: number;
 }
 
-const boundsColor = new THREE.Color(HANDLE_COLOR);
-
 export function GroupBounds3D({ x, y, width, depth }: GroupBounds3DProps) {
+  const { handle } = useHighlight();
   const lineObj = useMemo(() => {
     const points = [
       new THREE.Vector3(x, y, 0.04),
@@ -28,7 +28,7 @@ export function GroupBounds3D({ x, y, width, depth }: GroupBounds3DProps) {
     ];
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineDashedMaterial({
-      color: boundsColor,
+      color: handle,
       dashSize: 2,
       gapSize: 1,
       transparent: true,
@@ -39,7 +39,7 @@ export function GroupBounds3D({ x, y, width, depth }: GroupBounds3DProps) {
     line.computeLineDistances();
     line.renderOrder = RENDER_ORDER.GROUP_BOUNDS;
     return line;
-  }, [x, y, width, depth]);
+  }, [x, y, width, depth, handle]);
 
   return <primitive object={lineObj} />;
 }

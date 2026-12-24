@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
-import { ACCENT_COLOR_HEX, RENDER_ORDER } from './constants';
+import { RENDER_ORDER } from './constants';
+import { useHighlight } from './highlight';
 import { loopToSegmentPositions } from './knifeSlotOverlayGeometry';
 import { openSideOverlayStrips } from './openSideOverlayGeometry';
 
@@ -48,23 +49,24 @@ export function OpenSideOverlay({ cutouts, binWidth, binDepth }: OpenSideOverlay
     return { lines, faces };
   }, [cutouts, params, meshAssets, binWidth, binDepth]);
 
+  const { accent } = useHighlight();
   const materials = useMemo(
     () => ({
       line: new THREE.LineBasicMaterial({
-        color: new THREE.Color(ACCENT_COLOR_HEX),
+        color: accent,
         transparent: true,
         opacity: OUTLINE_OPACITY,
         depthTest: false,
       }),
       fill: new THREE.MeshBasicMaterial({
-        color: new THREE.Color(ACCENT_COLOR_HEX),
+        color: accent,
         transparent: true,
         opacity: FILL_OPACITY,
         depthTest: false,
         side: THREE.DoubleSide,
       }),
     }),
-    []
+    [accent]
   );
 
   useEffect(

@@ -26,13 +26,13 @@ import {
   shoulderBlend,
   type SafeCornerRadii,
 } from '@/shared/utils/wallCutoutPosition';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { useSceneHighlight } from '@/features/bin-designer/hooks/usePreviewColor';
 
-const GHOST_COLOR = SCENE_HIGHLIGHT;
 const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostWallCutouts() {
+  const ghostColor = useSceneHighlight();
   const {
     width,
     depth,
@@ -389,7 +389,7 @@ export function GhostWallCutouts() {
   ]);
 
   const lineSegments = useGhostLineSegments(geometry, {
-    color: GHOST_COLOR,
+    color: ghostColor,
     opacity: GHOST_OPACITY,
     lineWidth: LINE_WIDTH,
   });

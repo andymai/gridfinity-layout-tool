@@ -15,7 +15,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { baseplateTotalHeight } from '@/shared/printSettings/baseplateHeight';
-import { SCENE_HIGHLIGHT } from '@/shared/utils/color';
+import { sceneHighlight } from '@/shared/utils/color';
 import { useSettingsStore } from '@/core/store/settings';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { ConnectorKeyMesh } from '../../store/baseplatePageStore';
@@ -226,6 +226,7 @@ export function ConnectorKeyMeshes() {
   );
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const keyColor = useSettingsStore((s) => sceneHighlight(s.settings.baseplateFilamentColor));
   const fullParams = useShownPlateParams();
 
   const junctions = useMemo(
@@ -278,8 +279,8 @@ export function ConnectorKeyMeshes() {
           renderOrder={2}
         >
           <meshStandardMaterial
-            color={SCENE_HIGHLIGHT}
-            emissive={SCENE_HIGHLIGHT}
+            color={keyColor}
+            emissive={keyColor}
             emissiveIntensity={0.15}
             roughness={0.6}
             metalness={0}

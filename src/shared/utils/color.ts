@@ -3,6 +3,21 @@
  * accent, so it reads the same on every backdrop and never as part of the model.
  */
 export const SCENE_HIGHLIGHT = '#3b82f6';
+export const SCENE_HIGHLIGHT_ON_BLUE = '#f59e0b';
+
+/** Whether the scene highlight would disappear against a model of this color. */
+export function isHighlightLost(modelColor: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(modelColor.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const chroma = max - Math.min(r, g, b);
+  if (max !== b || chroma < 0.25) return false;
+  const hue = 240 + (60 * (r - g)) / chroma;
+  return hue > 185 && hue < 250;
+}
+
+export function sceneHighlight(modelColor: string): string {
+  return isHighlightLost(modelColor) ? SCENE_HIGHLIGHT_ON_BLUE : SCENE_HIGHLIGHT;
+}
 
 /**
  * Text color options for bin labels based on background luminance.

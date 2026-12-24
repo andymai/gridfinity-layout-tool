@@ -32,7 +32,7 @@ export function TechniqueFilterPills({ examples, selected, onChange }: Technique
           transition-all duration-150 whitespace-nowrap
           ${
             selected === null
-              ? 'bg-accent text-on-dark shadow-sm hover:bg-accent hover:text-on-dark'
+              ? 'bg-accent text-on-accent shadow-sm hover:bg-accent hover:text-on-accent'
               : 'bg-surface text-content-secondary hover:text-content hover:bg-surface-hover'
           }
         `}
@@ -63,7 +63,7 @@ export function TechniqueFilterPills({ examples, selected, onChange }: Technique
               transition-all duration-150 whitespace-nowrap
               ${
                 isSelected
-                  ? 'bg-accent text-on-dark shadow-sm hover:bg-accent hover:text-on-dark'
+                  ? 'bg-accent text-on-accent shadow-sm hover:bg-accent hover:text-on-accent'
                   : 'bg-surface text-content-secondary hover:text-content hover:bg-surface-hover'
               }
             `}
