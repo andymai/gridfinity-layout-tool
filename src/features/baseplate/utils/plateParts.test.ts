@@ -1,3 +1,4 @@
+import { mm } from '@/core/types';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { DrawerOutline } from '@/core/types';
@@ -148,6 +149,44 @@ describe('platePicker', () => {
     // Low over the empty corner, onto the wall of the plate behind it.
     const low = { origin: { x: 200, y: 10, z: 7 }, direction: { x: -1, y: 0, z: -0.02 } };
     expect(whole(low, null)).toBe('grid');
+  });
+
+  it('finds nothing beside a rounded corner', () => {
+    const rounded = params({ cornerRadius: mm(10) });
+    const cells = { ...CELLS, padded: [] };
+    const at = platePicker([cellsBody(slab(-42, -21, 42, 21), { x: 0, y: 0 }, cells)], rounded);
+    expect(at(down(41, 20), null)).toBeNull();
+    expect(at(down(38, 17), null)).toBe('grid');
+    // Over the empty corner, onto the round wall behind it.
+    const low = { origin: { x: 200, y: 20, z: 2 }, direction: { x: -1, y: 0, z: 0 } };
+    expect(at(low, null)).toBe('grid');
+  });
+
+  it('meets an arm of the plate however narrow it is', () => {
+    const arm = params(
+      {},
+      {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 84, y: 0 },
+          { x: 84, y: 10 },
+          { x: 62, y: 10 },
+          { x: 62, y: 42 },
+          { x: 60, y: 42 },
+          { x: 60, y: 10 },
+          { x: 0, y: 10 },
+        ],
+      }
+    );
+    const cells = { ...CELLS, padded: [] };
+    const at = platePicker([cellsBody(slab(-42, -21, 42, 21), { x: 0, y: 0 }, cells)], arm);
+    const along = (y: number): PlateRay => ({
+      origin: { x: -200, y, z: 2 },
+      direction: { x: 1, y: 0, z: 0 },
+    });
+    expect(at(along(9), null)).toBe('grid');
+    expect(at({ ...along(20.9), direction: { x: 1, y: 0.002, z: 0 } }, null)).toBeNull();
+    expect(at(along(9), [-1, 0, 0, 10])).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { EventDispatcher, PerspectiveCamera, Raycaster } from 'three';
 import { VIEW_CUBE_MARGIN } from '../ViewCube/viewCubePlace';
@@ -21,7 +21,6 @@ const MIDDLE: At = [400, 300];
 let hovered: string | null = null;
 let selected: string | null = null;
 const picks = {
-  hovered: () => hovered,
   hover: (key: string | null) => void (hovered = key),
   selected: () => selected,
   select: (key: string | null) => void (selected = key),
@@ -62,20 +61,30 @@ it('hovers what is under the pointer, until it leaves or the view turns', () => 
   pointer('pointermove', MIDDLE);
   expect([hovered, canvasEl.style.cursor]).toEqual(['right', 'pointer']);
   expect(onPoint).toHaveBeenLastCalledWith(400, 300);
-  pointer('pointerleave', MIDDLE);
+  pointer('pointerout', MIDDLE);
   expect([hovered, canvasEl.style.cursor]).toEqual([null, '']);
   pointer('pointermove', MIDDLE);
   act(() => controls.dispatchEvent({ type: 'change' }));
   expect(hovered).toBeNull();
 });
 
-it('leaves alone what something else has hovered since', () => {
-  show();
+it('leaves a list that the pointer goes to with what it hovers, also the same part', () => {
+  render(
+    <>
+      <div data-testid="view" />
+      <button type="button" onPointerEnter={() => picks.hover('right')}>
+        Right
+      </button>
+    </>
+  );
+  screen.getByTestId('view').append(canvasEl);
+  const { rerender } = show();
   pointer('pointermove', MIDDLE);
-  hovered = 'from a list';
-  pointer('pointerleave', MIDDLE);
-  expect(hovered).toBe('from a list');
-  pointer('pointermove', MIDDLE);
+  const relatedTarget = screen.getByText('Right');
+  fireEvent(canvasEl, new MouseEvent('pointerout', { bubbles: true, relatedTarget }));
+  canvasEl.dispatchEvent(new MouseEvent('pointerleave', { relatedTarget }));
+  expect(hovered).toBe('right');
+  rerender({ keyAt: () => null });
   expect(hovered).toBe('right');
 });
 

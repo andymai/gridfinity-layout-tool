@@ -188,7 +188,7 @@ describe('pointing at a part', () => {
   it('forgets it when the pointer leaves or turns the view, and as the canvas goes', () => {
     const { unmount } = show();
     pointer('pointermove', MIDDLE);
-    pointer('pointerleave', MIDDLE);
+    pointer('pointerout', MIDDLE);
     expect(ui().hoveredPartKey).toBeNull();
     pointer('pointermove', MIDDLE);
     pointer('pointerdown', MIDDLE);
