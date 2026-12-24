@@ -1,11 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { BaseplatePreviewControls } from './BaseplatePreviewControls';
-
-let isDesktop = true;
-vi.mock('@/shared/hooks/useResponsive', () => ({
-  useResponsive: () => ({ isDesktop, isTouchDevice: !isDesktop }),
-}));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -33,12 +28,23 @@ function renderControls(overrides: Partial<Props> = {}) {
 
 const button = (name: string) => screen.getByRole('button', { name });
 
+const originalWidth = window.innerWidth;
+const setWindowWidth = (value: number) =>
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value });
+afterEach(() => setWindowWidth(originalWidth));
+
 describe.each([
-  ['desktop', true],
-  ['phone', false],
-])('BaseplatePreviewControls on a %s', (_name, desktop) => {
-  beforeEach(() => {
-    isDesktop = desktop;
+  ['desktop', 1200],
+  ['tablet', 800],
+  ['phone', 600],
+])('BaseplatePreviewControls on a %s', (_name, width) => {
+  beforeEach(() => setWindowWidth(width));
+
+  // jsdom applies no stylesheet, so a breakpoint class that hides the toolbar
+  // at a width where this component renders it would pass every other test.
+  it('leaves no CSS breakpoint to hide the toolbar', () => {
+    renderControls();
+    expect(button('baseplate.resetView').closest('[class*="md:"]')).toBeNull();
   });
 
   it('marks the active camera view and asks for another one', () => {
@@ -85,5 +91,18 @@ describe.each([
     expect(onColorChange).toHaveBeenCalledOnce();
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe.each([
+  ['desktop', 1200],
+  ['tablet', 800],
+])('the colour list on a %s', (_name, width) => {
+  it('closes on a click outside the toolbar', () => {
+    setWindowWidth(width);
+    renderControls();
+    fireEvent.click(button('baseplate.filamentColor'));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });
