@@ -5636,6 +5636,7 @@ const en: Record<string, string> = {
   'baseplate.viewExploded': 'Exploded',
   'baseplate.pieceLabel': 'Piece {label}',
   'baseplate.pieceLabelOverBed': 'Piece {label} (too large for the print bed)',
+  'baseplate.features': 'Plate features',
   'baseplate.part.grid': 'Grid',
   'baseplate.part.synced': 'Synced with the layout',
   'baseplate.part.paddingLeft': 'Left padding',

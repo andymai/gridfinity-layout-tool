@@ -271,6 +271,7 @@
   "baseplate.paddingRight": "Vpravo",
   "baseplate.pieceLabel": "Díl {label}",
   "baseplate.pieceLabelOverBed": "Díl {label} (příliš velký pro podložku tiskárny)",
+  "baseplate.features": "Funkce desky",
   "baseplate.part.grid": "Mřížka",
   "baseplate.part.synced": "Synchronizováno s rozvržením",
   "baseplate.part.paddingLeft": "Levé odsazení",

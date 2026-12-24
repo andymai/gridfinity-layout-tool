@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Destra",
   "baseplate.pieceLabel": "Pezzo {label}",
   "baseplate.pieceLabelOverBed": "Pezzo {label} (troppo grande per il piano di stampa)",
+  "baseplate.features": "Funzioni della baseplate",
   "baseplate.part.grid": "Griglia",
   "baseplate.part.synced": "Sincronizzata con il layout",
   "baseplate.part.paddingLeft": "Margine sinistro",

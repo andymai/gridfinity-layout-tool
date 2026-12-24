@@ -277,6 +277,7 @@
   "baseplate.paddingRight": "Prawo",
   "baseplate.pieceLabel": "Część {label}",
   "baseplate.pieceLabelOverBed": "Część {label} (za duża na stół roboczy)",
+  "baseplate.features": "Funkcje płyty",
   "baseplate.part.grid": "Siatka",
   "baseplate.part.synced": "Zsynchronizowana z układem",
   "baseplate.part.paddingLeft": "Lewy margines",

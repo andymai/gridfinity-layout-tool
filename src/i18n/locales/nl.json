@@ -265,6 +265,7 @@
   "baseplate.paddingRight": "Rechts",
   "baseplate.pieceLabel": "Stuk {label}",
   "baseplate.pieceLabelOverBed": "Stuk {label} (te groot voor het printbed)",
+  "baseplate.features": "Plaatfuncties",
   "baseplate.part.grid": "Raster",
   "baseplate.part.synced": "Gesynchroniseerd met lay-out",
   "baseplate.part.paddingLeft": "Linkervulling",

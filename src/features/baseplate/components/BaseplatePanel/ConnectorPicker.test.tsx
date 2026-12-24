@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { findFocusTarget } from '@/shared/help/helpJumpDispatcher';
 import { ConnectorPicker } from './ConnectorPicker';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -117,6 +118,19 @@ describe('ConnectorPicker', () => {
       ).toBeDisabled();
       fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'ArrowDown' });
       expect(onChange).toHaveBeenCalledWith('none');
+    });
+
+    it('gives the keyboard to the first other option while the selected one is disabled', () => {
+      render(
+        <ConnectorPicker
+          value="snapClip"
+          onChange={vi.fn()}
+          disabledOptions={{ snapClip: 'Too thin' }}
+        />
+      );
+      const reachable = screen.getAllByRole('radio').filter(({ tabIndex }) => tabIndex === 0);
+      expect(reachable).toEqual([screen.getByRole('radio', { name: 'baseplate.connectors.none' })]);
+      expect(findFocusTarget(screen.getByRole('radiogroup'))).toBe(reachable[0]);
     });
 
     it('skips disabled options in keyboard navigation', () => {
