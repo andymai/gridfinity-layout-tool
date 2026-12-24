@@ -16,18 +16,16 @@ import { usePlateBodies } from './usePlateBodies';
 
 interface PartHighlightProps {
   readonly bodies: readonly PlateBody[];
-  readonly partKey: PlatePartKey;
+  readonly parts: readonly PlatePartKey[];
   readonly cut: Bound | null;
   readonly color: string;
-  readonly selected: boolean;
+  readonly selected?: boolean;
+  readonly strong?: boolean;
   readonly onPlace?: (place: ScreenRect) => void;
 }
 
-function PartHighlight({ bodies, partKey, cut, selected, ...tint }: PartHighlightProps) {
-  const { surface, edges } = useMemo(
-    () => plateShape(bodies, partKey, cut),
-    [bodies, partKey, cut]
-  );
+function PartHighlight({ bodies, parts, cut, selected = false, ...tint }: PartHighlightProps) {
+  const { surface, edges } = useMemo(() => plateShape(bodies, parts, cut), [bodies, parts, cut]);
   if (surface.length === 0) return null;
   return (
     <PartTint
@@ -100,13 +98,17 @@ export function PlatePartPicker({
 
   const selected = useBaseplatePageStore(selectedPart);
   const hovered = useBaseplatePageStore(hoveredPart);
+  const lit = useBaseplatePageStore((s) => s.litParts);
+  const others = useMemo(
+    () => (hovered ? [hovered] : lit).filter((key) => key !== selected),
+    [hovered, lit, selected]
+  );
+  const picked = useMemo(() => (selected ? [selected] : []), [selected]);
   const shared = { bodies, cut: kept, color: highlight };
   return (
     <group position={[0, 0, PLATE_LIFT_MM]}>
-      {selected && <PartHighlight {...shared} partKey={selected} selected onPlace={onPlace} />}
-      {hovered && hovered !== selected && (
-        <PartHighlight {...shared} partKey={hovered} selected={false} />
-      )}
+      {selected && <PartHighlight {...shared} parts={picked} selected onPlace={onPlace} />}
+      {others.length > 0 && <PartHighlight {...shared} parts={others} strong={!hovered} />}
     </group>
   );
 }

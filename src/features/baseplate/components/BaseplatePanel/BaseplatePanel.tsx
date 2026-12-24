@@ -25,7 +25,9 @@ import { Button, ConfirmDialog } from '@/design-system';
 import { UserDock } from '@/shared/components/UserDock';
 import { AttributionFooter } from '@/shared/components/AttributionFooter';
 import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
+import { usePointedSettings } from '@/shared/hooks/usePointedSettings';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { partsOfSettings } from './plateControls';
 import { SplitViewStrip } from './SplitViewStrip';
 import { StackPrintSection } from './StackPrintSection';
 import { DimensionsSection } from './DimensionsSection';
@@ -88,8 +90,11 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
     []
   );
 
+  const setLitParts = useBaseplatePageStore((s) => s.setLitParts);
+  const lightParts = usePointedSettings((path) => setLitParts(partsOfSettings(path)));
+
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" {...lightParts}>
       <div className="relative flex-1 overflow-y-auto scrollbar-thin">
         <DimensionsSection shapeEditor={shapeEditor} />
         <StackPrintSection stackPrint={stackPrint} onChange={setStackPrint} />
