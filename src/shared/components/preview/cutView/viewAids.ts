@@ -61,7 +61,11 @@ export function withPicturePlaces<T>(scene: Object3D, read: () => T): T {
   try {
     return read();
   } finally {
-    for (const [object, place] of moved) object.position.set(...place);
+    for (const [object, place] of moved) {
+      object.position.set(...place);
+      // Until the next frame, the framing and the cut read this one.
+      object.updateMatrixWorld(true);
+    }
   }
 }
 

@@ -381,11 +381,9 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
   const scene = previewScene;
   if (!scene) return null;
 
-  withPicturePlaces(scene, () => scene.updateMatrixWorld(true));
-
   const geometries: BufferGeometry[] = [];
   const edgeGeometries: BufferGeometry[] = [];
-  traverseModel(scene, (obj) => {
+  const bake = (obj: Object3D): void => {
     if (!obj.visible && !isInPictures(obj)) return;
     // Selection chrome (rotation ring, resize handles) marks itself with
     // renderOrder >= 2 — the same convention captureThumbnailAtPreset hides.
@@ -423,6 +421,10 @@ export async function exportPreviewGlb(): Promise<ArrayBuffer | null> {
     merged.setAttribute('position', geo.getAttribute('position'));
     merged.setAttribute('color', new BufferAttribute(colors, 3));
     geometries.push(merged);
+  };
+  withPicturePlaces(scene, () => {
+    scene.updateMatrixWorld(true);
+    traverseModel(scene, bake);
   });
 
   if (geometries.length === 0) return null;
