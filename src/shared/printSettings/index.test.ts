@@ -45,8 +45,8 @@ describe('shared printSettings', () => {
       expect(BASELINE_LAYER_HEIGHT).toBe(0.2);
       expect(BASELINE_INFILL).toBe(15);
       expect(OVERHEAD_MINUTES).toBe(16);
-      // Derived from ~11 mm³/s effective volumetric flow: 2405 / 11 / 60 ≈ 3.64
-      expect(MINUTES_PER_METER).toBeCloseTo(3.64, 2);
+      // Derived from ~8.8 mm³/s effective volumetric flow: 2405 / 8.8 / 60 ≈ 4.56
+      expect(MINUTES_PER_METER).toBeCloseTo(4.56, 2);
     });
   });
 
@@ -122,32 +122,9 @@ describe('shared printSettings', () => {
       expect(result).toBeCloseTo(71.4, 0);
     });
 
-    it('increases time for higher infill', () => {
-      // 100% infill: scale = 1 + 0.003 * (100 - 15) = 1.255
-      const result = scalePrintTime(100, {
-        ...DEFAULT_PRINT_SETTINGS,
-        infillPercent: 100,
-      });
-      expect(result).toBeCloseTo(125.5, 0);
-    });
-
-    it('decreases time for lower infill', () => {
-      // 5% infill: scale = 1 + 0.003 * (5 - 15) = 0.97
-      const result = scalePrintTime(100, {
-        ...DEFAULT_PRINT_SETTINGS,
-        infillPercent: 5,
-      });
-      expect(result).toBeCloseTo(97, 0);
-    });
-
-    it('combines layer height and infill scaling', () => {
-      // 0.1mm layers (2×) + 100% infill (1.255×) = 2.51×
-      const result = scalePrintTime(100, {
-        ...DEFAULT_PRINT_SETTINGS,
-        layerHeightMm: 0.1,
-        infillPercent: 100,
-      });
-      expect(result).toBeCloseTo(251, 0);
+    it('leaves infill to the plastic that the base time is for', () => {
+      const result = scalePrintTime(100, { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 });
+      expect(result).toBe(100);
     });
 
     it('decreases time for larger nozzle', () => {

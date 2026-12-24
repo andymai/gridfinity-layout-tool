@@ -930,7 +930,8 @@ const en: Record<string, string> = {
   'print.summary.filament': '~{meters}m filament',
   'print.summary.filamentTooltip': 'Estimated 1.75mm PLA usage based on bin dimensions',
   'print.summary.costTooltip': 'Based on filament at {cost} a kg',
-  'print.summary.printTimeTooltip': 'Based on {nozzle}mm nozzle, 0.2mm layer height, 15% infill',
+  'print.summary.printTimeTooltip':
+    'Based on {nozzle}mm nozzle, {layerHeight}mm layer height, {infill}% infill',
   'print.summary.spoolTooltip': 'Based on 1kg spool (~330m of 1.75mm PLA)',
   'print.summary.costLabel': 'Cost',
   'print.summary.timeLabel': 'Time',

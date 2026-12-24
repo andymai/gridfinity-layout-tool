@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FitTestButton } from './FitTestButton';
+import { useSettingsStore } from '@/core/store/settings';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, Cutout } from '@/shared/types/bin';
@@ -182,6 +183,27 @@ describe('FitTestButton', () => {
     expect(screen.queryByLabelText('binDesigner.cutouts.fitTest.thickness')).toBeNull();
     expect(screen.getByLabelText('binDesigner.cutouts.fitTest.outlineHeight')).toBeInTheDocument();
     expect(screen.getByLabelText('binDesigner.cutouts.fitTest.outlineWall')).toBeInTheDocument();
+  });
+
+  it('prices a thin outline as solid, however wide its rings are', async () => {
+    const square = { shape: 'rectangle', width: 80, depth: 80 } as const;
+    setDesign(
+      { width: 5, depth: 5 },
+      [10, 110].flatMap((x) => [10, 110].map((y) => cutout({ ...square, id: `${x}-${y}`, x, y })))
+    );
+    render(<FitTestButton />);
+    fireEvent.click(screen.getByRole('button', { name: BUTTON }));
+    fireEvent.click(await screen.findByRole('radio', { name: OUTLINE }));
+    const ring = screen.getByLabelText('binDesigner.cutouts.fitTest.outlineWall');
+    fireEvent.change(ring, { target: { value: '2.4' } });
+    fireEvent.blur(ring);
+    const weightAt = (infillPercent: number): string | undefined => {
+      const { settings, updateSetting } = useSettingsStore.getState();
+      act(() => updateSetting('printSettings', { ...settings.printSettings, infillPercent }));
+      return screen.getAllByText(/ g · /)[0].textContent?.split(' g')[0];
+    };
+    expect(Number(weightAt(100))).toBeGreaterThan(2);
+    expect(weightAt(0)).toBe(weightAt(100));
   });
 
   it('has no STEP for the outline, and drops a STEP pick on the way in', async () => {

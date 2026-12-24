@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { plateCoreShare } from '@/shared/printSettings/filament';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import {
@@ -8,14 +9,17 @@ import {
   canBuildFitTest,
   clampFitTestThicknessMm,
   cutoutDisplacementMm3,
+  cutoutWallAreaMm2,
   deepestCutoutDepthMm,
   defaultFitTestThicknessMm,
   fitTestCutoutSpans,
+  fitTestCoreMm3,
   fitTestCutouts,
   fitTestFootprintMm,
   estimateFitTestVolumeMm3,
   fitTestStampLines,
   fitTestThicknessRangeMm,
+  fitTestWallAreaMm2,
   nudgeSeamsClearOfCutouts,
   openingPerimeterMm,
   planFitTestSplit,
@@ -450,6 +454,49 @@ describe('cutoutDisplacementMm3', () => {
       cutout({ shape: 'rectangle', width: 10, depth: 10, cutDepth: 20, cornerRadius: 0 }),
     ]);
     expect(cutoutDisplacementMm3(params, 5)).toBeCloseTo(10 * 10 * 5, 5);
+  });
+});
+
+describe('cutoutWallAreaMm2', () => {
+  const pocket = cutout({
+    ...{ shape: 'rectangle', width: 100, depth: 60, cutDepth: 4, cornerRadius: 0 },
+    split: { a: { x: -25, y: -40 }, b: { x: -25, y: 40 }, cutDepth: 18 },
+  });
+
+  it('takes each side of a split pocket at its own depth, with the step between them', () => {
+    const [shallow, deep, step] = [110 * 4, 210 * 18, 60 * 14];
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 50)).toBeCloseTo(shallow + deep + step, 3);
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 10)).toBeCloseTo(110 * 4 + 210 * 10 + 60 * 6, 3);
+    expect(cutoutWallAreaMm2(board({}, [pocket]), 3)).toBeCloseTo(320 * 3, 3);
+  });
+});
+
+describe('fitTestWallAreaMm2', () => {
+  it('counts a pocket that stops inside the card only as deep as it goes', () => {
+    const pocket = (cutDepth: number) =>
+      cutout({ shape: 'rectangle', width: 20, depth: 10, cutDepth, cornerRadius: 0 });
+    const area = (cutDepth: number): number => fitTestWallAreaMm2(board({}, [pocket(cutDepth)]), 5);
+    expect(area(1) - fitTestWallAreaMm2(board({}, []), 5)).toBeCloseTo(60);
+    expect(area(8) - area(1)).toBeCloseTo(60 * 4);
+  });
+});
+
+describe('fitTestCoreMm3', () => {
+  const pocket = (cutDepth: number, split?: Cutout['split']): Cutout =>
+    cutout({ shape: 'rectangle', width: 20, depth: 10, cutDepth, cornerRadius: 0, split });
+  const taken = (from: Cutout): number =>
+    fitTestCoreMm3(board({}, []), 5, 0) - fitTestCoreMm3(board({}, [from]), 5, 0);
+  const inPlate = (thicknessMm: number): number => plateCoreShare(thicknessMm) * thicknessMm;
+
+  it('leaves a floor under a pocket only the core that is left between its own shells', () => {
+    expect(taken(pocket(2))).toBeCloseTo(200 * (inPlate(5) - inPlate(3)));
+    expect(taken(pocket(4))).toBeCloseTo(200 * inPlate(5));
+    expect(taken(pocket(8))).toBeCloseTo(200 * inPlate(5));
+  });
+
+  it('takes the floor of each side of a split pocket on its own', () => {
+    const halves = pocket(1, { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 4 });
+    expect(taken(halves)).toBeCloseTo(100 * (inPlate(5) - inPlate(4)) + 100 * inPlate(5));
   });
 });
 

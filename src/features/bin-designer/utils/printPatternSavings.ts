@@ -54,6 +54,11 @@ const PATTERN_VOID_FRACTION: Record<WallPatternType, number> = {
   'tsumiishi-kikko': 0.45,
 };
 
+export interface WallPatternReduction {
+  readonly wallsMm3: number;
+  readonly dividersMm3: number;
+}
+
 /**
  * Volume removed by wall-pattern cutouts, for any pattern type.
  *
@@ -68,7 +73,7 @@ export function computeWallPatternReduction(
   totalH: number,
   wallThickness: number,
   bottomH: number
-): number {
+): WallPatternReduction {
   const innerW = outerW - 2 * wallThickness;
   const innerD = outerD - 2 * wallThickness;
 
@@ -107,12 +112,12 @@ export function computeWallPatternReduction(
   const wallOpenArea = isKumikoPattern(params.wallPattern.pattern)
     ? spans.reduce((sum, span) => sum + span, 0) * patternHeight * coverageFraction
     : stampedWallOpenArea(params, spans, totalH, wallThickness);
-  const dividerRemoval = fractionFits
+  const dividersMm3 = fractionFits
     ? dividerPatternReduction(params, innerW, innerD, coverageFraction)
     : 0;
 
   // Prisms cut straight through the wall, so each mm² open removes one wall thickness.
-  return wallOpenArea * wallThickness + dividerRemoval;
+  return { wallsMm3: wallOpenArea * wallThickness, dividersMm3 };
 }
 
 /**

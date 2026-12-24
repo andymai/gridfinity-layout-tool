@@ -735,7 +735,7 @@
   "print.summary.filament": "~{meters}m ფილამენტი",
   "print.summary.filamentTooltip": "1.75mm PLA-ის სავარაუდო ხარჯი ყუთის ზომებზე დაყრდნობით",
   "print.summary.costTooltip": "გათვლილია ფილამენტის {cost}/kg ფასით",
-  "print.summary.printTimeTooltip": "გათვლილია {nozzle}mm საქშენით, 0.2mm ფენის სიმაღლით და 15% შევსებით",
+  "print.summary.printTimeTooltip": "გათვლილია {nozzle}mm საქშენით, {layerHeight}mm ფენის სიმაღლით და {infill}% შევსებით",
   "print.summary.spoolTooltip": "გათვლილია 1kg კოჭით (~330m 1.75mm PLA)",
   "print.summary.costLabel": "ღირებულება",
   "print.summary.timeLabel": "დრო",

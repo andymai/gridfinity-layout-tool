@@ -6,7 +6,7 @@ import {
   OVERHEAD_MINUTES,
   estimateStandardBinFilament,
   type PrintSettings,
-  type StandardBinEstimate,
+  type PrintEstimate,
 } from '@/shared/printSettings';
 import type { BinParams } from '@/shared/types/bin';
 import { getGridBins } from '@/shared/utils/bins';
@@ -148,7 +148,7 @@ function printMinutes(estimates: readonly number[], jobs: number): number {
   return Math.round(extrusion + OVERHEAD_MINUTES * jobs);
 }
 
-function estimateLayoutBin(layout: Layout, bin: Bin, settings: PrintSettings): StandardBinEstimate {
+function estimateLayoutBin(layout: Layout, bin: Bin, settings: PrintSettings): PrintEstimate {
   return estimateStandardBinFilament(
     bin.width,
     bin.depth,

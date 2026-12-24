@@ -84,11 +84,11 @@ export function estimatePrintJobs(totalFootprintUnits: number, bedCapacityUnits:
  * Print time estimate based on filament length and number of print jobs.
  *
  * Computes base extrusion time from filament length, scales it via
- * `scalePrintTime` for nozzle/layer/infill settings, then adds
+ * `scalePrintTime` for nozzle and layer settings, then adds
  * per-job overhead (bed heating, first layer, cooling).
  *
  * The extrusion rate (`MINUTES_PER_METER`) corresponds to an effective
- * volumetric throughput of ~11 mm³/s for a 0.4mm-nozzle PLA print (including
+ * volumetric throughput of ~8.8 mm³/s for a 0.4mm-nozzle PLA print (including
  * perimeters, travel, and acceleration losses) — see `MINUTES_PER_METER` in
  * `@/shared/printSettings`. `numPrintJobs` should be the estimated plate count
  * (see `estimatePrintJobs`), not the number of distinct bin types.

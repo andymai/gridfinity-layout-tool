@@ -478,7 +478,7 @@ describe('planLayoutBinExport', () => {
         loaded: [{ id: designId('m1'), design: meshDesign('m1', 'widget', 10_000) }],
         format: 'stl',
         fileNameConfig: CONFIG,
-        printSettings: DEFAULT_PRINT_SETTINGS,
+        printSettings: { ...DEFAULT_PRINT_SETTINGS, infillPercent: 100 },
         layout: LAYOUT,
         printBed: PRINT_BED,
       });

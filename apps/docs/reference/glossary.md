@@ -62,7 +62,7 @@ The drawing below names the parts of a bin, cut through the middle.
 
 ## D
 
-**Detachable feet**: feet that print as separate parts and press onto the bin. They use less material than built-in feet. See [The base](../designer/base).
+**Detachable feet**: feet that print as separate parts and press onto the bin. You can replace a foot without printing the bin again. See [The base](../designer/base).
 
 **Divider**: a wall inside a bin between two compartments. With <Ui k="binDesigner.interior.slotted.title" />, the dividers are separate parts that slide into slots. See [Compartments and dividers](../designer/compartments).
 

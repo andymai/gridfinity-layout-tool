@@ -370,7 +370,11 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     // Measured solid volume beats the standard-bin wall model when present
     // (pre-volume imports fall back to the analytical estimate).
     const est = m.structure.volumeMm3
-      ? estimateMeshFilament(m.structure.volumeMm3, printSettings)
+      ? estimateMeshFilament(
+          m.structure.volumeMm3,
+          { ...m.envelope, height: m.structure.heightUnits },
+          printSettings
+        )
       : estimateStandardBinFilament(
           m.envelope.width,
           m.envelope.depth,
