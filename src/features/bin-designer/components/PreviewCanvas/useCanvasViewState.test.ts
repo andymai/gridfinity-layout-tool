@@ -279,6 +279,8 @@ describe('view cube and fit', () => {
     controls.target.set(0, 0, 55);
     act(() => result.current.toggleProjection());
     expect(result.current.orbitTarget).toEqual([0, 0, 55]);
+    rerender({ framingTarget: [...MIDDLE] });
+    expect(result.current.orbitTarget, 'an edit that moves nothing').toEqual([0, 0, 55]);
     rerender({ framingTarget: [21, 0, 20] });
     expect(result.current.orbitTarget).toEqual([21, 0, 20]);
     unmount();

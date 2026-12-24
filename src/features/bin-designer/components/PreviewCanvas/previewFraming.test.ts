@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Euler, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { BoxGeometry, Euler, Group, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import {
   DEFAULT_LID_HINGE_CONFIG,
@@ -18,6 +18,7 @@ import {
 import {
   binFramingBox,
   previewFramingBox,
+  shownFramingBox,
 } from '@/features/bin-designer/components/PreviewCanvas/previewFraming';
 
 function bin(width: number, depth: number, height: number): BinParams {
@@ -91,5 +92,25 @@ describe('previewFramingBox', () => {
         expect(Math.abs(corner.project(camera).y)).toBeLessThanOrEqual(1);
       }
     }
+  });
+});
+
+describe('shownFramingBox', () => {
+  const onScreen = (width: number, top: number): Group => {
+    const mesh = new Mesh(new BoxGeometry(width, 84, top));
+    mesh.position.z = top / 2;
+    mesh.updateMatrixWorld();
+    return new Group().add(mesh);
+  };
+
+  it('has room for a bin at its new size while the old one still shows', () => {
+    const box = shownFramingBox(onScreen(84, 25), binFramingBox(8, 2, 3, 42, 7));
+    expect(box.min.toArray()).toEqual([-168, -42, 0]);
+    expect(box.max.toArray()).toEqual([168, 42, 25]);
+  });
+
+  it('has room for a lid above the bin', () => {
+    const box = shownFramingBox(onScreen(84, 90), binFramingBox(2, 2, 3, 42, 7));
+    expect(box.max.toArray()).toEqual([42, 42, 90]);
   });
 });
