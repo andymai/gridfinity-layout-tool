@@ -5,7 +5,7 @@ import { PerspectiveCamera, OrthographicCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { RefObject } from 'react';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { distanceToOrthoZoom, orthoZoomTo } from '@/shared/utils/cameraProjection';
+import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
 import {
   CAMERA_FOV,
   calculateIdealDistance,
@@ -15,7 +15,7 @@ import {
 } from './cameraUtils';
 import { CAMERA_PRESETS } from '@/shared/utils/cameraPresets';
 import { easeOutCubic } from '@/shared/utils/easing';
-import { recenterView } from './recenterView';
+import { isCentered, recenterView } from './recenterView';
 
 function setCameraFar(camera: THREE.Camera, far: number): void {
   if (!(camera instanceof PerspectiveCamera)) return;
@@ -123,14 +123,9 @@ export function CameraController({
     invalidate();
   }, [camera, idealDistance, invalidate, get]);
 
-  /** A move that frames the plate again from the same angle, about a target that ends on its middle. */
-  const refitRef = useRef<{
-    startTarget: THREE.Vector3;
-    startEye: THREE.Vector3;
-    endEye: THREE.Vector3;
-    zoomTo: ((progress: number) => void) | null;
-    startTime: number;
-  } | null>(null);
+  /** A move that frames the plate again, and how much of it is done. */
+  const refitRef = useRef<{ readonly startTime: number; done: number } | null>(null);
+  const prevAspectRef = useRef(aspect);
   const prevDistanceRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -160,23 +155,16 @@ export function CameraController({
     const prevDistance = prevDistanceRef.current ?? idealDistance;
     const distanceChange = Math.abs(idealDistance - prevDistance) / prevDistance;
 
-    if (distanceChange > 0.1) {
-      const startTarget = controlsRef.current?.target.clone() ?? binCenter.clone();
-      const startEye = camera.position.clone().sub(startTarget);
-      const parallel = camera instanceof OrthographicCamera && size.height > 0 ? camera : null;
-      refitRef.current = {
-        startTarget,
-        startEye,
-        endEye: parallel ? startEye : startEye.clone().setLength(idealDistance),
-        zoomTo:
-          parallel &&
-          orthoZoomTo(parallel, distanceToOrthoZoom(idealDistance, CAMERA_FOV, size.height)),
-        startTime: performance.now(),
-      };
+    const target = controlsRef.current?.target;
+    const resized = prevAspectRef.current !== aspect;
+    const closeUp = target !== undefined && !isCentered(target, binCenter);
+    if (distanceChange > 0.1 && !(resized && closeUp)) {
+      refitRef.current = { startTime: performance.now(), done: 0 };
     }
 
+    prevAspectRef.current = aspect;
     prevDistanceRef.current = idealDistance;
-  }, [idealDistance, binCenter, camera, controlsRef, size.height, get]);
+  }, [aspect, idealDistance, binCenter, controlsRef, size.height, get]);
 
   const centeredOnRef = useRef(binCenter);
   useEffect(() => {
@@ -186,16 +174,27 @@ export function CameraController({
     centeredOnRef.current = binCenter;
   }, [binCenter, controlsRef]);
 
+  // Each frame takes a share of what is left from where the camera is now, so a
+  // turn, a resize or another projection on the way still ends on the plate.
   useFrame(() => {
     const refit = refitRef.current;
-    if (!refit) return;
+    const controls = controlsRef.current;
+    if (!refit || !controls) return;
     const progress = Math.min((performance.now() - refit.startTime) / REFIT_DURATION, 1);
-    const eased = easeOutCubic(progress);
-    const target = refit.startTarget.clone().lerp(binCenter, eased);
-    camera.position.lerpVectors(refit.startEye, refit.endEye, eased).add(target);
-    refit.zoomTo?.(eased);
-    controlsRef.current?.target.copy(target);
-    controlsRef.current?.update();
+    const done = easeOutCubic(progress);
+    const share = progress < 1 ? (done - refit.done) / (1 - refit.done) : 1;
+    refit.done = done;
+
+    const eye = camera.position.clone().sub(controls.target);
+    controls.target.lerp(binCenter, share);
+    if (camera instanceof OrthographicCamera) {
+      const zoom = distanceToOrthoZoom(idealDistance, CAMERA_FOV, Math.max(1, size.height));
+      setOrthoZoom(camera, THREE.MathUtils.lerp(camera.zoom, zoom, share));
+    } else {
+      eye.setLength(THREE.MathUtils.lerp(eye.length(), idealDistance, share));
+    }
+    camera.position.copy(controls.target).add(eye);
+    controls.update();
     invalidate();
     if (progress >= 1) refitRef.current = null;
   });
