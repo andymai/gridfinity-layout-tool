@@ -104,6 +104,7 @@ import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { PREVIEW_Z_OFFSET } from '../preview/LidMesh/lidAnchorZ';
 import type { CutBox } from '@/shared/components/preview/cutView/cutPlacement';
 import { CutPanel } from '@/shared/components/preview/cutView/CutPanel';
+import { cutPanelPlace } from '@/shared/components/preview/cutView/cutPanelPlace';
 import { CutView } from '@/shared/components/preview/cutView/CutView';
 import { useCut } from '@/shared/components/preview/cutView/useCut';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
@@ -467,6 +468,9 @@ function BinPreviewCanvas({
 
   // Responsive state for touch optimizations
   const { isDesktop, isMobile, isTouchDevice } = useResponsive();
+  const cutPanelShown = !hideChrome && !!cut && cutView.panelOpen;
+  const panelPlace = cutPanelPlace(isMobile, [showLidSlider, showFeetSlider, showRestSlider]);
+  const slidersHidden = cutPanelShown && panelPlace.hidesSliders;
 
   // Double-tap to reset view (touch only). The hook ignores multi-touch
   // gestures so pinch-to-zoom never misfires as a double-tap.
@@ -808,7 +812,7 @@ function BinPreviewCanvas({
           {/* A hinged lid swings, so its slider carries DEGREES and stops where
               the lid does. Same control, different units — see the slider's own
               note on why this is a prop and not a second component. */}
-          {showLidSlider && (
+          {showLidSlider && !slidersHidden && (
             <LidExplodeSlider
               value={lidOffsetMm}
               onChange={separateLid}
@@ -826,7 +830,7 @@ function BinPreviewCanvas({
             />
           )}
 
-          {showFeetSlider && (
+          {showFeetSlider && !slidersHidden && (
             <FeetDetachSlider
               value={feetOffsetMm}
               onChange={separateFeet}
@@ -838,7 +842,7 @@ function BinPreviewCanvas({
               Not inverted: the rest travels sideways, so neither end of the
               track is the way the part moves, and "up = further apart" is the
               reading the lid's slider already established. */}
-          {showRestSlider && (
+          {showRestSlider && !slidersHidden && (
             <LidExplodeSlider
               value={restOffsetMm}
               onChange={separateRest}
@@ -851,12 +855,8 @@ function BinPreviewCanvas({
             />
           )}
 
-          {!hideChrome && cut && cutView.panelOpen && (
-            <div
-              className={
-                isMobile ? 'absolute inset-x-2 bottom-2 z-30' : 'absolute right-2 top-12 z-30 w-60'
-              }
-            >
+          {cutPanelShown && (
+            <div className={panelPlace.className}>
               <CutPanel
                 cut={cut}
                 onChange={placeCut}
