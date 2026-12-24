@@ -136,7 +136,7 @@ export function createMcpServer(
   guardTools(server);
   const local = localPrintFiles !== undefined;
   const scans = !local && photoScansOn();
-  const makesFiles = local ? { ...COMPUTE, readOnlyHint: false } : COMPUTE;
+  const makesFiles = local ? { ...COMPUTE, readOnlyHint: false, idempotentHint: false } : COMPUTE;
   const fileUri = (link: string): string => (local ? pathToFileURL(link).href : link);
   const fileVerb = local ? 'Open' : 'Download';
   const context = {

@@ -482,6 +482,9 @@ describe('a server that makes print files on this computer', () => {
       const { tools } = await (await connectLocal()).listTools();
       const writes = tools.filter((tool) => tool.annotations?.readOnlyHint === false);
       expect(writes.map((tool) => tool.name).sort()).toEqual([...FILE_TOOLS].sort());
+      expect(writes.map((tool) => tool.annotations?.idempotentHint)).toEqual(
+        writes.map(() => false)
+      );
       expect(tools.filter((tool) => tool.name.includes('photo'))).toEqual([]);
     } finally {
       vi.unstubAllEnvs();
