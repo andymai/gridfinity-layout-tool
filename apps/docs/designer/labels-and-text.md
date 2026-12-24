@@ -87,7 +87,7 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 
 <Ui k="binDesigner.type.advanced" /> holds every other part of the style:
 
-- **<Ui k="binDesigner.type.font" />:** seven fonts, for example <Ui k="binDesigner.type.font.atkinson" /> and <Ui k="binDesigner.type.font.jetbrains-mono" />.
+- **<Ui k="binDesigner.type.font" />:** eight fonts, for example <Ui k="binDesigner.type.font.atkinson" /> and <Ui k="binDesigner.type.font.jetbrains-mono" />. <Ui k="binDesigner.type.font.osifont" /> looks like the letters on a technical drawing. Its strokes are thin, so use it for larger text.
 - **<Ui k="binDesigner.type.case" />:** <Ui k="binDesigner.type.case.as-typed" />, <Ui k="binDesigner.type.case.upper" /> or <Ui k="binDesigner.type.case.title" />.
 - **<Ui k="binDesigner.type.sizeMode" />:** <Ui k="binDesigner.type.sizeMode.auto" /> makes each caption as large as its space allows. <Ui k="binDesigner.type.sizeMode.fixed" /> prints all captions at one size from 2 to 40 mm, and shrinks text only where it can't fit.
 - **<Ui k="binDesigner.type.snapToScale" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, rounds each size down to a step on one scale, from 2.5 to 32 mm. Bins of different sizes then often share a size.

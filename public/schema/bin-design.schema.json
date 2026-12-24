@@ -3015,6 +3015,7 @@
             "jetbrains-mono-bold",
             "barlow-condensed",
             "poppins",
+            "osifont",
             "allerta-stencil"
           ],
           "description": "Font family.",
@@ -3148,6 +3149,7 @@
             "jetbrains-mono-bold",
             "barlow-condensed",
             "poppins",
+            "osifont",
             "allerta-stencil"
           ],
           "description": "Font family override.",
