@@ -88,3 +88,23 @@ it('ends a measurement on the old pieces when the new ones arrive', () => {
   act(() => store.getState().setSplitPieceMeshes(pieces(2)));
   expect(screen.getByRole('status')).toHaveTextContent('points 0');
 });
+
+it.each([
+  ['ends a measurement on an old lid when only the pieces are new', { lidMesh: {} }, 0],
+  ['keeps a measurement on new pieces when nothing else is in the scene', {}, 1],
+])('%s', (_, parts, left) => {
+  const store = useDesignerStore;
+  const build = (): void =>
+    store.setState((s) => ({
+      generation: { ...s.generation, mesh: { ...parts } as GenerationResult },
+    }));
+  const pieces = (): SplitPieceMeshEntry[] => [{ mesh: {} } as SplitPieceMeshEntry];
+  build();
+  store.getState().setSplitPieceMeshes(pieces());
+  render(<MeasureTool modelRef={{ current: null }} highlight="#3b82f6" inPieces arrangement="" />);
+  act(() => store.getState().setParam('width', 9));
+  act(() => store.getState().setSplitPieceMeshes(pieces()));
+  act(() => store.getState().addMeasurePoint({ x: 0, y: 0, z: 0, kind: 'vertex' }));
+  act(build);
+  expect(screen.getByRole('status')).toHaveTextContent(`points ${left}`);
+});
