@@ -28,7 +28,7 @@ import {
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import { PreviewColorChoices } from '@/shared/components/preview/PreviewColorChoices';
-import { TOOLBAR_OFF, TOOLBAR_ON } from '@/shared/components/preview/toolbarStyles';
+import { TOOLBAR_OFF, TOOLBAR_ON, TOOLBAR_SCROLL } from '@/shared/components/preview/toolbarStyles';
 import { usePreviewBackgroundSwatch } from '@/shared/components/preview/usePreviewBackgroundSwatch';
 import { usePreviewColorMenu } from '@/shared/components/preview/usePreviewColorMenu';
 import { SizesToggle } from './SizesToggle';
@@ -163,8 +163,14 @@ export function PreviewControls({
       <div
         className={`pointer-events-none absolute inset-x-2 top-2 ${isMobile ? 'hidden' : 'flex'} justify-end`}
       >
-        <div className="pointer-events-auto relative" ref={desktopPickerRef}>
-          <div className="flex items-center gap-2 whitespace-nowrap" ref={barRef}>
+        <div
+          className={`pointer-events-auto relative ${form === 1 ? TOOLBAR_SCROLL.wrapper : ''}`}
+          ref={desktopPickerRef}
+        >
+          <div
+            className={`flex items-center gap-2 whitespace-nowrap ${form === 1 ? TOOLBAR_SCROLL.bar : ''}`}
+            ref={barRef}
+          >
             {/* Assembled / Exploded toggle — separate pill (only when split) */}
             {needsSplit && splitViewMode && onSplitViewModeChange && (
               <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">

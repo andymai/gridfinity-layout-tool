@@ -64,16 +64,24 @@ export function measureBetween(a: Vec3, b: Vec3): MeasureResult {
 
 /** Nearest point on segment [a, b] to p, clamped to the segment's ends. */
 export function nearestPointOnSegment3(p: Vec3, a: Vec3, b: Vec3): Vec3 {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const dz = b.z - a.z;
-  const lenSq = dx * dx + dy * dy + dz * dz;
-  if (lenSq === 0) return a;
-  const t = Math.min(
-    1,
-    Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / lenSq)
-  );
-  return { x: a.x + t * dx, y: a.y + t * dy, z: a.z + t * dz };
+  const t = Math.min(1, Math.max(0, alongLine(p, a, b)));
+  return pointBetween(a, b, t);
+}
+
+/** The same on the line through both ends, which goes on past them. */
+function nearestPointOnLine(p: Vec3, a: Vec3, b: Vec3): Vec3 {
+  return pointBetween(a, b, alongLine(p, a, b));
+}
+
+function alongLine(p: Vec3, a: Vec3, b: Vec3): number {
+  const lenSq = distanceSq(a, b);
+  if (lenSq === 0) return 0;
+  const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
+  return ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / lenSq;
+}
+
+function pointBetween(a: Vec3, b: Vec3, t: number): Vec3 {
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
 }
 
 function distanceSq(a: Vec3, b: Vec3): number {
@@ -291,37 +299,48 @@ export function cutEdges(
   return mergeStraightRuns(sliceMesh(vertices, indices, plane));
 }
 
-/** Thickness of the material at a point on the cut, straight across from its nearest edge. */
+/**
+ * Thickness of the material at a point on the cut, straight across from its nearest
+ * edge. In an inner corner that is the end of two edges, and the thinner wall counts.
+ */
 export function thicknessOnCut(
   point: Vec3,
   edges: ArrayLike<number>,
   vertices: ArrayLike<number> | null,
   indices: ArrayLike<number> | null
 ): { readonly from: MeasurePoint; readonly to: MeasurePoint } | null {
-  let near: Vec3 | null = null;
-  let nearSq = Number.POSITIVE_INFINITY;
+  const lines: { readonly a: Vec3; readonly b: Vec3; readonly away: number }[] = [];
   for (let i = 0; i + 5 < edges.length; i += 6) {
-    const p = nearestPointOnSegment3(
-      point,
-      { x: edges[i], y: edges[i + 1], z: edges[i + 2] },
-      { x: edges[i + 3], y: edges[i + 4], z: edges[i + 5] }
-    );
-    const d = distanceSq(point, p);
-    if (d < nearSq) {
-      nearSq = d;
-      near = p;
+    const a: Vec3 = { x: edges[i], y: edges[i + 1], z: edges[i + 2] };
+    const b: Vec3 = { x: edges[i + 3], y: edges[i + 4], z: edges[i + 5] };
+    lines.push({ a, b, away: Math.sqrt(distanceSq(point, nearestPointOnSegment3(point, a, b))) });
+  }
+  const nearest = lines.reduce((least, { away }) => Math.min(least, away), Infinity);
+  if (nearest < RAY_EPSILON_MM) return null;
+
+  let thinnest: { readonly from: Vec3; readonly to: Vec3 } | null = null;
+  for (const { a, b, away } of lines) {
+    if (away > nearest + RAY_EPSILON_MM) continue;
+    const from = nearestPointOnLine(point, a, b);
+    const depth = Math.sqrt(distanceSq(point, from));
+    if (depth < RAY_EPSILON_MM) continue;
+    const across: Vec3 = {
+      x: (point.x - from.x) / depth,
+      y: (point.y - from.y) / depth,
+      z: (point.z - from.z) / depth,
+    };
+    const far = raycastTriangles(point, across, vertices, indices, RAY_EPSILON_MM);
+    if (!far) continue;
+    if (!thinnest || distanceSq(from, far.point) < distanceSq(thinnest.from, thinnest.to)) {
+      thinnest = { from, to: far.point };
     }
   }
-  if (!near || nearSq < RAY_EPSILON_MM ** 2) return null;
-  const length = Math.sqrt(nearSq);
-  const across: Vec3 = {
-    x: (point.x - near.x) / length,
-    y: (point.y - near.y) / length,
-    z: (point.z - near.z) / length,
-  };
-  const far = raycastTriangles(point, across, vertices, indices, RAY_EPSILON_MM);
-  if (!far) return null;
-  return { from: { ...near, kind: 'surface' }, to: { ...far.point, kind: 'surface' } };
+  return (
+    thinnest && {
+      from: { ...thinnest.from, kind: 'surface' },
+      to: { ...thinnest.to, kind: 'surface' },
+    }
+  );
 }
 
 /**

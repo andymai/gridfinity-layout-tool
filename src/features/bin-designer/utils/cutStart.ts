@@ -1,6 +1,6 @@
 import type { BinParams } from '@/features/bin-designer/types';
 import type { CutStart } from '@/shared/components/preview/cutView/cutPlacement';
-import { forEachSocketCell, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
+import { filledSocketCells, resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
 import {
   buildOverrideLookup,
@@ -90,21 +90,18 @@ function startAlong(
 function footCenters(params: BinParams): { readonly x: number[]; readonly y: number[] } {
   const { width, depth, gridUnitMm, gridUnitMmY = gridUnitMm, base, cellMask } = params;
   const { halfSockets, footLatticeX, footLatticeY } = base;
-  const x = new Set<number>();
-  const y = new Set<number>();
-  forEachSocketCell(
+  const feet = filledSocketCells(
     width,
     depth,
     cellMask,
     { x: gridUnitMm, y: gridUnitMmY },
     resolveSocketCellPlan(halfSockets, footLatticeX, footLatticeY, cellMask, width, depth),
-    (foot) => {
-      x.add(foot.centerX + (width * gridUnitMm) / 2);
-      y.add(foot.centerY + (depth * gridUnitMmY) / 2);
-    },
     { x: params.fractionalEdgeX, y: params.fractionalEdgeY }
   );
-  return { x: [...x], y: [...y] };
+  return {
+    x: feet.map((foot) => foot.centerX + (width * gridUnitMm) / 2),
+    y: feet.map((foot) => foot.centerY + (depth * gridUnitMmY) / 2),
+  };
 }
 
 /**

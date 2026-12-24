@@ -130,7 +130,7 @@ export function CutPanel({
         step={STEP_MM}
         unit={t('units.symbol.mm')}
       />
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         <Button
           size="sm"
           className="h-7 px-2.5"

@@ -20,5 +20,5 @@ const PLACES: readonly CutPanelPlace[] = [
 export function cutPanelPlace(isMobile: boolean, sliders: readonly boolean[]): CutPanelPlace {
   if (isMobile) return { panel: 'absolute inset-x-2 bottom-2 z-30', sliders: 'hidden' };
   const place = PLACES[sliders.filter(Boolean).length];
-  return { ...place, panel: `absolute top-12 z-30 w-60 ${place.panel}` };
+  return { ...place, panel: `absolute top-12 z-30 w-60 max-w-[calc(100%-1rem)] ${place.panel}` };
 }
