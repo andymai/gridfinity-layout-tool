@@ -19,7 +19,8 @@ import type {
   CutFrame,
   CutPlacement,
 } from '@/shared/components/preview/cutView/cutPlacement';
-import { isPastCut, viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { isPastCut } from '@/shared/components/preview/cutView/isPastCut';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';

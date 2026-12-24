@@ -4,11 +4,8 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import type { ModelLook } from '@/shared/components/preview/bars/modelLook';
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import type { CutBox, CutPlacement } from '@/shared/components/preview/cutView/cutPlacement';
-import {
-  DEFAULT_CUT,
-  isPastCut,
-  viewOfCut,
-} from '@/shared/components/preview/cutView/cutPlacement';
+import { DEFAULT_CUT, viewOfCut } from '@/shared/components/preview/cutView/cutPlacement';
+import { isPastCut } from '@/shared/components/preview/cutView/isPastCut';
 import { NO_CUT } from '@/shared/components/preview/cutView/cutViewState';
 import { useCutViewState } from '@/shared/components/preview/cutView/useCutViewState';
 import { useTurnEvents } from '@/shared/components/preview/useTurnEvents';
